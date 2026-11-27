@@ -63,6 +63,7 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 ### Changed
 
+- **Validating many nodes against a shape with several constraints is faster** (a person shape with six property shapes: 88.5 to 47.2 µs a person). A `sh:pattern` regex, `sh:languageIn` ranges and `sh:in` members are read once per shape per run, a path step reads its values with one store call, and `Namespace` attributes are stored on first use. Results are unchanged.
 - The `starlayer`, `starlayer-reasoning` and `starlayer-kg` packages are version 0.2.0, and `starlayer-reasoning` needs `starlayer>=0.2.0`.
 
 - **The report graph of `validate()` is written when it is first read**, not in the call (`build="graph"` writes it in the call). It is the same graph, written once and kept, so edits to it stay. What it holds (triples, messages, the closures of the nodes it names, prefixes) is collected in the call, so a graph written later never reads the shapes or the data graph again. Reading `report_text` or `diagnostics` writes the graph (the text's provenance lines and the triple count come from it). Two differences: the fidelity warning for a literal the store keeps in another form is raised when the graph is written, and an error while writing would appear at the first read. A call that never reads the graph is 3 to 6 times faster when many nodes fail; nothing changes for the nodes that conform.

@@ -12,8 +12,6 @@ import pyoxigraph as ox
 class Namespace:
     """A namespace of pyoxigraph ``NamedNode`` constants: ``SH.minCount``, ``SH["class"]``. Terms are created once."""
 
-    __slots__ = ("_base", "_cache")
-
     def __init__(self, base: str) -> None:
         """Create a namespace rooted at the IRI prefix ``base``."""
         object.__setattr__(self, "_base", base)
@@ -30,7 +28,9 @@ class Namespace:
         """Attribute access as ``__getitem__``; dunder names raise ``AttributeError`` so copy and pickle probes do not mint terms."""
         if name.startswith("__"):
             raise AttributeError(name)
-        return self[name]
+        node = self[name]
+        object.__setattr__(self, name, node)  # (an attribute from now on: ``SH.minCount`` in a loop is then a plain attribute read, not a call of this method)
+        return node
 
     def term(self, name: str) -> ox.NamedNode:
         """The term for ``name`` (the same as ``ns[name]``)."""

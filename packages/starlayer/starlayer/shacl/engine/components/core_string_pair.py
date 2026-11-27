@@ -247,7 +247,11 @@ def _check_pattern(shapes, shape, params) -> None:
 @component(SH.PatternConstraintComponent, SH.pattern, SH.flags, check=_check_pattern)
 def pattern(ctx, shape, params, focus, values) -> Iterator[Violation]:
     """sh:pattern with sh:flags: each value node's lexical form must match the XPath regular expression somewhere."""
-    for regex in _regexes(shape, params):
+    key = ("regexes", shape.node)
+    regexes = ctx.cache.get(key)
+    if regexes is None:  # (compiled once per shape per run; a bad flag or expression raises every time, as it only is kept when it compiled)
+        regexes = ctx.cache[key] = _regexes(shape, params)
+    for regex in regexes:
         for v in values:
             text = _lexical(v)
             if text is None or not regex.search(text):
@@ -270,8 +274,11 @@ def _check_language_in(shapes, shape, params) -> None:
 def language_in(ctx, shape, params, focus, values) -> Iterator[Violation]:
     """sh:languageIn: each value must be a language-tagged literal whose tag matches one of the listed language ranges."""
     for head in params[SH.languageIn]:
-        what = f"{term_text(shape.node)} sh:languageIn"
-        ranges = [_string_param(shape, SH.languageIn, r) for r in _list_items(ctx.shapes, head, what)]
+        key = ("language-ranges", shape.node, head)
+        ranges = ctx.cache.get(key)
+        if ranges is None:  # (read from the shapes graph once per shape per run)
+            what = f"{term_text(shape.node)} sh:languageIn"
+            ranges = ctx.cache[key] = [_string_param(shape, SH.languageIn, r) for r in _list_items(ctx.shapes, head, what)]
         for v in values:
             key = _lang_key(v)
             if key is None or not any(_range_matches(r, key[0]) for r in ranges):

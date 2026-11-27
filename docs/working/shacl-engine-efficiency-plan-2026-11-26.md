@@ -409,3 +409,14 @@ What was not measured before: `sh:TripleRule`, the declarative rule, cost 33 µs
 Also: `rdfs_closure` does the rdf1 and rdfs4 typing once for each predicate and node instead of for every triple, and looks up the special predicates with one dictionary lookup instead of up to five comparisons: 1.01 to 0.91 s for `inference=RDFS` over 50,000 dogs; the closure is unchanged (312 tests against `owlrl`). The rest of that cost is structural: the copy of the whole store (a Python pass over every quad) and a Python closure of about 2.8 µs a triple; a native implementation (SPARQL `CONSTRUCT`s in the store) would be the next step and is not attempted here.
 
 Checks: `tests/shacl/engine/test_triple_rules.py` (23 tests: what ten forms read, six that are not told, a constant rule run once and twice without skipping, a rule that reads another's output run again, a rule whose focus nodes grow, an expression that cannot be told always run, the structure read once, and 100 seeded random triple-rule sets with the same fixpoint, iterations and records or the same error; five mutations caught); the whole-suite comparison `skip_check.py` (407 `apply_rules` calls, the same results); the SHACL, SPARQL, ontology and graph trees pass (16,256 tests).
+
+## Stage 3d: a realistic multi-constraint workload (2026-11-27)
+
+A person shape with six property shapes (datatype, pattern, `sh:in`, `sh:languageIn`, counts, a nested address shape), 30,000 persons: 88.5 µs a person at the start, 47.2 now. The profile showed per-value work that depends on the shape alone, done again for every value:
+
+1. `sh:pattern` compiled its regex for every value (`core_string_pair.pattern`: now once per shape per run, `ctx.cache`); `sh:languageIn` parsed its ranges each time (cached per list head).
+2. `sh:in` rebuilt its member list for every value (`core_value.in_`: a frozenset per list head); the count parameters went through `_count_of`, an `lru_cache` on the value tuple.
+3. `Namespace` used `__slots__` and a `__getattr__` that built the term on every access (`SH.minCount` in a hot path); a term is now stored on the instance on first access.
+4. A path step read the values through `objects()` (a generator over `_terms` and `_quads`, with a detach wrapper), 5.6 µs for a 2.2 µs store lookup. `StarLayerGraph._objects_list` and `_subjects_list` call the store once and return a list (plain nodes and predicates, not a union; anything else takes the general path); `paths._step` uses them when the graph has them. 52.7 to 47.2 µs a person.
+
+Checks: `tests/graph/test_lean_reads.py` (the lean reads against `objects` and `subjects` for every node kind and for a union; the union guard removed is caught); the SHACL and graph trees pass.

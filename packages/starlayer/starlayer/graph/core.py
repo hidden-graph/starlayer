@@ -387,6 +387,20 @@ class _Base:
                 seen_terms.add(t)
             yield t
 
+    def _objects_list(self, subject: Any, predicate: Any) -> list[Any]:
+        """``list(objects(subject, predicate))`` for a node and a predicate that are terms, for the SHACL engine, which reads one predicate of one node many times for each
+        node it validates: without the generator and the wrapper of ``_quads``. The store's iterator is finished here, on this thread, so nothing is left to be dropped elsewhere
+        (see ``_detached``). Anything that is not a plain node and predicate, and a union of graphs (a triple held by several counts once), takes the general path."""
+        if not self._union and type(predicate) is ox.NamedNode and type(subject) in (ox.NamedNode, ox.BlankNode):
+            return [q.object for q in self.store.quads_for_pattern(subject, predicate, None, self._pattern_graph())]
+        return list(self.objects(subject, predicate))
+
+    def _subjects_list(self, predicate: Any, object: Any) -> list[Any]:  # noqa: A002
+        """``list(subjects(predicate, object))`` as ``_objects_list`` is for ``objects``."""
+        if not self._union and type(predicate) is ox.NamedNode and type(object) in (ox.NamedNode, ox.BlankNode, ox.Literal):
+            return [q.subject for q in self.store.quads_for_pattern(None, predicate, object, self._pattern_graph())]
+        return list(self.subjects(predicate, object))
+
     def objects(self, subject: Any = None, predicate: Any = None, unique: bool = False) -> Iterator[Any]:
         return self._terms(subject, predicate, None, lambda q: q.object, unique)
 

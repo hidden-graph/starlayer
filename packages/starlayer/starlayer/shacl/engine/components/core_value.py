@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Iterator
+from functools import lru_cache
 from typing import Any
 
 from starlayer.errors import ShapeError
@@ -68,12 +69,18 @@ def alternatives(graph: Any, term: Any, what: str) -> list[Any]:
     return [term]
 
 
-def _single_int(params: dict, pred: NamedNode) -> int:
-    (v,) = params[pred] if len(params[pred]) == 1 else (None,)
+@lru_cache(maxsize=2048)
+def _count_of(values: tuple, pred: NamedNode) -> int:
+    (v,) = values if len(values) == 1 else (None,)
     value = xv.numeric(v)
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-        raise ShapeError(f"{short(pred)} needs exactly one non-negative xsd:integer, got {[text(x) for x in params[pred]]!r}", kind="compile")  # str-ok: short() returns text
+        raise ShapeError(f"{short(pred)} needs exactly one non-negative xsd:integer, got {[text(x) for x in values]!r}", kind="compile")  # str-ok: short() returns text
     return value
+
+
+def _single_int(params: dict, pred: NamedNode) -> int:
+    """The one non-negative integer value of ``pred`` (parsed once for each value; a bad one raises every time it is asked)."""
+    return _count_of(params[pred], pred)
 
 
 # --- sh:class ---------------------------------------------------------------------------------------------------
@@ -294,7 +301,10 @@ def _check_in(shapes, shape, params) -> None:
 def in_(ctx, shape, params, focus, values) -> Iterator[Violation]:
     """sh:in: every value node must be a member of the given rdf:list in the shapes graph."""
     for head in params[SH["in"]]:
-        members = _in_members(ctx.shapes, head)
+        key = ("in-members", head)
+        members = ctx.cache.get(key)
+        if members is None:  # (the list is read from the shapes graph once per run, and only when it is well formed)
+            members = ctx.cache[key] = frozenset(_in_members(ctx.shapes, head))
         for v in values:
             if v not in members:
                 yield Violation(value=v, message=f"Value {text(v)} should be one of the allowed values")
