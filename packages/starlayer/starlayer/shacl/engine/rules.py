@@ -837,7 +837,7 @@ def apply_rules(
     for chosen in rule_sets or ():  # a name that selects nothing is a mistake, not an empty rule set (a declared set with no rules is fine)
         if (chosen, RDF.type, SH.RuleSet) not in shapes:
             raise ShapeError(
-                f"rule_set {getattr(chosen, 'value', chosen)}: no sh:RuleSet with this IRI in the shapes graph", kind="compile", context="rule_set"
+                f"rule_set {text(chosen)}: no sh:RuleSet with this IRI in the shapes graph", kind="compile", context="rule_set"
             )
     view = new_overlay(data_graph)
     plan = Plan(shapes_graph=shapes)
