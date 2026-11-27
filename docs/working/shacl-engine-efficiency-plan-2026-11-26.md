@@ -389,3 +389,23 @@ The cost of an iteration no longer grows with what has been inferred; what is le
 Checks: `tests/shacl/engine/test_rule_delta.py` (29 tests: the plan for 5 eligible and 12 ineligible queries, the rows a pattern allows (an object constant, a subject constant, the same variable twice), the union branches left out, a recursive rule run whole once and then only for what was added, two patterns on the derived predicate, a rule that is not monotone, a rule whose focus nodes grow, a rule whose query names the predicate its focus nodes are found by, a predicate read by a path and a pattern, a blank node in the new triples, and 120 seeded random rule sets with the same fixpoint, iterations and `sh:sourceRule` records with and without the variants, the variants used in more than 100 runs; eight mutations are each caught); the whole-tree comparison `delta_check.py` (every `apply_rules` of the tests run with and without the variants: 407 calls, 794 iterations, 62 with an error, the same results; the one difference is two `NOW()` timestamps); the SHACL, SPARQL, ontology and graph trees pass (16,233 tests).
 
 Two of the mutations were not caught at first and showed that the tests were weaker than they looked: the guard for a predicate read by both a path and a pattern could not be seen in the result, because a transitive closure derives each answer in several ways, so the test now asserts the decision itself; and the guard for a change to the focus nodes' inputs was shadowed by "a predicate with no pattern", so a rule whose query names `rdf:type` was added.
+
+
+## Stage 3c result: triple rules, and what the app pays per call (2026-11-27, branch `perf/shacl-engine-efficiency`)
+
+Checked first, so as not to optimise what is not slow: a realistic call (the workbench's `people.ttl` against `shapes.ttl`, 18 and 104 triples) costs 2.9 ms for `validate()`, 1.2 ms with the shapes bound once, 0.6 ms for one node and one constraint, and the meta check of the 104-triple shapes file 10 ms (`small_calls.py`). Loading is within 35% of the store's own (3.9 against 2.9 µs a dog, `load_bench.py`). Nothing to do there.
+
+What was not measured before: `sh:TripleRule`, the declarative rule, cost 33 µs a node for a constant rule and 64 µs for a path rule (`triple_rule_bench.py`, 20,000 nodes, two iterations), four to eight times a batched SPARQL rule. Three causes, each fixed:
+1. `_triple_rule` read the rule's subject, predicate and object expressions from the shapes graph for every focus node (`_triple_expressions`: once per rule).
+2. The evaluator read an expression node's operator and arguments from the shapes graph at every evaluation, 4.5 store lookups for one data read (`expressions._values`, `_expression_predicates`: once per run; the profile had `quads_for_pattern` at 0.48 s of 1.4 s).
+3. A triple rule was never skipped, so its second iteration did everything again for nothing. `expressions.expression_reads` says what a constant, a list, `shnex:var` and `shnex:pathValues` read (a zero-length path, any other operator, a custom function or a SPARQL expression: not told, so the rule stays always-run); with the focus nodes' own inputs this is the rule's reads, and `_unchanged` does the rest.
+
+| Rule (20,000 nodes, 2 iterations) | Before | Now |
+|---|---|---|
+| constant object | 33.0 µs a node | 6.9 |
+| object = `[ shnex:pathValues ex:parent ]` | 64.2 | 11.6 |
+| subject path, object `sh:this` | 64.9 | 8.6 |
+
+Also: `rdfs_closure` does the rdf1 and rdfs4 typing once for each predicate and node instead of for every triple, and looks up the special predicates with one dictionary lookup instead of up to five comparisons: 1.01 to 0.91 s for `inference=RDFS` over 50,000 dogs; the closure is unchanged (312 tests against `owlrl`). The rest of that cost is structural: the copy of the whole store (a Python pass over every quad) and a Python closure of about 2.8 µs a triple; a native implementation (SPARQL `CONSTRUCT`s in the store) would be the next step and is not attempted here.
+
+Checks: `tests/shacl/engine/test_triple_rules.py` (23 tests: what ten forms read, six that are not told, a constant rule run once and twice without skipping, a rule that reads another's output run again, a rule whose focus nodes grow, an expression that cannot be told always run, the structure read once, and 100 seeded random triple-rule sets with the same fixpoint, iterations and records or the same error; five mutations caught); the whole-suite comparison `skip_check.py` (407 `apply_rules` calls, the same results); the SHACL, SPARQL, ontology and graph trees pass (16,256 tests).
