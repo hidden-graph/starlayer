@@ -137,6 +137,10 @@ class OxigraphOverlay(InferredView):
         """Number of inferred triples (``base`` is not counted)."""
         return len(self._inferred) + self._stored
 
+    def inferred_count(self) -> int:
+        """How many triples have been inferred (``len(inferred)``, without making the snapshot)."""
+        return len(self)
+
     # -- GraphView
     def triples(self, pattern: tuple[Any, Any, Any]) -> Iterator[Triple]:
         """Triples matching ``pattern`` (``None`` is a wildcard): ``base`` first, then the store, then the Python side."""

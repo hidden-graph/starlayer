@@ -48,7 +48,7 @@ def calls(monkeypatch) -> dict:
 
 
 def one_by_one(monkeypatch) -> None:
-    monkeypatch.setattr(rules_module._Run, "_construct_batch", lambda self, rule, foci: ([], foci))
+    monkeypatch.setattr(rules_module._Run, "_construct_batch", lambda self, rule, foci, *rest: ([], foci))
 
 
 def test_a_rule_is_run_once_for_all_its_focus_nodes(calls) -> None:

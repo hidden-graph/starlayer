@@ -40,6 +40,7 @@ from starlayer.shacl.engine.interface import Solutions, Term
 from starlayer.shacl.engine.naming import locate
 from starlayer.shacl.engine.plan import SH, Plan
 from starlayer.shacl.engine import sparql_support as _sparql_support
+from starlayer.shacl.engine.delta import delta_plan, rows_for, variant_text
 from starlayer.shacl.engine.sparql_support import (
     batch_blocker,
     check_query,
@@ -111,6 +112,10 @@ class InferredView:
     def inferred(self) -> frozenset[Triple]:
         """A snapshot of the inferred triples, without those of the base."""
         return frozenset(self._inferred)
+
+    def inferred_count(self) -> int:
+        """How many triples have been inferred (``len(inferred)``, without making the snapshot)."""
+        return len(self._inferred)
 
     # -- GraphView
     def _inferred_matching(self, s: Term | None, p: Term | None, o: Term | None) -> Iterator[Triple]:
@@ -421,6 +426,7 @@ def _fix_now(text: str, now: str) -> str:
 
 class _Run:
     skip_unchanged = True  # a rule whose inputs did not change since it last ran is not run again (``_unchanged``); False runs every rule every iteration
+    semi_naive = True  # a rule that is run again is given only the triples added since it last ran, when its query allows it (``_delta_variants``); False runs the whole query
 
     def __init__(self, view: InferredView, plan: Plan, max_iterations: int, max_triples: int | None) -> None:
         # Inference Rules 11.1: NOW() returns the same result in all SPARQL rules during the execution of a rule set
@@ -439,6 +445,10 @@ class _Run:
         self.changes: dict[Term, int] = {}
         self.ran_at: dict[Term, int] = {}
         self._reads: dict[Term, tuple[frozenset | None, bool]] = {}
+        self.log: list[Triple] = []  # every triple the rules added to the view, in the order they were added
+        self.ran_log: dict[Term, int] = {}  # rule -> the length of ``log`` when it last ran: what it has not seen is ``log[ran_log[rule]:]``
+        self._target_reads: dict[Term, frozenset | None] = {}
+        self._foci_cache: dict[Term, tuple[int, list]] = {}
         self.derived: set[Triple] = set()  # sh:defaultValue / sh:values triples of the current layer
         self.iterations = 0
         self.source_rules: list[tuple[Triple, Term, float, float, int]] | None = None  # set to a list to record which rule added each triple
@@ -450,8 +460,10 @@ class _Run:
         for rule in group:
             if self._unchanged(rule):
                 continue
+            since = self.ran_log.get(rule.node)
             self.ran_at[rule.node] = self.tick
-            out.append((rule, self.execute(ctx, rule)))
+            self.ran_log[rule.node] = len(self.log)
+            out.append((rule, self.execute(ctx, rule, since)))
         return out
 
     def run_and_add(self, ctx: Context, group: list[Rule], layer: float, pass_number: int) -> bool:
@@ -483,22 +495,91 @@ class _Run:
             return None, True
         if volatile:
             return None, True
-        if reads is None or rule.conditions:
+        targets = self._target_reads_of(rule)
+        if reads is None or targets is None:
             return None, False
-        reads = set(reads)
-        for shape_node in rule.shapes:
-            for predicate, value in self.plan.shape(shape_node).targets:
-                if predicate == SH.targetClass:
-                    reads.update((RDF.type, RDFS.subClassOf))
-                elif predicate in (SH.targetSubjectsOf, SH.targetObjectsOf) and isinstance(value, URIRef):
-                    reads.add(value)
-                elif predicate == SH.shape:
-                    reads.add(SH.shape)  # (the nodes that say ``sh:shape`` of it)
-                elif predicate == SH.targetNode and not isinstance(value, BNode):
-                    continue  # (a node: its own focus node, whatever the data says)
-                else:  # sh:targetWhere, a node expression, anything else
-                    return None, False
-        return frozenset(reads), False
+        return frozenset(reads | targets), False
+
+    def _target_reads_of(self, rule: Rule) -> frozenset | None:
+        """What the focus nodes of a rule are found by: ``rdf:type`` and ``rdfs:subClassOf`` for a class target, the predicate of subjects-of and objects-of,
+        ``sh:shape``; nothing for a node. ``None`` when that cannot be told (a condition, ``sh:targetWhere``, a node expression, anything else)."""
+        if rule.node in self._target_reads:
+            return self._target_reads[rule.node]
+        found: frozenset | None
+        if rule.conditions:
+            found = None
+        else:
+            reads: set = set()
+            found = frozenset()
+            for shape_node in rule.shapes:
+                for predicate, value in self.plan.shape(shape_node).targets:
+                    if predicate == SH.targetClass:
+                        reads.update((RDF.type, RDFS.subClassOf))
+                    elif predicate in (SH.targetSubjectsOf, SH.targetObjectsOf) and isinstance(value, URIRef):
+                        reads.add(value)
+                    elif predicate == SH.shape:
+                        reads.add(SH.shape)  # (the nodes that say ``sh:shape`` of it)
+                    elif predicate == SH.targetNode and not isinstance(value, BNode):
+                        continue  # (a node: its own focus node, whatever the data says)
+                    else:  # sh:targetWhere, a node expression, anything else
+                        found = None
+                        break
+                if found is None:
+                    break
+            if found is not None:
+                found = frozenset(reads)
+        self._target_reads[rule.node] = found
+        return found
+
+    def _foci(self, ctx: Context, rule: Rule) -> list[Term]:
+        """``focus_nodes``, kept while nothing the focus nodes are found by has changed (a rule is run in many iterations, and finding its focus nodes costs
+        a pass over the nodes of its targets each time, whatever its query costs)."""
+        targets = self._target_reads_of(rule) if self.semi_naive else None
+        cached = self._foci_cache.get(rule.node)
+        if targets is not None and cached is not None and all(self.changes.get(p, 0) <= cached[0] for p in targets):
+            return cached[1]
+        found = self.focus_nodes(ctx, rule)
+        if targets is not None:
+            self._foci_cache[rule.node] = (self.tick, found)
+        return found
+
+    def _delta_variants(self, rule: Rule, since: int | None) -> list[tuple[str, frozenset | None]] | None:
+        """For a SPARQL rule that ran before, the queries that give what it gives from the triples added since (``delta.py``) with, for each, the focus nodes it
+        is about when that can be told (``None``: all of them), or ``None`` when it has to run whole: it has not run, its query is not monotone, a predicate
+        it reads changed in a way a variant cannot take (a path, a pattern it has none for, the focus nodes' own inputs, a blank node), or this is switched off."""
+        if not self.semi_naive or not self.skip_unchanged or since is None or rule.run_once or SH.TripleRule in rule.types:
+            return None
+        reads, volatile = self._reads_of(rule)
+        targets = self._target_reads_of(rule)
+        if volatile or reads is None or targets is None:
+            return None
+        try:
+            text, _constants = self._sparql_text(rule)
+        except Exception:  # noqa: BLE001  (the run says what is wrong with it)
+            return None
+        plan = delta_plan(text)
+        if plan is None:
+            return None
+        changed: dict[Term, list[Triple]] = {}
+        for t in self.log[since:]:
+            if t[1] in reads:
+                changed.setdefault(t[1], []).append(t)
+        if any(p in targets or p in plan.other or p not in plan.predicates() for p in changed):
+            return None
+        from starlayer.graph.execution.run import _has_blank
+
+        variants: list[tuple[str, frozenset | None]] = []
+        for pattern in plan.patterns:
+            triples = changed.get(pattern.predicate)
+            if not triples:
+                continue
+            if any(_has_blank(t[0]) or _has_blank(t[2]) for t in triples):
+                return None
+            rows = rows_for(pattern, triples)
+            if rows:
+                column = pattern.columns.index("this") if "this" in pattern.columns else None
+                variants.append((variant_text(pattern, rows), None if column is None else frozenset(r[column] for r in rows)))
+        return variants
 
     def _unchanged(self, rule: Rule) -> bool:
         """Whether running ``rule`` again would give what it gave: it has run, and no triple it can read has been added since (``query_reads``; with
@@ -560,8 +641,8 @@ class _Run:
         return list(out)
 
     # -- executing one rule: returns the triples it infers (not yet filtered against the view)
-    def execute(self, ctx: Context, rule: Rule) -> list[Triple]:
-        focus = self.focus_nodes(ctx, rule)
+    def execute(self, ctx: Context, rule: Rule, since: int | None = None) -> list[Triple]:
+        focus = self._foci(ctx, rule)
         if rule.run_once:
             if rule.shapes:
                 focus = [f for f in focus if (rule.node, f) not in self.done_once]
@@ -572,15 +653,27 @@ class _Run:
                 self.done_once.add((rule.node, None))
         runs: list[Term | None] = focus if rule.shapes else [None]
         out: list[Triple] = []
-        if SH.TripleRule not in rule.types and rule.shapes and len(runs) > 1:
-            batched, runs = self._construct_batch(rule, runs)
+        if SH.TripleRule in rule.types:
+            for f in runs:
+                out.extend(self._triple_rule(ctx, rule, f))
+        else:
+            variants = self._delta_variants(rule, since)
+            if variants is None:
+                out.extend(self._run_sparql(rule, runs, None))
+            else:
+                for text, nodes in variants:  # (what the triples added since give, for the focus nodes they are about)
+                    out.extend(self._run_sparql(rule, runs if nodes is None else [f for f in runs if f in nodes], text))
+        return [t for t in out if _well_formed(t)]
+
+    def _run_sparql(self, rule: Rule, runs: list[Term | None], text: str | None) -> list[Triple]:
+        """The triples of a SPARQL rule's query ``text`` (its own when ``None``) for these focus nodes: the IRI ones in one run, the rest one by one."""
+        out: list[Triple] = []
+        if rule.shapes and len(runs) > 1:
+            batched, runs = self._construct_batch(rule, runs, text)
             out.extend(batched)
         for f in runs:
-            if SH.TripleRule in rule.types:
-                out.extend(self._triple_rule(ctx, rule, f))
-            else:
-                out.extend(self._sparql_rule(rule, f))
-        return [t for t in out if _well_formed(t)]
+            out.extend(self._sparql_rule(rule, f, text))
+        return out
 
     def _sparql_text(self, rule: Rule) -> tuple[str, dict[str, Term]]:
         """The CONSTRUCT text of a SPARQL rule, with its prefixes and ``NOW()`` filled in, and the values of its template's parameters (pre-bound
@@ -606,7 +699,7 @@ class _Run:
         found = self._texts[key] = (_fix_now(with_prefixes(self.plan, prefix_holder, constructs[0].value), self.now), constants)
         return found
 
-    def _sparql_rule(self, rule: Rule, focus: Term | None) -> list[Triple]:
+    def _sparql_rule(self, rule: Rule, focus: Term | None, run_text: str | None = None) -> list[Triple]:
         text, constants = self._sparql_text(rule)
         bindings: dict[str, Term] = {**({} if focus is None else {"this": focus}), **constants}
         # the same forbidden constructs as for sh:select and sh:ask (SHACL 1.2 SPARQL Extensions, "Pre-binding of Variables"):
@@ -614,13 +707,13 @@ class _Run:
         # a global rule has no pre-binding, so only SERVICE applies to it
         try:
             check_query(self.plan, text, bindings, construct=True, pre_binding=focus is not None)
-            return self.view.construct(text, bindings)
+            return self.view.construct(text if run_text is None else run_text, bindings)
         except (ShapeError, ExecutionError) as exc:  # the query does not parse or uses something the engine refuses; or a function of it failed
             raise _prefixed(exc, f"{rule.node!r}: SPARQL rule failed: ", _rule_context(rule))  # the cause keeps its class and kind
         except Exception as exc:  # noqa: BLE001  (a foreign exception: the query does not evaluate, which fails the rule)
             raise ExecutionError(f"{rule.node!r}: SPARQL rule failed: {exc}", kind="rule", context=_rule_context(rule)) from exc
 
-    def _construct_batch(self, rule: Rule, foci: list[Term | None]) -> tuple[list[Triple], list[Term | None]]:
+    def _construct_batch(self, rule: Rule, foci: list[Term | None], run_text: str | None = None) -> tuple[list[Triple], list[Term | None]]:
         """The triples of a SPARQL rule for its IRI focus nodes, from one run of its query (``construct_batch``), and the focus nodes still to be run one
         by one. The triples of a CONSTRUCT are a set, so the one run gives what the runs for the nodes give together, when the query's rows for a node
         depend on that node alone (``sparql_support.batch_blocker``). Nothing is batched, and every node is left to the one-by-one run (which says what is
@@ -636,7 +729,7 @@ class _Run:
             triples: list[Triple] = []
             size = _sparql_support._BATCH_SIZE
             for start in range(0, len(todo), size):
-                found = self.view.construct_batch(text, "this", todo[start : start + size], constants)
+                found = self.view.construct_batch(text if run_text is None else run_text, "this", todo[start : start + size], constants)
                 if found is None:
                     return [], foci
                 triples.extend(found)
@@ -788,13 +881,14 @@ class _Run:
                 changed = True
             elif self.view.add(t):
                 changed = True
+                self.log.append(t)
             else:
                 continue
             self.added.add(t)
             self.changes[t[1]] = tick
         if changed:
             self.tick = self.any_change = tick
-        if self.max_triples is not None and len(self.view.inferred) > self.max_triples:
+        if self.max_triples is not None and self.view.inferred_count() > self.max_triples:
             raise ExecutionError(
                 f"more than {self.max_triples} triples inferred: raise max_triples= or pass None to remove the cap", kind="limit", context="max_triples"
             )
