@@ -182,6 +182,68 @@ class TestGlobalTripleRule:
         with pytest.raises(ShapeError, match="global rule has no focus node"):
             _apply(shapes)
 
+    @pytest.mark.parametrize(
+        ("expression", "reads"),
+        [
+            ("[ shnex:pathValues ex:q ]", "shnex:pathValues without a shnex:focusNode"),
+            ("[ shnex:count [ shnex:pathValues ex:q ] ]", "shnex:pathValues without a shnex:focusNode"),
+            ("[ shnex:if [ shnex:exists [ shnex:pathValues ex:q ] ] ; shnex:then ex:b ]", "shnex:pathValues without a shnex:focusNode"),
+            ("[ shnex:flatMap [ shnex:pathValues ex:q ] ]", "shnex:flatMap without a shnex:nodes"),
+            ("[ shnex:findFirst ex:Sh ]", "shnex:findFirst without a shnex:nodes"),
+            ("[ shnex:matchAll ex:Sh ]", "shnex:matchAll without a shnex:nodes"),
+            ('[ sh:select "SELECT ?x WHERE { $this <http://example.org/q> ?x }" ]', "sh:select that uses $this"),
+            ('[ sh:sparqlExpr "IF(BOUND($this), 1, 2)" ]', "sh:sparqlExpr that uses $this"),
+        ],
+        ids=["pathValues", "count-of-pathValues", "nested-in-if", "flatMap", "findFirst", "matchAll", "select", "sparqlExpr"],
+    )
+    def test_a_form_that_reads_the_focus_node_when_it_gives_no_input_is_refused(self, expression: str, reads: str) -> None:
+        """Decision 31: a form whose input defaults to the focus node reads it as much as shnex:var does; a global rule has none."""
+        shapes = f"ex:Sh a sh:NodeShape . ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object {expression} ."
+
+        with pytest.raises(ShapeError, match="global rule has no focus node") as caught:
+            _apply(shapes, data="ex:a ex:q ex:v .")
+
+        assert caught.value.kind == "compile"
+        assert f"uses {reads}" in str(caught.value)
+        assert caught.value.context is not None
+
+    def test_the_body_of_a_custom_function_that_reads_the_focus_node_is_refused(self) -> None:
+        shapes = """
+            ex:fn a sh:ListParameterExpressionFunction ; sh:bodyExpression [ shnex:pathValues ex:q ] .
+            ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object [ ex:fn ( ex:a ) ] .
+        """
+        with pytest.raises(ShapeError, match="uses shnex:pathValues without a shnex:focusNode"):
+            _apply(shapes, data="ex:a ex:q ex:v .")
+
+    def test_a_form_with_an_explicit_input_that_is_a_constant_still_runs_in_a_global_rule(self) -> None:
+        shapes = """
+            ex:Sh a sh:NodeShape .
+            ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ;
+              sh:object [ shnex:concat ( [ shnex:pathValues ex:q ; shnex:focusNode ex:a ]
+                                         [ shnex:flatMap [ shnex:pathValues ex:q ] ; shnex:nodes ( ex:a ) ]
+                                         [ shnex:findFirst ex:Sh ; shnex:nodes ( ex:a ) ]
+                                         [ shnex:count ( ex:a ex:b ) ]
+                                         [ sh:select "SELECT ?x WHERE { <http://example.org/a> <http://example.org/q> ?x }" ] ) ] .
+        """
+        result = _apply(shapes, data="ex:a ex:q ex:v .")
+
+        assert {(EX.a, EX.p, EX.v), (EX.a, EX.p, EX.a), (EX.a, EX.p, lit(2))} <= set(result.inferred_graph)
+
+    def test_the_focus_node_in_the_body_of_a_flat_map_is_the_node_it_runs_at(self) -> None:
+        shapes = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object [ shnex:flatMap [ shnex:var \"focusNode\" ] ; shnex:nodes ( ex:b ) ] ."
+
+        assert (EX.a, EX.p, EX.b) in _apply(shapes).inferred_graph
+
+    def test_a_shape_rule_may_use_the_forms_that_read_the_focus_node(self) -> None:
+        shapes = """
+            ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule ex:R .
+            ex:R a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:p ;
+              sh:object [ shnex:concat ( [ shnex:pathValues ex:q ] [ shnex:findFirst ex:S ] [ sh:select "SELECT ?x WHERE { $this <http://example.org/q> ?x }" ] ) ] .
+        """
+        result = _apply(shapes, data="ex:a ex:q ex:v .")
+
+        assert (EX.a, EX.p, EX.v) in result.inferred_graph
+
     def test_a_global_rule_with_an_expression_that_needs_no_focus_node_still_runs(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ( ex:b ex:c ) ."
 
