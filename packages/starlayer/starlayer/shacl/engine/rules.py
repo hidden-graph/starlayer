@@ -61,6 +61,7 @@ from starlayer.shacl.engine.terms import NamedNode as URIRef
 Triple = tuple[Term, Term, Term]
 _REIFIES = RDF.reifies
 _SHNEX_VAR = URIRef("http://www.w3.org/ns/shacl-node-expr#var")
+_THIS_VARIABLE = re.compile(r"[?$]this\b")  # the pre-bound focus node of a SPARQL query
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -661,27 +662,50 @@ class _Run:
                 raise ShapeError(f"{rule.node!r}: missing value for template parameter {text(pred)}", kind="compile")
         return out
 
-    def _uses_focus_node(self, rule: Rule) -> bool:
-        """Whether a ``shnex:var "focusNode"`` occurs in the node expressions of the rule's ``sh:subject`` / ``sh:predicate`` /
-        ``sh:object``, at any depth. A static walk: the evaluation of the variable with no focus node is an empty result, the same as
-        an expression that is empty for another reason, so it cannot be told apart afterwards."""
+    def _uses_focus_node(self, ctx: Context, rule: Rule) -> str | None:
+        """What in the node expressions of the rule's ``sh:subject`` / ``sh:predicate`` / ``sh:object``, at any depth, reads the focus node,
+        or ``None``: ``shnex:var "focusNode"``; a form whose input is the focus node when it gives none (``shnex:pathValues`` without a
+        ``shnex:focusNode``, ``shnex:flatMap`` / ``shnex:findFirst`` / ``shnex:matchAll`` without ``shnex:nodes``); a ``sh:select`` or
+        ``sh:sparqlExpr`` that uses ``$this``. A static walk, because with no focus node these evaluate to an empty result (or to a value
+        that is wrong, such as ``shnex:count`` of nothing), the same as an expression that is empty for another reason. The body of a
+        ``shnex:flatMap`` runs at each of its nodes, not at the focus node, and a form with an explicit input that gives a constant does
+        not read the focus node: neither is flagged. The body of a custom function called in the expressions is walked too."""
+        from starlayer.shacl.engine.expressions import SHNEX, _custom_functions
+
+        g = self.shapes
+        custom = _custom_functions(ctx)
         seen: set = set()
-        stack = [o for pred in (SH.subject, SH.predicate, SH.object) for o in self.shapes.objects(rule.node, pred)]
+        stack = [(o, True) for pred in (SH.subject, SH.predicate, SH.object) for o in g.objects(rule.node, pred)]
         while stack:
-            node = stack.pop()
-            if node in seen or not isinstance(node, BNode):  # an IRI or literal is a constant, not an expression to look into
+            node, live = stack.pop()  # live: the focus node of the rule is the focus node of this expression
+            if (node, live) in seen or not isinstance(node, BNode):  # an IRI or literal is a constant, not an expression to look into
                 continue
-            seen.add(node)
-            for _s, p, o in self.shapes.triples((node, None, None)):
-                if p == _SHNEX_VAR and isinstance(o, Literal) and o.value == "focusNode":
-                    return True
-                stack.append(o)
-        return False
+            seen.add((node, live))
+            if live:
+                preds = {p for _s, p, _o in g.triples((node, None, None))}
+                for form in ("pathValues", "flatMap", "findFirst", "matchAll"):
+                    if URIRef(SHNEX + form) in preds:
+                        missing = "focusNode" if form == "pathValues" else "nodes"
+                        if URIRef(SHNEX + missing) not in preds:
+                            return f"shnex:{form} without a shnex:{missing}"  # str-ok: plain Python names, not terms
+                for query, name in ((SH.select, "sh:select"), (SH.sparqlExpr, "sh:sparqlExpr")):
+                    for o in g.objects(node, query):
+                        if isinstance(o, Literal) and _THIS_VARIABLE.search(str(o.value)):  # str-ok: the lexical form of a literal
+                            return f"{name} that uses $this"
+            for fn in {custom[p] for _s, p, _o in g.triples((node, None, None)) if p in custom}:
+                stack.extend((body, live) for body in g.objects(fn, SH.bodyExpression))
+            for _s, p, o in g.triples((node, None, None)):
+                if p == _SHNEX_VAR and isinstance(o, Literal) and o.value == "focusNode" and live:
+                    return 'shnex:var "focusNode"'
+                if p == URIRef(SHNEX + "pathValues"):  # a path, not an expression
+                    continue
+                stack.append((o, live and p != URIRef(SHNEX + "flatMap")))
+        return None
 
     def _triple_rule(self, ctx: Context, rule: Rule, focus: Term | None) -> list[Triple]:
-        if focus is None and self._uses_focus_node(rule):
+        if focus is None and (reads := self._uses_focus_node(ctx, rule)):
             raise ShapeError(
-                f"{rule.node!r}: a global rule has no focus node, and an expression of it uses shnex:var \"focusNode\"",
+                f"{rule.node!r}: a global rule has no focus node, and an expression of it uses {reads}",  # str-ok: the description from _uses_focus_node
                 kind="compile",
                 context=_rule_context(rule),
             )
