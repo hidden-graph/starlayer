@@ -60,6 +60,7 @@ from starlayer.shacl.engine.terms import NamedNode as URIRef
 
 Triple = tuple[Term, Term, Term]
 _REIFIES = RDF.reifies
+_SHNEX_VAR = URIRef("http://www.w3.org/ns/shacl-node-expr#var")
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -660,7 +661,30 @@ class _Run:
                 raise ShapeError(f"{rule.node!r}: missing value for template parameter {text(pred)}", kind="compile")
         return out
 
+    def _uses_focus_node(self, rule: Rule) -> bool:
+        """Whether a ``shnex:var "focusNode"`` occurs in the node expressions of the rule's ``sh:subject`` / ``sh:predicate`` /
+        ``sh:object``, at any depth. A static walk: the evaluation of the variable with no focus node is an empty result, the same as
+        an expression that is empty for another reason, so it cannot be told apart afterwards."""
+        seen: set = set()
+        stack = [o for pred in (SH.subject, SH.predicate, SH.object) for o in self.shapes.objects(rule.node, pred)]
+        while stack:
+            node = stack.pop()
+            if node in seen or not isinstance(node, BNode):  # an IRI or literal is a constant, not an expression to look into
+                continue
+            seen.add(node)
+            for _s, p, o in self.shapes.triples((node, None, None)):
+                if p == _SHNEX_VAR and isinstance(o, Literal) and o.value == "focusNode":
+                    return True
+                stack.append(o)
+        return False
+
     def _triple_rule(self, ctx: Context, rule: Rule, focus: Term | None) -> list[Triple]:
+        if focus is None and self._uses_focus_node(rule):
+            raise ShapeError(
+                f"{rule.node!r}: a global rule has no focus node, and an expression of it uses shnex:var \"focusNode\"",
+                kind="compile",
+                context=_rule_context(rule),
+            )
         evaluate = _evaluator()
         parts: list[list[Term]] = []
         for pred in (SH.subject, SH.predicate, SH.object):
@@ -810,6 +834,11 @@ def apply_rules(
     data_graph = engine_view(data_graph, "data graph")  # the term-model boundary: rdflib / StarLayer graphs in, an StarLayerGraph copy inside
     shapes = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
     rule_sets = None if rule_sets is None else [to_engine(s) for s in rule_sets]
+    for chosen in rule_sets or ():  # a name that selects nothing is a mistake, not an empty rule set (a declared set with no rules is fine)
+        if (chosen, RDF.type, SH.RuleSet) not in shapes:
+            raise ShapeError(
+                f"rule_set {getattr(chosen, 'value', chosen)}: no sh:RuleSet with this IRI in the shapes graph", kind="compile", context="rule_set"
+            )
     view = new_overlay(data_graph)
     plan = Plan(shapes_graph=shapes)
     run = _Run(view, plan, max_iterations, max_triples)

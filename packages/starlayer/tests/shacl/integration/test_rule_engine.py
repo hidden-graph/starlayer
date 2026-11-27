@@ -20,6 +20,7 @@ REIFIES = NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies")
 
 
 PREFIXES = """
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix ex: <http://example.org/> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -162,6 +163,38 @@ class TestGlobalTripleRule:
         result = _apply(shapes)
 
         assert (EX.n, EX.stage2, lit(True)) in result.inferred_graph
+
+    def test_a_global_rule_whose_expression_uses_the_focus_node_is_refused(self) -> None:
+        shapes = "ex:R a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:p ; sh:object ex:b ."
+
+        with pytest.raises(ShapeError, match="global rule has no focus node") as caught:
+            _apply(shapes)
+
+        assert caught.value.kind == "compile"
+        assert "ex:R" in str(caught.value) or "http://example.org/R" in str(caught.value)
+        assert caught.value.context is not None
+
+    def test_the_focus_node_nested_in_another_expression_is_refused_too(self) -> None:
+        shapes = """
+            ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ;
+              sh:object [ shnex:if [ shnex:var "focusNode" ] ; shnex:then ex:b ; shnex:else ( ex:c [ shnex:var "focusNode" ] ) ] .
+        """
+        with pytest.raises(ShapeError, match="global rule has no focus node"):
+            _apply(shapes)
+
+    def test_a_global_rule_with_an_expression_that_needs_no_focus_node_still_runs(self) -> None:
+        shapes = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ( ex:b ex:c ) ."
+
+        result = _apply(shapes)
+
+        assert {(EX.a, EX.p, EX.b), (EX.a, EX.p, EX.c)} <= set(result.inferred_graph)
+
+    def test_a_shape_rule_may_use_the_focus_node(self) -> None:
+        shapes = """
+            ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:rule ex:R .
+            ex:R a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:p ; sh:object ex:b .
+        """
+        assert (EX.n, EX.p, EX.b) in _apply(shapes).inferred_graph
 
     def test_rule_sets_select_global_triple_rules_too(self) -> None:
         shapes = """

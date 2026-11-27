@@ -11,7 +11,8 @@ rules, and shape-attached sh:rule (sh:TripleRule/sh:SPARQLRule).
 """
 
 from starlayer.graph import StarLayerGraph
-from starlayer.shacl import StarShaclProcessor
+import pytest
+from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import RDF, Namespace
 
 EX = Namespace("http://example.org/")
@@ -167,3 +168,29 @@ class TestShapeAttachedRulesPath:
         source_rules = {o for _, _, o in result.inferred_graph.triples((None, SH.sourceRule, None))}
         assert EX.TripleRuleA in source_rules
         assert EX.TripleRuleB not in source_rules
+
+
+class TestUndeclaredRuleSet:
+    def _apply(self, rule_set):
+        shapes = StarLayerGraph()
+        shapes.parse(data=_GLOBAL_RULE_SHAPES + "ex:Empty a sh:RuleSet .", format="turtle")
+        return StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_data_with_knows(), meta_shacl=False, rule_set=rule_set)
+
+    def test_an_iri_that_is_no_declared_rule_set_is_refused(self) -> None:
+        with pytest.raises(ShapeError, match="no sh:RuleSet with this IRI") as caught:
+            self._apply(EX.Typo)
+
+        assert caught.value.kind == "compile"
+        assert caught.value.context == "rule_set"
+        assert str(caught.value) == "rule_set http://example.org/Typo: no sh:RuleSet with this IRI in the shapes graph"
+
+    def test_a_string_and_a_list_are_checked_too(self) -> None:
+        with pytest.raises(ShapeError, match="Typo"):
+            self._apply("http://example.org/Typo")
+        with pytest.raises(ShapeError, match="Typo"):
+            self._apply([EX.RuleSetA, EX.Typo])
+
+    def test_a_declared_rule_set_without_rules_runs_nothing_without_error(self) -> None:
+        result = self._apply(EX.Empty)
+
+        assert not list(result.inferred_graph)

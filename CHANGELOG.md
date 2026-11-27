@@ -44,6 +44,9 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 - **`tree_to_sparql()` of a graph with no root** (no `sqe:Query`, `sqe:UpdateRequest` or `srl:RuleSet`) is `FormatError` kind `sparql`, context `tree root` (it was `ValueError`): the graph is meant to hold a tree and does not. Several roots with no `root=` given is still `ValueError`, since the caller must choose.
 
+- **`apply_rules(rule_set=)` of an IRI that is not a declared `sh:RuleSet`** is `ShapeError` kind `compile`, context `rule_set` ("rule_set <iri>: no sh:RuleSet with this IRI in the shapes graph"); it ran nothing and raised nothing. A declared rule set with no rules still runs nothing, without an error.
+- **A global `sh:TripleRule` (no shape refers to it with `sh:rule`) whose `sh:subject`, `sh:predicate` or `sh:object` uses `shnex:var "focusNode"`**, directly or inside another expression, is `ShapeError` kind `compile` ("a global rule has no focus node ..."); it inferred nothing and raised nothing. A global rule with constant terms or expressions that need no focus node is unchanged.
+
 ### Added
 
 - `sparql_to_tree()` reads SPARQL queries, updates and SRL rule sets.
