@@ -448,6 +448,7 @@ class _Run:
         self.log: list[Triple] = []  # every triple the rules added to the view, in the order they were added
         self.ran_log: dict[Term, int] = {}  # rule -> the length of ``log`` when it last ran: what it has not seen is ``log[ran_log[rule]:]``
         self._target_reads: dict[Term, frozenset | None] = {}
+        self._triple_cache: dict[Term, tuple] = {}
         self._foci_cache: dict[Term, tuple[int, list]] = {}
         self.derived: set[Triple] = set()  # sh:defaultValue / sh:values triples of the current layer
         self.iterations = 0
@@ -487,7 +488,7 @@ class _Run:
 
     def _compute_reads(self, rule: Rule) -> tuple[frozenset | None, bool]:
         if SH.TripleRule in rule.types:
-            return None, True
+            return self._triple_reads(rule)
         try:
             text, _constants = self._sparql_text(rule)
             reads, volatile = query_reads(text)
@@ -498,6 +499,25 @@ class _Run:
         targets = self._target_reads_of(rule)
         if reads is None or targets is None:
             return None, False
+        return frozenset(reads | targets), False
+
+    def _triple_reads(self, rule: Rule) -> tuple[frozenset | None, bool]:
+        """What a ``sh:TripleRule`` reads: the predicates its subject, predicate and object expressions read (``expressions.expression_reads``) and what its focus nodes
+        are found by. When that cannot be told for any of them the rule is volatile (always run), as it was before."""
+        from starlayer.shacl.engine.expressions import expression_reads
+
+        try:
+            reads: set = set()
+            for _pred, expr in self._triple_expressions(rule):
+                found = frozenset() if expr is None else expression_reads(self.shapes, expr)
+                if found is None:
+                    return None, True
+                reads |= found
+        except Exception:  # noqa: BLE001  (a rule that is wrong is run, and fails, as it always did)
+            return None, True
+        targets = self._target_reads_of(rule)
+        if targets is None:
+            return None, True
         return frozenset(reads | targets), False
 
     def _target_reads_of(self, rule: Rule) -> frozenset | None:
@@ -802,6 +822,20 @@ class _Run:
                 stack.append((o, live and p != URIRef(SHNEX + "flatMap")))
         return None
 
+    def _triple_expressions(self, rule: Rule) -> tuple[tuple[Term, Term | None], ...]:
+        """``(predicate, node expression or None)`` of the subject, predicate and object of a triple rule, read from the shapes graph once per rule per run
+        (it does not change during one). A rule with two of one raises ``ShapeError``, each time it is asked."""
+        found = self._triple_cache.get(rule.node)
+        if found is None:
+            parts = []
+            for pred in (SH.subject, SH.predicate, SH.object):
+                exprs = list(self.shapes.objects(rule.node, pred))
+                if len(exprs) > 1:
+                    raise ShapeError(f"{rule.node!r}: more than one {text(pred)}", kind="compile")
+                parts.append((pred, exprs[0] if exprs else None))
+            found = self._triple_cache[rule.node] = tuple(parts)
+        return found
+
     def _triple_rule(self, ctx: Context, rule: Rule, focus: Term | None) -> list[Triple]:
         if focus is None and (reads := self._uses_focus_node(ctx, rule)):
             raise ShapeError(
@@ -811,13 +845,10 @@ class _Run:
             )
         evaluate = _evaluator()
         parts: list[list[Term]] = []
-        for pred in (SH.subject, SH.predicate, SH.object):
-            exprs = list(self.shapes.objects(rule.node, pred))
-            if len(exprs) > 1:
-                raise ShapeError(f"{rule.node!r}: more than one {text(pred)}", kind="compile")
-            if exprs:
+        for pred, expr in self._triple_expressions(rule):
+            if expr is not None:
                 try:
-                    parts.append(list(evaluate(ctx, exprs[0], focus, None)))
+                    parts.append(list(evaluate(ctx, expr, focus, None)))
                 except (ShapeError, ExecutionError) as exc:  # the cause keeps its class and kind; the rule is context
                     raise _prefixed(exc, f"{rule.node!r}: node expression for {text(pred)} failed: ", _rule_context(rule))
                 except Exception as exc:  # noqa: BLE001  (the evaluator raises only its own errors: anything else is a bug)

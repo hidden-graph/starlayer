@@ -97,6 +97,50 @@ def evaluate_expression(
     return _eval(ctx, expr, focus, scope)
 
 
+def _path_reads(path: Any) -> frozenset | None:
+    """The predicates a parsed path reads, or ``None`` when that depends on more than them (a path that can be of length zero depends on the nodes)."""
+    if path.kind == "pred":
+        return frozenset({path.iri})
+    if path.kind in ("inverse", "seq", "alt", "one_or_more"):
+        parts = [_path_reads(a) for a in path.args]
+        return None if any(r is None for r in parts) else frozenset().union(*parts)
+    return None
+
+
+def expression_reads(shapes: Any, expr: Term, depth: int = 0) -> frozenset | None:
+    """The predicates the node expression ``expr`` can read from the data, or ``None`` when that cannot be told. Only what is understood is told: a constant,
+    a list expression, ``shnex:var``, and ``shnex:pathValues`` of a path of predicates with a ``shnex:focusNode`` that is itself understood. Anything else is
+    ``None`` (there are over a hundred operators; a function or a SPARQL expression can read anything, and some give other answers to the same data)."""
+    if depth > 20:
+        return None
+    if not isinstance(expr, BNode):
+        return frozenset()
+    preds = _predicates(shapes, expr)
+    if not preds or RDF.first in preds:
+        return frozenset()
+    keys = [p for p in preds if p in OPERATORS]
+    if len(keys) != 1:
+        return None
+    key = keys[0]
+    if key == _n("var"):
+        return frozenset() if preds == {key} else None
+    if key == _n("pathValues") and preds <= {key, _n("focusNode")}:
+        nodes = list(shapes.objects(expr, key))
+        if len(nodes) != 1:
+            return None
+        try:
+            reads = _path_reads(parse_path(shapes, nodes[0]))
+        except (ShapeError, ExecutionError):
+            return None
+        for sub in shapes.objects(expr, _n("focusNode")):
+            inner = expression_reads(shapes, sub, depth + 1)
+            if inner is None or reads is None:
+                return None
+            reads = reads | inner
+        return reads
+    return None
+
+
 def is_expression(graph: Any, node: Term) -> bool:
     """True if ``node`` is a blank node that is an operator expression (not a plain blank-node data value)."""
     return isinstance(node, BNode) and any(
@@ -128,7 +172,7 @@ def _eval_once(ctx: Any, expr: Term, focus: Term | None, scope: Scope) -> list[T
     if not isinstance(expr, BNode):
         return [expr]  # constant: IRI, literal, triple term (rdf:nil included)
     g = ctx.shapes
-    preds = _predicates(g, expr)
+    preds = _expression_predicates(ctx, expr)
     if not preds:
         return []  # the empty expression
     if RDF.first in preds:
@@ -240,7 +284,21 @@ def _arg(ctx, expr, focus, scope):
 
 
 def _values(ctx: Any, expr: Term, pred: URIRef) -> list:
-    return list(ctx.shapes.objects(expr, pred))
+    """The values of ``pred`` on the expression node ``expr``, read from the shapes graph once per run (it does not change during one)."""
+    key = ("expression-values", expr, pred)
+    found = ctx.cache.get(key)
+    if found is None:
+        found = ctx.cache[key] = tuple(ctx.shapes.objects(expr, pred))
+    return list(found)
+
+
+def _expression_predicates(ctx: Any, expr: Term) -> frozenset:
+    """The predicates of the expression node ``expr``, read once per run."""
+    key = ("expression-predicates", expr)
+    found = ctx.cache.get(key)
+    if found is None:
+        found = ctx.cache[key] = frozenset(_predicates(ctx.shapes, expr))
+    return found
 
 
 def _one(ctx: Any, expr: Term, pred: URIRef, *, required: bool = True) -> Term | None:

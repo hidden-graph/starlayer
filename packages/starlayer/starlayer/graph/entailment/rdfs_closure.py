@@ -31,6 +31,10 @@ _SUB_PROPERTY = ox.NamedNode(_RDFS + "subPropertyOf")
 _SUB_CLASS = ox.NamedNode(_RDFS + "subClassOf")
 
 
+_IS_TYPE, _IS_DOMAIN, _IS_RANGE, _IS_SUB_PROPERTY, _IS_SUB_CLASS = range(5)
+_SPECIAL = {_TYPE: _IS_TYPE, _DOMAIN: _IS_DOMAIN, _RANGE: _IS_RANGE, _SUB_PROPERTY: _IS_SUB_PROPERTY, _SUB_CLASS: _IS_SUB_CLASS}  # the predicates the rules treat apart
+
+
 def _inner_terms(term: Any) -> Iterable[Any]:
     """The terms inside a triple term, at any depth."""
     if isinstance(term, ox.Triple):
@@ -47,6 +51,11 @@ class _Closure:
         self.out: dict = {_SUB_CLASS: defaultdict(set), _SUB_PROPERTY: defaultdict(set), _DOMAIN: defaultdict(set), _RANGE: defaultdict(set)}
         self.into: dict = {_SUB_CLASS: defaultdict(set), _SUB_PROPERTY: defaultdict(set)}
         self.queue: list = []
+        # What ``apply`` does for every triple whatever it says (rdf1, rdfs4), once for each predicate and each node instead: the ones that were done.
+        self._predicates_done: set = set()
+        self._nodes_done: set = set()
+        self._domain, self._range = self.out[_DOMAIN], self.out[_RANGE]
+        self._sub_property_of, self._sub_class_of = self.out[_SUB_PROPERTY], self.out[_SUB_CLASS]
         for t in triples:
             self.add(t)
 
@@ -72,19 +81,29 @@ class _Closure:
     def apply(self, t: tuple) -> None:
         s, p, o = t
         add = self.add
-        add((p, _TYPE, _PROPERTY))
+        if p not in self._predicates_done:
+            self._predicates_done.add(p)
+            add((p, _TYPE, _PROPERTY))
         for node in (s, o):
-            add((node, _TYPE, _RESOURCE))
-            for inner in _inner_terms(node):
-                add((inner, _TYPE, _RESOURCE))
-        for cls in tuple(self.out[_DOMAIN].get(p, ())):
-            add((s, _TYPE, cls))
-        for cls in tuple(self.out[_RANGE].get(p, ())):
-            add((o, _TYPE, cls))
-        for q in tuple(self.out[_SUB_PROPERTY].get(p, ())):
-            add((s, q, o))
-        if p == _TYPE:
-            for sup in tuple(self.out[_SUB_CLASS].get(o, ())):
+            if node not in self._nodes_done:
+                self._nodes_done.add(node)
+                add((node, _TYPE, _RESOURCE))
+                for inner in _inner_terms(node):
+                    add((inner, _TYPE, _RESOURCE))
+        if self._domain and (classes := self._domain.get(p)):
+            for cls in tuple(classes):
+                add((s, _TYPE, cls))
+        if self._range and (classes := self._range.get(p)):
+            for cls in tuple(classes):
+                add((o, _TYPE, cls))
+        if self._sub_property_of and (supers := self._sub_property_of.get(p)):
+            for q in tuple(supers):
+                add((s, q, o))
+        special = _SPECIAL.get(p)
+        if special is None:  # (most triples: nothing more to do)
+            return
+        if special == _IS_TYPE:
+            for sup in tuple(self._sub_class_of.get(o, ())):
                 add((s, _TYPE, sup))
             if o == _PROPERTY:
                 add((s, _SUB_PROPERTY, s))
@@ -95,23 +114,23 @@ class _Closure:
                 add((s, _SUB_PROPERTY, _MEMBER))
             elif o == _DATATYPE:
                 add((s, _SUB_CLASS, _LITERAL))
-        elif p == _DOMAIN:
+        elif special == _IS_DOMAIN:
             for user, _ in tuple(self.by_predicate.get(s, ())):
                 add((user, _TYPE, o))
-        elif p == _RANGE:
+        elif special == _IS_RANGE:
             for _, value in tuple(self.by_predicate.get(s, ())):
                 add((value, _TYPE, o))
-        elif p == _SUB_PROPERTY:
-            for sup in tuple(self.out[_SUB_PROPERTY].get(o, ())):
+        elif special == _IS_SUB_PROPERTY:
+            for sup in tuple(self._sub_property_of.get(o, ())):
                 add((s, _SUB_PROPERTY, sup))
             for sub in tuple(self.into[_SUB_PROPERTY].get(s, ())):
                 add((sub, _SUB_PROPERTY, o))
             for subject, value in tuple(self.by_predicate.get(s, ())):
                 add((subject, o, value))
-        elif p == _SUB_CLASS:
+        elif special == _IS_SUB_CLASS:
             for instance in tuple(self.instances.get(s, ())):
                 add((instance, _TYPE, o))
-            for sup in tuple(self.out[_SUB_CLASS].get(o, ())):
+            for sup in tuple(self._sub_class_of.get(o, ())):
                 add((s, _SUB_CLASS, sup))
             for sub in tuple(self.into[_SUB_CLASS].get(s, ())):
                 add((sub, _SUB_CLASS, o))
