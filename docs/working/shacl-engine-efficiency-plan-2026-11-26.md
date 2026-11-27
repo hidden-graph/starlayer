@@ -420,3 +420,7 @@ A person shape with six property shapes (datatype, pattern, `sh:in`, `sh:languag
 4. A path step read the values through `objects()` (a generator over `_terms` and `_quads`, with a detach wrapper), 5.6 µs for a 2.2 µs store lookup. `StarLayerGraph._objects_list` and `_subjects_list` call the store once and return a list (plain nodes and predicates, not a union; anything else takes the general path); `paths._step` uses them when the graph has them. 52.7 to 47.2 µs a person.
 
 Checks: `tests/graph/test_lean_reads.py` (the lean reads against `objects` and `subjects` for every node kind and for a union; the union guard removed is caught); the SHACL and graph trees pass.
+
+## Stage 3e: SPARQL node expressions, measured and not changed (2026-11-27)
+
+A `sparql:` function call (`expressions._run_call`) costs 19.7 µs with a new argument and 22.3 µs with the same one. The time is Oxigraph parsing and planning the one-line query; pyoxigraph has no prepared query to reuse, so the text cannot be avoided. Caching the answer by (template, values) would help only when values repeat and needs the non-deterministic functions (`now`, `rand`, `uuid`, `struuid`, `bnode`) excluded; not done. `sh:select` / `sh:sparqlExpr` expressions that do not project `?this` cannot be batched (29 queries in the suite's corpus). Left as is.
