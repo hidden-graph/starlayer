@@ -37,3 +37,17 @@ def test_a_union_counts_a_triple_held_by_two_graphs_once():
         ds.store.add(ox.Quad(A, P, B, name))
     assert list(ds._objects_list(A, P)) == list(ds.objects(A, P)) == [B]
     assert list(ds._subjects_list(P, B)) == list(ds.subjects(P, B)) == [A]
+
+
+def test_a_wrapper_that_forwards_attributes_still_records_a_path_step():
+    """``RecordingGraph`` forwards what it does not define; a path step must go through its own ``objects`` / ``subjects``, not the forwarded lean read."""
+    from starlayer.shacl.engine.paths import Path, _step
+    from starlayer.shacl.engine.reads import RecordingGraph
+
+    rec = RecordingGraph(_graph())
+    with rec.recording() as forward:
+        assert _step(rec, Path("pred", iri=Q), A) == [C]
+    assert forward == {(A, Q, C)}
+    with rec.recording() as inverse:
+        assert _step(rec, Path("inverse", args=(Path("pred", iri=Q),)), C) == [A]
+    assert inverse == {(A, Q, C)}

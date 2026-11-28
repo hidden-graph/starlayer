@@ -85,13 +85,13 @@ def _dedupe(items: Any) -> list[Term]:
 def _step(data: Any, path: Path, focus: Term) -> list[Term]:
     k = path.kind
     if k == "pred":
-        objects = getattr(data, "_objects_list", None)  # (a graph that can give them as a list at once does)
-        return _dedupe(objects(focus, path.iri) if objects is not None else data.objects(focus, path.iri))
+        objects = getattr(type(data), "_objects_list", None)  # (on the class: a wrapper that forwards attributes, as ``RecordingGraph`` does, must still see the read)
+        return _dedupe(objects(data, focus, path.iri) if objects is not None else data.objects(focus, path.iri))
     if k == "inverse":
         sub = path.args[0]
         if sub.kind == "pred":
-            subjects = getattr(data, "_subjects_list", None)
-            return _dedupe(subjects(sub.iri, focus) if subjects is not None else data.subjects(sub.iri, focus))
+            subjects = getattr(type(data), "_subjects_list", None)
+            return _dedupe(subjects(data, sub.iri, focus) if subjects is not None else data.subjects(sub.iri, focus))
         return _dedupe(_inverse_eval(data, sub, focus))
     if k == "seq":
         current = [focus]
