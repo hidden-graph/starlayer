@@ -111,6 +111,35 @@ def check_native_version_conformance(text: str) -> None:
     )
 
 
+def _closing_brace(sparql: str, start: int) -> int:
+    """The index of the ``}`` that closes the ``{`` at ``sparql[start]``; strings, IRIs and comments are skipped. The length of the text if none."""
+    iri = re.compile(r'<[^<>"{}|^`\\\s]*>')
+    n, i, depth = len(sparql), start, 0
+    while i < n:
+        c = sparql[i]
+        if c == '#':
+            while i < n and sparql[i] not in '\r\n':
+                i += 1
+            continue
+        if c in '"\'':
+            q = c * 3 if sparql.startswith(c * 3, i) else c
+            i += len(q)
+            while i < n and not sparql.startswith(q, i):
+                i += 2 if sparql[i] == '\\' else 1
+            i += len(q)
+            continue
+        if c == '<':
+            m = iri.match(sparql, i)
+            if m:
+                i = m.end()
+                continue
+        depth += (c == '{') - (c == '}')
+        if depth == 0:
+            return i
+        i += 1
+    return n
+
+
 def inject_init_bindings(sparql: str, init_bindings: dict[str, str]) -> str:
     """The query with ``init_bindings`` (variable name -> the term as SPARQL writes it) applied as ``VALUES (?a ?b) { (x y) }``
     at the start of the outermost ``WHERE`` group.
@@ -161,6 +190,10 @@ def inject_init_bindings(sparql: str, init_bindings: dict[str, str]) -> str:
             continue
         if c == '{':
             if depth == 0 and not template_pending:
+                if re.match(r'(?:\s|#[^\n]*\n)*SELECT\b', sparql[i + 1:], re.I):
+                    # the group is a sub-select alone: a VALUES clause cannot go in front of one, so it goes in a group that holds the sub-select
+                    close = _closing_brace(sparql, i)
+                    return sparql[:i + 1] + values + ' { ' + sparql[i + 1:close] + ' } ' + sparql[close:]
                 return sparql[:i + 1] + values + sparql[i + 1:]
             depth += 1
         elif c == '(':

@@ -86,7 +86,11 @@ def inject_everywhere(text: str, values: str, *, skip_exists: bool = False) -> s
     i, n = 0, len(text)
     after_values = construct = False
     exists_at, exists_depth = -1, 0  # where the ``{`` that opens an EXISTS operand is; how many braces deep inside one
+    open_braces = 0  # braces open at this point of the text, a template and a ``VALUES`` block included
+    wrapped_close = -1  # the ``}`` that closes a WHERE group made of a sub-select alone, which gets one more ``}`` (see below)
     while i < n:
+        if i == wrapped_close:
+            out.append(" }")
         c = text[i]
         if c == "#":
             j = text.find("\n", i)
@@ -127,8 +131,16 @@ def inject_everywhere(text: str, values: str, *, skip_exists: bool = False) -> s
             continue
         out.append(c)
         i += 1
+        open_braces += (c == "{") - (c == "}")
         if c == "}" and exists_depth:
             exists_depth -= 1
+        if c == "{" and open_braces == 1 and not (exists_depth or i - 1 == exists_at or after_values or construct or text[i : i + 1] == "|") and _SELECT_NEXT.match(text, i):
+            # ``WHERE { SELECT ... }``: the query's own group is a sub-select. A clause cannot go in front of a sub-select, and the clause that
+            # goes inside it binds only the sub-select's own variables, so the query's template or projection would see the variable unbound.
+            # The group becomes ``{ VALUES ... { SELECT ... } }``, as if the sub-select had been written in a group of its own.
+            out.append(" " + values + " {")
+            wrapped_close = _close_brace(text, i - 1)
+            continue
         if c == "{" and (exists_depth or i - 1 == exists_at):
             exists_depth += 1  # inside an EXISTS operand: nothing is added to it or to any group nested in it
             after_values = False
