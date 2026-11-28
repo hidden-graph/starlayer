@@ -208,10 +208,10 @@ def meta_validate(
     Returns a conforming ``ValidationReport`` (the object ``validate()`` returns, not iterable: read ``conforms``, ``report_graph``,
     ``report_text`` by name) and raises ``ShapeError`` (kind ``"meta"``) (message starting "The shapes graph is not valid SHACL",
     then one line per problem naming the shape, the property and what is wrong; ``problems``, ``report_text`` and ``scope`` hold the same) when the
-    shapes graph does not conform. There is no way to tolerate a warning or an info result: the meta check is strict, whatever a
-    processor's ``allow_warnings`` / ``allow_infos`` say (those are for the data validation), because SHACL 1.2 Core's default set
-    (Violation, Warning, Info) makes any of them a non-conforming report and the W3C SHACL-for-SHACL says to deactivate a Warning shape
-    if a use case needs the construct, not to ignore it; pySHACL's meta check is strict too. The results of every severity are in the
+    shapes graph does not conform. There is no way to tolerate a violation or a warning: the meta check is strict, whatever a
+    processor's ``allow_warnings`` / ``allow_infos`` say (those are for the data validation), because the W3C SHACL-for-SHACL says to deactivate
+    a Warning shape if a use case needs the construct, not to ignore it; pySHACL's meta check is strict too. An Info result is a note, not a
+    defect (for example, that StarLayer provides no custom rule processor): it never makes the shapes graph invalid and is in the report. The results of every severity are in the
     error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes. The report graph is
     a ``StarLayerGraph``.
 

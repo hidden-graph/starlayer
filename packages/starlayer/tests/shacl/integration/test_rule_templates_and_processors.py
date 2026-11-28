@@ -9,6 +9,7 @@ named after the local name of its ``sh:path``. A required parameter without a va
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
+from tests.support.errors import raises_kind
 from tests.support.terms import Namespace, lit
 
 EX = Namespace("http://example.org/")
@@ -149,11 +150,11 @@ class TestRuleProcessor:
     RULE = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ex:b ."
 
     def test_a_rule_that_names_a_processor_is_a_failure(self) -> None:
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(self.RULE + " ex:R sh:ruleProcessor ex:Engine .", "ex:n ex:m true .")
 
     def test_a_string_names_a_processor_too(self) -> None:
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(self.RULE + ' ex:R sh:ruleProcessor "SRL 1.2" .', "ex:n ex:m true .")
 
     def test_a_deactivated_rule_is_not_asked(self) -> None:
@@ -173,7 +174,7 @@ class TestRuleProcessor:
     def test_a_selected_rule_set_that_names_a_processor_is_a_failure(self) -> None:
         shapes = self.RULE + " ex:Set a sh:RuleSet ; sh:hasRule ex:R ; sh:ruleProcessor ex:Engine ."
 
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(shapes, "ex:n ex:m true .", rule_set=EX.Set)
 
     def test_a_processor_of_an_included_rule_set_applies_to_the_including_one(self) -> None:
@@ -181,14 +182,14 @@ class TestRuleProcessor:
             ex:Inner a sh:RuleSet ; sh:ruleProcessor ex:Engine .
             ex:Outer a sh:RuleSet ; sh:includesRuleSet ex:Inner ; sh:hasRule ex:R .
         """
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(shapes, "ex:n ex:m true .", rule_set=EX.Outer)
 
     def test_a_rule_set_naming_a_processor_is_a_failure_when_a_rule_of_it_runs(self) -> None:
         """W3C ``inference-rules/ruleProcessor-unknown-at-ruleset``: the rule set need not be selected; its rule runs."""
         shapes = self.RULE + " ex:Set a sh:RuleSet ; sh:hasRule ex:R ; sh:ruleProcessor ex:Engine ."
 
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(shapes, "ex:n ex:m true .")
 
     def test_a_rule_set_none_of_whose_rules_runs_is_not_asked(self) -> None:
@@ -203,11 +204,32 @@ class TestRuleProcessor:
             ex:Inner a sh:RuleSet ; sh:ruleProcessor ex:Engine .
             ex:Outer a sh:RuleSet ; sh:includesRuleSet ex:Inner ; sh:hasRule ex:R .
         """
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             _apply(shapes, "ex:n ex:m true .")
 
     def test_entailment_naming_such_a_rule_set_is_a_failure(self) -> None:
         shapes = self.RULE + " ex:Set a sh:RuleSet ; sh:hasRule ex:R ; sh:ruleProcessor ex:Engine . ex:G a sh:ShapesGraph ; sh:entailment ex:Set ."
 
-        with pytest.raises(ShapeError, match="sh:ruleProcessor"):
+        with raises_kind("unsupported", match="sh:ruleProcessor"):
             StarShaclProcessor(shacl_graph=_graph(shapes)).validate(data_graph=_graph("ex:n ex:m true ."))
+
+
+def test_a_rule_processor_does_not_stop_the_shapes_from_being_checked_or_validated() -> None:
+    """The shapes are correct: the meta check only notes (Info) that StarLayer has no processor, and validation without rules runs."""
+    from starlayer.graph import StarLayerGraph
+
+    shapes = StarLayerGraph()
+    shapes.parse(
+        data="""
+        @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> .
+        ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:rule ex:R .
+        ex:R a sh:TripleRule ; sh:ruleProcessor ex:Engine ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ex:b .
+        """,
+        format="turtle",
+    )
+    data = StarLayerGraph()
+    data.parse(data="@prefix ex: <http://example.org/> . ex:x a ex:T .", format="turtle")
+    processor = StarShaclProcessor(shacl_graph=shapes)
+    assert processor.validate(data_graph=data, meta_shacl=True, rules=False).conforms
+    with raises_kind("unsupported", match="sh:ruleProcessor"):
+        processor.validate(data_graph=data, rules=True)

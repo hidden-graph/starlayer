@@ -373,30 +373,24 @@ def test_malformed_reification_required_now_caught() -> None:
 # meta-shapes (shsh:) comparison" section.
 
 
-def test_data_graph_owl_imports_without_ontology_type_now_caught() -> None:
-    """Mirrors the official draft's own shsh:DataGraphImportsShape (Info
-    severity - a hint, not a hard rejection like the sh:Violation-severity
-    tests above, but still enough to flip conforms=False under
-    meta_validate's default disallow set, which - confirmed separately -
-    already includes Info by default, matching SHACL 1.2's own stated
-    default sh:conformanceDisallows set).
+def test_data_graph_owl_imports_without_ontology_type_is_an_info_note_that_does_not_block() -> None:
+    """Mirrors the official draft's own shsh:DataGraphImportsShape (Info severity): a note, in the meta check's report, that does not
+    make the shapes graph invalid (decision 2026-11-28).
 
-    ignore_imports=True (2026-10-08): the owl:imports here is incidental
-    probe data for this meta-shacl Info-severity check, not a genuine
-    cross-module shapes-graph dependency - without it, validate()'s own
-    new unresolved-import check would raise first and this test would
-    never reach the meta-shacl exception it's actually testing for."""
-    with pytest.raises(Exception) as exc_info:
-        _validate(
-            _TRIVIAL_DATA,
-            """
-            @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
-            @prefix owl: <http://www.w3.org/2002/07/owl#> .
-            ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .
-            """,
-            ignore_imports=True,
-        )
-    assert "metashacl" in str(exc_info.value).lower()
+    ignore_imports=True: the owl:imports here is incidental probe data, not a genuine cross-module dependency."""
+    shapes = Graph()
+    shapes.parse(
+        data="""
+        @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix owl: <http://www.w3.org/2002/07/owl#> .
+        ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .
+        """,
+        format="turtle",
+    )
+    outcome = meta_validate(shapes)
+    assert outcome.conforms is True
+    assert "Info" in outcome.report_text
+    _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", ignore_imports=True)
 
 
 def test_data_graph_with_owl_ontology_type_passes() -> None:
@@ -2061,19 +2055,19 @@ def test_a_source_rule_that_is_not_an_iri_is_a_warning_not_an_error() -> None:
     assert (None, sh.resultSeverity, sh.Warning) in report
 
 
-def test_a_rule_that_names_a_rule_processor_is_a_warning_because_this_engine_provides_none() -> None:
-    """Inference Rules 10: an engine that cannot handle the value must fail when it runs the rule; the warning says so beforehand."""
+def test_a_rule_that_names_a_rule_processor_is_an_info_note_because_this_engine_provides_none() -> None:
+    """Inference Rules 10: an engine that cannot handle the value must fail when it runs the rule; the note says so beforehand and does not block."""
     from tests.support.terms import RDF, Namespace
 
     sh = Namespace("http://www.w3.org/ns/shacl#")
     shapes = Graph()
     shapes.parse(data=_APPENDIX_A_PREFIXES + "ex:R a sh:TripleRule ; sh:ruleProcessor 'SRL 1.2' .", format="turtle")
 
-    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-        meta_validate(shapes)
-    report = error.value.report_graph
+    outcome = meta_validate(shapes)
+    assert outcome.conforms is True
+    report = outcome.report_graph
     assert len(list(report.subjects(RDF.type, sh.ValidationResult))) == 1
-    assert (None, sh.resultSeverity, sh.Warning) in report
+    assert (None, sh.resultSeverity, sh.Info) in report
 
 
 # ---------------------------------------------------------------------------

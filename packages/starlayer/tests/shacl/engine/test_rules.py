@@ -228,7 +228,7 @@ def test_sparql_rule_template() -> None:
 
 
 def test_unsupported_rule_processor_fails() -> None:
-    with pytest.raises(ShapeError):
+    with raises_kind("unsupported", match="sh:ruleProcessor"):
         apply_rules(g(CHAIN + "ex:R1 sh:ruleProcessor ex:Custom ."))
 
 

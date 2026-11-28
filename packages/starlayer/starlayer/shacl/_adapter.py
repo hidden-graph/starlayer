@@ -179,7 +179,7 @@ def _normalise(data: Any, shapes: Any, ont: Any) -> tuple[Any, Any, Any]:
 def _meta_preflight(shapes: Any, meta_shapes_extra: Any) -> None:
     """The ``meta_shacl=True`` preflight on the shapes graph. Strict whatever ``allow_warnings`` / ``allow_infos`` say (those
     describe the data validation, and the shapes-about-shapes warnings are not meant to be ignored: the W3C SHACL-for-SHACL says to
-    deactivate the shape instead; pySHACL's meta check is strict too). The defects of the embedded SPARQL text are part of the same error."""
+    deactivate the shape instead; pySHACL's meta check is strict too). An Info result is a note and never raises. The defects of the embedded SPARQL text are part of the same error."""
     from starlayer.shacl.engine.meta import meta_validate
 
     meta_validate(

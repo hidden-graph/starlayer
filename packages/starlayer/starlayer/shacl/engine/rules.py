@@ -333,7 +333,7 @@ def rule_set_members(graph: Any, rule_sets: Iterable[Term]) -> list[Term]:
     members: dict = {}
     for s in sets:
         if (s, SH.ruleProcessor, None) in graph:  # a rule set that names a processor needs it, and none is available
-            raise ShapeError(f"{s!r}: sh:ruleProcessor is declared and no custom rule processor is available", kind="compile")
+            raise ExecutionError(f"{s!r}: sh:ruleProcessor is declared and no custom rule processor is available", kind="unsupported")
         for r in graph.objects(s, SH.hasRule):
             members.setdefault(r, None)
     return list(members)
@@ -353,9 +353,9 @@ def entailment_selection(shapes: Any) -> tuple[bool, list[Term]]:
 def read_rule(graph: Any, node: Term) -> Rule:
     """Read the rule at ``node`` from the shapes graph.
 
-    Raises ``ShapeError`` if the node has no rule type, has several values or a non-numeric value for ``sh:layer`` /
-    ``sh:order``, has several ``sh:runOnce`` values, or has a ``sh:ruleProcessor`` on it, its types or a rule set
-    containing it.
+    Raises ``ShapeError`` if the node has no rule type, or has several values or a non-numeric value for ``sh:layer`` /
+    ``sh:order``, or several ``sh:runOnce`` values. Raises ``ExecutionError`` of kind ``unsupported`` if it has a
+    ``sh:ruleProcessor`` on it, its types or a rule set containing it: the shapes are correct, and no custom processor exists.
     """
     classes = _rule_classes(graph)
     types = tuple(t for t in graph.objects(node, RDF.type) if t in classes)
@@ -369,7 +369,7 @@ def read_rule(graph: Any, node: Term) -> Rule:
     containing = _closure(graph, graph.subjects(SH.hasRule, node), lambda rs: graph.objects(rs, SH.includesRuleSet))
     for holder in (node, *types, *containing):
         if (holder, SH.ruleProcessor, None) in graph:
-            raise ShapeError(f"{holder!r}: sh:ruleProcessor is declared and no custom rule processor is available", kind="compile")
+            raise ExecutionError(f"{holder!r}: sh:ruleProcessor is declared and no custom rule processor is available", kind="unsupported")
     return Rule(
         node=node,
         types=types,
@@ -599,7 +599,7 @@ class _Run:
             constructs = list(g.objects(template, SH.construct))
             constants.update(self._template_bindings(rule, template))
         if SH.SPARQLRule not in rule.types and template is None:
-            raise ShapeError(f"{rule.node!r}: unsupported rule type {sorted(text(t) for t in rule.types)}", kind="compile")
+            raise ExecutionError(f"{rule.node!r}: unsupported rule type {sorted(text(t) for t in rule.types)}", kind="unsupported")
         if len(constructs) != 1 or not isinstance(constructs[0], Literal):
             raise ShapeError(f"{rule.node!r}: exactly one string sh:construct is required", kind="compile")
         prefix_holder = holder if (holder, SH.prefixes, None) in g else rule.node

@@ -1,7 +1,7 @@
-"""The shapes-about-shapes check is strict: a result of any severity (Violation, Warning, Info), the SHACL 1.2 Core default set, makes
-the shapes graph invalid, and nothing tolerates one. ``meta_validate()`` takes no ``allow_warnings`` / ``allow_infos``, and a processor
-with ``meta_shacl=True`` ignores its own for this check (they describe the data validation), so the processor, ``meta_validate()`` and
-pySHACL's meta check give one answer. The graphs: a warning only, an info note only, a valid one."""
+"""The shapes-about-shapes check: a Violation or a Warning makes the shapes graph invalid, and nothing tolerates one. An Info result is a
+note: it is in the report and never makes the shapes graph invalid (decision 2026-11-28; an editor shows it as advice). ``meta_validate()``
+takes no ``allow_warnings`` / ``allow_infos``, and a processor with ``meta_shacl=True`` ignores its own for this check (they describe the
+data validation), so the processor and ``meta_validate()`` give one answer. The graphs: a warning only, an info note only, a valid one."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ GRAPHS = {
     "info only": "ex:G a sh:DataGraph ; owl:imports ex:Other .",
     "valid": "ex:S a sh:NodeShape ; sh:targetClass ex:Record ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .",
 }
-INVALID = {"warning only": "Warning", "info only": "Info"}
+INVALID = {"warning only": "Warning"}
 
 
 def shapes(name: str) -> Graph:
@@ -46,7 +46,7 @@ def processor_answer(name: str, **options) -> bool:
 
 @pytest.mark.parametrize("name", GRAPHS)
 def test_the_processor_and_meta_validate_agree_whatever_the_processor_allows(name) -> None:
-    expected = name == "valid"
+    expected = name != "warning only"  # an info note does not invalidate
     assert meta_answer(name) is expected
     for options in ({}, {"allow_warnings": True}, {"allow_infos": True}, {"allow_warnings": True, "allow_infos": True}, {"allow_warnings": False}):
         assert processor_answer(name, **options) is expected, options
@@ -57,7 +57,7 @@ def test_a_call_option_does_not_relax_the_check_either(name) -> None:
     def run():
         return validate(Graph().parse(data=DATA, format="turtle"), shapes(name), meta_shacl=True, allow_warnings=True, allow_infos=True, ignore_imports=True)
 
-    if name == "valid":
+    if name != "warning only":
         run()  # the meta check passes (the data itself is another question)
     else:
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
@@ -65,7 +65,7 @@ def test_a_call_option_does_not_relax_the_check_either(name) -> None:
 
 
 @pytest.mark.parametrize("name", INVALID)
-def test_a_warning_or_info_raises_with_the_prefixed_problem_and_the_result_in_the_report(name) -> None:
+def test_a_warning_raises_with_the_prefixed_problem_and_the_result_in_the_report(name) -> None:
     severity = INVALID[name]
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
         meta_validate(shapes(name))
@@ -74,6 +74,12 @@ def test_a_warning_or_info_raises_with_the_prefixed_problem_and_the_result_in_th
 
     assert any(str(o.value).endswith("#" + severity) for o in error.value.report_graph.objects(None, ox.NamedNode(SH_RESULT_SEVERITY)))
     assert f"{severity} in" in error.value.report_text
+
+
+def test_an_info_note_is_in_the_report_and_does_not_invalidate() -> None:
+    outcome = meta_validate(shapes("info only"))
+    assert outcome.conforms is True
+    assert "Info" in outcome.report_text
 
 
 def test_the_warning_names_the_unknown_term() -> None:

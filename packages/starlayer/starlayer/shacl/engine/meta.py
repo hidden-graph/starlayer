@@ -3,9 +3,9 @@
 The meta-shapes are the project's stored ``shacl12-shacl.ttl`` (``starontology`` entry ``shacl_shacl``: the pinned W3C
 SHACL-SHACL plus ``packages/starlayer/starlayer/starontology/_sources/shacl12-validation-shapes.ttl``, built by ``scripts/build_meta_shapes.py``), read through
 ``starlayer.shacl.meta_shapes.load_meta_shapes_graph`` exactly as the old preflight does, plus the parameter-value shapes
-(SPARQL Extensions 4.2.1) and any ``extra`` graphs (``meta_shapes_extra``). The default is the draft's: a result of any severity makes the shapes graph invalid. The public
-``meta_validate`` and the processor's ``meta_shacl`` never pass a floor; ``allow_warnings`` / ``allow_infos`` here exist only for
-tests that read a warning's report without the check failing.
+(SPARQL Extensions 4.2.1) and any ``extra`` graphs (``meta_shapes_extra``). A Violation or a Warning makes the shapes graph invalid; an Info result (a note, such as that StarLayer has no custom rule processor)
+never does, and is in the report. The public ``meta_validate`` and the processor's ``meta_shacl`` never pass a floor; ``allow_warnings`` here exists
+only for tests that read a warning's report without the check failing.
 
 The engine's ``validate`` is imported lazily (``api`` may import this module).
 """
@@ -213,7 +213,6 @@ def meta_validate(
     meta_shapes_extra: Iterable[Any] | None = None,
     meta_shacl: Any = None,
     allow_warnings: Any = False,
-    allow_infos: Any = None,
     add: Iterable[Any] = (),
     remove: Iterable[Any] = (),
     nodes: Iterable[Any] | None = None,
@@ -226,7 +225,7 @@ def meta_validate(
     engine's ``validate`` (same signature; tests). Returns a ``MetaResult``; call ``raise_if_invalid()`` for the old
     preflight's raise. ``shapes_graph`` is never modified.
 
-    ``allow_warnings`` / ``allow_infos`` choose which severities are tolerated (default: none, as in SHACL 1.2 Core's disallowed set); no public path sets them.
+    ``allow_warnings`` tolerates Warning results too (default: not; no public path sets it). An Info result never makes the shapes graph invalid.
     ``meta_shapes_extra`` is an alias of ``extra`` and ``meta_shacl`` the validate-option spelling: when ``meta_shacl`` is
     truthy the call raises ``ShapeError`` of kind ``"meta"`` on an invalid shapes graph (the preflight form ``api.validate`` uses).
     The meta-shapes include the layer ``shacl_shacl_starlayer``, whose shapes find the SPARQL text the shapes graph embeds that is not valid and the
@@ -266,9 +265,9 @@ def meta_validate(
 
         meta, kwargs = load_meta_shapes_graph(extras), {}
         meta += parameter_shapes
-    # allow_warnings tolerates Warning and Info, allow_infos only Info; None/False (what
-    # ``validate(allow_warnings=None)`` forwards) makes them count
-    disallows = SH.Violation if allow_warnings else SH.Warning if allow_infos else SH.Info
+    # an Info result is a note and never invalidates the shapes graph (decision 2026-11-28); allow_warnings tolerates Warning too, None/False (what
+    # ``validate(allow_warnings=None)`` forwards) makes a Warning count
+    disallows = SH.Violation if allow_warnings else SH.Warning
     if scoped and not scope.full:
         kwargs["focus_filter"] = frozenset(scope.nodes)
     outcome = engine_validate(shapes_graph, meta, conformance_disallows=disallows, rules=False,

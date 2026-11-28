@@ -1021,7 +1021,8 @@ stsh:RuleProcessorShape
 	] .
 
 # StarLayer runs the algorithm of Inference Rules section 8 only, so a rule or rule set that asks for a processor is refused when it runs
-# (section 10: an engine that cannot handle the value must report a failure). A warning here says so before anyone runs it.
+# (section 10: an engine that cannot handle the value must report a failure). An info here says so before anyone runs it; the shapes are
+# correct, so it does not stop a shapes graph from being loaded or checked.
 stsh:RuleProcessorUnsupportedShape
 	a sh:NodeShape ;
 	rdfs:label "StarLayer provides no rule processor"@en ;
@@ -1029,7 +1030,7 @@ stsh:RuleProcessorUnsupportedShape
 	sh:property [
 		sh:path sh:ruleProcessor ;
 		sh:maxCount 0 ;
-		sh:severity sh:Warning ;
+		sh:severity sh:Info ;
 		sh:message "StarLayer provides no rule processor, so running this rule or rule set fails (Inference Rules section 10)."@en ;
 	] .
 

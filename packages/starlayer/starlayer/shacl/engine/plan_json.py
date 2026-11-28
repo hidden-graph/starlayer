@@ -33,7 +33,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from starlayer.errors import ShapeError
+from starlayer.errors import ExecutionError, ShapeError
 from starlayer.shacl.engine.plan import SH, Path, Plan, Shape, Term, is_shape_type
 from starlayer.shacl.engine.terms import (
     OWL,
@@ -270,7 +270,7 @@ def _rule_to_json(graph: Any, node: Term) -> dict:
 
     try:
         rule = read_rule(graph, node)
-    except ShapeError as exc:
+    except (ShapeError, ExecutionError) as exc:
         return {"node": term_to_json(node), "error": str(exc)}
     return {
         "node": term_to_json(rule.node),
