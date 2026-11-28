@@ -265,7 +265,7 @@ class RuleResult:
     view: InferredView
     failures: list[Exception] = field(default_factory=list)
     iterations: int = 0
-    source_rules: tuple[tuple[Triple, Term], ...] = ()  # ``(inferred triple, rule node)``, when asked for (``sh:sourceRule``, Rules 9)
+    source_rules: tuple[tuple[Triple, Term, float, float, int], ...] = ()  # ``(inferred triple, rule node, layer, order, pass)`` for the rule(s) that added it, when asked for (``sh:sourceRule``, Rules 9)
 
     @property
     def ok(self) -> bool:
@@ -441,20 +441,27 @@ class _Run:
         self._reads: dict[Term, tuple[frozenset | None, bool]] = {}
         self.derived: set[Triple] = set()  # sh:defaultValue / sh:values triples of the current layer
         self.iterations = 0
-        self.source_rules: list[tuple[Triple, Term]] | None = None  # set to a list to record which rule produced each triple
+        self.source_rules: list[tuple[Triple, Term, float, float, int]] | None = None  # set to a list to record which rule added each triple
+        self.added: set[Triple] = set()  # the triples the last ``add_inferred`` added
 
-    def run_group(self, ctx: Context, group: list[Rule]) -> list[Triple]:
-        """The triples the rules of ``group`` produce over ``ctx`` (every rule of a group reads the same graph)."""
-        out: list[Triple] = []
+    def run_group(self, ctx: Context, group: list[Rule]) -> list[tuple[Rule, list[Triple]]]:
+        """What each rule of ``group`` produces over ``ctx`` (every rule of a group reads the same graph)."""
+        out: list[tuple[Rule, list[Triple]]] = []
         for rule in group:
             if self._unchanged(rule):
                 continue
             self.ran_at[rule.node] = self.tick
-            produced = self.execute(ctx, rule)
-            if self.source_rules is not None:
-                self.source_rules.extend((t, rule.node) for t in produced)
-            out.extend(produced)
+            out.append((rule, self.execute(ctx, rule)))
         return out
+
+    def run_and_add(self, ctx: Context, group: list[Rule], layer: float, pass_number: int) -> bool:
+        """Run ``group`` and add what it produced; True if that added a triple. A rule is recorded (``sh:sourceRule``) only for the
+        triples this group added: a triple already in the data or the inference graph gets no record, whoever produces it again."""
+        produced = self.run_group(ctx, group)
+        changed = self.add_inferred([t for _rule, triples in produced for t in triples])
+        if self.source_rules is not None:
+            self.source_rules.extend((t, rule.node, layer, rule.order, pass_number) for rule, triples in produced for t in triples if t in self.added)
+        return changed
 
     # -- skipping a rule whose inputs did not change
     def _reads_of(self, rule: Rule) -> tuple[frozenset | None, bool]:
@@ -774,6 +781,7 @@ class _Run:
     def add_inferred(self, triples: Iterable[Triple]) -> bool:
         changed = False
         tick = self.tick + 1
+        self.added = set()
         for t in triples:
             if t in self.derived:  # also inferred by a rule: kept (and the rule's own triple counts as new once)
                 self.derived.discard(t)
@@ -782,6 +790,7 @@ class _Run:
                 changed = True
             else:
                 continue
+            self.added.add(t)
             self.changes[t[1]] = tick
         if changed:
             self.tick = self.any_change = tick
@@ -881,16 +890,18 @@ def apply_rules(
                 run.compute_derived(Context(data=view, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph), expected)
             for group in _groups(once):
                 ctx = Context(data=view, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
-                run.add_inferred(run.run_group(ctx, group))
+                run.run_and_add(ctx, group, layer, 0)
             changed = bool(iterating)
+            passes = 0  # the pass of the iterating rules within this layer; 0 is the run-once pass
             while changed:
                 run.iterations += 1
+                passes += 1
                 if run.iterations > max_iterations:
                     raise ExecutionError(f"rules did not reach a fixpoint within {max_iterations} iterations: raise max_iterations=", kind="limit", context="max_iterations")
                 changed = False
                 for group in _groups(iterating):
                     ctx = Context(data=view, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
-                    if run.add_inferred(run.run_group(ctx, group)):
+                    if run.run_and_add(ctx, group, layer, passes):
                         changed = True
             run.end_layer()
         run.delete_temp_triples()
@@ -901,7 +912,7 @@ def apply_rules(
             raise _renamed(exc, message, context)  # same class and kind: ShapeError for a wrong rules graph, an ExecutionError when running failed
         failures.append(_renamed(exc, message, context))  # the error itself, with its kind and context
     kept = set(view.inferred)  # temporary triples are gone: a rule's record follows its triple
-    recorded = tuple(dict.fromkeys((t, rule) for t, rule in (run.source_rules or ()) if t in kept))
+    recorded = tuple(dict.fromkeys(r for r in (run.source_rules or ()) if r[0] in kept))
     return RuleResult(
         inferred=frozenset(view.inferred),
         view=view,

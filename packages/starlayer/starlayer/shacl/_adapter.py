@@ -18,6 +18,15 @@ from starlayer._callsite import warn_at_caller
 from starlayer.shacl.engine.terms import RDF, SH, to_engine
 
 _RDF_REIFIES = RDF.reifies
+_STSH = "https://github.com/hidden-graph/starlayer/ns/shacl#"
+_STSH_LAYER, _STSH_ORDER, _STSH_PASS = (ox.NamedNode(_STSH + name) for name in ("layer", "order", "pass"))
+
+
+def _number_literal(value: float) -> ox.Literal:
+    """``value`` as an ``xsd:integer`` when it is whole, else an ``xsd:decimal``."""
+    if float(value).is_integer():
+        return ox.Literal(str(int(value)), datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer"))
+    return ox.Literal(str(value), datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#decimal"))
 
 
 # The keywords ``validate()`` takes besides its named parameters: the option presets of
@@ -483,10 +492,18 @@ def apply_rules(
 
     inferred = new_graph(data)
     inferred.extend(list(result.inferred))
-    for triple, rule_node in result.source_rules:  # SHACL 1.2 Inference Rules 9: _:r rdf:reifies <<( s p o )>> ; sh:sourceRule <rule>
-        reifier = ox.BlankNode()
-        inferred.add((reifier, _RDF_REIFIES, ox.Triple(*triple)))
-        inferred.add((reifier, SH.sourceRule, rule_node))
+    # SHACL 1.2 Inference Rules 9: _:r rdf:reifies <<( s p o )>> ; sh:sourceRule <rule>. One reifier for each rule, layer, order and pass,
+    # reifying every triple that rule added in that pass; the layer, order and pass are StarLayer's own addition.
+    reifiers: dict[tuple, ox.BlankNode] = {}
+    for triple, rule_node, layer, order, pass_number in result.source_rules:
+        key = (rule_node, layer, order, pass_number)
+        if key not in reifiers:
+            reifier = reifiers[key] = ox.BlankNode()
+            inferred.add((reifier, SH.sourceRule, rule_node))
+            inferred.add((reifier, _STSH_LAYER, _number_literal(layer)))
+            inferred.add((reifier, _STSH_ORDER, _number_literal(order)))
+            inferred.add((reifier, _STSH_PASS, _number_literal(pass_number)))
+        inferred.add((reifiers[key], _RDF_REIFIES, ox.Triple(*triple)))
     return RulesResult(inferred_graph=inferred)
 
 

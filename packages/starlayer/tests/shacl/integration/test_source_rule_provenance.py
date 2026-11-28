@@ -193,3 +193,97 @@ def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
     # And provenance was still correctly added after execution finished.
     name_triple = ox.Triple(EX.Alice, EX.hasName, lit(True))
     assert _source_rule_for(result.inferred_graph, name_triple) == {EX.NameRule}
+
+
+STSH = Namespace("https://github.com/hidden-graph/starlayer/ns/shacl#")
+
+
+def _reifiers(graph) -> dict:
+    """``{reifier: (rule, layer, order, pass, {reified triple terms})}`` for every reifier that has a ``sh:sourceRule``."""
+    out = {}
+    for reifier, _, rule in graph.triples((None, SH.sourceRule, None)):
+        number = lambda p: int(next(iter(graph.objects(reifier, p))).value)  # noqa: E731
+        reified = {o for o in graph.objects(reifier, REIFIES)}
+        out[reifier] = (rule, number(STSH.layer), number(STSH.order), number(STSH["pass"]), reified)
+    return out
+
+
+def _run(shapes_ttl: str, data_ttl: str):
+    shapes = StarLayerGraph()
+    shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <http://example.org/> .\n" + shapes_ttl, format="turtle")
+    data = StarLayerGraph()
+    data.parse(data="@prefix ex: <http://example.org/> .\n" + data_ttl, format="turtle")
+    return StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False, include_source_rule_provenance=True)
+
+
+def test_one_reifier_for_a_rule_covers_every_triple_it_added_in_that_pass() -> None:
+    result = _run(
+        """
+        ex:R a sh:SPARQLRule ; sh:layer 2 ; sh:order 3 ; sh:construct '''
+            PREFIX ex: <http://example.org/>
+            CONSTRUCT { ?s ex:flag true } WHERE { ?s a ex:Thing }''' .
+        """,
+        "ex:a a ex:Thing . ex:b a ex:Thing . ex:c a ex:Thing .",
+    )
+    reifiers = _reifiers(result.inferred_graph)
+    assert len(reifiers) == 1
+    (rule, layer, order, pass_number, reified), = reifiers.values()
+    assert (rule, layer, order, pass_number) == (EX.R, 2, 3, 1)
+    assert reified == {ox.Triple(EX[x], EX.flag, lit(True)) for x in "abc"}
+
+
+def test_run_once_rule_is_pass_zero() -> None:
+    result = _run(
+        "ex:R a sh:SPARQLRule ; sh:runOnce true ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .",
+        "",
+    )
+    assert [r[3] for r in _reifiers(result.inferred_graph).values()] == [0]
+
+
+def test_a_triple_already_in_the_data_gets_no_record() -> None:
+    result = _run(
+        "ex:R a sh:SPARQLRule ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:a ex:flag true } WHERE { ex:a a ex:Thing }' .",
+        "ex:a a ex:Thing ; ex:flag true .",
+    )
+    assert _reifiers(result.inferred_graph) == {}
+
+
+def test_a_later_rederivation_adds_no_record() -> None:
+    """A transitive rule produces its earlier triples again on every pass; only the pass that first added a triple records it."""
+    result = _run(
+        """
+        ex:T a sh:SPARQLRule ; sh:construct '''
+            PREFIX ex: <http://example.org/>
+            CONSTRUCT { ?a ex:next ?c } WHERE { ?a ex:next ?b . ?b ex:next ?c }''' .
+        """,
+        "ex:n1 ex:next ex:n2 . ex:n2 ex:next ex:n3 . ex:n3 ex:next ex:n4 . ex:n4 ex:next ex:n5 .",
+    )
+    seen: dict = {}
+    for rule, layer, order, pass_number, reified in _reifiers(result.inferred_graph).values():
+        for triple in reified:
+            assert triple not in seen, "a triple is recorded once for a rule"
+            seen[triple] = pass_number
+    assert len(seen) == 6  # n1-n3, n2-n4, n3-n5, n1-n4, n2-n5, n1-n5
+    assert sorted(set(seen.values())) == [1, 2]
+
+
+def test_two_rules_that_add_the_same_triple_in_one_group_are_both_recorded() -> None:
+    result = _run(
+        """
+        ex:A a sh:SPARQLRule ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .
+        ex:B a sh:SPARQLRule ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .
+        """,
+        "",
+    )
+    assert _source_rule_for(result.inferred_graph, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A, EX.B}
+
+
+def test_a_later_group_rederiving_an_inferred_triple_is_not_recorded() -> None:
+    result = _run(
+        """
+        ex:A a sh:SPARQLRule ; sh:order 1 ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .
+        ex:B a sh:SPARQLRule ; sh:order 2 ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .
+        """,
+        "",
+    )
+    assert _source_rule_for(result.inferred_graph, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A}
