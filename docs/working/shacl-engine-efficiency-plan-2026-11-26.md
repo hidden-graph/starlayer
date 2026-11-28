@@ -424,3 +424,7 @@ Checks: `tests/graph/test_lean_reads.py` (the lean reads against `objects` and `
 ## Stage 3e: SPARQL node expressions, measured and not changed (2026-11-27)
 
 A `sparql:` function call (`expressions._run_call`) costs 19.7 µs with a new argument and 22.3 µs with the same one. The time is Oxigraph parsing and planning the one-line query; pyoxigraph has no prepared query to reuse, so the text cannot be avoided. Caching the answer by (template, values) would help only when values repeat and needs the non-deterministic functions (`now`, `rand`, `uuid`, `struuid`, `bnode`) excluded; not done. `sh:select` / `sh:sparqlExpr` expressions that do not project `?this` cannot be batched (29 queries in the suite's corpus). Left as is.
+
+## Stage 3f: a store-side RDFS closure, measured and disproved (2026-11-27)
+
+Prototype (`rdfs_proto.py`, 50,000 dogs, 150,000 triples, one subclass and one range axiom): the Python closure (`rdfs_closure.rdfs_delta`) takes 0.62 s for 101,823 derived triples. Two SPARQL `CONSTRUCT`s run in the store, only part of the rules, take 0.66 s together: the types from `rdf:type`, domain and range through `rdfs:subClassOf*` (0.37 s, 100,900 triples) and `rdfs:Resource` typing of every node (0.29 s, 50,904). The rest (`rdfs:subPropertyOf`, the `rdf:Property` typing, a fixpoint where the derived types feed the rules, taking out what is already there) would add to that. The cost is in producing about 100,000 quads through pyoxigraph's iterator, which the Python closure does as well, so a store-side closure does not pay. Not built.
