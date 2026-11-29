@@ -72,9 +72,11 @@ def declared_shape_nodes(graph: Any) -> list[Term]:
 
 
 def _is_expression(shapes: Any, node: Term) -> bool:
-    from starlayer.shacl.engine.expressions import is_expression
+    """A ``sh:targetNode`` value that is a node expression: a blank node with an operator, or a list expression (``( ex:a ex:b )``, which has
+    ``rdf:first``; Node Expressions 4.1.3), whose members are the targets."""
+    from starlayer.shacl.engine.expressions import _predicates, is_expression
 
-    return is_expression(shapes, node)
+    return is_expression(shapes, node) or (isinstance(node, BlankNode) and RDF.first in _predicates(shapes, node))
 
 
 def _class_closure(data: Any, cls: Term, subclasses_of: Callable[[Term], Iterable[Term]] | None = None) -> list[Term]:

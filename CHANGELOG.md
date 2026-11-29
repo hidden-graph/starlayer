@@ -81,5 +81,6 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 ### Fixed
 
+- **A list expression works as the value of `sh:targetNode`.** `sh:targetNode ( ex:alice ex:bob )` targets its members. It raised `TypeError: expected an IRI, got BlankNode` from `target_nodes()` (#215).
 - **A SPARQL rule or constraint whose `WHERE` group is a sub-select alone now gets its pre-bound variable.** `CONSTRUCT { $this ex:n ?n } WHERE { SELECT (COUNT(*) AS ?n) WHERE { $this ex:p ?o } }` inferred nothing, because the `VALUES` clause that binds `$this` went inside the sub-select, which does not project it, and the template saw it unbound. The group is now wrapped (`{ VALUES ... { SELECT ... } }`), which is what the same query with one more pair of braces already did (issue #214).
 - `shacl.infer_types()` no longer raises for a shapes graph that names an `owl:imports` it cannot resolve (it read the file as data and then resolved the imports of its own working copy, whatever the graph's `ignore_imports`); it never resolves them (#213).
