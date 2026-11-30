@@ -103,9 +103,9 @@ def test_target_nodes_accepts_inference():
     proc = StarShaclProcessor(g(SHAPES), inference=RDFS)
     shape = ox.NamedNode(EX + "PersonShape")
     data = g(DATA)
-    assert set(proc.target_nodes(data_graph=data, shape_node=shape)) == {REX}
-    assert set(proc.target_nodes(data_graph=data, shape_node=shape, inference=OWL)) == {A, REX}
-    assert set(StarShaclProcessor(g(SHAPES), inference=OWL).target_nodes(data_graph=data, shape_node=shape, inference=None)) == set()
+    assert set(proc.target_nodes(data_graph=data, shape=shape)) == {REX}
+    assert set(proc.target_nodes(data_graph=data, shape=shape, inference=OWL)) == {A, REX}
+    assert set(StarShaclProcessor(g(SHAPES), inference=OWL).target_nodes(data_graph=data, shape=shape, inference=None)) == set()
 
 
 def test_apply_rules_accepts_inference():
@@ -128,7 +128,7 @@ def test_an_unknown_keyword_is_still_a_type_error():
     with pytest.raises(TypeError):
         proc.validate(g(DATA), inferrence=RDFS)
     with pytest.raises(TypeError):
-        proc.target_nodes(data_graph=g(DATA), shape_node=ox.NamedNode(EX + "PersonShape"), nonsense=1)
+        proc.target_nodes(data_graph=g(DATA), shape=ox.NamedNode(EX + "PersonShape"), nonsense=1)
 
 
 def test_an_unsupported_regime_on_a_call_is_refused():

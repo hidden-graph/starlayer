@@ -83,23 +83,23 @@ def data() -> StarLayerGraph:
 @pytest.mark.parametrize("role", ["editor", "viewer"])
 def test_resolving_gives_the_same_widget_as_choosing_per_node(shapes, data, catalog_name, role) -> None:
     catalog = _graph(CATALOGS[catalog_name])
-    choices = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role=role, per="shape")
+    choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role=role, per="shape")
     assert set(choices) == {EX.Note, EX.Age, EX.Title, EX.Pinned}
     for prop, choice in choices.items():
         assert isinstance(choice, WidgetChoice)
         for node in (EX.a, EX.b, EX.c):
             expected = select_widget(
-                shape_node=prop, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role=role
+                property_shape=prop, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role=role
             )
             assert choice.resolve(node, data) == expected, (catalog_name, role, prop, node)
             assert check_data_matchers(choice, focus_node=node, data_graph=data) == expected
-        without_data = select_widget(shape_node=prop, shapes_graph=shapes, scoring_graph=catalog, role=role)
+        without_data = select_widget(property_shape=prop, shapes_graph=shapes, scoring_graph=catalog, role=role)
         assert choice.widget_without_data == without_data, (catalog_name, role, prop)
 
 
 def test_with_no_data_condition_one_answer_serves_every_node(shapes, data) -> None:
     catalog = _graph(CATALOGS["no data conditions"])
-    choices = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
+    choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
     assert not any(choice.needs_data for choice in choices.values())
     assert choices[EX.Age].widget_without_data == SHUI.NumberFieldEditor
     assert choices[EX.Note].widget_without_data == SHUI.TextFieldEditor
@@ -108,7 +108,7 @@ def test_with_no_data_condition_one_answer_serves_every_node(shapes, data) -> No
 
 def test_the_candidates_stop_at_the_first_one_that_needs_no_data(shapes) -> None:
     catalog = _graph(CATALOGS["several data conditions, ranked"])
-    choice = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Note]
+    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Note]
     assert [c.widget for c in choice.candidates] == [SHUI.RichTextEditor, SHUI.TextAreaEditor, SHUI.TextFieldEditor]
     assert [c.needs_data for c in choice.candidates] == [True, True, False]
     assert choice.needs_data
@@ -117,24 +117,24 @@ def test_the_candidates_stop_at_the_first_one_that_needs_no_data(shapes) -> None
 def test_a_widget_the_shape_pins_wins_over_the_catalogs_score_for_it_whatever_its_condition(shapes, data) -> None:
     """SHACL UI, Widget Selection: a pinned widget that is implemented and accepted is selected, and no score ranks above it."""
     catalog = _graph(CATALOGS["a data condition on a score"])  # scores TextAreaEditor 5 on a data condition, TextFieldEditor 1
-    choice = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Pinned]
+    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Pinned]
     assert choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
     assert not choice.needs_data and choice.resolve(EX.b, data) == SHUI.TextAreaEditor
-    assert select_widget(shape_node=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
 
 
 def test_a_widget_the_shape_pins_wins_over_a_higher_score_of_another_widget(shapes) -> None:
     catalog = _graph(PREFIXES + "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1000 .")
-    choice = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Pinned]
+    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Pinned]
     assert choice.candidates[0].widget == SHUI.TextAreaEditor and not choice.needs_data
-    assert select_widget(shape_node=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
 
 
 def test_the_default_widget_score_of_the_earlier_draft_is_gone(shapes) -> None:
     """The draft of 30 November 2026 has no default score for a pinned widget; ``shui:defaultWidgetScore`` changes nothing."""
     catalog = _graph(PREFIXES + "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 50 .")
     configured = _graph(SHAPES + "\nex:config a shui:Configuration ; shui:defaultWidgetScore -1 .")
-    assert select_widget(shape_node=EX.Pinned, shapes_graph=configured, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shapes_graph=configured, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
     assert not hasattr(uws, "default_widget_score") and not hasattr(uws, "DEFAULT_WIDGET_SCORE")
 
 
@@ -147,7 +147,7 @@ def test_the_shape_conditions_are_checked_once_however_many_nodes_follow(shapes,
 
     def per_shape(nodes):
         calls.clear()
-        choices = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
+        choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
         after_shape_checks = len(calls)
         for node in nodes:
             for choice in choices.values():
@@ -157,7 +157,7 @@ def test_the_shape_conditions_are_checked_once_however_many_nodes_follow(shapes,
     def per_node(nodes):
         calls.clear()
         for node in nodes:
-            select_widgets(shape_node=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+            select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor")
         return len(calls)
 
     shape_checks_1, total_1 = per_shape([EX.a])
@@ -169,15 +169,15 @@ def test_the_shape_conditions_are_checked_once_however_many_nodes_follow(shapes,
 def test_per_shape_takes_no_node(shapes, data) -> None:
     catalog = _graph(CATALOGS["no data conditions"])
     with pytest.raises(ValueError, match="resolve"):
-        select_widgets(shape_node=EX.S, focus_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
+        select_widgets(node_shape=EX.S, focus_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
     with pytest.raises(ValueError, match="per must be"):
-        select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="everything")
+        select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="everything")
 
 
 def test_the_schema_method_passes_per_through(shapes, data) -> None:
     catalog = _graph(CATALOGS["a data condition on a score"])
     schema = StarShaclProcessor(shacl_graph=shapes, data_graph=data, scoring_graph=catalog)
-    choices = schema.select_widgets(shape_node=EX.S, role="editor", per="shape")
+    choices = schema.select_widgets(node_shape=EX.S, role="editor", per="shape")
     assert choices[EX.Note].resolve(EX.a, data) == SHUI.TextAreaEditor
     assert choices[EX.Note].resolve(EX.b, data) == SHUI.TextFieldEditor
 
@@ -186,5 +186,5 @@ def test_the_generic_catalog_never_needs_a_node(shapes) -> None:
     """The shipped baseline has no data condition, so a UI can keep one answer per (shape, role)."""
     baseline = starontology.get_ontology_graph("shacl_ui_baseline")
     for role in ("editor", "viewer"):
-        choices = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role, per="shape")
+        choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role, per="shape")
         assert not any(choice.needs_data for choice in choices.values())

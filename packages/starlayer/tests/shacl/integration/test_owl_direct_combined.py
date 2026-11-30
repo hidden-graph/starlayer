@@ -187,8 +187,8 @@ def test_evaluate_target_nodes_and_apply_rules_accept_the_combination():
     d, s = data(), shapes()
     inference = {DIRECT, RDFS}
     assert evaluate(d, s, inference=inference) is not None
-    nodes = target_nodes(data_graph=d, shacl_graph=s, shape_node=N(EX + "ParentShape"), inference=inference)
+    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "ParentShape"), inference=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "q"}
-    nodes = target_nodes(data_graph=d, shacl_graph=s, shape_node=N(EX + "OwnerShape"), inference=inference)
+    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "OwnerShape"), inference=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "p1"}
     assert apply_rules(d, s, inference=inference) is not None

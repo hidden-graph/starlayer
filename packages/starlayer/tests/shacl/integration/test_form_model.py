@@ -130,7 +130,7 @@ ex:B sh:path ex:b ; shui:editor shui:NumberFieldEditor .
 def test_widgets_equal_select_widgets_for_the_same_shape(role):
     shapes = g(WIDGETS)
     m = form_model(shapes, g("ex:x a ex:T ; ex:a 1 ; ex:b 2 ."), EX.x, role=role)
-    expected = {p: c.widget_without_data for p, c in select_widgets(shape_node=EX.S, shapes_graph=shapes, role=role, per="shape").items()}
+    expected = {p: c.widget_without_data for p, c in select_widgets(node_shape=EX.S, shapes_graph=shapes, role=role, per="shape").items()}
     assert {EX.A: m.field(EX.a).widget, EX.B: m.field(EX.b).widget} == expected
     assert m.field(EX.a).widget == (SHUI.TextAreaEditor if role == "editor" else SHUI.HTMLViewer)
 

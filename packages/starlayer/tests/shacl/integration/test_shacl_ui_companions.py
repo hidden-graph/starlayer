@@ -150,7 +150,7 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
     shape = NamedNode("http://www.w3.org/ns/shacl-shacl#ShapeShape")
 
     def by_path(scoring):
-        widgets = select_widgets(shape_node=shape, shapes_graph=shacl_shacl, scoring_graph=scoring, role="editor")
+        widgets = select_widgets(node_shape=shape, shapes_graph=shacl_shacl, scoring_graph=scoring, role="editor")
         return {next(shacl_shacl.objects(prop, SH.path)): widget for prop, widget in widgets.items()}
 
     generic, with_layer = by_path(baseline), by_path(stacked)
@@ -169,11 +169,11 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
 
 def test_the_layer_does_not_touch_other_shapes_or_viewers(shapes, baseline, stacked) -> None:
     for role in ("editor", "viewer"):
-        assert select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=stacked, role=role) == select_widgets(
-            shape_node=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role
+        assert select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=stacked, role=role) == select_widgets(
+            node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role
         )
     shacl_shape = NamedNode("http://www.w3.org/ns/shacl-shacl#ShapeShape")
-    viewers = select_widgets(shape_node=shacl_shape, shapes_graph=_onto("shacl_shacl"), scoring_graph=stacked, role="viewer")
+    viewers = select_widgets(node_shape=shacl_shape, shapes_graph=_onto("shacl_shacl"), scoring_graph=stacked, role="viewer")
     assert all(widget is None or _ox(widget) in uws._BUILTIN_VIEWERS for widget in viewers.values())
 
 
@@ -244,13 +244,13 @@ def shapes() -> StarLayerGraph:
 
 def test_one_baseline_catalog_serves_both_roles(shapes, baseline) -> None:
     for role, expected in (("editor", EDITORS), ("viewer", VIEWERS)):
-        got = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role)
+        got = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role)
         assert got == expected, role
 
 
 def test_a_widget_a_shape_names_wins_over_the_baseline(shapes, baseline) -> None:
-    assert select_widget(shape_node=EX.pinned, shapes_graph=shapes, scoring_graph=baseline, role="editor") == SHUI.RichTextEditor
+    assert select_widget(property_shape=EX.pinned, shapes_graph=shapes, scoring_graph=baseline, role="editor") == SHUI.RichTextEditor
 
 
 def test_without_the_baseline_a_property_that_names_no_widget_gets_none(shapes) -> None:
-    assert select_widgets(shape_node=EX.S, shapes_graph=shapes, role="editor")[EX.age] is None
+    assert select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor")[EX.age] is None

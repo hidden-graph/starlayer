@@ -180,12 +180,12 @@ class TestTargetNodesRespectsEntailment:
     this."""
 
     def test_without_entailment_alice_is_not_a_target(self) -> None:
-        nodes = target_nodes(data_graph=_data(), shacl_graph=_shapes(), shape_node=EX.EmployeeShape)
+        nodes = target_nodes(data_graph=_data(), shacl_graph=_shapes(), shape=EX.EmployeeShape)
         assert nodes == ()
 
     def test_inference_keyword_makes_alice_a_target(self) -> None:
         nodes = target_nodes(
-            data_graph=_data(), shacl_graph=_shapes(), shape_node=EX.EmployeeShape, inference=ENTAILMENT.RDFS
+            data_graph=_data(), shacl_graph=_shapes(), shape=EX.EmployeeShape, inference=ENTAILMENT.RDFS
         )
         assert nodes == (to_engine(EX.alice),)
 
@@ -193,7 +193,7 @@ class TestTargetNodesRespectsEntailment:
         shapes = _shapes()
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.RDFS))
 
-        nodes = target_nodes(data_graph=_data(), shacl_graph=shapes, shape_node=EX.EmployeeShape)
+        nodes = target_nodes(data_graph=_data(), shacl_graph=shapes, shape=EX.EmployeeShape)
         assert nodes == (to_engine(EX.alice),)
 
     def test_neither_data_graph_nor_ont_graph_is_mutated(self) -> None:
@@ -204,7 +204,7 @@ class TestTargetNodesRespectsEntailment:
         target_nodes(
             data_graph=data,
             shacl_graph=_shapes(),
-            shape_node=EX.EmployeeShape,
+            shape=EX.EmployeeShape,
             ont_graph=ont,
             inference=ENTAILMENT.RDFS,
         )
@@ -226,5 +226,5 @@ class TestTargetNodesRespectsEntailment:
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:worksAt ex:Acme .", format="turtle")
 
         schema = StarShaclProcessor(shacl_graph=_shapes(), ont_graph=ont, inference=ENTAILMENT.RDFS)
-        nodes = schema.target_nodes(data_graph=data, shape_node=EX.EmployeeShape)
+        nodes = schema.target_nodes(data_graph=data, shape=EX.EmployeeShape)
         assert nodes == (to_engine(EX.alice),)

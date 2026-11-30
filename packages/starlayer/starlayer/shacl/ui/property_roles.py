@@ -44,15 +44,15 @@ def _number(graph: Any, node: Any) -> float | None:
     return None
 
 
-def property_shapes_for_role(*, shape_node: Any, role: Any, shapes_graph: Any) -> list[Any]:
-    """The property shapes of ``shape_node`` (its ``sh:property`` list) that play ``role``, in the order the draft gives: ascending
+def property_shapes_for_role(*, node_shape: Any, role: Any, shapes_graph: Any) -> list[Any]:
+    """The property shapes of ``node_shape`` (its ``sh:property`` list) that play ``role``, in the order the draft gives: ascending
     ``sh:order``, the qualified annotations (a blank node, or a triple annotation that carries an ``sh:order``) before the direct ones
     that carry no order. Shapes with no order keep a stable order (by IRI or label). ``[]`` if none plays the role.
 
-    ``role`` is the role's IRI (``shui:LabelRole`` or one of your own). ``shape_node`` and the returned shapes are in the term family
-    of ``shape_node`` (pyoxigraph or rdflib)."""
+    ``role`` is the role's IRI (``shui:LabelRole`` or one of your own). ``node_shape`` and the returned shapes are in the term family
+    of ``node_shape`` (pyoxigraph or rdflib)."""
     graph = _as_ox_graph(shapes_graph)
-    shape = _term_in(shape_node)
+    shape = _term_in(node_shape)
     wanted = _term_in(role) if not isinstance(role, str) else ox.NamedNode(role)
     found: list[tuple[tuple, Any]] = []
     for prop in dict.fromkeys(graph.objects(shape, SH.property)):

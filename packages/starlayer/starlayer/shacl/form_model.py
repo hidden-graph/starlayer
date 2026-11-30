@@ -549,7 +549,7 @@ def form_model(
         for host in hosts:
             choices.update(
                 select_widgets(
-                    shape_node=host, shapes_graph=shapes_g, scoring_graph=scoring_graph, role=role, per="shape", implemented=implemented
+                    node_shape=host, shapes_graph=shapes_g, scoring_graph=scoring_graph, role=role, per="shape", implemented=implemented
                 )
             )
 

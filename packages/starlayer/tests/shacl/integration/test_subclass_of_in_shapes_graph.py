@@ -185,21 +185,21 @@ def test_with_an_ontology_graph_that_has_the_subclass_triple() -> None:
 
 def test_target_nodes() -> None:
     shapes, data = build("sh:targetClass")
-    kwargs = dict(data_graph=data, shacl_graph=shapes, shape_node=EX.S)
+    kwargs = dict(data_graph=data, shacl_graph=shapes, shape=EX.S)
     assert target_nodes(**kwargs) == ()
     assert target_nodes(**kwargs, subclass_of_in_shapes_graph=True) == (EX.rex,)
     p = StarShaclProcessor(shapes, data_graph=data)
-    assert p.target_nodes(shape_node=EX.S) == ()
-    assert p.target_nodes(shape_node=EX.S, subclass_of_in_shapes_graph=True) == (EX.rex,)
+    assert p.target_nodes(shape=EX.S) == ()
+    assert p.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=True) == (EX.rex,)
     on = StarShaclProcessor(shapes, data_graph=data, subclass_of_in_shapes_graph=True)
-    assert on.target_nodes(shape_node=EX.S) == (EX.rex,)  # the constructor value is the default
-    assert on.target_nodes(shape_node=EX.S, subclass_of_in_shapes_graph=False) == ()
+    assert on.target_nodes(shape=EX.S) == (EX.rex,)  # the constructor value is the default
+    assert on.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=False) == ()
 
 
 def test_implicit_class_target_nodes() -> None:
     shapes, data = build("implicit class target")
-    assert target_nodes(data_graph=data, shacl_graph=shapes, shape_node=EX.Animal) == ()
-    assert target_nodes(data_graph=data, shacl_graph=shapes, shape_node=EX.Animal, subclass_of_in_shapes_graph=True) == (EX.rex,)
+    assert target_nodes(data_graph=data, shacl_graph=shapes, shape=EX.Animal) == ()
+    assert target_nodes(data_graph=data, shacl_graph=shapes, shape=EX.Animal, subclass_of_in_shapes_graph=True) == (EX.rex,)
 
 
 RULE_SHAPES = (

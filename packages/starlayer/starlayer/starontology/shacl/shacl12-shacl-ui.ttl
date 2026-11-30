@@ -818,7 +818,7 @@ rdfs:isDefinedBy sh:order 5 ;
 	stsh:formMaxCount 1 ;
 	stsh:propertyFormField true ;
 	stsh:nodeFormField true .
-stsh:formFor rdfs:comment "The class of node a form shape is the form for (sh:NodeShape, sh:PropertyShape, sh:PropertyGroup, ...). A tool picks the form for a node by its type and passes the form to select_widgets as shape_node. It is not sh:targetClass on purpose: a form shape with no sh:target* is not applied to anything, so loading it never changes what validates."@en ;
+stsh:formFor rdfs:comment "The class of node a form shape is the form for (sh:NodeShape, sh:PropertyShape, sh:PropertyGroup, ...). A tool picks the form for a node by its type and passes the form to select_widgets as node_shape. It is not sh:targetClass on purpose: a form shape with no sh:target* is not applied to anything, so loading it never changes what validates."@en ;
 	rdfs:label "form for"@en ;
 	a rdf:Property .
 sh:filterShape sh:order 16 ;

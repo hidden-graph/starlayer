@@ -80,24 +80,24 @@ WIDGET_SHAPES = "ex:S a sh:NodeShape ; sh:property ex:Note, ex:Pinned . ex:Note 
 SCORING = "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 ."
 
 
-@pytest.mark.parametrize("shape_node", [EX.Note, EX.Pinned])
-def test_select_widget_method_matches_the_function(shape_node):
+@pytest.mark.parametrize("property_shape", [EX.Note, EX.Pinned])
+def test_select_widget_method_matches_the_function(property_shape):
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = select_widget(shape_node=shape_node, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).select_widget(shape_node=shape_node, role="editor") == expected
+    expected = select_widget(property_shape=property_shape, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).select_widget(property_shape=property_shape, role="editor") == expected
     assert expected is not None
 
 
 def test_explain_widgets_method_matches_the_function():
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = explain_widgets(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).explain_widgets(shape_node=EX.Note, role="editor") == expected
+    expected = explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).explain_widgets(property_shape=EX.Note, role="editor") == expected
 
 
 @pytest.mark.parametrize("call", ["select_widget", "explain_widgets"])
 def test_the_widget_methods_need_a_bound_shapes_graph(call):
     with pytest.raises(ValueError, match="shacl_graph"):
-        getattr(StarShaclProcessor(), call)(shape_node=EX.Note, role="editor")
+        getattr(StarShaclProcessor(), call)(property_shape=EX.Note, role="editor")
 
 
 def test_candidate_values_method_matches_the_function_and_takes_a_data_graph_for_the_call():

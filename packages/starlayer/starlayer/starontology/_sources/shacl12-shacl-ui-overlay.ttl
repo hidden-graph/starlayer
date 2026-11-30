@@ -671,7 +671,7 @@ sh:filterShape    sh:group stsh:NodeExpressionGroup ; sh:order 16 .
 
 stsh:formFor a rdf:Property ;
     rdfs:label "form for"@en ;
-    rdfs:comment "The class of node a form shape is the form for (sh:NodeShape, sh:PropertyShape, sh:PropertyGroup, ...). A tool picks the form for a node by its type and passes the form to select_widgets as shape_node. It is not sh:targetClass on purpose: a form shape with no sh:target* is not applied to anything, so loading it never changes what validates."@en .
+    rdfs:comment "The class of node a form shape is the form for (sh:NodeShape, sh:PropertyShape, sh:PropertyGroup, ...). A tool picks the form for a node by its type and passes the form to select_widgets as node_shape. It is not sh:targetClass on purpose: a form shape with no sh:target* is not applied to anything, so loading it never changes what validates."@en .
 
 # The link from a shape to the shapes graph that defines it (SHACL 1.2 Profiling section 2.4): a field of both forms.
 rdfs:isDefinedBy stsh:nodeFormField true ; stsh:propertyFormField true ; stsh:formMaxCount 1 ;

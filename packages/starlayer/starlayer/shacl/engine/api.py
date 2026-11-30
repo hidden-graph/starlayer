@@ -450,7 +450,7 @@ def validate_each(
 def target_nodes(
     data_graph: Any,
     shapes_graph: Any,
-    shape_node: Any,
+    shape: Any,
     *,
     ont_graph: Any = None,
     inference: Any = None,
@@ -461,7 +461,7 @@ def target_nodes(
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> list:
-    """The focus nodes ``shape_node`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
+    """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
     order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``inference`` and
     of the shapes graph's own ``sh:entailment`` is applied first, over the data and ``ont_graph``, without changing either.
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
@@ -479,7 +479,7 @@ def target_nodes(
     )
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
-    return list(context.shape_focus(plan.shape(to_engine(shape_node))))
+    return list(context.shape_focus(plan.shape(to_engine(shape))))
 
 
 def target_shapes(

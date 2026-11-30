@@ -1,4 +1,4 @@
-"""Hunt 3 (GitHub issues #138 and #139): a bad ``role`` or an unknown ``shape_node`` of ``select_widgets`` is an error, and
+"""Hunt 3 (GitHub issues #138 and #139): a bad ``role`` or an unknown ``node_shape`` of ``select_widgets`` is an error, and
 ``extract_subgraph`` refuses a ``str`` where it needs a term (it was a bare KeyError, or a silently empty result)."""
 
 import pytest
@@ -22,14 +22,14 @@ def _schema():
 def test_select_widgets_rejects_an_invalid_role():
     _, schema = _schema()
     with pytest.raises(ValueError, match="role"):
-        schema.select_widgets(shape_node=EX.S, role="bogus")
-    assert set(schema.select_widgets(shape_node=EX.S, role="viewer")) == {EX.P}
+        schema.select_widgets(node_shape=EX.S, role="bogus")
+    assert set(schema.select_widgets(node_shape=EX.S, role="viewer")) == {EX.P}
 
 
 def test_select_widgets_rejects_an_unknown_shape():
     _, schema = _schema()
-    with pytest.raises(ValueError, match="shape_node"):
-        schema.select_widgets(shape_node=EX.Nope, role="editor")
+    with pytest.raises(ValueError, match="node_shape"):
+        schema.select_widgets(node_shape=EX.Nope, role="editor")
 
 
 def test_extract_subgraph_rejects_str_shape_and_focus_node():

@@ -193,9 +193,9 @@ def test_select_widgets_with_oxigraph_graphs():
     ex:NameProp sh:path ex:name ; shui:editor shui:TextFieldEditor .
     """
     g = _ox(StarLayerGraph, shapes)
-    rdflib_style = select_widgets(shape_node=NamedNode(EX + "PersonShape"), shapes_graph=g, role="editor")
+    rdflib_style = select_widgets(node_shape=NamedNode(EX + "PersonShape"), shapes_graph=g, role="editor")
     assert list(rdflib_style) == [NamedNode(EX + "NameProp")]
-    ox_style = select_widgets(shape_node=ox.NamedNode(EX + "PersonShape"), shapes_graph=g, role="editor")
+    ox_style = select_widgets(node_shape=ox.NamedNode(EX + "PersonShape"), shapes_graph=g, role="editor")
     assert list(ox_style) == [ox.NamedNode(EX + "NameProp")]
     assert str(next(iter(ox_style.values())).value).endswith("TextFieldEditor")
 

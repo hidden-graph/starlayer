@@ -20,7 +20,7 @@ The registered file is two things:
 Why this is needed: ``shacl_shacl`` is many small shapes that mostly target the *subjects of one predicate*, which is right for
 validation (a name is checked when there is one) and wrong for a form (a shape with no name yet needs a field for one). So no
 single shape of ``shacl_shacl`` lists a shape's fields. The forms do, and a tool passes one to ``select_widgets`` as
-``shape_node`` with ``shacl_shacl_ui_scores`` and the generic catalog as the scoring graph. A form shape has no
+``node_shape`` with ``shacl_shacl_ui_scores`` and the generic catalog as the scoring graph. A form shape has no
 ``sh:target*``: it is applied to nothing, so merging it into a shapes graph never changes what validates.
 
 The completeness check, ``missing_fields()``: every predicate ``shacl_shacl`` validates must be a field of some form shape

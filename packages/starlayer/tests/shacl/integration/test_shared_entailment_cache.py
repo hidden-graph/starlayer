@@ -264,7 +264,7 @@ def test_recompute_reaches_evaluate_and_target_nodes(closures, entry):
     def call(**kw):
         if entry == "evaluate":
             return evaluate(d, s, inference=OWL_RL, **kw)
-        return target_nodes(data_graph=d, shacl_graph=s, shape_node=node, inference=OWL_RL, **kw)
+        return target_nodes(data_graph=d, shacl_graph=s, shape=node, inference=OWL_RL, **kw)
 
     call()
     call(recompute="always")
@@ -272,7 +272,7 @@ def test_recompute_reaches_evaluate_and_target_nodes(closures, entry):
     p = StarShaclProcessor(s, inference=OWL_RL, recompute="always")
     n = len(closures)
     for _ in range(2):
-        p.evaluate(d) if entry == "evaluate" else p.target_nodes(data_graph=d, shape_node=node)
+        p.evaluate(d) if entry == "evaluate" else p.target_nodes(data_graph=d, shape=node)
     assert len(closures) == n + 2
 
 

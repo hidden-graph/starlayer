@@ -501,7 +501,7 @@ class TestBoundDataGraphAndInference:
 
     def test_target_nodes_uses_bound_data_graph_when_omitted(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
-        assert tuple(n for n in schema.target_nodes(shape_node=EX.PersonShape)) == (EX.alice,)
+        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
 
     def test_per_call_data_graph_overrides_the_bound_default(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
@@ -515,7 +515,7 @@ class TestBoundDataGraphAndInference:
         different processing methods, none of them repeating data_graph."""
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
         assert schema.validate().conforms is True
-        assert tuple(n for n in schema.target_nodes(shape_node=EX.PersonShape)) == (EX.alice,)
+        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
         assert schema.evaluate() is not None
         assert len(schema.apply_rules().inferred_graph) == 0  # these shapes hold no rules
 
@@ -546,7 +546,7 @@ class TestBoundDataGraphAndInference:
     def test_inference_passed_per_call_is_accepted_by_validate_target_nodes_and_evaluate(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
         assert schema.validate(inference=None).conforms is True
-        assert tuple(schema.target_nodes(shape_node=EX.PersonShape, inference=None)) == (EX.alice,)
+        assert tuple(schema.target_nodes(shape=EX.PersonShape, inference=None)) == (EX.alice,)
         schema.evaluate(inference=None)  # accepted (it was a TypeError before)
 
     def test_validate_each_falls_back_to_bound_data_graph(self) -> None:
@@ -590,12 +590,12 @@ class TestInputsAndHelpers:
         from starlayer.shacl import target_nodes
 
         both = self._graph(self.SHAPES + " ex:alice a ex:Person .")
-        assert tuple(n for n in target_nodes(data_graph=both, shape_node=EX.S)) == (EX.alice,)
+        assert tuple(n for n in target_nodes(data_graph=both, shape=EX.S)) == (EX.alice,)
 
     def test_the_schema_resolves_target_nodes_over_its_bound_shapes(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._graph(self.SHAPES))
         data = self._graph("@prefix ex: <http://example.org/> . ex:alice a ex:Person . ex:bob a ex:Person .")
-        assert {n for n in schema.target_nodes(data_graph=data, shape_node=EX.S)} == {EX.alice, EX.bob}
+        assert {n for n in schema.target_nodes(data_graph=data, shape=EX.S)} == {EX.alice, EX.bob}
 
     def test_inplace_adds_the_inferred_triples_to_the_callers_graph(self) -> None:
         shapes = self._graph(

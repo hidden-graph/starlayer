@@ -51,4 +51,4 @@ def test_target_nodes_agrees_with_validate():
     d, s = _g("ex:a ex:q 5 ."), _g(SHAPES)
     schema = StarShaclProcessor(shacl_graph=s)
     shape = next(s.subjects(SH.targetWhere, None))
-    assert lit(5) in set(schema.target_nodes(data_graph=d, shape_node=shape))
+    assert lit(5) in set(schema.target_nodes(data_graph=d, shape=shape))

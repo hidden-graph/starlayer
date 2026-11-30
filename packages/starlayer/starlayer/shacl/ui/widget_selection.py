@@ -120,8 +120,8 @@ def _term_in(term: Any) -> Any:
 class _Boundary:
     """What the public functions do with their arguments: nodes and graphs are pyoxigraph / StarLayer objects, and the answer is in pyoxigraph terms."""
 
-    def __init__(self, shape_node: Any, focus_node: Any, shapes_graph: Any, scoring_graph: Any) -> None:
-        self.shape_node = _term_in(shape_node)
+    def __init__(self, shape: Any, focus_node: Any, shapes_graph: Any, scoring_graph: Any) -> None:
+        self.shape = _term_in(shape)
         self.focus_node = _term_in(focus_node)
         self.shapes_graph = _as_ox_graph(shapes_graph)
         self.scoring_graph = self.shapes_graph if scoring_graph is shapes_graph and scoring_graph is not None else _as_ox_graph(scoring_graph)
@@ -197,7 +197,7 @@ def _find_matcher(widget: Any, scoring_graph: Any) -> Any | None:
 
 
 def _shape_condition_holds(
-    node: Any, *, shape_node: Any, shapes_graph: Any, scoring_graph: Any, batch: _ConformanceBatch | None = None
+    node: Any, *, property_shape: Any, shapes_graph: Any, scoring_graph: Any, batch: _ConformanceBatch | None = None
 ) -> bool:
     """The ``shui:shapesGraphShape`` of ``node`` (a score or a matcher): the shape node is validated in the *shapes
     graph* against it, its definition read from the *scoring graph*. True if ``node`` has none. Independent of the
@@ -206,8 +206,8 @@ def _shape_condition_holds(
     if shapes_graph_shape is None:
         return True
     if batch is not None:
-        return batch.conforms(shape_node, shapes_graph_shape)
-    return _node_conforms(shape_node, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
+        return batch.conforms(property_shape, shapes_graph_shape)
+    return _node_conforms(property_shape, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
 
 
 def _data_condition_holds(
@@ -228,7 +228,7 @@ def _data_condition_holds(
 def _matcher_accepts(
     matcher: Any,
     *,
-    shape_node: Any,
+    property_shape: Any,
     focus_node: Any | None,
     data_graph: Any | None,
     shapes_graph: Any,
@@ -251,7 +251,7 @@ def _matcher_accepts(
     if focus_node is None and has_data_condition and not has_shape_condition:
         return False
     if not _shape_condition_holds(
-        matcher, shape_node=shape_node, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
+        matcher, property_shape=property_shape, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
     ):
         return False
     if focus_node is None:
@@ -287,17 +287,17 @@ def _as_float(term: Any) -> float:
     return float(term.value)
 
 
-def _pinned(shape_node: Any, shapes_graph: Any, role: str) -> list[Any]:
-    """The widgets ``shape_node`` pins with ``shui:editor`` / ``shui:viewer`` (SHACL UI, Widget Selection). The draft allows one value; a shapes
+def _pinned(property_shape: Any, shapes_graph: Any, role: str) -> list[Any]:
+    """The widgets ``property_shape`` pins with ``shui:editor`` / ``shui:viewer`` (SHACL UI, Widget Selection). The draft allows one value; a shapes
     graph with more is read leniently, in IRI order, and the first that stands is used."""
     predicate = SHUI.editor if role == "editor" else SHUI.viewer
-    return sorted((w for w in shapes_graph.objects(shape_node, predicate) if isinstance(w, ox.NamedNode)), key=lambda w: w.value)
+    return sorted((w for w in shapes_graph.objects(property_shape, predicate) if isinstance(w, ox.NamedNode)), key=lambda w: w.value)
 
 
 def _accepts(
     widget: Any,
     *,
-    shape_node: Any,
+    property_shape: Any,
     focus_node: Any | None,
     data_graph: Any | None,
     shapes_graph: Any,
@@ -313,7 +313,7 @@ def _accepts(
     if focus_node is None and next(scoring_graph.objects(matcher, SHUI.shapesGraphShape), None) is None:
         return True
     return _matcher_accepts(
-        matcher, shape_node=shape_node, focus_node=focus_node, data_graph=data_graph,
+        matcher, property_shape=property_shape, focus_node=focus_node, data_graph=data_graph,
         shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch,
     )
 
@@ -324,12 +324,12 @@ class WidgetReport:
     implementation does not implement matches, or when no widget matches, the implementation MUST report this to the application."
 
     ``kind`` is ``"unimplemented"`` (``widget`` matched but is not in ``implemented``, so it was not selected) or ``"none"`` (no widget
-    the application implements matched). ``shape_node`` is the property shape, ``role`` ``"editor"`` or ``"viewer"``, ``score`` the
+    the application implements matched). ``property_shape`` is the property shape, ``role`` ``"editor"`` or ``"viewer"``, ``score`` the
     unimplemented widget's score, ``focus_node`` the node when the choice was for one. How the report is handled or presented is left
     to the application."""
 
     kind: Literal["unimplemented", "none"]
-    shape_node: Any
+    property_shape: Any
     role: str
     widget: Any | None = None
     score: float | None = None
@@ -350,7 +350,7 @@ def _reporter(on_report: Any, boundary: Any) -> Any:
 
     def report(r: WidgetReport) -> None:
         on_report(WidgetReport(
-            kind=r.kind, shape_node=boundary.out(r.shape_node), role=r.role,
+            kind=r.kind, property_shape=boundary.out(r.property_shape), role=r.role,
             widget=None if r.widget is None else boundary.out(r.widget), score=r.score,
             focus_node=None if r.focus_node is None else boundary.out(r.focus_node),
         ))
@@ -360,7 +360,7 @@ def _reporter(on_report: Any, boundary: Any) -> Any:
 
 def select_widget(
     *,
-    shape_node: Any,
+    property_shape: Any,
     focus_node: Any | None = None,
     data_graph: Any | None = None,
     shapes_graph: Any,
@@ -369,7 +369,7 @@ def select_widget(
     implemented: Any | None = None,
     on_report: Any | None = None,
 ) -> Any | None:
-    """Select the ``shui:editor``/``shui:viewer`` widget ``shape_node``
+    """Select the ``shui:editor``/``shui:viewer`` widget ``property_shape``
     should use for ``focus_node``, per the draft's Widget Selection and
     Scoring System sections:
 
@@ -418,15 +418,15 @@ def select_widget(
         raise ValueError(f"role must be 'editor' or 'viewer', got {role!r}")
     if focus_node is not None and data_graph is None:
         raise ValueError("focus_node needs a data_graph to check its shui:dataGraphShape against")
-    b = _Boundary(shape_node, focus_node, shapes_graph, scoring_graph)
-    return b.out(_select(b.shape_node, b.focus_node, data_graph, b.shapes_graph, b.scoring_graph, role, None,
+    b = _Boundary(property_shape, focus_node, shapes_graph, scoring_graph)
+    return b.out(_select(b.shape, b.focus_node, data_graph, b.shapes_graph, b.scoring_graph, role, None,
                          _implemented_in(implemented), _reporter(on_report, b)))
 
 
-def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any, scoring_graph: Any, role: str,
+def _select(property_shape: Any, focus_node: Any, data_graph: Any, shapes_graph: Any, scoring_graph: Any, role: str,
             batch: _ConformanceBatch | None, implemented: frozenset | None = None, report: Any = None) -> Any | None:
     common = {
-        "shape_node": shape_node,
+        "property_shape": property_shape,
         "focus_node": focus_node,
         "data_graph": data_graph,
         "shapes_graph": shapes_graph,
@@ -435,12 +435,12 @@ def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any
     }
     # Widget Selection: a widget the shape pins is selected when it is implemented and accepted, and no score ranks above it.
     # One that is not implemented or not accepted is not used, and selection goes on with the scoring system as if nothing were pinned.
-    for widget in _pinned(shape_node, shapes_graph, role):
+    for widget in _pinned(property_shape, shapes_graph, role):
         if not _accepts(widget, **common):
             continue
         if implemented is not None and widget not in implemented:
             if report is not None:
-                report(WidgetReport("unimplemented", shape_node, role, widget, None, focus_node))
+                report(WidgetReport("unimplemented", property_shape, role, widget, None, focus_node))
             continue
         return widget
 
@@ -451,12 +451,12 @@ def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any
             continue
         if implemented is not None and widget not in implemented:
             if report is not None:
-                report(WidgetReport("unimplemented", shape_node, role, widget, score, focus_node))
+                report(WidgetReport("unimplemented", property_shape, role, widget, score, focus_node))
             continue  # never select a widget the application does not implement; the next-ranked one may do
         return widget
 
     if report is not None:
-        report(WidgetReport("none", shape_node, role, None, None, focus_node))
+        report(WidgetReport("none", property_shape, role, None, None, focus_node))
     return None
 
 
@@ -544,7 +544,7 @@ def check_data_matchers(choice: WidgetChoice, *, focus_node: Any, data_graph: An
     return None
 
 
-def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, *, shape_node: Any, shapes_graph: Any,
+def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, *, property_shape: Any, shapes_graph: Any,
                scoring_graph: Any, batch: _ConformanceBatch | None) -> WidgetCandidate | None:
     """``None`` if a shape condition of the score or the matcher fails; otherwise the candidate with its data conditions left."""
     checks = []
@@ -552,7 +552,7 @@ def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, 
         if node is None:
             continue
         if not _shape_condition_holds(
-            node, shape_node=shape_node, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
+            node, property_shape=property_shape, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
         ):
             return None
         if next(scoring_graph.objects(node, SHUI.dataGraphShape), None) is not None:
@@ -565,7 +565,7 @@ def _choice_for_property(
     property_shape: Any, *, shapes_graph: Any, scoring_graph: Any, role: str, batch: _ConformanceBatch | None,
     implemented: frozenset | None = None, report: Any = None,
 ) -> WidgetChoice:
-    common = {"shape_node": property_shape, "shapes_graph": shapes_graph, "scoring_graph": scoring_graph, "batch": batch}
+    common = {"property_shape": property_shape, "shapes_graph": shapes_graph, "scoring_graph": scoring_graph, "batch": batch}
     entries = [(None, widget, None) for widget in _pinned(property_shape, shapes_graph, role)]  # a pinned widget ranks above every score
     entries += _ranked_scores(shapes_graph, scoring_graph, role)
     candidates: list[WidgetCandidate] = []
@@ -596,7 +596,7 @@ def _choice_for_property(
 
 def select_widgets(
     *,
-    shape_node: Any,
+    node_shape: Any,
     focus_node: Any | None = None,
     data_graph: Any | None = None,
     shapes_graph: Any,
@@ -608,14 +608,14 @@ def select_widgets(
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> dict[Any, Any]:
-    """Batch sibling of :func:`select_widget` - walks ``shape_node``'s own
+    """Batch sibling of :func:`select_widget` - walks ``node_shape``'s own
     ``sh:property`` list and runs :func:`select_widget` once per property,
     returning ``{property_shape: widget}`` for the given ``role``
-    (``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``shape_node``
+    (``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``node_shape``
     is a key.
 
-    ``shape_node`` is a ``sh:NodeShape`` here (unlike :func:`select_widget`,
-    whose own ``shape_node`` is a single property shape) - its
+    ``node_shape`` is a ``sh:NodeShape`` here (unlike :func:`select_widget`,
+    whose ``property_shape`` is a single property shape) - its
     ``sh:property`` list is exactly what's walked.
 
     A property for which :func:`select_widget` returns ``None`` maps to
@@ -645,18 +645,18 @@ def select_widgets(
         raise ValueError("per must be 'node' or 'shape'")
     if role not in ("editor", "viewer"):
         raise ValueError(f"role must be 'editor' or 'viewer', got {role!r}")
-    b = _Boundary(shape_node, focus_node, shapes_graph, scoring_graph)
+    b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
 
     shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports)
     scoring = shapes if b.scoring_graph is b.shapes_graph else resolve_imports(b.scoring_graph, imports_loader, ignore_imports)
     if data_graph is not None:
         with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports)  # raises when the data graph's imports are not resolved
-    if (b.shape_node, None, None) not in shapes:
-        raise ValueError(f"shape_node {shape_node!r} is not a subject in the shapes graph")
+    if (b.shape, None, None) not in shapes:
+        raise ValueError(f"node_shape {node_shape!r} is not a subject in the shapes graph")
     if per == "shape" and (focus_node is not None or data_graph is not None):
         raise ValueError("per='shape' answers for the shape; pass the node to choice.resolve(focus_node, data_graph)")
-    properties = list(shapes.objects(b.shape_node, SH.property))
+    properties = list(shapes.objects(b.shape, SH.property))
     if properties and focus_node is not None and data_graph is None:
         raise ValueError("focus_node needs a data_graph to check its shui:dataGraphShape against")
     batch = _ConformanceBatch(properties, base_graph=shapes, shapes_graph=scoring)
@@ -715,28 +715,28 @@ class WidgetTrace:
     widget considered, the pinned ones first and then the scored ones, highest score first, with their conditions and outcome. The winner is the first
     candidate that is not rejected and, for a node, whose data conditions hold: ``select_widget`` makes that call."""
 
-    shape_node: Any
+    property_shape: Any
     role: str
     named: tuple[Any, ...]
     candidates: tuple[WidgetTraceCandidate, ...]
 
 
 def explain_widgets(
-    *, shape_node: Any, shapes_graph: Any, scoring_graph: Any | None = None, role: Role, data_graph: Any | None = None,
+    *, property_shape: Any, shapes_graph: Any, scoring_graph: Any | None = None, role: Role, data_graph: Any | None = None,
     focus_nodes: Any = (), sample: int = 3,
 ) -> WidgetTrace:
-    """Every candidate widget for the property shape ``shape_node`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
+    """Every candidate widget for the property shape ``property_shape`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
 
     Nothing is chosen here; ``select_widget`` and ``select_widgets`` choose, and this says why. ``data_graph`` and ``focus_nodes`` are optional: with
     them, a data condition is tried on the first ``sample`` focus nodes and the count is in ``WidgetCondition.data_holds`` (a report of what is known,
     not a check: a data shape that cannot run is left unsaid). ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"`` and for a
-    ``shape_node`` that is not in the shapes graph."""
+    ``property_shape`` that is not in the shapes graph."""
     if role not in ("editor", "viewer"):
         raise ValueError(f"role must be 'editor' or 'viewer', got {role!r}")
-    b = _Boundary(shape_node, None, shapes_graph, scoring_graph)
-    shapes, scoring, shape = b.shapes_graph, b.scoring_graph, b.shape_node
+    b = _Boundary(property_shape, None, shapes_graph, scoring_graph)
+    shapes, scoring, shape = b.shapes_graph, b.scoring_graph, b.shape
     if (shape, None, None) not in shapes:
-        raise ValueError(f"shape_node {shape_node!r} is not a subject in the shapes graph")
+        raise ValueError(f"property_shape {property_shape!r} is not a subject in the shapes graph")
     data = None if data_graph is None else _as_ox_graph(data_graph)
     focus = [_term_in(n) for n in list(focus_nodes)[:sample]] if data is not None else []
     pinned = _pinned(shape, shapes, role)
@@ -748,7 +748,7 @@ def explain_widgets(
                 continue
             shape_condition = next(scoring.objects(node, SHUI.shapesGraphShape), None)
             data_condition = next(scoring.objects(node, SHUI.dataGraphShape), None)
-            holds = _shape_condition_holds(node, shape_node=shape, shapes_graph=shapes, scoring_graph=scoring) if shape_condition is not None else None
+            holds = _shape_condition_holds(node, property_shape=shape, shapes_graph=shapes, scoring_graph=scoring) if shape_condition is not None else None
             counted = None
             if data_condition is not None and focus:
                 try:

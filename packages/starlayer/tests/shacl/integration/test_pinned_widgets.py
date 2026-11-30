@@ -44,12 +44,12 @@ def data():
 
 
 def _select(shapes, scoring, **kw):
-    return select_widget(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=_graph(scoring), role="editor", **kw)
+    return select_widget(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(scoring), role="editor", **kw)
 
 
 def test_a_pinned_widget_wins_over_every_score(shapes):
     assert _select(shapes, SCORES) == SHUI.TextAreaEditor
-    assert select_widget(shape_node=EX.Note, shapes_graph=shapes, role="editor") == SHUI.TextAreaEditor, "no catalog: the pinned widget"
+    assert select_widget(property_shape=EX.Note, shapes_graph=shapes, role="editor") == SHUI.TextAreaEditor, "no catalog: the pinned widget"
 
 
 def test_a_pinned_widget_the_shape_condition_of_its_matcher_rejects_falls_back_to_the_scores(shapes):
@@ -83,16 +83,16 @@ def test_nothing_implemented_reports_the_pinned_widget_and_that_none_matched(sha
 
 def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_condition(shapes, data):
     scoring = _graph(SCORES + LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .")
-    choice = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor", per="shape")[EX.Note]
+    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor", per="shape")[EX.Note]
     assert choice.needs_data and choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
     for node in (EX.long, EX.short):
-        expected = select_widget(shape_node=EX.Note, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        expected = select_widget(property_shape=EX.Note, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
         assert choice.resolve(node, data) == expected
     assert choice.widget_without_data == SHUI.TextAreaEditor
 
 
 def test_the_trace_agrees_with_the_choice(shapes):
-    trace = explain_widgets(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
+    trace = explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
     assert [(c.widget, c.pinned) for c in trace.candidates][0] == (SHUI.TextAreaEditor, True)
     assert next(c.widget for c in trace.candidates if c.outcome != "rejected") == _select(shapes, SCORES)
 
@@ -102,6 +102,6 @@ def test_the_processor_method_passes_implemented_and_on_report_through(shapes):
 
     processor = StarShaclProcessor(shapes, scoring_graph=_graph(SCORES))
     reports = []
-    widgets = processor.select_widgets(shape_node=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append)
+    widgets = processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append)
     assert widgets[EX.Note] == SHUI.TextFieldEditor
     assert [(r.kind, r.widget) for r in reports] == [("unimplemented", SHUI.TextAreaEditor), ("unimplemented", SHUI.RichTextEditor)]

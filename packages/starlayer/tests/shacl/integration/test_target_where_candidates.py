@@ -29,10 +29,10 @@ def _g(ttl: str) -> Graph:
 
 def _both(where: str, monkeypatch, data: str = DATA, extra: str = "", **kw):
     shapes = _g(f"ex:S a sh:NodeShape ; sh:targetWhere ex:W {extra}. ex:W {where} ex:X a sh:NodeShape ; sh:class ex:Person .")
-    fast = set(target_nodes(data_graph=_g(data), shacl_graph=shapes, shape_node=NODE, **kw))
+    fast = set(target_nodes(data_graph=_g(data), shacl_graph=shapes, shape=NODE, **kw))
     with monkeypatch.context() as m:
         m.setattr(targets, "_target_where_candidates", lambda *a, **k: None)
-        slow = set(target_nodes(data_graph=_g(data), shacl_graph=shapes, shape_node=NODE, **kw))
+        slow = set(target_nodes(data_graph=_g(data), shacl_graph=shapes, shape=NODE, **kw))
     assert fast == slow
     return fast
 
@@ -121,12 +121,12 @@ def test_subclass_of_in_shapes_graph(monkeypatch):
     shapes = "ex:Kid rdfs:subClassOf ex:Person ."
     s = _g(f"ex:S a sh:NodeShape ; sh:targetWhere ex:W . ex:W sh:class ex:Person . {shapes}")
     d = _g(data)
-    on = set(target_nodes(data_graph=d, shacl_graph=s, shape_node=NODE, subclass_of_in_shapes_graph=True))
-    off = set(target_nodes(data_graph=d, shacl_graph=s, shape_node=NODE))
+    on = set(target_nodes(data_graph=d, shacl_graph=s, shape=NODE, subclass_of_in_shapes_graph=True))
+    off = set(target_nodes(data_graph=d, shacl_graph=s, shape=NODE))
     with monkeypatch.context() as m:
         m.setattr(targets, "_target_where_candidates", lambda *a, **k: None)
-        assert on == set(target_nodes(data_graph=d, shacl_graph=s, shape_node=NODE, subclass_of_in_shapes_graph=True))
-        assert off == set(target_nodes(data_graph=d, shacl_graph=s, shape_node=NODE))
+        assert on == set(target_nodes(data_graph=d, shacl_graph=s, shape=NODE, subclass_of_in_shapes_graph=True))
+        assert off == set(target_nodes(data_graph=d, shacl_graph=s, shape=NODE))
     assert _names(on) == {"x", "y"}
     assert _names(off) == {"y"}
 
@@ -153,12 +153,12 @@ def test_conformance_checks_drop_to_the_candidates(monkeypatch):
 
     monkeypatch.setattr(executor.Context, "conforms", counting)
     shapes = _g("ex:S sh:targetWhere ex:W . ex:W a sh:NodeShape ; sh:class ex:Person ; sh:property [ sh:path ex:age ; sh:minCount 1 ] .")
-    got = target_nodes(data_graph=_g(DATA), shacl_graph=shapes, shape_node=NODE)
+    got = target_nodes(data_graph=_g(DATA), shacl_graph=shapes, shape=NODE)
     assert _names(got) == {"a", "c"}
     assert _names(calls) == {"a", "c"}  # persons with an age; the scan checked every subject and object (literals too)
     calls.clear()
     monkeypatch.setattr(targets, "_target_where_candidates", lambda *a, **k: None)
-    target_nodes(data_graph=_g(DATA), shacl_graph=shapes, shape_node=NODE)
+    target_nodes(data_graph=_g(DATA), shacl_graph=shapes, shape=NODE)
     assert len(calls) > 15
 
 
@@ -302,9 +302,9 @@ def test_conformance_checks_drop_to_the_adults(monkeypatch):
     monkeypatch.setattr(executor.Context, "conforms", counting)
     data = "\n".join(f"ex:p{i} a ex:Person ; ex:age {age} ." for i, age in enumerate([5, 10, 12, 17, 18, 21, 30, 44, 60, 9]))
     shapes = _g("ex:S sh:targetWhere ex:W . ex:W a sh:NodeShape ; sh:class ex:Person ; sh:property [ sh:path ex:age ; sh:minCount 1 ; sh:minInclusive 18 ] .")
-    got = target_nodes(data_graph=_g(data), shacl_graph=shapes, shape_node=NODE)
+    got = target_nodes(data_graph=_g(data), shacl_graph=shapes, shape=NODE)
     assert _names(got) == {"p4", "p5", "p6", "p7", "p8"} and _names(calls) == _names(got)
     calls.clear()
     monkeypatch.setattr(targets, "_target_where_candidates", lambda *a, **k: None)
-    target_nodes(data_graph=_g(data), shacl_graph=shapes, shape_node=NODE)
+    target_nodes(data_graph=_g(data), shacl_graph=shapes, shape=NODE)
     assert len(calls) > 15

@@ -16,7 +16,7 @@ def _targets(target: str) -> list[str]:
     data.parse(data=DATA, format="turtle")
     shapes = StarLayerGraph()
     shapes.parse(data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode {target} .", format="turtle")
-    return sorted(data.qname(n) for n in StarShaclProcessor(shacl_graph=shapes).target_nodes(data_graph=data, shape_node=EX.S))
+    return sorted(data.qname(n) for n in StarShaclProcessor(shacl_graph=shapes).target_nodes(data_graph=data, shape=EX.S))
 
 
 def test_a_list_expression_targets_its_members() -> None:

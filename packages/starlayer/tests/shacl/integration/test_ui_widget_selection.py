@@ -47,7 +47,7 @@ def test_explicit_widget_with_no_matcher_is_accepted_unconditionally() -> None:
     shapes = _graph(_SHAPES_EXPLICIT_WIDGET)
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=shapes, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
@@ -71,7 +71,7 @@ def test_explicit_widget_rejected_by_matcher_falls_back_to_scoring() -> None:
     """)
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
@@ -88,7 +88,7 @@ def test_score_ranking_with_multiple_candidates_picks_the_highest() -> None:
     """)
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
@@ -113,7 +113,7 @@ def test_lower_ranked_candidate_wins_when_higher_ranked_is_rejected() -> None:
     """)
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
@@ -135,7 +135,7 @@ def test_matcher_with_more_than_one_shui_widget_value_still_resolves() -> None:
     """)
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
@@ -147,7 +147,7 @@ def test_no_candidates_returns_none() -> None:
     empty_scoring = _graph("@prefix ex: <http://example.org/> . ex:nothing ex:here ex:atAll .")
 
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice,
+        property_shape=EX.BirthDateProp, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="editor",
     )
     assert widget is None
@@ -183,7 +183,7 @@ def test_select_widgets_returns_dict_of_property_to_widget() -> None:
     """)
 
     result = select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice,
+        node_shape=EX.PersonShape, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert result.get(EX.NameProp) == SHUI.TextFieldEditor
@@ -197,7 +197,7 @@ def test_select_widgets_maps_properties_with_no_widget_to_none() -> None:
     empty_scoring = _graph("@prefix ex: <http://example.org/> . ex:nothing ex:here ex:atAll .")
 
     result = select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice,
+        node_shape=EX.PersonShape, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="editor",
     )
     # ex:NameProp still resolves (explicit shui:editor, no matcher to reject
@@ -219,11 +219,11 @@ def test_select_widgets_respects_role() -> None:
     empty_scoring = _graph("@prefix ex: <http://example.org/> . ex:nothing ex:here ex:atAll .")
 
     editor_result = select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice,
+        node_shape=EX.PersonShape, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="editor",
     )
     viewer_result = select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice,
+        node_shape=EX.PersonShape, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="viewer",
     )
     assert editor_result.get(EX.NameProp) == SHUI.TextFieldEditor
@@ -240,7 +240,7 @@ def test_select_widgets_on_shape_with_no_properties_returns_empty_dict() -> None
     empty_scoring = _graph("@prefix ex: <http://example.org/> . ex:nothing ex:here ex:atAll .")
 
     result = select_widgets(
-        shape_node=EX.EmptyShape, focus_node=EX.alice,
+        node_shape=EX.EmptyShape, focus_node=EX.alice,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="editor",
     )
     assert result == {}
@@ -252,11 +252,11 @@ def test_scoring_graph_is_optional_when_widgets_are_fixed() -> None:
     shapes = StarLayerGraph()
     shapes.parse(data=_SHAPES_EXPLICIT_WIDGET, format="turtle")
     widget = select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        property_shape=EX.BirthDateProp, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
     assignments = select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        node_shape=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
     )
     assert assignments.get(EX.BirthDateProp) == SHUI.DatePickerEditor
 
@@ -267,10 +267,10 @@ def test_without_a_scoring_graph_a_property_with_no_explicit_widget_gets_none() 
     shapes = StarLayerGraph()
     shapes.parse(data=_SHAPES_NO_EXPLICIT_WIDGET, format="turtle")
     assert select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        property_shape=EX.BirthDateProp, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
     ) is None
     assert select_widgets(
-        shape_node=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        node_shape=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
     ) == {EX.BirthDateProp: None}
 
 
@@ -278,8 +278,8 @@ def test_without_a_scoring_graph_a_property_with_no_explicit_widget_gets_none() 
 def test_focus_node_and_data_graph_are_optional() -> None:
     shapes = StarLayerGraph()
     shapes.parse(data=_SHAPES_EXPLICIT_WIDGET, format="turtle")
-    assert select_widget(shape_node=EX.BirthDateProp, shapes_graph=shapes, role="editor") == SHUI.DatePickerEditor
-    assert select_widgets(shape_node=EX.PersonShape, shapes_graph=shapes, role="editor") == {
+    assert select_widget(property_shape=EX.BirthDateProp, shapes_graph=shapes, role="editor") == SHUI.DatePickerEditor
+    assert select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor") == {
         EX.BirthDateProp: SHUI.DatePickerEditor
     }
 
@@ -288,7 +288,7 @@ def test_focus_node_without_data_graph_is_rejected() -> None:
     shapes = StarLayerGraph()
     shapes.parse(data=_SHAPES_EXPLICIT_WIDGET, format="turtle")
     with pytest.raises(ValueError):
-        select_widget(shape_node=EX.BirthDateProp, focus_node=EX.alice, shapes_graph=shapes, role="editor")
+        select_widget(property_shape=EX.BirthDateProp, focus_node=EX.alice, shapes_graph=shapes, role="editor")
 
 
 def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only_score_rejects() -> None:
@@ -306,7 +306,7 @@ def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only
         ex:AlwaysConforms a sh:NodeShape .
     """)
     assert select_widget(
-        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_matcher, role="editor",
+        property_shape=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_matcher, role="editor",
     ) == SHUI.DatePickerEditor
     on_score = _graph("""
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
@@ -317,11 +317,11 @@ def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only
         ex:AlwaysConforms a sh:NodeShape .
     """)
     assert select_widget(
-        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_score, role="editor",
+        property_shape=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_score, role="editor",
     ) == SHUI.TextFieldEditor
     # with a focus node the same score accepts
     assert select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=on_score, role="editor",
+        property_shape=EX.BirthDateProp, focus_node=EX.alice, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=on_score, role="editor",
     ) == SHUI.DatePickerEditor
 
 
@@ -342,7 +342,7 @@ def test_shapes_graph_shape_checks_the_property_shape_in_the_shapes_graph() -> N
         [] a shui:WidgetAcceptMatcher ; shui:widget shui:DatePickerEditor ; shui:shapesGraphShape ex:DateProperty .
         ex:DateProperty a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:date ] .
     """)
-    assert select_widgets(shape_node=EX.EventShape, shapes_graph=shapes, scoring_graph=scoring, role="editor") == {
+    assert select_widgets(node_shape=EX.EventShape, shapes_graph=shapes, scoring_graph=scoring, role="editor") == {
         EX.StartProp: SHUI.DatePickerEditor,
         EX.TitleProp: SHUI.TextFieldEditor,
     }
@@ -356,7 +356,7 @@ def test_equal_scores_are_ordered_by_widget_iri() -> None:
         [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 5.0 .
     """)
     assert select_widget(
-        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=scoring, role="editor",
+        property_shape=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     ) == SHUI.DatePickerEditor
 
 
@@ -369,11 +369,11 @@ def test_schema_method_uses_the_bound_shapes_graph() -> None:
         [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 9.0 .
     """)
     schema = StarShaclProcessor(shapes)
-    assert schema.select_widgets(shape_node=EX.PersonShape, role="editor", scoring_graph=scoring) == {
+    assert schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=scoring) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: SHUI.DatePickerEditor,
     }
-    assert schema.select_widgets(shape_node=EX.PersonShape, role="editor") == {
+    assert schema.select_widgets(node_shape=EX.PersonShape, role="editor") == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: None,
     }
@@ -385,11 +385,11 @@ def test_schema_method_falls_back_to_the_bound_data_graph_for_a_focus_node() -> 
     data = _graph(_PERSON_DATA)
     shapes = _graph(_PERSON_SHAPES_TWO_PROPS)
     with_data = StarShaclProcessor(shapes, data_graph=data)
-    assert with_data.select_widgets(shape_node=EX.PersonShape, focus_node=EX.alice, role="editor")[EX.NameProp] == SHUI.TextFieldEditor
+    assert with_data.select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor")[EX.NameProp] == SHUI.TextFieldEditor
     with pytest.raises(ValueError):
-        StarShaclProcessor(shapes).select_widgets(shape_node=EX.PersonShape, focus_node=EX.alice, role="editor")
+        StarShaclProcessor(shapes).select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor")
     with pytest.raises(ValueError):
-        StarShaclProcessor().select_widgets(shape_node=EX.PersonShape, role="editor")
+        StarShaclProcessor().select_widgets(node_shape=EX.PersonShape, role="editor")
 
 
 def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
@@ -406,14 +406,14 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
     """)
     schema = StarShaclProcessor(shapes, scoring_graph=bound)
     # bound catalog used when the call gives none
-    assert schema.select_widgets(shape_node=EX.PersonShape, role="editor")[EX.BirthDateProp] == SHUI.DatePickerEditor
+    assert schema.select_widgets(node_shape=EX.PersonShape, role="editor")[EX.BirthDateProp] == SHUI.DatePickerEditor
     # a per-call catalog overrides it
     assert schema.select_widgets(
-        shape_node=EX.PersonShape, role="editor", scoring_graph=other
+        node_shape=EX.PersonShape, role="editor", scoring_graph=other
     )[EX.BirthDateProp] == SHUI.TextAreaEditor
     # an empty graph switches the bound catalog off for one call
     assert schema.select_widgets(
-        shape_node=EX.PersonShape, role="editor", scoring_graph=StarLayerGraph()
+        node_shape=EX.PersonShape, role="editor", scoring_graph=StarLayerGraph()
     )[EX.BirthDateProp] is None
 
 
@@ -436,6 +436,6 @@ def test_schema_data_graph_can_be_overridden_per_call() -> None:
     short = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Al" .')
     long = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Alexander the Great" .')
     schema = StarShaclProcessor(shapes, data_graph=short, scoring_graph=catalog)
-    call = dict(shape_node=EX.PersonShape, focus_node=EX.p, role="editor")
+    call = dict(node_shape=EX.PersonShape, focus_node=EX.p, role="editor")
     assert schema.select_widgets(**call)[EX.NameProp] == SHUI.TextFieldEditor
     assert schema.select_widgets(**call, data_graph=long)[EX.NameProp] == SHUI.TextAreaEditor

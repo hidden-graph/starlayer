@@ -69,14 +69,14 @@ def graphs():
 
 def test_each_property_gets_the_widget_expected_by_hand(graphs):
     shapes, catalog = graphs
-    assert select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor") == EXPECTED
+    assert select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor") == EXPECTED
 
 
 def test_batched_answers_equal_one_property_at_a_time(graphs):
     shapes, catalog = graphs
-    batched = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+    batched = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
     single = {
-        prop: select_widget(shape_node=prop, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+        prop: select_widget(property_shape=prop, shapes_graph=shapes, scoring_graph=catalog, role="editor")
         for prop in EXPECTED
     }
     assert batched == single
@@ -93,7 +93,7 @@ def test_each_matcher_shape_is_asked_once_and_no_full_validation_runs(graphs, mo
 
     monkeypatch.setattr(ui_widget_selection, "_conforming_nodes", counting)
     monkeypatch.setattr("starlayer.shacl.validator.validate", lambda *a, **k: pytest.fail("a conformance question must not run a full validate()"))
-    select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+    select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
     matcher_shapes = 6
     assert len(calls) <= matcher_shapes  # was one per (property, matcher) check: 7 properties x up to 6 matchers
     assert len(calls) == len(set(calls))
@@ -105,7 +105,7 @@ def test_a_wrong_batch_answer_would_be_noticed(graphs, monkeypatch):
     monkeypatch.setattr(
         ui_widget_selection, "_conforming_nodes", lambda nodes, shape, **_: frozenset(nodes)
     )
-    wrong = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+    wrong = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")
     assert wrong != EXPECTED
 
 
@@ -114,6 +114,6 @@ def test_a_data_matcher_with_a_focus_node_still_works(graphs):
     data = StarLayerGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:age 3 .", format="turtle12")
     result = select_widgets(
-        shape_node=EX.S, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor"
+        node_shape=EX.S, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor"
     )
     assert result == EXPECTED

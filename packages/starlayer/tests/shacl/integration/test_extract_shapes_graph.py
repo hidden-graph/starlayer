@@ -400,7 +400,7 @@ class TestShapesGraphOnOtherMethods:
         data = StarLayerGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
 
-        nodes = schema.target_nodes(data_graph=data, shape_node=EX.CompanyShape, shapes_graph_resource=EX.ModuleB)
+        nodes = schema.target_nodes(data_graph=data, shape=EX.CompanyShape, shapes_graph_resource=EX.ModuleB)
         assert nodes == (EX.acme,)
 
     def test_evaluate_scoped_to_one_module(self) -> None:

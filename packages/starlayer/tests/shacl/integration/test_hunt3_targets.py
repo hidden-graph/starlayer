@@ -59,18 +59,18 @@ def test_target_nodes_equals_the_focus_nodes_validate_reports_on(name: str) -> N
     shape = EX.T if name == "implicit_class" else EX.S
     expected = _validated_focus_nodes(g(DATA), shapes)
     assert expected, "the fixture must target something, or the comparison proves nothing"
-    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape_node=shape)) == expected
-    assert set(StarShaclProcessor(shapes, data_graph=g(DATA)).target_nodes(shape_node=shape)) == expected
+    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape=shape)) == expected
+    assert set(StarShaclProcessor(shapes, data_graph=g(DATA)).target_nodes(shape=shape)) == expected
 
 
 def test_expression_target_is_not_the_blank_node_itself() -> None:
-    nodes = target_nodes(data_graph=g(DATA), shacl_graph=g(FORMS["targetNode_expression"]), shape_node=EX.S)
+    nodes = target_nodes(data_graph=g(DATA), shacl_graph=g(FORMS["targetNode_expression"]), shape=EX.S)
     assert all(isinstance(n, NamedNode) for n in nodes)
     assert set(nodes) == {EX.a, EX.b, EX.s}
 
 
 def test_target_class_includes_subclass_instances() -> None:
-    nodes = target_nodes(data_graph=g(DATA), shacl_graph=g(FORMS["targetClass_with_subclass"]), shape_node=EX.S)
+    nodes = target_nodes(data_graph=g(DATA), shacl_graph=g(FORMS["targetClass_with_subclass"]), shape=EX.S)
     assert EX.s in nodes
 
 
@@ -79,8 +79,8 @@ def test_one_shapes_dynamic_targets_do_not_leak_into_another() -> None:
         FORMS["targetWhere"]
         + " ex:S2 a sh:NodeShape ; sh:targetNode [ shnex:instancesOf ex:U ] ; sh:class ex:Never ."
     )
-    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape_node=EX.S)) == {EX.a, EX.c}
-    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape_node=EX.S2)) == {EX.c}
+    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape=EX.S)) == {EX.a, EX.c}
+    assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape=EX.S2)) == {EX.c}
 
 
 class TestMetaShapesAcceptTargetNodeExpression:

@@ -580,7 +580,7 @@ def target_nodes(
     *,
     data_graph: Any,
     shacl_graph: Any,
-    shape_node: Any,
+    shape: Any,
     ont_graph: Any,
     inference: Any,
     subclass_of_in_shapes_graph: bool = False,
@@ -590,7 +590,7 @@ def target_nodes(
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> tuple[Any, ...]:
-    """The nodes ``shape_node`` targets in ``data_graph``, as ``validate()`` resolves them."""
+    """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them."""
     from starlayer.shacl.engine import api
 
     data, shapes, ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, ont_graph)
@@ -598,7 +598,7 @@ def target_nodes(
         api.target_nodes(
             data,
             shapes,
-            shape_node,
+            shape,
             ont_graph=ont,
             inference=inference,
             engine=engine,

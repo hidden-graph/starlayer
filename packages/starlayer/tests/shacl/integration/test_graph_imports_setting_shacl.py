@@ -128,14 +128,14 @@ def test_processor_uses_the_graph_setting_and_constructor_and_call_override():
 
 def test_target_nodes_and_target_shapes_resolve_the_shapes_graph():
     shapes = shapes_importing(imports_loader=lib_shapes())
-    assert target_nodes(data_graph=data(), shacl_graph=shapes, shape_node=EX.PersonShape) == (EX.alice,)
+    assert target_nodes(data_graph=data(), shacl_graph=shapes, shape=EX.PersonShape) == (EX.alice,)
     assert target_shapes(data_graph=data(), shacl_graph=shapes, node=EX.alice) == (EX.PersonShape,)
     with pytest.raises(ExecutionError):
-        target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape_node=EX.PersonShape)
-    got = target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape_node=EX.PersonShape, imports_loader=lib_shapes())
+        target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape)
+    got = target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, imports_loader=lib_shapes())
     assert got == (EX.alice,)
     # with the imports ignored the shape is not in the graph: it has no focus nodes
-    assert target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape_node=EX.PersonShape, ignore_imports=True) == ()
+    assert target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, ignore_imports=True) == ()
 
 
 def test_evaluate_resolves_the_shapes_graph():
@@ -173,13 +173,13 @@ def test_select_widgets_resolves_the_shapes_graph():
     lib = Loader({LIB: graph("""<http://example.org/lib> a owl:Ontology .
         ex:S a sh:NodeShape ; sh:property ex:p1 . ex:p1 sh:path ex:name .""")})
     shapes = shapes_importing(imports_loader=lib)
-    assert set(select_widgets(shape_node=EX.S, shapes_graph=shapes, role="editor")) == {EX.p1}
+    assert set(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor")) == {EX.p1}
     with pytest.raises(ExecutionError):
-        select_widgets(shape_node=EX.S, shapes_graph=shapes_importing(), role="editor")
-    got = select_widgets(shape_node=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=lib)
+        select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor")
+    got = select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=lib)
     assert set(got) == {EX.p1}
     processor = StarShaclProcessor(shapes_importing(imports_loader=lib))
-    assert set(processor.select_widgets(shape_node=EX.S, role="editor")) == {EX.p1}
+    assert set(processor.select_widgets(node_shape=EX.S, role="editor")) == {EX.p1}
 
 
 def test_derive_shape_resolves_the_data_and_template_graphs():

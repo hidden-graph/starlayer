@@ -66,7 +66,7 @@ def test_it_is_the_reverse_of_target_nodes(graphs, name):
     expected = {
         shape
         for shape in (EX.PersonShape, EX.NamedShape, EX.KnownShape, EX.BobShape, EX.AdultTargetShape, EX.Animal, EX.OffShape, EX.Hidden)
-        if node in target_nodes(data_graph=data, shacl_graph=shapes, shape_node=shape)
+        if node in target_nodes(data_graph=data, shacl_graph=shapes, shape=shape)
     } - {EX.OffShape}  # a deactivated shape targets nodes, but validate() skips it
     assert set(target_shapes(data_graph=data, shacl_graph=shapes, node=node)) == expected
 

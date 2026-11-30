@@ -18,7 +18,7 @@ def test_rdf12_fixture_target_resolution_for_triple_term_target_node() -> None:
     shapes.add((EX.TripleTargetShape, SH.targetNode, (EX.s, EX.p, EX.o)))
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    nodes = validator.target_nodes(data_graph=data, shape_node=EX.TripleTargetShape)
+    nodes = validator.target_nodes(data_graph=data, shape=EX.TripleTargetShape)
 
     assert nodes == (ox.Triple(ox.NamedNode(EX.s.value), ox.NamedNode(EX.p.value), ox.NamedNode(EX.o.value)),)
 
@@ -41,7 +41,7 @@ def test_rdf12_target_objects_of_resolves_triple_term_value_as_target() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    nodes = validator.target_nodes(data_graph=data, shape_node=EX.S)
+    nodes = validator.target_nodes(data_graph=data, shape=EX.S)
 
     assert nodes == (ox.Triple(ox.NamedNode(EX.bob.value), ox.NamedNode(EX.knows.value), ox.NamedNode(EX.carol.value)),)
 

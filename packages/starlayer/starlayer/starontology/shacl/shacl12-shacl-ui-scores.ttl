@@ -8,7 +8,7 @@
 # one, each built on the generic catalog.
 #
 # Use it as the scoring graph together with the generic catalog (the caller combines them; higher scores win):
-#     select_widgets(shape_node=..., shapes_graph=shacl_shacl (+ shacl_shacl_ui),
+#     select_widgets(node_shape=..., shapes_graph=shacl_shacl (+ shacl_shacl_ui),
 #                    scoring_graph=baseline + this, role="editor")
 # Editors only: for a viewer the generic defaults apply. Conditions are written on the scores (nothing is a shared gate),
 # so a layer above this one, or a user, can add or replace entries freely.

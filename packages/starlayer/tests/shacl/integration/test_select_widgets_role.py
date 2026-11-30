@@ -31,7 +31,7 @@ def shapes():
 
 
 def _pick(shapes, catalog_ttl, role):
-    return select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=_graph(catalog_ttl), role=role)[EX.P]
+    return select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(catalog_ttl), role=role)[EX.P]
 
 
 # --- the three cases from the issue
@@ -93,12 +93,12 @@ def test_the_type_may_be_declared_in_the_shapes_graph_instead():
 
 def test_a_widget_the_shape_names_itself_is_not_checked_against_the_role():
     shapes = _graph(SHAPES + " ex:P shui:editor shui:LabelViewer .")
-    assert select_widget(shape_node=EX.P, shapes_graph=shapes, role="editor") == SHUI.LabelViewer
+    assert select_widget(property_shape=EX.P, shapes_graph=shapes, role="editor") == SHUI.LabelViewer
 
 
 def test_select_widget_single_applies_the_same_filter(shapes):
     catalog = _graph("[] a shui:WidgetScore ; shui:widget shui:LabelViewer ; shui:score 1.0 .")
-    assert select_widget(shape_node=EX.P, shapes_graph=shapes, scoring_graph=catalog, role="editor") is None
+    assert select_widget(property_shape=EX.P, shapes_graph=shapes, scoring_graph=catalog, role="editor") is None
 
 
 # --- the built-in lists

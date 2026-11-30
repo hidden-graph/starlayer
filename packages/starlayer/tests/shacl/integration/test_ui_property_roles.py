@@ -27,7 +27,7 @@ def _g(ttl: str) -> StarLayerGraph:
 
 def _order(ttl: str, role=LABEL_ROLE):
     shapes = _g("ex:S a sh:NodeShape ; sh:property ex:A, ex:B, ex:C, ex:D .\n" + ttl)
-    return [str(p.value).rsplit("/", 1)[-1] for p in property_shapes_for_role(shape_node=EX.S, role=role, shapes_graph=shapes)]
+    return [str(p.value).rsplit("/", 1)[-1] for p in property_shapes_for_role(node_shape=EX.S, role=role, shapes_graph=shapes)]
 
 
 def test_a_direct_annotation_is_found():
@@ -77,7 +77,7 @@ def test_no_shape_plays_the_role():
 def test_a_role_from_another_namespace_works_and_a_string_is_an_iri():
     ttl = "ex:A sh:path ex:a ; shui:propertyRole ex:MyRole ."
     shapes = _g("ex:S a sh:NodeShape ; sh:property ex:A .\n" + ttl)
-    assert property_shapes_for_role(shape_node=EX.S, role="http://example.org/MyRole", shapes_graph=shapes) == [EX.A]
+    assert property_shapes_for_role(node_shape=EX.S, role="http://example.org/MyRole", shapes_graph=shapes) == [EX.A]
 
 
 # ---- the shape of the annotation, checked by shacl_shacl_ui

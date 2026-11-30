@@ -706,10 +706,10 @@ way. ``engine``, ``timeout`` and ``recompute`` default to the constructor's valu
 ### `StarShaclProcessor.explain_widgets`  _(method)_
 
 ```python
-def explain_widgets(self, *, shape_node: Any, role: str, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None) -> Any
+def explain_widgets(self, *, property_shape: Any, role: str, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None) -> Any
 ```
 
-Every candidate widget for the property shape ``shape_node`` and why each is or is not chosen, using the bound shapes graph; see
+Every candidate widget for the property shape ``property_shape`` and why each is or is not chosen, using the bound shapes graph; see
 :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when
 ``focus_nodes`` are given and no ``data_graph``.
 
@@ -718,7 +718,7 @@ Raises:
 
 **Parameters:**
 
-- `shape_node: Any`
+- `property_shape: Any`
 - `role: str`
 - `data_graph: Any | None = None`
 - `focus_nodes: Any = ()`
@@ -855,10 +855,10 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 ### `StarShaclProcessor.select_widget`  _(method)_
 
 ```python
-def select_widget(self, *, shape_node: Any, role: str, focus_node: Any | None=None, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
+def select_widget(self, *, property_shape: Any, role: str, focus_node: Any | None=None, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
 ```
 
-The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``shape_node``, using the bound shapes graph; see
+The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape``, using the bound shapes graph; see
 :func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound ``scoring_graph`` is used unless one is given, and the bound
 ``data_graph`` is used when a ``focus_node`` is given and no ``data_graph``.
 
@@ -867,7 +867,7 @@ Raises:
 
 **Parameters:**
 
-- `shape_node: Any`
+- `property_shape: Any`
 - `role: str`
 - `focus_node: Any | None = None`
 - `data_graph: Any | None = None`
@@ -886,17 +886,17 @@ Raises:
 ### `StarShaclProcessor.select_widgets`  _(method)_
 
 ```python
-def select_widgets(self, *, shape_node: Any, focus_node: Any | None=None, role: str, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, per: str='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> dict[Any, Any]
+def select_widgets(self, *, node_shape: Any, focus_node: Any | None=None, role: str, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, per: str='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> dict[Any, Any]
 ```
 
-Chooses a SHACL 1.2 UI widget for each property of the node shape ``shape_node``, using the bound shapes graph.
+Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, using the bound shapes graph.
 
 Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bound shapes graph, the bound
 ``scoring_graph`` and (when a ``focus_node`` is given) the bound ``data_graph``. Each can be overridden per call.
 
 **Parameters:**
 
-- `shape_node: Any` - A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
+- `node_shape: Any` - A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
 - `focus_node: Any | None = None` - Optional node whose data a matcher's ``shui:dataGraphShape`` is checked against.
 - `role: str` - ``"editor"`` or ``"viewer"``.
 - `data_graph: Any | None = None` - The graph holding ``focus_node``; only needed when ``focus_node`` is given.
@@ -933,10 +933,10 @@ The shapes graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerD
 ### `StarShaclProcessor.target_nodes`  _(method)_
 
 ```python
-def target_nodes(self, *, data_graph: Any | None=None, shape_node: Any, shapes_graph_resource: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, inference: Any | None=_UNSET, engine: str | None=None, timeout: float | None=None, recompute: str | None=None, imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> tuple[Any, ...]
+def target_nodes(self, *, data_graph: Any | None=None, shape: Any, shapes_graph_resource: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, inference: Any | None=_UNSET, engine: str | None=None, timeout: float | None=None, recompute: str | None=None, imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> tuple[Any, ...]
 ```
 
-The nodes ``shape_node`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
+The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
 ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``).
 ``inference`` replaces the constructor's regime(s) for this call (``None``: no regime of its own; ``<not set>``: the
 constructor's); the shapes graph's ``sh:entailment`` applies either way. ``engine``, ``timeout`` and ``recompute`` default to
@@ -945,7 +945,7 @@ the constructor's values (see :func:`validate`).
 **Parameters:**
 
 - `data_graph: Any | None = None`
-- `shape_node: Any`
+- `shape: Any`
 - `shapes_graph_resource: Any | None = None`
 - `subclass_of_in_shapes_graph: bool | None = None`
 - `inference: Any | None = _UNSET`
@@ -2697,7 +2697,7 @@ What the SHACL UI draft makes an implementation tell its application (Scoring Sy
 implementation does not implement matches, or when no widget matches, the implementation MUST report this to the application."
 
 ``kind`` is ``"unimplemented"`` (``widget`` matched but is not in ``implemented``, so it was not selected) or ``"none"`` (no widget
-the application implements matched). ``shape_node`` is the property shape, ``role`` ``"editor"`` or ``"viewer"``, ``score`` the
+the application implements matched). ``property_shape`` is the property shape, ``role`` ``"editor"`` or ``"viewer"``, ``score`` the
 unimplemented widget's score, ``focus_node`` the node when the choice was for one. How the report is handled or presented is left
 to the application.
 
@@ -3086,19 +3086,19 @@ are all pyoxigraph terms (no rdflib needed), and as rdflib / StarLayer terms as 
 ### `explain_widgets`  _(function)_
 
 ```python
-def explain_widgets(*, shape_node: Any, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3) -> WidgetTrace
+def explain_widgets(*, property_shape: Any, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3) -> WidgetTrace
 ```
 
-Every candidate widget for the property shape ``shape_node`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
+Every candidate widget for the property shape ``property_shape`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
 
 Nothing is chosen here; ``select_widget`` and ``select_widgets`` choose, and this says why. ``data_graph`` and ``focus_nodes`` are optional: with
 them, a data condition is tried on the first ``sample`` focus nodes and the count is in ``WidgetCondition.data_holds`` (a report of what is known,
 not a check: a data shape that cannot run is left unsaid). ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"`` and for a
-``shape_node`` that is not in the shapes graph.
+``property_shape`` that is not in the shapes graph.
 
 **Parameters:**
 
-- `shape_node: Any`
+- `property_shape: Any`
 - `shapes_graph: Any`
 - `scoring_graph: Any | None = None`
 - `role: Role`
@@ -3482,10 +3482,10 @@ self-contained.
 ### `select_widget`  _(function)_
 
 ```python
-def select_widget(*, shape_node: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
+def select_widget(*, property_shape: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
 ```
 
-Select the ``shui:editor``/``shui:viewer`` widget ``shape_node``
+Select the ``shui:editor``/``shui:viewer`` widget ``property_shape``
 should use for ``focus_node``, per the draft's Widget Selection and
 Scoring System sections:
 
@@ -3532,7 +3532,7 @@ implementation MUST report this to the application". Without it nothing is repor
 
 **Parameters:**
 
-- `shape_node: Any`
+- `property_shape: Any`
 - `focus_node: Any | None = None`
 - `data_graph: Any | None = None`
 - `shapes_graph: Any`
@@ -3551,17 +3551,17 @@ implementation MUST report this to the application". Without it nothing is repor
 ### `select_widgets`  _(function)_
 
 ```python
-def select_widgets(*, shape_node: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, per: Literal['node', 'shape']='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Any=None, ignore_imports: bool | None=None) -> dict[Any, Any]
+def select_widgets(*, node_shape: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, per: Literal['node', 'shape']='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Any=None, ignore_imports: bool | None=None) -> dict[Any, Any]
 ```
 
-Batch sibling of :func:`select_widget` - walks ``shape_node``'s own
+Batch sibling of :func:`select_widget` - walks ``node_shape``'s own
 ``sh:property`` list and runs :func:`select_widget` once per property,
 returning ``{property_shape: widget}`` for the given ``role``
-(``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``shape_node``
+(``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``node_shape``
 is a key.
 
-``shape_node`` is a ``sh:NodeShape`` here (unlike :func:`select_widget`,
-whose own ``shape_node`` is a single property shape) - its
+``node_shape`` is a ``sh:NodeShape`` here (unlike :func:`select_widget`,
+whose ``property_shape`` is a single property shape) - its
 ``sh:property`` list is exactly what's walked.
 
 A property for which :func:`select_widget` returns ``None`` maps to
@@ -3589,7 +3589,7 @@ kind ``"import"``.
 
 **Parameters:**
 
-- `shape_node: Any`
+- `node_shape: Any`
 - `focus_node: Any | None = None`
 - `data_graph: Any | None = None`
 - `shapes_graph: Any`
@@ -3636,10 +3636,10 @@ members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a 
 ### `target_nodes`  _(function)_
 
 ```python
-def target_nodes(*, data_graph: Any, shacl_graph: Any | None=None, shape_node: Any, ont_graph: Any | None=None, inference: Any | None=None, engine: str='hermit', timeout: Any | None=None, recompute: str='onChange', subclass_of_in_shapes_graph: bool=False, imports_loader: Callable[[Any], Any | None] | None=None, ignore_imports: bool | None=None) -> tuple[Any, ...]
+def target_nodes(*, data_graph: Any, shacl_graph: Any | None=None, shape: Any, ont_graph: Any | None=None, inference: Any | None=None, engine: str='hermit', timeout: Any | None=None, recompute: str='onChange', subclass_of_in_shapes_graph: bool=False, imports_loader: Callable[[Any], Any | None] | None=None, ignore_imports: bool | None=None) -> tuple[Any, ...]
 ```
 
-The nodes ``shape_node`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
+The nodes ``shape`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
 reports on for that shape (``sh:targetNode``, including a node expression, ``sh:targetClass`` with subclasses,
 ``sh:targetSubjectsOf``, ``sh:targetObjectsOf``, ``sh:targetWhere``, data-graph ``sh:shape`` and implicit class targets).
 
@@ -3653,7 +3653,7 @@ as for :func:`validate` (each graph's own import settings, overridden for the ca
 
 - `data_graph: Any`
 - `shacl_graph: Any | None = None`
-- `shape_node: Any`
+- `shape: Any`
 - `ont_graph: Any | None = None`
 - `inference: Any | None = None`
 - `engine: str = 'hermit'`
@@ -3677,7 +3677,7 @@ def target_shapes(*, data_graph: Any, shacl_graph: Any | None=None, node: Any, o
 ```
 
 The shapes that target ``node`` in ``data_graph``: the shapes ``validate()`` checks it against, so the reverse of
-:func:`target_nodes` (``node in target_nodes(shape_node=s)`` exactly when ``s in target_shapes(node=node)``). A deactivated shape is not
+:func:`target_nodes` (``node in target_nodes(shape=s)`` exactly when ``s in target_shapes(node=node)``). A deactivated shape is not
 included. ``shacl_graph=None`` reads the shapes from ``data_graph``, and the other options are those of :func:`target_nodes`. A
 form-building application uses this to pick the shapes of a node.
 

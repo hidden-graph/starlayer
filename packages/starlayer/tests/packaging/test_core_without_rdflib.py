@@ -142,9 +142,9 @@ def test_widget_selection_runs_without_rdflib():
             [ a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 5 ] .
         ''')
         S = ox.NamedNode("http://e/S")
-        got = select_widgets(shape_node=S, shapes_graph=shapes, scoring_graph=shapes, role="editor")
+        got = select_widgets(node_shape=S, shapes_graph=shapes, scoring_graph=shapes, role="editor")
         print(sorted((k.value, v.value if v else None) for k, v in got.items()))
-        print(select_widget(shape_node=ox.NamedNode("http://e/P"), shapes_graph=shapes, role="editor").value)
+        print(select_widget(property_shape=ox.NamedNode("http://e/P"), shapes_graph=shapes, role="editor").value)
     """)
     assert "http://www.w3.org/ns/shacl-ui/TextAreaEditor" in out and "TextFieldEditor" in out
 

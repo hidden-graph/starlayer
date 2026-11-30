@@ -148,8 +148,8 @@ def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
     shapes = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S . ex:S a sh:NodeShape ; sh:targetWhere ex:W ; sh:nodeKind sh:Literal .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
     ext = StarShaclProcessor(shapes).extract_shapes_graph(m, include_referenced=True)
-    assert set(target_nodes(data_graph=data, shacl_graph=ext, shape_node=s)) == set(
-        target_nodes(data_graph=data, shacl_graph=shapes, shape_node=s)
+    assert set(target_nodes(data_graph=data, shacl_graph=ext, shape=s)) == set(
+        target_nodes(data_graph=data, shacl_graph=shapes, shape=s)
     )
     shapes = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S . ex:S a sh:NodeShape ; sh:targetNode ex:a, ex:c ;
       sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 5 ; sh:condition ex:W ] .
@@ -245,5 +245,5 @@ def test_widget_only_a_matcher_mentions_still_gets_the_default_score():
     ui = "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . "
     shapes = g(ui + "ex:N a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ; shui:editor ex:W .")
     scoring = g(ui + "ex:M a shui:WidgetAcceptMatcher ; shui:widget ex:W .")
-    result = select_widgets(shape_node=ox.NamedNode("http://e/N"), shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    result = select_widgets(node_shape=ox.NamedNode("http://e/N"), shapes_graph=shapes, scoring_graph=scoring, role="editor")
     assert result[ox.NamedNode("http://e/P")] == ox.NamedNode("http://e/W")
