@@ -95,3 +95,13 @@ def test_the_trace_agrees_with_the_choice(shapes):
     trace = explain_widgets(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
     assert [(c.widget, c.pinned) for c in trace.candidates][0] == (SHUI.TextAreaEditor, True)
     assert next(c.widget for c in trace.candidates if c.outcome != "rejected") == _select(shapes, SCORES)
+
+
+def test_the_processor_method_passes_implemented_and_on_report_through(shapes):
+    from starlayer.shacl import StarShaclProcessor
+
+    processor = StarShaclProcessor(shapes, scoring_graph=_graph(SCORES))
+    reports = []
+    widgets = processor.select_widgets(shape_node=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append)
+    assert widgets[EX.Note] == SHUI.TextFieldEditor
+    assert [(r.kind, r.widget) for r in reports] == [("unimplemented", SHUI.TextAreaEditor), ("unimplemented", SHUI.RichTextEditor)]

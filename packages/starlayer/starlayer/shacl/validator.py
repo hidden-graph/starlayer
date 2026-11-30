@@ -1102,6 +1102,8 @@ class StarShaclProcessor:
         scoring_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
         per: str = "node",
+        implemented: Any | None = None,
+        on_report: Any | None = None,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
     ) -> dict[Any, Any]:
@@ -1120,6 +1122,8 @@ class StarShaclProcessor:
             shapes_graph_resource: A named ``sh:ShapesGraph`` module of the bound shapes graph.
             per: ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a
                 ``WidgetChoice`` each, to finish per node with ``choice.resolve(focus_node, data_graph)``.
+            implemented, on_report: The widgets the application draws, and a function that receives a ``WidgetReport`` when an
+                unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
             imports_loader, ignore_imports: As for :meth:`validate` (the constructor's values by default).
 
         Returns:
@@ -1145,6 +1149,8 @@ class StarShaclProcessor:
             scoring_graph=scoring_graph,
             role=role,  # type: ignore[arg-type]
             per=per,  # type: ignore[arg-type]
+            implemented=implemented,
+            on_report=on_report,
             **self._imports_options(imports_loader, ignore_imports),
         )
 
