@@ -544,7 +544,7 @@ it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``
 use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
 default shows as ``<not set>`` (a call's ``imports_loader`` and ``inference``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L531-L1288)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L531-L1294)
 
 ---
 
@@ -649,7 +649,7 @@ resolved first (the constructor's ``imports_loader`` / ``ignore_imports`` unless
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1257-L1275)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1263-L1281)
 
 ---
 
@@ -728,7 +728,7 @@ Raises:
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1220-L1255)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1226-L1261)
 
 ---
 
@@ -753,7 +753,7 @@ dangling.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1277-L1288)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1283-L1294)
 
 ---
 
@@ -781,7 +781,7 @@ ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``inference`` repl
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1151-L1179)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1157-L1185)
 
 ---
 
@@ -878,7 +878,7 @@ Raises:
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1181-L1218)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1187-L1224)
 
 ---
 
@@ -886,7 +886,7 @@ Raises:
 ### `StarShaclProcessor.select_widgets`  _(method)_
 
 ```python
-def select_widgets(self, *, shape_node: Any, focus_node: Any | None=None, role: str, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, per: str='node', imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> dict[Any, Any]
+def select_widgets(self, *, shape_node: Any, focus_node: Any | None=None, role: str, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, per: str='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Callable[[Any], Any | None] | None=_UNSET, ignore_imports: bool | None=_UNSET) -> dict[Any, Any]
 ```
 
 Chooses a SHACL 1.2 UI widget for each property of the node shape ``shape_node``, using the bound shapes graph.
@@ -902,13 +902,15 @@ Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bo
 - `data_graph: Any | None = None` - The graph holding ``focus_node``; only needed when ``focus_node`` is given.
 - `scoring_graph: Any | None = None` - Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (default: the bound one; pass an empty graph to ignore a bound catalog for one call).
 - `shapes_graph_resource: Any | None = None` - A named ``sh:ShapesGraph`` module of the bound shapes graph.
-- `per: str = 'node'` - ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish per node with ``choice.resolve(focus_node, data_graph)``.
+- `per: str = 'node'` - ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish per node with ``choice.resolve(focus_node, data_graph)``. unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
+- `implemented: Any | None = None`
+- `on_report: Any | None = None`
 - `imports_loader: Callable[[Any], Any | None] | None = _UNSET`
 - `ignore_imports: bool | None = _UNSET`
 
 **Returns:** `dict[Any, Any]` - ``{property_shape: widget}``, with ``None`` for a property that has no widget (or ``{property_shape: WidgetChoice}``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1095-L1149)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1095-L1155)
 
 ---
 
