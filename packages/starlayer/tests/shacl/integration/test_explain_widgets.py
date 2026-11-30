@@ -75,15 +75,33 @@ def test_data_conditions_are_tried_on_the_sampled_focus_nodes(graphs):
     assert _trace(graphs, EX.Note).candidates[0].conditions[0].data_holds is None  # no data given: nothing counted
 
 
-def test_a_widget_the_shape_names_ranks_with_the_default_score(graphs):
+def test_a_widget_the_shape_pins_comes_first_and_no_score_ranks_above_it(graphs):
     trace = _trace(graphs, EX.Pinned)
     assert trace.named == (SHUI.TextAreaEditor,)
-    assert trace.default_score == 40.0
-    scored = {c.widget: c for c in trace.candidates}[SHUI.TextAreaEditor]
-    assert scored.scored is True  # the scoring graph scores it too, so its own score ranks
+    assert [(c.widget, c.pinned) for c in trace.candidates] == [
+        (SHUI.TextAreaEditor, True), (SHUI.TextAreaEditor, False), (SHUI.NumberFieldEditor, False), (SHUI.TextFieldEditor, False),
+    ]
+    pinned = trace.candidates[0]
+    assert pinned.score is None and pinned.scored is False and pinned.outcome == "accepted"
+    assert trace.candidates[1].score == 5 and trace.candidates[1].scored, "the catalog's own entry for the widget follows, with its score"
     shapes, scoring, _ = graphs
     bare = explain_widgets(shape_node=EX.Pinned, shapes_graph=shapes, scoring_graph=_graph(PREFIXES), role="editor")
-    assert [(c.widget, c.score, c.scored) for c in bare.candidates] == [(SHUI.TextAreaEditor, 40.0, False)]
+    assert [(c.widget, c.score, c.scored, c.pinned) for c in bare.candidates] == [(SHUI.TextAreaEditor, None, False, True)]
+    assert not hasattr(trace, "default_score")
+
+
+def test_a_pinned_widget_a_matcher_rejects_is_rejected_and_one_with_a_data_condition_is_per_node(graphs):
+    shapes, _, data = graphs
+    scoring = _graph(PREFIXES + """
+        [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num .
+        ex:Num a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] .""")
+    rejected = explain_widgets(shape_node=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor").candidates[0]
+    assert rejected.pinned and rejected.outcome == "rejected" and rejected.conditions[0].kind == "matcher" and rejected.conditions[0].blocks == "shape"
+    per_node = _graph(PREFIXES + """
+        [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .
+        ex:Long a sh:NodeShape ; sh:property [ sh:path ex:pinned ; sh:minLength 1 ] .""")
+    candidate = explain_widgets(shape_node=EX.Pinned, shapes_graph=shapes, scoring_graph=per_node, role="editor").candidates[0]
+    assert candidate.outcome == "per node" and candidate.conditions[0].blocks is None, "a matcher with only a data condition accepts without a node"
 
 
 @pytest.mark.parametrize("shape", [EX.Note, EX.Age, EX.Pinned])

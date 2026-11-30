@@ -1,6 +1,6 @@
 """SHACL 1.2 User Interfaces' widget *selection* algorithm
 (``shui:WidgetScore``/``shui:WidgetAcceptMatcher``,
-https://www.w3.org/TR/shacl12-ui/ Section 3 "Scoring System") - not a
+https://www.w3.org/TR/shacl12-ui/ Scoring System and Widget Selection) - not a
 pySHACL patch, new additive public surface built entirely on the existing
 public ``starlayer.shacl.validate()``. The spec's own Matcher Function is
 "two ordinary SHACL validations" (the shape node against a scoring-graph
@@ -41,7 +41,7 @@ from starlayer.shacl.engine.terms import RDF, SH
 
 Role = Literal["editor", "viewer"]
 
-# The built-in widgets of SHACL 1.2 UI, Section 9.1 (editors) and 9.2 (viewers). The draft does not publish the
+# The built-in widgets of SHACL 1.2 UI (Built-in Widgets: editors and viewers). The draft does not publish the
 # vocabulary in machine-readable form, so the lists are kept here; a test compares them with the 26 widgets the
 # shipped shapes graph documents.
 _BUILTIN_EDITORS = frozenset(
@@ -235,7 +235,7 @@ def _matcher_accepts(
     scoring_graph: Any,
     batch: _ConformanceBatch | None = None,
 ) -> bool:
-    """Section 3.4 Matcher Function, step for step:
+    """Section 4.4 Matcher Function, step for step:
 
     1. No focus node, a ``shui:dataGraphShape`` present and no
        ``shui:shapesGraphShape``: reject - the only condition cannot be checked.
@@ -263,7 +263,7 @@ def _matcher_accepts(
 
 def _ranked_scores(shapes_graph: Any, scoring_graph: Any, role: str) -> list[tuple[float, Any, Any]]:
     """Every ``shui:WidgetScore`` with a widget and a score whose widget can have this role, as ``(score, widget,
-    score node)``, highest score first and then by widget IRI codepoints (Section 3.5 step 2)."""
+    score node)``, highest score first and then by widget IRI codepoints (Score Function)."""
     ranked: list[tuple[float, Any, Any]] = []
     for score_node in scoring_graph.subjects(RDF.type, SHUI.WidgetScore):
         widget = next(scoring_graph.objects(score_node, SHUI.widget), None)
@@ -272,7 +272,7 @@ def _ranked_scores(shapes_graph: Any, scoring_graph: Any, role: str) -> list[tup
             continue
         roles = _widget_roles(widget, scoring_graph, shapes_graph)
         if roles and role not in roles:
-            continue  # a widget known only as the other role is not a candidate (draft Sections 4.1 and 4.2)
+            continue  # a widget known only as the other role is not a candidate (draft, Scoring System and Widget Selection)
         try:
             score = _as_float(score_value)
         except (TypeError, ValueError):
@@ -287,37 +287,40 @@ def _as_float(term: Any) -> float:
     return float(term.value)
 
 
-DEFAULT_WIDGET_SCORE = 40.0   # SHACL UI 4.3: the score D of a widget a shape names and the scoring graph does not score, when the configuration gives none
-
-
-def default_widget_score(shapes_graph: Any) -> float:
-    """The score D of a widget a shape names with ``shui:editor`` or ``shui:viewer`` that the scoring graph does not score (SHACL UI 4.3): the
-    ``shui:defaultWidgetScore`` of the global configuration (a node of ``shapes_graph``; with several, the first by IRI), else 40."""
-    for _node, value in sorted(_as_ox_graph(shapes_graph).subject_objects(SHUI.defaultWidgetScore), key=lambda pair: (pair[0].value, pair[1].value)):
-        try:
-            return _as_float(value)
-        except (TypeError, ValueError):
-            continue
-    return DEFAULT_WIDGET_SCORE
-
-
-def _ranked_with_declared(shape_node: Any, shapes_graph: Any, scoring_graph: Any, role: str) -> list[tuple[float, Any, Any]]:
-    """The scoring graph's scores and, for each widget ``shape_node`` names itself that the scoring graph does not score, a score of ``default_widget_score``
-    (SHACL UI 4.3, the preparation of the scoring graph; it has no score node, and its condition, that the shape names the widget, holds for this shape).
-    Highest score first, then by widget IRI."""
-    ranked = _ranked_scores(shapes_graph, scoring_graph, role)
+def _pinned(shape_node: Any, shapes_graph: Any, role: str) -> list[Any]:
+    """The widgets ``shape_node`` pins with ``shui:editor`` / ``shui:viewer`` (SHACL UI, Widget Selection). The draft allows one value; a shapes
+    graph with more is read leniently, in IRI order, and the first that stands is used."""
     predicate = SHUI.editor if role == "editor" else SHUI.viewer
-    scored = {widget for node in scoring_graph.subjects(RDF.type, SHUI.WidgetScore) for widget in scoring_graph.objects(node, SHUI.widget)}
-    declared = [w for w in shapes_graph.objects(shape_node, predicate) if isinstance(w, ox.NamedNode) and w not in scored]
-    if declared:
-        d = default_widget_score(shapes_graph)
-        ranked = sorted([*ranked, *((d, widget, None) for widget in declared)], key=lambda entry: (-entry[0], entry[1].value))
-    return ranked
+    return sorted((w for w in shapes_graph.objects(shape_node, predicate) if isinstance(w, ox.NamedNode)), key=lambda w: w.value)
+
+
+def _accepts(
+    widget: Any,
+    *,
+    shape_node: Any,
+    focus_node: Any | None,
+    data_graph: Any | None,
+    shapes_graph: Any,
+    scoring_graph: Any,
+    batch: _ConformanceBatch | None = None,
+) -> bool:
+    """The draft's Accept Function (4.6): a widget with no ``shui:WidgetAcceptMatcher`` is accepted; without a focus node a matcher that has no
+    ``shui:shapesGraphShape`` accepts (only its shape condition can be checked then, so a data condition alone does not reject); otherwise the
+    matcher function decides."""
+    matcher = _find_matcher(widget, scoring_graph)
+    if matcher is None:
+        return True
+    if focus_node is None and next(scoring_graph.objects(matcher, SHUI.shapesGraphShape), None) is None:
+        return True
+    return _matcher_accepts(
+        matcher, shape_node=shape_node, focus_node=focus_node, data_graph=data_graph,
+        shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch,
+    )
 
 
 @dataclass(frozen=True)
 class WidgetReport:
-    """What the SHACL UI draft makes an implementation tell its application (Section 3, "Scoring System"): "When a widget that the
+    """What the SHACL UI draft makes an implementation tell its application (Scoring System): "When a widget that the
     implementation does not implement matches, or when no widget matches, the implementation MUST report this to the application."
 
     ``kind`` is ``"unimplemented"`` (``widget`` matched but is not in ``implemented``, so it was not selected) or ``"none"`` (no widget
@@ -367,18 +370,18 @@ def select_widget(
     on_report: Any | None = None,
 ) -> Any | None:
     """Select the ``shui:editor``/``shui:viewer`` widget ``shape_node``
-    should use for ``focus_node``, per the spec's own Section 3.2 "Select
-    Function" procedure:
+    should use for ``focus_node``, per the draft's Widget Selection and
+    Scoring System sections:
 
-    1. Prepare the scores (SHACL UI 4.3): for each widget ``shape_node`` names with ``shui:editor``/``shui:viewer`` that no
-       ``shui:WidgetScore`` of ``scoring_graph`` is for, add a score of ``default_widget_score`` (the ``shui:defaultWidgetScore`` of the
-       configuration in ``shapes_graph``, else 40). A widget the scoring graph scores at all keeps only its own scores, whether or not they
-       cover this shape (the draft says so).
-    2. Collect every ``shui:WidgetScore`` in ``scoring_graph`` with both a ``shui:widget`` and a ``shui:score``, with those added,
-       ranked highest-score-first and then by widget IRI.
+    1. A widget the shape pins with ``shui:editor`` / ``shui:viewer`` is selected when the application implements it and the draft's Accept
+       Function accepts it (no ``shui:WidgetAcceptMatcher`` for it, or one that holds), and no score ranks above it. A pinned widget that is not
+       implemented, or not accepted, is not used and selection goes on as if the shape pinned nothing; an unimplemented one that was
+       accepted is reported.
+    2. Otherwise the scoring system: every ``shui:WidgetScore`` in ``scoring_graph`` with both a ``shui:widget`` and a ``shui:score``, ranked
+       highest-score-first and then by widget IRI.
     3. Walk that ranked list and return the first entry whose conditions hold: the
        ``shui:shapesGraphShape`` / ``shui:dataGraphShape`` written on the score itself (none means it applies
-       to everything, as an added score does for this shape), and then, if its widget has a ``shui:WidgetAcceptMatcher``, that matcher too.
+       to everything), and then the Accept Function for its widget.
        Conditions on a score are local to it, so a catalog layered on top can add a score for a widget another
        layer conditioned without having to remove anything; a per-widget matcher is shared by every layer.
 
@@ -387,25 +390,23 @@ def select_widget(
     doesn't require them to be separate graphs, just separate *roles*.
 
     ``focus_node`` and ``data_graph`` are optional. They are used only to
-    check a matcher's ``shui:dataGraphShape``. With no ``focus_node`` a matcher
-    that has only a data condition rejects its widget (Section 3.4 step 1),
-    while one with a ``shui:shapesGraphShape`` is decided by that alone, so
-    the choice is per shape rather than per node. Passing a ``focus_node``
+    check a matcher's ``shui:dataGraphShape``. With no ``focus_node`` a ``shui:WidgetAcceptMatcher`` is decided by its
+    ``shui:shapesGraphShape`` alone, and accepts when it has none (Accept Function), so the choice is per shape rather than per node; a
+    ``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function). Passing a ``focus_node``
     without a ``data_graph`` raises ``ValueError``.
 
-    **``role`` limits the candidates in the scoring catalog to that role.** The draft's Select Function
-    (Section 3.2) takes a widget predicate and its Score Function (Section 3.5) lists every ``shui:WidgetScore``
-    without a type, but Sections 4.1 and 4.2 say an editor is chosen for ``shui:editor`` and a viewer for
-    ``shui:viewer``. A widget counts as an editor if it is one of the draft's built-in editors (Section 9.1) or the
+    **``role`` limits the candidates in the scoring catalog to that role.** The draft's Score Function lists every
+    ``shui:WidgetScore`` without a type, but an editor is chosen for ``shui:editor`` and a viewer for
+    ``shui:viewer``. A widget counts as an editor if it is one of the draft's built-in editors or the
     catalog or shapes graph types it ``shui:Editor`` (or ``shui:SingleEditor``/``shui:MultiEditor``), and as a
-    viewer likewise (Section 9.2). A widget with no known role, such as a custom one, is a candidate for both. A
+    viewer likewise. A widget with no known role, such as a custom one, is a candidate for both. A
     widget the shape names itself with ``shui:editor``/``shui:viewer`` is not checked. So a property with only
     viewers in the catalog gets ``None`` for ``role="editor"`` (GitHub issue #9).
 
     ``scoring_graph`` is optional: omit it (or pass ``None``) when widgets
-    are fixed in the shapes graph and there is no scoring catalog - an
-    explicit ``shui:editor``/``shui:viewer`` is then accepted outright, and a
-    property with none gets ``None``.
+    are fixed in the shapes graph and there is no scoring catalog - a pinned
+    ``shui:editor``/``shui:viewer`` is then selected (a matcher in the shapes graph is not read),
+    and a property with none gets ``None``.
 
     **``implemented``** is the widgets the application can render (an iterable of widget IRIs). "An implementation MUST NOT select or offer
     a widget that it does not implement" (SHACL UI, Scoring System): a widget outside it is never returned, and the walk goes on to the
@@ -424,8 +425,6 @@ def select_widget(
 
 def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any, scoring_graph: Any, role: str,
             batch: _ConformanceBatch | None, implemented: frozenset | None = None, report: Any = None) -> Any | None:
-    ranked = _ranked_with_declared(shape_node, shapes_graph, scoring_graph, role)
-
     common = {
         "shape_node": shape_node,
         "focus_node": focus_node,
@@ -434,18 +433,27 @@ def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any
         "scoring_graph": scoring_graph,
         "batch": batch,
     }
-    for _score, widget, score_node in ranked:
+    # Widget Selection: a widget the shape pins is selected when it is implemented and accepted, and no score ranks above it.
+    # One that is not implemented or not accepted is not used, and selection goes on with the scoring system as if nothing were pinned.
+    for widget in _pinned(shape_node, shapes_graph, role):
+        if not _accepts(widget, **common):
+            continue
+        if implemented is not None and widget not in implemented:
+            if report is not None:
+                report(WidgetReport("unimplemented", shape_node, role, widget, None, focus_node))
+            continue
+        return widget
+
+    for score, widget, score_node in _ranked_scores(shapes_graph, scoring_graph, role):
         # A condition written on the score itself (shui:shapesGraphShape / shui:dataGraphShape, as the Working
         # Group's own widget files do) applies to that score only. A score without one applies to everything.
-        if score_node is not None and not _matcher_accepts(score_node, **common):
+        if not _matcher_accepts(score_node, **common) or not _accepts(widget, **common):
             continue
-        matcher = _find_matcher(widget, scoring_graph)
-        if matcher is None or _matcher_accepts(matcher, **common):
-            if implemented is not None and widget not in implemented:
-                if report is not None:
-                    report(WidgetReport("unimplemented", shape_node, role, widget, _score, focus_node))
-                continue  # never select a widget the application does not implement; the next-ranked one may do
-            return widget
+        if implemented is not None and widget not in implemented:
+            if report is not None:
+                report(WidgetReport("unimplemented", shape_node, role, widget, score, focus_node))
+            continue  # never select a widget the application does not implement; the next-ranked one may do
+        return widget
 
     if report is not None:
         report(WidgetReport("none", shape_node, role, None, None, focus_node))
@@ -456,12 +464,13 @@ def _select(shape_node: Any, focus_node: Any, data_graph: Any, shapes_graph: Any
 class WidgetCandidate:
     """A widget that could be chosen for a property shape, found without looking at any node's data.
 
-    ``score`` is the score the widget ranks with (``default_widget_score`` for a widget the shape names and the scoring graph does not score). ``data_checks`` lists the conditions
-    that still need a focus node: ``(node, has_shape_condition)`` for each score or matcher that carries a
-    ``shui:dataGraphShape``. A candidate with none applies to every node."""
+    ``score`` is the score the widget ranks with, ``None`` for a widget the shape pins (no score ranks above it). ``data_checks`` lists the conditions
+    that still need a focus node: ``(node, decidable_without_focus)`` for each score or matcher that carries a
+    ``shui:dataGraphShape``; without a focus node a ``shui:WidgetAcceptMatcher`` accepts, and a score accepts only when it also has a
+    ``shui:shapesGraphShape``. A candidate with none applies to every node."""
 
     widget: ox.NamedNode
-    score: float
+    score: float | None
     data_checks: tuple[tuple[Any, bool], ...] = ()
     implemented: bool = True  # False: the application does not implement the widget, so it is reported and never chosen
 
@@ -496,10 +505,10 @@ class WidgetChoice:
 
     @property
     def widget_without_data(self) -> ox.NamedNode | None:
-        """What :func:`select_widget` gives with no focus node (Section 3.4 steps 1 and 3): a candidate whose data
-        conditions all sit beside a shape condition is accepted, one with a data condition alone is rejected."""
+        """What :func:`select_widget` gives with no focus node (Matcher Function, Accept Function): a data condition on a
+        ``shui:WidgetAcceptMatcher`` is not checked, one on a score is rejected unless the score also has a shape condition."""
         for candidate in self.candidates:
-            if candidate.implemented and all(has_shape_condition for _node, has_shape_condition in candidate.data_checks):
+            if candidate.implemented and all(decidable for _node, decidable in candidate.data_checks):
                 return candidate.widget
         return None
 
@@ -535,18 +544,20 @@ def check_data_matchers(choice: WidgetChoice, *, focus_node: Any, data_graph: An
     return None
 
 
-def _candidate(widget: Any, score: float | None, nodes: list[Any], *, shape_node: Any, shapes_graph: Any,
+def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, *, shape_node: Any, shapes_graph: Any,
                scoring_graph: Any, batch: _ConformanceBatch | None) -> WidgetCandidate | None:
-    """``None`` if a shape condition of any of ``nodes`` fails; otherwise the candidate with its data conditions left."""
+    """``None`` if a shape condition of the score or the matcher fails; otherwise the candidate with its data conditions left."""
     checks = []
-    for node in nodes:
+    for node in (score_node, matcher):
+        if node is None:
+            continue
         if not _shape_condition_holds(
             node, shape_node=shape_node, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
         ):
             return None
         if next(scoring_graph.objects(node, SHUI.dataGraphShape), None) is not None:
             has_shape_condition = next(scoring_graph.objects(node, SHUI.shapesGraphShape), None) is not None
-            checks.append((node, has_shape_condition))
+            checks.append((node, node is matcher or has_shape_condition))
     return WidgetCandidate(widget=widget, score=score, data_checks=tuple(checks))
 
 
@@ -555,10 +566,11 @@ def _choice_for_property(
     implemented: frozenset | None = None, report: Any = None,
 ) -> WidgetChoice:
     common = {"shape_node": property_shape, "shapes_graph": shapes_graph, "scoring_graph": scoring_graph, "batch": batch}
+    entries = [(None, widget, None) for widget in _pinned(property_shape, shapes_graph, role)]  # a pinned widget ranks above every score
+    entries += _ranked_scores(shapes_graph, scoring_graph, role)
     candidates: list[WidgetCandidate] = []
-    for score, widget, score_node in _ranked_with_declared(property_shape, shapes_graph, scoring_graph, role):
-        matcher = _find_matcher(widget, scoring_graph)
-        candidate = _candidate(widget, score, ([score_node] if score_node is not None else []) + ([matcher] if matcher is not None else []), **common)
+    for score, widget, score_node in entries:
+        candidate = _candidate(widget, score, score_node, _find_matcher(widget, scoring_graph), **common)
         if candidate is None:
             continue
         if implemented is not None and widget not in implemented:
@@ -685,26 +697,26 @@ class WidgetCondition:
 
 @dataclass(frozen=True)
 class WidgetTraceCandidate:
-    """A widget the selection considers, in rank order. ``scored`` is False for a widget the shape names that the scoring graph does not
-    score (it ranks with ``default_score``). ``outcome``: ``"rejected"`` (a condition blocks it), ``"per node"`` (data conditions beside
-    shape conditions that hold: decided for each node) or ``"accepted"``."""
+    """A widget the selection considers, in rank order. A widget the shape pins comes first with ``pinned`` True, ``score`` ``None`` and
+    ``scored`` False (no score ranks above it); the entries after it are the scoring graph's, ``scored`` True. ``outcome``: ``"rejected"``
+    (a condition blocks it), ``"per node"`` (data conditions beside shape conditions that hold: decided for each node) or ``"accepted"``."""
 
     widget: Any
-    score: float
+    score: float | None
     scored: bool
     conditions: tuple[WidgetCondition, ...]
     outcome: str
+    pinned: bool = False
 
 
 @dataclass(frozen=True)
 class WidgetTrace:
-    """Why a property shape gets the widget it gets: ``named`` are the widgets the shape names itself (``shui:editor`` / ``shui:viewer``), ``default_score`` is
-    the score a named widget has when nothing scores it, and ``candidates`` are every widget considered, highest score first, with their conditions
-    and outcome. The winner is the first candidate that is not rejected and, for a node, whose data conditions hold: ``select_widget`` makes that call."""
+    """Why a property shape gets the widget it gets: ``named`` are the widgets the shape pins (``shui:editor`` / ``shui:viewer``), and ``candidates`` are every
+    widget considered, the pinned ones first and then the scored ones, highest score first, with their conditions and outcome. The winner is the first
+    candidate that is not rejected and, for a node, whose data conditions hold: ``select_widget`` makes that call."""
 
     shape_node: Any
     role: str
-    default_score: float
     named: tuple[Any, ...]
     candidates: tuple[WidgetTraceCandidate, ...]
 
@@ -713,7 +725,7 @@ def explain_widgets(
     *, shape_node: Any, shapes_graph: Any, scoring_graph: Any | None = None, role: Role, data_graph: Any | None = None,
     focus_nodes: Any = (), sample: int = 3,
 ) -> WidgetTrace:
-    """Every candidate widget for the property shape ``shape_node`` in ``role`` with the steps ``select_widget`` takes (SHACL UI 3.2 to 3.5), for a report.
+    """Every candidate widget for the property shape ``shape_node`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
 
     Nothing is chosen here; ``select_widget`` and ``select_widgets`` choose, and this says why. ``data_graph`` and ``focus_nodes`` are optional: with
     them, a data condition is tried on the first ``sample`` focus nodes and the count is in ``WidgetCondition.data_holds`` (a report of what is known,
@@ -727,9 +739,9 @@ def explain_widgets(
         raise ValueError(f"shape_node {shape_node!r} is not a subject in the shapes graph")
     data = None if data_graph is None else _as_ox_graph(data_graph)
     focus = [_term_in(n) for n in list(focus_nodes)[:sample]] if data is not None else []
-    named_predicate = SHUI.editor if role == "editor" else SHUI.viewer
+    pinned = _pinned(shape, shapes, role)
     candidates = []
-    for score, widget, score_node in _ranked_with_declared(shape, shapes, scoring, role):
+    for score, widget, score_node in [(None, w, None) for w in pinned] + _ranked_scores(shapes, scoring, role):
         conditions = []
         for kind, node in (("score", score_node), ("matcher", _find_matcher(widget, scoring))):
             if node is None:
@@ -743,9 +755,9 @@ def explain_widgets(
                     counted = (sum(1 for f in focus if _data_condition_holds(node, focus_node=f, data_graph=data, shapes_graph=shapes, scoring_graph=scoring)), len(focus))
                 except Exception:  # noqa: BLE001  (a report of what is known, not a check)
                     counted = None
-            blocks = "shape" if holds is False else ("data" if data_condition is not None and shape_condition is None else None)
+            # a data condition alone blocks a score without a node (Matcher Function); a matcher accepts without one (Accept Function)
+            blocks = "shape" if holds is False else ("data" if kind == "score" and data_condition is not None and shape_condition is None else None)
             conditions.append(WidgetCondition(kind, node, shape_condition, holds, data_condition, counted, blocks))
         outcome = "rejected" if any(c.blocks for c in conditions) else ("per node" if any(c.data_shape is not None for c in conditions) else "accepted")
-        candidates.append(WidgetTraceCandidate(widget, score, score_node is not None, tuple(conditions), outcome))
-    named = tuple(sorted((w for w in shapes.objects(shape, named_predicate) if isinstance(w, ox.NamedNode)), key=lambda w: w.value))
-    return WidgetTrace(shape, role, default_widget_score(shapes), named, tuple(candidates))
+        candidates.append(WidgetTraceCandidate(widget, score, score_node is not None, tuple(conditions), outcome, pinned=score_node is None))
+    return WidgetTrace(shape, role, tuple(pinned), tuple(candidates))

@@ -1,0 +1,97 @@
+"""SHACL UI, Widget Selection (draft of 30 November 2026): a shape pins a widget with ``shui:editor`` / ``shui:viewer``.
+
+A pinned widget that the application implements and the Accept Function accepts is selected, and no score ranks above it. One that is not
+implemented, or not accepted, is not used and selection falls back to the scoring system as if nothing were pinned."""
+
+import pytest
+from starlayer.graph import StarLayerGraph
+from starlayer.shacl import explain_widgets, select_widget, select_widgets
+from starlayer.shacl.engine.terms import NS
+
+EX = NS("http://example.org/")
+SHUI = NS("http://www.w3.org/ns/shacl-ui/")
+PREFIXES = (
+    "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
+    "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
+)
+SHAPES = PREFIXES + """
+ex:S a sh:NodeShape ; sh:property ex:Note .
+ex:Note sh:path ex:note ; sh:datatype xsd:string ; shui:editor shui:TextAreaEditor ."""
+DATA = PREFIXES + """
+ex:long ex:note "a note that is a good deal longer than twenty characters" .
+ex:short ex:note "short" ."""
+SCORES = PREFIXES + """
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
+[] a shui:WidgetScore ; shui:widget shui:RichTextEditor ; shui:score 99 ."""
+LONG = PREFIXES + "ex:Long a sh:NodeShape ; sh:property [ sh:path ex:note ; sh:minLength 20 ] ."
+NOT_A_NUMBER = PREFIXES + "ex:Num a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] ."
+
+
+def _graph(ttl):
+    g = StarLayerGraph()
+    g.parse(data=ttl, format="turtle12")
+    return g
+
+
+@pytest.fixture(scope="module")
+def shapes():
+    return _graph(SHAPES)
+
+
+@pytest.fixture(scope="module")
+def data():
+    return _graph(DATA)
+
+
+def _select(shapes, scoring, **kw):
+    return select_widget(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=_graph(scoring), role="editor", **kw)
+
+
+def test_a_pinned_widget_wins_over_every_score(shapes):
+    assert _select(shapes, SCORES) == SHUI.TextAreaEditor
+    assert select_widget(shape_node=EX.Note, shapes_graph=shapes, role="editor") == SHUI.TextAreaEditor, "no catalog: the pinned widget"
+
+
+def test_a_pinned_widget_the_shape_condition_of_its_matcher_rejects_falls_back_to_the_scores(shapes):
+    matcher = NOT_A_NUMBER + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num ."
+    assert _select(shapes, SCORES + matcher) == SHUI.RichTextEditor, "rejected: the highest score decides"
+    accepted = PREFIXES + "ex:Str a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:string ] ." \
+        "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Str ."
+    assert _select(shapes, SCORES + accepted) == SHUI.TextAreaEditor
+
+
+def test_the_data_condition_of_a_pinned_widgets_matcher_decides_for_each_node(shapes, data):
+    matcher = LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long ."
+    scoring = SCORES + matcher
+    assert _select(shapes, scoring, focus_node=EX.long, data_graph=data) == SHUI.TextAreaEditor
+    assert _select(shapes, scoring, focus_node=EX.short, data_graph=data) == SHUI.RichTextEditor
+    assert _select(shapes, scoring) == SHUI.TextAreaEditor, "no focus node: a matcher with only a data condition accepts"
+
+
+def test_a_pinned_widget_the_application_does_not_implement_is_reported_and_the_scores_decide(shapes):
+    reports = []
+    chosen = _select(shapes, SCORES, implemented=[SHUI.TextFieldEditor, SHUI.RichTextEditor], on_report=reports.append)
+    assert chosen == SHUI.RichTextEditor
+    assert [(r.kind, r.widget, r.score) for r in reports] == [("unimplemented", SHUI.TextAreaEditor, None)]
+
+
+def test_nothing_implemented_reports_the_pinned_widget_and_that_none_matched(shapes):
+    reports = []
+    assert _select(shapes, SCORES, implemented=[SHUI.IRIEditor], on_report=reports.append) is None
+    assert [r.kind for r in reports] == ["unimplemented", "unimplemented", "unimplemented", "none"]
+
+
+def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_condition(shapes, data):
+    scoring = _graph(SCORES + LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .")
+    choice = select_widgets(shape_node=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor", per="shape")[EX.Note]
+    assert choice.needs_data and choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
+    for node in (EX.long, EX.short):
+        expected = select_widget(shape_node=EX.Note, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        assert choice.resolve(node, data) == expected
+    assert choice.widget_without_data == SHUI.TextAreaEditor
+
+
+def test_the_trace_agrees_with_the_choice(shapes):
+    trace = explain_widgets(shape_node=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
+    assert [(c.widget, c.pinned) for c in trace.candidates][0] == (SHUI.TextAreaEditor, True)
+    assert next(c.widget for c in trace.candidates if c.outcome != "rejected") == _select(shapes, SCORES)

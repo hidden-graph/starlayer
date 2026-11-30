@@ -291,10 +291,11 @@ def test_focus_node_without_data_graph_is_rejected() -> None:
         select_widget(shape_node=EX.BirthDateProp, focus_node=EX.alice, shapes_graph=shapes, role="editor")
 
 
-def test_without_a_focus_node_a_data_only_matcher_rejects_its_widget() -> None:
-    """Section 3.4 step 1: no focus node, a dataGraphShape and no shapesGraphShape -> false."""
+def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only_score_rejects() -> None:
+    """Accept Function: no focus node and no shapesGraphShape on the matcher -> accepted. Matcher Function step 1: a score whose only
+    condition is a dataGraphShape cannot be checked without a focus node -> rejected."""
     shapes = _graph(_SHAPES_NO_EXPLICIT_WIDGET)
-    scoring = _graph("""
+    on_matcher = _graph("""
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
         @prefix sh: <http://www.w3.org/ns/shacl#> .
         @prefix ex: <http://example.org/> .
@@ -305,11 +306,22 @@ def test_without_a_focus_node_a_data_only_matcher_rejects_its_widget() -> None:
         ex:AlwaysConforms a sh:NodeShape .
     """)
     assert select_widget(
-        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=scoring, role="editor",
-    ) == SHUI.TextFieldEditor
-    # with a focus node the same matcher accepts
+        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_matcher, role="editor",
+    ) == SHUI.DatePickerEditor
+    on_score = _graph("""
+        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+        [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 9.0 ; shui:dataGraphShape ex:AlwaysConforms .
+        [] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 3.0 .
+        ex:AlwaysConforms a sh:NodeShape .
+    """)
     assert select_widget(
-        shape_node=EX.BirthDateProp, focus_node=EX.alice, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=scoring, role="editor",
+        shape_node=EX.BirthDateProp, shapes_graph=shapes, scoring_graph=on_score, role="editor",
+    ) == SHUI.TextFieldEditor
+    # with a focus node the same score accepts
+    assert select_widget(
+        shape_node=EX.BirthDateProp, focus_node=EX.alice, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=on_score, role="editor",
     ) == SHUI.DatePickerEditor
 
 
