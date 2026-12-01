@@ -119,7 +119,9 @@ class FormField:
     ``FormModel.others``). ``name`` and ``description`` are all the ``sh:name`` / ``sh:description`` literals of the first shape that
     has one, so the app picks the language. ``order`` is the first shape's ``sh:order`` (else ``shui:defaultOrder``, else None) as a
     float; ``group`` and ``group_order`` are its ``sh:group`` and that group's ``sh:order`` (else ``shui:defaultOrder``). ``widget`` is
-    the widget for the form's role (``select_widgets``), None when none applies. ``values`` are in the order stored, inferred,
+    the widget for the form's role (``select_widgets``) that does not depend on a value (``ANY_VALUE``: the one for a new value), None when none
+    applies; ``value_widgets`` is ``{value term: widget}`` for the field's values when the widget depends on the value (a matcher or score reads
+    its ``shui:dataGraphShape``), else None. ``values`` are in the order stored, inferred,
     computed, default; inside one source IRIs by text, then blank nodes, then literals by lexical form and datatype, then triple terms.
 
     ``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
@@ -148,6 +150,7 @@ class FormField:
     constraints: FieldConstraints
     group: Any | None = None
     group_order: float | None = None
+    value_widgets: Mapping[Any, Any] | None = None
     _context: Any = field(default=None, repr=False, compare=False)
 
     def check(self, value: Any) -> ValueCheck:
@@ -553,18 +556,21 @@ def form_model(
                 )
             )
 
-    def widget_of(props: list[Any]) -> Any | None:
+    def widget_of(props: list[Any], terms: tuple[Any, ...]) -> tuple[Any | None, dict | None]:
+        """The widget that does not depend on a value, and the widget of each value when it does."""
         for prop in props:
             choice = choices.get(prop)
             if choice is None:
                 continue
             if isinstance(choice, WidgetChoice):
-                chosen = choice.resolve(node, data) if choice.needs_data else choice.widget_without_data
+                chosen = choice.widget_without_data
+                if chosen is not None:
+                    return chosen, ({term: choice.resolve(term, data) for term in terms} if choice.needs_data else None)
             else:
                 chosen = to_engine(choice)
-            if chosen is not None:
-                return chosen
-        return None
+                if chosen is not None:
+                    return chosen, None
+        return None, None
 
     # values of the fields
     stored_of = {path: builder.read(data, plan.shape(props[0]).path) for path, props in contributing.items()}
@@ -596,6 +602,16 @@ def form_model(
                 subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
                 conformance_disallows=conformance_disallows,
             )
+        field_values = builder.values(
+            shape.path,
+            form,
+            editable,
+            stored_of[path],
+            computed_of.get(path, set()),
+            default_of.get(path, set()),
+            builder.read(inferred, shape.path),
+        )
+        widget, value_widgets = widget_of(props, tuple(v.term for v in field_values))
         fields.append(
             FormField(
                 path=path,
@@ -603,16 +619,8 @@ def form_model(
                 name=builder.literals(props, SH.name),
                 description=builder.literals(props, SH.description),
                 order=builder.order_of(props),
-                widget=widget_of(props),
-                values=builder.values(
-                    shape.path,
-                    form,
-                    editable,
-                    stored_of[path],
-                    computed_of.get(path, set()),
-                    default_of.get(path, set()),
-                    builder.read(inferred, shape.path),
-                ),
+                widget=widget,
+                values=field_values,
                 value_form=form,
                 required=bool(constraints.min_count),
                 max_count=constraints.max_count,
@@ -624,6 +632,7 @@ def form_model(
                 constraints=constraints,
                 group=group,
                 group_order=group_order,
+                value_widgets=value_widgets,
                 _context=builder.check_context,
             )
         )

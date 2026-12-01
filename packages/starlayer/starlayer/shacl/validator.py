@@ -1114,20 +1114,23 @@ class StarShaclProcessor:
 
         Args:
             node_shape: A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
-            focus_node: Optional node whose data a matcher's ``shui:dataGraphShape`` is checked against.
+            focus_node: Optional node whose properties are shown (``ex:alice``). With it, the values it has at the end of each property's path
+                are found in ``data_graph``, and a matcher's ``shui:dataGraphShape`` is checked against each value.
             role: ``"editor"`` or ``"viewer"``.
             data_graph: The graph holding ``focus_node``; only needed when ``focus_node`` is given.
             scoring_graph: Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (default: the bound one; pass an
                 empty graph to ignore a bound catalog for one call).
             shapes_graph_resource: A named ``sh:ShapesGraph`` module of the bound shapes graph.
             per: ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a
-                ``WidgetChoice`` each, to finish per node with ``choice.resolve(focus_node, data_graph)``.
+                ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``.
             implemented, on_report: The widgets the application draws, and a function that receives a ``WidgetReport`` when an
                 unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
             imports_loader, ignore_imports: As for :meth:`validate` (the constructor's values by default).
 
         Returns:
-            ``{property_shape: widget}``, with ``None`` for a property that has no widget (or ``{property_shape: WidgetChoice}``).
+            ``{property_shape: {value: widget}}``: ``ANY_VALUE`` is the widget that does not depend on a value (the one for a new value), with
+            ``None`` for a property that has no widget, and a property whose widget depends on its values has an entry for each value of
+            ``focus_node`` too (or ``{property_shape: WidgetChoice}``).
 
         Raises:
             ValueError: no shapes graph is bound, or a ``focus_node`` is given with no data graph available.
@@ -1189,32 +1192,32 @@ class StarShaclProcessor:
         *,
         property_shape: Any,
         role: str,
-        focus_node: Any | None = None,
+        value_node: Any | None = None,
         data_graph: Any | None = None,
         scoring_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
         implemented: Any | None = None,
         on_report: Any | None = None,
     ) -> Any | None:
-        """The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape``, using the bound shapes graph; see
-        :func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound ``scoring_graph`` is used unless one is given, and the bound
-        ``data_graph`` is used when a ``focus_node`` is given and no ``data_graph``.
+        """The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape`` for the value ``value_node`` (none: the widget that
+        does not depend on a value), using the bound shapes graph; see :func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound
+        ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
 
         Raises:
-            ValueError: no shapes graph is bound, or a ``focus_node`` is given with no data graph available.
+            ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
         """
         from starlayer.shacl.ui.widget_selection import select_widget
 
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("select_widget() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if focus_node is not None:
+        if value_node is not None:
             data_graph = self._resolve_data_graph(data_graph)
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         return select_widget(
             property_shape=property_shape,
-            focus_node=focus_node,
+            value_node=value_node,
             data_graph=data_graph,
             shapes_graph=shapes_graph,
             scoring_graph=scoring_graph,
@@ -1229,24 +1232,24 @@ class StarShaclProcessor:
         property_shape: Any,
         role: str,
         data_graph: Any | None = None,
-        focus_nodes: Any = (),
+        value_nodes: Any = (),
         sample: int = 3,
         scoring_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
     ) -> Any:
         """Every candidate widget for the property shape ``property_shape`` and why each is or is not chosen, using the bound shapes graph; see
         :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when
-        ``focus_nodes`` are given and no ``data_graph``.
+        ``value_nodes`` are given and no ``data_graph``.
 
         Raises:
-            ValueError: no shapes graph is bound, or ``focus_nodes`` are given with no data graph available.
+            ValueError: no shapes graph is bound, or ``value_nodes`` are given with no data graph available.
         """
         from starlayer.shacl.ui.widget_selection import explain_widgets
 
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("explain_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if len(list(focus_nodes)) > 0:
+        if len(list(value_nodes)) > 0:
             data_graph = self._resolve_data_graph(data_graph)
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
@@ -1256,7 +1259,7 @@ class StarShaclProcessor:
             scoring_graph=scoring_graph,
             role=role,  # type: ignore[arg-type]
             data_graph=data_graph,
-            focus_nodes=focus_nodes,
+            value_nodes=value_nodes,
             sample=sample,
         )
 

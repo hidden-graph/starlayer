@@ -7,6 +7,7 @@ import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import explain_widgets, select_widget, select_widgets
 from starlayer.shacl.engine.terms import NS
+from ._widgets import any_value
 
 EX = NS("http://example.org/")
 SHUI = NS("http://www.w3.org/ns/shacl-ui/")
@@ -63,8 +64,8 @@ def test_a_pinned_widget_the_shape_condition_of_its_matcher_rejects_falls_back_t
 def test_the_data_condition_of_a_pinned_widgets_matcher_decides_for_each_node(shapes, data):
     matcher = LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long ."
     scoring = SCORES + matcher
-    assert _select(shapes, scoring, focus_node=EX.long, data_graph=data) == SHUI.TextAreaEditor
-    assert _select(shapes, scoring, focus_node=EX.short, data_graph=data) == SHUI.RichTextEditor
+    assert _select(shapes, scoring, value_node=EX.long, data_graph=data) == SHUI.TextAreaEditor
+    assert _select(shapes, scoring, value_node=EX.short, data_graph=data) == SHUI.RichTextEditor
     assert _select(shapes, scoring) == SHUI.TextAreaEditor, "no focus node: a matcher with only a data condition accepts"
 
 
@@ -86,7 +87,7 @@ def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_conditio
     choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor", per="shape")[EX.Note]
     assert choice.needs_data and choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
     for node in (EX.long, EX.short):
-        expected = select_widget(property_shape=EX.Note, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        expected = select_widget(property_shape=EX.Note, value_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
         assert choice.resolve(node, data) == expected
     assert choice.widget_without_data == SHUI.TextAreaEditor
 
@@ -102,6 +103,6 @@ def test_the_processor_method_passes_implemented_and_on_report_through(shapes):
 
     processor = StarShaclProcessor(shapes, scoring_graph=_graph(SCORES))
     reports = []
-    widgets = processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append)
+    widgets = any_value(processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append))
     assert widgets[EX.Note] == SHUI.TextFieldEditor
     assert [(r.kind, r.widget) for r in reports] == [("unimplemented", SHUI.TextAreaEditor), ("unimplemented", SHUI.RichTextEditor)]

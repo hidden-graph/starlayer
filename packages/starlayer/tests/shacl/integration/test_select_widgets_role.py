@@ -11,6 +11,7 @@ from starlayer.graph import StarLayerGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as uws
 from starlayer.shacl.ui.widget_selection import SHUI, select_widget, select_widgets
+from ._widgets import any_value
 
 EX = NS("http://example.org/")
 SHAPES = """
@@ -31,7 +32,7 @@ def shapes():
 
 
 def _pick(shapes, catalog_ttl, role):
-    return select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(catalog_ttl), role=role)[EX.P]
+    return any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(catalog_ttl), role=role))[EX.P]
 
 
 # --- the three cases from the issue

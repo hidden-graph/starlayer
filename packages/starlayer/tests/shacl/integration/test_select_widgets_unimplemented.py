@@ -11,6 +11,7 @@ from starlayer.shacl.ui.widget_selection import (
     select_widget,
     select_widgets,
 )
+from ._widgets import any_value
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -95,7 +96,7 @@ def test_iris_may_be_given_as_strings(graphs):
 
 def test_select_widgets_applies_it_to_every_property(graphs):
     reports: list[WidgetReport] = []
-    got = select_widgets(node_shape=EX.S, role="editor", implemented=[TEXT_AREA], on_report=reports.append, **graphs)
+    got = any_value(select_widgets(node_shape=EX.S, role="editor", implemented=[TEXT_AREA], on_report=reports.append, **graphs))
     assert got == {EX.Note: TEXT_AREA}
     assert [(r.kind, r.widget) for r in reports] == [("unimplemented", RICH_TEXT)]
 
@@ -117,7 +118,7 @@ def test_per_shape_decides_a_data_dependent_widget_per_node():
     assert choice.resolve(EX.b, data) == TEXT_FIELD  # short note: the text area does not match, nothing to report
     assert reports == []
     assert choice.resolve(EX.a, data) == TEXT_FIELD  # long note: the text area matches but is not implemented
-    assert [(r.kind, r.widget, r.focus_node) for r in reports] == [("unimplemented", TEXT_AREA, EX.a)]
+    assert [(r.kind, r.widget, r.value_node) for r in reports] == [("unimplemented", TEXT_AREA, EX.a)]
 
 
 def test_per_shape_resolve_reports_none_when_nothing_implemented_matches():
@@ -125,4 +126,4 @@ def test_per_shape_resolve_reports_none_when_nothing_implemented_matches():
     choice = select_widgets(node_shape=EX.S, role="editor", per="shape", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
                             implemented=[], on_report=reports.append)[EX.Note]
     assert choice.resolve(EX.a, _g(DATA)) is None
-    assert reports[-1].kind == "none" and reports[-1].focus_node == EX.a
+    assert reports[-1].kind == "none" and reports[-1].value_node == EX.a

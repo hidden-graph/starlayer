@@ -66,12 +66,12 @@ def test_a_data_condition_alone_is_decided_per_node_or_blocks_without_one(graphs
     assert condition.data_shape == EX.Long and condition.shape is None and condition.blocks == "data" and area.outcome == "rejected"
 
 
-def test_data_conditions_are_tried_on_the_sampled_focus_nodes(graphs):
+def test_data_conditions_are_tried_on_the_sampled_value_nodes(graphs):
     shapes, scoring, data = graphs
-    trace = _trace(graphs, EX.Note, data_graph=data, focus_nodes=[EX.a, EX.b])
+    trace = _trace(graphs, EX.Note, data_graph=data, value_nodes=[EX.a, EX.b])
     area = {c.widget: c for c in trace.candidates}[SHUI.TextAreaEditor]
     assert area.conditions[0].data_holds == (1, 2)
-    assert _trace(graphs, EX.Note, data_graph=data, focus_nodes=[EX.a, EX.b], sample=1).candidates[0].conditions[0].data_holds == (1, 1)
+    assert _trace(graphs, EX.Note, data_graph=data, value_nodes=[EX.a, EX.b], sample=1).candidates[0].conditions[0].data_holds == (1, 1)
     assert _trace(graphs, EX.Note).candidates[0].conditions[0].data_holds is None  # no data given: nothing counted
 
 

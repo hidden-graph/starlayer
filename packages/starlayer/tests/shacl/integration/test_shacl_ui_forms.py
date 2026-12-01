@@ -21,6 +21,7 @@ from starlayer.graph import StarLayerGraph as Graph
 from starlayer.graph import isomorphic
 from starlayer.shacl.ui.widget_selection import select_widgets
 from tests.support.terms import RDF, XSD, NamedNode, lit
+from ._widgets import any_value
 
 from ._rdflib_view import rd
 
@@ -125,7 +126,7 @@ def test_select_widgets_gives_a_property_shape_form_its_widgets(ui) -> None:
     for name in ("shacl_ui_baseline", "shacl_shacl_ui_scores"):
         for triple in _onto(name):
             scoring.add(triple)
-    widgets = select_widgets(node_shape=STSH.PropertyShapeForm, shapes_graph=ui, scoring_graph=scoring, role="editor")
+    widgets = any_value(select_widgets(node_shape=STSH.PropertyShapeForm, shapes_graph=ui, scoring_graph=scoring, role="editor"))
     by_path = {next(ui.objects(prop, sh("path"))): widget.value.rsplit("/", 1)[-1] for prop, widget in widgets.items()}
     assert by_path[sh("minCount")] == "NumberFieldEditor"
     assert by_path[sh("nodeKind")] == "EnumSelectEditor"
@@ -144,7 +145,7 @@ def test_sh_expression_is_a_field_of_both_shape_forms_with_the_details_editor(ui
         field = fields_of(ui, form)[sh("expression")]
         assert (field, sh("maxCount"), None) not in ui
         assert (field, sh("group"), STSH.CompositionGroup) in ui
-        widgets = select_widgets(node_shape=form, shapes_graph=ui, scoring_graph=scoring, role="editor")
+        widgets = any_value(select_widgets(node_shape=form, shapes_graph=ui, scoring_graph=scoring, role="editor"))
         assert widgets[field].value.rsplit("/", 1)[-1] == "DetailsEditor"
 
 

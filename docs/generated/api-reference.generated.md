@@ -544,7 +544,7 @@ it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``
 use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
 default shows as ``<not set>`` (a call's ``imports_loader`` and ``inference``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L531-L1294)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L531-L1297)
 
 ---
 
@@ -649,7 +649,7 @@ resolved first (the constructor's ``imports_loader`` / ``ignore_imports`` unless
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1263-L1281)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1266-L1284)
 
 ---
 
@@ -706,29 +706,29 @@ way. ``engine``, ``timeout`` and ``recompute`` default to the constructor's valu
 ### `StarShaclProcessor.explain_widgets`  _(method)_
 
 ```python
-def explain_widgets(self, *, property_shape: Any, role: str, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None) -> Any
+def explain_widgets(self, *, property_shape: Any, role: str, data_graph: Any | None=None, value_nodes: Any=(), sample: int=3, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None) -> Any
 ```
 
 Every candidate widget for the property shape ``property_shape`` and why each is or is not chosen, using the bound shapes graph; see
 :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when
-``focus_nodes`` are given and no ``data_graph``.
+``value_nodes`` are given and no ``data_graph``.
 
 Raises:
-    ValueError: no shapes graph is bound, or ``focus_nodes`` are given with no data graph available.
+    ValueError: no shapes graph is bound, or ``value_nodes`` are given with no data graph available.
 
 **Parameters:**
 
 - `property_shape: Any`
 - `role: str`
 - `data_graph: Any | None = None`
-- `focus_nodes: Any = ()`
+- `value_nodes: Any = ()`
 - `sample: int = 3`
 - `scoring_graph: Any | None = None`
 - `shapes_graph_resource: Any | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1226-L1261)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1229-L1264)
 
 ---
 
@@ -753,7 +753,7 @@ dangling.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1283-L1294)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1286-L1297)
 
 ---
 
@@ -781,7 +781,7 @@ ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``inference`` repl
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1157-L1185)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1160-L1188)
 
 ---
 
@@ -855,21 +855,21 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 ### `StarShaclProcessor.select_widget`  _(method)_
 
 ```python
-def select_widget(self, *, property_shape: Any, role: str, focus_node: Any | None=None, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
+def select_widget(self, *, property_shape: Any, role: str, value_node: Any | None=None, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
 ```
 
-The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape``, using the bound shapes graph; see
-:func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound ``scoring_graph`` is used unless one is given, and the bound
-``data_graph`` is used when a ``focus_node`` is given and no ``data_graph``.
+The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape`` for the value ``value_node`` (none: the widget that
+does not depend on a value), using the bound shapes graph; see :func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound
+``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
 
 Raises:
-    ValueError: no shapes graph is bound, or a ``focus_node`` is given with no data graph available.
+    ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
 
 **Parameters:**
 
 - `property_shape: Any`
 - `role: str`
-- `focus_node: Any | None = None`
+- `value_node: Any | None = None`
 - `data_graph: Any | None = None`
 - `scoring_graph: Any | None = None`
 - `shapes_graph_resource: Any | None = None`
@@ -878,7 +878,7 @@ Raises:
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1187-L1224)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1190-L1227)
 
 ---
 
@@ -897,20 +897,20 @@ Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bo
 **Parameters:**
 
 - `node_shape: Any` - A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
-- `focus_node: Any | None = None` - Optional node whose data a matcher's ``shui:dataGraphShape`` is checked against.
+- `focus_node: Any | None = None` - Optional node whose properties are shown (``ex:alice``). With it, the values it has at the end of each property's path are found in ``data_graph``, and a matcher's ``shui:dataGraphShape`` is checked against each value.
 - `role: str` - ``"editor"`` or ``"viewer"``.
 - `data_graph: Any | None = None` - The graph holding ``focus_node``; only needed when ``focus_node`` is given.
 - `scoring_graph: Any | None = None` - Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (default: the bound one; pass an empty graph to ignore a bound catalog for one call).
 - `shapes_graph_resource: Any | None = None` - A named ``sh:ShapesGraph`` module of the bound shapes graph.
-- `per: str = 'node'` - ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish per node with ``choice.resolve(focus_node, data_graph)``. unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
+- `per: str = 'node'` - ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``. unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
 - `implemented: Any | None = None`
 - `on_report: Any | None = None`
 - `imports_loader: Callable[[Any], Any | None] | None = _UNSET`
 - `ignore_imports: bool | None = _UNSET`
 
-**Returns:** `dict[Any, Any]` - ``{property_shape: widget}``, with ``None`` for a property that has no widget (or ``{property_shape: WidgetChoice}``).
+**Returns:** `dict[Any, Any]` - ``{property_shape: {value: widget}}``: ``ANY_VALUE`` is the widget that does not depend on a value (the one for a new value), with ``None`` for a property that has no widget, and a property whose widget depends on its values has an entry for each value of ``focus_node`` too (or ``{property_shape: WidgetChoice}``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1095-L1155)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1095-L1158)
 
 ---
 
@@ -2252,7 +2252,9 @@ all the contributing property shapes in the order described in the module docstr
 ``FormModel.others``). ``name`` and ``description`` are all the ``sh:name`` / ``sh:description`` literals of the first shape that
 has one, so the app picks the language. ``order`` is the first shape's ``sh:order`` (else ``shui:defaultOrder``, else None) as a
 float; ``group`` and ``group_order`` are its ``sh:group`` and that group's ``sh:order`` (else ``shui:defaultOrder``). ``widget`` is
-the widget for the form's role (``select_widgets``), None when none applies. ``values`` are in the order stored, inferred,
+the widget for the form's role (``select_widgets``) that does not depend on a value (``ANY_VALUE``: the one for a new value), None when none
+applies; ``value_widgets`` is ``{value term: widget}`` for the field's values when the widget depends on the value (a matcher or score reads
+its ``shui:dataGraphShape``), else None. ``values`` are in the order stored, inferred,
 computed, default; inside one source IRIs by text, then blank nodes, then literals by lexical form and datatype, then triple terms.
 
 ``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
@@ -2263,7 +2265,7 @@ app that cannot edit it filters on ``editable``. ``candidates`` is None unless t
 results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
 true``.
 
-**Source:** [starlayer.shacl.form_model.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L114-L169)
+**Source:** [starlayer.shacl.form_model.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L114-L172)
 
 ---
 
@@ -2283,7 +2285,7 @@ on demand (nothing is computed up front). A ``ValueError`` for a field no shape 
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.form_model.FormField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L153-L169)
+**Source:** [starlayer.shacl.form_model.FormField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L156-L172)
 
 ---
 
@@ -2296,7 +2298,7 @@ shapes describe, ``others`` the stored predicates of the node that no used shape
 ``notes`` say what was left out or ignored; ``node_errors`` are the report's results about the node itself (no ``sh:resultPath``);
 ``hidden_empty`` counts the fields the ``empty`` setting left out.
 
-**Source:** [starlayer.shacl.form_model.FormModel](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L187-L211)
+**Source:** [starlayer.shacl.form_model.FormModel](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L190-L214)
 
 ---
 
@@ -2315,7 +2317,7 @@ The field for ``path`` (a term), looked up in the sections and then in ``others`
 
 **Returns:** `FormField | None`
 
-**Source:** [starlayer.shacl.form_model.FormModel.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L208-L211)
+**Source:** [starlayer.shacl.form_model.FormModel.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L211-L214)
 
 ---
 
@@ -2330,7 +2332,7 @@ The fields of the sections, flattened in order (``others`` are not part of it).
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form_model.FormModel.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L204-L206)
+**Source:** [starlayer.shacl.form_model.FormModel.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L207-L209)
 
 ---
 
@@ -2342,7 +2344,7 @@ secondary fields); ``label`` its ``sh:name`` literals, else its ``rdfs:label`` l
 ``order`` its ``sh:order`` (else ``shui:defaultOrder``). ``collapsed`` is True for the one section that holds the ``stsh:secondary``
 fields of the form, last, with no group and no label.
 
-**Source:** [starlayer.shacl.form_model.FormSection](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L173-L183)
+**Source:** [starlayer.shacl.form_model.FormSection](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form_model.py#L176-L186)
 
 ---
 
@@ -2686,7 +2688,7 @@ One condition a widget candidate has: its ``kind`` (``"score"``: the ``shui:Widg
 (``None`` without a data shape, a sample or a data graph). ``blocks`` says what stops the candidate: ``"shape"`` (the shape condition fails),
 ``"data"`` (a data condition stands alone, which cannot be checked without a node) or ``None``.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetCondition](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L681-L695)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetCondition](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L717-L731)
 
 ---
 
@@ -2698,10 +2700,10 @@ implementation does not implement matches, or when no widget matches, the implem
 
 ``kind`` is ``"unimplemented"`` (``widget`` matched but is not in ``implemented``, so it was not selected) or ``"none"`` (no widget
 the application implements matched). ``property_shape`` is the property shape, ``role`` ``"editor"`` or ``"viewer"``, ``score`` the
-unimplemented widget's score, ``focus_node`` the node when the choice was for one. How the report is handled or presented is left
+unimplemented widget's score, ``value_node`` the node when the choice was for one. How the report is handled or presented is left
 to the application.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L322-L336)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L337-L351)
 
 ---
 
@@ -2712,7 +2714,7 @@ Why a property shape gets the widget it gets: ``named`` are the widgets the shap
 widget considered, the pinned ones first and then the scored ones, highest score first, with their conditions and outcome. The winner is the first
 candidate that is not rejected and, for a node, whose data conditions hold: ``select_widget`` makes that call.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L713-L721)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L749-L757)
 
 ---
 
@@ -2723,7 +2725,7 @@ A widget the selection considers, in rank order. A widget the shape pins comes f
 ``scored`` False (no score ranks above it); the entries after it are the scoring graph's, ``scored`` True. ``outcome``: ``"rejected"``
 (a condition blocks it), ``"per node"`` (data conditions beside shape conditions that hold: decided for each node) or ``"accepted"``.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTraceCandidate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L699-L709)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTraceCandidate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L735-L745)
 
 ---
 
@@ -3086,13 +3088,13 @@ are all pyoxigraph terms (no rdflib needed), and as rdflib / StarLayer terms as 
 ### `explain_widgets`  _(function)_
 
 ```python
-def explain_widgets(*, property_shape: Any, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, data_graph: Any | None=None, focus_nodes: Any=(), sample: int=3) -> WidgetTrace
+def explain_widgets(*, property_shape: Any, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, data_graph: Any | None=None, value_nodes: Any=(), sample: int=3) -> WidgetTrace
 ```
 
 Every candidate widget for the property shape ``property_shape`` in ``role`` with the steps ``select_widget`` takes (SHACL UI, Widget Selection and Scoring System), for a report.
 
-Nothing is chosen here; ``select_widget`` and ``select_widgets`` choose, and this says why. ``data_graph`` and ``focus_nodes`` are optional: with
-them, a data condition is tried on the first ``sample`` focus nodes and the count is in ``WidgetCondition.data_holds`` (a report of what is known,
+Nothing is chosen here; ``select_widget`` and ``select_widgets`` choose, and this says why. ``data_graph`` and ``value_nodes`` are optional: with
+them, a data condition is tried on the first ``sample`` value nodes and the count is in ``WidgetCondition.data_holds`` (a report of what is known,
 not a check: a data shape that cannot run is left unsaid). ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"`` and for a
 ``property_shape`` that is not in the shapes graph.
 
@@ -3103,12 +3105,12 @@ not a check: a data shape that cannot run is left unsaid). ``ValueError`` for a 
 - `scoring_graph: Any | None = None`
 - `role: Role`
 - `data_graph: Any | None = None`
-- `focus_nodes: Any = ()`
+- `value_nodes: Any = ()`
 - `sample: int = 3`
 
 **Returns:** `WidgetTrace`
 
-**Source:** [starlayer.shacl.ui.widget_selection.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L724-L763)
+**Source:** [starlayer.shacl.ui.widget_selection.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L760-L799)
 
 ---
 
@@ -3482,12 +3484,13 @@ self-contained.
 ### `select_widget`  _(function)_
 
 ```python
-def select_widget(*, property_shape: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
+def select_widget(*, property_shape: Any, value_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, implemented: Any | None=None, on_report: Any | None=None) -> Any | None
 ```
 
 Select the ``shui:editor``/``shui:viewer`` widget ``property_shape``
-should use for ``focus_node``, per the draft's Widget Selection and
-Scoring System sections:
+should use for the value ``value_node``, per the draft's Widget Selection and
+Scoring System sections (``value_node`` is the draft's focus node: the node at the end of the property's path, for
+``ex:alice ex:name "Alice"`` the literal ``"Alice"``, not ``ex:alice``):
 
 1. A widget the shape pins with ``shui:editor`` / ``shui:viewer`` is selected when the application implements it and the draft's Accept
    Function accepts it (no ``shui:WidgetAcceptMatcher`` for it, or one that holds), and no score ranks above it. A pinned widget that is not
@@ -3505,11 +3508,11 @@ Returns ``None`` if nothing matches at all. ``data_graph``/
 ``shapes_graph``/``scoring_graph`` may be the same object - the spec
 doesn't require them to be separate graphs, just separate *roles*.
 
-``focus_node`` and ``data_graph`` are optional. They are used only to
-check a matcher's ``shui:dataGraphShape``. With no ``focus_node`` a ``shui:WidgetAcceptMatcher`` is decided by its
-``shui:shapesGraphShape`` alone, and accepts when it has none (Accept Function), so the choice is per shape rather than per node; a
-``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function). Passing a ``focus_node``
-without a ``data_graph`` raises ``ValueError``.
+``value_node`` and ``data_graph`` are optional. They are used only to check a matcher's or score's ``shui:dataGraphShape`` against the value
+(in the data graph, when the value is a node with properties of its own). With no ``value_node`` a ``shui:WidgetAcceptMatcher`` is decided by
+its ``shui:shapesGraphShape`` alone, and accepts when it has none (Accept Function): this is the widget for a value that is not there yet,
+the answer that does not depend on any value. A ``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function).
+Passing a ``value_node`` without a ``data_graph`` raises ``ValueError``. :func:`select_widgets` finds a subject's value nodes for you.
 
 **``role`` limits the candidates in the scoring catalog to that role.** The draft's Score Function lists every
 ``shui:WidgetScore`` without a type, but an editor is chosen for ``shui:editor`` and a viewer for
@@ -3533,7 +3536,7 @@ implementation MUST report this to the application". Without it nothing is repor
 **Parameters:**
 
 - `property_shape: Any`
-- `focus_node: Any | None = None`
+- `value_node: Any | None = None`
 - `data_graph: Any | None = None`
 - `shapes_graph: Any`
 - `scoring_graph: Any | None = None`
@@ -3543,7 +3546,7 @@ implementation MUST report this to the application". Without it nothing is repor
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.ui.widget_selection.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L361-L423)
+**Source:** [starlayer.shacl.ui.widget_selection.select_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L376-L439)
 
 ---
 
@@ -3554,32 +3557,30 @@ implementation MUST report this to the application". Without it nothing is repor
 def select_widgets(*, node_shape: Any, focus_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, per: Literal['node', 'shape']='node', implemented: Any | None=None, on_report: Any | None=None, imports_loader: Any=None, ignore_imports: bool | None=None) -> dict[Any, Any]
 ```
 
-Batch sibling of :func:`select_widget` - walks ``node_shape``'s own
-``sh:property`` list and runs :func:`select_widget` once per property,
-returning ``{property_shape: widget}`` for the given ``role``
-(``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``node_shape``
-is a key.
+Batch sibling of :func:`select_widget` - walks ``node_shape``'s own ``sh:property`` list and chooses a widget for each property for the given
+``role`` (``"editor"`` or ``"viewer"``). Every ``sh:property`` of ``node_shape`` is a key. ``node_shape`` is a ``sh:NodeShape`` here
+(unlike :func:`select_widget`, whose ``property_shape`` is a single property shape).
 
-``node_shape`` is a ``sh:NodeShape`` here (unlike :func:`select_widget`,
-whose ``property_shape`` is a single property shape) - its
-``sh:property`` list is exactly what's walked.
+**The result** is ``{property_shape: {value: widget}}``. The key :data:`ANY_VALUE` is always there: the widget that does not depend on a
+value (what :func:`select_widget` gives with no ``value_node``), which is the widget for entering a new value and, when no condition of the
+property reads data, the widget of every value. A property for which no widget matches has ``None`` as that widget, so the dict always lists
+every property of the shape.
 
-A property for which :func:`select_widget` returns ``None`` maps to
-``None``, so the dict always lists every property of the shape.
+``focus_node`` is the node whose properties are shown (``ex:alice``) and ``data_graph`` the graph that holds it. With both, and only for a
+property whose widget can depend on a value (a ``shui:dataGraphShape`` is consulted), the result also has one entry for each value node of the
+focus node at the end of the property's path: ``{ANY_VALUE: w, Literal("Alice"): w1, ...}``, each chosen as :func:`select_widget` chooses
+for that ``value_node``. A property whose widget is the same for every value has only ``ANY_VALUE``, and so has one with no values.
+``focus_node`` without a ``data_graph`` raises ``ValueError``; ``data_graph`` without a ``focus_node`` is not used.
 
-``focus_node``, ``data_graph`` and ``scoring_graph`` are optional, as
-for :func:`select_widget`.
-
-**``per="shape"``** (GitHub issue #14) answers once per property shape instead of once per node, for a UI that
-shows many nodes of the same shape. It returns ``{property_shape: WidgetChoice}``; the expensive checks (a
-condition's ``shui:shapesGraphShape``) are done once, and ``choice.resolve(focus_node, data_graph)`` finishes the
-choice for one node by validating only the conditions that read its data. ``choice.needs_data`` False means one
-answer (``choice.widget_without_data``) serves every node. The result of ``resolve`` is the same as
-``select_widget`` with that node. ``focus_node`` and ``data_graph`` are not accepted with ``per="shape"``.
+**``per="shape"``** (GitHub issue #14) answers once per property shape instead of once per node, for a UI that shows many nodes of the same
+shape. It returns ``{property_shape: WidgetChoice}``; the expensive checks (a condition's ``shui:shapesGraphShape``) are done once, and
+``choice.resolve_all(focus_node, data_graph)`` gives the ``{value: widget}`` of one node (``choice.resolve(value_node, data_graph)`` the
+widget of one value). ``choice.needs_data`` False means one answer (``choice.widget_without_data``) serves every value. ``focus_node`` and
+``data_graph`` are not accepted with ``per="shape"``.
 
 **``implemented``** and **``on_report``** are as for :func:`select_widget`: a widget the application does not implement is never
 chosen, and the application is told (a :class:`WidgetReport`) when such a widget matched and when no widget matches. With
-``per="shape"`` a widget whose matching depends on the node is reported by ``choice.resolve(focus_node, data_graph)``, the others
+``per="shape"`` a widget whose matching depends on the value is reported by ``choice.resolve(value_node, data_graph)``, the others
 when the choice is made.
 
 **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are resolved (the imported triples count as part of
@@ -3603,7 +3604,7 @@ kind ``"import"``.
 
 **Returns:** `dict[Any, Any]`
 
-**Source:** [starlayer.shacl.ui.widget_selection.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L597-L677)
+**Source:** [starlayer.shacl.ui.widget_selection.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L629-L713)
 
 ---
 

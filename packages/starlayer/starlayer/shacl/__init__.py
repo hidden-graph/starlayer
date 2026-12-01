@@ -45,6 +45,7 @@ from starlayer.shacl.shapes_graphs import (
 )
 from starlayer.shacl.subgraph_extraction import extract_subgraph
 from starlayer.shacl.ui.widget_selection import (
+    ANY_VALUE,
     WidgetCondition,
     WidgetReport,
     WidgetTrace,
@@ -133,6 +134,7 @@ __all__ = [
     "FieldConstraints",
     "select_widget",
     "select_widgets",
+    "ANY_VALUE",
     "WidgetReport",
     "WidgetCondition",
     "WidgetTrace",

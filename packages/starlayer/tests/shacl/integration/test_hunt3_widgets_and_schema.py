@@ -7,6 +7,7 @@ from starlayer.graph import StarLayerGraph as Graph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.ui.widget_selection import select_widget, select_widgets
 from tests.support.terms import RDF, XSD, Namespace
+from ._widgets import any_value
 
 EX = Namespace("http://ex/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -41,7 +42,7 @@ def test_shape_condition_ignores_other_targeted_nodes_violating_it():
     kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
     assert select_widget(property_shape=EX.p1, **kw) == SHUI.NumberFieldEditor
     assert select_widget(property_shape=EX.p2, **kw) == SHUI.TextFieldEditor
-    batch = select_widgets(node_shape=EX.S, **kw)
+    batch = any_value(select_widgets(node_shape=EX.S, **kw))
     assert batch == {EX.p1: SHUI.NumberFieldEditor, EX.p2: SHUI.TextFieldEditor}
 
 
@@ -55,7 +56,7 @@ def test_catalog_rule_violated_by_other_node_does_not_veto_single_path():
     )
     kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
     assert select_widget(property_shape=EX.p1, **kw) == SHUI.NumberFieldEditor
-    assert select_widgets(node_shape=EX.S, **kw)[EX.p1] == SHUI.NumberFieldEditor
+    assert any_value(select_widgets(node_shape=EX.S, **kw))[EX.p1] == SHUI.NumberFieldEditor
     assert select_widgets(node_shape=EX.S, per="shape", **kw)[EX.p1].widget_without_data == SHUI.NumberFieldEditor
 
 
@@ -71,12 +72,12 @@ def test_data_condition_ignores_unrelated_shapes_and_nonconforming_data():
     )
     data = graph("ex:bob a ex:Person ; ex:age 5 .")  # no ex:name, so the data does not validate
     kw = {"property_shape": EX.pa, "shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
-    assert select_widget(focus_node=EX.bob, data_graph=data, **kw) == SHUI.NumberFieldEditor
+    assert select_widget(value_node=EX.bob, data_graph=data, **kw) == SHUI.NumberFieldEditor
     shapes.add((EX.PersonShape, SH.property, EX.pa))
     choice = select_widgets(node_shape=EX.PersonShape, per="shape", shapes_graph=shapes, scoring_graph=scoring, role="editor")
     assert choice[EX.pa].resolve(EX.bob, data) == SHUI.NumberFieldEditor
     other = graph("ex:rob a ex:Robot .")
-    assert select_widget(focus_node=EX.rob, data_graph=other, **kw) == SHUI.TextFieldEditor
+    assert select_widget(value_node=EX.rob, data_graph=other, **kw) == SHUI.TextFieldEditor
 
 
 def test_data_condition_with_unrelated_violated_target_shape():
@@ -91,7 +92,7 @@ def test_data_condition_with_unrelated_violated_target_shape():
     )
     data = graph('ex:a a ex:C ; ex:age 20 ; ex:name "short" .')
     got = select_widget(
-        property_shape=EX.p1, focus_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor"
+        property_shape=EX.p1, value_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor"
     )
     assert got == SHUI.NumberFieldEditor
 
@@ -104,10 +105,10 @@ def test_catalog_with_owl_imports_does_not_crash():
         ex:s2 a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 5 ; shui:shapesGraphShape ex:IsInt .
         ex:IsInt a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] ."""
     )
-    scoring.ignore_imports = True  # select_widgets() resolves the scoring graph's owl:imports like any other graph's (or raises)
+    scoring.ignore_imports = True  # any_value(select_widgets()) resolves the scoring graph's owl:imports like any other graph's (or raises)
     kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
     assert select_widget(property_shape=EX.p1, **kw) == SHUI.NumberFieldEditor
-    assert select_widgets(node_shape=EX.S, **kw)[EX.p1] == SHUI.NumberFieldEditor
+    assert any_value(select_widgets(node_shape=EX.S, **kw))[EX.p1] == SHUI.NumberFieldEditor
 
 
 def test_malformed_score_is_skipped():
@@ -117,7 +118,7 @@ def test_malformed_score_is_skipped():
         ex:bad2 a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score ex:foo .
         ex:ok a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 ."""
     )
-    got = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    got = any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor"))
     assert got == {EX.p1: SHUI.TextFieldEditor, EX.p2: SHUI.TextFieldEditor}
 
 
@@ -156,7 +157,7 @@ def test_shacl_shacl_ui_scores_languagein_and_path_are_not_iri_editors():
     catalog += get_ontology_graph("shacl_shacl_ui_scores")
     chosen = {}
     for form in ui.subjects(RDF.type, SH.NodeShape):
-        for prop, widget in select_widgets(node_shape=form, shapes_graph=ui, scoring_graph=catalog, role="editor").items():
+        for prop, widget in any_value(select_widgets(node_shape=form, shapes_graph=ui, scoring_graph=catalog, role="editor")).items():
             for path in ui.objects(prop, SH.path):
                 chosen.setdefault(path, set()).add(widget)
     assert chosen[SH.languageIn] == {SHUI.TextFieldEditor}

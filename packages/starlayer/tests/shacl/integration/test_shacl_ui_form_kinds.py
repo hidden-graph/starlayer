@@ -14,6 +14,7 @@ from starlayer.graph import StarLayerGraph as Graph
 from starlayer.shacl.meta_shapes import meta_validate
 from starlayer.shacl.ui.widget_selection import select_widgets
 from tests.support.terms import RDF, RDFS, NamedNode, Namespace, lit
+from ._widgets import any_value
 
 
 def _onto(name):
@@ -348,7 +349,7 @@ def scoring() -> Graph:
 
 @pytest.mark.parametrize("name", sorted(FORMS))
 def test_select_widgets_gives_every_form_an_editor_for_each_field(ui, scoring, name) -> None:
-    widgets = select_widgets(node_shape=STSH[name], shapes_graph=ui, scoring_graph=scoring, role="editor")
+    widgets = any_value(select_widgets(node_shape=STSH[name], shapes_graph=ui, scoring_graph=scoring, role="editor"))
     assert len(widgets) == len(fields(ui, name)), "a widget for every field"
     by_path = {next(ui.objects(prop, SH.path)): widget.value.rsplit("/", 1)[-1] for prop, widget in widgets.items()}
     assert by_path[RDF.type] == "IRIEditor"

@@ -19,6 +19,7 @@ from starlayer.shacl import (
     validate,
 )
 from tests.support.terms import NamedNode, Namespace
+from ._widgets import any_value
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -173,13 +174,13 @@ def test_select_widgets_resolves_the_shapes_graph():
     lib = Loader({LIB: graph("""<http://example.org/lib> a owl:Ontology .
         ex:S a sh:NodeShape ; sh:property ex:p1 . ex:p1 sh:path ex:name .""")})
     shapes = shapes_importing(imports_loader=lib)
-    assert set(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor")) == {EX.p1}
+    assert set(any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor"))) == {EX.p1}
     with pytest.raises(ExecutionError):
-        select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor")
-    got = select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=lib)
+        any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor"))
+    got = any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=lib))
     assert set(got) == {EX.p1}
     processor = StarShaclProcessor(shapes_importing(imports_loader=lib))
-    assert set(processor.select_widgets(node_shape=EX.S, role="editor")) == {EX.p1}
+    assert set(any_value(processor.select_widgets(node_shape=EX.S, role="editor"))) == {EX.p1}
 
 
 def test_derive_shape_resolves_the_data_and_template_graphs():

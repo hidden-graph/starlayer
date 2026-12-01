@@ -184,7 +184,7 @@ def test_unsupported_input_still_names_the_argument():
 
 
 def test_select_widgets_with_oxigraph_graphs():
-    from starlayer.shacl.ui.widget_selection import select_widgets
+    from starlayer.shacl.ui.widget_selection import ANY_VALUE, select_widgets
     from tests.support.terms import NamedNode
 
     shapes = """
@@ -197,7 +197,7 @@ def test_select_widgets_with_oxigraph_graphs():
     assert list(rdflib_style) == [NamedNode(EX + "NameProp")]
     ox_style = select_widgets(node_shape=ox.NamedNode(EX + "PersonShape"), shapes_graph=g, role="editor")
     assert list(ox_style) == [ox.NamedNode(EX + "NameProp")]
-    assert str(next(iter(ox_style.values())).value).endswith("TextFieldEditor")
+    assert str(next(iter(ox_style.values()))[ANY_VALUE].value).endswith("TextFieldEditor")
 
 
 def test_derive_conforms_to_takes_oxigraph_reports():

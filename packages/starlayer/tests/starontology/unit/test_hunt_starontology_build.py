@@ -57,7 +57,7 @@ def test_dirlang_preflabel_conforms():
 def test_ui_baseline_treats_dirlangstring_like_langstring():
     import pyoxigraph as ox
     from starlayer import starontology as so
-    from starlayer.shacl.ui.widget_selection import select_widgets
+    from starlayer.shacl.ui.widget_selection import ANY_VALUE, select_widgets
 
     t = ("@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
          "@prefix : <http://e/> .\n")
@@ -68,7 +68,7 @@ def test_ui_baseline_treats_dirlangstring_like_langstring():
     for role, expected in (("viewer", "LangStringViewer"), ("editor", "TextFieldWithLangEditor")):
         r = select_widgets(node_shape=ox.NamedNode("http://e/S"), shapes_graph=sg,
                            scoring_graph=so.get_ontology_graph("shacl_ui_baseline"), role=role)
-        out = {next(sg.objects(k, sh_path)).value[-1]: str(v).rstrip(">").rsplit("/", 1)[-1] for k, v in r.items()}
+        out = {next(sg.objects(k, sh_path)).value[-1]: str(v).rstrip(">").rsplit("/", 1)[-1] for k, v in ((k, by_value[ANY_VALUE]) for k, by_value in r.items())}
         assert out == {"a": expected, "b": expected}
 
 

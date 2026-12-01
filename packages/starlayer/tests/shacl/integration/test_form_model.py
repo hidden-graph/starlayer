@@ -144,6 +144,20 @@ def test_a_precomputed_widgets_mapping_is_used_and_implemented_is_passed_on():
     assert only.field(EX.a).widget is None and only.field(EX.b).widget == SHUI.NumberFieldEditor
 
 
+def test_a_widget_that_depends_on_the_value_is_chosen_for_each_value():
+    shapes = g("""
+ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Note .
+ex:Note sh:path ex:note .
+ex:LongText a sh:NodeShape ; sh:minLength 11 .
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
+[] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 9 ; shui:dataGraphShape ex:LongText .
+""")
+    m = form_model(shapes, g('ex:x a ex:T ; ex:note "short", "a much longer note" .'), EX.x, scoring_graph=shapes)
+    field = m.field(EX.note)
+    assert field.widget == SHUI.TextFieldEditor  # the widget for a new value: no data to check
+    assert {v.value: w for v, w in field.value_widgets.items()} == {"short": SHUI.TextFieldEditor, "a much longer note": SHUI.TextAreaEditor}
+
+
 VALUES = """
 ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Name, ex:Full, ex:Mail .
 ex:Name sh:path ex:name ; sh:order 1 .

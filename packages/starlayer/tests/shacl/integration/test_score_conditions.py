@@ -7,6 +7,7 @@ import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui.widget_selection import SHUI, select_widget, select_widgets
+from ._widgets import any_value
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -75,7 +76,7 @@ def test_a_per_widget_matcher_is_a_gate_every_layer_shares(shapes) -> None:
     assert _pick(shapes, gated + layer, EX.Note) != SHUI.NumberFieldEditor
 
 
-def test_a_condition_on_the_focus_node_needs_a_focus_node(shapes) -> None:
+def test_a_condition_on_the_value_node_needs_a_value_node(shapes) -> None:
     catalog = PREFIXES + """
     [] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
     [] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 5 ; shui:dataGraphShape ex:LongText .
@@ -83,10 +84,10 @@ def test_a_condition_on_the_focus_node_needs_a_focus_node(shapes) -> None:
     data_long = _graph(PREFIXES + 'ex:a ex:note "a note that is longer than twenty characters" .')
     data_short = _graph(PREFIXES + 'ex:b ex:note "short" .')
     assert _pick(shapes, catalog, EX.Note) == SHUI.TextFieldEditor  # no focus node: a data condition cannot hold
-    assert _pick(shapes, catalog, EX.Note, focus_node=EX.a, data_graph=data_long) == SHUI.TextAreaEditor
-    assert _pick(shapes, catalog, EX.Note, focus_node=EX.b, data_graph=data_short) == SHUI.TextFieldEditor
+    assert _pick(shapes, catalog, EX.Note, value_node=EX.a, data_graph=data_long) == SHUI.TextAreaEditor
+    assert _pick(shapes, catalog, EX.Note, value_node=EX.b, data_graph=data_short) == SHUI.TextFieldEditor
 
 
 def test_select_widgets_applies_score_conditions_to_every_property(shapes) -> None:
-    result = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(BASE), role="editor")
+    result = any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(BASE), role="editor"))
     assert result == {EX.Age: SHUI.NumberFieldEditor, EX.Note: SHUI.TextFieldEditor}
