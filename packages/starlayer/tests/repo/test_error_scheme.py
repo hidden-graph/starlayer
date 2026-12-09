@@ -51,10 +51,10 @@ def test_a_shape_error_is_not_a_value_error_so_an_except_value_error_misses_it()
             pytest.fail("ShapeError was caught as a ValueError")
 
 
-def test_the_execution_kinds_are_the_six_of_step_c_and_the_three_of_owl_dl_reasoning():
+def test_the_execution_kinds_are_the_six_of_step_c_the_three_of_owl_dl_reasoning_and_the_conflict_of_save():
     assert "nesting" not in ExecutionError.KINDS  # merged into "limit" (2026-11-26)
     assert tuple(ExecutionError.KINDS) == ("rule", "expression", "recursion", "constraint-query", "internal",
-                                           "timeout", "inconsistent", "inference", "query", "import", "unsupported", "limit")
+                                           "timeout", "inconsistent", "inference", "query", "import", "unsupported", "limit", "conflict")  # "conflict": StarForm.save, 2026-12-09
     with pytest.raises(ValueError, match="unknown ExecutionError kind"):
         ExecutionError("x", kind="nope")
 

@@ -172,10 +172,10 @@ def path_turtle(path: Path, term_text: Any) -> str:
         return term_text(path.iri)
     members = " ".join(path_turtle(a, term_text) for a in path.args)
     if path.kind == "seq":
-        return f"( {members} )"
+        return f"( {members} )"  # str-ok: members is text already (term_text of each step)
     if path.kind == "alt":
-        return f"[ sh:alternativePath ( {members} ) ]"
-    return f"[ sh:{_KEYWORD_OF[path.kind]} {members} ]"
+        return f"[ sh:alternativePath ( {members} ) ]"  # str-ok: members is text already (term_text of each step)
+    return f"[ sh:{_KEYWORD_OF[path.kind]} {members} ]"  # str-ok: members is text already (term_text of each step)
 
 
 def canonical_path_text(path: Path) -> str:
