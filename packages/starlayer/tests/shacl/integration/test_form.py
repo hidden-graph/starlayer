@@ -909,3 +909,30 @@ def test_a_label_role_property_shape_with_sh_values_gives_a_computed_label():
     assert form.data.label.value == "Ada L"  # no ex:fullName in the data: the label is computed by the sh:values of the role's property shape
     stored = model(shapes, 'ex:ada ex:a "x" ; ex:given "Ada L" ; ex:fullName "Ada Lovelace" .', EX.ada, shape=EX.S)
     assert stored.data.label.value == "Ada Lovelace"  # a stored value comes first
+
+
+def test_a_result_about_a_complex_path_reaches_its_field_and_value_though_the_report_holds_its_own_copy_of_the_path():
+    shapes = g(
+        "ex:S a sh:NodeShape ; sh:targetNode ex:x ; sh:property ex:Seq, ex:Inv . "
+        "ex:Seq sh:path ( ex:knows ex:name ) ; sh:name 'Friend name' ; sh:minLength 5 . "
+        "ex:Inv sh:path [ sh:inversePath ex:knows ] ; sh:name 'Known by' ; sh:nodeKind sh:Literal ."
+    )
+    data = g('ex:x ex:knows ex:y . ex:y ex:name "Y" . ex:z ex:knows ex:x .')
+    report = validate(data, shapes)
+    assert report.results and all(r.path is not None for r in report.results)
+    form = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data)
+    for given in (report, report.report_graph):
+        loaded = form.load_data(EX.x, report=given)
+        by_path = {f.path: f for f in loaded.fields}
+        seq, inv = by_path["( ex:knows ex:name )"], by_path["[ sh:inversePath ex:knows ]"]
+        assert len(seq.errors) == 1 and [len(v.errors) for v in seq.values] == [1]  # found by the path's text, not by the blank node
+        assert len(inv.errors) == 1 and [len(v.errors) for v in inv.values] == [1]
+        assert loaded.node_errors == ()  # none was left over as an error of the node
+
+
+def test_a_result_with_a_path_no_field_has_is_an_error_of_the_node():
+    shapes = g(SHAPES + " ex:PersonShape sh:property [ sh:path ex:hidden ; shui:hidden true ; sh:minCount 1 ] .")
+    data = g(DATA)
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
+    loaded = form.load_data(EX.alice, report=validate(data, shapes))
+    assert [r.path for r in loaded.node_errors] == [EX.hidden]  # the field is hidden, so nothing shows it: the result stays with the node

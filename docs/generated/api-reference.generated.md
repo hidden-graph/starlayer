@@ -2447,7 +2447,7 @@ graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` alre
 ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
 fields hold no values. ``to_json()`` is the whole form (template and data) as JSON text.
 
-**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L946-L1110)
+**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L949-L1113)
 
 ---
 
@@ -2460,7 +2460,7 @@ def alerts(self) -> tuple[FormAlert, ...]
 
 **Returns:** `tuple[FormAlert, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L976-L977)
+**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L979-L980)
 
 ---
 
@@ -2475,7 +2475,7 @@ The namespace for the IRIs of new nodes, for a front end to use: the call's, els
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L998-L1000)
+**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1001-L1003)
 
 ---
 
@@ -2490,7 +2490,7 @@ The order of the fields and groups that have no ``sh:order``: the call's, else t
 
 **Returns:** `float | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L993-L995)
+**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L996-L998)
 
 ---
 
@@ -2509,7 +2509,7 @@ The field for ``path``: a ``sh:path`` term or predicate IRI, a field's ``path`` 
 
 **Returns:** `FormField | None`
 
-**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1026-L1028)
+**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1029-L1031)
 
 ---
 
@@ -2524,7 +2524,7 @@ The fields of the template in order, those in groups too.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1017-L1019)
+**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1020-L1022)
 
 ---
 
@@ -2539,7 +2539,7 @@ Every group of the template, the nested ones too, in order.
 
 **Returns:** `tuple[FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1022-L1024)
+**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1025-L1027)
 
 ---
 
@@ -2552,7 +2552,7 @@ def items(self) -> tuple[FormField | FormGroup, ...]
 
 **Returns:** `tuple[FormField | FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1013-L1014)
+**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1016-L1017)
 
 ---
 
@@ -2567,7 +2567,7 @@ The label of the node shape.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L971-L973)
+**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L974-L976)
 
 ---
 
@@ -2582,7 +2582,7 @@ The properties that label a field, a group or a value, in order of preference: t
 
 **Returns:** `tuple[Any, ...] | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L988-L990)
+**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L991-L993)
 
 ---
 
@@ -2595,7 +2595,7 @@ def languages(self) -> tuple[str, ...]
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L980-L981)
+**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L983-L984)
 
 ---
 
@@ -2620,7 +2620,7 @@ unless it is not for the node (a node expression of ``shui:hidden``, ``stsh:form
 
 **Returns:** `StarFormData`
 
-**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1031-L1077)
+**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1034-L1080)
 
 ---
 
@@ -2633,7 +2633,7 @@ def node_shape(self) -> Any
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L963-L964)
+**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L966-L967)
 
 ---
 
@@ -2646,7 +2646,7 @@ def notes(self) -> tuple[str, ...]
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L984-L985)
+**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L987-L988)
 
 ---
 
@@ -2661,7 +2661,7 @@ The graphs whose triples cannot be edited: the call's, else the configuration's 
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1008-L1010)
+**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1011-L1013)
 
 ---
 
@@ -2676,7 +2676,7 @@ Build the template again, widgets included, after the shapes graph or the scorin
 
 **Returns:** `None`
 
-**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1079-L1084)
+**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1082-L1087)
 
 ---
 
@@ -2689,7 +2689,7 @@ def role(self) -> str
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L967-L968)
+**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L970-L971)
 
 ---
 
@@ -2704,7 +2704,7 @@ The time zone for new ``xsd:dateTime`` values: the call's, else the configuratio
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1003-L1005)
+**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1006-L1008)
 
 ---
 
@@ -2719,7 +2719,7 @@ The whole form (template and data) as plain Python values (what ``to_json`` writ
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1087-L1106)
+**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1090-L1109)
 
 ---
 
@@ -2738,7 +2738,7 @@ The whole form (template and data) as JSON text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1108-L1110)
+**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1111-L1113)
 
 ---
 
@@ -2749,7 +2749,7 @@ The data of one node for a ``StarForm``: ``focus_node``, its ``label``, the ``sh
 order), ``node_errors`` (results about the node that no field takes), ``form_errors`` (results about any other focus node) and ``notes``. A later
 ``load_data`` does not change a data object already held: the StarForm replaces its ``data`` with a new one.
 
-**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L868-L911)
+**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L871-L914)
 
 ---
 
@@ -2768,7 +2768,7 @@ The data of the field for ``path`` (see :meth:`StarForm.field`); None when there
 
 **Returns:** `StarFormDataField | None`
 
-**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L883-L885)
+**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L886-L888)
 
 ---
 
@@ -2783,7 +2783,7 @@ The data as plain Python values (what ``to_json`` writes).
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L887-L907)
+**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L890-L910)
 
 ---
 
@@ -2802,7 +2802,7 @@ The data as JSON text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L909-L911)
+**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L912-L914)
 
 ---
 
@@ -2815,7 +2815,7 @@ on the node (name, description, order, group, counts, alerts, the default widget
 (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
 :meth:`FormField.check` says.
 
-**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L826-L864)
+**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L829-L867)
 
 ---
 
@@ -2834,7 +2834,7 @@ Whether ``value`` would be accepted for this field of the node (``FormField.chec
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L860-L864)
+**Source:** [starlayer.shacl.form.StarFormDataField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L863-L867)
 
 ---
 
@@ -2849,7 +2849,7 @@ def value_dependence(self) -> str | None
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L845-L847)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L848-L850)
 
 ---
 
@@ -2864,7 +2864,7 @@ def value_widgets(self) -> dict
 
 **Returns:** `dict`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L850-L852)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L853-L855)
 
 ---
 
@@ -2883,7 +2883,7 @@ def widget_for(self, value: Any) -> Any
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L854-L858)
+**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L857-L861)
 
 ---
 

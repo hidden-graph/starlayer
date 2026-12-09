@@ -38,7 +38,7 @@ from starlayer.shacl.engine.candidates import ordered
 from starlayer.shacl.engine.components.core_value import rdf_list
 from starlayer.shacl.engine.deactivation import deactivated_at
 from starlayer.shacl.engine.executor import Context, _deactivated
-from starlayer.shacl.engine.paths import canonical_path_text, eval_path
+from starlayer.shacl.engine.paths import canonical_path_text, eval_path, parse_path
 from starlayer.shacl.engine.plan import SH, Plan
 from starlayer.shacl.engine.text import Words
 from starlayer.shacl.engine.terms import (
@@ -718,12 +718,15 @@ class _Builder:
         return found
 
 
-def _results(report: Any) -> tuple[ReportResult, ...]:
+def _results(report: Any) -> tuple[tuple[ReportResult, ...], Any]:
+    """The results of a report (a ``ValidationReport`` or a report graph) and a view of the report graph, which a result's path is read in."""
     if report is None:
-        return ()
+        return (), None
+    graph = getattr(report, "report_graph", report)
+    view = engine_view(graph, "report graph")
     if hasattr(report, "results") and hasattr(report, "report_graph"):
-        return tuple(report.results)
-    return report_results(getattr(report, "report_graph", report))
+        return tuple(report.results), view
+    return report_results(graph), view
 
 
 def _data_view(data_graph: Any, shapes: Any) -> Any:
@@ -1184,11 +1187,24 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     stored_of = {path: builder.read(builder.base, plan.shape(props[0]).path) for path, props in contributing.items()}
     computed_of, default_of = builder.computed_values(contributing, stored_of)
 
-    results = _results(report)
+    results, report_view = _results(report)
+    path_keys: dict = {}
+
+    def path_key(term: Any) -> Any:
+        """The path of a result as canonical text, so a path the report holds as its own copy (a blank node of the report graph) is the path of the field it equals."""
+        if term is None:
+            return None
+        if term not in path_keys:
+            try:
+                path_keys[term] = canonical_path_text(parse_path(report_view, term))
+            except Exception:  # noqa: BLE001  (a path that cannot be read stays itself: it is no field's path, so the result goes to the node)
+                path_keys[term] = term
+        return path_keys[term]
+
     at_node = [r for r in results if node is not None and r.focus == node]
 
     def errors_for(path: Any) -> tuple[ReportResult, ...]:
-        return tuple(r for r in at_node if r.path == path)
+        return tuple(r for r in at_node if path_key(r.path) == builder.canonical[path])
 
     def label_of(term: Any, props: list[Any]) -> Any:
         """The label of a value of a field: the node shapes that apply to it are the ``sh:node`` shapes of the field and the shapes that target it."""
@@ -1280,8 +1296,8 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     items = _layout(builder, shown, setup.placement)
 
     # the results no field takes: about the node itself, or about a node the form does not show
-    taken = {f.path_term for f in shown}
-    node_errors = tuple(r for r in at_node if r.path not in taken)
+    taken = {builder.canonical[f.path_term] for f in shown}
+    node_errors = tuple(r for r in at_node if path_key(r.path) not in taken)
     form_errors = tuple(r for r in results if node is None or r.focus != node)
     return _Assembly(
         node_shape=host,
