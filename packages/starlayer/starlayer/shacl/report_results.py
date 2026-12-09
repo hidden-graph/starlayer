@@ -7,7 +7,8 @@ graph holding ``sh:ValidationReport`` nodes), so the application does not re-rea
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pyoxigraph as ox
@@ -35,6 +36,20 @@ _OWN_PREDICATES = frozenset(
         SH.detail,
     }
 )
+
+
+def json_term(graph: Any, term: Any) -> str | None:
+    """A term as text for JSON: an IRI with the prefixes of ``graph`` (``<iri>`` when none fits, the whole IRI without a graph that has
+    prefixes), a literal as its lexical form, a blank node as ``_:label``; ``None`` for no term."""
+    if term is None:
+        return None
+    if isinstance(term, ox.Literal):
+        return term.value
+    if isinstance(term, ox.BlankNode):
+        return "_:" + term.value
+    if hasattr(graph, "qname_term"):
+        return graph.qname_term(term)
+    return getattr(term, "value", f"{term}")  # str-ok: text
 
 
 def _key(term: Any) -> tuple[str, str]:
@@ -65,6 +80,31 @@ class ReportResult:
     messages: tuple[Any, ...]
     details: tuple[ReportResult, ...]
     annotations: tuple[tuple[Any, Any], ...] = ()
+    _graph: Any = field(default=None, repr=False, compare=False)
+
+    def to_dict(self) -> dict[str, Any]:
+        """The result as plain Python values, what ``to_json`` writes: IRIs with the prefixes of the report graph, a literal as its text.
+        A blank-node ``source_shape`` and the result's own node are left out (their labels differ between runs)."""
+        graph = self._graph
+        out: dict[str, Any] = {"focus": json_term(graph, self.focus)}
+        if self.path is not None:
+            out["path"] = json_term(graph, self.path)
+        if self.has_value:
+            out["value"] = json_term(graph, self.value)
+        out["component"] = json_term(graph, self.component)
+        if isinstance(self.source_shape, ox.NamedNode):
+            out["source_shape"] = json_term(graph, self.source_shape)
+        out["severity"] = self.severity_name
+        out["messages"] = [json_term(graph, m) for m in self.messages]
+        if self.details:
+            out["details"] = [d.to_dict() for d in self.details]
+        if self.annotations:
+            out["annotations"] = [{"predicate": json_term(graph, p), "value": json_term(graph, o)} for p, o in self.annotations]
+        return out
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The result as JSON text."""
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
     @property
     def severity_name(self) -> str:
@@ -140,7 +180,13 @@ def report_results(report_graph: Any) -> tuple[ReportResult, ...]:
         for report in graph.subjects(_RDF_TYPE, SH.ValidationReport)
         for result in graph.objects(report, SH.result)
     }
-    return tuple(sorted((_read(graph, n) for n in nodes), key=ReportResult._sort_key))
+    found = tuple(sorted((_read(graph, n) for n in nodes), key=ReportResult._sort_key))
+    return tuple(_with_graph(r, report_graph) for r in found)
+
+
+def _with_graph(result: ReportResult, source: Any) -> ReportResult:
+    """``result`` and its details remember the graph they were read from, whose prefixes ``to_dict`` uses."""
+    return replace(result, details=tuple(_with_graph(d, source) for d in result.details), _graph=source)
 
 
 def deduplicate(results: tuple[ReportResult, ...]) -> tuple[ReportResult, ...]:

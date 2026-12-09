@@ -282,6 +282,7 @@ class FormTemplate:
     node_label: Any | None = None
     read_only_graphs: tuple[Any, ...] = ()
     settings: dict = field(default_factory=dict)
+    roles: dict = field(default_factory=dict)  # role (a term such as shui:LabelRole) -> the FormField that plays it
 
     @property
     def fields(self) -> tuple[FormField, ...]:
@@ -1082,7 +1083,7 @@ class StarFormData:
             ],
         }
 
-    def to_json(self, indent: int | None = None) -> str:
+    def to_json(self, indent: int | None = 2) -> str:
         """The data as JSON text."""
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
@@ -1175,6 +1176,11 @@ class StarForm:
     def max_candidates(self) -> int:
         """The most candidates a search considers once its text has narrowed the list; more is ``too_many``. The call's value of ``build_form``, default 10,000; ``search(max_candidates=)`` overrides it for one search."""
         return self._setup.max_candidates
+
+    @property
+    def roles(self) -> dict[Any, FormField]:
+        """Which field plays each role of ``shui:propertyRole``: ``{role: field}`` (``shui:LabelRole`` and the other four of the draft, or a role of your own). A form with no roles has ``{}``; two fields that claim one role: the first in field order."""
+        return dict(self._assembly.roles)
 
     @property
     def label_preference(self) -> tuple[Any, ...] | None:
@@ -1403,13 +1409,13 @@ class StarForm:
             "alerts": [_alert_dict(words, a) for a in self.alerts],
             "data": self.data.to_dict() if self.data is not None else None,
             "groups": _group_dicts(words, self.items),
-            "roles": {},
+            "roles": _roles_dict(words, self._assembly.roles),
             "fields": [_field_dict(words, f) for f in self.fields],
             "nested_forms": {words.shape(shape): _nested_dict(words, t) for shape, t in self._nested.items()},
             "unimplemented_widgets": [],
         }
 
-    def to_json(self, indent: int | None = None) -> str:
+    def to_json(self, indent: int | None = 2) -> str:
         """The whole form (template and data) as JSON text."""
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
@@ -1428,11 +1434,31 @@ def _nested_templates(setup: _Setup, template: FormTemplate) -> dict[Any, FormTe
     return found
 
 
+def _roles_of(shapes: Any, fields: tuple) -> dict:
+    """The roles the fields play (SHACL UI, Property Roles): ``shui:propertyRole`` on a property shape, written directly (``shui:propertyRole shui:LabelRole``) or qualified
+    (``shui:propertyRole [ shui:propertyRole shui:LabelRole ; sh:order 0 ]``), any role IRI, built-in or not. A role played by several fields belongs to the first in field order. A hidden
+    field is not a field of the form, so it plays no role in the map (it still labels the node: labels read the shapes graph)."""
+    found: dict = {}
+    for entry in fields:
+        for prop in entry.property_shapes:
+            for annotation in sorted(shapes.objects(prop, SHUI.propertyRole), key=_key):
+                names = [annotation] if isinstance(annotation, ox.NamedNode) else sorted(shapes.objects(annotation, SHUI.propertyRole), key=_key) if isinstance(annotation, ox.BlankNode) else []
+                for role in names:
+                    if isinstance(role, ox.NamedNode):
+                        found.setdefault(role, entry)
+    return found
+
+
+def _roles_dict(words: Any, roles: dict) -> dict[str, str]:
+    return {words.shape(role): entry.path for role, entry in roles.items()}
+
+
 def _nested_dict(words: Any, template: FormTemplate) -> dict[str, Any]:
     return {
         "label": _literal_text(template.label),
         "alerts": [_alert_dict(words, a) for a in template.alerts],
         "groups": _group_dicts(words, template.items),
+        "roles": _roles_dict(words, template.roles),
         "fields": [_field_dict(words, f) for f in template.fields],
     }
 
@@ -1628,6 +1654,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
 
     shown = fields
     items = _layout(builder, shown, setup.placement)
+    roles = _roles_of(shapes_g, _fields_of(items))
 
     # the results no field takes: about the node itself, or about a node the form does not show
     taken = {builder.canonical[f.path_term] for f in shown}
@@ -1647,6 +1674,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         node_label=labels.value_label(node, [host]) if node is not None else None,
         read_only_graphs=builder.read_only_graphs,
         settings=builder.settings(),
+        roles=roles,
     )
 
 

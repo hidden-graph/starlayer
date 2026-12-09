@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
@@ -220,3 +222,43 @@ def test_reading_a_report_changes_nothing():
     report.results, report.for_node(EX.a), report.counts(), report.deduplicated(), diff_reports(report, report)
     report_results(report.report_graph)
     assert len(report.report_graph) == before
+
+
+def test_a_result_is_plain_python_values_with_the_prefixes_of_the_report_graph():
+    report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
+    assert report.results[0].to_dict() == {
+        "focus": "ex:a",
+        "path": "ex:age",
+        "value": "1",
+        "component": "sh:DatatypeConstraintComponent",
+        "severity": "Violation",
+        "messages": [report.results[0].messages[0].value],
+    }
+
+
+def test_a_result_with_no_value_a_blank_source_shape_or_path_leaves_those_out():
+    result = run("ex:a a ex:C .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:minCount 1 ] .").results[0]
+    assert not result.has_value
+    assert set(result.to_dict()) == {"focus", "path", "component", "severity", "messages"}
+
+
+def test_a_named_source_shape_is_written_and_a_result_is_in_most_severe_first_order():
+    report = run("ex:a a ex:C .", "ex:P a sh:PropertyShape ; sh:path ex:age ; sh:minCount 1 . ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:P .")
+    assert report.to_dict()["results"][0]["source_shape"] == "ex:P"
+
+
+def test_a_report_is_conforms_and_its_results_and_to_json_indents_by_default():
+    report = run()
+    assert report.to_dict() == {"conforms": False, "results": [r.to_dict() for r in report.results]}
+    assert json.loads(report.to_json()) == report.to_dict()
+    assert report.to_json().count("\n") > 10  # indented
+    assert "\n" not in report.to_json(indent=None)
+    assert run("ex:a a ex:D .").to_dict() == {"conforms": True, "results": []}
+
+
+def test_a_result_read_from_a_graph_without_prefixes_names_an_iri_in_angle_brackets():
+    report = run()
+    bare = StarLayerGraph()
+    bare += report.report_graph
+    assert bare.prefixes == {}
+    assert report_results(bare)[0].to_dict()["focus"] == "<http://example.org/a>"

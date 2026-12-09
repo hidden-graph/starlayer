@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -113,6 +114,14 @@ class ValidationReport:
     def results(self) -> tuple[ReportResult, ...]:
         """The top-level results of ``report_graph``, most severe first (see ``report_results``); read once."""
         return report_results(self.report_graph)
+
+    def to_dict(self) -> dict[str, Any]:
+        """``conforms`` and the ``results`` as plain Python values, what ``to_json`` writes."""
+        return {"conforms": self.conforms, "results": [r.to_dict() for r in self.results]}
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The report as JSON text."""
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
     def for_node(self, node: Any) -> tuple[ReportResult, ...]:
         """The results whose focus node is ``node``."""

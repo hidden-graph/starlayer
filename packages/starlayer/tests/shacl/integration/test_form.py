@@ -1064,3 +1064,62 @@ def test_a_blank_node_that_is_not_shown_nested_is_labelled_by_its_contents_and_a
     assert form.data.field(EX.address).values[0].label.value == '[ ex:city "London" ; ex:street "1 Way" ]'
     assert form.field(EX.tags).multi_widget == SHUI.ValueTableViewer and form.field(EX.tags).default_widget == SHUI.ValueTableViewer
     assert form.field(EX.address).multi_widget is None
+
+
+ROLES = """
+ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PN, ex:PB, ex:PP, ex:PM, ex:PE .
+ex:PN sh:path ex:name ; sh:name "Name" ; sh:order 1 ; shui:propertyRole shui:LabelRole .
+ex:PB sh:path ex:bio ; sh:name "Short biography" ; sh:order 2 ; shui:propertyRole shui:DescriptionRole .
+ex:PP sh:path ex:photo ; sh:name "Photo" ; sh:order 3 ; shui:propertyRole shui:DepictionRole .
+ex:PM sh:path [ sh:inversePath ex:manages ] ; sh:name "Manager" ; sh:order 4 ; sh:class ex:Person .
+ex:PE sh:path ex:worksFor ; sh:name "Employer" ; sh:order 5 ; sh:class ex:Organization .
+ex:OrganizationShape a sh:NodeShape ; rdfs:label "Organization" ; sh:targetClass ex:Organization ; sh:property ex:OL, ex:OS, ex:OLogo .
+ex:OL sh:path ex:legalName ; sh:name "Legal name" ; shui:propertyRole shui:LabelRole .
+ex:OS sh:path ex:summary ; sh:name "Summary" ; shui:propertyRole shui:DescriptionRole .
+ex:OLogo sh:path ex:logo ; sh:name "Logo" ; shui:propertyRole shui:IconRole .
+"""
+RDATA = """
+ex:ada a ex:Person ; ex:name "Ada Lovelace" ; ex:worksFor ex:acme .
+ex:acme a ex:Organization ; rdfs:label "ACME" ; ex:legalName "Acme Corporation Ltd" ; ex:summary "Maker of precision instruments." ; ex:logo <https://example.com/img/acme.png> .
+"""
+
+
+def test_the_template_records_which_field_plays_each_role_and_a_form_with_none_has_an_empty_map():
+    import json
+
+    form = blank(ROLES, RDATA, shape=EX.PersonShape)
+    assert {role.value.rsplit("/")[-1]: f.path for role, f in form.roles.items()} == {"LabelRole": "ex:name", "DescriptionRole": "ex:bio", "DepictionRole": "ex:photo"}
+    assert json.loads(form.to_json())["roles"] == {"shui:LabelRole": "ex:name", "shui:DescriptionRole": "ex:bio", "shui:DepictionRole": "ex:photo"}
+    assert form.roles[SHUI.LabelRole] is form.field(EX.name)  # the field itself, not a copy
+    assert blank(SHAPES, DATA).roles == {} and json.loads(blank(SHAPES, DATA).to_json())["roles"] == {}
+
+
+def test_a_role_played_by_two_fields_belongs_to_the_first_in_field_order_and_a_qualified_annotation_or_a_role_of_your_own_counts():
+    shapes = """
+    ex:S a sh:NodeShape ; sh:property ex:A, ex:B, ex:C .
+    ex:A sh:path ex:a ; sh:order 2 ; shui:propertyRole shui:LabelRole .
+    ex:B sh:path ex:b ; sh:order 1 ; shui:propertyRole [ shui:propertyRole shui:LabelRole ; sh:order 0 ] .
+    ex:C sh:path ex:c ; sh:order 3 ; shui:propertyRole ex:MyRole .
+    """
+    form = blank(shapes, "", shape=EX.S)
+    assert {role: f.path for role, f in form.roles.items()} == {SHUI.LabelRole: "ex:b", EX.MyRole: "ex:c"}  # ex:b comes first in the form, and a qualified annotation is a role too
+
+
+def test_a_hidden_field_is_not_a_field_of_the_form_so_it_plays_no_role_in_the_map_but_still_labels_the_node():
+    shapes = ROLES.replace("ex:PN sh:path ex:name ;", "ex:PN sh:path ex:name ; shui:hidden true ;")
+    form = model(shapes, RDATA, EX.ada, shape=EX.PersonShape)
+    assert SHUI.LabelRole not in form.roles
+    assert form.data.label.value == "Ada Lovelace"
+
+
+def test_a_nested_template_has_roles_of_its_own_and_the_guides_two_forms_are_labelled_by_their_roles():
+    import json
+
+    shapes = ROLES.replace("ex:PE sh:path ex:worksFor ;", "ex:PE sh:path ex:worksFor ; sh:node ex:OrganizationShape ; shui:editor shui:DetailsEditor ;")
+    form = model(shapes, RDATA, EX.ada, shape=EX.PersonShape)
+    record = json.loads(form.to_json())
+    assert record["nested_forms"]["ex:OrganizationShape"]["roles"] == {"shui:LabelRole": "ex:legalName", "shui:IconRole": "ex:logo", "shui:DescriptionRole": "ex:summary"}
+    assert form.data.label.value == "Ada Lovelace"
+    assert form.data.field(EX.worksFor).values[0].label.value == "Acme Corporation Ltd"  # the employer is labelled from its own shape's label role
+    acme = model(shapes, RDATA, EX.acme, shape=EX.OrganizationShape)
+    assert acme.data.label.value == "Acme Corporation Ltd" and acme.data.field(EX.logo).values[0].label.value == "acme.png"

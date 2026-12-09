@@ -101,7 +101,7 @@ class SearchResult:
             out["too_short"] = True
         return out
 
-    def to_json(self, indent: int | None = None) -> str:
+    def to_json(self, indent: int | None = 2) -> str:
         """The result as JSON text."""
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
