@@ -544,7 +544,7 @@ it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``
 use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
 default shows as ``<not set>`` (a call's ``imports_loader`` and ``inference``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L549-L1321)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L552-L1326)
 
 ---
 
@@ -573,7 +573,7 @@ shapes graph's ``sh:entailment`` applies too.
 
 **Returns:** `RulesResult`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1063-L1089)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1068-L1094)
 
 ---
 
@@ -581,7 +581,7 @@ shapes graph's ``sh:entailment`` applies too.
 ### `StarShaclProcessor.build_form`  _(method)_
 
 ```python
-def build_form(self, node_shape: Any, *, role: str='editor', data_graph: Any | None=None, scoring_graph: Any | None=None, implemented: Any | None=_UNSET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000) -> StarForm
+def build_form(self, node_shape: Any, *, role: str='editor', data_graph: Any | None=None, scoring_graph: Any | None=None, implemented: Any | None=_UNSET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000, write_graph: Any | None=None) -> StarForm
 ```
 
 The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
@@ -608,10 +608,11 @@ constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` 
 - `default_namespace: str | None = None`
 - `time_zone: str | None = None`
 - `max_candidates: int = 10000`
+- `write_graph: Any | None = None`
 
 **Returns:** `StarForm`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L927-L979)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L930-L984)
 
 ---
 
@@ -636,7 +637,7 @@ constructor's ``allow_warnings`` / ``allow_infos``.
 
 **Returns:** `Candidates`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L873-L896)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L876-L899)
 
 ---
 
@@ -661,7 +662,7 @@ Whether ``value`` would be accepted for the field of ``property_shape`` of the b
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L902-L925)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L905-L928)
 
 ---
 
@@ -687,7 +688,7 @@ resolved first (the constructor's ``imports_loader`` / ``ignore_imports`` unless
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1290-L1308)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1295-L1313)
 
 ---
 
@@ -702,7 +703,7 @@ The default data graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``Star
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.data_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L761-L763)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.data_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L764-L766)
 
 ---
 
@@ -736,7 +737,7 @@ way. ``engine``, ``timeout`` and ``recompute`` default to the constructor's valu
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1091-L1127)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1096-L1132)
 
 ---
 
@@ -770,7 +771,7 @@ Raises:
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1246-L1288)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1251-L1293)
 
 ---
 
@@ -795,7 +796,7 @@ dangling.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1310-L1321)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1315-L1326)
 
 ---
 
@@ -823,7 +824,7 @@ ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``inference`` repl
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1216-L1244)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1221-L1249)
 
 ---
 
@@ -838,7 +839,7 @@ The ontology graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLaye
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.ont_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L751-L753)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.ont_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L754-L756)
 
 ---
 
@@ -853,7 +854,7 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L771-L773)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L774-L776)
 
 ---
 
@@ -890,7 +891,7 @@ can be overridden per call.
 
 **Returns:** `WidgetSelection` - A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the ``path`` (as the shapes graph writes it), the ``property_shapes`` with it, ``multi`` (True when ``focus_node`` has more than one value for it, None without a ``focus_node``), ``default_widget`` (the widget that does not depend on a value: the one for a new value, ``None`` for a property that has no widget), ``value_widgets`` (``{value: widget}`` for every value when some value gets another widget) and ``value_dependence`` (``"none"``, ``"same"``, ``"differs"`` or ``"unchecked"``). ``.unimplemented`` and ``.unimplemented_pinned`` list the widgets that matched or were pinned and are not implemented.
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1129-L1214)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1134-L1219)
 
 ---
 
@@ -905,7 +906,7 @@ The shapes graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerD
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.shacl_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L735-L737)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.shacl_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L738-L740)
 
 ---
 
@@ -937,7 +938,7 @@ the constructor's values (see :func:`validate`).
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L806-L839)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L809-L842)
 
 ---
 
@@ -966,7 +967,7 @@ options default to the constructor's values, as for :meth:`target_nodes`.
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L841-L871)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L844-L874)
 
 ---
 
@@ -1005,7 +1006,7 @@ here, ``None`` and ``False`` included, replaces them.
 
 **Returns:** `ValidationReport`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L998-L1052)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1003-L1057)
 
 ---
 
@@ -1027,7 +1028,7 @@ shapes are parsed once for the whole batch. ``dataset`` and the result's keys ar
 
 **Returns:** `dict[Any, ValidationReport]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1054-L1061)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1059-L1066)
 
 ---
 
@@ -1046,7 +1047,7 @@ How the value of the field of ``property_shape`` of the bound shapes graph is he
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L898-L900)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L901-L903)
 
 ---
 
@@ -1232,7 +1233,7 @@ positional argument, default ``None``) is the HTTP status, set for kind ``"http"
 server that refuses an update is kind ``"http"`` with its 403 or 405). ``context`` (default ``None``) is the URL
 involved, also in the message. Catch ``EndpointError`` and test ``error.kind``; ``reraise_unless`` does the test inside a clause.
 
-**Source:** [starlayer.errors.EndpointError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L214-L240)
+**Source:** [starlayer.errors.EndpointError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L215-L241)
 
 ---
 
@@ -2188,7 +2189,7 @@ only, so an application can load them and call again (``starlayer.graph.unresolv
 
 Catch ``ExecutionError`` and test ``error.kind``; ``reraise_unless`` does the test inside a clause.
 
-**Source:** [starlayer.errors.ExecutionError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L118-L166)
+**Source:** [starlayer.errors.ExecutionError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L118-L167)
 
 ---
 
@@ -2203,7 +2204,7 @@ def report_url(self) -> str | None
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.errors.ExecutionError.report_url](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L161-L163)
+**Source:** [starlayer.errors.ExecutionError.report_url](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L162-L164)
 
 ---
 
@@ -2214,7 +2215,7 @@ An alert a shape declares with ``shui:alert`` (SHACL UI, Declaring Alerts): ``te
 says, ``severity`` its ``shui:alertSeverity`` (``sh:Info`` without one) and ``shape`` the shape that declares it. A field has the alerts of each of its
 property shapes, and the form those of its node shape; an alert has no condition, it is shown whenever its field or form is.
 
-**Source:** [starlayer.shacl.form.FormAlert](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L115-L122)
+**Source:** [starlayer.shacl.form.FormAlert](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L117-L124)
 
 ---
 
@@ -2224,7 +2225,7 @@ property shapes, and the form those of its node shape; an alert has no condition
 One value a field offers: ``term`` and its ``label`` (one literal, chosen as the value labels of ``starlayer.shacl.ui.labels`` say). A field's ``choices`` are the members of
 its ``sh:in`` (the field is limited to them) and its ``suggested`` the ``shui:suggestedValues`` (offered, not limiting); a member that the field's constraints would refuse is left out.
 
-**Source:** [starlayer.shacl.form.FormChoice](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L106-L111)
+**Source:** [starlayer.shacl.form.FormChoice](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L108-L113)
 
 ---
 
@@ -2257,7 +2258,7 @@ the field's constraints would refuse is left out of both (a count such as ``sh:m
 results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
 true``.
 
-**Source:** [starlayer.shacl.form.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L135-L206)
+**Source:** [starlayer.shacl.form.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L137-L208)
 
 ---
 
@@ -2278,7 +2279,7 @@ form with no focus node (``load_data`` first).
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.form.FormField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L187-L206)
+**Source:** [starlayer.shacl.form.FormField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L189-L208)
 
 ---
 
@@ -2290,7 +2291,7 @@ fields); ``label`` and ``description`` are one literal each, chosen as ``Form.la
 ``items`` its fields and the groups nested in it with ``shui:parentGroup``, in one sequence by order, then label. ``collapsed`` is True for the one
 group that holds the ``stsh:secondary`` fields of the form, last, with no group and no label.
 
-**Source:** [starlayer.shacl.form.FormGroup](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L210-L226)
+**Source:** [starlayer.shacl.form.FormGroup](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L212-L228)
 
 ---
 
@@ -2305,7 +2306,7 @@ The fields of the group and of the groups nested in it, in order.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.FormGroup.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L224-L226)
+**Source:** [starlayer.shacl.form.FormGroup.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L226-L228)
 
 ---
 
@@ -2321,7 +2322,7 @@ list labels were chosen by. ``focus_node`` is None for the template (every field
 they are about; ``node_errors`` are those about the node that no field takes (no ``sh:resultPath``, or a path no field has) and ``form_errors`` those
 about any other focus node.
 
-**Source:** [starlayer.shacl.form.FormTemplate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L259-L300)
+**Source:** [starlayer.shacl.form.FormTemplate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L262-L303)
 
 ---
 
@@ -2336,7 +2337,7 @@ The fields of the form in order, those in groups too.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.FormTemplate.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L284-L286)
+**Source:** [starlayer.shacl.form.FormTemplate.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L287-L289)
 
 ---
 
@@ -2351,7 +2352,7 @@ Every group of the form, the nested ones too, in order.
 
 **Returns:** `tuple[FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.FormTemplate.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L289-L300)
+**Source:** [starlayer.shacl.form.FormTemplate.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L292-L303)
 
 ---
 
@@ -2373,7 +2374,7 @@ literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own
 ``form_data`` is set when the value is a node the field shows as a nested form (``FormField.nested_form``): the :class:`StarFormData` of that node; the node itself (a term) when its data is
 already in the form above (a loop, or the same node twice); ``DEPTH_LIMIT`` when ``load_data`` stopped at ``max_depth``. None for a value that is not shown nested.
 
-**Source:** [starlayer.shacl.form.FormValue](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L79-L102)
+**Source:** [starlayer.shacl.form.FormValue](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L81-L104)
 
 ---
 
@@ -2388,7 +2389,7 @@ it was found (a short string, default ``None``). ``why`` is the reason without t
 ``col`` (1-based) and ``pos`` (a 0-based offset) are ``None`` unless the code that raised it knew them: they are never read out of
 an engine's message. ``message`` defaults to ``why``.
 
-**Source:** [starlayer.errors.FormatError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L173-L206)
+**Source:** [starlayer.errors.FormatError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L174-L207)
 
 ---
 
@@ -2473,6 +2474,33 @@ asked for). It holds neither the base triples nor anything an entailment regime 
 entailment only lets the rules match correctly and is never persisted into the result.
 
 **Source:** [starlayer.shacl.results.RulesResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L149-L160)
+
+---
+
+<a id="entity-starlayer-shacl-save-SaveResult"></a>
+### `SaveResult`  _(class)_
+
+What ``StarForm.save()`` (and ``changes()``, which writes nothing) did: ``saved`` (the change was written), ``ok`` (the check allowed it), ``report`` (the validation report
+of the check, None for ``check="none"``), and the triples ``deleted`` and ``inserted``, as ``(subject, predicate, object)`` terms.
+
+**Source:** [starlayer.shacl.save.SaveResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L37-L52)
+
+---
+
+<a id="entity-starlayer-shacl-save-SaveResult-to_dict"></a>
+### `SaveResult.to_dict`  _(method)_
+
+```python
+def to_dict(self, words: Any) -> dict[str, Any]
+```
+
+**Parameters:**
+
+- `words: Any`
+
+**Returns:** `dict[str, Any]`
+
+**Source:** [starlayer.shacl.save.SaveResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L48-L52)
 
 ---
 
@@ -2565,7 +2593,7 @@ graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` alre
 ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
 fields hold no values. ``to_json()`` is the whole form (template and data) as JSON text.
 
-**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1052-L1298)
+**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1125-L1414)
 
 ---
 
@@ -2578,7 +2606,28 @@ def alerts(self) -> tuple[FormAlert, ...]
 
 **Returns:** `tuple[FormAlert, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1084-L1085)
+**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1157-L1158)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarForm-changes"></a>
+### `StarForm.changes`  _(method)_
+
+```python
+def changes(self, data: Any | None=None, *, check: str='node') -> SaveResult
+```
+
+What ``save()`` would do, and whether the check allows it, without writing anything: the triples to delete and to insert, worked out from ``data`` (the working copy, or the JSON of it that
+the front end hands back) against what ``load_data`` read, and the check at the level ``check`` says (``"node"``, ``"graph"`` or ``"none"``). ``saved`` is always False.
+
+**Parameters:**
+
+- `data: Any | None = None`
+- `check: str = 'node'`
+
+**Returns:** `SaveResult`
+
+**Source:** [starlayer.shacl.form.StarForm.changes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1317-L1322)
 
 ---
 
@@ -2593,7 +2642,7 @@ The namespace for the IRIs of new nodes, for a front end to use: the call's, els
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1117-L1119)
+**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1190-L1192)
 
 ---
 
@@ -2608,7 +2657,7 @@ The order of the fields and groups that have no ``sh:order``: the call's, else t
 
 **Returns:** `float | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1112-L1114)
+**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1185-L1187)
 
 ---
 
@@ -2627,7 +2676,7 @@ The field for ``path``: a ``sh:path`` term or predicate IRI, a field's ``path`` 
 
 **Returns:** `FormField | None`
 
-**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1145-L1147)
+**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1218-L1220)
 
 ---
 
@@ -2642,7 +2691,7 @@ The fields of the template in order, those in groups too.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1136-L1138)
+**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1209-L1211)
 
 ---
 
@@ -2657,7 +2706,7 @@ Every group of the template, the nested ones too, in order.
 
 **Returns:** `tuple[FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1141-L1143)
+**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1214-L1216)
 
 ---
 
@@ -2670,7 +2719,7 @@ def items(self) -> tuple[FormField | FormGroup, ...]
 
 **Returns:** `tuple[FormField | FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1132-L1133)
+**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1205-L1206)
 
 ---
 
@@ -2685,7 +2734,7 @@ The label of the node shape.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1079-L1081)
+**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1152-L1154)
 
 ---
 
@@ -2700,7 +2749,7 @@ The properties that label a field, a group or a value, in order of preference: t
 
 **Returns:** `tuple[Any, ...] | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1107-L1109)
+**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1180-L1182)
 
 ---
 
@@ -2713,7 +2762,7 @@ def languages(self) -> tuple[str, ...]
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1088-L1089)
+**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1161-L1162)
 
 ---
 
@@ -2743,7 +2792,7 @@ the whole nested form is read-only.
 
 **Returns:** `StarFormData`
 
-**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1150-L1172)
+**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1223-L1245)
 
 ---
 
@@ -2758,7 +2807,7 @@ The most candidates a search considers once its text has narrowed the list; more
 
 **Returns:** `int`
 
-**Source:** [starlayer.shacl.form.StarForm.max_candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1102-L1104)
+**Source:** [starlayer.shacl.form.StarForm.max_candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1175-L1177)
 
 ---
 
@@ -2774,7 +2823,7 @@ in the same map, and the form's own shape needs no entry (its template is this o
 
 **Returns:** `dict[Any, FormTemplate]`
 
-**Source:** [starlayer.shacl.form.StarForm.nested_forms](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1096-L1099)
+**Source:** [starlayer.shacl.form.StarForm.nested_forms](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1169-L1172)
 
 ---
 
@@ -2787,7 +2836,7 @@ def node_shape(self) -> Any
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1071-L1072)
+**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1144-L1145)
 
 ---
 
@@ -2800,7 +2849,7 @@ def notes(self) -> tuple[str, ...]
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1092-L1093)
+**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1165-L1166)
 
 ---
 
@@ -2815,7 +2864,7 @@ The graphs whose triples cannot be edited: the call's, else the configuration's 
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1127-L1129)
+**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1200-L1202)
 
 ---
 
@@ -2830,7 +2879,7 @@ Build the template again, widgets included, after the shapes graph or the scorin
 
 **Returns:** `None`
 
-**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1228-L1235)
+**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1302-L1309)
 
 ---
 
@@ -2843,7 +2892,28 @@ def role(self) -> str
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1075-L1076)
+**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1148-L1149)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarForm-save"></a>
+### `StarForm.save`  _(method)_
+
+```python
+def save(self, data: Any | None=None, *, check: str='node') -> SaveResult
+```
+
+Check the changes of ``data`` and write them to the data graph; see ``starlayer.shacl.save`` for the steps. ``saved`` is False, with the report, when the check refuses the change (it adds a
+result that blocks conformance); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure.
+
+**Parameters:**
+
+- `data: Any | None = None`
+- `check: str = 'node'`
+
+**Returns:** `SaveResult`
+
+**Source:** [starlayer.shacl.form.StarForm.save](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1324-L1336)
 
 ---
 
@@ -2875,7 +2945,7 @@ field is in. A path that is not a field of the form is a ``ValueError``. See ``s
 
 **Returns:** `SearchResult`
 
-**Source:** [starlayer.shacl.form.StarForm.search](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1238-L1257)
+**Source:** [starlayer.shacl.form.StarForm.search](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1354-L1373)
 
 ---
 
@@ -2890,7 +2960,7 @@ The time zone for new ``xsd:dateTime`` values: the call's, else the configuratio
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1122-L1124)
+**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1195-L1197)
 
 ---
 
@@ -2905,7 +2975,7 @@ The whole form (template and data) as plain Python values (what ``to_json`` writ
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1274-L1294)
+**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1390-L1410)
 
 ---
 
@@ -2924,7 +2994,22 @@ The whole form (template and data) as JSON text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1296-L1298)
+**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1412-L1414)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarForm-write_graph"></a>
+### `StarForm.write_graph`  _(method)_
+
+```python
+def write_graph(self) -> Any | None
+```
+
+The graph a save writes new triples to: the call's ``write_graph`` of ``build_form``; None is the default graph.
+
+**Returns:** `Any | None`
+
+**Source:** [starlayer.shacl.form.StarForm.write_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1312-L1314)
 
 ---
 
@@ -2935,7 +3020,7 @@ The data of one node for a ``StarForm``: ``focus_node``, its ``label``, the ``sh
 order), ``node_errors`` (results about the node that no field takes), ``form_errors`` (results about any other focus node) and ``notes``. A later
 ``load_data`` does not change a data object already held: the StarForm replaces its ``data`` with a new one.
 
-**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L971-L1014)
+**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1044-L1087)
 
 ---
 
@@ -2954,7 +3039,7 @@ The data of the field for ``path`` (see :meth:`StarForm.field`); None when there
 
 **Returns:** `StarFormDataField | None`
 
-**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L986-L988)
+**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1059-L1061)
 
 ---
 
@@ -2969,7 +3054,7 @@ The data as plain Python values (what ``to_json`` writes).
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L990-L1010)
+**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1063-L1083)
 
 ---
 
@@ -2988,7 +3073,7 @@ The data as JSON text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1012-L1014)
+**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1085-L1087)
 
 ---
 
@@ -3001,7 +3086,27 @@ on the node (name, description, order, group, counts, alerts, the default widget
 (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
 :meth:`FormField.check` says.
 
-**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L929-L967)
+**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L940-L1040)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarFormDataField-add_value"></a>
+### `StarFormDataField.add_value`  _(method)_
+
+```python
+def add_value(self, value: Any, *, language: str | None=None) -> FormValue
+```
+
+Add a value to the field and return it: a term, or a number, a boolean or text made into a term for this field (``language`` makes a language-tagged literal). A value the field already has is not added again.
+
+**Parameters:**
+
+- `value: Any`
+- `language: str | None = None`
+
+**Returns:** `FormValue`
+
+**Source:** [starlayer.shacl.form.StarFormDataField.add_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L981-L989)
 
 ---
 
@@ -3020,7 +3125,66 @@ Whether ``value`` would be accepted for this field of the node (``FormField.chec
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L963-L967)
+**Source:** [starlayer.shacl.form.StarFormDataField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1036-L1040)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarFormDataField-remove_value"></a>
+### `StarFormDataField.remove_value`  _(method)_
+
+```python
+def remove_value(self, value: Any) -> None
+```
+
+Take a value away (a ``FormValue``, its term, or the text or number it was made from). A value that is not editable cannot be taken away.
+
+**Parameters:**
+
+- `value: Any`
+
+**Returns:** `None`
+
+**Source:** [starlayer.shacl.form.StarFormDataField.remove_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1004-L1010)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarFormDataField-replace_value"></a>
+### `StarFormDataField.replace_value`  _(method)_
+
+```python
+def replace_value(self, old: Any, new: Any, *, language: str | None=None) -> FormValue
+```
+
+Replace one value by another, in the same place, and return the new one.
+
+**Parameters:**
+
+- `old: Any`
+- `new: Any`
+- `language: str | None = None`
+
+**Returns:** `FormValue`
+
+**Source:** [starlayer.shacl.form.StarFormDataField.replace_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1012-L1020)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarFormDataField-set_values"></a>
+### `StarFormDataField.set_values`  _(method)_
+
+```python
+def set_values(self, values: Any) -> None
+```
+
+Make the stored values of the field exactly ``values`` (terms, or numbers, booleans and text): a value that stays keeps its entry; the inferred, computed and default values are left as they are.
+
+**Parameters:**
+
+- `values: Any`
+
+**Returns:** `None`
+
+**Source:** [starlayer.shacl.form.StarFormDataField.set_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1022-L1028)
 
 ---
 
@@ -3035,7 +3199,7 @@ def value_dependence(self) -> str | None
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L948-L950)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L960-L962)
 
 ---
 
@@ -3050,7 +3214,7 @@ def value_widgets(self) -> dict
 
 **Returns:** `dict`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L953-L955)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L965-L967)
 
 ---
 
@@ -3069,7 +3233,7 @@ def widget_for(self, value: Any) -> Any
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L957-L961)
+**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1030-L1034)
 
 ---
 
@@ -3461,7 +3625,7 @@ Covers ``sh:TripleRule`` and ``sh:SPARQLRule`` (shape-attached, in rule sets, or
 ### `build_form`  _(function)_
 
 ```python
-def build_form(*, node_shape: Any, shapes_graph: Any, data_graph: Any | None=None, scoring_graph: Any | None=None, role: str='editor', implemented: Any=EVERY_WIDGET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool=False, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000) -> StarForm
+def build_form(*, node_shape: Any, shapes_graph: Any, data_graph: Any | None=None, scoring_graph: Any | None=None, role: str='editor', implemented: Any=EVERY_WIDGET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool=False, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000, write_graph: Any | None=None) -> StarForm
 ```
 
 The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
@@ -3481,6 +3645,7 @@ used. A field's label is found through ``shui:labelPreference`` (a list of prope
 from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``StarForm.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``StarFormData.label``) is its own text for a
 literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
 data graph and then the shapes graph, else its local name.
+``write_graph`` is the IRI of the graph of the data that ``StarForm.save`` writes new triples to (None: the default graph).
 ``max_candidates`` (default 10,000) is the most candidates ``StarForm.search`` considers once the search text has narrowed the list (more is ``too_many``).
 The configuration settings of the guide (05.07.2.1) are each the call's value, else the ``shui:Configuration`` of the shapes graph, else unset: ``languages`` (above), ``label_preference``
 (a property IRI or a list of them: ``shui:labelPreference``), ``default_order`` (a number: ``shui:defaultOrder``), ``default_namespace`` (an absolute IRI: ``shui:defaultNamespace``) and ``time_zone``
@@ -3524,10 +3689,11 @@ graphs or terms are a ``TypeError`` naming ``StarLayerGraph.from_rdflib``.
 - `default_namespace: str | None = None`
 - `time_zone: str | None = None`
 - `max_candidates: int = 10000`
+- `write_graph: Any | None = None`
 
 **Returns:** `StarForm`
 
-**Source:** [starlayer.shacl.validator.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L392-L471)
+**Source:** [starlayer.shacl.validator.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L392-L474)
 
 ---
 

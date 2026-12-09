@@ -12,6 +12,7 @@ from starlayer.shacl.errors import (
     FormatError,
     ShapeError,
 )
+from starlayer.shacl.save import SaveResult
 from starlayer.shacl.search import SearchResult, SearchValue
 from starlayer.shacl.form import (
     DEPTH_LIMIT,
@@ -134,6 +135,7 @@ __all__ = [
     "check_value",
     "ValueCheck",
     "build_form",
+    "SaveResult",
     "SearchResult",
     "SearchValue",
     "StarForm",

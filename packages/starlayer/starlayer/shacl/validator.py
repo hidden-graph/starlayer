@@ -409,6 +409,7 @@ def build_form(
     default_namespace: str | None = None,
     time_zone: str | None = None,
     max_candidates: int = 10000,
+    write_graph: Any | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
@@ -427,6 +428,7 @@ def build_form(
     from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``StarForm.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``StarFormData.label``) is its own text for a
     literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
     data graph and then the shapes graph, else its local name.
+    ``write_graph`` is the IRI of the graph of the data that ``StarForm.save`` writes new triples to (None: the default graph).
     ``max_candidates`` (default 10,000) is the most candidates ``StarForm.search`` considers once the search text has narrowed the list (more is ``too_many``).
     The configuration settings of the guide (05.07.2.1) are each the call's value, else the ``shui:Configuration`` of the shapes graph, else unset: ``languages`` (above), ``label_preference``
     (a property IRI or a list of them: ``shui:labelPreference``), ``default_order`` (a number: ``shui:defaultOrder``), ``default_namespace`` (an absolute IRI: ``shui:defaultNamespace``) and ``time_zone``
@@ -468,6 +470,7 @@ def build_form(
         default_namespace=default_namespace,
         time_zone=time_zone,
         max_candidates=max_candidates,
+        write_graph=write_graph,
     )
 
 
@@ -944,6 +947,7 @@ class StarShaclProcessor:
         default_namespace: str | None = None,
         time_zone: str | None = None,
         max_candidates: int = 10000,
+        write_graph: Any | None = None,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
@@ -975,6 +979,7 @@ class StarShaclProcessor:
             default_namespace=default_namespace,
             time_zone=time_zone,
             max_candidates=max_candidates,
+            write_graph=write_graph,
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 

@@ -145,6 +145,7 @@ class ExecutionError(StarLayerError):
         "import": "Unresolved owl:imports or SRL IMPORTS",
         "unsupported": "Valid input that the library or the target notation cannot handle",
         "limit": "Size or complexity cap reached (nesting depth, RDFC-1.0 symmetry, max_iterations, max_triples)",
+        "conflict": "A change to write that no longer fits the data: a triple to delete has gone since the form loaded it (StarForm.save)",
     }
 
     def __init__(self, message: str, *, kind: str, context: str | None = None, unresolved: tuple[Any, ...] = ()) -> None:

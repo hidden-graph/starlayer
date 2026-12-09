@@ -49,7 +49,9 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
+from starlayer.shacl import save as _save
 from starlayer.shacl import search as _search
+from starlayer.shacl.save import SaveResult
 from starlayer.shacl.search import DEFAULT_LIMIT, SearchCache, SearchResult
 from starlayer.shacl.report_results import ReportResult, report_results
 from starlayer.shacl.ui.field_info import default_order as _default_order
@@ -253,6 +255,7 @@ class _Setup:
     default_namespace: str | None = None
     time_zone: str | None = None
     max_candidates: int = 10000
+    write_graph: Any = None
 
 
 @dataclass(frozen=True)
@@ -841,6 +844,7 @@ def build_form(
     default_namespace: str | None = None,
     time_zone: str | None = None,
     max_candidates: int = 10000,
+    write_graph: Any = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
@@ -874,6 +878,7 @@ def build_form(
         default_namespace=default_namespace,
         time_zone=time_zone,
         max_candidates=max_candidates,
+        write_graph=_as_term(write_graph, shapes_g) if write_graph is not None else None,
         read_only_graphs=None if read_only_graphs is None else tuple(_as_term(g) for g in (read_only_graphs if isinstance(read_only_graphs, (list, tuple, set, frozenset)) else [read_only_graphs])),
     )
     return StarForm(setup)
@@ -914,6 +919,12 @@ def _as_term(value: Any, *graphs: Any) -> Any:
     return ox.NamedNode(value)
 
 
+def _local_name(term: Any) -> str:
+    from starlayer.shacl.ui.labels import local_name
+
+    return local_name(term) if isinstance(term, ox.NamedNode) else "(blank node)"
+
+
 def _literal_text(term: Any) -> str | None:
     """One literal as its text (a label, a name); None stays None."""
     if term is None:
@@ -925,7 +936,7 @@ def _number(value: float | None) -> float | int | None:
     return int(value) if value is not None and float(value).is_integer() else value
 
 
-@dataclass(frozen=True)
+@dataclass
 class StarFormDataField:
     """What one node gives one field of a ``StarForm``: ``values`` (each a :class:`FormValue`, with its label, source, ``editable``, ``reason`` and ``errors``),
     ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (always False: a field that is not for the node is left out of the data; the key is there for the format of guide 05.07.1.4) and ``read_only`` (``shui:readOnly`` of the field's shapes or group, settled for this node). Everything that does not depend
@@ -943,6 +954,7 @@ class StarFormDataField:
     candidates: Candidates | None = None
     candidate_labels: dict = field(default_factory=dict)
     _field: FormField | None = field(default=None, repr=False, compare=False)
+    _loaded: dict = field(default_factory=dict, repr=False, compare=False)  # the stored values load_data read, by term: what a save compares the values to
 
     @property
     def value_dependence(self) -> str | None:
@@ -953,6 +965,67 @@ class StarFormDataField:
     def value_widgets(self) -> dict:
         """``WidgetField.value_widgets``: the widget of each value that differs from the field's default (empty when none does)."""
         return dict(self._field.value_widgets) if self._field is not None else {}
+
+    # -- editing (the front end changes the working copy; nothing reaches the data graph until ``StarForm.save()``)
+    def _check_editable(self) -> None:
+        if self.read_only or self._field is None or not self._field.editable:
+            raise ValueError(f"the field {self.path} cannot be edited")
+
+    def _make(self, value: Any, language: str | None = None) -> FormValue:
+        from starlayer.shacl import save
+
+        term = save.coerce(self, value, language)
+        shown = Literal(term.value) if isinstance(term, ox.Literal) else Literal(_local_name(term))
+        return FormValue(term, "stored", True, None, None, (), shown)
+
+    def add_value(self, value: Any, *, language: str | None = None) -> FormValue:
+        """Add a value to the field and return it: a term, or a number, a boolean or text made into a term for this field (``language`` makes a language-tagged literal). A value the field already has is not added again."""
+        self._check_editable()
+        made = self._make(value, language)
+        for existing in self.values:
+            if existing.term == made.term and existing.source == "stored":
+                return existing
+        self.values = (*self.values, made)
+        return made
+
+    def _find(self, value: Any) -> FormValue:
+        term = value.term if isinstance(value, FormValue) else value
+        for existing in self.values:
+            if existing.term == term or (isinstance(value, str) and existing.term.value == value) or (not isinstance(value, (FormValue, str)) and self._equal(existing.term, value)):
+                return existing
+        raise ValueError(f"the field {self.path} has no value {value!r}")
+
+    def _equal(self, term: Any, value: Any) -> bool:
+        try:
+            return term == self._make(value).term
+        except ValueError:
+            return False
+
+    def remove_value(self, value: Any) -> None:
+        """Take a value away (a ``FormValue``, its term, or the text or number it was made from). A value that is not editable cannot be taken away."""
+        self._check_editable()
+        found = self._find(value)
+        if not found.editable:
+            raise ValueError(f"the value {found.term.value} of {self.path} cannot be changed ({found.reason})")
+        self.values = tuple(v for v in self.values if v is not found)
+
+    def replace_value(self, old: Any, new: Any, *, language: str | None = None) -> FormValue:
+        """Replace one value by another, in the same place, and return the new one."""
+        self._check_editable()
+        found = self._find(old)
+        if not found.editable:
+            raise ValueError(f"the value {found.term.value} of {self.path} cannot be changed ({found.reason})")
+        made = self._make(new, language)
+        self.values = tuple(made if v is found else v for v in self.values)
+        return made
+
+    def set_values(self, values: Any) -> None:
+        """Make the stored values of the field exactly ``values`` (terms, or numbers, booleans and text): a value that stays keeps its entry; the inferred, computed and default values are left as they are."""
+        self._check_editable()
+        wanted = [self._make(v) if not isinstance(v, FormValue) else v for v in values]
+        kept = {v.term: v for v in self.values if v.source == "stored"}
+        stored = tuple(kept.get(m.term, m) for m in wanted)
+        self.values = (*stored, *(v for v in self.values if v.source != "stored"))
 
     def widget_for(self, value: Any) -> Any:
         """``WidgetField.widget_for`` of the field this data came from."""
@@ -1195,6 +1268,7 @@ class StarForm:
                     candidates=populated.candidates,
                     candidate_labels=populated.candidate_labels,
                     _field=populated,
+                    _loaded={v.term: v for v in populated.values if v.source == "stored"},
                 )
             )
         return StarFormData(
@@ -1233,6 +1307,48 @@ class StarForm:
         if self._last is not None:
             node, report, data_graph, max_depth = self._last
             self.load_data(node, data_graph=data_graph, report=report, max_depth=max_depth)
+
+    @property
+    def write_graph(self) -> Any | None:
+        """The graph a save writes new triples to: the call's ``write_graph`` of ``build_form``; None is the default graph."""
+        return self._setup.write_graph
+
+    # -- saving
+    def changes(self, data: Any | None = None, *, check: str = "node") -> SaveResult:
+        """What ``save()`` would do, and whether the check allows it, without writing anything: the triples to delete and to insert, worked out from ``data`` (the working copy, or the JSON of it that
+        the front end hands back) against what ``load_data`` read, and the check at the level ``check`` says (``"node"``, ``"graph"`` or ``"none"``). ``saved`` is always False."""
+        plan = self._plan(data, check)
+        ok, report = _save.run_check(self, check, plan)
+        return SaveResult(False, ok, report, tuple(plan.deleted), tuple(plan.inserted), check)
+
+    def save(self, data: Any | None = None, *, check: str = "node") -> SaveResult:
+        """Check the changes of ``data`` and write them to the data graph; see ``starlayer.shacl.save`` for the steps. ``saved`` is False, with the report, when the check refuses the change (it adds a
+        result that blocks conformance); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure."""
+        plan = self._plan(data, check)
+        ok, report = _save.run_check(self, check, plan)
+        if not ok:
+            return SaveResult(False, False, report, tuple(plan.deleted), tuple(plan.inserted), check)
+        _save.check_unmoved(self, plan)
+        if plan.deleted or plan.inserted:
+            _save.write(self, plan)
+        self._saved(self.data)
+        self._cache.clear()
+        return SaveResult(True, True, report, tuple(plan.deleted), tuple(plan.inserted), check)
+
+    def _plan(self, data: Any | None, check: str) -> Any:
+        if check not in _save.CHECKS:
+            raise ValueError("check must be one of " + ", ".join(repr(c) for c in _save.CHECKS) + ", got " + repr(check))
+        if data is not None:
+            _save.apply_json(self, data)
+        return _save.gather(self)
+
+    def _saved(self, data: StarFormData) -> None:
+        """What was saved is now what the form loaded: the baseline of every field, nested forms too."""
+        for entry in data.fields:
+            entry._loaded = {v.term: v for v in entry.values if v.source == "stored"}
+            for value in entry.values:
+                if isinstance(value.form_data, StarFormData):
+                    self._saved(value.form_data)
 
     # -- search
     def search(
