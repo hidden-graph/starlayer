@@ -65,19 +65,25 @@ Phases 2, 3 and 4 can run in either order after 1. 7 and 9 can be built side by 
 - **Existing suites:** after each phase, the form tests, widget tests and the public-API test; the full suite when you ask.
 - **Each phase closes with:** `shacl/CLAUDE.md`, the API docs, the memory file, the notebook-link stamps. Nothing is committed until you say.
 
-## 5. Open decisions, to settle in phase 0
+## 5. Decisions of phase 0 (2026-12-09)
 
-1. Blank nodes excluded from candidates (proposed, not confirmed).
-2. A language-tagged literal in a result carries `"language": "fr"` beside `value` (my proposal).
-3. Whether `search()` works on a blank form with no focus node (`$this` unbound).
-4. The names `max_candidates`, `check`, and the result fields `saved`, `report`, `deleted`, `inserted`, `too_many`.
-5. The write graph: how the application names it.
-6. A query timeout and the error kind for it (`"timeout"` exists only for OWL reasoning).
-7. Where a search query's prefixes come from (shapes graph declarations or data graph).
-8. How a form shows a suggested value that was dropped because it fails a constraint.
-9. Cache times: no numbers are written yet; pick defaults and a setting.
-10. What the form shows when a node check passes and a later graph check finds a problem elsewhere (left to the application).
-11. `changes()`: whether `StarForm` gets it (recommended, section 4 of the workbench guide), and its name.
+Settled with you:
+
+1. Blank nodes are not offered as candidates.
+2. A language-tagged literal in a result carries `"language": "fr"` beside `value`.
+3. `search()` works on a blank form with no focus node (`$this` unbound). A blank form may begin with choosing the node to edit, from the nodes of a given type. How the focus node is chosen is new and open (item 12).
+4. The names stay: `max_candidates`, `check`, `saved`, `report`, `deleted`, `inserted`, `too_many`.
+5. The application names the write graph once, when the processor or form is built.
+6. A query timeout is a processor setting, with `ExecutionError` kind `"timeout"` widened from OWL-only to queries.
+7. A search query's prefixes come from the shapes graph's declarations first, then the data graph's.
+8. A suggested value that fails a constraint is left out. There is no `dropped` list.
+9. Cache times: defaults that grow with the length of the list, and a processor setting for them. The numbers are chosen when phase 7 is built.
+10. A graph check that finds a problem elsewhere after a node check passed is left to the application.
+11. `StarForm` gets `changes()` (the diff and the check without the write); `save()` is `changes()` plus the write.
+
+Still open:
+
+12. How a blank form chooses its focus node: a search over the nodes of the shape's target type, a call such as `choose_node()`, or the application passing an IRI. Phase 1 needs the answer.
 
 ## 6. Risks
 
