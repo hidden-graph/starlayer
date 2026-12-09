@@ -3,7 +3,8 @@
 The constraints that name the values are the listing ones; every other constraint can only reject a value, so it is tried
 (``only_valid``) and never read to build the list.
 
-- ``sh:in`` and ``sh:hasValue`` name the values (Core, Value Range Constraints); a closed list.
+- ``sh:in`` and ``sh:hasValue`` name the values (Core, Value Range Constraints); a closed list. An ``sh:in`` node expression (Node
+  Expressions 8) is evaluated at the focus node, so it names the values only when the call has one.
 - ``sh:class`` is "SHACL instance" (Core 3.1.3.3): ``rdf:type`` from the data graph, then ``rdfs:subClassOf``, which
   ``Context.superclasses_of`` / ``subclasses_of`` read from the data graph and, with ``subclass_of_in_shapes_graph``, the shapes
   graph too. A class given as an RDF list is a union (the engine's ``alternatives``).
@@ -24,10 +25,9 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from starlayer.errors import ShapeError
 from starlayer.graph import StarLayerDataset
 from starlayer.shacl.engine.components.core_shape_based import _lists, _roots
-from starlayer.shacl.engine.components.core_value import alternatives, rdf_list
+from starlayer.shacl.engine.components.core_value import alternatives, in_members, is_expression_value
 from starlayer.shacl.engine.executor import Context, validate_shape_at
 from starlayer.shacl.engine.plan import SH, Plan, Shape
 from starlayer.shacl.engine.report import conforms
@@ -85,8 +85,9 @@ def ordered(terms: Any) -> tuple:
 
 
 class _Reader:
-    def __init__(self, ctx: Context) -> None:
+    def __init__(self, ctx: Context, focus: Any = None) -> None:
         self.ctx = ctx
+        self.focus = focus
         self.shapes = ctx.shapes
         self.data = ctx.data
 
@@ -114,10 +115,9 @@ class _Reader:
         found: list[_Found] = []
         nested_entry: set = set()
         for head in params.get(SH["in"], ()):
-            members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
-            if members is None:
-                raise ShapeError(f"sh:in needs an rdf:list, got {text(head)}", kind="compile")
-            found.append(_Found(frozenset(members), True))
+            if self.focus is None and is_expression_value(self.shapes, head):
+                continue  # an expression is evaluated at a focus node; without one it names nothing
+            found.append(_Found(frozenset(in_members(self.ctx, head, self.focus)), True))
         if params.get(SH.hasValue):
             found.append(_Found(frozenset(params[SH.hasValue]), True))
         for param in params.get(SH["class"], ()):
@@ -181,7 +181,7 @@ def candidates(
     plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
     node, focus = to_engine(property_shape), to_engine(focus)
     shape = _property_shape(plan, node)
-    reader = _Reader(Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph))
+    reader = _Reader(Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph), focus)
     found, entry = reader.shape_found(node)
     if found.values is None:
         return "open", (), False, ordered(entry)

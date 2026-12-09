@@ -165,3 +165,42 @@ def test_in():
 def test_in_malformed_raises():
     with pytest.raises(ShapeError):
         run("sh:in 1", "ex:a ex:p 1 .")
+
+
+# sh:in as a node expression (Node Expressions 8, Dynamic SHACL): the output at the focus node is the list.
+SHNEX_PREFIX = "@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . "
+
+
+def run_in_expression(data: str, targets: str = "ex:a, ex:b"):
+    shapes = Graph().parse(
+        data=PREFIXES + SHNEX_PREFIX + f"ex:S a sh:NodeShape ; sh:targetNode {targets} ; "
+        "sh:property [ sh:path ex:p ; sh:in [ shnex:pathValues ex:q ] ] .",
+        format="turtle",
+    )
+    return validate(Graph().parse(data=PREFIXES + data, format="turtle"), shapes)
+
+
+def test_in_node_expression_gives_the_members_at_each_focus_node():
+    out = run_in_expression("ex:a ex:q 1, 2 ; ex:p 1, 2, 3 . ex:b ex:q 3 ; ex:p 1, 3 .")
+    assert {(r.focus, text(r.value)) for r in out.results} == {(EX.a, "3"), (EX.b, "1")}  # 3 is fine at ex:b only
+    assert components(out) == {SH.InConstraintComponent}
+
+
+def test_in_node_expression_with_no_output_allows_nothing():
+    out = run_in_expression("ex:a ex:p 1 .", targets="ex:a")
+    assert {text(v) for v in values(out)} == {"1"}
+
+
+def test_in_node_expression_is_not_cached_across_focus_nodes_and_a_list_still_works():
+    shapes = Graph().parse(
+        data=PREFIXES + SHNEX_PREFIX + "ex:S a sh:NodeShape ; sh:targetNode ex:a, ex:b ; sh:property "
+        "[ sh:path ex:p ; sh:in ( 1 ) ], [ sh:path ex:r ; sh:in [ shnex:pathValues ex:q ] ] .",
+        format="turtle",
+    )
+    data = Graph().parse(data=PREFIXES + "ex:a ex:p 1 ; ex:q 5 ; ex:r 5 . ex:b ex:p 1 ; ex:q 6 ; ex:r 5 .", format="turtle")
+    assert [(r.focus, text(r.value)) for r in validate(data, shapes).results] == [(EX.b, "5")]
+
+
+def test_in_blank_node_without_an_expression_still_raises():
+    with pytest.raises(ShapeError):
+        run("sh:in [ ex:nothing 1 ]", "ex:a ex:p 1 .")

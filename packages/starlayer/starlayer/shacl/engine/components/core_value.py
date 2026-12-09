@@ -14,6 +14,7 @@ from typing import Any
 from starlayer.errors import ShapeError
 from starlayer.shacl.engine import xsd_values as xv
 from starlayer.shacl.engine.components.registry import Violation, component, words
+from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.naming import short
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import (
@@ -285,26 +286,40 @@ def has_value(ctx, shape, params, focus, values) -> Iterator[Violation]:
             yield Violation(message=f"Needs the value {wd.shape(want)}{wd.on(shape.path.node if shape.path is not None else None)}")  # str-ok: text
 
 
-def _in_members(shapes: Any, head: Any) -> list[Any]:
-    members = rdf_list(shapes, head) if not isinstance(head, Literal) else None
+def is_expression_value(shapes: Any, head: Any) -> bool:
+    """Whether an ``sh:in`` value is a node expression (Dynamic SHACL, Node Expressions 8) and not a list: a blank node with properties and no ``rdf:first``."""
+    return isinstance(head, BlankNode) and (head, RDF.first, None) not in shapes and any(True for _ in shapes.predicate_objects(head))
+
+
+def in_members(ctx: Any, head: Any, focus: Any) -> list[Any]:
+    """The members ``sh:in`` allows at ``focus``: the rdf:list at ``head``, or the output of the node expression there."""
+    if is_expression_value(ctx.shapes, head):
+        return evaluate_expression(ctx, head, focus)
+    members = rdf_list(ctx.shapes, head) if not isinstance(head, Literal) else None
     if members is None:
-        raise ShapeError(f"sh:in needs an rdf:list, got {head!r}", kind="compile")
+        raise ShapeError(f"sh:in needs an rdf:list or a node expression, got {head!r}", kind="compile")
     return members
 
 
 def _check_in(shapes, shape, params) -> None:
     for head in params[SH["in"]]:
-        _in_members(shapes, head)
+        if is_expression_value(shapes, head):
+            continue  # the members depend on the focus node; the computed value is checked when it is computed
+        if isinstance(head, Literal) or rdf_list(shapes, head) is None:
+            raise ShapeError(f"sh:in needs an rdf:list or a node expression, got {head!r}", kind="compile")
 
 
 @component(SH.InConstraintComponent, SH["in"], check=_check_in)
 def in_(ctx, shape, params, focus, values) -> Iterator[Violation]:
-    """sh:in: every value node must be a member of the given rdf:list in the shapes graph."""
+    """sh:in: every value node must be a member of the given rdf:list, or of the output of the given node expression at the focus node."""
     for head in params[SH["in"]]:
-        key = ("in-members", head)
-        members = ctx.cache.get(key)
-        if members is None:  # (the list is read from the shapes graph once per run, and only when it is well formed)
-            members = ctx.cache[key] = frozenset(_in_members(ctx.shapes, head))
+        if is_expression_value(ctx.shapes, head):
+            members = frozenset(in_members(ctx, head, focus))  # depends on the focus node, so it is not cached
+        else:
+            key = ("in-members", head)
+            members = ctx.cache.get(key)
+            if members is None:  # (the list is read from the shapes graph once per run, and only when it is well formed)
+                members = ctx.cache[key] = frozenset(in_members(ctx, head, focus))
         for v in values:
             if v not in members:
                 yield Violation(value=v, message=f"Value {text(v)} should be one of the allowed values")
