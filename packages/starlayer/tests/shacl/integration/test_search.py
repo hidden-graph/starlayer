@@ -380,3 +380,14 @@ def test_a_remote_call_that_takes_too_long_fails_as_a_query_error_and_a_remote_l
         silent.close()
     life = search_module.SearchCache.lifetime
     assert life(100, remote=True) > life(100) and life(10**7, remote=True) == 3600
+
+
+def test_a_nested_field_whose_sh_in_is_a_node_expression_offers_the_nodes_the_expression_names():
+    shapes = PROJECT.replace(
+        "sh:in ( ex:ada ex:grace ) .",
+        "sh:in [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ( [ sh:inversePath ex:task ] ex:teamMember ) ] .",
+    )  # the guide's example: from the task back to its project, then to the project's team
+    form = build_form(node_shape=EX.ProjectShape, shapes_graph=g(shapes), data_graph=g(shapes))
+    form.load_data("ex:apollo")
+    assert labels(form.search("ex:teamMember", nested_form="ex:TaskShape", nested_node="ex:design")) == ["Ada Lovelace", "Grace Hopper"]
+    assert labels(form.search("ex:teamMember")) == ["Ada Lovelace", "Alan Turing", "Grace Hopper"]
