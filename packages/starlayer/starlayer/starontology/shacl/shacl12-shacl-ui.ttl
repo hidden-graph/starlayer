@@ -25,6 +25,7 @@
 @prefix starontology: <https://github.com/hidden-graph/starlayer/blob/main/packages/starlayer/starlayer/starontology/> .
 @prefix stsh: <https://github.com/hidden-graph/starlayer/ns/shacl#> .
 @prefix tr: <https://www.w3.org/TR/> .
+@prefix tree: <https://github.com/hidden-graph/starlayer/ns/tree#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 sh:codeType stsh:nodePrimary false .
@@ -36,61 +37,61 @@ sh:disjoint stsh:nodePrimary false .
 sh:equals stsh:nodePrimary false .
 sh:hasValue stsh:nodePrimary false .
 sh:in stsh:nodePrimary false .
-stsh:DataGraphLinksShape sh:property _:c3e7150d0d5f88d84b2c70afc47a79eb .
-_:c3e7150d0d5f88d84b2c70afc47a79eb sh:nodeKind sh:IRI ;
+stsh:DataGraphLinksShape sh:property _:b115e47418aaa78eb5bc80ed719b6fa8 .
+_:b115e47418aaa78eb5bc80ed719b6fa8 sh:nodeKind sh:IRI ;
 	sh:path sh:conformsToShapesGraph .
-stsh:DataGraphLinksShape sh:property _:a36f378bb995ee8139768376e5217b7e .
-_:a36f378bb995ee8139768376e5217b7e sh:nodeKind sh:IRI ;
+stsh:DataGraphLinksShape sh:property _:e823a62bfcc330633617b4d3e938f2cd .
+_:e823a62bfcc330633617b4d3e938f2cd sh:nodeKind sh:IRI ;
 	sh:path sh:suggestedShapesGraph .
-stsh:DataGraphLinksShape sh:property _:fd95cbaf42314245d98cd09e703dbc57 .
-_:fd95cbaf42314245d98cd09e703dbc57 sh:nodeKind sh:IRI ;
+stsh:DataGraphLinksShape sh:property _:bad5f8c697073ddd7b35e7f45d74abc8 .
+_:bad5f8c697073ddd7b35e7f45d74abc8 sh:nodeKind sh:IRI ;
 	sh:path sh:shapesGraph .
 stsh:DataGraphLinksShape sh:targetSubjectsOf sh:conformsToShapesGraph , sh:suggestedShapesGraph , sh:shapesGraph ;
 	rdfs:label "Well-formedness rules for the shapes graphs a data graph names"@en ;
 	a sh:NodeShape .
-stsh:ConfigurationShape sh:property _:f967f864d561389a03bcb3da542a5412 .
-_:f9e33928c5ca6dcebf019bbba5ec91da rdf:rest rdf:nil ;
-	rdf:first _:c1c76f1e8680f4c2991a5828f1c9300e .
-_:c1c76f1e8680f4c2991a5828f1c9300e sh:datatype xsd:integer .
-_:fe4c1a15376bc44674e17e53f6879d19 rdf:rest _:f9e33928c5ca6dcebf019bbba5ec91da ;
-	rdf:first _:f0c5c79cd7c328a02fe86261f6230954 .
-_:f0c5c79cd7c328a02fe86261f6230954 sh:datatype xsd:decimal .
-_:f967f864d561389a03bcb3da542a5412 sh:or _:fe4c1a15376bc44674e17e53f6879d19 ;
+stsh:ConfigurationShape sh:property _:aaa81e70d20011aa13f63805d25bc462 .
+_:d3ada83b927262fcc818ed18c6698298 rdf:rest rdf:nil ;
+	rdf:first _:e95b046e95567ad5f814b9d60389f48 .
+_:e95b046e95567ad5f814b9d60389f48 sh:datatype xsd:integer .
+_:f452f9074b1dc507268f4a1c4a5c2e45 rdf:rest _:d3ada83b927262fcc818ed18c6698298 ;
+	rdf:first _:ba6dcaba956e5c06f611da7e2a9854e9 .
+_:ba6dcaba956e5c06f611da7e2a9854e9 sh:datatype xsd:decimal .
+_:aaa81e70d20011aa13f63805d25bc462 sh:or _:f452f9074b1dc507268f4a1c4a5c2e45 ;
 	sh:maxCount 1 ;
 	sh:path shui:defaultWidgetScore .
-stsh:ConfigurationShape sh:property _:e1c017e8b541f516cc2137e0c6575ec5 .
-_:bff6c58ea4586d6cc02b082db412abc9 rdf:rest rdf:nil ;
-	rdf:first _:d674ae3cb18c8721287294ddc93e06ca .
-_:d674ae3cb18c8721287294ddc93e06ca sh:datatype xsd:integer .
-_:b2fc93f0d8e7574d5cc779f8aca6522d rdf:rest _:bff6c58ea4586d6cc02b082db412abc9 ;
-	rdf:first _:d0dafb27b860b01768a4bf33db519a44 .
-_:d0dafb27b860b01768a4bf33db519a44 sh:datatype xsd:decimal .
-_:e1c017e8b541f516cc2137e0c6575ec5 sh:or _:b2fc93f0d8e7574d5cc779f8aca6522d ;
+stsh:ConfigurationShape sh:property _:ac564f930e27ec8f6bf57df7bb71c25f .
+_:c73469058f97a65c43f043cde3a9f5da rdf:rest rdf:nil ;
+	rdf:first _:cde770c2b172f909009fda3139623241 .
+_:cde770c2b172f909009fda3139623241 sh:datatype xsd:integer .
+_:bf263f7f4364efc6f4bccada3f56847a rdf:rest _:c73469058f97a65c43f043cde3a9f5da ;
+	rdf:first _:eae23c8c7a0a47087f4f960b79e9f30d .
+_:eae23c8c7a0a47087f4f960b79e9f30d sh:datatype xsd:decimal .
+_:ac564f930e27ec8f6bf57df7bb71c25f sh:or _:bf263f7f4364efc6f4bccada3f56847a ;
 	sh:maxCount 1 ;
 	sh:path shui:defaultOrder .
-stsh:ConfigurationShape sh:property _:b5b7d37c0b2b037c73deec789aa94c1b .
-_:b5b7d37c0b2b037c73deec789aa94c1b sh:message "The value of shui:timeZone should be an IANA time-zone identifier such as \"Europe/Vienna\""@en ;
+stsh:ConfigurationShape sh:property _:b539a22605178ccd05bcbb7dd693ec98 .
+_:b539a22605178ccd05bcbb7dd693ec98 sh:message "The value of shui:timeZone should be an IANA time-zone identifier such as \"Europe/Vienna\""@en ;
 	sh:pattern "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$" ;
 	sh:severity sh:Warning ;
 	sh:path shui:timeZone .
-stsh:ConfigurationShape sh:property _:adecdae8c966df0cad442d06a1af1288 .
-_:adecdae8c966df0cad442d06a1af1288 sh:datatype xsd:string ;
+stsh:ConfigurationShape sh:property _:b7622a0afafd37bf77b02da699aa2196 .
+_:b7622a0afafd37bf77b02da699aa2196 sh:datatype xsd:string ;
 	sh:maxCount 1 ;
 	sh:path shui:timeZone .
-stsh:ConfigurationShape sh:property _:f32402900c2f1e8a21d248b06e1cbcdd .
-_:f32402900c2f1e8a21d248b06e1cbcdd sh:memberShape shsh:PathShape ;
+stsh:ConfigurationShape sh:property _:a2f7504c719013215ab85419de57209a .
+_:a2f7504c719013215ab85419de57209a sh:memberShape shsh:PathShape ;
 	sh:nodeKind sh:BlankNodeOrIRI ;
 	sh:maxCount 1 ;
 	sh:path shui:labelPreference .
-stsh:ConfigurationShape sh:property _:cef8f948c99e8c1c98e54470b0d42855 .
-_:cef8f948c99e8c1c98e54470b0d42855 sh:memberShape _:d525fc29ce51a0ad858af4c0806c9076 .
-_:d525fc29ce51a0ad858af4c0806c9076 sh:datatype xsd:string ;
+stsh:ConfigurationShape sh:property _:a93f571153a70e28fa75bd7acf2d86aa .
+_:a93f571153a70e28fa75bd7acf2d86aa sh:memberShape _:cf60439d0ba38e2e3a33ac9dab9a8ae6 .
+_:cf60439d0ba38e2e3a33ac9dab9a8ae6 sh:datatype xsd:string ;
 	a sh:NodeShape .
-_:cef8f948c99e8c1c98e54470b0d42855 sh:nodeKind sh:BlankNodeOrIRI ;
+_:a93f571153a70e28fa75bd7acf2d86aa sh:nodeKind sh:BlankNodeOrIRI ;
 	sh:maxCount 1 ;
 	sh:path shui:languagePreference .
-stsh:ConfigurationShape sh:property _:ccde69b1233fcfdb7c8809e06ddfa78b .
-_:ccde69b1233fcfdb7c8809e06ddfa78b sh:message "The value of shui:defaultNamespace should be a literal that is an absolute IRI such as \"http://example.com/ns#\""@en ;
+stsh:ConfigurationShape sh:property _:e86f35dc3dc68dd3d78ab12f8e2b986f .
+_:e86f35dc3dc68dd3d78ab12f8e2b986f sh:message "The value of shui:defaultNamespace should be a literal that is an absolute IRI such as \"http://example.com/ns#\""@en ;
 	sh:pattern "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\"{}|\\\\^`]*$" ;
 	sh:nodeKind sh:Literal ;
 	sh:maxCount 1 ;
@@ -98,89 +99,89 @@ _:ccde69b1233fcfdb7c8809e06ddfa78b sh:message "The value of shui:defaultNamespac
 stsh:ConfigurationShape sh:targetSubjectsOf shui:defaultWidgetScore , shui:defaultOrder , shui:timeZone , shui:labelPreference , shui:languagePreference , shui:defaultNamespace ;
 	rdfs:label "Well-formedness rules for the settings of a shui:Configuration"@en ;
 	a sh:NodeShape .
-stsh:WidgetScoreShape sh:property _:a3e587468603cf2099701c58f621bbc9 .
-_:a3e587468603cf2099701c58f621bbc9 sh:nodeKind sh:BlankNodeOrIRI ;
+stsh:WidgetScoreShape sh:property _:a11c9ca01aef5eb84a410f6d705edd78 .
+_:a11c9ca01aef5eb84a410f6d705edd78 sh:nodeKind sh:BlankNodeOrIRI ;
 	sh:maxCount 1 ;
 	sh:path shui:shapesGraphShape .
-stsh:WidgetScoreShape sh:property _:ad5b818596dff22140c06c68dc24a7d1 .
-_:ad5b818596dff22140c06c68dc24a7d1 sh:nodeKind sh:BlankNodeOrIRI ;
+stsh:WidgetScoreShape sh:property _:cd7b7c8a92022d78b518c0f9ea732cb4 .
+_:cd7b7c8a92022d78b518c0f9ea732cb4 sh:nodeKind sh:BlankNodeOrIRI ;
 	sh:maxCount 1 ;
 	sh:path shui:dataGraphShape .
-stsh:WidgetScoreShape sh:property _:d7dbff7783d7423ab9cca90ed750a14a .
-_:c09e55d8015f8faec2041cebaabdaaad rdf:rest rdf:nil ;
-	rdf:first _:a31a7d7e672ac2ca77c2b0ae4a4f45aa .
-_:a31a7d7e672ac2ca77c2b0ae4a4f45aa sh:datatype xsd:integer .
-_:b2ed900cb417006eea8610002fd1836f rdf:rest _:c09e55d8015f8faec2041cebaabdaaad ;
-	rdf:first _:a6ebdd1d3d33c196b1098eee93123b96 .
-_:a6ebdd1d3d33c196b1098eee93123b96 sh:datatype xsd:decimal .
-_:d7dbff7783d7423ab9cca90ed750a14a sh:or _:b2ed900cb417006eea8610002fd1836f ;
+stsh:WidgetScoreShape sh:property _:d5b8e38d47fbbb680bd7832fff0499bd .
+_:f77e6e1756dd2aca432d38795698a387 rdf:rest rdf:nil ;
+	rdf:first _:ad1cb3ed9b470d11b673749735e4bb75 .
+_:ad1cb3ed9b470d11b673749735e4bb75 sh:datatype xsd:integer .
+_:c130574d0d62270aae429d0991d5be54 rdf:rest _:f77e6e1756dd2aca432d38795698a387 ;
+	rdf:first _:ad7c8149f253521684a1ed76a0cd9eb2 .
+_:ad7c8149f253521684a1ed76a0cd9eb2 sh:datatype xsd:decimal .
+_:d5b8e38d47fbbb680bd7832fff0499bd sh:or _:c130574d0d62270aae429d0991d5be54 ;
 	sh:maxCount 1 ;
 	sh:minCount 1 ;
 	sh:path shui:score .
-stsh:WidgetScoreShape sh:property _:ed2e8461afcc28ca03a9fb76b97384dc .
-_:ed2e8461afcc28ca03a9fb76b97384dc sh:nodeKind sh:BlankNodeOrIRI ;
+stsh:WidgetScoreShape sh:property _:f17dc98608a82db612e7cbe3910266fc .
+_:f17dc98608a82db612e7cbe3910266fc sh:nodeKind sh:BlankNodeOrIRI ;
 	sh:maxCount 1 ;
 	sh:minCount 1 ;
 	sh:path shui:widget .
 stsh:WidgetScoreShape sh:targetClass shui:WidgetScore ;
 	rdfs:label "Well-formedness rules for shui:WidgetScore"@en ;
 	a sh:NodeShape .
-stsh:SuggestedValuesShape sh:property _:cc06189e6e91dc97ef67a84b5ce7447b .
-_:cc06189e6e91dc97ef67a84b5ce7447b sh:nodeKind sh:IRIOrLiteral .
-_:e777cc3079b32f1a0857226073e8e190 rdf:rest rdf:nil .
-_:a49048f43aef04adc50272c275e578f7 rdf:rest _:e777cc3079b32f1a0857226073e8e190 .
-_:e777cc3079b32f1a0857226073e8e190 rdf:first rdf:first .
-_:a49048f43aef04adc50272c275e578f7 rdf:first _:adf88c017a70b1b692231a15adfb2bf0 .
-_:adf88c017a70b1b692231a15adfb2bf0 sh:zeroOrMorePath rdf:rest .
-_:f6627b610294b4f64927434fb488e198 rdf:rest _:a49048f43aef04adc50272c275e578f7 .
-_:cc06189e6e91dc97ef67a84b5ce7447b sh:path _:f6627b610294b4f64927434fb488e198 .
-_:f6627b610294b4f64927434fb488e198 rdf:first shui:suggestedValues .
-stsh:SuggestedValuesShape sh:property _:cd003a0c872a0cd725361a9aaeba3472 .
-_:cd003a0c872a0cd725361a9aaeba3472 sh:minListLength 0 ;
+stsh:SuggestedValuesShape sh:property _:c755a5427aefeb0766557943f93adc67 .
+_:c755a5427aefeb0766557943f93adc67 sh:nodeKind sh:IRIOrLiteral .
+_:c1876378ab288b5fc9c9fe3fb4cc75b7 rdf:rest rdf:nil .
+_:b3ec51f10661bbbd7081c556ce50facd rdf:rest _:c1876378ab288b5fc9c9fe3fb4cc75b7 .
+_:c1876378ab288b5fc9c9fe3fb4cc75b7 rdf:first rdf:first .
+_:b3ec51f10661bbbd7081c556ce50facd rdf:first _:d67108e03e896a0027ace1ed2f2cecef .
+_:d67108e03e896a0027ace1ed2f2cecef sh:zeroOrMorePath rdf:rest .
+_:f229e16632fd921f79e3aab5b94c62bb rdf:rest _:b3ec51f10661bbbd7081c556ce50facd .
+_:c755a5427aefeb0766557943f93adc67 sh:path _:f229e16632fd921f79e3aab5b94c62bb .
+_:f229e16632fd921f79e3aab5b94c62bb rdf:first shui:suggestedValues .
+stsh:SuggestedValuesShape sh:property _:f0cd3725bfff61cfb98ea1363055cab0 .
+_:f0cd3725bfff61cfb98ea1363055cab0 sh:minListLength 0 ;
 	sh:maxCount 1 ;
 	sh:path shui:suggestedValues .
 stsh:SuggestedValuesShape sh:targetSubjectsOf shui:suggestedValues ;
 	rdfs:label "Well-formedness rules for shui:suggestedValues"@en ;
 	a sh:NodeShape .
-stsh:SearchQueryShape sh:property _:fb132cdc1a66afb5cdab6d684b6548d .
-_:fb132cdc1a66afb5cdab6d684b6548d sh:maxCount 1 ;
+stsh:SearchQueryShape sh:property _:f051a387e02ff31681c6b8e1cc5f5d3f .
+_:f051a387e02ff31681c6b8e1cc5f5d3f sh:maxCount 1 ;
 	sh:datatype xsd:string ;
 	sh:path shui:searchQuery .
-stsh:SearchQueryShape sh:property _:cd5ee9b3b9e27fc4f05e9303b798702a .
-_:cd5ee9b3b9e27fc4f05e9303b798702a sh:minCount 1 ;
+stsh:SearchQueryShape sh:property _:edb939151b5375048feab32c2ebe466b .
+_:edb939151b5375048feab32c2ebe466b sh:minCount 1 ;
 	sh:path sh:path .
 stsh:SearchQueryShape sh:targetSubjectsOf shui:searchQuery ;
 	rdfs:label "Well-formedness rules for shui:searchQuery"@en ;
 	a sh:NodeShape .
-stsh:ShuiPredicateShapes sh:property _:eccebb4f009f9dee5915239195938f71 .
-_:b5c3137229de80246193bfba7917edc rdf:rest rdf:nil ;
-	rdf:first _:cd271d99ee50fe27fcd14bc0f9db89ff .
-_:cd271d99ee50fe27fcd14bc0f9db89ff sh:property _:df2600d8cb81db2b54290044c5088559 .
-_:eb8f29b8cbd3b7d5f400a14c10c16b22 rdf:rest rdf:nil ;
-	rdf:first _:dd619ed7a83800bb3de49d7737750550 .
-_:dd619ed7a83800bb3de49d7737750550 sh:datatype xsd:decimal .
-_:aa8e1b460f8eba38a6db70cd6c2405d4 rdf:rest _:eb8f29b8cbd3b7d5f400a14c10c16b22 ;
-	rdf:first _:cff59a350e12a168fa4cf1c8d0171b99 .
-_:cff59a350e12a168fa4cf1c8d0171b99 sh:datatype xsd:integer .
-_:df2600d8cb81db2b54290044c5088559 sh:or _:aa8e1b460f8eba38a6db70cd6c2405d4 ;
+stsh:ShuiPredicateShapes sh:property _:e603e3e60183f4675e6e15fcac1abd8f .
+_:d1151073d8f9997f6269d2ce98c60c80 rdf:rest rdf:nil ;
+	rdf:first _:b0d3b609004bed71ccd54c25a9904ede .
+_:b0d3b609004bed71ccd54c25a9904ede sh:property _:b379351a88ae30dc61008673f3edb0b .
+_:ff6c44925fecc3d9e8eae49353af2f46 rdf:rest rdf:nil ;
+	rdf:first _:ae7687722d0b5fe44f9364217c077a1d .
+_:ae7687722d0b5fe44f9364217c077a1d sh:datatype xsd:decimal .
+_:fdf98c3acefae1d81a4825e782dd82d rdf:rest _:ff6c44925fecc3d9e8eae49353af2f46 ;
+	rdf:first _:bc681dfbf9f72a58fc1876602e7146e8 .
+_:bc681dfbf9f72a58fc1876602e7146e8 sh:datatype xsd:integer .
+_:b379351a88ae30dc61008673f3edb0b sh:or _:fdf98c3acefae1d81a4825e782dd82d ;
 	sh:maxCount 1 ;
 	sh:path sh:order .
-_:cd271d99ee50fe27fcd14bc0f9db89ff sh:property _:fa4ab19d7a72c70d644227ada4366bae .
-_:fa4ab19d7a72c70d644227ada4366bae sh:nodeKind sh:IRI ;
+_:b0d3b609004bed71ccd54c25a9904ede sh:property _:edfe56e25f2c6260c3592a5ff242a873 .
+_:edfe56e25f2c6260c3592a5ff242a873 sh:nodeKind sh:IRI ;
 	sh:maxCount 1 ;
 	sh:minCount 1 ;
 	sh:path shui:propertyRole .
-_:cd271d99ee50fe27fcd14bc0f9db89ff sh:nodeKind sh:BlankNode .
-_:ef5b7c3e1e663b1585790f410a506b87 rdf:rest _:b5c3137229de80246193bfba7917edc ;
-	rdf:first _:ac637f8ff662c080ea5e1f6f47fa2dc9 .
-_:ac637f8ff662c080ea5e1f6f47fa2dc9 sh:nodeKind sh:IRI .
-_:eccebb4f009f9dee5915239195938f71 sh:or _:ef5b7c3e1e663b1585790f410a506b87 ;
+_:b0d3b609004bed71ccd54c25a9904ede sh:nodeKind sh:BlankNode .
+_:b7ec4220d00d5a79e76a7ce3220d4ce3 rdf:rest _:d1151073d8f9997f6269d2ce98c60c80 ;
+	rdf:first _:a286cede19878dbd5ccaf83ef27d28e1 .
+_:a286cede19878dbd5ccaf83ef27d28e1 sh:nodeKind sh:IRI .
+_:e603e3e60183f4675e6e15fcac1abd8f sh:or _:b7ec4220d00d5a79e76a7ce3220d4ce3 ;
 	sh:path shui:propertyRole .
-stsh:ShuiPredicateShapes sh:property _:ef3c1cc59571378fbee73541155446e .
-_:ef3c1cc59571378fbee73541155446e sh:nodeKind sh:IRI ;
+stsh:ShuiPredicateShapes sh:property _:a91a86709154d8ac355206637695b1db .
+_:a91a86709154d8ac355206637695b1db sh:nodeKind sh:IRI ;
 	sh:path shui:viewer .
-stsh:ShuiPredicateShapes sh:property _:e4f004a2398bf08827e8f8b083d00996 .
-_:e4f004a2398bf08827e8f8b083d00996 sh:nodeKind sh:IRI ;
+stsh:ShuiPredicateShapes sh:property _:e7807db1d6d9a2b83ba58069d47d8976 .
+_:e7807db1d6d9a2b83ba58069d47d8976 sh:nodeKind sh:IRI ;
 	sh:path shui:editor .
 stsh:ShuiPredicateShapes sh:targetSubjectsOf shui:propertyRole , shui:viewer , shui:editor ;
 	rdfs:label "Well-formedness rules for shui: predicates"@en ;
@@ -294,114 +295,114 @@ sh:ask stsh:multiline true ;
 sh:select stsh:multiline true ;
 	stsh:formMaxCount 1 ;
 	sh:nodeKind sh:Literal .
-_:ae509e7d36866058694e299458ee3c2a rdf:rest rdf:nil .
-_:aca8362e1e455573239f5a386e08e04 rdf:rest _:ae509e7d36866058694e299458ee3c2a .
-_:ae509e7d36866058694e299458ee3c2a rdf:first shui:score .
-stsh:WidgetScoreForm stsh:formRequired _:aca8362e1e455573239f5a386e08e04 .
-_:aca8362e1e455573239f5a386e08e04 rdf:first shui:widget .
-_:d680a11335b5b7539665521f4effb60b rdf:rest rdf:nil .
-_:e65d999d9152522e7c97593e7d0d86f2 rdf:rest _:d680a11335b5b7539665521f4effb60b .
-_:d680a11335b5b7539665521f4effb60b rdf:first rdfs:comment .
-_:d756f306501aee7994f25c7f41c683cb rdf:rest _:e65d999d9152522e7c97593e7d0d86f2 .
-_:e65d999d9152522e7c97593e7d0d86f2 rdf:first rdfs:label .
-_:db3c77d51810bc5033d243e18991ba2c rdf:rest _:d756f306501aee7994f25c7f41c683cb .
-_:d756f306501aee7994f25c7f41c683cb rdf:first shui:dataGraphShape .
-_:f04fc0168378e7129e3786dcd8166ed4 rdf:rest _:db3c77d51810bc5033d243e18991ba2c .
-_:db3c77d51810bc5033d243e18991ba2c rdf:first shui:shapesGraphShape .
-_:c9d9eb730de05129dba8dadec884d15a rdf:rest _:f04fc0168378e7129e3786dcd8166ed4 .
-_:f04fc0168378e7129e3786dcd8166ed4 rdf:first shui:score .
-_:ea97ddd51ca96ca95d57b3d824a56dad rdf:rest _:c9d9eb730de05129dba8dadec884d15a .
-_:c9d9eb730de05129dba8dadec884d15a rdf:first shui:widget .
-stsh:WidgetScoreForm stsh:formFields _:ea97ddd51ca96ca95d57b3d824a56dad .
-_:ea97ddd51ca96ca95d57b3d824a56dad rdf:first rdf:type .
+_:a0914b188b3db4a6b74f1a3cc937e47e rdf:rest rdf:nil .
+_:e0cdaaca3034e2c0e46ff9870f9749dd rdf:rest _:a0914b188b3db4a6b74f1a3cc937e47e .
+_:a0914b188b3db4a6b74f1a3cc937e47e rdf:first shui:score .
+stsh:WidgetScoreForm stsh:formRequired _:e0cdaaca3034e2c0e46ff9870f9749dd .
+_:e0cdaaca3034e2c0e46ff9870f9749dd rdf:first shui:widget .
+_:a2f9fb00fb8406e0504cf42d8d7a1274 rdf:rest rdf:nil .
+_:f026b5ef33e1faaf0653b02208dd5624 rdf:rest _:a2f9fb00fb8406e0504cf42d8d7a1274 .
+_:a2f9fb00fb8406e0504cf42d8d7a1274 rdf:first rdfs:comment .
+_:bf7ec12c51a0b4b37b680eb59216d7b8 rdf:rest _:f026b5ef33e1faaf0653b02208dd5624 .
+_:f026b5ef33e1faaf0653b02208dd5624 rdf:first rdfs:label .
+_:ff94c9c109fb6ecea6d411fc379e7291 rdf:rest _:bf7ec12c51a0b4b37b680eb59216d7b8 .
+_:bf7ec12c51a0b4b37b680eb59216d7b8 rdf:first shui:dataGraphShape .
+_:d0c6e433284337baccc6987a16e5a8c rdf:rest _:ff94c9c109fb6ecea6d411fc379e7291 .
+_:ff94c9c109fb6ecea6d411fc379e7291 rdf:first shui:shapesGraphShape .
+_:fb2323c9672f2416de8a69e3b27ea131 rdf:rest _:d0c6e433284337baccc6987a16e5a8c .
+_:d0c6e433284337baccc6987a16e5a8c rdf:first shui:score .
+_:ceb7d3df0703e6642491a3361bc7197f rdf:rest _:fb2323c9672f2416de8a69e3b27ea131 .
+_:fb2323c9672f2416de8a69e3b27ea131 rdf:first shui:widget .
+stsh:WidgetScoreForm stsh:formFields _:ceb7d3df0703e6642491a3361bc7197f .
+_:ceb7d3df0703e6642491a3361bc7197f rdf:first rdf:type .
 stsh:WidgetScoreForm stsh:formFor shui:WidgetScore ;
 	a sh:NodeShape .
-_:bba44550d81d44048c095e385b357519 rdf:rest rdf:nil .
-stsh:SPARQLTargetForm stsh:formRequired _:bba44550d81d44048c095e385b357519 .
-_:bba44550d81d44048c095e385b357519 rdf:first sh:select .
-_:a4ec1137816aed44257736a82af32916 rdf:rest rdf:nil .
-_:bd405b203feb830a218a87efbf122eb9 rdf:rest _:a4ec1137816aed44257736a82af32916 .
-_:a4ec1137816aed44257736a82af32916 rdf:first rdfs:comment .
-_:efd92e8a04c03af2c29d8f4cf841f7d9 rdf:rest _:bd405b203feb830a218a87efbf122eb9 .
-_:bd405b203feb830a218a87efbf122eb9 rdf:first rdfs:label .
-_:a00194d88a842baeab0fce1cde778908 rdf:rest _:efd92e8a04c03af2c29d8f4cf841f7d9 .
-_:efd92e8a04c03af2c29d8f4cf841f7d9 rdf:first sh:prefixes .
-_:fc8397e0ea23ed13d5ae3a17e1545ba4 rdf:rest _:a00194d88a842baeab0fce1cde778908 .
-_:a00194d88a842baeab0fce1cde778908 rdf:first sh:select .
-stsh:SPARQLTargetForm stsh:formFields _:fc8397e0ea23ed13d5ae3a17e1545ba4 .
-_:fc8397e0ea23ed13d5ae3a17e1545ba4 rdf:first rdf:type .
+_:f0a131ab3f20f7b0ed4ad86ed18f043e rdf:rest rdf:nil .
+stsh:SPARQLTargetForm stsh:formRequired _:f0a131ab3f20f7b0ed4ad86ed18f043e .
+_:f0a131ab3f20f7b0ed4ad86ed18f043e rdf:first sh:select .
+_:fd16e5d5eb0684eef972619d6eb2d5c8 rdf:rest rdf:nil .
+_:f3c1115cf4e130de290d6ee09d3efe35 rdf:rest _:fd16e5d5eb0684eef972619d6eb2d5c8 .
+_:fd16e5d5eb0684eef972619d6eb2d5c8 rdf:first rdfs:comment .
+_:e80ad13079fa348cc2436ff06b805f20 rdf:rest _:f3c1115cf4e130de290d6ee09d3efe35 .
+_:f3c1115cf4e130de290d6ee09d3efe35 rdf:first rdfs:label .
+_:ef9baad16b2ea9127ff1c4d07b238e24 rdf:rest _:e80ad13079fa348cc2436ff06b805f20 .
+_:e80ad13079fa348cc2436ff06b805f20 rdf:first sh:prefixes .
+_:ea77c1c2f8ffae4dc6941c7367033ca rdf:rest _:ef9baad16b2ea9127ff1c4d07b238e24 .
+_:ef9baad16b2ea9127ff1c4d07b238e24 rdf:first sh:select .
+stsh:SPARQLTargetForm stsh:formFields _:ea77c1c2f8ffae4dc6941c7367033ca .
+_:ea77c1c2f8ffae4dc6941c7367033ca rdf:first rdf:type .
 stsh:SPARQLTargetForm stsh:formFor sh:SPARQLTarget ;
 	a sh:NodeShape .
-_:fcd97c8beb86fb7bb7404148f68c453e rdf:rest rdf:nil .
-_:fee325b136d5480b74a9925725c0c684 rdf:rest _:fcd97c8beb86fb7bb7404148f68c453e .
-_:fcd97c8beb86fb7bb7404148f68c453e rdf:first rdfs:comment .
-_:c734cade8a61fb663494884ea473b0c3 rdf:rest _:fee325b136d5480b74a9925725c0c684 .
-_:fee325b136d5480b74a9925725c0c684 rdf:first rdfs:label .
-_:fd12aea7dedc956dc6a7637e93b24755 rdf:rest _:c734cade8a61fb663494884ea473b0c3 .
-_:c734cade8a61fb663494884ea473b0c3 rdf:first sh:returnType .
-_:afdb7e2a6a5bafe7d290a6ec5d40b3f6 rdf:rest _:fd12aea7dedc956dc6a7637e93b24755 .
-_:fd12aea7dedc956dc6a7637e93b24755 rdf:first sh:parameter .
-_:dc5f589dc9400b2b211dd0b9c4a17460 rdf:rest _:afdb7e2a6a5bafe7d290a6ec5d40b3f6 .
-_:afdb7e2a6a5bafe7d290a6ec5d40b3f6 rdf:first sh:prefixes .
-_:dd1703c84618219f4bfa7315a7064843 rdf:rest _:dc5f589dc9400b2b211dd0b9c4a17460 .
-_:dc5f589dc9400b2b211dd0b9c4a17460 rdf:first sh:ask .
-_:d3bdd9c4f246060f5c42f6c490af5c43 rdf:rest _:dd1703c84618219f4bfa7315a7064843 .
-_:dd1703c84618219f4bfa7315a7064843 rdf:first sh:select .
-stsh:SPARQLFunctionForm stsh:formFields _:d3bdd9c4f246060f5c42f6c490af5c43 .
-_:d3bdd9c4f246060f5c42f6c490af5c43 rdf:first rdf:type .
+_:beb568d18ae80c2cffca85869bc31bd0 rdf:rest rdf:nil .
+_:d2ca82fb51835adaf33830708236f2b9 rdf:rest _:beb568d18ae80c2cffca85869bc31bd0 .
+_:beb568d18ae80c2cffca85869bc31bd0 rdf:first rdfs:comment .
+_:e3daac97d7bbe0a9d4953b8f60c372b4 rdf:rest _:d2ca82fb51835adaf33830708236f2b9 .
+_:d2ca82fb51835adaf33830708236f2b9 rdf:first rdfs:label .
+_:ff916dffed3c9dbece800a5c3604e03f rdf:rest _:e3daac97d7bbe0a9d4953b8f60c372b4 .
+_:e3daac97d7bbe0a9d4953b8f60c372b4 rdf:first sh:returnType .
+_:aaedbdd668d0cfe1961c52f5cc57461e rdf:rest _:ff916dffed3c9dbece800a5c3604e03f .
+_:ff916dffed3c9dbece800a5c3604e03f rdf:first sh:parameter .
+_:ae2126c12fd8f7887d6485904a2f2693 rdf:rest _:aaedbdd668d0cfe1961c52f5cc57461e .
+_:aaedbdd668d0cfe1961c52f5cc57461e rdf:first sh:prefixes .
+_:df089cb4e8aa0053b6bbab95ea47c172 rdf:rest _:ae2126c12fd8f7887d6485904a2f2693 .
+_:ae2126c12fd8f7887d6485904a2f2693 rdf:first sh:ask .
+_:ae38a085dc4d4a585de38be06b0fb907 rdf:rest _:df089cb4e8aa0053b6bbab95ea47c172 .
+_:df089cb4e8aa0053b6bbab95ea47c172 rdf:first sh:select .
+stsh:SPARQLFunctionForm stsh:formFields _:ae38a085dc4d4a585de38be06b0fb907 .
+_:ae38a085dc4d4a585de38be06b0fb907 rdf:first rdf:type .
 stsh:SPARQLFunctionForm stsh:formFor sh:SPARQLFunction ;
 	a sh:NodeShape .
-_:ac1254354adfc40132dbfbfa8c4169f0 rdf:rest rdf:nil .
-_:f730db3adc9c9373d28aba25c755a605 rdf:rest _:ac1254354adfc40132dbfbfa8c4169f0 .
-_:ac1254354adfc40132dbfbfa8c4169f0 rdf:first rdfs:comment .
-_:f674d745e4eb218c340af8316a23137f rdf:rest _:f730db3adc9c9373d28aba25c755a605 .
-_:f730db3adc9c9373d28aba25c755a605 rdf:first rdfs:label .
-_:ae622d5f0d94895db561f92a78b84a80 rdf:rest _:f674d745e4eb218c340af8316a23137f .
-_:f674d745e4eb218c340af8316a23137f rdf:first sh:returnType .
-_:f142058ca269a7f01b04d3badaac7be8 rdf:rest _:ae622d5f0d94895db561f92a78b84a80 .
-_:ae622d5f0d94895db561f92a78b84a80 rdf:first sh:parameter .
-stsh:FunctionForm stsh:formFields _:f142058ca269a7f01b04d3badaac7be8 .
-_:f142058ca269a7f01b04d3badaac7be8 rdf:first rdf:type .
+_:c0e44fce417d7c293baa9df51991c7b6 rdf:rest rdf:nil .
+_:afa9f9c5a2dd3b5ae5e72552b72ecaa7 rdf:rest _:c0e44fce417d7c293baa9df51991c7b6 .
+_:c0e44fce417d7c293baa9df51991c7b6 rdf:first rdfs:comment .
+_:d79dbcda164bb4446aed9a845ef9d4ab rdf:rest _:afa9f9c5a2dd3b5ae5e72552b72ecaa7 .
+_:afa9f9c5a2dd3b5ae5e72552b72ecaa7 rdf:first rdfs:label .
+_:d9808bc90d175d90bf2a8bdd727615f rdf:rest _:d79dbcda164bb4446aed9a845ef9d4ab .
+_:d79dbcda164bb4446aed9a845ef9d4ab rdf:first sh:returnType .
+_:c1b58d7d514fc0c422542097ffc760f5 rdf:rest _:d9808bc90d175d90bf2a8bdd727615f .
+_:d9808bc90d175d90bf2a8bdd727615f rdf:first sh:parameter .
+stsh:FunctionForm stsh:formFields _:c1b58d7d514fc0c422542097ffc760f5 .
+_:c1b58d7d514fc0c422542097ffc760f5 rdf:first rdf:type .
 stsh:FunctionForm stsh:formFor sh:Function ;
 	a sh:NodeShape .
-_:bce2d0de2e8080bf24ea8c1c9d111a4 rdf:rest rdf:nil .
-stsh:SelectValidatorForm stsh:formRequired _:bce2d0de2e8080bf24ea8c1c9d111a4 .
-_:bce2d0de2e8080bf24ea8c1c9d111a4 rdf:first sh:select .
-_:c2f6f6612feedce1c0752589e3b779ae rdf:rest rdf:nil .
-_:be7f9a29e849e78651ed3a35141370a7 rdf:rest _:c2f6f6612feedce1c0752589e3b779ae .
-_:c2f6f6612feedce1c0752589e3b779ae rdf:first sh:message .
-_:a1db35c3580714d2486b24271278d38a rdf:rest _:be7f9a29e849e78651ed3a35141370a7 .
-_:be7f9a29e849e78651ed3a35141370a7 rdf:first rdfs:comment .
-_:dcdfc0854b20924b0057eb70e83c0fea rdf:rest _:a1db35c3580714d2486b24271278d38a .
-_:a1db35c3580714d2486b24271278d38a rdf:first rdfs:label .
-_:e16cbc8adace8438fa34611e7e0e568a rdf:rest _:dcdfc0854b20924b0057eb70e83c0fea .
-_:dcdfc0854b20924b0057eb70e83c0fea rdf:first sh:resultAnnotation .
-_:d8a70c348e5be44ae35e7b087c29d0c9 rdf:rest _:e16cbc8adace8438fa34611e7e0e568a .
-_:e16cbc8adace8438fa34611e7e0e568a rdf:first sh:prefixes .
-_:e8f279514669eb0dfb9a82cd47a69c59 rdf:rest _:d8a70c348e5be44ae35e7b087c29d0c9 .
-_:d8a70c348e5be44ae35e7b087c29d0c9 rdf:first sh:select .
-stsh:SelectValidatorForm stsh:formFields _:e8f279514669eb0dfb9a82cd47a69c59 .
-_:e8f279514669eb0dfb9a82cd47a69c59 rdf:first rdf:type .
+_:dbc872ec8b8e6122fab4e624430f6ffb rdf:rest rdf:nil .
+stsh:SelectValidatorForm stsh:formRequired _:dbc872ec8b8e6122fab4e624430f6ffb .
+_:dbc872ec8b8e6122fab4e624430f6ffb rdf:first sh:select .
+_:f023baab61ed46c4fad0a3ee77e833c3 rdf:rest rdf:nil .
+_:c1b71e5ab10884ff754a2b9eb5ff529f rdf:rest _:f023baab61ed46c4fad0a3ee77e833c3 .
+_:f023baab61ed46c4fad0a3ee77e833c3 rdf:first sh:message .
+_:a3da9a7baa01769b1b4273d5cb51723 rdf:rest _:c1b71e5ab10884ff754a2b9eb5ff529f .
+_:c1b71e5ab10884ff754a2b9eb5ff529f rdf:first rdfs:comment .
+_:c575e3c75ff7dca2241a923ad9966161 rdf:rest _:a3da9a7baa01769b1b4273d5cb51723 .
+_:a3da9a7baa01769b1b4273d5cb51723 rdf:first rdfs:label .
+_:ed4add4f3bc1d6f5ad8ce86148f5de41 rdf:rest _:c575e3c75ff7dca2241a923ad9966161 .
+_:c575e3c75ff7dca2241a923ad9966161 rdf:first sh:resultAnnotation .
+_:cad98838238c59999e0938852c9bdc45 rdf:rest _:ed4add4f3bc1d6f5ad8ce86148f5de41 .
+_:ed4add4f3bc1d6f5ad8ce86148f5de41 rdf:first sh:prefixes .
+_:dd36e5465daa9168516641b94e02461b rdf:rest _:cad98838238c59999e0938852c9bdc45 .
+_:cad98838238c59999e0938852c9bdc45 rdf:first sh:select .
+stsh:SelectValidatorForm stsh:formFields _:dd36e5465daa9168516641b94e02461b .
+_:dd36e5465daa9168516641b94e02461b rdf:first rdf:type .
 stsh:SelectValidatorForm stsh:formFor sh:SPARQLSelectValidator ;
 	a sh:NodeShape .
-_:bdd2d2acbf8357318b3e4c8c1c870914 rdf:rest rdf:nil .
-stsh:AskValidatorForm stsh:formRequired _:bdd2d2acbf8357318b3e4c8c1c870914 .
-_:bdd2d2acbf8357318b3e4c8c1c870914 rdf:first sh:ask .
-_:b5f555429f58651f62fccc4ffb9fd7b0 rdf:rest rdf:nil .
-_:adad670af616bf281e6ffd79759595dd rdf:rest _:b5f555429f58651f62fccc4ffb9fd7b0 .
-_:b5f555429f58651f62fccc4ffb9fd7b0 rdf:first sh:message .
-_:c68cae9f39a4d38aebd78e49769cc230 rdf:rest _:adad670af616bf281e6ffd79759595dd .
-_:adad670af616bf281e6ffd79759595dd rdf:first rdfs:comment .
-_:a2600e949dfebb2a54bc8dc5c2944e44 rdf:rest _:c68cae9f39a4d38aebd78e49769cc230 .
-_:c68cae9f39a4d38aebd78e49769cc230 rdf:first rdfs:label .
-_:f225aae8a0f8a65c67db7e39040847c rdf:rest _:a2600e949dfebb2a54bc8dc5c2944e44 .
-_:a2600e949dfebb2a54bc8dc5c2944e44 rdf:first sh:resultAnnotation .
-_:b0fee295e8ac4222c51c5aac5c292915 rdf:rest _:f225aae8a0f8a65c67db7e39040847c .
-_:f225aae8a0f8a65c67db7e39040847c rdf:first sh:prefixes .
-_:f1d0818434205cbcb5c9c0dfa1811e62 rdf:rest _:b0fee295e8ac4222c51c5aac5c292915 .
-_:b0fee295e8ac4222c51c5aac5c292915 rdf:first sh:ask .
-stsh:AskValidatorForm stsh:formFields _:f1d0818434205cbcb5c9c0dfa1811e62 .
-_:f1d0818434205cbcb5c9c0dfa1811e62 rdf:first rdf:type .
+_:b4076457810d8c34da0e68e70c0191f9 rdf:rest rdf:nil .
+stsh:AskValidatorForm stsh:formRequired _:b4076457810d8c34da0e68e70c0191f9 .
+_:b4076457810d8c34da0e68e70c0191f9 rdf:first sh:ask .
+_:a591dba5840cbb4e847ac7cbab12f306 rdf:rest rdf:nil .
+_:d17838444dda70365dccb4eece6a2aed rdf:rest _:a591dba5840cbb4e847ac7cbab12f306 .
+_:a591dba5840cbb4e847ac7cbab12f306 rdf:first sh:message .
+_:b8749a6cfb73e480499ddc234fce3672 rdf:rest _:d17838444dda70365dccb4eece6a2aed .
+_:d17838444dda70365dccb4eece6a2aed rdf:first rdfs:comment .
+_:c68338f1a85d992ceb2aecc34ff8482c rdf:rest _:b8749a6cfb73e480499ddc234fce3672 .
+_:b8749a6cfb73e480499ddc234fce3672 rdf:first rdfs:label .
+_:cc1e43e2ae9ce183850efed909232cb0 rdf:rest _:c68338f1a85d992ceb2aecc34ff8482c .
+_:c68338f1a85d992ceb2aecc34ff8482c rdf:first sh:resultAnnotation .
+_:b0d5e9bc1436372bafc0dac78532f520 rdf:rest _:cc1e43e2ae9ce183850efed909232cb0 .
+_:cc1e43e2ae9ce183850efed909232cb0 rdf:first sh:prefixes .
+_:fbc9a6d5b55d96de2f3a70368599e2aa rdf:rest _:b0d5e9bc1436372bafc0dac78532f520 .
+_:b0d5e9bc1436372bafc0dac78532f520 rdf:first sh:ask .
+stsh:AskValidatorForm stsh:formFields _:fbc9a6d5b55d96de2f3a70368599e2aa .
+_:fbc9a6d5b55d96de2f3a70368599e2aa rdf:first rdf:type .
 stsh:AskValidatorForm stsh:formFor sh:SPARQLAskValidator ;
 	a sh:NodeShape .
 sh:keyParameter stsh:formHeldBy sh:NamedParameterExpressionFunction .
@@ -415,168 +416,168 @@ stsh:formFieldsExcept rdfs:comment "The predicates of the form named by stsh:for
 stsh:formFieldsOf rdfs:comment "A form that has the fields of the form of this class (node shape or property shape), besides its own stsh:formFields, less stsh:formFieldsExcept."@en ;
 	rdfs:label "form fields of"@en ;
 	a rdf:Property .
-_:beb5cc334eeb817af8cec1207474f6a4 rdf:rest rdf:nil .
-stsh:ParameterForm stsh:formRequired _:beb5cc334eeb817af8cec1207474f6a4 .
-_:beb5cc334eeb817af8cec1207474f6a4 rdf:first sh:path .
-_:a83de42882dbca54183e05729ece29a6 rdf:rest rdf:nil .
-_:d0285a23a79fe1143db16df8900c2dcf rdf:rest _:a83de42882dbca54183e05729ece29a6 .
-_:a83de42882dbca54183e05729ece29a6 rdf:first sh:group .
-_:a31a87ad452f3742d83e2994602d9537 rdf:rest _:d0285a23a79fe1143db16df8900c2dcf .
-_:d0285a23a79fe1143db16df8900c2dcf rdf:first sh:order .
-_:f29218fc010b661bc670b19967c4d5f8 rdf:rest _:a31a87ad452f3742d83e2994602d9537 .
-_:a31a87ad452f3742d83e2994602d9537 rdf:first sh:nodeKind .
-_:dd67ad82f8f3d1c91a6054706ec8cd8c rdf:rest _:f29218fc010b661bc670b19967c4d5f8 .
-_:f29218fc010b661bc670b19967c4d5f8 rdf:first sh:datatype .
-_:c5bcd38b574666464ec0d578081d9963 rdf:rest _:dd67ad82f8f3d1c91a6054706ec8cd8c .
-_:dd67ad82f8f3d1c91a6054706ec8cd8c rdf:first sh:class .
-_:bef9088cfab3841f2ea56df527c00fdc rdf:rest _:c5bcd38b574666464ec0d578081d9963 .
-_:c5bcd38b574666464ec0d578081d9963 rdf:first sh:defaultValue .
-_:fcb3b3a13545c1e82704f1aa87444395 rdf:rest _:bef9088cfab3841f2ea56df527c00fdc .
-_:bef9088cfab3841f2ea56df527c00fdc rdf:first sh:keyParameter .
-_:dc91e2b359849614d619d063e7a01207 rdf:rest _:fcb3b3a13545c1e82704f1aa87444395 .
-_:fcb3b3a13545c1e82704f1aa87444395 rdf:first sh:optional .
-_:c35da60c5118ddec27d39f6306ee168f rdf:rest _:dc91e2b359849614d619d063e7a01207 .
-_:dc91e2b359849614d619d063e7a01207 rdf:first sh:path .
-_:a4f4e521fdbaf06c26e2eacd7e95e442 rdf:rest _:c35da60c5118ddec27d39f6306ee168f .
-_:c35da60c5118ddec27d39f6306ee168f rdf:first sh:description .
-_:c56581b53033705a3b99233bec465c5a rdf:rest _:a4f4e521fdbaf06c26e2eacd7e95e442 .
-_:a4f4e521fdbaf06c26e2eacd7e95e442 rdf:first sh:name .
-stsh:ParameterForm stsh:formFields _:c56581b53033705a3b99233bec465c5a .
-_:c56581b53033705a3b99233bec465c5a rdf:first rdf:type .
+_:cc244b4e92b9f95d220f639c940dd357 rdf:rest rdf:nil .
+stsh:ParameterForm stsh:formRequired _:cc244b4e92b9f95d220f639c940dd357 .
+_:cc244b4e92b9f95d220f639c940dd357 rdf:first sh:path .
+_:e0240afb454678598474a1780cb7729c rdf:rest rdf:nil .
+_:c92ff80f0cdd5992431a893d3f9db13f rdf:rest _:e0240afb454678598474a1780cb7729c .
+_:e0240afb454678598474a1780cb7729c rdf:first sh:group .
+_:f829f6d9a8cbe3ae3b6245a63616a94a rdf:rest _:c92ff80f0cdd5992431a893d3f9db13f .
+_:c92ff80f0cdd5992431a893d3f9db13f rdf:first sh:order .
+_:dea025d4eeb0f72ae7928efaf994267 rdf:rest _:f829f6d9a8cbe3ae3b6245a63616a94a .
+_:f829f6d9a8cbe3ae3b6245a63616a94a rdf:first sh:nodeKind .
+_:fe83f1b66ecce38d08fffc1b1a8255ae rdf:rest _:dea025d4eeb0f72ae7928efaf994267 .
+_:dea025d4eeb0f72ae7928efaf994267 rdf:first sh:datatype .
+_:df87b93fa6684c5e996170a7adcec97e rdf:rest _:fe83f1b66ecce38d08fffc1b1a8255ae .
+_:fe83f1b66ecce38d08fffc1b1a8255ae rdf:first sh:class .
+_:be2b5442fdfa776275d71df600ff3e2b rdf:rest _:df87b93fa6684c5e996170a7adcec97e .
+_:df87b93fa6684c5e996170a7adcec97e rdf:first sh:defaultValue .
+_:f34e2b4b8e4ebed40c39e6668f534b2e rdf:rest _:be2b5442fdfa776275d71df600ff3e2b .
+_:be2b5442fdfa776275d71df600ff3e2b rdf:first sh:keyParameter .
+_:f345d486de28fd243abeaa8234e5d5f8 rdf:rest _:f34e2b4b8e4ebed40c39e6668f534b2e .
+_:f34e2b4b8e4ebed40c39e6668f534b2e rdf:first sh:optional .
+_:a36738675275f7b95602fdbd479c9a9c rdf:rest _:f345d486de28fd243abeaa8234e5d5f8 .
+_:f345d486de28fd243abeaa8234e5d5f8 rdf:first sh:path .
+_:dc8b7ff0be84775746e831ab9f4fc51a rdf:rest _:a36738675275f7b95602fdbd479c9a9c .
+_:a36738675275f7b95602fdbd479c9a9c rdf:first sh:description .
+_:d00e7b16db23d564d9a01f281d907c97 rdf:rest _:dc8b7ff0be84775746e831ab9f4fc51a .
+_:dc8b7ff0be84775746e831ab9f4fc51a rdf:first sh:name .
+stsh:ParameterForm stsh:formFields _:d00e7b16db23d564d9a01f281d907c97 .
+_:d00e7b16db23d564d9a01f281d907c97 rdf:first rdf:type .
 stsh:ParameterForm stsh:formFor sh:Parameter ;
 	a sh:NodeShape .
-_:dabdeda1ceaf6832d3411c8077c434d9 rdf:rest rdf:nil .
-stsh:ConstraintComponentForm stsh:formRequired _:dabdeda1ceaf6832d3411c8077c434d9 .
-_:dabdeda1ceaf6832d3411c8077c434d9 rdf:first sh:parameter .
-_:be27147a458e2e28eba3858670bf3874 rdf:rest rdf:nil .
-_:b05eefd016562786db11e99430b71a81 rdf:rest _:be27147a458e2e28eba3858670bf3874 .
-_:be27147a458e2e28eba3858670bf3874 rdf:first rdfs:comment .
-_:a3ce9191ff3d67f1b89e440fe63e9b70 rdf:rest _:b05eefd016562786db11e99430b71a81 .
-_:b05eefd016562786db11e99430b71a81 rdf:first rdfs:label .
-_:b29d9cd4a1a72474e90e6d1740efcfa2 rdf:rest _:a3ce9191ff3d67f1b89e440fe63e9b70 .
-_:a3ce9191ff3d67f1b89e440fe63e9b70 rdf:first sh:labelTemplate .
-_:d48206027d9d6efe58fcaf8a0d11a717 rdf:rest _:b29d9cd4a1a72474e90e6d1740efcfa2 .
-_:b29d9cd4a1a72474e90e6d1740efcfa2 rdf:first sh:propertyValidator .
-_:a00acbd7565072d852fc1aba4861b98d rdf:rest _:d48206027d9d6efe58fcaf8a0d11a717 .
-_:d48206027d9d6efe58fcaf8a0d11a717 rdf:first sh:nodeValidator .
-_:c14b8c2c060a4ff8178a2f6b588bfbe1 rdf:rest _:a00acbd7565072d852fc1aba4861b98d .
-_:a00acbd7565072d852fc1aba4861b98d rdf:first sh:validator .
-_:a9e63f663a33c24c5cbbc9fa99647bd6 rdf:rest _:c14b8c2c060a4ff8178a2f6b588bfbe1 .
-_:c14b8c2c060a4ff8178a2f6b588bfbe1 rdf:first sh:parameter .
-stsh:ConstraintComponentForm stsh:formFields _:a9e63f663a33c24c5cbbc9fa99647bd6 .
-_:a9e63f663a33c24c5cbbc9fa99647bd6 rdf:first rdf:type .
+_:c7b4c6df0d08265cef86f829a464f8d8 rdf:rest rdf:nil .
+stsh:ConstraintComponentForm stsh:formRequired _:c7b4c6df0d08265cef86f829a464f8d8 .
+_:c7b4c6df0d08265cef86f829a464f8d8 rdf:first sh:parameter .
+_:af94d338f40aa2eb9d91598d2c233946 rdf:rest rdf:nil .
+_:c70b0312a8f2c793365d8a76198b1732 rdf:rest _:af94d338f40aa2eb9d91598d2c233946 .
+_:af94d338f40aa2eb9d91598d2c233946 rdf:first rdfs:comment .
+_:d9e36c955b9907b5c27360708c0effaf rdf:rest _:c70b0312a8f2c793365d8a76198b1732 .
+_:c70b0312a8f2c793365d8a76198b1732 rdf:first rdfs:label .
+_:e7481d6ad70cc573a7bced2b4ed1c496 rdf:rest _:d9e36c955b9907b5c27360708c0effaf .
+_:d9e36c955b9907b5c27360708c0effaf rdf:first sh:labelTemplate .
+_:e7dc4324286889c14f7072a0d07ac7ee rdf:rest _:e7481d6ad70cc573a7bced2b4ed1c496 .
+_:e7481d6ad70cc573a7bced2b4ed1c496 rdf:first sh:propertyValidator .
+_:d9c4429b9678b562236cff750fe1da58 rdf:rest _:e7dc4324286889c14f7072a0d07ac7ee .
+_:e7dc4324286889c14f7072a0d07ac7ee rdf:first sh:nodeValidator .
+_:f23895eed753cdbf1a054cb3427c0d73 rdf:rest _:d9c4429b9678b562236cff750fe1da58 .
+_:d9c4429b9678b562236cff750fe1da58 rdf:first sh:validator .
+_:e3deabcfce0f31e907484192387d42f5 rdf:rest _:f23895eed753cdbf1a054cb3427c0d73 .
+_:f23895eed753cdbf1a054cb3427c0d73 rdf:first sh:parameter .
+stsh:ConstraintComponentForm stsh:formFields _:e3deabcfce0f31e907484192387d42f5 .
+_:e3deabcfce0f31e907484192387d42f5 rdf:first rdf:type .
 stsh:ConstraintComponentForm stsh:formFor sh:ConstraintComponent ;
 	a sh:NodeShape .
-_:b92332cdaec4d7e7b64e202fb452b1bf rdf:rest rdf:nil .
-stsh:SPARQLRuleTemplateForm stsh:formRequired _:b92332cdaec4d7e7b64e202fb452b1bf .
-_:b92332cdaec4d7e7b64e202fb452b1bf rdf:first sh:construct .
-_:d49236ec9827520b231038e82fd12578 rdf:rest rdf:nil .
-_:ec9011b901370f261011504545fe1792 rdf:rest _:d49236ec9827520b231038e82fd12578 .
-_:d49236ec9827520b231038e82fd12578 rdf:first rdfs:comment .
-_:dddd24aed75c3c20b5658c5b01f017c7 rdf:rest _:ec9011b901370f261011504545fe1792 .
-_:ec9011b901370f261011504545fe1792 rdf:first rdfs:label .
-_:b4a985edd6b6f5901e305f08cf22a118 rdf:rest _:dddd24aed75c3c20b5658c5b01f017c7 .
-_:dddd24aed75c3c20b5658c5b01f017c7 rdf:first sh:parameter .
-_:a5c28001f3c15528cc86471b940dba48 rdf:rest _:b4a985edd6b6f5901e305f08cf22a118 .
-_:b4a985edd6b6f5901e305f08cf22a118 rdf:first sh:prefixes .
-_:deff406139dceb3677b6e47760936512 rdf:rest _:a5c28001f3c15528cc86471b940dba48 .
-_:a5c28001f3c15528cc86471b940dba48 rdf:first sh:construct .
-_:f40ef997a9ee8556a2ed405efed3b7d9 rdf:rest _:deff406139dceb3677b6e47760936512 .
-_:deff406139dceb3677b6e47760936512 rdf:first rdfs:subClassOf .
-stsh:SPARQLRuleTemplateForm stsh:formFields _:f40ef997a9ee8556a2ed405efed3b7d9 .
-_:f40ef997a9ee8556a2ed405efed3b7d9 rdf:first rdf:type .
+_:f9ecd81e75b8b62cb8894c13e807c84 rdf:rest rdf:nil .
+stsh:SPARQLRuleTemplateForm stsh:formRequired _:f9ecd81e75b8b62cb8894c13e807c84 .
+_:f9ecd81e75b8b62cb8894c13e807c84 rdf:first sh:construct .
+_:a4f00ed2816a82338eadfb0f1451d305 rdf:rest rdf:nil .
+_:cc7e50a9967d0a2c314e44ba5a218fdf rdf:rest _:a4f00ed2816a82338eadfb0f1451d305 .
+_:a4f00ed2816a82338eadfb0f1451d305 rdf:first rdfs:comment .
+_:edd03595f57f7c2b1d01b599747a36ea rdf:rest _:cc7e50a9967d0a2c314e44ba5a218fdf .
+_:cc7e50a9967d0a2c314e44ba5a218fdf rdf:first rdfs:label .
+_:ff5b0806c539b3bc9a8349a4e95169e1 rdf:rest _:edd03595f57f7c2b1d01b599747a36ea .
+_:edd03595f57f7c2b1d01b599747a36ea rdf:first sh:parameter .
+_:da89322adf4e18232bf86502e5915ef3 rdf:rest _:ff5b0806c539b3bc9a8349a4e95169e1 .
+_:ff5b0806c539b3bc9a8349a4e95169e1 rdf:first sh:prefixes .
+_:f5b1e23b9f17a1104ad51ab83f6eeb44 rdf:rest _:da89322adf4e18232bf86502e5915ef3 .
+_:da89322adf4e18232bf86502e5915ef3 rdf:first sh:construct .
+_:a4acc52a543e1a6ce4b1528e7d637489 rdf:rest _:f5b1e23b9f17a1104ad51ab83f6eeb44 .
+_:f5b1e23b9f17a1104ad51ab83f6eeb44 rdf:first rdfs:subClassOf .
+stsh:SPARQLRuleTemplateForm stsh:formFields _:a4acc52a543e1a6ce4b1528e7d637489 .
+_:a4acc52a543e1a6ce4b1528e7d637489 rdf:first rdf:type .
 stsh:SPARQLRuleTemplateForm stsh:formFor sh:SPARQLRuleTemplate ;
 	a sh:NodeShape .
-_:e2ba708c3e8eeff49c915385430663a8 rdf:rest rdf:nil .
-_:b7cf49213f5da7aeaf3b9e527c8317cc rdf:rest _:e2ba708c3e8eeff49c915385430663a8 .
-_:e2ba708c3e8eeff49c915385430663a8 rdf:first sh:deactivated .
-_:bf8405fae9b561201c8aa055b0ada98c rdf:rest _:b7cf49213f5da7aeaf3b9e527c8317cc .
-_:b7cf49213f5da7aeaf3b9e527c8317cc rdf:first sh:order .
-_:d1043ef3b4cf8f95f3388715e3916f6c rdf:rest _:bf8405fae9b561201c8aa055b0ada98c .
-_:bf8405fae9b561201c8aa055b0ada98c rdf:first rdfs:comment .
-_:f6a598618e4f67db677f586db6426f61 rdf:rest _:d1043ef3b4cf8f95f3388715e3916f6c .
-_:d1043ef3b4cf8f95f3388715e3916f6c rdf:first rdfs:label .
-_:cf2a7e1ccf3bb50205ff1b5af46f5239 rdf:rest _:f6a598618e4f67db677f586db6426f61 .
-_:f6a598618e4f67db677f586db6426f61 rdf:first sh:ruleProcessor .
-_:dd425ba1761a21d5f1ce12d1dd323720 rdf:rest _:cf2a7e1ccf3bb50205ff1b5af46f5239 .
-_:cf2a7e1ccf3bb50205ff1b5af46f5239 rdf:first sh:expectedPredicate .
-_:d35ab2c1e9ac95ec0b7c7c585a3ad0b9 rdf:rest _:dd425ba1761a21d5f1ce12d1dd323720 .
-_:dd425ba1761a21d5f1ce12d1dd323720 rdf:first sh:runOnce .
-_:f843254a71d2727fdc31c5bbd201fe44 rdf:rest _:d35ab2c1e9ac95ec0b7c7c585a3ad0b9 .
-_:d35ab2c1e9ac95ec0b7c7c585a3ad0b9 rdf:first sh:layer .
-_:ea975df4e22d1ac2972e25b4085d142c rdf:rest _:f843254a71d2727fdc31c5bbd201fe44 .
-_:f843254a71d2727fdc31c5bbd201fe44 rdf:first sh:condition .
-_:e20f92c24309e40cfef0b0af17f51a93 rdf:rest _:ea975df4e22d1ac2972e25b4085d142c .
-_:ea975df4e22d1ac2972e25b4085d142c rdf:first sh:object .
-_:c80cfc3702323bf94fe2d61001fae122 rdf:rest _:e20f92c24309e40cfef0b0af17f51a93 .
-_:e20f92c24309e40cfef0b0af17f51a93 rdf:first sh:predicate .
-_:c9a05093205433334a3f860d6510033a rdf:rest _:c80cfc3702323bf94fe2d61001fae122 .
-_:c80cfc3702323bf94fe2d61001fae122 rdf:first sh:subject .
-stsh:TripleRuleForm stsh:formFields _:c9a05093205433334a3f860d6510033a .
-_:c9a05093205433334a3f860d6510033a rdf:first rdf:type .
+_:b24dc226e2166b9daf0bffc5b0f800f1 rdf:rest rdf:nil .
+_:e7777b3a8b2b20167765a1c47ca548e5 rdf:rest _:b24dc226e2166b9daf0bffc5b0f800f1 .
+_:b24dc226e2166b9daf0bffc5b0f800f1 rdf:first sh:deactivated .
+_:a9abc205ac1fd32ee9c47a4acd57f05a rdf:rest _:e7777b3a8b2b20167765a1c47ca548e5 .
+_:e7777b3a8b2b20167765a1c47ca548e5 rdf:first sh:order .
+_:b6c10751d150752b34f0d3e0bfacf76a rdf:rest _:a9abc205ac1fd32ee9c47a4acd57f05a .
+_:a9abc205ac1fd32ee9c47a4acd57f05a rdf:first rdfs:comment .
+_:f4bee3cdaa94baebb9309c3aa13dbc47 rdf:rest _:b6c10751d150752b34f0d3e0bfacf76a .
+_:b6c10751d150752b34f0d3e0bfacf76a rdf:first rdfs:label .
+_:f06cd7182c837cbb607151074683f97f rdf:rest _:f4bee3cdaa94baebb9309c3aa13dbc47 .
+_:f4bee3cdaa94baebb9309c3aa13dbc47 rdf:first sh:ruleProcessor .
+_:ac25c942260fbcff1ae43cbd411859de rdf:rest _:f06cd7182c837cbb607151074683f97f .
+_:f06cd7182c837cbb607151074683f97f rdf:first sh:expectedPredicate .
+_:c2bd4d02813579aa774e5fbe8847ad32 rdf:rest _:ac25c942260fbcff1ae43cbd411859de .
+_:ac25c942260fbcff1ae43cbd411859de rdf:first sh:runOnce .
+_:b682c3b0ef5ad26aaeb17061d987a105 rdf:rest _:c2bd4d02813579aa774e5fbe8847ad32 .
+_:c2bd4d02813579aa774e5fbe8847ad32 rdf:first sh:layer .
+_:f78c0e978260b580fcc7d300aa90c313 rdf:rest _:b682c3b0ef5ad26aaeb17061d987a105 .
+_:b682c3b0ef5ad26aaeb17061d987a105 rdf:first sh:condition .
+_:d802bdfce5fc2ac6d67e078ef7f1f011 rdf:rest _:f78c0e978260b580fcc7d300aa90c313 .
+_:f78c0e978260b580fcc7d300aa90c313 rdf:first sh:object .
+_:bb29028ae4a1d2083109aba1b162dc98 rdf:rest _:d802bdfce5fc2ac6d67e078ef7f1f011 .
+_:d802bdfce5fc2ac6d67e078ef7f1f011 rdf:first sh:predicate .
+_:be6fcd69bd7a84976d00c01404a91eb7 rdf:rest _:bb29028ae4a1d2083109aba1b162dc98 .
+_:bb29028ae4a1d2083109aba1b162dc98 rdf:first sh:subject .
+stsh:TripleRuleForm stsh:formFields _:be6fcd69bd7a84976d00c01404a91eb7 .
+_:be6fcd69bd7a84976d00c01404a91eb7 rdf:first rdf:type .
 stsh:TripleRuleForm stsh:formFor sh:TripleRule ;
 	a sh:NodeShape .
-_:e4a486b9cd930201e4b76ef6507b9d9e rdf:rest rdf:nil .
-stsh:SPARQLRuleForm stsh:formRequired _:e4a486b9cd930201e4b76ef6507b9d9e .
-_:e4a486b9cd930201e4b76ef6507b9d9e rdf:first sh:construct .
-_:e5e5c947fce74e87c37f6143ab8a0258 rdf:rest rdf:nil .
-_:b3ab30e2a6ba878be46302254543ac8a rdf:rest _:e5e5c947fce74e87c37f6143ab8a0258 .
-_:e5e5c947fce74e87c37f6143ab8a0258 rdf:first sh:deactivated .
-_:b6c34dfced2384e08b183dae5fe0dde7 rdf:rest _:b3ab30e2a6ba878be46302254543ac8a .
-_:b3ab30e2a6ba878be46302254543ac8a rdf:first sh:order .
-_:fa356832b48cac3e08fe0776d205f090 rdf:rest _:b6c34dfced2384e08b183dae5fe0dde7 .
-_:b6c34dfced2384e08b183dae5fe0dde7 rdf:first rdfs:comment .
-_:b3249a59c643005b84bf5edda02376df rdf:rest _:fa356832b48cac3e08fe0776d205f090 .
-_:fa356832b48cac3e08fe0776d205f090 rdf:first rdfs:label .
-_:eeb5e73c7e5ca98a3f4a39d04b7656a rdf:rest _:b3249a59c643005b84bf5edda02376df .
-_:b3249a59c643005b84bf5edda02376df rdf:first sh:ruleProcessor .
-_:a28fb92f57ea6fbeb80a46b26bde5260 rdf:rest _:eeb5e73c7e5ca98a3f4a39d04b7656a .
-_:eeb5e73c7e5ca98a3f4a39d04b7656a rdf:first sh:expectedPredicate .
-_:b900812fa0d3edfbf4ff9b8dbcb646a3 rdf:rest _:a28fb92f57ea6fbeb80a46b26bde5260 .
-_:a28fb92f57ea6fbeb80a46b26bde5260 rdf:first sh:runOnce .
-_:e666f9be025982f5d8c0a67caf000f78 rdf:rest _:b900812fa0d3edfbf4ff9b8dbcb646a3 .
-_:b900812fa0d3edfbf4ff9b8dbcb646a3 rdf:first sh:layer .
-_:a068995a811e3782b734ddce9fc44b77 rdf:rest _:e666f9be025982f5d8c0a67caf000f78 .
-_:e666f9be025982f5d8c0a67caf000f78 rdf:first sh:condition .
-_:b5f341c06a09b42f5b43c17037a31801 rdf:rest _:a068995a811e3782b734ddce9fc44b77 .
-_:a068995a811e3782b734ddce9fc44b77 rdf:first sh:prefixes .
-_:e3c1b744ae2b068485b503d5c1db2e3e rdf:rest _:b5f341c06a09b42f5b43c17037a31801 .
-_:b5f341c06a09b42f5b43c17037a31801 rdf:first sh:construct .
-stsh:SPARQLRuleForm stsh:formFields _:e3c1b744ae2b068485b503d5c1db2e3e .
-_:e3c1b744ae2b068485b503d5c1db2e3e rdf:first rdf:type .
+_:a6e45f4f678289d536639c180e250c9c rdf:rest rdf:nil .
+stsh:SPARQLRuleForm stsh:formRequired _:a6e45f4f678289d536639c180e250c9c .
+_:a6e45f4f678289d536639c180e250c9c rdf:first sh:construct .
+_:f729830484bc7b3d7d8cd69ff3070654 rdf:rest rdf:nil .
+_:fa5bdac065067925c3a727cb14c9d94 rdf:rest _:f729830484bc7b3d7d8cd69ff3070654 .
+_:f729830484bc7b3d7d8cd69ff3070654 rdf:first sh:deactivated .
+_:af775e6a93d14e656f8313870c382ede rdf:rest _:fa5bdac065067925c3a727cb14c9d94 .
+_:fa5bdac065067925c3a727cb14c9d94 rdf:first sh:order .
+_:c8cb33e61a19ee8263da91dbdf281c8b rdf:rest _:af775e6a93d14e656f8313870c382ede .
+_:af775e6a93d14e656f8313870c382ede rdf:first rdfs:comment .
+_:d6ac46e4da9997a6a40be7514fa05ef9 rdf:rest _:c8cb33e61a19ee8263da91dbdf281c8b .
+_:c8cb33e61a19ee8263da91dbdf281c8b rdf:first rdfs:label .
+_:e4aa394e0d65e082ba9badea78b72ef3 rdf:rest _:d6ac46e4da9997a6a40be7514fa05ef9 .
+_:d6ac46e4da9997a6a40be7514fa05ef9 rdf:first sh:ruleProcessor .
+_:b2b5377e3390a00a7e062aba41cae787 rdf:rest _:e4aa394e0d65e082ba9badea78b72ef3 .
+_:e4aa394e0d65e082ba9badea78b72ef3 rdf:first sh:expectedPredicate .
+_:a014598313d331a64baa8083787c0d27 rdf:rest _:b2b5377e3390a00a7e062aba41cae787 .
+_:b2b5377e3390a00a7e062aba41cae787 rdf:first sh:runOnce .
+_:d771f467bb06195fd596cb05d53f3a3b rdf:rest _:a014598313d331a64baa8083787c0d27 .
+_:a014598313d331a64baa8083787c0d27 rdf:first sh:layer .
+_:b9ec10b637495b570373c897b4b1994 rdf:rest _:d771f467bb06195fd596cb05d53f3a3b .
+_:d771f467bb06195fd596cb05d53f3a3b rdf:first sh:condition .
+_:cbdfca438d33084428ff45da21e7d4e3 rdf:rest _:b9ec10b637495b570373c897b4b1994 .
+_:b9ec10b637495b570373c897b4b1994 rdf:first sh:prefixes .
+_:fa6c2e01a4dc9d423eb9b29834aa161e rdf:rest _:cbdfca438d33084428ff45da21e7d4e3 .
+_:cbdfca438d33084428ff45da21e7d4e3 rdf:first sh:construct .
+stsh:SPARQLRuleForm stsh:formFields _:fa6c2e01a4dc9d423eb9b29834aa161e .
+_:fa6c2e01a4dc9d423eb9b29834aa161e rdf:first rdf:type .
 stsh:SPARQLRuleForm stsh:formFor sh:SPARQLRule ;
 	a sh:NodeShape .
-_:cdbef1abe489404bdde0a45ba76452f rdf:rest rdf:nil .
-stsh:ResultAnnotationForm stsh:formRequired _:cdbef1abe489404bdde0a45ba76452f .
-_:cdbef1abe489404bdde0a45ba76452f rdf:first sh:annotationProperty .
-_:ebc0a65fb42f9db6fe031a3e3e44cd6a rdf:rest rdf:nil .
-_:f3c334f899e4ae4acb162fd5677e53c0 rdf:rest _:ebc0a65fb42f9db6fe031a3e3e44cd6a .
-_:ebc0a65fb42f9db6fe031a3e3e44cd6a rdf:first rdfs:comment .
-_:f18023f35f73c64da77dd500b1eb9e60 rdf:rest _:f3c334f899e4ae4acb162fd5677e53c0 .
-_:f3c334f899e4ae4acb162fd5677e53c0 rdf:first rdfs:label .
-_:ca26dfdb4032efa1f3404235f0439b16 rdf:rest _:f18023f35f73c64da77dd500b1eb9e60 .
-_:f18023f35f73c64da77dd500b1eb9e60 rdf:first sh:annotationValue .
-_:fd7b84af7f484c00ec302925b582594c rdf:rest _:ca26dfdb4032efa1f3404235f0439b16 .
-_:ca26dfdb4032efa1f3404235f0439b16 rdf:first sh:annotationVarName .
-_:bf52a687dde6d6c920c9f430d5550929 rdf:rest _:fd7b84af7f484c00ec302925b582594c .
-_:fd7b84af7f484c00ec302925b582594c rdf:first sh:annotationProperty .
-stsh:ResultAnnotationForm stsh:formFields _:bf52a687dde6d6c920c9f430d5550929 .
-_:bf52a687dde6d6c920c9f430d5550929 rdf:first rdf:type .
+_:d83237749b06af1b369ca3400cfa531d rdf:rest rdf:nil .
+stsh:ResultAnnotationForm stsh:formRequired _:d83237749b06af1b369ca3400cfa531d .
+_:d83237749b06af1b369ca3400cfa531d rdf:first sh:annotationProperty .
+_:c7a9f2f475761a33bde24ce007c44b52 rdf:rest rdf:nil .
+_:e47f70ab735413c841a4ee3d2351667a rdf:rest _:c7a9f2f475761a33bde24ce007c44b52 .
+_:c7a9f2f475761a33bde24ce007c44b52 rdf:first rdfs:comment .
+_:b2dee3a3b4e35fa32d62f770e2c0268a rdf:rest _:e47f70ab735413c841a4ee3d2351667a .
+_:e47f70ab735413c841a4ee3d2351667a rdf:first rdfs:label .
+_:ffa3b975f1d7f83cb95a8814e227f451 rdf:rest _:b2dee3a3b4e35fa32d62f770e2c0268a .
+_:b2dee3a3b4e35fa32d62f770e2c0268a rdf:first sh:annotationValue .
+_:b6a504a7113462b799ebb75bf023f563 rdf:rest _:ffa3b975f1d7f83cb95a8814e227f451 .
+_:ffa3b975f1d7f83cb95a8814e227f451 rdf:first sh:annotationVarName .
+_:a07378c34a081af3e3f463ec463f5008 rdf:rest _:b6a504a7113462b799ebb75bf023f563 .
+_:b6a504a7113462b799ebb75bf023f563 rdf:first sh:annotationProperty .
+stsh:ResultAnnotationForm stsh:formFields _:a07378c34a081af3e3f463ec463f5008 .
+_:a07378c34a081af3e3f463ec463f5008 rdf:first rdf:type .
 stsh:ResultAnnotationForm stsh:formFor sh:ResultAnnotation ;
 	a sh:NodeShape .
-_:eb304d4f2bc3923e6928ae5c0f5cee87 rdf:rest rdf:nil .
-_:dc4098b3207c69151bf2f2db551fdfff rdf:rest _:eb304d4f2bc3923e6928ae5c0f5cee87 .
-_:eb304d4f2bc3923e6928ae5c0f5cee87 rdf:first rdfs:comment .
-_:a451add277bc4d35e7c2fb14b4b0c878 rdf:rest _:dc4098b3207c69151bf2f2db551fdfff .
-_:dc4098b3207c69151bf2f2db551fdfff rdf:first rdfs:label .
-_:a5ceb3cb437b5d77ee1be791590b28f rdf:rest _:a451add277bc4d35e7c2fb14b4b0c878 .
-_:a451add277bc4d35e7c2fb14b4b0c878 rdf:first sh:ruleProcessor .
-_:bb98f1062d9f5b73fc19dd03de3f314d rdf:rest _:a5ceb3cb437b5d77ee1be791590b28f .
-_:a5ceb3cb437b5d77ee1be791590b28f rdf:first sh:includesRuleSet .
-_:e1617d7973f3b439619d7dc640ec861e rdf:rest _:bb98f1062d9f5b73fc19dd03de3f314d .
-_:bb98f1062d9f5b73fc19dd03de3f314d rdf:first sh:hasRule .
-stsh:RuleSetForm stsh:formFields _:e1617d7973f3b439619d7dc640ec861e .
-_:e1617d7973f3b439619d7dc640ec861e rdf:first rdf:type .
+_:b89e310708c24a76336b79c11bae3e63 rdf:rest rdf:nil .
+_:b36b4d1a24b16b31831eea636d0440d8 rdf:rest _:b89e310708c24a76336b79c11bae3e63 .
+_:b89e310708c24a76336b79c11bae3e63 rdf:first rdfs:comment .
+_:e051c472ac23aa480a964860487e38be rdf:rest _:b36b4d1a24b16b31831eea636d0440d8 .
+_:b36b4d1a24b16b31831eea636d0440d8 rdf:first rdfs:label .
+_:d507a5e350ccd9140d91e58fbb8b576f rdf:rest _:e051c472ac23aa480a964860487e38be .
+_:e051c472ac23aa480a964860487e38be rdf:first sh:ruleProcessor .
+_:f19353e7401b92c645f0f9951a2b809e rdf:rest _:d507a5e350ccd9140d91e58fbb8b576f .
+_:d507a5e350ccd9140d91e58fbb8b576f rdf:first sh:includesRuleSet .
+_:f5fbaa557a86fbb03f11d5522bfb4da1 rdf:rest _:f19353e7401b92c645f0f9951a2b809e .
+_:f19353e7401b92c645f0f9951a2b809e rdf:first sh:hasRule .
+stsh:RuleSetForm stsh:formFields _:f5fbaa557a86fbb03f11d5522bfb4da1 .
+_:f5fbaa557a86fbb03f11d5522bfb4da1 rdf:first rdf:type .
 stsh:RuleSetForm stsh:formFor sh:RuleSet ;
 	a sh:NodeShape .
 stsh:formOnlyFor rdfs:comment "On a predicate: the field is for a node of this class (a graph that is a sh:DataGraph). A tool shows it only then."@en ;
@@ -585,208 +586,208 @@ stsh:formOnlyFor rdfs:comment "On a predicate: the field is for a node of this c
 stsh:formForSubclasses rdfs:comment "On a form: it is also the form of a node whose type is a subclass of the class it is for (a data graph, a single editor), besides the forms of the subclass itself."@en ;
 	rdfs:label "form for subclasses"@en ;
 	a rdf:Property .
-_:fd53dd60251d200cede4ed623afa4d0f rdf:rest rdf:nil .
-_:bcd9379d447fe18376833a4cf7ec82 rdf:rest _:fd53dd60251d200cede4ed623afa4d0f .
-_:fd53dd60251d200cede4ed623afa4d0f rdf:first sh:conformsToShapesGraph .
-_:d5e2e187255e0672c48ca40dc4d9178 rdf:rest _:bcd9379d447fe18376833a4cf7ec82 .
-_:bcd9379d447fe18376833a4cf7ec82 rdf:first sh:suggestedShapesGraph .
-_:cdede2f5e134a211840c090ebe54d7ee rdf:rest _:d5e2e187255e0672c48ca40dc4d9178 .
-_:d5e2e187255e0672c48ca40dc4d9178 rdf:first sh:shapesGraph .
-_:f35e339b41b84774b90c8058a6ec11a1 rdf:rest _:cdede2f5e134a211840c090ebe54d7ee .
-_:cdede2f5e134a211840c090ebe54d7ee rdf:first shui:defaultWidgetScore .
-_:f25742c759a75ab4d9e6f6a8384315a2 rdf:rest _:f35e339b41b84774b90c8058a6ec11a1 .
-_:f35e339b41b84774b90c8058a6ec11a1 rdf:first shui:defaultOrder .
-_:b4a671ccdce6fc7efe78042ed2476cb7 rdf:rest _:f25742c759a75ab4d9e6f6a8384315a2 .
-_:f25742c759a75ab4d9e6f6a8384315a2 rdf:first shui:timeZone .
-_:aec0e0b47116e96a15512a2a0025ffe5 rdf:rest _:b4a671ccdce6fc7efe78042ed2476cb7 .
-_:b4a671ccdce6fc7efe78042ed2476cb7 rdf:first shui:labelPreference .
-_:bcbb9931a4c427b4937da916abbddb85 rdf:rest _:aec0e0b47116e96a15512a2a0025ffe5 .
-_:aec0e0b47116e96a15512a2a0025ffe5 rdf:first shui:languagePreference .
-_:a2681543d1d91e756ec68b84f97266fe rdf:rest _:bcbb9931a4c427b4937da916abbddb85 .
-_:bcbb9931a4c427b4937da916abbddb85 rdf:first shui:defaultNamespace .
-_:cb21f3c6513b30e3ec025133d1e7803d rdf:rest _:a2681543d1d91e756ec68b84f97266fe .
-_:a2681543d1d91e756ec68b84f97266fe rdf:first sh:entailment .
-_:c695ad43cead3d3829337de6495a629c rdf:rest _:cb21f3c6513b30e3ec025133d1e7803d .
-_:cb21f3c6513b30e3ec025133d1e7803d rdf:first sh:declare .
-_:ad337c75dd258fc0a072df7ffec4c09a rdf:rest _:c695ad43cead3d3829337de6495a629c .
-_:c695ad43cead3d3829337de6495a629c rdf:first owl:imports .
-_:df758d413845cb8c7de3f627806ead0 rdf:rest _:ad337c75dd258fc0a072df7ffec4c09a .
-_:ad337c75dd258fc0a072df7ffec4c09a rdf:first rdfs:member .
-_:b035c6f8cf1584f7a4247d52e458f2c5 rdf:rest _:df758d413845cb8c7de3f627806ead0 .
-_:df758d413845cb8c7de3f627806ead0 rdf:first rdfs:comment .
-_:a242bf79f2760a517155b49e957fcaaf rdf:rest _:b035c6f8cf1584f7a4247d52e458f2c5 .
-_:b035c6f8cf1584f7a4247d52e458f2c5 rdf:first rdfs:label .
-stsh:GraphForm stsh:formFields _:a242bf79f2760a517155b49e957fcaaf .
-_:a242bf79f2760a517155b49e957fcaaf rdf:first rdf:type .
+_:f867aa19ec2aa3bba73b8d28bfb01764 rdf:rest rdf:nil .
+_:ac96d677a0338d10099581229d40efb4 rdf:rest _:f867aa19ec2aa3bba73b8d28bfb01764 .
+_:f867aa19ec2aa3bba73b8d28bfb01764 rdf:first sh:conformsToShapesGraph .
+_:e05a118665283b51da750772d43654a9 rdf:rest _:ac96d677a0338d10099581229d40efb4 .
+_:ac96d677a0338d10099581229d40efb4 rdf:first sh:suggestedShapesGraph .
+_:a9815f7e899f8c3055a2472428878c5b rdf:rest _:e05a118665283b51da750772d43654a9 .
+_:e05a118665283b51da750772d43654a9 rdf:first sh:shapesGraph .
+_:a4b8d025e1e842a20bb1f71b3b4d596b rdf:rest _:a9815f7e899f8c3055a2472428878c5b .
+_:a9815f7e899f8c3055a2472428878c5b rdf:first shui:defaultWidgetScore .
+_:c003968b0a53399df6ccf0886bf81b17 rdf:rest _:a4b8d025e1e842a20bb1f71b3b4d596b .
+_:a4b8d025e1e842a20bb1f71b3b4d596b rdf:first shui:defaultOrder .
+_:f9b0e662adde03d9b3487afa5090af40 rdf:rest _:c003968b0a53399df6ccf0886bf81b17 .
+_:c003968b0a53399df6ccf0886bf81b17 rdf:first shui:timeZone .
+_:c6c1380487eb0c72fa369ad123891364 rdf:rest _:f9b0e662adde03d9b3487afa5090af40 .
+_:f9b0e662adde03d9b3487afa5090af40 rdf:first shui:labelPreference .
+_:ed1a45cca888d10b4a6623de0788a548 rdf:rest _:c6c1380487eb0c72fa369ad123891364 .
+_:c6c1380487eb0c72fa369ad123891364 rdf:first shui:languagePreference .
+_:b136b8c51275dd71b39598378bc89c90 rdf:rest _:ed1a45cca888d10b4a6623de0788a548 .
+_:ed1a45cca888d10b4a6623de0788a548 rdf:first shui:defaultNamespace .
+_:f032efa7246dcf7b586a2954288d747b rdf:rest _:b136b8c51275dd71b39598378bc89c90 .
+_:b136b8c51275dd71b39598378bc89c90 rdf:first sh:entailment .
+_:ebf47d75efbb9704ee75e82f8b7484c rdf:rest _:f032efa7246dcf7b586a2954288d747b .
+_:f032efa7246dcf7b586a2954288d747b rdf:first sh:declare .
+_:c53f487a6613b405547b13ca2322eb6e rdf:rest _:ebf47d75efbb9704ee75e82f8b7484c .
+_:ebf47d75efbb9704ee75e82f8b7484c rdf:first owl:imports .
+_:d05e0dcf0f6df8e81697cc06a618c3ab rdf:rest _:c53f487a6613b405547b13ca2322eb6e .
+_:c53f487a6613b405547b13ca2322eb6e rdf:first rdfs:member .
+_:aa9b0794f05cf9fee4239ece5af0e419 rdf:rest _:d05e0dcf0f6df8e81697cc06a618c3ab .
+_:d05e0dcf0f6df8e81697cc06a618c3ab rdf:first rdfs:comment .
+_:d30ccfdd1655e82fd84649e964dd717b rdf:rest _:aa9b0794f05cf9fee4239ece5af0e419 .
+_:aa9b0794f05cf9fee4239ece5af0e419 rdf:first rdfs:label .
+stsh:GraphForm stsh:formFields _:d30ccfdd1655e82fd84649e964dd717b .
+_:d30ccfdd1655e82fd84649e964dd717b rdf:first rdf:type .
 stsh:GraphForm stsh:formForSubclasses true ;
 	stsh:formFor sh:Graph ;
 	a sh:NodeShape .
-_:cb91f754ab4f4f6b4c4a6972e8867b66 rdf:rest rdf:nil .
-_:cb7195f4f991d8a65910662b7926ea6f rdf:rest _:cb91f754ab4f4f6b4c4a6972e8867b66 .
-_:cb91f754ab4f4f6b4c4a6972e8867b66 rdf:first rdfs:comment .
-_:bb09b3b5c5e0b5c02cc405eb2020afd3 rdf:rest _:cb7195f4f991d8a65910662b7926ea6f .
-_:cb7195f4f991d8a65910662b7926ea6f rdf:first rdfs:label .
-_:b4216e4fc5570ea2621c819c66d73a83 rdf:rest _:bb09b3b5c5e0b5c02cc405eb2020afd3 .
-_:bb09b3b5c5e0b5c02cc405eb2020afd3 rdf:first shui:defaultWidgetScore .
-_:c7b58329c05c59b663c6645ff2d4de7 rdf:rest _:b4216e4fc5570ea2621c819c66d73a83 .
-_:b4216e4fc5570ea2621c819c66d73a83 rdf:first shui:defaultOrder .
-_:b08eb848b886e8178613965d9ef788ea rdf:rest _:c7b58329c05c59b663c6645ff2d4de7 .
-_:c7b58329c05c59b663c6645ff2d4de7 rdf:first shui:timeZone .
-_:a186bba92753ee88f4f771e53a33ee2f rdf:rest _:b08eb848b886e8178613965d9ef788ea .
-_:b08eb848b886e8178613965d9ef788ea rdf:first shui:labelPreference .
-_:e67d36b0b4b3526085eb29039866d6be rdf:rest _:a186bba92753ee88f4f771e53a33ee2f .
-_:a186bba92753ee88f4f771e53a33ee2f rdf:first shui:languagePreference .
-_:c44a59dbcd83305919bbd57c8ae38d1e rdf:rest _:e67d36b0b4b3526085eb29039866d6be .
-_:e67d36b0b4b3526085eb29039866d6be rdf:first shui:defaultNamespace .
-stsh:ConfigurationForm stsh:formFields _:c44a59dbcd83305919bbd57c8ae38d1e .
-_:c44a59dbcd83305919bbd57c8ae38d1e rdf:first rdf:type .
+_:bc955d8308ced4d3ed802e40036ee11f rdf:rest rdf:nil .
+_:dd39a1c698bec8755ccbfc83f9cd25e2 rdf:rest _:bc955d8308ced4d3ed802e40036ee11f .
+_:bc955d8308ced4d3ed802e40036ee11f rdf:first rdfs:comment .
+_:e6e3a1814c1bc073185f923cd75ba722 rdf:rest _:dd39a1c698bec8755ccbfc83f9cd25e2 .
+_:dd39a1c698bec8755ccbfc83f9cd25e2 rdf:first rdfs:label .
+_:b463373178620c1fd5c4808c659595ed rdf:rest _:e6e3a1814c1bc073185f923cd75ba722 .
+_:e6e3a1814c1bc073185f923cd75ba722 rdf:first shui:defaultWidgetScore .
+_:f3ad4acf2bfdd8323cac5048e043fbe3 rdf:rest _:b463373178620c1fd5c4808c659595ed .
+_:b463373178620c1fd5c4808c659595ed rdf:first shui:defaultOrder .
+_:b8fb0cc90ab313176ea0ec578013857e rdf:rest _:f3ad4acf2bfdd8323cac5048e043fbe3 .
+_:f3ad4acf2bfdd8323cac5048e043fbe3 rdf:first shui:timeZone .
+_:a1ed6fa5cd6c9d60ca90db53dc33f67f rdf:rest _:b8fb0cc90ab313176ea0ec578013857e .
+_:b8fb0cc90ab313176ea0ec578013857e rdf:first shui:labelPreference .
+_:cf27c89f2b0c262e18f0a52ad7dc752f rdf:rest _:a1ed6fa5cd6c9d60ca90db53dc33f67f .
+_:a1ed6fa5cd6c9d60ca90db53dc33f67f rdf:first shui:languagePreference .
+_:c2bedbc0cc0a2ce69f2d2bb3272d117f rdf:rest _:cf27c89f2b0c262e18f0a52ad7dc752f .
+_:cf27c89f2b0c262e18f0a52ad7dc752f rdf:first shui:defaultNamespace .
+stsh:ConfigurationForm stsh:formFields _:c2bedbc0cc0a2ce69f2d2bb3272d117f .
+_:c2bedbc0cc0a2ce69f2d2bb3272d117f rdf:first rdf:type .
 stsh:ConfigurationForm stsh:formFor shui:Configuration ;
 	a sh:NodeShape .
-_:a1ad9874d21a2c6d0599f54d3a5e631e rdf:rest rdf:nil .
-stsh:WidgetAcceptMatcherForm stsh:formRequired _:a1ad9874d21a2c6d0599f54d3a5e631e .
-_:a1ad9874d21a2c6d0599f54d3a5e631e rdf:first shui:widget .
-_:d19a240ba33ad1c64dee270437377c8d rdf:rest rdf:nil .
-_:e3009ac9c7d9e487acc379ab9511b487 rdf:rest _:d19a240ba33ad1c64dee270437377c8d .
-_:d19a240ba33ad1c64dee270437377c8d rdf:first rdfs:comment .
-_:c8172201d730b033da71087ce366568a rdf:rest _:e3009ac9c7d9e487acc379ab9511b487 .
-_:e3009ac9c7d9e487acc379ab9511b487 rdf:first rdfs:label .
-_:f7786747be053e6a95f5a1473dd7c1c1 rdf:rest _:c8172201d730b033da71087ce366568a .
-_:c8172201d730b033da71087ce366568a rdf:first shui:dataGraphShape .
-_:b6735ba2f1549d7888f53b6a753f9c38 rdf:rest _:f7786747be053e6a95f5a1473dd7c1c1 .
-_:f7786747be053e6a95f5a1473dd7c1c1 rdf:first shui:shapesGraphShape .
-_:d738d8028d68e83d26dd3e067e67f9e4 rdf:rest _:b6735ba2f1549d7888f53b6a753f9c38 .
-_:b6735ba2f1549d7888f53b6a753f9c38 rdf:first shui:widget .
-stsh:WidgetAcceptMatcherForm stsh:formFields _:d738d8028d68e83d26dd3e067e67f9e4 .
-_:d738d8028d68e83d26dd3e067e67f9e4 rdf:first rdf:type .
+_:d5d7ab5c041109ba3510f18875c0e992 rdf:rest rdf:nil .
+stsh:WidgetAcceptMatcherForm stsh:formRequired _:d5d7ab5c041109ba3510f18875c0e992 .
+_:d5d7ab5c041109ba3510f18875c0e992 rdf:first shui:widget .
+_:dbfeb5c48146ef298f4e67ab5137bbac rdf:rest rdf:nil .
+_:c66af1d8c78be8caac0d9d5ce1b8e127 rdf:rest _:dbfeb5c48146ef298f4e67ab5137bbac .
+_:dbfeb5c48146ef298f4e67ab5137bbac rdf:first rdfs:comment .
+_:cfe561452cd4f0d2f08b191114cc1b1d rdf:rest _:c66af1d8c78be8caac0d9d5ce1b8e127 .
+_:c66af1d8c78be8caac0d9d5ce1b8e127 rdf:first rdfs:label .
+_:b51b43fc0dd96c947f32356bce8a5b41 rdf:rest _:cfe561452cd4f0d2f08b191114cc1b1d .
+_:cfe561452cd4f0d2f08b191114cc1b1d rdf:first shui:dataGraphShape .
+_:f397a0ef7574e06ba3e0d1f89511303e rdf:rest _:b51b43fc0dd96c947f32356bce8a5b41 .
+_:b51b43fc0dd96c947f32356bce8a5b41 rdf:first shui:shapesGraphShape .
+_:a217b4d99a26e18fa1a2c7ab63c47d3 rdf:rest _:f397a0ef7574e06ba3e0d1f89511303e .
+_:f397a0ef7574e06ba3e0d1f89511303e rdf:first shui:widget .
+stsh:WidgetAcceptMatcherForm stsh:formFields _:a217b4d99a26e18fa1a2c7ab63c47d3 .
+_:a217b4d99a26e18fa1a2c7ab63c47d3 rdf:first rdf:type .
 stsh:WidgetAcceptMatcherForm stsh:formFor shui:WidgetAcceptMatcher ;
 	a sh:NodeShape .
-_:d9c40b8a8ed330aa76a5bae83395c44c rdf:rest rdf:nil .
-_:f4c69d30c6bb45af17fa0af8eb03df94 rdf:rest _:d9c40b8a8ed330aa76a5bae83395c44c .
-_:d9c40b8a8ed330aa76a5bae83395c44c rdf:first rdfs:comment .
-_:b60a5d467798eae574391de48522f2e0 rdf:rest _:f4c69d30c6bb45af17fa0af8eb03df94 .
-_:f4c69d30c6bb45af17fa0af8eb03df94 rdf:first rdfs:label .
-stsh:WidgetForm stsh:formFields _:b60a5d467798eae574391de48522f2e0 .
-_:b60a5d467798eae574391de48522f2e0 rdf:first rdf:type .
+_:cd0d729f337508b242fdc57abdc2704e rdf:rest rdf:nil .
+_:c891b6ddbe56087ef68747aa354c5163 rdf:rest _:cd0d729f337508b242fdc57abdc2704e .
+_:cd0d729f337508b242fdc57abdc2704e rdf:first rdfs:comment .
+_:cba6c004bb49ef63c3c8e28e80814eb rdf:rest _:c891b6ddbe56087ef68747aa354c5163 .
+_:c891b6ddbe56087ef68747aa354c5163 rdf:first rdfs:label .
+stsh:WidgetForm stsh:formFields _:cba6c004bb49ef63c3c8e28e80814eb .
+_:cba6c004bb49ef63c3c8e28e80814eb rdf:first rdf:type .
 stsh:WidgetForm stsh:formForSubclasses true ;
 	stsh:formFor shui:Widget ;
 	a sh:NodeShape .
-_:ede62115c887ef06bc9038ed70da106d rdf:rest rdf:nil .
-stsh:ListParameterExpressionFunctionForm stsh:formRequired _:ede62115c887ef06bc9038ed70da106d .
-_:ede62115c887ef06bc9038ed70da106d rdf:first sh:bodyExpression .
-_:fe5576edf8a2c453b011f29623cd7c9a rdf:rest rdf:nil .
-_:b372c15f4d46c35942ae7b454730e153 rdf:rest _:fe5576edf8a2c453b011f29623cd7c9a .
-_:fe5576edf8a2c453b011f29623cd7c9a rdf:first rdfs:comment .
-_:ac913bd5726cdb5c78956092a6598a8a rdf:rest _:b372c15f4d46c35942ae7b454730e153 .
-_:b372c15f4d46c35942ae7b454730e153 rdf:first rdfs:label .
-_:ff0e2c84d144b7805c4cc7488b75d9b2 rdf:rest _:ac913bd5726cdb5c78956092a6598a8a .
-_:ac913bd5726cdb5c78956092a6598a8a rdf:first sh:bodyExpression .
-_:a649a112f7c04641b6c6e1c189f014da rdf:rest _:ff0e2c84d144b7805c4cc7488b75d9b2 .
-_:ff0e2c84d144b7805c4cc7488b75d9b2 rdf:first sh:parameter .
-stsh:ListParameterExpressionFunctionForm stsh:formFields _:a649a112f7c04641b6c6e1c189f014da .
-_:a649a112f7c04641b6c6e1c189f014da rdf:first rdf:type .
+_:f88d75766c20d550bb9b19912af79ec2 rdf:rest rdf:nil .
+stsh:ListParameterExpressionFunctionForm stsh:formRequired _:f88d75766c20d550bb9b19912af79ec2 .
+_:f88d75766c20d550bb9b19912af79ec2 rdf:first sh:bodyExpression .
+_:ffa294991d647fba6fc7c5be9e9cf0d rdf:rest rdf:nil .
+_:b8454328b261b5b3bc748c3bd631e9f6 rdf:rest _:ffa294991d647fba6fc7c5be9e9cf0d .
+_:ffa294991d647fba6fc7c5be9e9cf0d rdf:first rdfs:comment .
+_:f11599e94c228f9792c68d1b557ebf4c rdf:rest _:b8454328b261b5b3bc748c3bd631e9f6 .
+_:b8454328b261b5b3bc748c3bd631e9f6 rdf:first rdfs:label .
+_:d5f23f77ca2af64f77f3e1356e5cfbf9 rdf:rest _:f11599e94c228f9792c68d1b557ebf4c .
+_:f11599e94c228f9792c68d1b557ebf4c rdf:first sh:bodyExpression .
+_:a17d0bbfe269ea159f838501ba403710 rdf:rest _:d5f23f77ca2af64f77f3e1356e5cfbf9 .
+_:d5f23f77ca2af64f77f3e1356e5cfbf9 rdf:first sh:parameter .
+stsh:ListParameterExpressionFunctionForm stsh:formFields _:a17d0bbfe269ea159f838501ba403710 .
+_:a17d0bbfe269ea159f838501ba403710 rdf:first rdf:type .
 stsh:ListParameterExpressionFunctionForm stsh:formFor sh:ListParameterExpressionFunction ;
 	a sh:NodeShape .
-_:a389fee5d88c0b76fd825574cbd21722 rdf:rest rdf:nil .
-stsh:NamedParameterExpressionFunctionForm stsh:formRequired _:a389fee5d88c0b76fd825574cbd21722 .
-_:a389fee5d88c0b76fd825574cbd21722 rdf:first sh:bodyExpression .
-_:fa497c0a284d5cab5c4839ff629abae0 rdf:rest rdf:nil .
-_:ec49f81df8a2bf100dffae7adf246a54 rdf:rest _:fa497c0a284d5cab5c4839ff629abae0 .
-_:fa497c0a284d5cab5c4839ff629abae0 rdf:first rdfs:comment .
-_:bb47e1179c95ab993dcec36fcb724530 rdf:rest _:ec49f81df8a2bf100dffae7adf246a54 .
-_:ec49f81df8a2bf100dffae7adf246a54 rdf:first rdfs:label .
-_:e83659f2aaf132742436bacc65d06c4 rdf:rest _:bb47e1179c95ab993dcec36fcb724530 .
-_:bb47e1179c95ab993dcec36fcb724530 rdf:first sh:bodyExpression .
-_:f2fdc4bd60d202d6a845d20ed70e92f rdf:rest _:e83659f2aaf132742436bacc65d06c4 .
-_:e83659f2aaf132742436bacc65d06c4 rdf:first sh:parameter .
-stsh:NamedParameterExpressionFunctionForm stsh:formFields _:f2fdc4bd60d202d6a845d20ed70e92f .
-_:f2fdc4bd60d202d6a845d20ed70e92f rdf:first rdf:type .
+_:a7a9fbd34f977d4037b97714b92448d8 rdf:rest rdf:nil .
+stsh:NamedParameterExpressionFunctionForm stsh:formRequired _:a7a9fbd34f977d4037b97714b92448d8 .
+_:a7a9fbd34f977d4037b97714b92448d8 rdf:first sh:bodyExpression .
+_:daf43927e6e173a4e6049f00c228858d rdf:rest rdf:nil .
+_:d543169e2bc5ce0de80d215788e8290 rdf:rest _:daf43927e6e173a4e6049f00c228858d .
+_:daf43927e6e173a4e6049f00c228858d rdf:first rdfs:comment .
+_:e657bbe3dd3a561e1bfc94190c378582 rdf:rest _:d543169e2bc5ce0de80d215788e8290 .
+_:d543169e2bc5ce0de80d215788e8290 rdf:first rdfs:label .
+_:d2a586b0c4136ef71c770213b617404d rdf:rest _:e657bbe3dd3a561e1bfc94190c378582 .
+_:e657bbe3dd3a561e1bfc94190c378582 rdf:first sh:bodyExpression .
+_:a78b08d4912103400e02f9a6b84b69bd rdf:rest _:d2a586b0c4136ef71c770213b617404d .
+_:d2a586b0c4136ef71c770213b617404d rdf:first sh:parameter .
+stsh:NamedParameterExpressionFunctionForm stsh:formFields _:a78b08d4912103400e02f9a6b84b69bd .
+_:a78b08d4912103400e02f9a6b84b69bd rdf:first rdf:type .
 stsh:NamedParameterExpressionFunctionForm stsh:formFor sh:NamedParameterExpressionFunction ;
 	a sh:NodeShape .
-_:b6fde0a5551dcd65db2ccd8e287322c6 rdf:rest rdf:nil .
-stsh:SPARQLConstraintForm stsh:formRequired _:b6fde0a5551dcd65db2ccd8e287322c6 .
-_:b6fde0a5551dcd65db2ccd8e287322c6 rdf:first sh:select .
-_:d3fc2882ab66c809fe3c6b5a3cc109e2 rdf:rest rdf:nil .
-_:c08a34dff95ae959c47e972bebf2a00f rdf:rest _:d3fc2882ab66c809fe3c6b5a3cc109e2 .
-_:d3fc2882ab66c809fe3c6b5a3cc109e2 rdf:first sh:deactivated .
-_:a8b5464d3f4f29390e340775eb886371 rdf:rest _:c08a34dff95ae959c47e972bebf2a00f .
-_:c08a34dff95ae959c47e972bebf2a00f rdf:first sh:severity .
-_:e3615f370263221abf5d6f657be65379 rdf:rest _:a8b5464d3f4f29390e340775eb886371 .
-_:a8b5464d3f4f29390e340775eb886371 rdf:first sh:message .
-_:daaa30e56a4bf4f02a442f13465a9610 rdf:rest _:e3615f370263221abf5d6f657be65379 .
-_:e3615f370263221abf5d6f657be65379 rdf:first rdfs:comment .
-_:f835604b931393e8a2e5d5647b6e8a5b rdf:rest _:daaa30e56a4bf4f02a442f13465a9610 .
-_:daaa30e56a4bf4f02a442f13465a9610 rdf:first rdfs:label .
-_:f417b657b1ae7e90216ec8d08bf4d90a rdf:rest _:f835604b931393e8a2e5d5647b6e8a5b .
-_:f835604b931393e8a2e5d5647b6e8a5b rdf:first sh:resultAnnotation .
-_:f5a313918b1742ed7bcc089e3071a2d4 rdf:rest _:f417b657b1ae7e90216ec8d08bf4d90a .
-_:f417b657b1ae7e90216ec8d08bf4d90a rdf:first sh:prefixes .
-_:bcfdba3eada7d77321ac6a49683dbe74 rdf:rest _:f5a313918b1742ed7bcc089e3071a2d4 .
-_:f5a313918b1742ed7bcc089e3071a2d4 rdf:first sh:select .
-stsh:SPARQLConstraintForm stsh:formFields _:bcfdba3eada7d77321ac6a49683dbe74 .
-_:bcfdba3eada7d77321ac6a49683dbe74 rdf:first rdf:type .
+_:a7a8df8ed040e934c11460200ad2dc6f rdf:rest rdf:nil .
+stsh:SPARQLConstraintForm stsh:formRequired _:a7a8df8ed040e934c11460200ad2dc6f .
+_:a7a8df8ed040e934c11460200ad2dc6f rdf:first sh:select .
+_:fc3e6f73528d5fbeba5f331a0ec79a6f rdf:rest rdf:nil .
+_:e5ebf7ceea7e46ec91a716782e827c3f rdf:rest _:fc3e6f73528d5fbeba5f331a0ec79a6f .
+_:fc3e6f73528d5fbeba5f331a0ec79a6f rdf:first sh:deactivated .
+_:e50fa4017753a7103e0cb4229fd0b512 rdf:rest _:e5ebf7ceea7e46ec91a716782e827c3f .
+_:e5ebf7ceea7e46ec91a716782e827c3f rdf:first sh:severity .
+_:ace546dac56553542126beaae867d7db rdf:rest _:e50fa4017753a7103e0cb4229fd0b512 .
+_:e50fa4017753a7103e0cb4229fd0b512 rdf:first sh:message .
+_:b398420f44f49d725e78694a672de37d rdf:rest _:ace546dac56553542126beaae867d7db .
+_:ace546dac56553542126beaae867d7db rdf:first rdfs:comment .
+_:e4df2ffdeed06b5a6f503815f4c31878 rdf:rest _:b398420f44f49d725e78694a672de37d .
+_:b398420f44f49d725e78694a672de37d rdf:first rdfs:label .
+_:c85c951efa76ccad031ef10cad8528d rdf:rest _:e4df2ffdeed06b5a6f503815f4c31878 .
+_:e4df2ffdeed06b5a6f503815f4c31878 rdf:first sh:resultAnnotation .
+_:b68ffe883d1384ee703a872a98a46bd1 rdf:rest _:c85c951efa76ccad031ef10cad8528d .
+_:c85c951efa76ccad031ef10cad8528d rdf:first sh:prefixes .
+_:def7bcf1420b5f524654f63063c06773 rdf:rest _:b68ffe883d1384ee703a872a98a46bd1 .
+_:b68ffe883d1384ee703a872a98a46bd1 rdf:first sh:select .
+stsh:SPARQLConstraintForm stsh:formFields _:def7bcf1420b5f524654f63063c06773 .
+_:def7bcf1420b5f524654f63063c06773 rdf:first rdf:type .
 stsh:SPARQLConstraintForm stsh:formFor sh:SPARQLConstraint ;
 	a sh:NodeShape .
-_:ef96c2f89d7166d95995d27a63352f49 rdf:rest rdf:nil .
-_:b922fc83cdfd069e8be5f5f77a25a9be rdf:rest _:ef96c2f89d7166d95995d27a63352f49 .
-_:ef96c2f89d7166d95995d27a63352f49 rdf:first sh:namespace .
-stsh:PrefixDeclarationForm stsh:formRequired _:b922fc83cdfd069e8be5f5f77a25a9be .
-_:b922fc83cdfd069e8be5f5f77a25a9be rdf:first sh:prefix .
-_:e83d9c9c8fdd3f96efc7ee9f4fb8e91b rdf:rest rdf:nil .
-_:d4ad0015452be08eef42ada10f0e94c3 rdf:rest _:e83d9c9c8fdd3f96efc7ee9f4fb8e91b .
-_:e83d9c9c8fdd3f96efc7ee9f4fb8e91b rdf:first sh:namespace .
-_:b9f6703a905fe721c72ad432efc7102 rdf:rest _:d4ad0015452be08eef42ada10f0e94c3 .
-_:d4ad0015452be08eef42ada10f0e94c3 rdf:first sh:prefix .
-_:d434cc70c179d6b50817ede012a4f246 rdf:rest _:b9f6703a905fe721c72ad432efc7102 .
-_:b9f6703a905fe721c72ad432efc7102 rdf:first rdfs:comment .
-_:affa32c584079bf1bf6e8c63c378277e rdf:rest _:d434cc70c179d6b50817ede012a4f246 .
-_:d434cc70c179d6b50817ede012a4f246 rdf:first rdfs:label .
-stsh:PrefixDeclarationForm stsh:formFields _:affa32c584079bf1bf6e8c63c378277e .
-_:affa32c584079bf1bf6e8c63c378277e rdf:first rdf:type .
+_:e39bdc28497bb77eb80e6c30a7bba88b rdf:rest rdf:nil .
+_:f0fa7fe3a3bb27b2ad6cc725b41ce4d2 rdf:rest _:e39bdc28497bb77eb80e6c30a7bba88b .
+_:e39bdc28497bb77eb80e6c30a7bba88b rdf:first sh:namespace .
+stsh:PrefixDeclarationForm stsh:formRequired _:f0fa7fe3a3bb27b2ad6cc725b41ce4d2 .
+_:f0fa7fe3a3bb27b2ad6cc725b41ce4d2 rdf:first sh:prefix .
+_:d1279aff8d6638a5b574dbdd5f435ef3 rdf:rest rdf:nil .
+_:ef7fce856543a7e4121ff7049bea3e31 rdf:rest _:d1279aff8d6638a5b574dbdd5f435ef3 .
+_:d1279aff8d6638a5b574dbdd5f435ef3 rdf:first sh:namespace .
+_:c29293624c9e2f0cd961ca7e9086d3b rdf:rest _:ef7fce856543a7e4121ff7049bea3e31 .
+_:ef7fce856543a7e4121ff7049bea3e31 rdf:first sh:prefix .
+_:a5eefcc7fce2cb3fb5eef27c2f88e2ba rdf:rest _:c29293624c9e2f0cd961ca7e9086d3b .
+_:c29293624c9e2f0cd961ca7e9086d3b rdf:first rdfs:comment .
+_:a950f94bc4f5d23adc1a4eb731fc41b6 rdf:rest _:a5eefcc7fce2cb3fb5eef27c2f88e2ba .
+_:a5eefcc7fce2cb3fb5eef27c2f88e2ba rdf:first rdfs:label .
+stsh:PrefixDeclarationForm stsh:formFields _:a950f94bc4f5d23adc1a4eb731fc41b6 .
+_:a950f94bc4f5d23adc1a4eb731fc41b6 rdf:first rdf:type .
 stsh:PrefixDeclarationForm stsh:formFor sh:PrefixDeclaration ;
 	a sh:NodeShape .
-_:b3dacc8f45b03a1b0e33d16793230907 rdf:rest rdf:nil .
-_:e3cdc6e9e7424bedc2ed34013085270c rdf:rest _:b3dacc8f45b03a1b0e33d16793230907 .
-_:b3dacc8f45b03a1b0e33d16793230907 rdf:first sh:declare .
-_:ea948f378e707106bf6aae8b2e2d2159 rdf:rest _:e3cdc6e9e7424bedc2ed34013085270c .
-_:e3cdc6e9e7424bedc2ed34013085270c rdf:first rdfs:comment .
-_:df8243fad604e05e5dc962f27916cf80 rdf:rest _:ea948f378e707106bf6aae8b2e2d2159 .
-_:ea948f378e707106bf6aae8b2e2d2159 rdf:first rdfs:label .
-stsh:PrefixSetForm stsh:formFields _:df8243fad604e05e5dc962f27916cf80 .
-_:df8243fad604e05e5dc962f27916cf80 rdf:first rdf:type .
+_:d56ae0aeb2513ce29e04b5e4476e52b rdf:rest rdf:nil .
+_:b19e9c382572839f54399cf021589576 rdf:rest _:d56ae0aeb2513ce29e04b5e4476e52b .
+_:d56ae0aeb2513ce29e04b5e4476e52b rdf:first sh:declare .
+_:ff6123d459246bacff77228f4386414e rdf:rest _:b19e9c382572839f54399cf021589576 .
+_:b19e9c382572839f54399cf021589576 rdf:first rdfs:comment .
+_:dd14ef43be38db605bc1da849d6da210 rdf:rest _:ff6123d459246bacff77228f4386414e .
+_:ff6123d459246bacff77228f4386414e rdf:first rdfs:label .
+stsh:PrefixSetForm stsh:formFields _:dd14ef43be38db605bc1da849d6da210 .
+_:dd14ef43be38db605bc1da849d6da210 rdf:first rdf:type .
 stsh:PrefixSetForm stsh:formFor stsh:PrefixSet ;
 	a sh:NodeShape .
-_:fc204ad3d000df7ffea50f0ad83df677 rdf:rest rdf:nil .
-_:eae18e51298796a496ab4e3c4d149cbf rdf:rest _:fc204ad3d000df7ffea50f0ad83df677 .
-_:fc204ad3d000df7ffea50f0ad83df677 rdf:first sh:declare .
-_:abd61d2424dbb0a4497a0876328a8a9e rdf:rest _:eae18e51298796a496ab4e3c4d149cbf .
-_:eae18e51298796a496ab4e3c4d149cbf rdf:first sh:entailment .
-_:dd8e42ab541bf03b6615c47b41082c8c rdf:rest _:abd61d2424dbb0a4497a0876328a8a9e .
-_:abd61d2424dbb0a4497a0876328a8a9e rdf:first owl:imports .
-_:dc1cd5f04c3be2c4496fede244cc2b69 rdf:rest _:dd8e42ab541bf03b6615c47b41082c8c .
-_:dd8e42ab541bf03b6615c47b41082c8c rdf:first rdfs:member .
-_:f435a3c911006466d117f06039fb6897 rdf:rest _:dc1cd5f04c3be2c4496fede244cc2b69 .
-_:dc1cd5f04c3be2c4496fede244cc2b69 rdf:first rdfs:comment .
-_:c4a4988c7c78873e5a44a15a1e3e134d rdf:rest _:f435a3c911006466d117f06039fb6897 .
-_:f435a3c911006466d117f06039fb6897 rdf:first rdfs:label .
-stsh:ShapesGraphForm stsh:formFields _:c4a4988c7c78873e5a44a15a1e3e134d .
-_:c4a4988c7c78873e5a44a15a1e3e134d rdf:first rdf:type .
+_:ee17aafc09ddb5bf19662a7e37eeba65 rdf:rest rdf:nil .
+_:c07b19af227591e2bb62ff0c535b19e rdf:rest _:ee17aafc09ddb5bf19662a7e37eeba65 .
+_:ee17aafc09ddb5bf19662a7e37eeba65 rdf:first sh:declare .
+_:e52bb4e14773f5018310409878a4f9d7 rdf:rest _:c07b19af227591e2bb62ff0c535b19e .
+_:c07b19af227591e2bb62ff0c535b19e rdf:first sh:entailment .
+_:dc05ed91af272649ffbbd228d61fa9fa rdf:rest _:e52bb4e14773f5018310409878a4f9d7 .
+_:e52bb4e14773f5018310409878a4f9d7 rdf:first owl:imports .
+_:d8a8ff33b8356b7369ea9f9deafa49d4 rdf:rest _:dc05ed91af272649ffbbd228d61fa9fa .
+_:dc05ed91af272649ffbbd228d61fa9fa rdf:first rdfs:member .
+_:dece6bcb6d80f450e2b92c7bada3c980 rdf:rest _:d8a8ff33b8356b7369ea9f9deafa49d4 .
+_:d8a8ff33b8356b7369ea9f9deafa49d4 rdf:first rdfs:comment .
+_:ce8759ba064767dee9c039e31ceb82b4 rdf:rest _:dece6bcb6d80f450e2b92c7bada3c980 .
+_:dece6bcb6d80f450e2b92c7bada3c980 rdf:first rdfs:label .
+stsh:ShapesGraphForm stsh:formFields _:ce8759ba064767dee9c039e31ceb82b4 .
+_:ce8759ba064767dee9c039e31ceb82b4 rdf:first rdf:type .
 stsh:ShapesGraphForm stsh:formFor sh:ShapesGraph ;
 	a sh:NodeShape .
-_:c664e74ef2844a1e779f469af5c0006e rdf:rest rdf:nil .
-_:d94060fb30ecf47aa99b2ac43cb8aff rdf:rest _:c664e74ef2844a1e779f469af5c0006e .
-_:c664e74ef2844a1e779f469af5c0006e rdf:first rdfs:isDefinedBy .
-_:eb3706cfb0fab75575e7377e17559b1d rdf:rest _:d94060fb30ecf47aa99b2ac43cb8aff .
-_:d94060fb30ecf47aa99b2ac43cb8aff rdf:first sh:order .
-_:eb4b8ac077b7e06656f9c2af53ae5045 rdf:rest _:eb3706cfb0fab75575e7377e17559b1d .
-_:eb3706cfb0fab75575e7377e17559b1d rdf:first rdfs:comment .
-_:d8f11fc8d2cc613a25b2fce10d4ba1a6 rdf:rest _:eb4b8ac077b7e06656f9c2af53ae5045 .
-_:eb4b8ac077b7e06656f9c2af53ae5045 rdf:first rdfs:label .
-_:ab0ee1064c743f3ce9579f95c1d4c9a9 rdf:rest _:d8f11fc8d2cc613a25b2fce10d4ba1a6 .
-_:d8f11fc8d2cc613a25b2fce10d4ba1a6 rdf:first sh:description .
-_:c9050e1ab45fd82c11b6ec7d2548862c rdf:rest _:ab0ee1064c743f3ce9579f95c1d4c9a9 .
-_:ab0ee1064c743f3ce9579f95c1d4c9a9 rdf:first sh:name .
-stsh:PropertyGroupForm stsh:formFields _:c9050e1ab45fd82c11b6ec7d2548862c .
-_:c9050e1ab45fd82c11b6ec7d2548862c rdf:first rdf:type .
+_:fbd598ee593063b821d6d4f6212f3ef0 rdf:rest rdf:nil .
+_:ac0140734cb7b7e492af63ba10b522d6 rdf:rest _:fbd598ee593063b821d6d4f6212f3ef0 .
+_:fbd598ee593063b821d6d4f6212f3ef0 rdf:first rdfs:isDefinedBy .
+_:ff3d879b24f806630f354ff54ccce39a rdf:rest _:ac0140734cb7b7e492af63ba10b522d6 .
+_:ac0140734cb7b7e492af63ba10b522d6 rdf:first sh:order .
+_:ebbd4c467d1cbb70b58a8445021f03dc rdf:rest _:ff3d879b24f806630f354ff54ccce39a .
+_:ff3d879b24f806630f354ff54ccce39a rdf:first rdfs:comment .
+_:d75988eaf7ba05f492902b117b32ed8b rdf:rest _:ebbd4c467d1cbb70b58a8445021f03dc .
+_:ebbd4c467d1cbb70b58a8445021f03dc rdf:first rdfs:label .
+_:e0904a4ea66e5cafe0ed72384c6e19ef rdf:rest _:d75988eaf7ba05f492902b117b32ed8b .
+_:d75988eaf7ba05f492902b117b32ed8b rdf:first sh:description .
+_:fb18afa7f6127576ea454b00c612de5c rdf:rest _:e0904a4ea66e5cafe0ed72384c6e19ef .
+_:e0904a4ea66e5cafe0ed72384c6e19ef rdf:first sh:name .
+stsh:PropertyGroupForm stsh:formFields _:fb18afa7f6127576ea454b00c612de5c .
+_:fb18afa7f6127576ea454b00c612de5c rdf:first rdf:type .
 stsh:PropertyGroupForm stsh:formFor sh:PropertyGroup ;
 	a sh:NodeShape .
 stsh:formRequired rdfs:comment "The predicates of stsh:formFields that a node of this kind must have: each field gets sh:minCount 1."@en ;
@@ -937,98 +938,98 @@ sh:maxInclusive stsh:propertyFormField true ;
 sh:minInclusive stsh:propertyFormField true ;
 	stsh:formMaxCount 1 ;
 	stsh:nodeFormField true .
-_:f5e9192af54df834256d9e414386f28a rdf:rest rdf:nil .
-_:a55952b56141d9c72501af1d89515b05 rdf:rest _:f5e9192af54df834256d9e414386f28a .
-_:f5e9192af54df834256d9e414386f28a rdf:first sh:TripleTerm .
-_:b6cd7b7c8e050a7de27d0271ee3de829 rdf:rest _:a55952b56141d9c72501af1d89515b05 .
-_:a55952b56141d9c72501af1d89515b05 rdf:first sh:IRIOrLiteral .
-_:d1a5257f01ce70a56fcffff2e2eca058 rdf:rest _:b6cd7b7c8e050a7de27d0271ee3de829 .
-_:b6cd7b7c8e050a7de27d0271ee3de829 rdf:first sh:BlankNodeOrLiteral .
-_:b3d68b3e84871d3216efad6ba4b2238c rdf:rest _:d1a5257f01ce70a56fcffff2e2eca058 .
-_:d1a5257f01ce70a56fcffff2e2eca058 rdf:first sh:BlankNodeOrIRI .
-_:f9277d5bb28a56a258017d512a54e8ac rdf:rest _:b3d68b3e84871d3216efad6ba4b2238c .
-_:b3d68b3e84871d3216efad6ba4b2238c rdf:first sh:Literal .
-_:ee866a688ff4c97e9de71d881e6680b2 rdf:rest _:f9277d5bb28a56a258017d512a54e8ac .
-_:f9277d5bb28a56a258017d512a54e8ac rdf:first sh:BlankNode .
-sh:nodeKind sh:in _:ee866a688ff4c97e9de71d881e6680b2 .
-_:ee866a688ff4c97e9de71d881e6680b2 rdf:first sh:IRI .
-_:ef21b96dd6a6293cd09d3a1422b752e0 rdf:rest rdf:nil .
-_:e5f8c6a6f4e5de05e9ee04584a4ba883 rdf:rest _:ef21b96dd6a6293cd09d3a1422b752e0 .
-_:ef21b96dd6a6293cd09d3a1422b752e0 rdf:first rdf:langString .
-_:c896dc897587f801383e3b4942083e0b rdf:rest _:e5f8c6a6f4e5de05e9ee04584a4ba883 .
-_:e5f8c6a6f4e5de05e9ee04584a4ba883 rdf:first xsd:positiveInteger .
-_:c9336ef098e87e731c43ecd67920dccb rdf:rest _:c896dc897587f801383e3b4942083e0b .
-_:c896dc897587f801383e3b4942083e0b rdf:first xsd:nonNegativeInteger .
-_:aa8e4510d5b76720314744a997c13cca rdf:rest _:c9336ef098e87e731c43ecd67920dccb .
-_:c9336ef098e87e731c43ecd67920dccb rdf:first xsd:int .
-_:ad0cb63becd2a7ccda645fbb3a3d28c8 rdf:rest _:aa8e4510d5b76720314744a997c13cca .
-_:aa8e4510d5b76720314744a997c13cca rdf:first xsd:long .
-_:e220cde1f682015531b66ffa1988fec rdf:rest _:ad0cb63becd2a7ccda645fbb3a3d28c8 .
-_:ad0cb63becd2a7ccda645fbb3a3d28c8 rdf:first xsd:gYear .
-_:ee120c3e5924d1ee0f2d3defb8533116 rdf:rest _:e220cde1f682015531b66ffa1988fec .
-_:e220cde1f682015531b66ffa1988fec rdf:first xsd:anyURI .
-_:d914c1b729464c2c238634322433884f rdf:rest _:ee120c3e5924d1ee0f2d3defb8533116 .
-_:ee120c3e5924d1ee0f2d3defb8533116 rdf:first xsd:time .
-_:fe11d15060398304932154f2b9db3905 rdf:rest _:d914c1b729464c2c238634322433884f .
-_:d914c1b729464c2c238634322433884f rdf:first xsd:dateTime .
-_:fe9adf89ceecea74ad9d89393ec3f073 rdf:rest _:fe11d15060398304932154f2b9db3905 .
-_:fe11d15060398304932154f2b9db3905 rdf:first xsd:date .
-_:b019dda1406721e5b35ff02afaf632c7 rdf:rest _:fe9adf89ceecea74ad9d89393ec3f073 .
-_:fe9adf89ceecea74ad9d89393ec3f073 rdf:first xsd:float .
-_:fc2dfedfc37142bff54165bad373e72a rdf:rest _:b019dda1406721e5b35ff02afaf632c7 .
-_:b019dda1406721e5b35ff02afaf632c7 rdf:first xsd:double .
-_:b1c38735e832a59bb62b293b32dca965 rdf:rest _:fc2dfedfc37142bff54165bad373e72a .
-_:fc2dfedfc37142bff54165bad373e72a rdf:first xsd:decimal .
-_:a162d54175a185a7bf3dd7b5f29d82c3 rdf:rest _:b1c38735e832a59bb62b293b32dca965 .
-_:b1c38735e832a59bb62b293b32dca965 rdf:first xsd:integer .
-_:dd7b892232dc4fc293eed7e1e439613f rdf:rest _:a162d54175a185a7bf3dd7b5f29d82c3 .
-_:a162d54175a185a7bf3dd7b5f29d82c3 rdf:first xsd:boolean .
-sh:returnType shui:suggestedValues _:dd7b892232dc4fc293eed7e1e439613f .
-_:dd7b892232dc4fc293eed7e1e439613f rdf:first xsd:string .
-_:e9e4917d5d1cb79713ea2375c098f3ae rdf:rest rdf:nil .
-_:ff37a89eff233bce529aedfce030e42d rdf:rest _:e9e4917d5d1cb79713ea2375c098f3ae .
-_:e9e4917d5d1cb79713ea2375c098f3ae rdf:first rdf:langString .
-_:c9741041cc2f0d3ed28ae18b59e503aa rdf:rest _:ff37a89eff233bce529aedfce030e42d .
-_:ff37a89eff233bce529aedfce030e42d rdf:first xsd:positiveInteger .
-_:ddb3660a0760b7377f2d5c3d63fb3d0e rdf:rest _:c9741041cc2f0d3ed28ae18b59e503aa .
-_:c9741041cc2f0d3ed28ae18b59e503aa rdf:first xsd:nonNegativeInteger .
-_:d615bf1965d46ab08e8fed5149b4a09c rdf:rest _:ddb3660a0760b7377f2d5c3d63fb3d0e .
-_:ddb3660a0760b7377f2d5c3d63fb3d0e rdf:first xsd:int .
-_:c34ced3619a409fb9be50e8eac48762b rdf:rest _:d615bf1965d46ab08e8fed5149b4a09c .
-_:d615bf1965d46ab08e8fed5149b4a09c rdf:first xsd:long .
-_:a6030afa76d39688cfe8a70b4e1f8947 rdf:rest _:c34ced3619a409fb9be50e8eac48762b .
-_:c34ced3619a409fb9be50e8eac48762b rdf:first xsd:gYear .
-_:bc602d4e7ec237d40ffae261736cb047 rdf:rest _:a6030afa76d39688cfe8a70b4e1f8947 .
-_:a6030afa76d39688cfe8a70b4e1f8947 rdf:first xsd:anyURI .
-_:f067e74c35b5d8b9bf41a0893d77bb18 rdf:rest _:bc602d4e7ec237d40ffae261736cb047 .
-_:bc602d4e7ec237d40ffae261736cb047 rdf:first xsd:time .
-_:a9203ec009daf890f5359e1d7e675877 rdf:rest _:f067e74c35b5d8b9bf41a0893d77bb18 .
-_:f067e74c35b5d8b9bf41a0893d77bb18 rdf:first xsd:dateTime .
-_:b1cf9f1f2922af1a06224fb95b5b128e rdf:rest _:a9203ec009daf890f5359e1d7e675877 .
-_:a9203ec009daf890f5359e1d7e675877 rdf:first xsd:date .
-_:e89088818376c1afd4773ef77a3e9885 rdf:rest _:b1cf9f1f2922af1a06224fb95b5b128e .
-_:b1cf9f1f2922af1a06224fb95b5b128e rdf:first xsd:float .
-_:e194250b3103d7d5fa92bff2501df4c7 rdf:rest _:e89088818376c1afd4773ef77a3e9885 .
-_:e89088818376c1afd4773ef77a3e9885 rdf:first xsd:double .
-_:f52fb8d46f42aabfb6e65b41560e96e rdf:rest _:e194250b3103d7d5fa92bff2501df4c7 .
-_:e194250b3103d7d5fa92bff2501df4c7 rdf:first xsd:decimal .
-_:c7dff5b3b44e23fa18ece0d89c1fa616 rdf:rest _:f52fb8d46f42aabfb6e65b41560e96e .
-_:f52fb8d46f42aabfb6e65b41560e96e rdf:first xsd:integer .
-_:a094b5cb9c0a691d9c0f8ce89f86a882 rdf:rest _:c7dff5b3b44e23fa18ece0d89c1fa616 .
-_:c7dff5b3b44e23fa18ece0d89c1fa616 rdf:first xsd:boolean .
-sh:datatype shui:suggestedValues _:a094b5cb9c0a691d9c0f8ce89f86a882 .
-_:a094b5cb9c0a691d9c0f8ce89f86a882 rdf:first xsd:string .
-_:abfab7f2e2358fb5b40fa2f54e6235c5 rdf:rest rdf:nil .
-_:fb024247e2ef6b2e5d12c3ab0f39e2fa rdf:rest _:abfab7f2e2358fb5b40fa2f54e6235c5 .
-_:abfab7f2e2358fb5b40fa2f54e6235c5 rdf:first sh:Trace .
-_:b6a5b9f2e7122ed0bf31e15518b3f99b rdf:rest _:fb024247e2ef6b2e5d12c3ab0f39e2fa .
-_:fb024247e2ef6b2e5d12c3ab0f39e2fa rdf:first sh:Debug .
-_:f6d946f7384c62020ae50cde70fb12e4 rdf:rest _:b6a5b9f2e7122ed0bf31e15518b3f99b .
-_:b6a5b9f2e7122ed0bf31e15518b3f99b rdf:first sh:Info .
-_:e76f018235f7a066e698f1003f83e45f rdf:rest _:f6d946f7384c62020ae50cde70fb12e4 .
-_:f6d946f7384c62020ae50cde70fb12e4 rdf:first sh:Warning .
-sh:severity shui:suggestedValues _:e76f018235f7a066e698f1003f83e45f .
-_:e76f018235f7a066e698f1003f83e45f rdf:first sh:Violation .
+_:ea3bd708bf936bbc2ddd4a76a29e41e1 rdf:rest rdf:nil .
+_:ee2ab5322134fb25f61a413c0901b113 rdf:rest _:ea3bd708bf936bbc2ddd4a76a29e41e1 .
+_:ea3bd708bf936bbc2ddd4a76a29e41e1 rdf:first sh:TripleTerm .
+_:b1137d718ec79af2e3ef09fdd1b6fd66 rdf:rest _:ee2ab5322134fb25f61a413c0901b113 .
+_:ee2ab5322134fb25f61a413c0901b113 rdf:first sh:IRIOrLiteral .
+_:efafb4cef72a3b106d004eda1ed6c7aa rdf:rest _:b1137d718ec79af2e3ef09fdd1b6fd66 .
+_:b1137d718ec79af2e3ef09fdd1b6fd66 rdf:first sh:BlankNodeOrLiteral .
+_:f2f2255b686b8f47015a921ce51a65d3 rdf:rest _:efafb4cef72a3b106d004eda1ed6c7aa .
+_:efafb4cef72a3b106d004eda1ed6c7aa rdf:first sh:BlankNodeOrIRI .
+_:aeac3a6b65083c44c56d868d33b8b10a rdf:rest _:f2f2255b686b8f47015a921ce51a65d3 .
+_:f2f2255b686b8f47015a921ce51a65d3 rdf:first sh:Literal .
+_:d7a5a365bdf306b035bbb1e710bd98b1 rdf:rest _:aeac3a6b65083c44c56d868d33b8b10a .
+_:aeac3a6b65083c44c56d868d33b8b10a rdf:first sh:BlankNode .
+sh:nodeKind sh:in _:d7a5a365bdf306b035bbb1e710bd98b1 .
+_:d7a5a365bdf306b035bbb1e710bd98b1 rdf:first sh:IRI .
+_:bd5e887a893bc638a8333578ee1e40f rdf:rest rdf:nil .
+_:d2f7f254da8f7a6f013938165efcc3b4 rdf:rest _:bd5e887a893bc638a8333578ee1e40f .
+_:bd5e887a893bc638a8333578ee1e40f rdf:first rdf:langString .
+_:ab128f2685f033ed4883dcb540bf3354 rdf:rest _:d2f7f254da8f7a6f013938165efcc3b4 .
+_:d2f7f254da8f7a6f013938165efcc3b4 rdf:first xsd:positiveInteger .
+_:d41ebd88403dcb7c07732c9c94097bea rdf:rest _:ab128f2685f033ed4883dcb540bf3354 .
+_:ab128f2685f033ed4883dcb540bf3354 rdf:first xsd:nonNegativeInteger .
+_:c761be17101298108e166c3a3106ab70 rdf:rest _:d41ebd88403dcb7c07732c9c94097bea .
+_:d41ebd88403dcb7c07732c9c94097bea rdf:first xsd:int .
+_:b54969235974561a33cc16b388b3e885 rdf:rest _:c761be17101298108e166c3a3106ab70 .
+_:c761be17101298108e166c3a3106ab70 rdf:first xsd:long .
+_:dc14b7abb172357b551375076d4c8e72 rdf:rest _:b54969235974561a33cc16b388b3e885 .
+_:b54969235974561a33cc16b388b3e885 rdf:first xsd:gYear .
+_:ef33dbcf16e7897e336fe09298bc3750 rdf:rest _:dc14b7abb172357b551375076d4c8e72 .
+_:dc14b7abb172357b551375076d4c8e72 rdf:first xsd:anyURI .
+_:db073c99721ecf5b329ef0269f9a3e03 rdf:rest _:ef33dbcf16e7897e336fe09298bc3750 .
+_:ef33dbcf16e7897e336fe09298bc3750 rdf:first xsd:time .
+_:d6be985fad4fc41d4fb2efc41ea423c6 rdf:rest _:db073c99721ecf5b329ef0269f9a3e03 .
+_:db073c99721ecf5b329ef0269f9a3e03 rdf:first xsd:dateTime .
+_:b07b094c700ec3dc2a69663bf93cf069 rdf:rest _:d6be985fad4fc41d4fb2efc41ea423c6 .
+_:d6be985fad4fc41d4fb2efc41ea423c6 rdf:first xsd:date .
+_:d8f8d7bedec02c091d4269ce584022b7 rdf:rest _:b07b094c700ec3dc2a69663bf93cf069 .
+_:b07b094c700ec3dc2a69663bf93cf069 rdf:first xsd:float .
+_:c09c81133a9087b91f367b630f190c64 rdf:rest _:d8f8d7bedec02c091d4269ce584022b7 .
+_:d8f8d7bedec02c091d4269ce584022b7 rdf:first xsd:double .
+_:dc3f308eda3c5a0f944532b64a9eb86d rdf:rest _:c09c81133a9087b91f367b630f190c64 .
+_:c09c81133a9087b91f367b630f190c64 rdf:first xsd:decimal .
+_:c5ef9506d99d14ddd28c9712e35660a4 rdf:rest _:dc3f308eda3c5a0f944532b64a9eb86d .
+_:dc3f308eda3c5a0f944532b64a9eb86d rdf:first xsd:integer .
+_:ffd48ff6b81699ed138ac68a967c71d4 rdf:rest _:c5ef9506d99d14ddd28c9712e35660a4 .
+_:c5ef9506d99d14ddd28c9712e35660a4 rdf:first xsd:boolean .
+sh:returnType shui:suggestedValues _:ffd48ff6b81699ed138ac68a967c71d4 .
+_:ffd48ff6b81699ed138ac68a967c71d4 rdf:first xsd:string .
+_:a62e131aa6448e2a1d15773939a12c5d rdf:rest rdf:nil .
+_:db6259247f2a388d4df7b2b21eebd3dd rdf:rest _:a62e131aa6448e2a1d15773939a12c5d .
+_:a62e131aa6448e2a1d15773939a12c5d rdf:first rdf:langString .
+_:d3011b76771c486272eed60052b0af4b rdf:rest _:db6259247f2a388d4df7b2b21eebd3dd .
+_:db6259247f2a388d4df7b2b21eebd3dd rdf:first xsd:positiveInteger .
+_:ad3423c82709c9414b4f51bb2d4af421 rdf:rest _:d3011b76771c486272eed60052b0af4b .
+_:d3011b76771c486272eed60052b0af4b rdf:first xsd:nonNegativeInteger .
+_:f2a6ef81d32a81e9b1decc23fda7a72f rdf:rest _:ad3423c82709c9414b4f51bb2d4af421 .
+_:ad3423c82709c9414b4f51bb2d4af421 rdf:first xsd:int .
+_:b5ec2798cdf422961b1dc78122a97f87 rdf:rest _:f2a6ef81d32a81e9b1decc23fda7a72f .
+_:f2a6ef81d32a81e9b1decc23fda7a72f rdf:first xsd:long .
+_:f8660588516c72affc3af8a3e926ec74 rdf:rest _:b5ec2798cdf422961b1dc78122a97f87 .
+_:b5ec2798cdf422961b1dc78122a97f87 rdf:first xsd:gYear .
+_:ec34a86e52b93c61236593e372476986 rdf:rest _:f8660588516c72affc3af8a3e926ec74 .
+_:f8660588516c72affc3af8a3e926ec74 rdf:first xsd:anyURI .
+_:d91364dc00061fc3e06fbbd431f18195 rdf:rest _:ec34a86e52b93c61236593e372476986 .
+_:ec34a86e52b93c61236593e372476986 rdf:first xsd:time .
+_:bb18e8ba59ceb11d926859f982780a19 rdf:rest _:d91364dc00061fc3e06fbbd431f18195 .
+_:d91364dc00061fc3e06fbbd431f18195 rdf:first xsd:dateTime .
+_:ce1f6454ab1ae7ef3e524fcfa0b870c8 rdf:rest _:bb18e8ba59ceb11d926859f982780a19 .
+_:bb18e8ba59ceb11d926859f982780a19 rdf:first xsd:date .
+_:d86a1e7bbeecab24c940a4813771e6a5 rdf:rest _:ce1f6454ab1ae7ef3e524fcfa0b870c8 .
+_:ce1f6454ab1ae7ef3e524fcfa0b870c8 rdf:first xsd:float .
+_:f1f5109d30ac40e74eba8e8cccc7181d rdf:rest _:d86a1e7bbeecab24c940a4813771e6a5 .
+_:d86a1e7bbeecab24c940a4813771e6a5 rdf:first xsd:double .
+_:b9003cb813dd5fe4fa6d36f3e2041019 rdf:rest _:f1f5109d30ac40e74eba8e8cccc7181d .
+_:f1f5109d30ac40e74eba8e8cccc7181d rdf:first xsd:decimal .
+_:ccb6a4e1f668b3cc4668a178264decfe rdf:rest _:b9003cb813dd5fe4fa6d36f3e2041019 .
+_:b9003cb813dd5fe4fa6d36f3e2041019 rdf:first xsd:integer .
+_:a4fee977907c4db38c3bce5072753e00 rdf:rest _:ccb6a4e1f668b3cc4668a178264decfe .
+_:ccb6a4e1f668b3cc4668a178264decfe rdf:first xsd:boolean .
+sh:datatype shui:suggestedValues _:a4fee977907c4db38c3bce5072753e00 .
+_:a4fee977907c4db38c3bce5072753e00 rdf:first xsd:string .
+_:d1b9f862d0b972edb9334fa0d88ca7c1 rdf:rest rdf:nil .
+_:d8cd43b903383658f8e379cc1817325e rdf:rest _:d1b9f862d0b972edb9334fa0d88ca7c1 .
+_:d1b9f862d0b972edb9334fa0d88ca7c1 rdf:first sh:Trace .
+_:dfc90a6836c308611cab92f8454fe66b rdf:rest _:d8cd43b903383658f8e379cc1817325e .
+_:d8cd43b903383658f8e379cc1817325e rdf:first sh:Debug .
+_:c776f97944bcfa0df91f1ee96adfd549 rdf:rest _:dfc90a6836c308611cab92f8454fe66b .
+_:dfc90a6836c308611cab92f8454fe66b rdf:first sh:Info .
+_:f044e31dd519b65ca716073a78f9422d rdf:rest _:c776f97944bcfa0df91f1ee96adfd549 .
+_:c776f97944bcfa0df91f1ee96adfd549 rdf:first sh:Warning .
+sh:severity shui:suggestedValues _:f044e31dd519b65ca716073a78f9422d .
+_:f044e31dd519b65ca716073a78f9422d rdf:first sh:Violation .
 sh:datatype stsh:propertyFormField true ;
 	stsh:formMaxCount 1 ;
 	stsh:nodeFormField true .
@@ -1573,24 +1574,24 @@ stsh:NodeShapeForm_sh_codeIdentifier a sh:PropertyShape ;
 	sh:path sh:codeIdentifier ;
 	sh:group stsh:MetadataGroup ;
 	sh:order 9 ;
-	sh:maxCount 1 ;
 	sh:datatype xsd:string ;
+	sh:maxCount 1 ;
 	sh:nodeKind sh:Literal .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_codeType .
 stsh:NodeShapeForm_sh_codeType a sh:PropertyShape ;
 	sh:path sh:codeType ;
 	sh:group stsh:MetadataGroup ;
 	sh:order 10 ;
-	sh:maxCount 1 ;
 	stsh:secondary true ;
-	sh:nodeKind sh:IRI .
+	sh:nodeKind sh:IRI ;
+	sh:maxCount 1 .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_datatype .
 stsh:NodeShapeForm_sh_datatype a sh:PropertyShape ;
 	sh:path sh:datatype ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 3 ;
 	stsh:secondary true ;
-	shui:suggestedValues _:a094b5cb9c0a691d9c0f8ce89f86a882 ;
+	shui:suggestedValues _:a4fee977907c4db38c3bce5072753e00 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_deactivated .
@@ -1653,6 +1654,7 @@ stsh:NodeShapeForm_sh_in a sh:PropertyShape ;
 	sh:group stsh:ValueEnumerationGroup ;
 	sh:order 1 ;
 	stsh:secondary true ;
+	sh:minCount 1 ;
 	sh:maxCount 1 .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_languageIn .
 stsh:NodeShapeForm_sh_languageIn a sh:PropertyShape ;
@@ -1760,7 +1762,7 @@ stsh:NodeShapeForm_sh_nodeKind a sh:PropertyShape ;
 	sh:path sh:nodeKind ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 4 ;
-	sh:in _:ee866a688ff4c97e9de71d881e6680b2 ;
+	sh:in _:d7a5a365bdf306b035bbb1e710bd98b1 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_not .
@@ -1815,7 +1817,7 @@ stsh:NodeShapeForm_sh_severity a sh:PropertyShape ;
 	sh:path sh:severity ;
 	sh:group stsh:NamingGroup ;
 	sh:order 6 ;
-	shui:suggestedValues _:e76f018235f7a066e698f1003f83e45f ;
+	shui:suggestedValues _:f044e31dd519b65ca716073a78f9422d ;
 	sh:nodeKind sh:IRI ;
 	sh:maxCount 1 .
 stsh:NodeShapeForm sh:property stsh:NodeShapeForm_sh_singleLine .
@@ -1956,22 +1958,22 @@ stsh:PropertyShapeForm_sh_codeIdentifier a sh:PropertyShape ;
 	sh:path sh:codeIdentifier ;
 	sh:group stsh:MetadataGroup ;
 	sh:order 9 ;
-	sh:maxCount 1 ;
 	sh:datatype xsd:string ;
+	sh:maxCount 1 ;
 	sh:nodeKind sh:Literal .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_codeType .
 stsh:PropertyShapeForm_sh_codeType a sh:PropertyShape ;
 	sh:path sh:codeType ;
 	sh:group stsh:MetadataGroup ;
 	sh:order 10 ;
-	sh:maxCount 1 ;
-	sh:nodeKind sh:IRI .
+	sh:nodeKind sh:IRI ;
+	sh:maxCount 1 .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_datatype .
 stsh:PropertyShapeForm_sh_datatype a sh:PropertyShape ;
 	sh:path sh:datatype ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 3 ;
-	shui:suggestedValues _:a094b5cb9c0a691d9c0f8ce89f86a882 ;
+	shui:suggestedValues _:a4fee977907c4db38c3bce5072753e00 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_deactivated .
@@ -2037,6 +2039,7 @@ stsh:PropertyShapeForm_sh_in a sh:PropertyShape ;
 	sh:path sh:in ;
 	sh:group stsh:ValueEnumerationGroup ;
 	sh:order 1 ;
+	sh:minCount 1 ;
 	sh:maxCount 1 .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_languageIn .
 stsh:PropertyShapeForm_sh_languageIn a sh:PropertyShape ;
@@ -2161,7 +2164,7 @@ stsh:PropertyShapeForm_sh_nodeKind a sh:PropertyShape ;
 	sh:path sh:nodeKind ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 4 ;
-	sh:in _:ee866a688ff4c97e9de71d881e6680b2 ;
+	sh:in _:d7a5a365bdf306b035bbb1e710bd98b1 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_not .
@@ -2263,7 +2266,7 @@ stsh:PropertyShapeForm_sh_severity a sh:PropertyShape ;
 	sh:path sh:severity ;
 	sh:group stsh:NamingGroup ;
 	sh:order 6 ;
-	shui:suggestedValues _:e76f018235f7a066e698f1003f83e45f ;
+	shui:suggestedValues _:f044e31dd519b65ca716073a78f9422d ;
 	sh:nodeKind sh:IRI ;
 	sh:maxCount 1 .
 stsh:PropertyShapeForm sh:property stsh:PropertyShapeForm_sh_singleLine .
@@ -2566,7 +2569,7 @@ stsh:FunctionForm_sh_returnType a sh:PropertyShape ;
 	sh:group stsh:DefinitionGroup ;
 	sh:order 7 ;
 	sh:maxCount 1 ;
-	shui:suggestedValues _:dd7b892232dc4fc293eed7e1e439613f ;
+	shui:suggestedValues _:ffd48ff6b81699ed138ac68a967c71d4 ;
 	sh:nodeKind sh:IRI .
 stsh:FunctionForm sh:property stsh:FunctionForm_rdfs_label .
 stsh:FunctionForm_rdfs_label a sh:PropertyShape ;
@@ -2812,7 +2815,7 @@ stsh:ParameterForm_sh_datatype a sh:PropertyShape ;
 	sh:path sh:datatype ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 3 ;
-	shui:suggestedValues _:a094b5cb9c0a691d9c0f8ce89f86a882 ;
+	shui:suggestedValues _:a4fee977907c4db38c3bce5072753e00 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:ParameterForm sh:property stsh:ParameterForm_sh_nodeKind .
@@ -2820,7 +2823,7 @@ stsh:ParameterForm_sh_nodeKind a sh:PropertyShape ;
 	sh:path sh:nodeKind ;
 	sh:group stsh:ValueTypeGroup ;
 	sh:order 4 ;
-	sh:in _:ee866a688ff4c97e9de71d881e6680b2 ;
+	sh:in _:d7a5a365bdf306b035bbb1e710bd98b1 ;
 	sh:maxCount 1 ;
 	sh:nodeKind sh:IRI .
 stsh:ParameterForm sh:property stsh:ParameterForm_sh_order .
@@ -3073,7 +3076,7 @@ stsh:SPARQLConstraintForm_sh_severity a sh:PropertyShape ;
 	sh:path sh:severity ;
 	sh:group stsh:NamingGroup ;
 	sh:order 6 ;
-	shui:suggestedValues _:e76f018235f7a066e698f1003f83e45f ;
+	shui:suggestedValues _:f044e31dd519b65ca716073a78f9422d ;
 	sh:nodeKind sh:IRI ;
 	sh:maxCount 1 .
 stsh:SPARQLConstraintForm sh:property stsh:SPARQLConstraintForm_sh_deactivated .
@@ -3124,7 +3127,7 @@ stsh:SPARQLFunctionForm_sh_returnType a sh:PropertyShape ;
 	sh:group stsh:DefinitionGroup ;
 	sh:order 7 ;
 	sh:maxCount 1 ;
-	shui:suggestedValues _:dd7b892232dc4fc293eed7e1e439613f ;
+	shui:suggestedValues _:ffd48ff6b81699ed138ac68a967c71d4 ;
 	sh:nodeKind sh:IRI .
 stsh:SPARQLFunctionForm sh:property stsh:SPARQLFunctionForm_rdfs_label .
 stsh:SPARQLFunctionForm_rdfs_label a sh:PropertyShape ;
