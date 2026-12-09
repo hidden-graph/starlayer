@@ -132,10 +132,10 @@ nl:05.06-442768db a slkg:NotebookExample ;
 
 nl:05.07-n13-editors a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.07-shacl-ui.ipynb" ;
-    slkg:cellId "n13-editors" ;
-    slkg:cellHash "498941480ef8a0f7" ;
-    slkg:reviewedOn "2026-11-30"^^xsd:date ;
-    rdfs:comment "Calls select_widgets() as a method of a StarShaclProcessor to pick an editor widget for each property of a node shape." ;
+    slkg:cellId "s4374438" ;
+    slkg:cellHash "17d62ea20d044718" ;
+    slkg:reviewedOn "2026-12-02"^^xsd:date ;
+    rdfs:comment "Calls select_widgets() as a method of a StarShaclProcessor for a node shape and a focus node, and prints the result, a dictionary with one field for each path, which prints itself in full." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.select_widgets" .
 
@@ -367,10 +367,10 @@ nl:03.01-4a5c50bb a slkg:NotebookExample ;
 
 nl:05.07-98809341 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.07-shacl-ui.ipynb" ;
-    slkg:cellId "98809341" ;
-    slkg:cellHash "896ae1b51f1cc498" ;
-    slkg:reviewedOn "2026-11-30"^^xsd:date ;
-    rdfs:comment "Lists every candidate widget of a property shape, pinned ones first, with its score and outcome, by calling explain_widgets() on a StarShaclProcessor." ;
+    slkg:cellId "sd904534" ;
+    slkg:cellHash "c83eddebdf229ca4" ;
+    slkg:reviewedOn "2026-12-02"^^xsd:date ;
+    rdfs:comment "Traces how selection reached the widget for each field of a node shape by calling explain_widgets() on a StarShaclProcessor with a node shape and a path: the widgets that matched, in order, with their scores and what happened to each." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.explain_widgets" .
 
@@ -556,11 +556,11 @@ nl:05.10-5839b261 a slkg:NotebookExample ;
 nl:05.10-55975daa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-building-on-shacl.ipynb" ;
     slkg:cellId "55975daa" ;
-    slkg:cellHash "048ace4119af6014" ;
-    slkg:reviewedOn "2026-11-30"^^xsd:date ;
-    rdfs:comment "Selects the editor widget for one property shape." ;
+    slkg:cellHash "b8cc964599a49d7d" ;
+    slkg:reviewedOn "2026-12-03"^^xsd:date ;
+    rdfs:comment "Selects the editor widget for one field of a node shape, by giving select_widgets a node_shape and the property_shape that names the field." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.ui.widget_selection.select_widget" .
+        "starlayer.shacl.ui.widget_selection.select_widgets" .
 
 nl:03.03-32f5f2c6 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-checking-queries.ipynb" ;
