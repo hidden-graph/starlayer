@@ -81,9 +81,9 @@ Settled with you:
 10. A graph check that finds a problem elsewhere after a node check passed is left to the application.
 11. `StarForm` gets `changes()` (the diff and the check without the write); `save()` is `changes()` plus the write.
 
-Still open:
+12. A form always has a focus node; there is no picker call. Choosing which node to edit is an ordinary field, for example `ex:hasSelected` with `sh:class ex:Person` and no value, whose candidates come from `search()`. The application then either loads a new form for the chosen node (`load_data(chosen)`) or, once the field has a value, loads the nested form for it. A value the user has chosen and not saved is enough to load the nested form. Nothing is added to StarLayer for this.
 
-12. How a blank form chooses its focus node: a search over the nodes of the shape's target type, a call such as `choose_node()`, or the application passing an IRI. Phase 1 needs the answer.
+Nothing is open from phase 0.
 
 ## 6. Risks
 
