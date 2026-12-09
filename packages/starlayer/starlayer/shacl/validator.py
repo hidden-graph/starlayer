@@ -403,6 +403,7 @@ def build_form(
     placement: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
     languages: Any | None = None,
+    read_only_graphs: Any | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
@@ -421,6 +422,10 @@ def build_form(
     from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``StarForm.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``StarFormData.label``) is its own text for a
     literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
     data graph and then the shapes graph, else its local name.
+    ``read_only_graphs`` is the IRIs of the graphs of the data whose triples cannot be edited (a list, or one IRI), else the ``shui:readOnlyGraph`` of the ``shui:Configuration`` in
+    the shapes graph: a stored value that only these graphs hold is not editable (reason ``"graph"``). ``shui:hidden`` and ``shui:readOnly`` of a property shape or group are read
+    as SHACL UI says: a hidden field is not in the form, a read-only one is, with ``read_only`` set and its values not editable (reason ``"read_only"``); a node expression is
+    settled when a node is loaded.
     ``scoring_graph`` (``None``: no scoring catalog, as for ``select_widgets``, so only widgets the
     shapes name) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
     ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
@@ -447,6 +452,7 @@ def build_form(
         placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         languages=languages,
+        read_only_graphs=read_only_graphs,
     )
 
 
@@ -917,6 +923,7 @@ class StarShaclProcessor:
         placement: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         languages: Any | None = None,
+        read_only_graphs: Any | None = None,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
@@ -942,6 +949,7 @@ class StarShaclProcessor:
             placement=placement,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             languages=languages,
+            read_only_graphs=read_only_graphs,
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 

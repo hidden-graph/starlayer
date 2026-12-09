@@ -67,7 +67,7 @@ STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")
 
 _ROLES = get_args(Role)
 SOURCES = ("stored", "inferred", "computed", "default")
-REASONS = ("inferred", "computed", "default", "path", "role")
+REASONS = ("inferred", "computed", "default", "path", "role", "read_only", "graph")
 
 
 @dataclass(frozen=True)
@@ -156,6 +156,8 @@ class FormField(WidgetField):
     secondary: bool = False
     group: Any | None = None
     group_order: float | None = None
+    read_only: bool | None = None
+    data_conditions: bool = False
     _context: Any = field(default=None, repr=False, compare=False)
 
     def check(self, value: Any) -> ValueCheck:
@@ -221,6 +223,7 @@ class _Setup:
     subclass_of_in_shapes_graph: bool
     floor: Any
     languages: Any = None
+    read_only_graphs: Any = None
 
 
 @dataclass(frozen=True)
@@ -245,6 +248,7 @@ class _Assembly:
     languages: tuple[str, ...] = ()
     form_errors: tuple[ReportResult, ...] = ()
     node_label: Any | None = None
+    read_only_graphs: tuple[Any, ...] = ()
 
     @property
     def fields(self) -> tuple[FormField, ...]:
@@ -301,6 +305,13 @@ def _is_true(term: Any) -> bool:
     return isinstance(term, Literal) and term.value in ("true", "1")
 
 
+def _flag(term: Any) -> str:
+    """What a ``shui:hidden`` / ``shui:readOnly`` value says: ``"true"`` or ``"false"`` for a boolean literal, ``"expr"`` for anything else (a node expression, settled at the node)."""
+    if isinstance(term, Literal) and term.datatype.value == "http://www.w3.org/2001/XMLSchema#boolean":
+        return "true" if term.value in ("true", "1") else "false"
+    return "expr"
+
+
 def _simple_predicate(path: Any) -> tuple[Any, bool] | None:
     """``(predicate, inverse)`` for a predicate or an inverse predicate, else None (a complex path)."""
     if path.kind == "pred":
@@ -311,7 +322,7 @@ def _simple_predicate(path: Any) -> tuple[Any, bool] | None:
 
 
 class _Builder:
-    def __init__(self, shapes: Any, data: Any, node: Any, *, role: str, subclass_of_in_shapes_graph: bool, inferred: Any, floor: Any, languages: Any = None) -> None:
+    def __init__(self, shapes: Any, data: Any, node: Any, *, role: str, subclass_of_in_shapes_graph: bool, inferred: Any, floor: Any, languages: Any = None, read_only_graphs: Any = None) -> None:
         self.shapes, self.base, self.node, self.role = shapes, data, node, role
         self.inferred = inferred
         # with inferred triples everything is read from one graph, the data and the inferred triples together; ``base`` is the data alone, which
@@ -330,6 +341,125 @@ class _Builder:
         self.default_order = _default_order(shapes)
         self.notes: list[str] = []
         self.canonical: dict[Any, str] = {}  # path term -> canonical text, for the paths of the shapes used
+        self.read_only_graphs = self._read_only_graphs(read_only_graphs)
+        self._chains: dict[Any, list] = {}
+
+
+    # ---- hidden and read-only (SHACL UI, Hidden Fields and Read-Only Fields)
+
+    def _read_only_graphs(self, given: Any) -> tuple:
+        """The graphs whose triples cannot be edited: the ones the call gave, else the ``shui:readOnlyGraph`` values (a list, or one value each) of the ``shui:Configuration`` in the shapes graph."""
+        if given is not None:
+            return tuple(dict.fromkeys(given))
+        found: list = []
+        for config in sorted(self.shapes.subjects(RDF.type, SHUI.Configuration), key=_key):
+            for head in sorted(self.shapes.objects(config, SHUI.readOnlyGraph), key=_key):
+                members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
+                found.extend(members if members is not None else [head])
+        return tuple(dict.fromkeys(g for g in found if not isinstance(g, Literal)))
+
+    def group_chain(self, prop: Any) -> list:
+        """The group of a property shape and the groups above it (``shui:parentGroup``), the nearest first; none for a shape in no group."""
+        group = self.first_term([prop], SH.group)
+        if group is None:
+            return []
+        if group not in self._chains:
+            universe, frontier = {group}, {group}
+            while frontier:
+                frontier = {q for g in frontier for q in self.shapes.objects(g, SHUI.parentGroup) if not isinstance(q, Literal)} - universe
+                universe |= frontier
+            parents = self.parent_groups(universe)
+            chain = [group]
+            while chain[-1] in parents and parents[chain[-1]] not in chain:
+                chain.append(parents[chain[-1]])
+            self._chains[group] = chain
+        return self._chains[group]
+
+    def setting(self, prop: Any, predicate: Any) -> tuple[str, Any] | None:
+        """What ``predicate`` (``shui:hidden`` or ``shui:readOnly``) says for a property shape: its own value, else its group's, else the group above, and so on.
+        ``(kind, term)`` with the kind of :func:`_flag`; None when nothing sets it."""
+        for holder in [prop, *self.group_chain(prop)]:
+            terms = sorted(self.shapes.objects(holder, predicate), key=_key)
+            if terms:
+                return _flag(terms[0]), terms[0]
+        return None
+
+    def is_set(self, setting: tuple[str, Any] | None) -> bool | None:
+        """A setting at the node: True or False; for a node expression, evaluated at the node (an expression that cannot be evaluated is not set), and None
+        in the template, where there is no node."""
+        if setting is None:
+            return False
+        kind, term = setting
+        if kind != "expr":
+            return kind == "true"
+        if self.node is None:
+            return None
+        from starlayer.errors import ExecutionError, reraise_unless
+        from starlayer.shacl.engine import expressions
+
+        try:
+            return any(_is_true(t) for t in expressions.evaluate_expression(self.ctx, term, self.node, {}))
+        except ExecutionError as error:
+            reraise_unless(error, "expression")
+            return False
+
+    def field_hidden(self, props: list[Any]) -> bool | None:
+        """Whether a field is hidden: when every one of its property shapes is (a shape in a hidden group is, unless it says ``shui:hidden false``). None when that
+        depends on the data and there is no node."""
+        states = [self.is_set(self.setting(p, SHUI.hidden)) for p in props]
+        if any(state is False for state in states):
+            return False
+        return True if all(state is True for state in states) else None
+
+    def field_read_only(self, props: list[Any]) -> bool | None:
+        """Whether a field is read-only: when any of its property shapes is. At a node True or False. In the template True when a shape is read-only for sure,
+        None when nothing sets it or it depends on the data, and False when a shape says ``shui:readOnly false`` (so a group's setting does not reach it)."""
+        settings = [self.setting(p, SHUI.readOnly) for p in props]
+        states = [self.is_set(s) for s in settings]
+        if any(state is True for state in states):
+            return True
+        if self.node is not None:
+            return False
+        if any(state is None for state in states):
+            return None
+        return False if any(s is not None for s in settings) else None
+
+    def depends_on_data(self, props: list[Any]) -> bool:
+        """Whether ``shui:hidden`` or ``shui:readOnly`` of a field is a node expression, so that only the data can settle it."""
+        return any((s := self.setting(p, predicate)) is not None and s[0] == "expr" for p in props for predicate in (SHUI.hidden, SHUI.readOnly))
+
+    def group_hidden(self, group: Any) -> bool:
+        """Whether a property group is hidden: its own ``shui:hidden``, else that of the group above. A node expression on a group is not evaluated (noted)."""
+        chain = [group]
+        for holder in chain:
+            terms = sorted(self.shapes.objects(holder, SHUI.hidden), key=_key)
+            if terms:
+                kind = _flag(terms[0])
+                if kind == "expr":
+                    self.notes.append("shui:hidden of the group " + text(holder) + " is a node expression, which is not evaluated for a group: the group is shown")
+                return kind == "true"
+            parent = self.parent_groups({holder, *self.shapes.objects(holder, SHUI.parentGroup)}).get(holder)
+            if parent is not None and parent not in chain:
+                chain.append(parent)
+        return False
+
+    def locked_terms(self, path: Any, stored: set) -> set:
+        """The stored values that only a read-only graph holds (``shui:readOnlyGraph``): a triple held by a graph that can be edited too is not locked."""
+        if not self.read_only_graphs or self.node is None or not stored:
+            return set()
+        simple = _simple_predicate(path)
+        store = getattr(self.base, "store", None)
+        if simple is None or store is None:
+            return set()
+        predicate, inverse = simple
+        read_only = {ox.NamedNode(g.value) if hasattr(g, "value") else g for g in self.read_only_graphs}
+        locked = set()
+        for term in stored:
+            pattern = (term, predicate, self.node) if inverse else (self.node, predicate, term)
+            names = {q.graph_name for q in store.quads_for_pattern(*pattern, None)}
+            if names and all(name in read_only for name in names):
+                locked.add(term)
+        return locked
 
     # ---- which shapes and property shapes apply
 
@@ -468,14 +598,19 @@ class _Builder:
                     return tuple(found)
         return None
 
-    def values(self, path: Any, form: str, editable: bool, stored: set, computed: set, default: set, inferred: set) -> tuple[FormValue, ...]:
+    def values(self, path: Any, form: str, editable: bool, stored: set, computed: set, default: set, inferred: set, read_only: bool = False) -> tuple[FormValue, ...]:
         simple = _simple_predicate(path) is not None if path is not None else True
+        locked = self.locked_terms(path, stored) if path is not None else set()
 
         def build(term: Any, source: str) -> FormValue:
             if self.role == "viewer":
                 reason: str | None = "role"
             elif not simple:
                 reason = "path"
+            elif read_only:
+                reason = "read_only"
+            elif source == "stored" and term in locked:
+                reason = "graph"
             elif source == "stored":
                 reason = None
             else:
@@ -551,6 +686,7 @@ def build_form(
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
     languages: Any = None,
+    read_only_graphs: Any = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
@@ -576,6 +712,7 @@ def build_form(
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         floor=conformance_disallows,
         languages=languages,
+        read_only_graphs=None if read_only_graphs is None else tuple(_as_term(g) for g in (read_only_graphs if isinstance(read_only_graphs, (list, tuple, set, frozenset)) else [read_only_graphs])),
     )
     return StarForm(setup)
 
@@ -605,8 +742,7 @@ def _number(value: float | None) -> float | int | None:
 @dataclass(frozen=True)
 class StarFormDataField:
     """What one node gives one field of a ``StarForm``: ``values`` (each a :class:`FormValue`, with its label, source, ``editable``, ``reason`` and ``errors``),
-    ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (the field is not for this node: ``stsh:formHeldBy`` /
-    ``stsh:formOnlyFor``, until ``shui:hidden`` replaces them) and ``read_only`` (False until ``shui:readOnly`` is read). Everything that does not depend
+    ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (always False: a field that is not for the node is left out of the data; the key is there for the format of guide 05.07.1.4) and ``read_only`` (``shui:readOnly`` of the field's shapes or group, settled for this node). Everything that does not depend
     on the node (name, description, order, group, counts, alerts, the default widget) stays in the template. ``widget_for(value)`` is the widget of one value
     (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
     :meth:`FormField.check` says."""
@@ -788,8 +924,8 @@ class StarForm:
         """Read ``focus_node`` from the data graph (the processor's, or ``data_graph``) into ``data``, replacing the data held, and return it.
 
         The node shape works as if it targeted the node, so the form is the same whether or not the node conforms to it. ``report`` (a ``ValidationReport``
-        or a report graph; nothing is validated) puts its results on the node, a field or a value. Every field of the template has an entry, in the
-        template's order; a field that is not for the node is ``hidden`` with no values."""
+        or a report graph; nothing is validated) puts its results on the node, a field or a value. A field of the template has an entry, in the template's order,
+        unless it is not for the node (a node expression of ``shui:hidden``, ``stsh:formHeldBy`` or ``stsh:formOnlyFor`` hides it): then it is left out."""
         setup = self._setup
         if data_graph is not None:
             setup = replace(setup, data=_data_view(data_graph, setup.shapes))
@@ -802,15 +938,14 @@ class StarForm:
         for template in self.fields:
             populated = by_path.get(template.path_term)
             if populated is None:
-                fields.append(StarFormDataField(path=template.path, path_term=template.path_term, multi=False, hidden=True, read_only=False, values=()))
-                continue
+                continue  # not for this node (shui:hidden, stsh:formHeldBy, stsh:formOnlyFor): left out of the data
             fields.append(
                 StarFormDataField(
                     path=populated.path,
                     path_term=populated.path_term,
                     multi=bool(populated.multi),
                     hidden=False,
-                    read_only=False,
+                    read_only=bool(populated.read_only),
                     values=populated.values,
                     errors=populated.errors,
                     candidates=populated.candidates,
@@ -853,7 +988,7 @@ class StarForm:
             "default_order": None,
             "default_namespace": None,
             "time_zone": None,
-            "read_only_graphs": [],
+            "read_only_graphs": [words.shape(g) for g in self._assembly.read_only_graphs],
             "alerts": [_alert_dict(words, a) for a in self.alerts],
             "data": self.data.to_dict() if self.data is not None else None,
             "groups": _group_dicts(words, self.items),
@@ -881,10 +1016,10 @@ def _field_dict(words: Any, f: FormField) -> dict[str, Any]:
         "min_count": f.min_count,
         "max_count": f.max_count,
         "alerts": [_alert_dict(words, a) for a in f.alerts],
-        "read_only": None,
+        "read_only": f.read_only,
         "choices": None,
         "suggested": [_term_text(words, t) for t in f.suggested],
-        "data_conditions": f.value_dependence != "none",
+        "data_conditions": f.data_conditions,
         "default_widget": words.shape(f.default_widget) if f.default_widget is not None else None,
         "multi_widget": None,
         "property_shapes": [_term_text(words, p) if isinstance(p, ox.BlankNode) else words.shape(p) for p in f.property_shapes],
@@ -919,7 +1054,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     shapes_g, role, host = setup.shapes, setup.role, setup.node_shape
     data = setup.data if setup.data is not None else StarLayerGraph()
     inferred = setup.inferred
-    builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages)
+    builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages, read_only_graphs=setup.read_only_graphs)
     plan = builder.plan
     labels = builder.labels
 
@@ -964,12 +1099,17 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
 
     fields: list[FormField] = []
     for path, props in contributing.items():
+        if builder.field_hidden(props) is True:
+            continue  # hidden: in the template only when a node expression settles it, and then left out of the data of a node it hides the field for
         shape = plan.shape(props[0])
         simple = _simple_predicate(shape.path) is not None
         form = _adapter_value_form(plan, props[0])
         min_count, max_count = _counts(props, plan)
         group = builder.first_term(props, SH.group)
-        editable = role == "editor" and simple
+        if group is not None and builder.group_hidden(group):
+            group = None  # a hidden group is not in the form: a field of it that says shui:hidden false is shown, with no group
+        read_only = builder.field_read_only(props) if role == "editor" else (None if node is None else False)
+        editable = role == "editor" and simple and read_only is not True
         candidates = None
         if setup.suggestions and not (setup.only_valid and node is None):
             candidates = _adapter.candidate_values(
@@ -992,6 +1132,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 computed_of.get(path, set()),
                 default_of.get(path, set()),
                 builder.inferred_only(shape.path),
+                read_only is True,
             )
         )
         chosen = selection.get(builder.canonical[path])
@@ -1021,6 +1162,8 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 secondary=any(_is_true(o) for p in props for o in shapes_g.objects(p, STSH.secondary)),
                 group=group,
                 group_order=builder.group_order(group) if group is not None else None,
+                read_only=read_only,
+                data_conditions=(chosen.value_dependence != "none" if chosen is not None else False) or builder.depends_on_data(props),
                 _context=builder.check_context,
             )
         )
@@ -1044,6 +1187,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
         languages=labels.languages,
         form_errors=form_errors,
         node_label=labels.value_label(node, [host]) if node is not None else None,
+        read_only_graphs=builder.read_only_graphs,
     )
 
 

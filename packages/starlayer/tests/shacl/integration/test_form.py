@@ -428,7 +428,7 @@ def test_an_rdflib_graph_or_term_is_refused():
         build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA)).load_data(rdflib.URIRef("http://example.org/alice"))
 
 
-def test_form_held_by_and_form_only_for_hide_a_field_that_is_not_for_the_node():
+def test_form_held_by_and_form_only_for_leave_a_field_that_is_not_for_the_node_out_of_the_data():
     shapes = """
     ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Only, ex:Held, ex:All .
     ex:Only sh:path ex:only ; stsh:formOnlyFor ex:Special . ex:Held sh:path ex:held ; stsh:formHeldBy ex:Holder . ex:All sh:path ex:all .
@@ -441,8 +441,7 @@ def test_form_held_by_and_form_only_for_hide_a_field_that_is_not_for_the_node():
     assert set(shown(model(shapes, base + " ex:h sh:parameter ex:x . ex:h a ex:Holder .", EX.x))) == {EX.all, EX.held}
     typed = model(shapes, base, EX.x, inferred_graph=g("ex:x a ex:Special ."))
     assert EX.only in shown(typed)
-    hidden = model(shapes, base, EX.x).data.field(EX.only)
-    assert hidden.hidden and hidden.values == ()  # a field that is not for the node is in the data, hidden, with no values
+    assert model(shapes, base, EX.x).data.field(EX.only) is None  # a field that is not for the node is left out of the data
 
 
 def test_secondary_fields_go_to_one_collapsed_group_last():
@@ -724,3 +723,106 @@ def test_refresh_builds_the_template_again_and_reads_the_data_of_the_same_node_a
     form.refresh()
     assert form.data is not held and form.data.focus_node == EX.alice  # a new data object; the one held is unchanged
     assert [v.term.value for v in held.field(EX.name).values] == ["Alice"]
+
+
+HIDING = """
+ex:S a sh:NodeShape ; sh:property ex:FullName, ex:Name, ex:CreatedBy, ex:CreatedOn, ex:EmployeeId, ex:SalaryBand, ex:PayslipEmail, ex:Phone .
+ex:AuditGroup a sh:PropertyGroup ; rdfs:label "Audit" ; shui:hidden true .
+ex:PayrollGroup a sh:PropertyGroup ; rdfs:label "Payroll" ; shui:readOnly true .
+ex:FullName sh:path ex:fullName ; shui:propertyRole shui:LabelRole ; shui:hidden true .
+ex:Name sh:path ex:name ; sh:name "Name" .
+ex:CreatedBy sh:path ex:createdBy ; sh:name "Created by" ; sh:group ex:AuditGroup .
+ex:CreatedOn sh:path ex:createdOn ; sh:name "Created on" ; sh:group ex:AuditGroup ; shui:hidden false .
+ex:EmployeeId sh:path ex:employeeId ; sh:name "Employee ID" ; shui:readOnly true .
+ex:SalaryBand sh:path ex:salaryBand ; sh:name "Salary band" ; sh:group ex:PayrollGroup .
+ex:PayslipEmail sh:path ex:payslipEmail ; sh:name "Payslip email" ; sh:group ex:PayrollGroup ; shui:readOnly false .
+ex:Phone sh:path ex:phone ; sh:name "Phone" .
+"""
+HDATA = 'ex:ada ex:name "Ada" ; ex:employeeId "E1" ; ex:salaryBand "B3" ; ex:phone "1" ; ex:createdBy "x" ; ex:createdOn "2020" ; ex:fullName "Ada Lovelace" .'
+
+
+def test_a_hidden_property_shape_or_group_is_left_out_of_the_template_unless_a_shape_in_the_group_says_not_hidden():
+    form = model(HIDING, HDATA, EX.ada, shape=EX.S)
+    assert EX.fullName not in paths(form) and EX.createdBy not in paths(form)  # hidden itself, and in a hidden group
+    assert EX.createdOn in paths(form) and form.field(EX.createdOn).group is None  # shown, ungrouped: the hidden group is not in the form
+    assert EX.AuditGroup not in [g.group for g in form.groups]
+    assert form.data.label.value == "Ada Lovelace"  # a hidden field still labels the focus node
+
+
+def test_a_field_is_hidden_only_when_every_property_shape_of_its_path_is():
+    both = HIDING + " ex:Other sh:path ex:fullName ; sh:name 'Full name' . ex:S sh:property ex:Other ."
+    assert EX.fullName in paths(model(both, HDATA, EX.ada, shape=EX.S))  # one shape of the path is not hidden
+
+
+def test_read_only_is_set_by_the_shape_or_the_group_and_a_shape_that_says_false_is_not_locked():
+    form = model(HIDING, HDATA, EX.ada, shape=EX.S)
+    assert {f.path_term: f.read_only for f in form.fields} == {
+        EX.createdOn: None, EX.employeeId: True, EX.name: None, EX.payslipEmail: False, EX.salaryBand: True, EX.phone: None,
+    }  # None: nothing says; False: the shape opts out of its group
+    data = {f.path_term: f for f in form.data.fields}
+    assert [(f.read_only, [v.editable for v in f.values], [v.reason for v in f.values]) for f in (data[EX.employeeId], data[EX.salaryBand])] == [
+        (True, [False], ["read_only"]),
+        (True, [False], ["read_only"]),
+    ]
+    assert data[EX.phone].read_only is False and data[EX.phone].values[0].editable
+    assert not form.field(EX.employeeId).editable and form.field(EX.phone).editable
+
+
+def test_a_group_inherits_hidden_and_read_only_from_the_group_above():
+    nested = HIDING + " ex:Deep a sh:PropertyGroup ; shui:parentGroup ex:PayrollGroup . ex:Phone sh:group ex:Deep ."
+    assert model(nested, HDATA, EX.ada, shape=EX.S).field(EX.phone).read_only is True
+    hidden = HIDING + " ex:Deep a sh:PropertyGroup ; shui:parentGroup ex:AuditGroup . ex:Name sh:group ex:Deep ."
+    assert EX.name not in paths(model(hidden, HDATA, EX.ada, shape=EX.S))
+
+
+def test_a_viewer_is_not_marked_read_only():
+    form = model(HIDING, HDATA, EX.ada, shape=EX.S, role="viewer")
+    assert all(f.read_only is None for f in form.fields) and not any(f.read_only for f in form.data.fields)
+    assert {v.reason for f in form.data.fields for v in f.values} == {"role"}
+
+
+EXPRESSIONS = """
+ex:S a sh:NodeShape ; sh:property ex:Term, ex:Band .
+ex:Term sh:path ex:terminationDate ; sh:name "Termination date" ; shui:hidden [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ex:active ] .
+ex:Band sh:path ex:salaryBand ; sh:name "Salary band" ; shui:readOnly [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ex:approved ] .
+"""
+EXDATA = """
+ex:ada ex:active true ; ex:approved true ; ex:salaryBand "B3" ; ex:terminationDate "x" .
+ex:alan ex:active false ; ex:approved false ; ex:salaryBand "B2" ; ex:terminationDate "2025-06-30" .
+"""
+
+
+def test_a_node_expression_settles_hidden_and_read_only_when_the_data_is_loaded():
+    form = blank(EXPRESSIONS, EXDATA, shape=EX.S)
+    template = {f.path_term: (f.read_only, f.data_conditions) for f in form.fields}
+    assert template == {EX.terminationDate: (None, True), EX.salaryBand: (None, True)}  # both stay in the template, and say that the data decides
+    ada = form.load_data(EX.ada)
+    assert ada.field(EX.terminationDate) is None  # hidden for Ada: left out of her data
+    assert ada.field(EX.salaryBand).read_only and not ada.field(EX.salaryBand).values[0].editable
+    alan = form.load_data(EX.alan)
+    assert [v.term.value for v in alan.field(EX.terminationDate).values] == ["2025-06-30"]
+    assert alan.field(EX.salaryBand).read_only is False and alan.field(EX.salaryBand).values[0].editable
+    assert ada.field(EX.terminationDate) is None and form.data is alan  # the data held earlier is unchanged
+
+
+READ_ONLY_GRAPHS = "ex:S a sh:NodeShape ; sh:property ex:Mail . ex:Mail sh:path ex:mail ; sh:name 'Mail' . ex:Config a shui:Configuration ; shui:readOnlyGraph ( ex:hr ) ."
+
+
+def _dataset():
+    from starlayer.graph import StarLayerDataset
+
+    ds = StarLayerDataset()
+    ds.graph("http://example.org/own").parse(data=PFX + 'ex:ada ex:mail "own@x" .', format="turtle")
+    ds.graph("http://example.org/hr").parse(data=PFX + 'ex:ada ex:mail "hr@x", "own@x" .', format="turtle")
+    return ds
+
+
+def test_a_value_that_only_a_read_only_graph_holds_is_locked_and_the_graphs_come_from_the_configuration_or_the_call():
+    shapes = g(READ_ONLY_GRAPHS)
+    form = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset())
+    assert form.to_dict()["read_only_graphs"] == ["ex:hr"]
+    values = {v.term.value: (v.editable, v.reason) for v in form.load_data(EX.ada).field(EX.mail).values}
+    assert values == {"hr@x": (False, "graph"), "own@x": (True, None)}  # own@x is in a graph that can be edited too
+    own = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset(), read_only_graphs=[EX.own])
+    assert own.to_dict()["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
+    assert {v.term.value: v.editable for v in own.load_data(EX.ada).field(EX.mail).values} == {"hr@x": True, "own@x": True}
