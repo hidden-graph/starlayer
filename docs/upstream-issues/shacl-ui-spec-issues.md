@@ -19,6 +19,7 @@ Questions and issues found while implementing the SHACL 1.2 UI draft (https://gi
 | 9 | Should the draft define the candidates of a field as the nodes that could be added as a value (those that satisfy the shape's value constraints), with `shui:searchQuery` as the override, and define paging? | **Yes**, as a proposal for the select pattern in the editor's note (not yet filed) |
 | 10 | Should a `shui:searchQuery` be able to refer to the focus node of the form, as `$this`? | **Yes**, as a proposal for discussion (not yet filed) |
 | 11 | Should a `shui:searchQuery` be able to return its own labels for the nodes it finds? | **Yes**, as a proposal for discussion (not yet filed) |
+| 12 | Does SHACL UI expect `sh:in` to take a node expression (`sh:select`) everywhere, or only on engines that support the optional Dynamic SHACL? Should node expressions in `sh:in` be part of Core? | **Yes**, as a proposal for discussion (not yet filed) |
 
 ## Issue 1 - Is the application told about unimplemented or missing widgets on every selection, or only when it asks? (found 2026-12-02)
 
@@ -261,3 +262,32 @@ Not built. The planned behaviour reads only the first projected variable and res
 
 1. Should a `shui:searchQuery` be allowed to project a label for each node it returns?
 2. If so, should it replace the renderer's label lookup or only fill a gap, and how do languages apply?
+
+## Issue 12 - Is `sh:in` as a node expression part of SHACL UI, of Dynamic SHACL, or of Core? (proposal, 2026-12-09)
+
+### Description
+
+The drafts speak about `sh:in` in three different ways:
+
+- **SHACL 1.2 Core** says each value of `sh:in` is a SHACL list.
+- **SHACL 1.2 Node Expressions**, section 8 "Dynamic SHACL", lets any constraint parameter be a node expression, evaluated at the focus node, and names parameters that take lists. Support for Dynamic SHACL is optional (its Conformance section). Its example is `sh:in [ shnex:pathValues ( ex:country ex:stateCode ) ]`.
+- **SHACL UI** treats `sh:in` as a list where it describes the EnumSelectEditor (accept: "the property has a `sh:in` constraint", rendering: "based on the `sh:in` list, in that order"), but in the Search Query section it describes choices "computed dynamically using a select expression (`sh:select`) inside `sh:in`", with an example `sh:in [ sh:select """...""" ]`. A renderer is to evaluate `shui:searchQuery` instead of the `sh:in` select expression while the user is searching, and to fall back to the `sh:in` select expression when the search query fails. Shape authors SHOULD express the permitted values with `sh:in` and a select expression that queries the same endpoint. The editor's note on patterns for select widgets lists node expressions and dynamic SHACL as ideas under discussion.
+
+So the UI draft relies on a form of `sh:in` that Core does not allow and that the Node Expressions draft makes optional, and it does not say what a renderer does without that support.
+
+### What the drafts leave open
+
+1. Whether a SHACL UI renderer may assume `sh:in` can be an expression, or only a renderer on an engine with Dynamic SHACL.
+2. What a renderer does with an expression-valued `sh:in` when its engine has no Dynamic SHACL: treat it as no constraint, refuse the shape, or show no choices.
+3. What the EnumSelectEditor offers for an expression: its accept matcher and rendering speak of the list. The members depend on the focus node, so a blank form (no focus node) cannot list them.
+4. Whether expression-valued parameters belong in Core, at least for `sh:in`, or whether the UI draft should say "when Dynamic SHACL is supported".
+
+### Current StarLayer behaviour
+
+StarLayer evaluates `sh:in` as a node expression at the focus node in validation and in candidate lists (GitHub issue #216). The UI draft's own `sh:in [ sh:select ... ]` example validates, and `StarForm.search()` returns the nodes it names. A list keeps working as before. `StarForm.choices` is `None` for an expression, so no drop-down list is built from it (the choices of a field are the members of a list only).
+
+### Questions
+
+1. Should SHACL UI say that an expression in `sh:in` needs Dynamic SHACL, so that a renderer on another engine knows what it may assume?
+2. Should the draft say what the EnumSelectEditor does for an `sh:in` that is an expression, including on a form with no focus node?
+3. Should Node Expressions or Core 1.2 include `sh:in` as an expression-valued parameter in the base conformance, since the UI draft and its examples already use it?
