@@ -1,0 +1,242 @@
+"""``StarForm.search()``: the nodes that could be added as a value of a field, a page at a time (guide 05.07.2.13.1)."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from starlayer.graph import StarLayerGraph
+from starlayer.shacl import SearchResult, build_form
+from starlayer.shacl import search as search_module
+from starlayer.shacl.engine.terms import NS
+
+EX = NS("http://example.org/")
+PFX = (
+    "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> . "
+    "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
+    "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n"
+)
+
+
+def g(turtle: str) -> StarLayerGraph:
+    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+
+
+NAMES = ["Abbott Analytics", "Acme Corporation Ltd", "Aldridge and Sons", "Alpine Logistics", "Apex Biotech", "Bayside Logistics", "Northern Logistics Ltd"]
+SHAPES = """
+ex:OrderShape a sh:NodeShape ; sh:property ex:OrderCustomer .
+ex:OrderCustomer sh:path ex:customer ; sh:name "Customer" ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class ex:Customer .
+"""
+
+
+def customers(extra: int = 0) -> str:
+    rows = "".join(f'ex:c{i} a ex:Customer ; rdfs:label "{n}" .\n' for i, n in enumerate(NAMES))
+    rows += "".join(f'ex:x{i} a ex:Customer ; rdfs:label "Customer {i:04d}" .\n' for i in range(extra))
+    return rows + "ex:order1 a ex:Order .\nex:other a ex:Supplier ; rdfs:label \"Not a customer\" .\n"
+
+
+def order_form(shapes: str = SHAPES, data: str | None = None, extra: int = 0, **options):
+    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(shapes), data_graph=g(data if data is not None else customers(extra)), **options)
+    form.load_data(EX.order1)
+    return form
+
+
+def labels(result: SearchResult) -> list[str]:
+    return [v.label.value for v in result.values]
+
+
+def test_the_candidates_of_a_class_field_are_its_instances_in_label_order_with_a_page_and_a_total():
+    result = order_form().search("ex:customer")
+    assert labels(result) == sorted(NAMES, key=str.casefold)
+    assert (result.more, result.offset, result.limit, result.total, result.too_many) == (False, 0, 100, 7, False)
+    assert [v.term for v in result.values][:2] == [EX.c0, EX.c1]  # the nodes, not only their labels
+
+
+def test_pages_come_from_one_ordered_list_and_the_last_page_says_there_is_no_more():
+    form = order_form(extra=60)  # 67 customers
+    first = form.search("ex:customer", limit=20)
+    second = form.search("ex:customer", limit=20, offset=20)
+    last = form.search("ex:customer", limit=20, offset=60)
+    assert (first.more, second.more, last.more) == (True, True, False)
+    assert (len(first.values), len(last.values), first.total) == (20, 7, 67)
+    ordered = [v.label.value for v in (*first.values, *second.values)]
+    assert ordered == sorted(ordered, key=str.casefold) and len(set(ordered)) == 40  # no node twice, a page starts where the last ended
+
+
+def test_the_search_text_keeps_the_nodes_whose_label_contains_it_in_any_case_and_anywhere():
+    form = order_form()
+    assert labels(form.search("ex:customer", "logi")) == ["Alpine Logistics", "Bayside Logistics", "Northern Logistics Ltd"]
+    assert labels(form.search("ex:customer", "LOGISTICS")) == labels(form.search("ex:customer", "logistics"))
+    assert labels(form.search("ex:customer", "ine ")) == ["Alpine Logistics"]  # anywhere in the label
+    assert form.search("ex:customer", "zzz").total == 0 and form.search("ex:customer", "zzz").values == ()
+
+
+def test_a_blank_node_is_never_a_candidate_and_a_node_that_is_not_an_instance_is_left_out():
+    result = order_form(data=customers() + "_:b a ex:Customer ; rdfs:label 'Anonymous' .").search("ex:customer")
+    assert "Anonymous" not in labels(result) and "Not a customer" not in labels(result) and result.total == 7
+
+
+def test_more_than_max_candidates_after_the_text_is_too_many_with_no_values():
+    form = order_form(extra=60)
+    over = form.search("ex:customer", max_candidates=50)
+    assert over.too_many and over.values == () and over.total is None and not over.more
+    assert not form.search("ex:customer", "logi", max_candidates=50).too_many  # the text narrows first
+    small = order_form(extra=60, max_candidates=10)
+    assert small.max_candidates == 10 and small.search("ex:customer").too_many
+    assert not small.search("ex:customer", max_candidates=100).too_many  # a call replaces the form's
+    assert order_form().max_candidates == 10000
+
+
+def test_the_default_limit_is_a_hundred():
+    assert order_form(extra=150).search("ex:customer").limit == 100 and len(order_form(extra=150).search("ex:customer").values) == 100
+
+
+def test_without_a_class_or_list_every_literal_of_the_datatype_is_a_candidate_and_a_constraint_that_reads_the_node_is_tried():
+    shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:code ; sh:datatype xsd:string ; sh:pattern '^[A-Z]{3}$' ."
+    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g('ex:a ex:code "ABC", "xyz", "QRS" . ex:b ex:age 5 . ex:b ex:name "Bob" .'))
+    form.load_data(EX.a)
+    found = form.search("ex:code")
+    assert sorted(v.term.value for v in found.values) == ["ABC", "QRS"]  # strings that match the pattern; the integer is not a string, "Bob" and "xyz" fail it
+
+
+def test_sh_in_names_the_starting_list_and_the_other_constraints_of_the_path_narrow_it():
+    shapes = (
+        "ex:S a sh:NodeShape ; sh:property ex:A, ex:B . ex:A sh:path ex:level ; sh:in ( ex:low ex:mid ex:high ) . "
+        "ex:B sh:path ex:level ; sh:class ex:Level ."
+    )
+    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g("ex:low a ex:Level . ex:mid a ex:Level . ex:high a ex:Other . ex:x a ex:Level ."))
+    form.load_data(EX.x)
+    assert sorted(v.term for v in form.search("ex:level").values) == [EX.low, EX.mid]  # in the list AND an ex:Level, the shapes of one path all hold
+
+
+def test_the_slow_constraints_are_not_run_when_the_starting_list_and_the_quick_tests_settle_everything(monkeypatch):
+    from starlayer.shacl import _adapter
+
+    calls = []
+    real = _adapter.check_value
+    monkeypatch.setattr(_adapter, "check_value", lambda **kw: calls.append(1) or real(**kw))
+    form = order_form()
+    form.search("ex:customer")
+    assert calls == []  # a class and a node kind: nothing left to try
+    slow = order_form(SHAPES.replace("sh:class ex:Customer", "sh:class ex:Customer ; sh:pattern '^http'"))
+    slow.search("ex:customer")
+    assert len(calls) == 7  # a pattern is a constraint to try on each node of the list
+
+
+def test_the_checked_list_is_kept_so_the_pages_of_one_search_build_it_once_and_fresh_builds_it_again(monkeypatch):
+    built = []
+    real = search_module._candidates
+    monkeypatch.setattr(search_module, "_candidates", lambda *a, **k: built.append(1) or real(*a, **k))
+    form = order_form(extra=60)
+    form.search("ex:customer", limit=20)
+    form.search("ex:customer", limit=20, offset=20)
+    form.search("ex:customer", limit=20, offset=40)
+    assert built == [1]  # one list, three pages
+    form.search("ex:customer", "logi")
+    assert built == [1, 1]  # another text is another list
+    form.search("ex:customer", limit=20, fresh=True)
+    assert built == [1, 1, 1]
+
+
+def test_the_kept_list_is_dropped_when_another_node_is_loaded_on_refresh_and_when_the_data_changes(monkeypatch):
+    built = []
+    real = search_module._candidates
+    monkeypatch.setattr(search_module, "_candidates", lambda *a, **k: built.append(1) or real(*a, **k))
+    data = g(customers())
+    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), data_graph=data)
+    form.load_data(EX.order1)
+    form.search("ex:customer")
+    form.search("ex:customer")
+    assert built == [1]
+    form.load_data(EX.order1)
+    form.search("ex:customer")
+    assert len(built) == 2  # loading a node drops the lists
+    form.refresh()
+    form.search("ex:customer")
+    assert len(built) == 3
+    data.add((EX.c9, NS("http://www.w3.org/1999/02/22-rdf-syntax-ns#").type, EX.Customer))
+    form.search("ex:customer")
+    assert len(built) == 4  # a write to the store through the library makes the kept list stale
+
+
+def test_a_longer_list_is_kept_longer():
+    cache = search_module.SearchCache
+    assert cache.lifetime(0) == 10 and cache.lifetime(5000) > cache.lifetime(50) and cache.lifetime(10**7) == 600
+
+
+MESSAGES = (
+    "ex:M a sh:NodeShape ; sh:property ex:B . ex:B sh:path ex:body ; sh:name 'Message' ; sh:datatype rdf:langString . "
+    'ex:inbox ex:body "Bonjour à tous."@fr , "Hello everyone."@en , "Merci beaucoup."@fr .'
+)
+
+
+def _messages(**options):
+    form = build_form(node_shape=EX.M, shapes_graph=g(MESSAGES), data_graph=g(MESSAGES), **options)
+    form.load_data(EX.inbox)
+    return form
+
+
+def test_language_limits_the_literals_to_a_tag_to_none_or_to_every_language():
+    form = _messages()
+    assert [(v.label.value, v.language) for v in form.search("ex:body").values] == [("Hello everyone.", "en")]  # no language given: the form's languages decide
+    assert [(v.label.value, v.language) for v in form.search("ex:body", language="fr").values] == [("Bonjour à tous.", "fr"), ("Merci beaucoup.", "fr")]
+    assert labels(form.search("ex:body", language="*")) == ["Bonjour à tous.", "Hello everyone.", "Merci beaucoup."]
+    assert form.search("ex:body", language="").values == ()  # every message has a language tag
+    assert labels(_messages(languages="fr").search("ex:body")) == ["Bonjour à tous.", "Merci beaucoup."]  # the form's languages: French first
+
+
+def test_an_iri_is_never_dropped_by_the_language_and_a_literal_carries_its_tag_in_the_json():
+    form = _messages()
+    record = json.loads(form.search("ex:body", language="fr").to_json())
+    assert record["values"][0] == {"value": "Bonjour à tous.", "label": "Bonjour à tous.", "language": "fr"}
+    assert set(record) == {"values", "more", "offset", "limit", "total"}  # too_many and too_short are there only when true
+    assert order_form().search("ex:customer", language="fr").total == 7
+
+
+def test_the_json_of_a_result_is_the_guide_s_and_says_too_many_when_it_is():
+    form = order_form(extra=60)
+    record = json.loads(form.search("ex:customer", "logi").to_json())
+    assert record["values"][0] == {"value": "ex:c3", "label": "Alpine Logistics"} and (record["more"], record["total"]) == (False, 3)
+    assert json.loads(form.search("ex:customer", max_candidates=5).to_json())["too_many"] is True
+
+
+PROJECT = """
+ex:ProjectShape a sh:NodeShape ; sh:property ex:ProjectTeam, ex:ProjectTask .
+ex:ProjectTeam sh:path ex:teamMember ; sh:name "Team" ; sh:class ex:Employee .
+ex:ProjectTask sh:path ex:task ; sh:name "Tasks" ; sh:node ex:TaskShape ; shui:editor shui:DetailsEditor .
+ex:TaskShape a sh:NodeShape ; sh:property ex:TaskTeam .
+ex:TaskTeam sh:path ex:teamMember ; sh:name "Assigned to" ; sh:class ex:Employee ; sh:in ( ex:ada ex:grace ) .
+ex:apollo a ex:Project ; ex:teamMember ex:ada , ex:grace ; ex:task ex:design . ex:design a ex:Task .
+ex:ada a ex:Employee ; rdfs:label "Ada Lovelace" . ex:alan a ex:Employee ; rdfs:label "Alan Turing" . ex:grace a ex:Employee ; rdfs:label "Grace Hopper" .
+"""
+
+
+def test_the_same_path_in_a_nested_form_has_its_own_candidates_and_the_names_may_be_prefixed():
+    form = build_form(node_shape=EX.ProjectShape, shapes_graph=g(PROJECT), data_graph=g(PROJECT))
+    form.load_data("ex:apollo")
+    assert labels(form.search("ex:teamMember")) == ["Ada Lovelace", "Alan Turing", "Grace Hopper"]  # the project's own field: any employee
+    nested = form.search("ex:teamMember", nested_form="ex:TaskShape", nested_node="ex:design")
+    assert labels(nested) == ["Ada Lovelace", "Grace Hopper"]  # the nested field: the members its shape allows
+    assert labels(form.search("ex:teamMember", nested_form=EX.TaskShape, nested_node=EX.design)) == labels(nested)  # terms work too
+
+
+def test_a_search_with_no_node_loaded_still_lists_the_candidates():
+    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), data_graph=g(customers()))
+    assert form.data is None and form.search("ex:customer").total == 7
+
+
+def test_a_bad_call_is_a_value_error_that_says_what_is_wrong():
+    form = order_form()
+    with pytest.raises(ValueError, match="not a field of the form"):
+        form.search("ex:nowhere")
+    with pytest.raises(ValueError, match="nested form"):
+        form.search("ex:customer", nested_form="ex:NoSuchShape")
+    for bad, name in (({"limit": 0}, "limit"), ({"limit": True}, "limit"), ({"offset": -1}, "offset"), ({"max_candidates": 0}, "max_candidates"), ({"language": 3}, "language"), ({"fresh": 1}, "fresh")):
+        with pytest.raises(ValueError, match=name):
+            form.search("ex:customer", **bad)
+    with pytest.raises(ValueError, match="search must be text"):
+        form.search("ex:customer", 5)
+    with pytest.raises(ValueError, match="needs a data graph"):
+        build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES)).search("ex:customer")
+    with pytest.raises(ValueError, match="max_candidates"):
+        build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), max_candidates=0)

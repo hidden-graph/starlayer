@@ -49,6 +49,8 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
+from starlayer.shacl import search as _search
+from starlayer.shacl.search import DEFAULT_LIMIT, SearchCache, SearchResult
 from starlayer.shacl.report_results import ReportResult, report_results
 from starlayer.shacl.ui.field_info import default_order as _default_order
 from starlayer.shacl.ui.field_info import first_number as _first_number
@@ -250,6 +252,7 @@ class _Setup:
     default_order: float | None = None
     default_namespace: str | None = None
     time_zone: str | None = None
+    max_candidates: int = 10000
 
 
 @dataclass(frozen=True)
@@ -837,16 +840,19 @@ def build_form(
     default_order: Any = None,
     default_namespace: str | None = None,
     time_zone: str | None = None,
+    max_candidates: int = 10000,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
 
     if role not in _ROLES:
         raise ValueError("role must be 'editor' or 'viewer', got " + repr(role))
-    node_shape = _as_term(node_shape)
     _validate_settings(default_order, default_namespace, time_zone)
+    if isinstance(max_candidates, bool) or not isinstance(max_candidates, int) or max_candidates < 1:
+        raise ValueError("max_candidates must be a whole number of at least 1, got " + repr(max_candidates))
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
+    node_shape = _as_term(node_shape, shapes_g)
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
         raise ValueError("node_shape " + text(node_shape) + " is not a node of the shapes graph")
     setup = _Setup(
@@ -867,6 +873,7 @@ def build_form(
         default_order=None if default_order is None else float(default_order),
         default_namespace=default_namespace,
         time_zone=time_zone,
+        max_candidates=max_candidates,
         read_only_graphs=None if read_only_graphs is None else tuple(_as_term(g) for g in (read_only_graphs if isinstance(read_only_graphs, (list, tuple, set, frozenset)) else [read_only_graphs])),
     )
     return StarForm(setup)
@@ -888,11 +895,23 @@ def _validate_settings(default_order: Any, default_namespace: Any, time_zone: An
             raise ValueError(f"{name} {value!r}: {problem}")
 
 
-def _as_term(value: Any) -> Any:
-    """A node as an engine term: an IRI given as text (``"http://example.com/ns#ada"``) becomes a ``NamedNode``; any other value goes through ``to_engine``."""
-    if type(value) is str:
-        return ox.NamedNode(value)
-    return to_engine(value)
+def _as_term(value: Any, *graphs: Any) -> Any:
+    """A node as an engine term. An IRI given as text becomes a ``NamedNode``: ``"http://example.com/ns#ada"``, ``"<http://example.com/ns#ada>"`` or a prefixed name
+    such as ``ex:ada``, which the prefixes of ``graphs`` (the shapes graph, then the data graph) expand; any other value goes through ``to_engine``."""
+    if type(value) is not str:
+        return to_engine(value)
+    if value.startswith("<") and value.endswith(">"):
+        return ox.NamedNode(value[1:-1])
+    prefix, colon, local = value.partition(":")
+    if colon:
+        for graph in graphs:
+            try:
+                bound = {p: getattr(ns, "value", ns) for p, ns in graph.namespaces()} if graph is not None else {}
+            except Exception:  # noqa: BLE001  (a graph that binds no prefixes expands nothing)
+                bound = {}
+            if prefix in bound:
+                return ox.NamedNode(str(bound[prefix]) + local)
+    return ox.NamedNode(value)
 
 
 def _literal_text(term: Any) -> str | None:
@@ -1044,6 +1063,7 @@ class StarForm:
         self._assembly = _assemble(setup, None, None)
         self._nested = _nested_templates(setup, self._assembly)
         self._last: tuple[Any, ...] | None = None
+        self._cache = SearchCache()
         self.data: StarFormData | None = None
 
     # -- the template
@@ -1077,6 +1097,11 @@ class StarForm:
         """The templates of the nested forms of the fields, each once, keyed by node shape: a ``sh:node`` that several fields share is one entry, a nested template can name further shapes
         in the same map, and the form's own shape needs no entry (its template is this one)."""
         return dict(self._nested)
+
+    @property
+    def max_candidates(self) -> int:
+        """The most candidates a search considers once its text has narrowed the list; more is ``too_many``. The call's value of ``build_form``, default 10,000; ``search(max_candidates=)`` overrides it for one search."""
+        return self._setup.max_candidates
 
     @property
     def label_preference(self) -> tuple[Any, ...] | None:
@@ -1139,7 +1164,8 @@ class StarForm:
             setup = replace(setup, data=_data_view(data_graph, setup.shapes))
         if setup.data is None:
             raise ValueError("load_data needs a data graph: give data_graph= to build_form or to load_data")
-        node = _as_term(focus_node)
+        node = _as_term(focus_node, setup.shapes, setup.data)
+        self._cache.clear()  # the checked lists are for the node that was loaded
         words = Words(setup.data, setup.shapes)
         self.data = self._load(setup, self._assembly, node, report, 1, max_depth, {node}, False, words)
         self._last = (focus_node, report, data_graph, max_depth)
@@ -1203,9 +1229,46 @@ class StarForm:
         """Build the template again, widgets included, after the shapes graph or the scoring graph changed. The data held is read again for its node."""
         self._assembly = _assemble(self._setup, None, None)
         self._nested = _nested_templates(self._setup, self._assembly)
+        self._cache.clear()
         if self._last is not None:
             node, report, data_graph, max_depth = self._last
             self.load_data(node, data_graph=data_graph, report=report, max_depth=max_depth)
+
+    # -- search
+    def search(
+        self,
+        path: Any,
+        search: str = "",
+        *,
+        limit: int = DEFAULT_LIMIT,
+        offset: int = 0,
+        fresh: bool = False,
+        max_candidates: int | None = None,
+        language: str | None = None,
+        nested_form: Any | None = None,
+        nested_node: Any | None = None,
+    ) -> SearchResult:
+        """The nodes that could be added as a value of the field ``path`` (its text in the template, or its IRI) on the loaded node, a page of ``limit`` from ``offset``, in label order.
+
+        ``search`` keeps the nodes whose label contains the text (any case). ``fresh=True`` ignores a kept result. ``max_candidates`` replaces the form's for this search: with more candidates
+        than that left after the text, the result is ``too_many`` with no values. ``language`` limits literals to a tag (``"fr"``), to the untagged (``""``) or to none of that (``"*"``,
+        every language); without it the form's languages decide. ``nested_form`` (a shape named in ``nested_forms``) and ``nested_node`` (the focus node of that nested form) say which form the
+        field is in. A path that is not a field of the form is a ``ValueError``. See ``starlayer.shacl.search`` for how the list is built."""
+        return _search.run(self, path, search, limit=limit, offset=offset, fresh=fresh, max_candidates=max_candidates, language=language, nested_form=nested_form, nested_node=nested_node)
+
+    def _template_of(self, shape: Any | None) -> FormTemplate:
+        """The template of the form (``shape`` None or the form's own) or of a nested form named in ``nested_forms``."""
+        if shape is None or shape == self._setup.node_shape:
+            return self._assembly
+        if shape not in self._nested:
+            raise ValueError("nested_form " + text(shape) + " is not one of the nested forms of this form: " + ", ".join(text(s) for s in self._nested))
+        return self._nested[shape]
+
+    def _find(self, template: FormTemplate, path: Any) -> FormField | None:
+        return _find_field(template.fields, self._setup.shapes, path)
+
+    def _words(self) -> Any:
+        return Words(self._setup.data, self._setup.shapes)
 
     # -- JSON
     def to_dict(self) -> dict[str, Any]:
