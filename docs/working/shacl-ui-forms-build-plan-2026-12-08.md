@@ -41,7 +41,7 @@ Every phase follows the rule of 2026-12-05: the guide text is agreed first, then
 | # | Phase | Build | Guide | Size | Needs |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Settle the narrative | You read the review doc and accept or reject the open suggestions. Decide the open points in section 5. Run `scripts/check_spec_drift.py`; re-vendor `w3c-shacl-ui.ttl` and run the widget tests (the draft moved to 2026-12-01). | 05.07 review copy | S | you |
-| 1 | The StarForm shell | `StarForm` replaces `Form`; `processor.build_form` returns it; `load_data()`, `.data`, `to_json()`, `refresh()`; loading re-infers through the processor. Port `form.py` onto it. | 05.07.1 | M | 0 |
+| 1 | The StarForm shell (**done 2026-12-09**, committed `3c37df55`; the guide 05.10 §7 fix is staged, not pushed) | `StarForm` replaces `Form`; `processor.build_form` returns it; `load_data()`, `.data`, `to_json()`, `refresh()`; loading re-infers through the processor. Port `form.py` onto it. | 05.07.1 | M | 0 |
 | 2 | Configuration and parameters | `shui:Configuration` and every `build_form` parameter (`label_preference`, `default_order`, `default_namespace`, `time_zone`, `read_only_graphs`, `max_candidates`); precedence: call, shapes graph, built-in. Computed labels (`sh:values` on a label property). | 05.07.2.1 to 2.3 | M | 1 |
 | 3 | Hidden and read-only | `shui:hidden`, `shui:readOnly` (node expressions, inherited through groups), `shui:readOnlyGraph`; `editable` and its reason; replace `stsh:formHeldBy` / `formOnlyFor`. | 05.07.2.6, 3.2, 3.3 | M | 1 |
 | 4 | Results and messages | Anchoring by equivalent path (fixes the complex-path bug), `sh:sourceShape`, form and value level results. | 05.07.3.1 | S | 1 |
