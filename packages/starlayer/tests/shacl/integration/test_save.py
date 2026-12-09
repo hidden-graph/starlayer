@@ -270,3 +270,86 @@ def test_the_pending_view_is_the_base_without_the_deleted_triples_and_with_the_i
     assert len(list(base.triples((EX.a, EX.p, None)))) == 2  # the base is as it was
     assert len(view.materialised()) == 3 and view.sparql_query("SELECT ?o WHERE { ?s <http://example.org/p> ?o }").rows
     assert stored_form(ox.Literal("+1", datatype=XSD.integer)) == ox.Literal("1", datatype=XSD.integer)
+
+
+def test_a_blank_node_can_be_the_focus_node_of_a_form_and_its_values_are_saved():
+    shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ."
+    data = g('_:b ex:name "before" .')
+    blank = next(iter(data.triples((None, EX.name, None))))[0]
+    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form.load_data(blank)
+    form.data.field("ex:name").set_values(["after"])
+    assert form.changes().deleted == ((blank, EX.name, ox.Literal("before")),)
+    assert form.save().saved and values_of(data, EX.name) == ["after"]
+
+
+def test_a_dataset_with_two_editable_graphs_takes_a_deleted_triple_out_of_each_graph_that_holds_it():
+    ds = StarLayerDataset()
+    for name in ("a", "b"):
+        ds.graph(EX[name].value).parse(data=PFX + 'ex:ada a ex:Person ; ex:name "Ada" ; ex:nick "shared" .', format="turtle")
+    ds.graph(EX.b.value).parse(data=PFX + 'ex:ada ex:nick "only b" .', format="turtle")
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=ds, write_graph=EX.a.value)
+    form.load_data(EX.ada)
+    nick = form.data.field("ex:nick")
+    nick.remove_value("shared")
+    nick.remove_value("only b")
+    nick.add_value("new")
+    assert form.save().saved
+    held = {name: sorted(t[2].value for t in ds.graph(EX[name].value).triples((None, EX.nick, None))) for name in ("a", "b")}
+    assert held == {"a": ["new"], "b": []}  # gone from both graphs that had them; the new one is in the write graph only
+
+
+def test_an_inferred_value_cannot_be_removed_and_is_not_part_of_what_a_save_compares():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA), inferred_graph=g('ex:ada ex:nick "inferred" .'))
+    form.load_data(EX.ada)
+    nick = form.data.field("ex:nick")
+    assert {v.term.value: (v.source, v.editable) for v in nick.values} == {"ada": ("stored", True), "inferred": ("inferred", False)}
+    with pytest.raises(ValueError, match="cannot be changed"):
+        nick.remove_value("inferred")
+    nick.set_values(["ada", "new"])  # the inferred value is left as it is
+    assert [v.term.value for v in nick.values] == ["ada", "new", "inferred"]
+    result = form.save()
+    assert result.saved and [t[2].value for t in result.inserted] == ["new"] and result.deleted == ()
+
+
+def test_json_from_the_front_end_makes_nodes_for_a_field_of_nodes_and_tagged_literals_when_it_says_a_language():
+    shapes = (
+        "ex:S a sh:NodeShape ; sh:property ex:F, ex:B . ex:F sh:path ex:friend ; sh:class ex:P ; sh:nodeKind sh:IRI . "
+        "ex:B sh:path ex:bio ; sh:datatype rdf:langString ."
+    )
+    data = g('ex:ada ex:friend ex:bob ; ex:bio "Hello"@en . ex:bob a ex:P . ex:cy a ex:P .')
+    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form.load_data(EX.ada)
+    edited = json.loads(form.data.to_json())
+    fields = {f["path"]: f for f in edited["fields"]}
+    fields["ex:friend"]["values"].append({"value": "ex:cy"})
+    fields["ex:bio"]["values"].append({"value": "Bonjour", "language": "fr"})
+    assert form.save(edited).saved
+    assert (EX.ada, EX.friend, EX.cy) in data and (EX.ada, EX.bio, ox.Literal("Bonjour", language="fr")) in data
+
+
+def test_a_sparql_constraint_is_checked_on_the_changed_node_and_refuses_a_change_that_breaks_it():
+    shapes = (
+        SHAPES.replace("ex:PersonShape a sh:NodeShape ;", "ex:PersonShape a sh:NodeShape ; sh:sparql [ sh:message 'no two people share an email' ; sh:select "
+                       "'SELECT $this ?value WHERE { $this <http://example.org/email> ?value . ?other <http://example.org/email> ?value . FILTER (?other != $this) }' ] ;")
+    )
+    data = g(DATA + ' ex:bob a ex:Person ; ex:name "Bob" ; ex:email "bob@example.com" .')
+    form, _ = person(data, shapes)
+    form.data.field("ex:email").set_values(["bob@example.com"])  # Bob's address
+    refused = form.save()
+    assert not refused.saved and any("share an email" in str(m) for r in refused.report.results for m in r.messages)
+    form.data.field("ex:email").set_values(["ada@new.example.com"])
+    assert form.save().saved
+
+
+def test_checking_a_change_does_not_scan_the_graph_so_it_stays_fast_on_a_larger_one():
+    import time
+
+    rows = "".join(f'ex:p{i} a ex:Person ; ex:name "Person {i}" ; ex:email "p{i}@example.com" .\n' for i in range(5000))
+    data = g(rows)
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=data)
+    form.load_data(EX.p5)
+    form.data.field("ex:email").replace_value("p5@example.com", "five@example.com")
+    started = time.perf_counter()
+    result = form.save()
+    assert result.saved and time.perf_counter() - started < 5.0  # about 0.04 s for 60,000 triples on a laptop; the bound is for a slow machine
