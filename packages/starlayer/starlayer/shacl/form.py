@@ -1,0 +1,806 @@
+"""``build_form()``: the form of one node shape, as one join of answers StarLayer already gives.
+
+A form editor asks for the fields of a node shape: in what order and sections, with which widget, and, for a node, which values and where
+each value comes from. ``build_form`` answers for the node shape alone (a blank form an application can draw for a new node), and
+``Form.populate_form(focus_node)`` answers for a node of the data graph. The answer is assembled from the property shapes' own
+``sh:name``, ``sh:description``, ``sh:order``, ``sh:group`` and ``sh:defaultValue`` (SHACL Core), ``select_widgets`` and
+``shui:suggestedValues`` (SHACL UI), ``value_form``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``check_value`` and a
+report the caller passes. No vocabulary of its own is read except StarLayer's ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` / ``stsh:secondary``
+of the ``shacl_shacl_ui`` form shapes.
+
+Rules that hold throughout:
+
+- **The node shape defines the form** (decided 2026-12-04): its own ``sh:property`` values are the fields, as for ``select_widgets``. Which
+  node shape to use is the application's choice; no shape is found from the node.
+- **The data graph may suggest, never decide.** Stored values and candidates come from the data; whether something is valid comes only
+  from a report the caller passes in. The form never validates; ``FormField.check()`` validates one value when asked.
+- **Property shapes of one node shape with one path are one field** (equal paths by their canonical text, so equal paths merge whatever
+  their blank nodes are), with every contributing property shape kept in ``property_shapes`` (none is a witness for the others). Where one
+  value is needed (name, description, order, group, suggested values, the shape ``value_form`` and ``candidates`` read) the first
+  contributing shape that has one gives it, shapes being ordered by their own ``sh:order`` (none last), then by IRI text. ``min_count`` is
+  the largest ``sh:minCount`` and ``max_count`` the smallest ``sh:maxCount`` (the only constraints a form carries: how many boxes and whether the
+  field is required; the rest stay in the shapes, reachable through ``property_shapes``), ``required`` is ``min_count`` above 0.
+- **Reproducible**: no randomness; every ordering is stable and said where it is made.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import Any, get_args
+
+from starlayer.shacl.candidates import Candidates
+from starlayer.shacl.engine.candidates import ordered
+from starlayer.shacl.engine.components.core_value import rdf_list
+from starlayer.shacl.engine.deactivation import deactivated_at
+from starlayer.shacl.engine.executor import Context, _deactivated
+from starlayer.shacl.engine.paths import canonical_path_text, eval_path
+from starlayer.shacl.engine.plan import SH, Plan
+from starlayer.shacl.engine.terms import (
+    NS,
+    RDF,
+    Literal,
+    engine_view,
+    text,
+    to_engine,
+)
+from starlayer.shacl.report_results import ReportResult, report_results
+from starlayer.shacl.ui.field_info import default_order as _default_order
+from starlayer.shacl.ui.field_info import first_number as _first_number
+from starlayer.shacl.ui.field_info import path_forms, path_sort_key, prefixed_path
+from starlayer.shacl.ui.field_info import term_key as _key
+from starlayer.shacl.ui.labels import Labels
+from starlayer.shacl.ui.widget_selection import (
+    EVERY_WIDGET,
+    SHUI,
+    Role,
+    WidgetField,
+    select_widgets,
+)
+from starlayer.shacl.value_check import ValueCheck
+
+STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")
+
+_ROLES = get_args(Role)
+_EMPTY = ("auto", "all", "none")
+SOURCES = ("stored", "inferred", "computed", "default")
+REASONS = ("inferred", "computed", "default", "path", "role")
+
+
+@dataclass(frozen=True)
+class FormValue:
+    """One value of a field.
+
+    ``source`` is ``"stored"`` (the data graph), ``"inferred"`` (found only in ``inferred_graph``), ``"computed"`` (``sh:values``) or
+    ``"default"`` (``sh:defaultValue``, only when the field has no stored value: a suggestion, never a stored value). ``editable`` is
+    True only for a stored value of an editable field. ``reason`` is None when editable, else the first that holds of ``"role"``
+    (the form is a viewer's), ``"path"`` (the field's path is not a predicate or an inverse predicate), or the value's own ``source`` for an inferred, computed or default value.
+
+    ``members`` is for a field whose ``value_form`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
+    (``rdf:nil`` is the empty list) they are its members in the list's own order, else None. ``term`` stays the list head, one value. ``errors`` are the
+    results of a report passed to ``populate_form`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
+    literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says."""
+
+    term: Any
+    source: str
+    editable: bool
+    reason: str | None
+    members: tuple[Any, ...] | None = None
+    errors: tuple[ReportResult, ...] = ()
+    label: Any | None = None
+
+
+@dataclass(frozen=True)
+class FormAlert:
+    """An alert a shape declares with ``shui:alert`` (SHACL UI, Declaring Alerts): ``text`` is one literal of the alert's values, chosen as ``Form.languages``
+    says, ``severity`` its ``shui:alertSeverity`` (``sh:Info`` without one) and ``shape`` the shape that declares it. A field has the alerts of each of its
+    property shapes, and the form those of its node shape; an alert has no condition, it is shown whenever its field or form is."""
+
+    text: Any
+    severity: Any
+    shape: Any
+
+
+@dataclass(frozen=True)
+class _CheckContext:
+    data: Any
+    shapes: Any
+    node: Any
+    subclass_of_in_shapes_graph: bool
+    floor: Any
+
+
+@dataclass
+class FormField(WidgetField):
+    """One field of a form: a :class:`WidgetField` (``path``, ``property_shapes``, ``multi``, ``default_widget``, ``value_dependence``,
+    ``value_widgets`` and ``widget_for``, as ``select_widgets`` gives them) with what a form needs besides.
+
+    ``path`` is the text of the path as the shapes graph writes it, in Turtle (``ex:name``, ``( ex:address ex:city )``), and ``path_term`` the
+    ``sh:path`` term (a blank node for a complex path; ``editable`` is False then, see below). ``property_shapes`` are all the contributing
+    property shapes in the order described in the module docstring. ``name`` is the label of the
+    field and ``description`` its description, each one literal chosen as ``Form.languages`` says (label and language resolution: ``starlayer.shacl.ui.labels``); a
+    field always has a name, from its path when no shape names it. ``order`` is the
+    first shape's ``sh:order`` (else ``shui:defaultOrder``, else None) as a float; ``group`` and ``group_order`` are its ``sh:group`` and that
+    group's ``sh:order`` (else ``shui:defaultOrder``). ``default_widget`` and ``value_widgets`` are the widget for the form's role
+    (``select_widgets``): in a blank form (``build_form``) ``value_dependence`` says whether the values will matter (``"none"``: the default
+    is final; ``"unchecked"``: some value may get another widget), in a populated one the values were checked. ``multi`` is None in a blank
+    form, else True when the field has more than one value. ``values`` are in the order stored, inferred, computed, default; inside one
+    source IRIs by text, then blank nodes, then literals by lexical form and datatype, then triple terms; none in a blank form.
+
+    ``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
+    the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
+    of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
+    app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``;
+    ``suggested`` are the ``shui:suggestedValues`` of the shape, in list order, and are not candidates. ``errors`` are the report's
+    results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
+    true``."""
+
+    path_term: Any = None
+    name: Any | None = None
+    description: Any | None = None
+    alerts: tuple[FormAlert, ...] = ()
+    order: float | None = None
+    values: tuple[FormValue, ...] = ()
+    value_form: str = "single"
+    required: bool = False
+    min_count: int | None = None
+    max_count: int | None = None
+    editable: bool = False
+    candidates: Candidates | None = None
+    candidate_labels: dict = field(default_factory=dict)
+    suggested: tuple[Any, ...] = ()
+    errors: tuple[ReportResult, ...] = ()
+    secondary: bool = False
+    group: Any | None = None
+    group_order: float | None = None
+    _context: Any = field(default=None, repr=False, compare=False)
+
+    def check(self, value: Any) -> ValueCheck:
+        """Whether ``value`` would be accepted for this field of the node: ``check_value()`` on the first contributing property shape,
+        on demand (nothing is computed up front). A ``ValueError`` for a field with no property shape (one made by hand), and a
+        form with no focus node (``populate_form`` first)."""
+        context: _CheckContext | None = self._context
+        if context is None or not self.property_shapes:
+            raise ValueError("this field has no property shape, so there is nothing to check a value against")
+        if context.node is None:
+            raise ValueError("this form has no focus node: call populate_form(focus_node) first, a value is checked for a node")
+        from starlayer.shacl import _adapter
+
+        return _adapter.check_value(
+            data_graph=context.data,
+            shacl_graph=context.shapes,
+            property_shape=self.property_shapes[0],
+            focus=context.node,
+            value=value,
+            subclass_of_in_shapes_graph=context.subclass_of_in_shapes_graph,
+            conformance_disallows=context.floor,
+        )
+
+
+@dataclass(frozen=True)
+class FormGroup:
+    """A group of the form (SHACL UI, Grouping, Ordering, and Layout Hints): ``group`` is the ``sh:PropertyGroup`` (None for the collapsed group of secondary
+    fields); ``label`` and ``description`` are one literal each, chosen as ``Form.languages`` says; ``order`` its ``sh:order`` (else ``shui:defaultOrder``);
+    ``items`` its fields and the groups nested in it with ``shui:parentGroup``, in one sequence by order, then label. ``collapsed`` is True for the one
+    group that holds the ``stsh:secondary`` fields of the form, last, with no group and no label."""
+
+    group: Any | None
+    label: Any | None
+    order: float | None
+    items: tuple[FormField | FormGroup, ...]
+    description: Any | None = None
+    collapsed: bool = False
+
+    @property
+    def fields(self) -> tuple[FormField, ...]:
+        """The fields of the group and of the groups nested in it, in order."""
+        return _fields_of(self.items)
+
+
+def _fields_of(items: tuple) -> tuple[FormField, ...]:
+    return tuple(f for item in items for f in ((item,) if isinstance(item, FormField) else item.fields))
+
+
+@dataclass(frozen=True)
+class _Setup:
+    """What ``build_form`` was given, kept so ``Form.populate_form`` builds the same form for a node."""
+
+    shapes: Any
+    data: Any | None
+    node_shape: Any
+    role: str
+    scoring_graph: Any | None
+    implemented: Any
+    suggestions: bool
+    only_valid: bool
+    inferred: Any | None
+    placement: Callable[[FormField], Any] | None
+    subclass_of_in_shapes_graph: bool
+    floor: Any
+    languages: Any = None
+
+
+@dataclass(frozen=True)
+class Form:
+    """The form of one node shape: ``items`` the fields its ``sh:property`` values describe and the groups they are in, in one sequence by order
+    (SHACL UI: groups and the fields that are in no group are ordered together, those with no order last, ties by label). ``label`` is the node shape's label,
+    ``alerts`` its ``shui:alert`` values, ``node_label`` the label of the focus node (the label of a value: ``FormValue.label``) and ``languages`` the language list labels
+    were chosen by. ``focus_node`` is None for the blank form
+    ``build_form`` returns (every field, no values, ``multi`` None) and the node for the one ``populate_form`` returns. Predicates of the node that no property shape covers are not
+    part of the form (the shapes decide what the form shows; a ``sh:closed`` violation is a ``node_errors`` result). ``notes`` say what was left out or ignored. The results of a report
+    passed to ``populate_form`` are on the field and the value they are about; ``node_errors`` are those about the node that no field takes (no
+    ``sh:resultPath``, or a path no field has) and ``form_errors`` those about any other focus node. ``hidden_empty`` counts the fields the ``empty`` setting left
+    out."""
+
+    node_shape: Any
+    role: str
+    focus_node: Any | None
+    items: tuple[FormField | FormGroup, ...]
+    notes: tuple[str, ...]
+    node_errors: tuple[ReportResult, ...]
+    hidden_empty: int
+    label: Any | None = None
+    alerts: tuple[FormAlert, ...] = ()
+    languages: tuple[str, ...] = ()
+    form_errors: tuple[ReportResult, ...] = ()
+    node_label: Any | None = None
+    _setup: _Setup | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def fields(self) -> tuple[FormField, ...]:
+        """The fields of the form in order, those in groups too."""
+        return _fields_of(self.items)
+
+    @property
+    def groups(self) -> tuple[FormGroup, ...]:
+        """Every group of the form, the nested ones too, in order."""
+        out: list[FormGroup] = []
+
+        def walk(items: tuple) -> None:
+            for item in items:
+                if isinstance(item, FormGroup):
+                    out.append(item)
+                    walk(item.items)
+
+        walk(self.items)
+        return tuple(out)
+
+    def field(self, path: Any) -> FormField | None:
+        """The field for ``path``, looked up in the fields; None when there is none. ``path`` is a ``sh:path`` term
+        or predicate IRI, a field's ``path`` text, its canonical key, or the same path in SPARQL."""
+        shapes = self._setup.shapes if self._setup is not None else None
+        if isinstance(path, str):
+            return next((f for f in self.fields if path == f.path or (shapes is not None and f.path_term is not None and path in path_forms(shapes, f.path_term))), None)
+        path = to_engine(path)
+        return next((f for f in self.fields if f.path_term == path), None)
+
+    def populate_form(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, empty: str = "auto") -> Form:
+        """The same form for ``focus_node``, read in the data graph ``build_form`` was given (or ``data_graph``): each field's values with their
+        source and editability, the widget of each value where the values can change the widget, and the ``errors`` of ``report``
+        (a ``ValidationReport`` or a report graph; nothing is validated). A field whose ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` is not
+        for the node is left out. ``empty`` says which fields without a value are kept: ``"auto"`` (a viewer hides them; an editor keeps required fields and
+        fields with a value), ``"all"`` or ``"none"``; ``hidden_empty`` counts what is left out. The blank form is unchanged."""
+        if self._setup is None:
+            raise ValueError("this form was not made by build_form")
+        if empty not in _EMPTY:
+            raise ValueError("empty must be 'auto', 'all' or 'none', got " + repr(empty))
+        setup = self._setup
+        if data_graph is not None:
+            setup = replace(setup, data=_data_view(data_graph, setup.shapes))
+        if setup.data is None:
+            raise ValueError("populate_form needs a data graph: give data_graph= to build_form or to populate_form")
+        return _assemble(setup, to_engine(focus_node), report, empty)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# reading the shapes
+
+
+def _ints(shape: Any, predicate: Any) -> list[int]:
+    found = []
+    for value in shape.params.get(predicate, ()):
+        try:
+            found.append(int(value.value))
+        except (AttributeError, ValueError):
+            continue
+    return found
+
+
+def _counts(props: list[Any], plan: Plan) -> tuple[int | None, int | None]:
+    """The pooled ``(min_count, max_count)`` of a field's property shapes: every shape must hold, so the largest minimum and the smallest
+    maximum; ``None`` when no shape says."""
+    shape_of = [plan.shape(p) for p in props]
+    mins = [n for s in shape_of for n in _ints(s, SH.minCount)]
+    maxs = [n for s in shape_of for n in _ints(s, SH.maxCount)]
+    return (max(mins) if mins else None), (min(maxs) if maxs else None)
+
+
+def _is_true(term: Any) -> bool:
+    return isinstance(term, Literal) and term.value in ("true", "1")
+
+
+def _simple_predicate(path: Any) -> tuple[Any, bool] | None:
+    """``(predicate, inverse)`` for a predicate or an inverse predicate, else None (a complex path)."""
+    if path.kind == "pred":
+        return path.iri, False
+    if path.kind == "inverse" and path.args[0].kind == "pred":
+        return path.args[0].iri, True
+    return None
+
+
+class _Builder:
+    def __init__(self, shapes: Any, data: Any, node: Any, *, role: str, subclass_of_in_shapes_graph: bool, inferred: Any, floor: Any, languages: Any = None) -> None:
+        self.shapes, self.base, self.node, self.role = shapes, data, node, role
+        self.inferred = inferred
+        # with inferred triples everything is read from one graph, the data and the inferred triples together; ``base`` is the data alone, which
+        # says what is stored
+        self.data = data
+        if node is not None and inferred is not None and any(True for _ in inferred.triples((None, None, None))):
+            from starlayer.graph import StarLayerGraph
+
+            self.data = StarLayerGraph()
+            self.data.extend(list(data.triples((None, None, None))) + list(inferred.triples((None, None, None))))
+        data = self.data
+        self.labels = Labels(shapes, self.data, languages)
+        self.plan = Plan(shapes_graph=shapes)
+        self.ctx = Context(data=data, plan=self.plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+        self.check_context = _CheckContext(data, shapes, node, subclass_of_in_shapes_graph, floor)
+        self.default_order = _default_order(shapes)
+        self.notes: list[str] = []
+        self.canonical: dict[Any, str] = {}  # path term -> canonical text, for the paths of the shapes used
+
+    # ---- which shapes and property shapes apply
+
+    def types_of(self, term: Any) -> set:
+        found = set(self.data.objects(term, RDF.type))
+        if self.inferred is not None:
+            found |= set(self.inferred.objects(term, RDF.type))
+        return found
+
+    def holds(self, prop: Any) -> bool:
+        if self.node is None:
+            return True  # a blank form has every field; populate_form leaves out the ones that are not for the node
+        """``stsh:formHeldBy`` / ``stsh:formOnlyFor`` of a property shape (the ``shacl_shacl_ui`` form shapes). ``formHeldBy``: the field is
+        for a node that is a value of ``sh:parameter`` of a node of one of these classes, and for a node nothing holds yet. ``formOnlyFor``:
+        the field is for a node of one of these classes. Types are the ``rdf:type`` triples of the data graph and ``inferred_graph``, with
+        no subclass reasoning: pass the types a rule set infers (``infer_types``) in ``inferred_graph`` for a node that does not state its type."""
+        held_by = list(self.shapes.objects(prop, STSH.formHeldBy))
+        if held_by:
+            graphs = [self.data] + ([self.inferred] if self.inferred is not None else [])
+            holders = {h for g in graphs for h in g.subjects(SH.parameter, self.node) if not isinstance(h, Literal)}
+            if holders and not any(kind in self.types_of(h) for h in holders for kind in held_by):
+                return False
+        only_for = list(self.shapes.objects(prop, STSH.formOnlyFor))
+        return not only_for or any(kind in self.types_of(self.node) for kind in only_for)
+
+    def contributions(self, node_shapes: tuple) -> dict[Any, list[Any]]:
+        """``{path term: property shapes}``, the shapes of one path in the order of the module docstring, the paths in the order of
+        their first shape. The ``sh:property`` values of the node shapes given (here one)."""
+        props: list[Any] = []
+        for node_shape in node_shapes:
+            host = self.plan.shape(node_shape)
+            for prop in dict.fromkeys(self.shapes.objects(node_shape, SH.property)):
+                shape = self.plan.shape(prop)
+                if shape.path is None or shape.deactivated or (self.node is not None and deactivated_at(self.ctx, shape, self.node)) or _deactivated(host, SH.property, prop):
+                    continue
+                if prop not in props and self.holds(prop):
+                    props.append(prop)
+        props.sort(key=lambda p: (_first_number(self.shapes, p, SH.order) is None, _first_number(self.shapes, p, SH.order) or 0.0, _key(p)))
+        by_text: dict[str, list[Any]] = {}
+        for prop in props:
+            by_text.setdefault(canonical_path_text(self.plan.shape(prop).path), []).append(prop)
+        by_path: dict[Any, list[Any]] = {}
+        for text_of_path, shapes_of_path in by_text.items():
+            node = self.plan.shape(shapes_of_path[0]).path.node  # the path term of the first shape stands for them all
+            self.canonical[node] = text_of_path
+            by_path[node] = shapes_of_path
+        return by_path
+
+    # ---- what the first contributing shape says
+
+    def first_term(self, props: list[Any], predicate: Any) -> Any | None:
+        for prop in props:
+            found = sorted((o for o in self.shapes.objects(prop, predicate) if not isinstance(o, Literal)), key=_key)
+            if found:
+                return found[0]
+        return None
+
+    def order_of(self, props: list[Any]) -> float | None:
+        for prop in props:
+            number = _first_number(self.shapes, prop, SH.order)
+            if number is not None:
+                return number
+        return self.default_order
+
+    def group_order(self, group: Any) -> float | None:
+        order = _first_number(self.shapes, group, SH.order)
+        return self.default_order if order is None else order
+
+    def parent_groups(self, groups: set) -> dict[Any, Any]:
+        """``{group: its parent}`` for the ``shui:parentGroup`` values that count: at most one value, a ``sh:PropertyGroup`` other than the group itself,
+        and not part of a cycle (the parents of every group of a cycle are ignored, SHACL UI)."""
+        parents: dict[Any, Any] = {}
+        for group in sorted(groups, key=_key):
+            values = sorted(self.shapes.objects(group, SHUI.parentGroup), key=_key)
+            if not values:
+                continue
+            if len(values) > 1:
+                self.notes.append("the group " + text(group) + " has more than one shui:parentGroup: they were ignored")
+                continue
+            parent = values[0]
+            if parent == group or (parent, RDF.type, SH.PropertyGroup) not in self.shapes:
+                self.notes.append("the shui:parentGroup of " + text(group) + " is not a different sh:PropertyGroup: it was ignored")
+                continue
+            parents[group] = parent
+        cyclic: set = set()
+        for start in parents:
+            seen = [start]
+            node = parents.get(start)
+            while node is not None and node not in seen:
+                seen.append(node)
+                node = parents.get(node)
+            if node is not None:  # the chain came back to a group it had: that group and those after it are the cycle
+                cyclic |= set(seen[seen.index(node):])
+        if cyclic:
+            self.notes.append("shui:parentGroup forms a cycle: its values were ignored for " + ", ".join(sorted(text(g) for g in cyclic)))
+        return {g: p for g, p in parents.items() if g not in cyclic}
+
+    def alerts(self, shapes_of: list[Any]) -> tuple[FormAlert, ...]:
+        """The alerts of ``shapes_of``: one for each shape that has ``shui:alert`` values, its text one of them in the chosen language."""
+        out = []
+        for shape in shapes_of:
+            text_of = self.labels.choose(self.labels.literals(self.shapes, shape, SHUI.alert))
+            if text_of is None:
+                continue
+            severity = next(iter(sorted((o for o in self.shapes.objects(shape, SHUI.alertSeverity) if not isinstance(o, Literal)), key=_key)), SH.Info)
+            out.append(FormAlert(text=text_of, severity=severity, shape=shape))
+        return tuple(out)
+
+    def suggested(self, props: list[Any]) -> tuple:
+        for prop in props:
+            heads = sorted(self.shapes.objects(prop, SHUI.suggestedValues), key=_key)
+            for head in heads:
+                members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
+                return tuple(members or ())
+        return ()
+
+    # ---- values
+
+    def read(self, graph: Any, path: Any) -> set:
+        return set(eval_path(graph, path, self.node)) if graph is not None and self.node is not None else set()
+
+    def read_predicate(self, graph: Any, predicate: Any) -> set:
+        return set(graph.objects(self.node, predicate)) if graph is not None else set()
+
+    def inferred_only(self, path: Any) -> set:
+        """The values of ``path`` at the node that only the inferred triples give (everything read from the data and the inferred triples together)."""
+        return self.read(self.data, path) - self.read(self.base, path) if self.data is not self.base else set()
+
+    def members(self, form: str, term: Any) -> tuple | None:
+        if form == "single" or isinstance(term, Literal):
+            return None
+        for graph in (self.data, self.inferred):
+            if graph is not None:
+                found = rdf_list(graph, term)
+                if found is not None:
+                    return tuple(found)
+        return None
+
+    def values(self, path: Any, form: str, editable: bool, stored: set, computed: set, default: set, inferred: set) -> tuple[FormValue, ...]:
+        simple = _simple_predicate(path) is not None if path is not None else True
+
+        def build(term: Any, source: str) -> FormValue:
+            if self.role == "viewer":
+                reason: str | None = "role"
+            elif not simple:
+                reason = "path"
+            elif source == "stored":
+                reason = None
+            else:
+                reason = source
+            return FormValue(term, source, source == "stored" and editable and reason is None, reason, self.members(form, term))
+
+        rows = [(ordered(stored), "stored"), (ordered(inferred - stored - computed - default), "inferred"), (ordered(computed), "computed"), (ordered(default), "default")]
+        return tuple(build(term, source) for terms, source in rows for term in terms)
+
+    def computed_values(self, fields: dict[Any, list[Any]], stored_of: dict) -> tuple[dict, dict]:
+        """``{path: computed values}`` and ``{path: default values}`` for the node: the outputs of ``sh:values`` that are not stored, and, only
+        for a field with no stored and no computed value, the outputs of ``sh:defaultValue`` (the value-node rule of Core, as ``select_widgets``
+        reads it). The expressions are evaluated at the node over the data graph, so the node need not be a target of the shape; the data graph
+        is not entailed for it."""
+        computed: dict = {}
+        default: dict = {}
+        if self.node is None:
+            return computed, default
+        for path, props in fields.items():
+            stored = stored_of[path]
+            new = self.expression_values(props, "values") - stored
+            if new:
+                computed[path] = new
+            if not stored and not new:
+                fallback = self.expression_values(props, "default_values")
+                if fallback:
+                    default[path] = fallback
+        return computed, default
+
+    def expression_values(self, props: list[Any], kind: str = "values") -> set:
+        """The outputs of the ``sh:values`` (or ``sh:defaultValue``) expressions of ``props`` at the node; an expression that cannot be evaluated gives none."""
+        from starlayer.errors import ExecutionError, reraise_unless
+        from starlayer.shacl.engine import expressions
+
+        found: set = set()
+        for prop in props:
+            for expr in getattr(self.plan.shape(prop), kind):
+                try:
+                    found |= set(expressions.evaluate_expression(self.ctx, expr, self.node, {}))
+                except ExecutionError as error:
+                    reraise_unless(error, "expression")
+                    continue
+        return found
+
+
+def _results(report: Any) -> tuple[ReportResult, ...]:
+    if report is None:
+        return ()
+    if hasattr(report, "results") and hasattr(report, "report_graph"):
+        return tuple(report.results)
+    return report_results(getattr(report, "report_graph", report))
+
+
+def _data_view(data_graph: Any, shapes: Any) -> Any:
+    from starlayer.shacl import _adapter
+
+    data, _shapes, _ont = _adapter._normalise(data_graph, shapes, None)
+    return engine_view(data, "data graph")
+
+
+def build_form(
+    *,
+    node_shape: Any,
+    shapes_graph: Any,
+    data_graph: Any | None = None,
+    scoring_graph: Any | None = None,
+    role: str = "editor",
+    implemented: Any = EVERY_WIDGET,
+    suggestions: bool = False,
+    only_valid: bool = False,
+    inferred_graph: Any | None = None,
+    placement: Callable[[FormField], Any] | None = None,
+    subclass_of_in_shapes_graph: bool = False,
+    conformance_disallows: Any = None,
+    languages: Any = None,
+) -> Form:
+    """The blank form of ``node_shape``; the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
+    from starlayer.shacl import _adapter
+
+    if role not in _ROLES:
+        raise ValueError("role must be 'editor' or 'viewer', got " + repr(role))
+    node_shape = to_engine(node_shape)
+    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
+    shapes_g = engine_view(shapes_g, "shapes graph")
+    if not any(True for _ in shapes_g.triples((node_shape, None, None))):
+        raise ValueError("node_shape " + text(node_shape) + " is not a node of the shapes graph")
+    setup = _Setup(
+        shapes=shapes_g,
+        data=engine_view(_data, "data graph") if data_graph is not None else None,
+        node_shape=node_shape,
+        role=role,
+        scoring_graph=scoring_graph,
+        implemented=implemented,
+        suggestions=suggestions,
+        only_valid=only_valid,
+        inferred=engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None,
+        placement=placement,
+        subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        floor=conformance_disallows,
+        languages=languages,
+    )
+    return _assemble(setup, None, None, "all")
+
+
+def _assemble(setup: _Setup, node: Any | None, report: Any | None, empty: str) -> Form:
+    """The form of ``setup.node_shape``: blank when ``node`` is None, else populated from the data graph."""
+    from starlayer.graph import StarLayerGraph
+    from starlayer.shacl import _adapter
+
+    shapes_g, role, host = setup.shapes, setup.role, setup.node_shape
+    data = setup.data if setup.data is not None else StarLayerGraph()
+    inferred = setup.inferred
+    builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages)
+    plan = builder.plan
+    labels = builder.labels
+
+    used: tuple = (host,)
+    if plan.shape(host).deactivated or (node is not None and deactivated_at(builder.ctx, plan.shape(host), node)):
+        builder.notes.append("the shape " + text(host) + " is deactivated and was left out")
+        used = ()
+    contributing = builder.contributions(used)
+
+    # widgets: select_widgets for the node shape, with the node when there is one (the values then decide where a data condition reads them)
+    selection = {}
+    if contributing:
+        selection = select_widgets(
+            node_shape=host, shapes_graph=shapes_g, scoring_graph=setup.scoring_graph, role=role, implemented=setup.implemented,
+            focus_node=node, data_graph=builder.data if node is not None else None,
+        )
+
+    # values of the fields
+    stored_of = {path: builder.read(builder.base, plan.shape(props[0]).path) for path, props in contributing.items()}
+    computed_of, default_of = builder.computed_values(contributing, stored_of)
+
+    results = _results(report)
+    at_node = [r for r in results if node is not None and r.focus == node]
+
+    def errors_for(path: Any) -> tuple[ReportResult, ...]:
+        return tuple(r for r in at_node if r.path == path)
+
+    def label_of(term: Any, props: list[Any]) -> Any:
+        """The label of a value of a field: the node shapes that apply to it are the ``sh:node`` shapes of the field and the shapes that target it."""
+        if isinstance(term, Literal) or not labels.roles_used:
+            return labels.value_label(term)
+        applicable = sorted({o for p in props for o in shapes_g.objects(p, SH.node) if not isinstance(o, Literal)}, key=_key)
+        try:
+            from starlayer.shacl.engine import api
+
+            applicable += sorted(
+                set(api.target_shapes(builder.data, shapes_g, term, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph)) - set(applicable), key=_key
+            )
+        except Exception:  # noqa: BLE001  (shapes that cannot be found for a value only cost it a label from a role)
+            pass
+        return labels.value_label(term, applicable)
+
+    fields: list[FormField] = []
+    for path, props in contributing.items():
+        shape = plan.shape(props[0])
+        simple = _simple_predicate(shape.path) is not None
+        form = _adapter_value_form(plan, props[0])
+        min_count, max_count = _counts(props, plan)
+        group = builder.first_term(props, SH.group)
+        editable = role == "editor" and simple
+        candidates = None
+        if setup.suggestions and not (setup.only_valid and node is None):
+            candidates = _adapter.candidate_values(
+                data_graph=builder.data,
+                shacl_graph=shapes_g,
+                property_shape=props[0],
+                focus=node,
+                only_valid=setup.only_valid and simple,
+                subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph,
+                conformance_disallows=setup.floor,
+            )
+        field_errors = errors_for(path)
+        field_values = tuple(
+            replace(v, errors=tuple(r for r in field_errors if r.has_value and r.value == v.term), label=label_of(v.term, props))
+            for v in builder.values(
+                shape.path,
+                form,
+                editable,
+                stored_of[path],
+                computed_of.get(path, set()),
+                default_of.get(path, set()),
+                builder.inferred_only(shape.path),
+            )
+        )
+        chosen = selection.get(builder.canonical[path])
+        fields.append(
+            FormField(
+                property_shapes=tuple(props),
+                path=prefixed_path(shapes_g, path),
+                multi=None if node is None else len(field_values) > 1,
+                default_widget=chosen.default_widget if chosen is not None else None,
+                value_dependence=chosen.value_dependence if chosen is not None else "none",
+                value_widgets=dict(chosen.value_widgets) if chosen is not None else {},
+                path_term=path,
+                name=labels.field_label(list(props), shape.path),
+                description=labels.description(list(props)),
+                alerts=builder.alerts(list(props)),
+                order=builder.order_of(props),
+                values=field_values,
+                value_form=form,
+                required=bool(min_count),
+                min_count=min_count,
+                max_count=max_count,
+                editable=editable,
+                candidates=candidates,
+                candidate_labels={term: label_of(term, props) for term in candidates.values} if candidates is not None else {},
+                suggested=builder.suggested(props),
+                errors=field_errors,
+                secondary=any(_is_true(o) for p in props for o in shapes_g.objects(p, STSH.secondary)),
+                group=group,
+                group_order=builder.group_order(group) if group is not None else None,
+                _context=builder.check_context,
+            )
+        )
+
+    # empty fields (a blank form keeps every field)
+    def keep(f: FormField) -> bool:
+        if node is None or f.values or empty == "all":
+            return True
+        if empty == "none" or role == "viewer":
+            return False
+        return f.required
+
+    shown = [f for f in fields if keep(f)]
+    hidden = len(fields) - len(shown)
+    items = _layout(builder, shown, setup.placement)
+
+    # the results no field takes: about the node itself, or about a node the form does not show
+    taken = {f.path_term for f in shown}
+    node_errors = tuple(r for r in at_node if r.path not in taken)
+    form_errors = tuple(r for r in results if node is None or r.focus != node)
+    return Form(
+        node_shape=host,
+        role=role,
+        focus_node=node,
+        items=items,
+        notes=tuple(dict.fromkeys([*builder.notes, *labels.notes])),
+        node_errors=node_errors,
+        hidden_empty=hidden,
+        label=labels.resource_label(host),
+        alerts=builder.alerts([host]),
+        languages=labels.languages,
+        form_errors=form_errors,
+        node_label=labels.value_label(node, [host]) if node is not None else None,
+        _setup=setup,
+    )
+
+
+def _layout(builder: _Builder, shown: list[FormField], placement: Callable[[FormField], Any] | None) -> tuple:
+    """The fields in groups and sequence (SHACL UI, Grouping, Ordering, and Layout Hints): the fields in no group and the top groups are one sequence, each
+    group's fields and nested groups another, each by effective order (none last), then by label, then by path or group IRI; a group with no field is left
+    out. The secondary fields (``stsh:secondary``) are one collapsed group, last. ``placement`` replaces the order: a field's key, a group's the least of
+    its fields', then the order above for ties."""
+    labels = builder.labels
+    primary = [f for f in shown if not f.secondary]
+    secondary = [f for f in shown if f.secondary]
+
+    def core(item: Any) -> tuple:
+        if isinstance(item, FormField):
+            name = text(item.name) if item.name is not None else ""
+            return (item.order is None, item.order or 0.0, name.casefold(), name, path_sort_key(builder.canonical.get(item.path_term, item.path_term)))
+        label = text(item.label) if item.label is not None else ""
+        return (item.order is None, item.order or 0.0, label.casefold(), label, path_sort_key(text(item.group)))
+
+    def rank(item: Any) -> Any:
+        if placement is None:
+            return core(item)
+        keys = [placement(f) for f in item.fields] if isinstance(item, FormGroup) else [placement(item)]
+        return (min(keys), core(item))
+
+    # the groups that count, and each one's parent
+    groups = {f.group for f in primary if f.group is not None}
+    universe = set(groups)
+    frontier = set(groups)
+    while frontier:
+        frontier = {p for g in frontier for p in builder.shapes.objects(g, SHUI.parentGroup) if not isinstance(p, Literal)} - universe
+        universe |= frontier
+    parents = builder.parent_groups(universe)
+    children: dict[Any, list[Any]] = {}
+    for group, parent in parents.items():
+        children.setdefault(parent, []).append(group)
+
+    def build(group: Any) -> FormGroup | None:
+        members: list[Any] = [f for f in primary if f.group == group]
+        members += [g for g in (build(child) for child in sorted(children.get(group, ()), key=_key)) if g is not None]
+        if not members:
+            return None
+        return FormGroup(
+            group=group,
+            label=labels.resource_label(group),
+            order=builder.group_order(group),
+            items=tuple(sorted(members, key=rank)),
+            description=labels.description([group]),
+        )
+
+    top: list[Any] = [f for f in primary if f.group is None]
+    top += [g for g in (build(group) for group in sorted(universe, key=_key) if group not in parents) if g is not None]
+    items = sorted(top, key=rank)
+    if secondary:
+        items.append(FormGroup(group=None, label=None, order=None, items=tuple(sorted(secondary, key=rank)), collapsed=True))
+    return tuple(items)
+
+
+def _adapter_value_form(plan: Plan, property_shape: Any) -> str:
+    from starlayer.shacl.engine.value_form import value_form_in
+
+    return value_form_in(plan, property_shape)

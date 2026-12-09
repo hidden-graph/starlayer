@@ -14,10 +14,11 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, reraise_unless
+from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
 from starlayer.shacl import _adapter
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.terms import RDF, SH, BlankNode, n3
-from starlayer.shacl.form_model import FormModel
+from starlayer.shacl.form import Form
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.results import RulesResult, ValidationReport
 from starlayer.shacl.validation_modes import ValidationMode
@@ -388,68 +389,65 @@ def check_value(
     )
 
 
-def form_model(
-    shapes_graph: Any,
-    data_graph: Any,
-    node: Any,
+def build_form(
     *,
+    node_shape: Any,
+    shapes_graph: Any,
+    data_graph: Any | None = None,
+    scoring_graph: Any | None = None,
     role: str = "editor",
-    shapes: Any | None = None,
-    empty: str = "auto",
+    implemented: Any = EVERY_WIDGET,
     suggestions: bool = False,
     only_valid: bool = False,
-    report: Any | None = None,
-    widgets: Any | None = None,
-    scoring_graph: Any | None = None,
-    implemented: Any | None = None,
     inferred_graph: Any | None = None,
     placement: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
-) -> FormModel:
-    """The form of ``node``: its fields with widgets, values and where each value comes from, as a ``FormModel``.
+    languages: Any | None = None,
+) -> Form:
+    """The form of ``node_shape``: its fields with widgets, then, for a node, the values and where each value comes from, as a ``Form``.
 
-    A join of answers StarLayer already gives, with no vocabulary of its own. The data graph may suggest (stored values, candidates)
-    but never decides validity: ``errors`` come only from a ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing
-    is validated here; ``FormField.check(value)`` validates one value on demand.
+    ``node_shape``'s own ``sh:property`` values are the fields (property shapes with one path are one field), as for ``select_widgets``; the
+    application chooses the node shape. The result is the blank form: every field in order and sections, with ``default_widget`` and
+    ``value_dependence`` (whether the values of a node can change the widget), no values. ``form.populate_form(focus_node)`` returns the
+    same form for a node of ``data_graph`` (given here, or to ``populate_form``): values with their source and editability, the widget of
+    each value where they can differ, ``others`` and, with ``report=``, the ``errors``. A join of answers StarLayer already gives, with no
+    vocabulary of its own. The data graph may suggest (stored values, candidates) but never decides validity: ``errors`` come only from a
+    ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``FormField.check(value)`` validates one
+    value on demand for a populated form.
 
-    ``role``: ``"editor"`` or ``"viewer"`` (SHACL UI). ``shapes=None``: the node shapes that target ``node`` (``target_shapes``),
-    merged by ``sh:path`` into one field each, every contributing property shape kept; ``shapes=[S, ...]`` (terms) uses exactly those
-    node shapes, whether they target the node or not. A deactivated shape is ignored. ``empty``: ``"auto"`` (a viewer hides fields with
-    no value; an editor keeps required fields and fields with a value), ``"all"`` or ``"none"``; ``hidden_empty`` counts what is left out.
-    ``suggestions=True`` fills ``FormField.candidates`` with ``candidate_values(focus=node, only_valid=only_valid)`` (never by default: it
-    costs); ``shui:suggestedValues`` are always in ``suggested``.
+    ``role``: ``"editor"`` or ``"viewer"`` (SHACL UI). ``languages`` is a language tag or an ordered list of them for the labels, descriptions and alerts of the form (label and
+    language resolution, SHACL UI): else the ``shui:languagePreference`` of the ``shui:Configuration`` in the shapes graph; ``en`` and then the untagged literal (``""``)
+    are added at the end when the list lacks them, a tag matches as ``en`` matches ``en-US``, and when no literal matches the one with the smallest tag is
+    used. A field's label is found through ``shui:labelPreference`` (a list of property IRIs, default ``sh:name``) in the first property shape that has one, then
+    from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``Form.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``Form.node_label``) is its own text for a
+    literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
+    data graph and then the shapes graph, else its local name.
+    ``scoring_graph`` (``None``: no scoring catalog, as for ``select_widgets``, so only widgets the
+    shapes name) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
+    ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
+    come with ``populate_form``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
+    (``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
+    ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
+    section of the first field in key order comes first); the default is the Core rule: ungrouped fields first by their ``sh:order``, then
+    groups by the group's ``sh:order`` (``shui:defaultOrder`` when it has none, then last), then fields by their own order, ties by ``sh:name``
+    text then path text.
 
-    ``widgets`` is an optional precomputed ``{property shape: WidgetChoice | widget IRI | None}`` for ``role``, what
-    ``select_widgets(per="shape")`` returns (a ``WidgetChoice`` is finished for ``node`` when it needs data); a property shape it does not
-    hold has no widget. Without it ``select_widgets`` runs per node shape with ``scoring_graph`` (``None``: no scoring catalog, as for
-    ``select_widgets``, so only widgets the shapes name) and ``implemented`` (the widget IRIs the app can draw). ``inferred_graph`` is a graph
-    of derived triples (``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from
-    ``data_graph`` alone. ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section
-    and of the sections (the section of the first field in key order comes first); the default is the Core rule: ungrouped fields first
-    by their ``sh:order``, then groups by the group's ``sh:order`` (``shui:defaultOrder`` when it has none, then last), then fields by
-    their own order, ties by ``sh:name`` text then IRI text.
-
-    ``sh:values`` and ``sh:defaultValue`` values come from one ``evaluate()`` call for the whole form, which cannot be limited to one
-    focus node cheaply (it resolves the property shapes' targets over the whole data graph), so it runs only when a field's shape has
-    one; a shape lens (``shapes=``) that does not target ``node`` gets none. ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` on a property
-    shape are applied (see ``FormField`` and ``FormModel`` for the rest). rdflib graphs or terms are a ``TypeError`` naming
-    ``StarLayerGraph.from_rdflib``."""
-    return _adapter.form_model(
+    ``sh:values`` outputs and, for a field with no other value, ``sh:defaultValue`` outputs are evaluated at the node over the data graph (the node
+    need not be a target of the shape). With an ``inferred_graph`` everything is read from the data and the inferred triples together (values, computed values, the widgets, candidates, ``check()``); a value is ``stored`` when the data graph has it and ``inferred`` when only the inferred triples do. ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` on a property shape are applied by ``populate_form`` (the blank form has every field). rdflib
+    graphs or terms are a ``TypeError`` naming ``StarLayerGraph.from_rdflib``."""
+    return _adapter.build_form(
+        node_shape=node_shape,
         shapes_graph=shapes_graph,
         data_graph=data_graph,
-        node=node,
+        scoring_graph=scoring_graph,
         role=role,
-        shapes=shapes,
-        empty=empty,
+        implemented=implemented,
         suggestions=suggestions,
         only_valid=only_valid,
-        report=report,
-        widgets=widgets,
-        scoring_graph=scoring_graph,
-        implemented=implemented,
         inferred_graph=inferred_graph,
         placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        languages=languages,
     )
 
 
@@ -581,6 +579,7 @@ class StarShaclProcessor:
         *,
         data_graph: Any | None = None,
         scoring_graph: Any | None = None,
+        implemented: Iterable[Any] | None = EVERY_WIDGET,
         inference: Any | None = None,
         allow_warnings: bool | None = None,
         allow_infos: bool | None = None,
@@ -606,6 +605,11 @@ class StarShaclProcessor:
         ``"always"``) says when the entailed copy of the data, shared with ``query(entailment=...)``, is made again (``None``: the
         built-in ``"onChange"``). A call's keyword overrides each.
         ``meta_shapes_extra`` is read once, so a generator works.
+        ``implemented`` (the widget IRIs the application draws) is the default of the widget calls (``select_widgets``,
+        ``explain_widgets``, ``build_form``). Not giving
+        ``implemented`` means the application implements every widget; ``None`` or an empty collection means it implements none. A call's
+        ``implemented=`` replaces the constructor's, and a call that does not give it uses the constructor's. ``implemented`` is read
+        once, so a generator works.
 
         Every graph is optional. A foreign graph is converted to an Oxigraph-backed one, and the conversion is run once here so
         that a graph that cannot be bound fails at construction. ``inference`` is not a graph: it is the entailment regime.
@@ -634,6 +638,7 @@ class StarShaclProcessor:
         for bound_name in self._sources:  # fail at construction, not at first use, for a graph that cannot be bound
             self._bound(bound_name)
         self._checked = _adapter.CheckedShapes()
+        self.implemented = implemented if implemented is EVERY_WIDGET or implemented is None else tuple(implemented)
         self.inference = inference
         self.allow_warnings = allow_warnings
         self.allow_infos = allow_infos
@@ -679,6 +684,11 @@ class StarShaclProcessor:
             checked.check_meta(shapes, self.meta_shapes_extra or ())
         checked.compile(shapes, resolved)
         self._checked = checked
+
+    def _widget_option(self, name: str, value: Any) -> Any:
+        """A widget call's ``implemented``: the call's value, else the constructor's. ``None`` in a call is a real value (nothing is
+        implemented), so "not given" is ``_UNSET``; ``EVERY_WIDGET`` in a call overrides a bound list."""
+        return getattr(self, name) if value is _UNSET else value
 
     def _option_defaults(self, names: Iterable[str] = _CONSTRUCTOR_OPTIONS) -> dict[str, Any]:
         """The constructor options among ``names`` that are set, to merge under a call's options."""
@@ -894,54 +904,46 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
-    def form_model(
+    def build_form(
         self,
-        node: Any,
+        node_shape: Any,
         *,
         role: str = "editor",
         data_graph: Any | None = None,
-        shapes: Any | None = None,
-        empty: str = "auto",
+        scoring_graph: Any | None = None,
+        implemented: Any | None = _UNSET,
         suggestions: bool = False,
         only_valid: bool = False,
-        report: Any | None = None,
-        widgets: Any | None = None,
-        scoring_graph: Any | None = None,
-        implemented: Any | None = None,
         inferred_graph: Any | None = None,
         placement: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
-    ) -> FormModel:
-        """The form of ``node`` by the bound shapes graph, in ``data_graph`` (default: the bound one); see :func:`form_model`.
-        ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the constructor's value, and the constructor's
-        ``allow_warnings`` / ``allow_infos`` apply to ``FormField.check`` and ``only_valid``. The shapes that target the node are
-        found with the constructor's ``inference``, ontology graph, ``engine``, ``timeout`` and ``recompute``; ``sh:values`` values
-        are computed on the data graph without that regime."""
+        languages: Any | None = None,
+    ) -> Form:
+        """The form of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
+        ``populate_form``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
+        constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``FormField.check`` and ``only_valid``;
+        ``sh:values`` values are computed on the data graph without an entailment regime."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         defaults = self._option_defaults(_VALIDATION_DEFAULTS)
-        options = {"inference": self.inference, **self._entailment_options(None, None, None)}
-        return _adapter.form_model(
+        if data_graph is None:
+            data_graph = self.data_graph
+        return _adapter.build_form(
+            node_shape=node_shape,
             shapes_graph=self._resolve_shacl_graph(None),
-            data_graph=self._resolve_data_graph(data_graph),
-            node=node,
+            data_graph=data_graph,
             role=role,
-            shapes=shapes,
-            empty=empty,
+            scoring_graph=scoring_graph,
+            implemented=self._widget_option("implemented", implemented),
             suggestions=suggestions,
             only_valid=only_valid,
-            report=report,
-            widgets=widgets,
-            scoring_graph=scoring_graph,
-            implemented=implemented,
             inferred_graph=inferred_graph,
             placement=placement,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+            languages=languages,
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
-            target_options=options,
-            ont_graph=self.ont_graph,
         )
 
     def _imports_options(self, imports_loader: Any, ignore_imports: Any) -> dict[str, Any]:
@@ -1095,65 +1097,87 @@ class StarShaclProcessor:
     def select_widgets(
         self,
         *,
-        node_shape: Any,
+        node_shape: Any | None = None,
+        property_shape: Any | None = None,
+        path: Any | None = None,
         focus_node: Any | None = None,
+        value_node: Any | None = None,
         role: str,
         data_graph: Any | None = None,
         scoring_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
         per: str = "node",
-        implemented: Any | None = None,
-        on_report: Any | None = None,
+        implemented: Any | None = _UNSET,
+        inference: Any | None = _UNSET,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
-    ) -> dict[Any, Any]:
-        """Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, using the bound shapes graph.
+    ) -> WidgetSelection:
+        """Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, or for the one field of it named by ``path`` and/or
+        ``property_shape``, using the bound shapes graph.
 
         Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bound shapes graph, the bound
-        ``scoring_graph`` and (when a ``focus_node`` is given) the bound ``data_graph``. Each can be overridden per call.
+        ``scoring_graph``, the bound ``implemented`` and (when a ``focus_node`` or ``value_node`` is given) the bound ``data_graph``. Each
+        can be overridden per call.
 
         Args:
             node_shape: A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
+            property_shape, path: With ``node_shape``, one field of it: a property shape of the node shape, a path (a result key, a field's ``path``
+                text, the same path in SPARQL, a ``sh:path`` term or a predicate IRI), or both when they agree. A property shape without a node shape is an error.
             focus_node: Optional node whose properties are shown (``ex:alice``). With it, the values it has at the end of each property's path
                 are found in ``data_graph``, and a matcher's ``shui:dataGraphShape`` is checked against each value.
+            value_node: With a ``property_shape``, one value to answer for (it need not be in the data). Not with ``focus_node``.
             role: ``"editor"`` or ``"viewer"``.
-            data_graph: The graph holding ``focus_node``; only needed when ``focus_node`` is given.
+            data_graph: The graph holding ``focus_node`` or ``value_node``; the bound one when one of them is given and this is not.
             scoring_graph: Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (default: the bound one; pass an
                 empty graph to ignore a bound catalog for one call).
             shapes_graph_resource: A named ``sh:ShapesGraph`` module of the bound shapes graph.
             per: ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a
                 ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``.
-            implemented, on_report: The widgets the application draws, and a function that receives a ``WidgetReport`` when an
-                unimplemented widget matches or no widget does; see :func:`starlayer.shacl.select_widgets`.
+            implemented: The widgets the application draws (default: the constructor's, else every widget); see
+                :func:`starlayer.shacl.select_widgets`.
+            inference: The entailment regime(s) the values are read under, as for :meth:`evaluate`: it replaces the constructor's for this call
+                (``None``: no regime of its own, not given: the constructor's), and the shapes graph's ``sh:entailment`` applies either way. It
+                matters only when a ``focus_node`` or ``value_node`` is given: the data graph is then the entailed one, so inferred values are values.
             imports_loader, ignore_imports: As for :meth:`validate` (the constructor's values by default).
 
         Returns:
-            ``{property_shape: {value: widget}}``: ``ANY_VALUE`` is the widget that does not depend on a value (the one for a new value), with
-            ``None`` for a property that has no widget, and a property whose widget depends on its values has an entry for each value of
-            ``focus_node`` too (or ``{property_shape: WidgetChoice}``).
+            A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the
+            ``path`` (as the shapes graph writes it), the ``property_shapes`` with it, ``multi`` (True when ``focus_node`` has more than one
+            value for it, None without a ``focus_node``), ``default_widget`` (the widget that does not depend on a value: the one for a new value,
+            ``None`` for a property that has no widget), ``value_widgets`` (``{value: widget}`` for every value when some value gets another widget) and ``value_dependence`` (``"none"``, ``"same"``, ``"differs"`` or ``"unchecked"``). ``.unimplemented`` and
+            ``.unimplemented_pinned`` list the widgets that matched or were pinned and are not implemented.
 
         Raises:
-            ValueError: no shapes graph is bound, or a ``focus_node`` is given with no data graph available.
+            ValueError: no shapes graph is bound, a ``focus_node`` or ``value_node`` is given with no data graph available, or the
+                ``node_shape`` / ``property_shape`` / ``value_node`` combination is not allowed.
         """
+        from starlayer.shacl.engine.entailment import resolve_data_view
         from starlayer.shacl.ui.widget_selection import select_widgets
 
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("select_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if focus_node is not None:
+        if focus_node is not None or value_node is not None:
             data_graph = self._resolve_data_graph(data_graph)
+            if inference is _UNSET:
+                inference = self.inference
+            data_graph = resolve_data_view(
+                data_graph, shapes_graph, inference=inference, ont_graph=self.ont_graph, **self._entailment_options(None, None, None)
+            )
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         return select_widgets(
             node_shape=node_shape,
+            property_shape=property_shape,
+            path=path,
             focus_node=focus_node,
+            value_node=value_node,
             data_graph=data_graph,
             shapes_graph=shapes_graph,
             scoring_graph=scoring_graph,
             role=role,  # type: ignore[arg-type]
             per=per,  # type: ignore[arg-type]
-            implemented=implemented,
-            on_report=on_report,
+            implemented=self._widget_option("implemented", implemented),
             **self._imports_options(imports_loader, ignore_imports),
         )
 
@@ -1187,80 +1211,48 @@ class StarShaclProcessor:
             **self._imports_options(imports_loader, ignore_imports),
         )
 
-    def select_widget(
-        self,
-        *,
-        property_shape: Any,
-        role: str,
-        value_node: Any | None = None,
-        data_graph: Any | None = None,
-        scoring_graph: Any | None = None,
-        shapes_graph_resource: Any | None = None,
-        implemented: Any | None = None,
-        on_report: Any | None = None,
-    ) -> Any | None:
-        """The ``shui:editor`` / ``shui:viewer`` widget of the property shape ``property_shape`` for the value ``value_node`` (none: the widget that
-        does not depend on a value), using the bound shapes graph; see :func:`starlayer.shacl.select_widget`. Like :meth:`select_widgets`, the bound
-        ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
-
-        Raises:
-            ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
-        """
-        from starlayer.shacl.ui.widget_selection import select_widget
-
-        shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
-        if shapes_graph is None:
-            raise ValueError("select_widget() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if value_node is not None:
-            data_graph = self._resolve_data_graph(data_graph)
-        if scoring_graph is None:
-            scoring_graph = self.scoring_graph
-        return select_widget(
-            property_shape=property_shape,
-            value_node=value_node,
-            data_graph=data_graph,
-            shapes_graph=shapes_graph,
-            scoring_graph=scoring_graph,
-            role=role,  # type: ignore[arg-type]
-            implemented=implemented,
-            on_report=on_report,
-        )
-
     def explain_widgets(
         self,
         *,
-        property_shape: Any,
+        property_shape: Any | None = None,
+        node_shape: Any | None = None,
+        path: Any | None = None,
         role: str,
+        value_node: Any | None = None,
         data_graph: Any | None = None,
-        value_nodes: Any = (),
-        sample: int = 3,
+        implemented: Any | None = _UNSET,
+        widget: Any | None = None,
         scoring_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
     ) -> Any:
-        """Every candidate widget for the property shape ``property_shape`` and why each is or is not chosen, using the bound shapes graph; see
-        :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless one is given, and the bound ``data_graph`` when
-        ``value_nodes`` are given and no ``data_graph``.
+        """How :meth:`select_widgets` reaches its answer for one field, a ``property_shape`` or a ``path`` of a ``node_shape`` (every property shape with that
+        path): the widgets that matched, in the order selection tries them, and what happened to each, using the bound shapes graph; see
+        :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless
+        one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
 
         Raises:
-            ValueError: no shapes graph is bound, or ``value_nodes`` are given with no data graph available.
+            ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
         """
         from starlayer.shacl.ui.widget_selection import explain_widgets
 
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("explain_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if len(list(value_nodes)) > 0:
+        if value_node is not None:
             data_graph = self._resolve_data_graph(data_graph)
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         return explain_widgets(
             property_shape=property_shape,
+            node_shape=node_shape,
+            path=path,
             shapes_graph=shapes_graph,
             scoring_graph=scoring_graph,
             role=role,  # type: ignore[arg-type]
+            value_node=value_node,
             data_graph=data_graph,
-            value_nodes=value_nodes,
-            sample=sample,
+            implemented=self._widget_option("implemented", implemented),
+            widget=widget,
         )
 
     def close_shape(

@@ -262,15 +262,9 @@ class Words:
             return self.shape(node)
 
     def _path(self, p: Path, outer: str = "") -> str:
-        if p.kind == "pred":
-            return plain_term(self.shapes_graph, p.iri)
-        if p.kind in ("seq", "alt"):
-            sep = "/" if p.kind == "seq" else "|"
-            body = sep.join(self._path(a, p.kind) for a in p.args)
-            return f"({body})" if outer == "unary" or (outer == "seq" and p.kind == "alt") or outer == p.kind else body
-        mark = {"inverse": "^", "zero_or_more": "*", "one_or_more": "+", "zero_or_one": "?"}[p.kind]
-        inner = self._path(p.args[0], "unary")
-        return f"^{inner}" if p.kind == "inverse" else f"{inner}{mark}"  # str-ok: text
+        from starlayer.shacl.engine.paths import path_text
+
+        return path_text(p, lambda iri: plain_term(self.shapes_graph, iri), outer)
 
     def on(self, path: Any) -> str:
         """`` for ex:p`` for a path term, ``""`` for none."""

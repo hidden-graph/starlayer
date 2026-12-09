@@ -131,7 +131,7 @@ def test_widget_selection_runs_without_rdflib():
     out = ok("""
         import pyoxigraph as ox
         from starlayer import StarLayerGraph
-        from starlayer.shacl import ANY_VALUE, select_widget, select_widgets
+        from starlayer.shacl import select_widgets
 
         shapes = StarLayerGraph()
         shapes.parse(format="turtle12", data='''
@@ -143,8 +143,8 @@ def test_widget_selection_runs_without_rdflib():
         ''')
         S = ox.NamedNode("http://e/S")
         got = select_widgets(node_shape=S, shapes_graph=shapes, scoring_graph=shapes, role="editor")
-        print(sorted((k.value, v[ANY_VALUE].value if v[ANY_VALUE] else None) for k, v in got.items()))
-        print(select_widget(property_shape=ox.NamedNode("http://e/P"), shapes_graph=shapes, role="editor").value)
+        print(sorted((k, v.default_widget.value if v.default_widget else None) for k, v in got.items()))
+        print(select_widgets(node_shape=S, property_shape=ox.NamedNode("http://e/P"), shapes_graph=shapes, role="editor")[ox.NamedNode("http://e/P")].default_widget.value)
     """)
     assert "http://www.w3.org/ns/shacl-ui/TextAreaEditor" in out and "TextFieldEditor" in out
 

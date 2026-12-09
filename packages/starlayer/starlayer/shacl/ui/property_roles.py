@@ -11,8 +11,8 @@ shape using a qualified role annotation comes before a shape using a direct, unq
 value (``shui:LabelRole``) the order is the precedence: the first shape that yields a value wins. For a role that shows all values
 (``shui:ClassificationRole``) it is the display order. This ``sh:order`` is unrelated to the presentation order of the form.
 
-This module settles that order, and nothing else. Resolving a label from the data, language resolution and rendering are the
-application's (the draft's Label Resolution reads the data graph and the user's language preferences).
+This module settles that order, and nothing else. Resolving a label from the data and language resolution are ``ui/labels.py`` (used by
+``build_form``); rendering is the application's.
 """
 
 from __future__ import annotations

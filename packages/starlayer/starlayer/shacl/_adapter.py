@@ -709,9 +709,9 @@ def check_value(
     return ValueCheck(conforms=conforming, results=report_results(report))
 
 
-def form_model(**options: Any) -> Any:
-    """``form_model()`` on the engine: a ``FormModel`` (the options are those of ``starlayer.shacl.form_model`` plus the processor's)."""
-    from starlayer.shacl.form_model import form_model as build
+def build_form(**options: Any) -> Any:
+    """``build_form()`` on the engine: a ``Form`` (the options are those of ``starlayer.shacl.build_form`` plus the processor's)."""
+    from starlayer.shacl.form import build_form as build
 
     return build(**options)
 

@@ -361,18 +361,18 @@ def _expression_site_argument_state(monkeypatch, kind):
     return lambda: expressions._arg_state(object(), object(), object(), {})
 
 
-def _expression_site_form_model(monkeypatch, kind):
+def _expression_site_form(monkeypatch, kind):
     import importlib
     from types import SimpleNamespace
 
     from starlayer.shacl.engine import expressions
 
-    form_model = importlib.import_module("starlayer.shacl.form_model")
+    form = importlib.import_module("starlayer.shacl.form")
 
     monkeypatch.setattr(expressions, "evaluate_expression", _raiser(kind))
     plan = SimpleNamespace(shape=lambda _prop: SimpleNamespace(values=(object(),)))
     builder = SimpleNamespace(plan=plan, ctx=object(), node=object())
-    return lambda: form_model._Builder.expression_values(builder, [object()])
+    return lambda: form._Builder.expression_values(builder, [object()])
 
 
 SITES = [
@@ -380,7 +380,7 @@ SITES = [
     _expression_site_executor,
     _expression_site_sparql_constraint,
     _expression_site_argument_state,
-    _expression_site_form_model,
+    _expression_site_form,
 ]
 
 

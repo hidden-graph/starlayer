@@ -5,9 +5,8 @@ implemented, or not accepted, is not used and selection falls back to the scorin
 
 import pytest
 from starlayer.graph import StarLayerGraph
-from starlayer.shacl import explain_widgets, select_widget, select_widgets
 from starlayer.shacl.engine.terms import NS
-from ._widgets import any_value
+from ._widgets import explain_widgets, select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
 SHUI = NS("http://www.w3.org/ns/shacl-ui/")
@@ -69,17 +68,19 @@ def test_the_data_condition_of_a_pinned_widgets_matcher_decides_for_each_node(sh
     assert _select(shapes, scoring) == SHUI.TextAreaEditor, "no focus node: a matcher with only a data condition accepts"
 
 
-def test_a_pinned_widget_the_application_does_not_implement_is_reported_and_the_scores_decide(shapes):
-    reports = []
-    chosen = _select(shapes, SCORES, implemented=[SHUI.TextFieldEditor, SHUI.RichTextEditor], on_report=reports.append)
-    assert chosen == SHUI.RichTextEditor
-    assert [(r.kind, r.widget, r.score) for r in reports] == [("unimplemented", SHUI.TextAreaEditor, None)]
+def test_a_pinned_widget_the_application_does_not_implement_is_listed_and_the_scores_decide(shapes):
+    result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor",
+                            implemented=[SHUI.TextFieldEditor, SHUI.RichTextEditor])
+    assert result[EX.Note].default_widget == SHUI.RichTextEditor
+    assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
+    assert result.unimplemented == ()
 
 
-def test_nothing_implemented_reports_the_pinned_widget_and_that_none_matched(shapes):
-    reports = []
-    assert _select(shapes, SCORES, implemented=[SHUI.IRIEditor], on_report=reports.append) is None
-    assert [r.kind for r in reports] == ["unimplemented", "unimplemented", "unimplemented", "none"]
+def test_nothing_implemented_lists_the_pinned_widget_apart_from_the_scored_ones(shapes):
+    result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor", implemented=[SHUI.IRIEditor])
+    assert result[EX.Note].default_widget is None
+    assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
+    assert result.unimplemented == (SHUI.RichTextEditor, SHUI.TextFieldEditor)
 
 
 def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_condition(shapes, data):
@@ -98,11 +99,11 @@ def test_the_trace_agrees_with_the_choice(shapes):
     assert next(c.widget for c in trace.candidates if c.outcome != "rejected") == _select(shapes, SCORES)
 
 
-def test_the_processor_method_passes_implemented_and_on_report_through(shapes):
+def test_the_processor_method_passes_implemented_through(shapes):
     from starlayer.shacl import StarShaclProcessor
 
     processor = StarShaclProcessor(shapes, scoring_graph=_graph(SCORES))
-    reports = []
-    widgets = any_value(processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor], on_report=reports.append))
-    assert widgets[EX.Note] == SHUI.TextFieldEditor
-    assert [(r.kind, r.widget) for r in reports] == [("unimplemented", SHUI.TextAreaEditor), ("unimplemented", SHUI.RichTextEditor)]
+    result = processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor])
+    assert without_value(result)[EX.Note] == SHUI.TextFieldEditor
+    assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
+    assert result.unimplemented == (SHUI.RichTextEditor,)

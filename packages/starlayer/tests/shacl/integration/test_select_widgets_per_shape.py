@@ -13,10 +13,9 @@ from starlayer.shacl.ui.widget_selection import (
     SHUI,
     WidgetChoice,
     check_data_matchers,
-    select_widget,
     select_widgets,
 )
-from ._widgets import any_value
+from ._widgets import without_value, select_widget
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -85,8 +84,9 @@ def data() -> StarLayerGraph:
 def test_resolving_gives_the_same_widget_as_choosing_per_node(shapes, data, catalog_name, role) -> None:
     catalog = _graph(CATALOGS[catalog_name])
     choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role=role, per="shape")
-    assert set(choices) == {EX.Note, EX.Age, EX.Title, EX.Pinned}
-    for prop, choice in choices.items():
+    assert {c.property_shapes[0] for c in choices.values()} == {EX.Note, EX.Age, EX.Title, EX.Pinned}
+    for choice in choices.values():
+        prop = choice.property_shapes[0]
         assert isinstance(choice, WidgetChoice)
         for node in (EX.a, EX.b, EX.c):
             expected = select_widget(
@@ -157,7 +157,7 @@ def test_the_shape_conditions_are_checked_once_however_many_nodes_follow(shapes,
 
     def per_node(nodes):
         calls.clear()
-        properties = list(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor"))
+        properties = [row.property_shapes[0] for row in select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor").values()]
         calls.clear()
         for node in nodes:
             for prop in properties:
@@ -175,7 +175,7 @@ def test_per_shape_takes_no_node(shapes, data) -> None:
     with pytest.raises(ValueError, match="resolve"):
         select_widgets(node_shape=EX.S, focus_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
     with pytest.raises(ValueError, match="per must be"):
-        any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="everything"))
+        without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="everything"))
 
 
 def test_the_schema_method_passes_per_through(shapes, data) -> None:

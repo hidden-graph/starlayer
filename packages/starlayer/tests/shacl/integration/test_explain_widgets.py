@@ -1,8 +1,9 @@
-"""``explain_widgets``: every candidate widget of a property shape with the conditions behind it, consistent with ``select_widget``."""
+"""``explain_widgets``: the widgets that matched, in the order selection tries them, and what happened to each, consistent with ``select_widget``."""
 
+import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarLayerGraph
-from starlayer.shacl import WidgetTrace, explain_widgets, select_widget
+from starlayer.shacl import WidgetTrace
 from starlayer.shacl.engine.terms import NS
 
 EX = NS("http://example.org/")
@@ -11,6 +12,7 @@ PREFIXES = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
     "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
 )
+from ._widgets import explain_widgets, select_widget
 SHAPES = PREFIXES + """
 ex:S a sh:NodeShape ; sh:property ex:Note, ex:Age, ex:Pinned .
 ex:Note sh:path ex:note ; sh:datatype xsd:string .
@@ -24,7 +26,9 @@ SCORING = PREFIXES + """
 [] a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 2 ; shui:shapesGraphShape ex:Num .
 [] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 5 ; shui:dataGraphShape ex:Long .
 ex:Num a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] .
-ex:Long a sh:NodeShape ; sh:property [ sh:path ex:note ; sh:minLength 20 ] ."""
+ex:Long a sh:NodeShape ; sh:minLength 20 ."""
+LONG = ox.Literal("a note that is a good deal longer than twenty characters")
+SHORT = ox.Literal("short")
 
 
 def _graph(ttl):
@@ -43,73 +47,104 @@ def _trace(graphs, shape, **kw):
     return explain_widgets(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor", **kw)
 
 
-def test_candidates_are_in_rank_order_with_their_scores(graphs):
+def _by_widget(trace):
+    return {c.widget: c for c in trace.candidates}
+
+
+def test_only_the_widgets_that_matched_are_listed_and_the_ones_below_the_winner_stay_matched(graphs):
     trace = _trace(graphs, EX.Age)
-    assert isinstance(trace, WidgetTrace) and trace.property_shape == EX.Age and trace.role == "editor"
-    assert [c.widget for c in trace.candidates] == [SHUI.TextAreaEditor, SHUI.NumberFieldEditor, SHUI.TextFieldEditor]
-    assert [c.score for c in trace.candidates] == [5, 2, 1] and all(c.scored for c in trace.candidates)
+    assert isinstance(trace, WidgetTrace) and trace.property_shapes == (EX.Age,) and trace.role == "editor" and trace.value_node is None
+    # the text area's only condition reads data, so with no value it does not match and is not listed
+    assert [(c.widget, c.score, c.outcome) for c in trace.candidates] == [
+        (SHUI.NumberFieldEditor, 2, "selected"), (SHUI.TextFieldEditor, 1, "matched"),
+    ]
+    assert trace.selected == SHUI.NumberFieldEditor
+    # a matched widget below the winner was never tried by its accept matcher or the implemented list: only its score condition ran
+    assert [(c.rule_type, c.holds) for c in trace.candidates[1].conditions] == [(SHUI.WidgetScore, True)] and trace.candidates[1].stopped_at is None
 
 
-def test_a_shape_condition_that_fails_rejects_the_candidate(graphs):
-    note = {c.widget: c for c in _trace(graphs, EX.Note).candidates}
-    number = note[SHUI.NumberFieldEditor]
-    assert number.outcome == "rejected"
-    (condition,) = number.conditions
-    assert condition.kind == "score" and condition.shape == EX.Num and condition.shape_holds is False and condition.blocks == "shape"
-    age = {c.widget: c for c in _trace(graphs, EX.Age).candidates}
-    assert age[SHUI.NumberFieldEditor].outcome == "accepted" and age[SHUI.NumberFieldEditor].conditions[0].shape_holds is True
+def test_a_widget_whose_score_condition_fails_is_not_listed(graphs):
+    trace = _trace(graphs, EX.Note)
+    assert [(c.widget, c.outcome) for c in trace.candidates] == [(SHUI.TextFieldEditor, "selected")]
+    assert [c.widget for c in _trace(graphs, EX.Age).candidates][0] == SHUI.NumberFieldEditor
+    selected = _trace(graphs, EX.Age).candidates[0]
+    (condition,) = selected.conditions
+    assert condition.rule_type == SHUI.WidgetScore and condition.shape == EX.Num and condition.shape_holds is True and condition.holds is True
 
 
-def test_a_data_condition_alone_is_decided_per_node_or_blocks_without_one(graphs):
-    area = {c.widget: c for c in _trace(graphs, EX.Age).candidates}[SHUI.TextAreaEditor]
-    (condition,) = area.conditions
-    assert condition.data_shape == EX.Long and condition.shape is None and condition.blocks == "data" and area.outcome == "rejected"
-
-
-def test_data_conditions_are_tried_on_the_sampled_value_nodes(graphs):
-    shapes, scoring, data = graphs
-    trace = _trace(graphs, EX.Note, data_graph=data, value_nodes=[EX.a, EX.b])
-    area = {c.widget: c for c in trace.candidates}[SHUI.TextAreaEditor]
-    assert area.conditions[0].data_holds == (1, 2)
-    assert _trace(graphs, EX.Note, data_graph=data, value_nodes=[EX.a, EX.b], sample=1).candidates[0].conditions[0].data_holds == (1, 1)
-    assert _trace(graphs, EX.Note).candidates[0].conditions[0].data_holds is None  # no data given: nothing counted
+def test_a_data_condition_matches_only_a_value_that_conforms(graphs):
+    _, _, data = graphs
+    long = _trace(graphs, EX.Note, value_node=LONG, data_graph=data)
+    assert long.value_node == LONG and long.selected == SHUI.TextAreaEditor
+    assert [(c.widget, c.outcome) for c in long.candidates] == [(SHUI.TextAreaEditor, "selected"), (SHUI.TextFieldEditor, "matched")]
+    assert long.candidates[0].conditions[0].data_holds is True
+    short = _trace(graphs, EX.Note, value_node=SHORT, data_graph=data)
+    assert [(c.widget, c.outcome) for c in short.candidates] == [(SHUI.TextFieldEditor, "selected")]
 
 
 def test_a_widget_the_shape_pins_comes_first_and_no_score_ranks_above_it(graphs):
     trace = _trace(graphs, EX.Pinned)
     assert trace.named == (SHUI.TextAreaEditor,)
-    assert [(c.widget, c.pinned) for c in trace.candidates] == [
-        (SHUI.TextAreaEditor, True), (SHUI.TextAreaEditor, False), (SHUI.NumberFieldEditor, False), (SHUI.TextFieldEditor, False),
+    assert [(c.widget, c.pinned, c.outcome) for c in trace.candidates] == [
+        (SHUI.TextAreaEditor, True, "selected"), (SHUI.TextFieldEditor, False, "matched"),
     ]
-    pinned = trace.candidates[0]
-    assert pinned.score is None and pinned.scored is False and pinned.outcome == "accepted"
-    assert trace.candidates[1].score == 5 and trace.candidates[1].scored, "the catalog's own entry for the widget follows, with its score"
+    assert trace.candidates[0].score is None
     shapes, scoring, _ = graphs
     bare = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=_graph(PREFIXES), role="editor")
-    assert [(c.widget, c.score, c.scored, c.pinned) for c in bare.candidates] == [(SHUI.TextAreaEditor, None, False, True)]
+    assert [(c.widget, c.score, c.pinned, c.outcome) for c in bare.candidates] == [(SHUI.TextAreaEditor, None, True, "selected")]
     assert not hasattr(trace, "default_score")
 
 
-def test_a_pinned_widget_a_matcher_rejects_is_rejected_and_one_with_a_data_condition_is_per_node(graphs):
+def test_a_pinned_widget_an_accept_matcher_rejects_falls_through_to_the_scores(graphs):
+    shapes, _, _ = graphs
+    scoring = _graph(SCORING + """
+        [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num .""")
+    trace = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    pinned = trace.candidates[0]
+    assert pinned.pinned and pinned.outcome == "rejected" and pinned.stopped_at == "accept"
+    assert [c.rule_type for c in pinned.conditions] == [SHUI.WidgetAcceptMatcher] and pinned.conditions[0].holds is False
+    assert [(c.widget, c.outcome) for c in trace.candidates[1:]] == [(SHUI.TextFieldEditor, "selected")]
+    assert trace.selected == SHUI.TextFieldEditor == select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+
+
+def test_an_accept_matcher_with_only_a_data_condition_accepts_without_a_value(graphs):
     shapes, _, data = graphs
     scoring = _graph(PREFIXES + """
-        [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num .
-        ex:Num a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] .""")
-    rejected = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor").candidates[0]
-    assert rejected.pinned and rejected.outcome == "rejected" and rejected.conditions[0].kind == "matcher" and rejected.conditions[0].blocks == "shape"
-    per_node = _graph(PREFIXES + """
         [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .
-        ex:Long a sh:NodeShape ; sh:property [ sh:path ex:pinned ; sh:minLength 1 ] .""")
-    candidate = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=per_node, role="editor").candidates[0]
-    assert candidate.outcome == "per node" and candidate.conditions[0].blocks is None, "a matcher with only a data condition accepts without a node"
+        ex:Long a sh:NodeShape ; sh:minLength 20 .""")
+    pinned = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor").candidates[0]
+    assert pinned.outcome == "selected" and pinned.conditions[0].rule_type == SHUI.WidgetAcceptMatcher and pinned.conditions[0].holds is True
+    short = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT, data_graph=data)
+    assert short.candidates[0].outcome == "rejected" and short.candidates[0].conditions[0].data_holds is False
+
+
+def test_a_widget_the_application_does_not_implement_is_not_implemented(graphs):
+    trace = _trace(graphs, EX.Pinned, implemented=[SHUI.TextFieldEditor])
+    assert [(c.widget, c.pinned, c.outcome, c.stopped_at) for c in trace.candidates] == [
+        (SHUI.TextAreaEditor, True, "unimplemented", "implemented"), (SHUI.TextFieldEditor, False, "selected", None),
+    ]
+    assert trace.selected == SHUI.TextFieldEditor
+
+
+def test_widget_shows_only_that_widget_and_a_widget_that_did_not_match_says_why(graphs):
+    trace = _trace(graphs, EX.Age, widget=SHUI.TextFieldEditor)
+    assert [(c.widget, c.outcome) for c in trace.candidates] == [(SHUI.TextFieldEditor, "matched")]
+    assert _trace(graphs, EX.Age, widget=SHUI.TextFieldEditor.value).candidates == trace.candidates
+    (missed,) = _trace(graphs, EX.Note, widget=SHUI.NumberFieldEditor).candidates
+    assert missed.outcome == "not matched" and missed.stopped_at == "matcher" and missed.conditions[0].shape_holds is False
+    assert _trace(graphs, EX.Note, widget=SHUI.DatePickerEditor).candidates == (), "a widget the catalog does not score is not a candidate"
 
 
 @pytest.mark.parametrize("shape", [EX.Note, EX.Age, EX.Pinned])
-def test_the_first_candidate_that_stands_is_what_select_widget_picks_without_data(graphs, shape):
-    shapes, scoring, _ = graphs
-    chosen = select_widget(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    first = next((c.widget for c in _trace(graphs, shape).candidates if c.outcome != "rejected"), None)
-    assert first == chosen
+@pytest.mark.parametrize("value", [None, LONG, SHORT])
+@pytest.mark.parametrize("implemented", [None, [SHUI.TextFieldEditor], [SHUI.NumberFieldEditor, SHUI.TextAreaEditor]])
+def test_the_selected_candidate_is_what_select_widget_picks(graphs, shape, value, implemented):
+    shapes, scoring, data = graphs
+    given = {"value_node": value, "data_graph": data} if value is not None else {}
+    chosen = select_widget(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor", implemented=implemented, **given)
+    trace = _trace(graphs, shape, implemented=implemented, **given)
+    assert trace.selected == chosen
+    assert [c.outcome for c in trace.candidates].count("selected") == (0 if chosen is None else 1)
 
 
 def test_the_viewer_role_and_errors(graphs):
@@ -118,4 +153,6 @@ def test_the_viewer_role_and_errors(graphs):
     with pytest.raises(ValueError, match="role"):
         explain_widgets(property_shape=EX.Age, shapes_graph=shapes, scoring_graph=scoring, role="reader")
     with pytest.raises(ValueError, match="not a subject"):
-        explain_widgets(property_shape=EX.Missing, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        explain_widgets(node_shape=EX.Missing, path=EX.age, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    with pytest.raises(ValueError, match="data_graph"):
+        explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT)

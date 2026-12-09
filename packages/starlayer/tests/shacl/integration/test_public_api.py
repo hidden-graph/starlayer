@@ -7,15 +7,15 @@ import pytest
 from starlayer.graph import StarLayerGraph, isomorphic
 from starlayer.shacl import (
     Candidates,
-    FormModel,
+    Form,
     ReportDiff,
     ReportResult,
     ValueCheck,
+    build_form,
     candidate_values,
     check_value,
     diff_reports,
     evaluate_expression,
-    form_model,
     infer_types,
     is_inverse,
     node_expression_functions,
@@ -90,9 +90,10 @@ def test_value_form_and_check_value_are_public():
     assert isinstance(found, ValueCheck) and found.conforms and found.results == ()
 
 
-def test_form_model_is_public_and_returns_a_form_model():
-    m = form_model(graph("ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:P . ex:P sh:path ex:p ."), graph("ex:a a ex:T ; ex:p 1 ."), EX.a)
-    assert isinstance(m, FormModel) and [f.path for f in m.fields] == [to_engine(EX.p)]
+def test_build_form_is_public_and_returns_a_form_that_populates():
+    blank = build_form(node_shape=EX.S, shapes_graph=graph("ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ."), data_graph=graph("ex:a ex:p 1 ."))
+    m = blank.populate_form(EX.a)
+    assert isinstance(blank, Form) and isinstance(m, Form) and [f.path_term for f in m.fields] == [to_engine(EX.p)]
 
 
 def test_the_other_helpers_are_importable_and_callable():

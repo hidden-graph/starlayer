@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
+    select_widgets,
     StarShaclProcessor,
     candidate_values,
     check_value,
@@ -12,8 +13,7 @@ from starlayer.shacl import (
     explain_widgets,
     extract_shapes_graph,
     extract_subgraph,
-    form_model,
-    select_widget,
+    build_form,
     value_form,
 )
 from starlayer.shacl.engine.terms import NS
@@ -81,23 +81,24 @@ SCORING = "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score
 
 
 @pytest.mark.parametrize("property_shape", [EX.Note, EX.Pinned])
-def test_select_widget_method_matches_the_function(property_shape):
+def test_select_widgets_method_matches_the_function(property_shape):
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = select_widget(property_shape=property_shape, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).select_widget(property_shape=property_shape, role="editor") == expected
-    assert expected is not None
+    expected = select_widgets(node_shape=EX.S, property_shape=property_shape, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    got = StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).select_widgets(node_shape=EX.S, property_shape=property_shape, role="editor")
+    assert got == expected and got.unimplemented == expected.unimplemented
+    assert expected[property_shape].default_widget is not None
 
 
 def test_explain_widgets_method_matches_the_function():
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).explain_widgets(property_shape=EX.Note, role="editor") == expected
+    expected = explain_widgets(node_shape=EX.S, property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    assert StarShaclProcessor(shacl_graph=shapes, scoring_graph=scoring).explain_widgets(node_shape=EX.S, property_shape=EX.Note, role="editor") == expected
 
 
-@pytest.mark.parametrize("call", ["select_widget", "explain_widgets"])
+@pytest.mark.parametrize("call", ["select_widgets", "explain_widgets"])
 def test_the_widget_methods_need_a_bound_shapes_graph(call):
     with pytest.raises(ValueError, match="shacl_graph"):
-        getattr(StarShaclProcessor(), call)(property_shape=EX.Note, role="editor")
+        getattr(StarShaclProcessor(), call)(node_shape=EX.S, property_shape=EX.Note, role="editor")
 
 
 def test_candidate_values_method_matches_the_function_and_takes_a_data_graph_for_the_call():
@@ -121,10 +122,10 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
     assert StarShaclProcessor(shacl_graph=shapes).check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=other).conforms
 
 
-def test_form_model_method_matches_the_function_and_takes_a_data_graph_for_the_call():
+def test_build_form_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph(SHAPES)
     data, other = _graph(DATA), _graph('ex:bob a ex:Person ; ex:name "Bob" .')
-    expected = form_model(shapes, data, EX.alice)
-    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).form_model(EX.alice) == expected
+    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).populate_form(EX.alice)
+    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape).populate_form(EX.alice) == expected
     assert [v.term.value for v in expected.field(EX.name).values] == ["Alice"]
-    assert [v.term.value for v in StarShaclProcessor(shacl_graph=shapes).form_model(EX.bob, data_graph=other).field(EX.name).values] == ["Bob"]
+    assert [v.term.value for v in StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=other).populate_form(EX.bob).field(EX.name).values] == ["Bob"]

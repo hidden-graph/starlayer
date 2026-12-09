@@ -20,6 +20,7 @@ _UNARY = {
     SH.zeroOrOnePath: "zero_or_one",
 }
 _KEYWORDS = (*_UNARY, SH.alternativePath)
+_KEYWORD_OF = {kind: kw.value.rsplit("#", 1)[1] for kw, kind in _UNARY.items()}
 
 
 def _read_list(graph: Any, head: Term, what: str) -> list[Term]:
@@ -147,3 +148,43 @@ def _inverse_eval(data: Any, sub: Path, focus: Term) -> list[Term]:
 def eval_path(data: Any, path: Path, focus: Term) -> list[Term]:
     """Value nodes reached from ``focus`` along ``path``: a set, each node once, in a stable order."""
     return _step(data, path, focus)
+
+
+def path_text(path: Path, term_text: Any, outer: str = "") -> str:
+    """A property path as SPARQL writes it (``p``, ``^p``, ``p/q``, ``p|q``, ``p*``), each predicate written by ``term_text``: prefixed names for a
+    message, full ``<iri>`` for a canonical form that is equal for equal paths."""
+    if path.kind == "pred":
+        return term_text(path.iri)
+    if path.kind in ("seq", "alt"):
+        sep = "/" if path.kind == "seq" else "|"
+        body = sep.join(path_text(a, term_text, path.kind) for a in path.args)
+        return f"({body})" if outer == "unary" or (outer == "seq" and path.kind == "alt") or outer == path.kind else body
+    mark = {"inverse": "^", "zero_or_more": "*", "one_or_more": "+", "zero_or_one": "?"}[path.kind]
+    inner = path_text(path.args[0], term_text, "unary")
+    return f"^{inner}" if path.kind == "inverse" else f"{inner}{mark}"  # str-ok: text
+
+
+def path_turtle(path: Path, term_text: Any) -> str:
+    """A property path as the shapes graph writes it in Turtle (``ex:p``, ``( ex:p ex:q )``, ``[ sh:inversePath ex:p ]``, ``[ sh:alternativePath ( ex:p ex:q ) ]``,
+    ``[ sh:zeroOrMorePath ex:p ]``), each predicate written by ``term_text``: prefixed names to read, full ``<iri>`` for a canonical form that is
+    equal for equal paths."""
+    if path.kind == "pred":
+        return term_text(path.iri)
+    members = " ".join(path_turtle(a, term_text) for a in path.args)
+    if path.kind == "seq":
+        return f"( {members} )"
+    if path.kind == "alt":
+        return f"[ sh:alternativePath ( {members} ) ]"
+    return f"[ sh:{_KEYWORD_OF[path.kind]} {members} ]"
+
+
+def canonical_path_text(path: Path) -> str:
+    """The canonical text of a path, in the Turtle of the shapes graph with full IRIs and no prefixes (``<http://example.org/address>``,
+    ``( <http://example.org/address> <http://example.org/city> )``, ``[ sh:inversePath <http://example.org/knows> ]``), so structurally equal
+    paths give equal text."""
+    return path_turtle(path, lambda iri: f"<{iri.value}>")
+
+
+def canonical_sparql_path_text(path: Path) -> str:
+    """The same path as SPARQL writes it with full IRIs (``<…>/<…>``, ``^<…>``): not a key, a form a caller may give to name a path."""
+    return path_text(path, lambda iri: f"<{iri.value}>")

@@ -12,11 +12,11 @@ from starlayer.shacl.errors import (
     FormatError,
     ShapeError,
 )
-from starlayer.shacl.form_model import (
-    FieldConstraints,
+from starlayer.shacl.form import (
+    Form,
+    FormAlert,
     FormField,
-    FormModel,
-    FormSection,
+    FormGroup,
     FormValue,
 )
 from starlayer.shacl.meta_shapes import MetaScope, meta_scope, meta_validate
@@ -45,13 +45,14 @@ from starlayer.shacl.shapes_graphs import (
 )
 from starlayer.shacl.subgraph_extraction import extract_subgraph
 from starlayer.shacl.ui.widget_selection import (
-    ANY_VALUE,
+    EVERY_WIDGET,
     WidgetCondition,
-    WidgetReport,
+    WidgetAnswer,
+    WidgetField,
+    WidgetSelection,
     WidgetTrace,
     WidgetTraceCandidate,
     explain_widgets,
-    select_widget,
     select_widgets,
 )
 from starlayer.shacl.validator import (
@@ -59,8 +60,8 @@ from starlayer.shacl.validator import (
     apply_rules,
     candidate_values,
     check_value,
+    build_form,
     evaluate,
-    form_model,
     target_nodes,
     target_shapes,
     validate,
@@ -88,7 +89,7 @@ def __getattr__(name: str):
 # public component). Processing modes: validate / validate_each / apply_rules / evaluate / extract_subgraph, with the
 # result classes (ValidationReport / RulesResult), StarShaclProcessor and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
 # introspection: infer_types, shapes_graph_members, path_values, is_inverse.
-# Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widget(s).
+# Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
 # Profiling (SHACL 1.2 Profiling): derive_conforms_to, declared_conformance_profile and the CONFORMANCE namespace; `profiling` is still importable as a
@@ -126,16 +127,17 @@ __all__ = [
     "value_form",
     "check_value",
     "ValueCheck",
-    "form_model",
-    "FormModel",
-    "FormSection",
+    "build_form",
+    "Form",
+    "FormGroup",
+    "FormAlert",
     "FormField",
     "FormValue",
-    "FieldConstraints",
-    "select_widget",
     "select_widgets",
-    "ANY_VALUE",
-    "WidgetReport",
+    "EVERY_WIDGET",
+    "WidgetAnswer",
+    "WidgetField",
+    "WidgetSelection",
     "WidgetCondition",
     "WidgetTrace",
     "WidgetTraceCandidate",

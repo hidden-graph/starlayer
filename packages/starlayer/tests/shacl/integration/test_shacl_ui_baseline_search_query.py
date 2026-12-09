@@ -5,13 +5,14 @@ defaults (3)."""
 from starlayer import starontology
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl.engine.terms import NS
-from starlayer.shacl.ui.widget_selection import SHUI, select_widget
+from starlayer.shacl.ui.widget_selection import SHUI
 
 EX = NS("http://example.org/")
 PREFIXES = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
     "@prefix shui: <http://www.w3.org/ns/shacl-ui/> .\n"
 )
+from ._widgets import select_widget
 
 
 def _shapes(extra: str) -> StarLayerGraph:

@@ -6,8 +6,8 @@ shared by every layer, would do)."""
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl.engine.terms import NS
-from starlayer.shacl.ui.widget_selection import SHUI, select_widget, select_widgets
-from ._widgets import any_value
+from starlayer.shacl.ui.widget_selection import SHUI
+from ._widgets import select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -89,5 +89,5 @@ def test_a_condition_on_the_value_node_needs_a_value_node(shapes) -> None:
 
 
 def test_select_widgets_applies_score_conditions_to_every_property(shapes) -> None:
-    result = any_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(BASE), role="editor"))
+    result = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(BASE), role="editor"))
     assert result == {EX.Age: SHUI.NumberFieldEditor, EX.Note: SHUI.TextFieldEditor}

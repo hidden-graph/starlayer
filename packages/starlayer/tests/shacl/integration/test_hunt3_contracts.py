@@ -5,7 +5,7 @@ import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import StarShaclProcessor, extract_subgraph
 from tests.support.terms import NamedNode, Namespace
-from ._widgets import any_value
+from ._widgets import without_value
 
 EX = Namespace("http://example.org/")
 
@@ -23,14 +23,14 @@ def _schema():
 def test_select_widgets_rejects_an_invalid_role():
     _, schema = _schema()
     with pytest.raises(ValueError, match="role"):
-        any_value(schema.select_widgets(node_shape=EX.S, role="bogus"))
-    assert set(any_value(schema.select_widgets(node_shape=EX.S, role="viewer"))) == {EX.P}
+        without_value(schema.select_widgets(node_shape=EX.S, role="bogus"))
+    assert set(without_value(schema.select_widgets(node_shape=EX.S, role="viewer"))) == {EX.P}
 
 
 def test_select_widgets_rejects_an_unknown_shape():
     _, schema = _schema()
     with pytest.raises(ValueError, match="node_shape"):
-        any_value(schema.select_widgets(node_shape=EX.Nope, role="editor"))
+        without_value(schema.select_widgets(node_shape=EX.Nope, role="editor"))
 
 
 def test_extract_subgraph_rejects_str_shape_and_focus_node():

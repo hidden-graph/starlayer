@@ -8,7 +8,7 @@ from starlayer.errors import reraise_unless
 import pytest
 from starlayer import starontology
 from starlayer.graph import StarLayerGraph as Graph
-from starlayer.shacl import ShapeError, form_model
+from starlayer.shacl import ShapeError, build_form
 from starlayer.shacl.engine.builtin_functions import (
     BUILTIN_FUNCTIONS,
     TIME_ZONE_PROBLEM,
@@ -48,17 +48,17 @@ def local(terms) -> list[str]:
     return [t.value.rsplit("#", 1)[-1] for t in terms]
 
 
-# --- form_model offers the suggestions ---------------------------------------------------------------------------------------
+# --- a form offers the suggestions ---------------------------------------------------------------------------------------
 
 def _model(node, form):
     shapes = Graph()
     for name in ("shacl_shacl_ui", "shacl_shacl"):
         shapes.extend(list(starontology.get_ontology_graph(name).triples((None, None, None))))
     data = graph("ex:P a sh:PropertyShape ; sh:path ex:p ; sh:severity sh:Warning ; sh:datatype xsd:string . ex:F a sh:Function ; sh:returnType xsd:string .")
-    return form_model(shapes, data, node, shapes=form)
+    return build_form(node_shape=form, shapes_graph=shapes, data_graph=data).populate_form(node, empty="all")
 
 
-def test_form_model_offers_the_five_severities_and_the_datatypes():
+def test_a_form_offers_the_five_severities_and_the_datatypes():
     model = _model(EX.P, STSH.PropertyShapeForm)
     assert local(model.field(SH.severity).suggested) == ["Violation", "Warning", "Info", "Debug", "Trace"]
     assert local(model.field(SH.datatype).suggested) == DATATYPES + ["langString"]
@@ -68,7 +68,7 @@ def test_form_model_offers_the_five_severities_and_the_datatypes():
 def test_the_node_shape_form_offers_them_too():
     shapes = Graph()
     shapes.extend(list(starontology.get_ontology_graph("shacl_shacl_ui").triples((None, None, None))))
-    model = form_model(shapes, graph("ex:N a sh:NodeShape ; sh:severity sh:Info ."), EX.N, shapes=STSH.NodeShapeForm)
+    model = build_form(node_shape=STSH.NodeShapeForm, shapes_graph=shapes, data_graph=graph("ex:N a sh:NodeShape ; sh:severity sh:Info .")).populate_form(EX.N, empty="all")
     assert local(model.field(SH.severity).suggested) == ["Violation", "Warning", "Info", "Debug", "Trace"]
 
 
