@@ -337,7 +337,7 @@ def generic_message(r: Result, shapes: Any, data: Any) -> str | None:
         listed = lambda head: ", ".join(sn(i) for i in _list_items(shapes, head))  # noqa: E731
         body = listed(heads[0]) if len(heads) < 2 else " and ".join(f"({listed(h)})" for h in heads)  # str-ok: text
         return f"{subject} should conform to {phrase} the shapes {body}"  # str-ok: text
-    if name == "InConstraintComponent" and (heads := _params(shapes, r, SH["in"])) and r.has_value:
+    if name == "InConstraintComponent" and (heads := _params(shapes, r, SH["in"])) and r.has_value and (heads[0] == RDF.nil or any(True for _ in shapes.objects(heads[0], RDF.first))):  # (a node expression has no members to list)
         return f"{subject} should be one of {', '.join(sn(i) for i in _list_items(shapes, heads[0]))}"  # str-ok: text
     if name == "RootClassConstraintComponent" and (vals := _params(shapes, r, SH.rootClass)):
         roots = [i for c in vals for i in (_list_items(shapes, c) if isinstance(c, ox.BlankNode) else [c])]

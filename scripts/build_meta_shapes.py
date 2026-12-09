@@ -95,6 +95,8 @@ def _add_overrides(graph: Graph) -> Graph:
     for path in RELAXED_PATHS:
         for property_shape in _property_shapes_of(graph, SHSH.ShapeShape, path):
             graph.add((property_shape, SH.deactivated, TRUE))
+    # sh:in may be a node expression (Node Expressions 8, Dynamic SHACL), which has no list to measure; stsh:InXoneSatisfiabilityShapes is the replacement
+    graph.add((SHSH.inSubjectsShapeInPropertyShape, SH.deactivated, TRUE))
     return graph
 
 

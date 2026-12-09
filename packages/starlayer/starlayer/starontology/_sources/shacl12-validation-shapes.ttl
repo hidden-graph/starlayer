@@ -408,7 +408,8 @@ stsh:InXoneSatisfiabilityShapes
 	a sh:NodeShape ;
 	rdfs:label "sh:in / sh:xone satisfiability check"@en ;
 	rdfs:comment "sh:in mirrors the official SHACL 1.2 WG draft's own shsh:inSubjectsShape exactly - Warning severity, since an empty sh:in list is soft-ignorable (confirmed live: allow_warnings=True lets it through cleanly, no crash). sh:xone deliberately diverges from the official draft's own shsh:xoneSubjectsShape (which uses Warning there too): pySHACL's own shape LOADER unconditionally rejects an empty sh:and/sh:or/sh:xone list with a raw ShapeLoadError the moment real validation runs, regardless of meta-shacl or allow_warnings - confirmed live for all three predicates. A Warning severity here would imply a working allow_warnings escape hatch that doesn't actually exist for sh:xone (unlike sh:in), trading a clear meta-shacl report for an uglier crash later - so this is Violation, an honest reflection of what's actually unconditionally enforced, not a hint."@en ;
-	sh:targetSubjectsOf sh:in, sh:xone ;
+	sh:targetSubjectsOf sh:xone ;
+	sh:targetWhere stsh:InIsAListOrPlainValueShape ;     # an sh:in that is a node expression has no list to measure (stsh:InNodeExpressionShape)
 	sh:property [
 		sh:path sh:in ;
 		sh:minListLength 1 ;                     # in-minListLength (Warning - genuinely soft, allow_warnings works)
@@ -419,11 +420,29 @@ stsh:InXoneSatisfiabilityShapes
 		sh:minListLength 1 ;                     # xone-minListLength (Violation - pySHACL's own loader enforces this unconditionally anyway)
 	] .
 
+stsh:InNodeExpressionShape
+	a sh:NodeShape ;
+	rdfs:label "A node expression as the value of sh:in"@en ;
+	rdfs:comment "Dynamic SHACL (Node Expressions, section 8) lets a parameter that takes a list, sh:in among them, be a node expression evaluated at each focus node, whose output nodes are the members. The value is a blank node that is not a list (no rdf:first) and is a well-formed node expression (stsh:NodeExpressionShape) or carries sh:select."@en ;
+	sh:nodeKind sh:BlankNode ;
+	sh:property [ sh:path rdf:first ; sh:maxCount 0 ] ;
+	sh:or (
+		stsh:NodeExpressionShape
+		[ sh:property [ sh:path sh:select ; sh:minCount 1 ] ]
+	) .
+
+stsh:InIsAListOrPlainValueShape
+	a sh:NodeShape ;
+	rdfs:label "Has an sh:in that is not a node expression"@en ;
+	rdfs:comment "The where-shape of the two sh:in list checks below: a shape with an sh:in whose value is not a node expression (stsh:InNodeExpressionShape)."@en ;
+	sh:property [ sh:path sh:in ; sh:minCount 1 ] ;
+	sh:property [ sh:path sh:in ; sh:qualifiedValueShape stsh:InNodeExpressionShape ; sh:qualifiedMaxCount 0 ] .
+
 stsh:InIsListShape
 	a sh:NodeShape ;
 	rdfs:label "The value of sh:in is a list"@en ;
 	rdfs:comment "The Working Group's shsh:ShapeShape only limits sh:in to one value, and its shsh:inSubjectsShape (minimum length 1, Warning) is the only place the value is checked as a list, so a single IRI is a warning at most. A value that is not a list is not an allowed-values list at all, so this is a Violation, and an empty list stays the warning above (sh:minListLength 0 asks for a well-formed list of any length)."@en ;
-	sh:targetSubjectsOf sh:in ;
+	sh:targetWhere stsh:InIsAListOrPlainValueShape ;
 	sh:property [
 		sh:path sh:in ;
 		sh:minListLength 0 ;                     # in-list

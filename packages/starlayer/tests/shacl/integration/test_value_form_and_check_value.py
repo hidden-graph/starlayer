@@ -162,7 +162,7 @@ def to_term(iri):
 AGREE = [
     (STSH.NewPredicateShapes, SH.uniqueValuesFor, "single-or-list", "singleOrList"),
     (STSH.ShapeShapeOverrides, SH.nodeKind, "single-or-list", "singleOrList"),
-    (SHSH.inSubjectsShape, SH["in"], "list", "isList"),
+    # (the Working Group's shsh:inSubjectsShape is deactivated by the build, so sh:in may be a node expression; stsh:InXoneSatisfiabilityShapes replaces it)
     (STSH.InIsListShape, SH["in"], "list", "isList"),
     (STSH.InXoneSatisfiabilityShapes, SH["in"], "list", "isList"),
     (SHSH.ShapeShape, SH.languageIn, "list", "isList"),

@@ -80,6 +80,16 @@ def test_the_working_group_file_still_rejects_it_and_the_assembled_graph_accepts
     assert _conforms(ttl, assembled)
 
 
+def test_sh_in_may_be_a_node_expression_but_a_plain_value_is_still_refused(wg_alone, assembled) -> None:
+    """Node Expressions 8 (Dynamic SHACL): the Working Group's minimum list length for sh:in has nothing to measure on an expression."""
+    expression = "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in [ shnex:pathValues ex:q ] ] ."
+    assert not _conforms(expression, wg_alone)
+    assert _conforms(expression, assembled)
+    assert _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ( ex:a ex:b ) ] .", assembled)
+    assert not _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ex:a ] .", assembled)
+    assert not _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in [ ex:nothing 1 ] ] .", assembled)
+
+
 @pytest.mark.parametrize("name", sorted(FIXED_UPSTREAM))
 def test_what_the_working_group_has_fixed_it_still_accepts(name, wg_alone, assembled) -> None:
     assert _conforms(FIXED_UPSTREAM[name], wg_alone), f"the Working Group file stopped accepting {name}"
