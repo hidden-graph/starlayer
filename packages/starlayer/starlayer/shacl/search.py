@@ -21,13 +21,15 @@ language and is never dropped by it.
 from __future__ import annotations
 
 import json
+import re
 import time
+import threading
 from dataclasses import dataclass
 from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.errors import ShapeError
+from starlayer.errors import ExecutionError, ShapeError
 from starlayer.shacl.engine.components.core_value import rdf_list
 from starlayer.shacl.engine.paths import canonical_path_text, parse_path
 from starlayer.shacl.engine.plan import SH
@@ -37,6 +39,13 @@ from starlayer.shacl.ui.labels import Labels, _matches
 
 DEFAULT_LIMIT = 100
 DEFAULT_MAX_CANDIDATES = 10000
+
+# The guard of a search that reads a remote endpoint (a SERVICE, or a data graph that is one). Fixed in StarLayer, not parameters.
+REMOTE_MIN_CHARS = 3  # shorter search text, and empty text, is not sent
+REMOTE_TIME_LIMIT = 20.0  # seconds a remote call may take before the search fails
+SEARCH_QUERY = "http://www.w3.org/ns/shacl-ui/searchQuery"
+_SEARCH_TERM = re.compile(r"[?$]searchTerm\b")
+_SERVICE = re.compile(r"\bSERVICE\b", re.IGNORECASE)
 
 # what a property shape may say that the starting list and the quick tests already settle, or that is about no value at all
 _QUIET = frozenset(
@@ -63,7 +72,7 @@ class SearchValue:
 class SearchResult:
     """One page of a search: ``values`` (the nodes of this page), ``more`` (another page follows), ``offset`` and ``limit`` (the page; the next one starts at ``offset + limit``),
     ``total`` (how many nodes match, None when that cannot be counted), ``too_many`` (more than ``max_candidates`` were left after the search text: no values, ask the user to narrow the
-    search) and ``too_short`` (False for now: the guard of a remote search is not built). ``search`` and ``language`` are what the result answers, so a front end can drop an answer that no
+    search) and ``too_short`` (the search reads a remote endpoint and the text is shorter than three characters: nothing was sent). ``search`` and ``language`` are what the result answers, so a front end can drop an answer that no
     longer matches what the user typed."""
 
     values: tuple[SearchValue, ...]
@@ -113,9 +122,10 @@ class SearchCache:
         self._kept: dict[Any, tuple[float, list]] = {}
 
     @staticmethod
-    def lifetime(length: int) -> float:
-        """Seconds a list of ``length`` nodes is kept: 10, and one more for every fifty nodes, at most ten minutes."""
-        return min(600.0, 10.0 + length / 50.0)
+    def lifetime(length: int, remote: bool = False) -> float:
+        """Seconds a list of ``length`` nodes is kept: 10, and one more for every fifty nodes, at most ten minutes. A list from a remote endpoint costs more: six times that, at most an hour."""
+        kept = 10.0 + length / 50.0
+        return min(3600.0, 6 * kept) if remote else min(600.0, kept)
 
     def get(self, key: Any) -> list | None:
         kept = self._kept.get(key)
@@ -126,10 +136,10 @@ class SearchCache:
             return None
         return kept[1]
 
-    def put(self, key: Any, items: list) -> None:
+    def put(self, key: Any, items: list, remote: bool = False) -> None:
         now = time.monotonic()
         self._kept = {k: v for k, v in self._kept.items() if v[0] >= now}
-        self._kept[key] = (now + self.lifetime(len(items)), items)
+        self._kept[key] = (now + self.lifetime(len(items), remote), items)
 
     def clear(self) -> None:
         self._kept.clear()
@@ -171,6 +181,10 @@ def run(form: Any, path: Any, search: str, *, limit: int, offset: int, fresh: bo
         raise ValueError(f"{path!r} is not a field of {where}")
     focus = _as_term(nested_node, shapes, data) if nested_node is not None else (form.data.focus_node if form.data is not None and shape is None else None)
 
+    queries = _search_queries(shapes, list(field.property_shapes))
+    remote = _is_remote(data, queries)
+    if remote and len(search.strip()) < REMOTE_MIN_CHARS:
+        return SearchResult(values=(), more=False, offset=offset, limit=limit, total=None, too_short=True, search=search, language=language, _words=form._words())
     store = getattr(data, "store", None)
     version = None
     if store is not None:
@@ -181,16 +195,16 @@ def run(form: Any, path: Any, search: str, *, limit: int, offset: int, fresh: bo
     words = form._words()
     items = None if fresh else form._cache.get(key)
     if items is None:
-        found = _candidates(form, field, focus, search, language, ceiling)
+        found = _candidates(form, field, focus, search, language, ceiling, queries, remote)
         if found is None:
             return SearchResult(values=(), more=False, offset=offset, limit=limit, total=None, too_many=True, search=search, language=language, _words=words)
         items = found
-        form._cache.put(key, items)
+        form._cache.put(key, items, remote)
     page = items[offset : offset + limit]
     return SearchResult(values=tuple(page), more=offset + limit < len(items), offset=offset, limit=limit, total=len(items), search=search, language=language, _words=words)
 
 
-def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int) -> list[SearchValue] | None:
+def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int, queries: list, remote: bool) -> list[SearchValue] | None:
     """The checked, ordered list for one search; None when the quick group leaves more than ``ceiling`` nodes."""
     from starlayer.shacl import _adapter
 
@@ -200,12 +214,17 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
     labels = Labels(shapes, data, setup.languages, setup.label_preference)
 
     # --- the quick group: the starting list, the tests that read only the node, the search text
-    start = _starting_list(setup, props, focus)
+    if queries:
+        start = _query_results(form, field, focus, search, language, ceiling, queries, remote, labels)
+        if start is None:
+            return None
+    else:
+        start = _starting_list(setup, props, focus)
     start = [t for t in start if _quick_ok(shapes, props, t)]
     applicable = sorted({o for p in props for o in shapes.objects(p, SH.node) if not isinstance(o, Literal)}, key=term_key)
     labelled = [(t, labels.value_label(t, applicable)) for t in start]
     needle = search.casefold()
-    if needle:
+    if needle and not (queries and any(_SEARCH_TERM.search(q) for _p, q in queries)):  # a query that uses $searchTerm has narrowed by the text itself
         labelled = [(t, lab) for t, lab in labelled if needle in lab.value.casefold()]
     labelled = _by_language(labelled, language, labels)
     if len(labelled) > ceiling:
@@ -315,3 +334,111 @@ def _by_language(labelled: list, language: str | None, labels: Labels) -> list:
             smallest = min(tag(t) for t, _ in literals)  # no language of the list is there: the smallest tag, the same everywhere
             kept = [(t, lab) for t, lab in literals if tag(t) == smallest]
     return others + kept
+
+
+def _search_queries(shapes: Any, props: list[Any]) -> list[tuple[Any, str]]:
+    """The ``shui:searchQuery`` of each property shape that has one (a shape has at most one: the first in text order), as ``(property shape, query text)``."""
+    found = []
+    for prop in props:
+        texts = sorted(o.value for o in shapes.objects(prop, ox.NamedNode(SEARCH_QUERY)) if isinstance(o, Literal))
+        if texts:
+            found.append((prop, texts[0]))
+    return found
+
+
+def _is_remote(data: Any, queries: list[tuple[Any, str]]) -> bool:
+    """Whether a search reads a remote endpoint: a query that has a ``SERVICE`` clause, or a data graph that is itself an endpoint."""
+    return "endpoint" in type(data).__name__.lower() or any(_SERVICE.search(q) for _p, q in queries)
+
+
+class _Runaway(Exception):
+    """A query returned far more rows than ``max_candidates`` could ever leave."""
+
+
+def _query_results(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int, queries: list, remote: bool, labels: Labels) -> list | None:
+    """The distinct IRIs and literals the ``shui:searchQuery`` of the field's property shapes return (their union), the first variable of each; None when a query runs away.
+
+    ``$searchTerm`` and ``$language`` are pre-bound as string literals (so the text cannot change the query), and ``$this`` to the focus node when there is one (StarLayer's addition).
+    ``$language`` is the call's ``language``, else the first language of the form. A blank node and a row with nothing in the first variable are skipped."""
+    data = form._setup.data
+    bound_language = language if language is not None else (labels.languages[0] if labels.languages else "")
+    bindings: dict[str, Any] = {"searchTerm": ox.Literal(search), "language": ox.Literal(bound_language)}
+    if focus is not None:
+        bindings["this"] = focus
+    context = "the search of " + text(field.path_term if field.path_term is not None else field.path)
+    found: dict = {}
+    for _prop, query in queries:
+        query = _with_prefixes(query, form._setup.shapes, data)
+        try:
+            for term in _run_query(data, query, bindings, 10 * ceiling + 1, remote):
+                found[term] = None
+        except _Runaway:
+            return None
+        except ExecutionError:
+            raise
+        except Exception as error:  # noqa: BLE001  (whatever the engine says about a query it cannot run is the one kind of error)
+            raise ExecutionError(f"the shui:searchQuery could not be run ({context}): {error}", kind="query", context=context) from error
+    return list(found)
+
+
+def _run_query(data: Any, query: str, bindings: dict[str, Any], cap: int, remote: bool) -> list:
+    """The distinct values of the first variable of ``query`` run on ``data``; a remote query has a fixed time limit."""
+
+    def work() -> list:
+        if hasattr(data, "_run"):
+            result = data._run(query, bindings, None, None)
+            if not isinstance(result, ox.QuerySolutions):
+                raise ExecutionError("a shui:searchQuery must be a SELECT query", kind="query")
+            variable = result.variables[0]
+            rows = (solution[variable] for solution in result)
+        elif hasattr(data, "sparql_query"):
+            solutions = data.sparql_query(query, bindings)
+            name = solutions.variables[0]
+            rows = (row.get(name) for row in solutions.rows)
+        else:
+            raise ExecutionError("the data graph cannot run a SPARQL query", kind="unsupported")
+        seen: dict = {}
+        for n, term in enumerate(rows):
+            if n >= cap:
+                raise _Runaway
+            if isinstance(term, (ox.NamedNode, ox.Literal)):
+                seen[term] = None
+        return list(seen)
+
+    if not remote:
+        return work()
+    box: dict[str, Any] = {}
+
+    def target() -> None:
+        try:
+            box["value"] = work()
+        except BaseException as error:  # noqa: BLE001  (handed to the thread that asked)
+            box["error"] = error
+
+    thread = threading.Thread(target=target, daemon=True)  # a daemon: a call that never answers must not keep the process alive
+    thread.start()
+    thread.join(REMOTE_TIME_LIMIT)
+    if thread.is_alive():
+        raise ExecutionError(f"the remote search took longer than {REMOTE_TIME_LIMIT:g} seconds", kind="query")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+_PREFIX_DECLARED = re.compile(r"(?im)^\s*PREFIX\s+([A-Za-z][\w.-]*)?\s*:")
+
+
+def _with_prefixes(query: str, *graphs: Any) -> str:
+    """``query`` with a ``PREFIX`` line for each prefix the shapes graph binds, then the data graph (the first graph to bind a prefix wins), that the query does not declare itself."""
+    declared = {m.group(1) or "" for m in _PREFIX_DECLARED.finditer(query)}
+    lines: dict[str, str] = {}
+    for graph in graphs:
+        try:
+            bound = list(graph.namespaces())
+        except Exception:  # noqa: BLE001  (a graph that binds no prefixes adds none)
+            continue
+        for prefix, namespace in bound:
+            name = str(prefix)
+            if name not in declared and name not in lines:
+                lines[name] = f"PREFIX {name}: <{getattr(namespace, 'value', namespace)}>\n"
+    return "".join(lines.values()) + query
