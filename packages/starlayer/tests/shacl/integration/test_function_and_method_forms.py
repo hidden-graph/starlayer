@@ -125,7 +125,7 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
 def test_build_form_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph(SHAPES)
     data, other = _graph(DATA), _graph('ex:bob a ex:Person ; ex:name "Bob" .')
-    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).populate_form(EX.alice)
-    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape).populate_form(EX.alice) == expected
+    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice)
+    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape).load_data(EX.alice).to_dict() == expected.to_dict()
     assert [v.term.value for v in expected.field(EX.name).values] == ["Alice"]
-    assert [v.term.value for v in StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=other).populate_form(EX.bob).field(EX.name).values] == ["Bob"]
+    assert [v.term.value for v in StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=other).load_data(EX.bob).field(EX.name).values] == ["Bob"]

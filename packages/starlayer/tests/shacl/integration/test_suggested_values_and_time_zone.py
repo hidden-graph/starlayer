@@ -55,7 +55,9 @@ def _model(node, form):
     for name in ("shacl_shacl_ui", "shacl_shacl"):
         shapes.extend(list(starontology.get_ontology_graph(name).triples((None, None, None))))
     data = graph("ex:P a sh:PropertyShape ; sh:path ex:p ; sh:severity sh:Warning ; sh:datatype xsd:string . ex:F a sh:Function ; sh:returnType xsd:string .")
-    return build_form(node_shape=form, shapes_graph=shapes, data_graph=data).populate_form(node, empty="all")
+    star_form = build_form(node_shape=form, shapes_graph=shapes, data_graph=data)
+    star_form.load_data(node)
+    return star_form
 
 
 def test_a_form_offers_the_five_severities_and_the_datatypes():
@@ -68,7 +70,8 @@ def test_a_form_offers_the_five_severities_and_the_datatypes():
 def test_the_node_shape_form_offers_them_too():
     shapes = Graph()
     shapes.extend(list(starontology.get_ontology_graph("shacl_shacl_ui").triples((None, None, None))))
-    model = build_form(node_shape=STSH.NodeShapeForm, shapes_graph=shapes, data_graph=graph("ex:N a sh:NodeShape ; sh:severity sh:Info .")).populate_form(EX.N, empty="all")
+    model = build_form(node_shape=STSH.NodeShapeForm, shapes_graph=shapes, data_graph=graph("ex:N a sh:NodeShape ; sh:severity sh:Info ."))
+    model.load_data(EX.N)
     assert local(model.field(SH.severity).suggested) == ["Violation", "Warning", "Info", "Debug", "Trace"]
 
 

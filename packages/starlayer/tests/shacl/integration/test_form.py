@@ -1,13 +1,13 @@
-"""``build_form`` and ``Form.populate_form``: the fields of a node shape's form, joined from what StarLayer already answers (shapes, widgets, values, a report)."""
+"""``build_form`` and ``StarForm.load_data``: the template of a node shape's form, and the data of a node, joined from what StarLayer already answers (shapes, widgets, values, a report)."""
 
 from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
-    Form,
     FormField,
     FormGroup,
+    StarForm,
     StarShaclProcessor,
     WidgetField,
     build_form,
@@ -45,22 +45,30 @@ ex:AgentName sh:path ex:name ; sh:name "Agent name" ; sh:order 0 ; sh:maxCount 2
 DATA = 'ex:alice a ex:Person ; ex:name "Alice" ; ex:age 30 ; ex:nick "Al" .'
 
 
-_POPULATE = ("report", "empty", "data_graph")
+_LOAD = ("report", "data_graph")
 
 
-def blank(ttl=SHAPES, data=DATA, shape=None, **options) -> Form:
-    """The blank form of ``shape`` (default: ``ex:S`` when the fixture has it, else ``ex:PersonShape``)."""
+def blank(ttl=SHAPES, data=DATA, shape=None, **options) -> StarForm:
+    """The StarForm of ``shape`` (default: ``ex:S`` when the fixture has it, else ``ex:PersonShape``), with no data loaded."""
     shape = shape or (EX.S if "ex:S a" in ttl else EX.PersonShape)
-    return build_form(node_shape=shape, shapes_graph=g(ttl), data_graph=g(data), **{k: v for k, v in options.items() if k not in _POPULATE})
+    return build_form(node_shape=shape, shapes_graph=g(ttl), data_graph=g(data), **{k: v for k, v in options.items() if k not in _LOAD})
 
 
-def model(ttl=SHAPES, data=DATA, node=EX.alice, shape=None, **options) -> Form:
-    """The form of ``node``: the blank form of the shape, populated."""
-    return blank(ttl, data, shape, **options).populate_form(node, **{k: v for k, v in options.items() if k in _POPULATE})
+def model(ttl=SHAPES, data=DATA, node=EX.alice, shape=None, **options) -> StarForm:
+    """The StarForm of the shape with the data of ``node`` loaded (``form.data``)."""
+    form = blank(ttl, data, shape, **options)
+    form.load_data(node, **{k: v for k, v in options.items() if k in _LOAD})
+    return form
 
 
-def paths(m: Form) -> list:
+def paths(m: StarForm) -> list:
+    """The paths of the template, in order."""
     return [f.path_term for f in m.fields]
+
+
+def shown(m: StarForm) -> list:
+    """The paths of the fields that are for the loaded node (not hidden)."""
+    return [f.path_term for f in m.data.fields if not f.hidden]
 
 
 def test_property_shapes_of_one_node_shape_with_one_path_merge_into_one_field_that_keeps_every_property_shape():
@@ -72,13 +80,13 @@ def test_property_shapes_of_one_node_shape_with_one_path_merge_into_one_field_th
     assert name.required and name.max_count == 2  # any minCount above 0; the smallest maxCount
     assert name.min_count == 1  # the largest minCount
     assert name.name.value == "Agent name"  # the first contributing shape that has a name
-    assert m.node_shape == EX.PersonShape and m.focus_node == EX.alice
+    assert m.node_shape == EX.PersonShape and m.data.focus_node == EX.alice
 
 
 def test_the_node_shape_given_defines_the_form_and_no_other_shape_is_found_for_the_node():
     m = model()
     assert EX.elsewhere not in paths(m)  # ex:AgentShape targets the node too, but it is not the shape asked for
-    other = model(shape=EX.AgentShape, empty="all")
+    other = model(shape=EX.AgentShape)
     assert paths(other) == [EX.elsewhere] and other.node_shape == EX.AgentShape
     assert EX.name not in paths(other)  # a stored predicate this shape does not cover is not a field
 
@@ -109,7 +117,7 @@ ex:G3 a sh:PropertyGroup .
 GDATA = 'ex:x a ex:T ; ex:a 1 ; ex:b 1 ; ex:c 1 ; ex:d 1 ; ex:e 1 ; ex:f 1 .'
 
 
-def top(m: Form) -> list:
+def top(m: StarForm) -> list:
     """The top sequence of the form: a group's term, or a field's path term."""
     return [i.group if isinstance(i, FormGroup) else i.path_term for i in m.items]
 
@@ -152,7 +160,7 @@ ex:Inner a sh:PropertyGroup ; sh:name "Inner" ; sh:order 1 ; shui:parentGroup ex
 
 
 def test_groups_nest_through_parent_group_and_are_ordered_with_the_fields_beside_them():
-    m = model(NESTED, "", EX.x, empty="all")
+    m = model(NESTED, "", EX.x)
     assert top(m) == [EX.Outer, EX.c]  # the group has order 3, the field 5
     outer = m.items[0]
     assert [i.group if isinstance(i, FormGroup) else i.path_term for i in outer.items] == [EX.Inner, EX.b]  # the nested group has order 1, the field 2
@@ -165,11 +173,11 @@ def test_a_parent_group_that_is_not_usable_is_ignored_and_noted():
     untyped = NESTED.replace("ex:Outer a sh:PropertyGroup ;", "ex:Outer")
     cycle = NESTED + " ex:Outer shui:parentGroup ex:Inner ."
     for fixture in (two, untyped, cycle):
-        m = model(fixture, "", EX.x, empty="all")
+        m = model(fixture, "", EX.x)
         assert {EX.Inner, EX.Outer} <= set(top(m)) | {g.group for g in m.groups} and m.notes
         assert [g.group for g in m.items if isinstance(g, FormGroup)] and all(isinstance(i, FormGroup) for i in m.items if not isinstance(i, FormField))
-    assert EX.Inner in top(model(untyped, "", EX.x, empty="all"))  # a parent that is not a sh:PropertyGroup does not nest it
-    assert EX.Inner in top(model(cycle, "", EX.x, empty="all")) and EX.Outer in top(model(cycle, "", EX.x, empty="all"))  # a cycle nests none of its groups
+    assert EX.Inner in top(model(untyped, "", EX.x))  # a parent that is not a sh:PropertyGroup does not nest it
+    assert EX.Inner in top(model(cycle, "", EX.x)) and EX.Outer in top(model(cycle, "", EX.x))  # a cycle nests none of its groups
 
 
 WIDGETS = """
@@ -182,11 +190,12 @@ ex:B sh:path ex:b ; shui:editor shui:NumberFieldEditor .
 @pytest.mark.parametrize("role", ["editor", "viewer"])
 def test_widgets_equal_select_widgets_for_the_same_shape(role):
     shapes = g(WIDGETS)
-    m = build_form(node_shape=EX.S, shapes_graph=shapes, role=role).populate_form(EX.x, data_graph=g("ex:x a ex:T ; ex:a 1 ; ex:b 2 ."))
+    m = build_form(node_shape=EX.S, shapes_graph=shapes, role=role)
+    m.load_data(EX.x, data_graph=g("ex:x a ex:T ; ex:a 1 ; ex:b 2 ."))
     expected = select_widgets(node_shape=EX.S, shapes_graph=shapes, role=role)
     for field in m.fields:
         wanted = next(w for w in expected.values() if w.property_shapes == field.property_shapes)
-        assert (field.default_widget, field.value_dependence) == (wanted.default_widget, wanted.value_dependence)
+        assert (field.default_widget, m.data.field(field.path_term).value_dependence) == (wanted.default_widget, wanted.value_dependence)
     assert m.field(EX.a).default_widget == (SHUI.TextAreaEditor if role == "editor" else SHUI.HTMLViewer)
 
 
@@ -199,7 +208,8 @@ def test_a_form_field_is_a_widget_field_with_what_a_form_needs_besides():
 
 def test_implemented_is_passed_on_to_the_widgets():
     shapes, data = g(WIDGETS), g("ex:x a ex:T ; ex:a 1 ; ex:b 2 .")
-    only = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, implemented=[SHUI.NumberFieldEditor.value]).populate_form(EX.x)
+    only = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, implemented=[SHUI.NumberFieldEditor.value])
+    only.load_data(EX.x)
     assert only.field(EX.a).default_widget is None and only.field(EX.b).default_widget == SHUI.NumberFieldEditor
 
 
@@ -216,9 +226,9 @@ def test_a_widget_that_depends_on_the_value_is_chosen_for_each_value():
     shapes = g(NOTE)
     form = build_form(node_shape=EX.S, shapes_graph=shapes, scoring_graph=shapes)
     assert form.field(EX.note).value_dependence == "unchecked" and form.field(EX.note).values == ()  # the values may matter; none given
-    m = form.populate_form(EX.x, data_graph=g('ex:x a ex:T ; ex:note "short", "a much longer note" .'))
-    field = m.field(EX.note)
-    assert field.default_widget == SHUI.TextFieldEditor  # the widget for a new value: no data to check
+    form.load_data(EX.x, data_graph=g('ex:x a ex:T ; ex:note "short", "a much longer note" .'))
+    assert form.field(EX.note).default_widget == SHUI.TextFieldEditor  # the widget for a new value: no data to check
+    field = form.data.field(EX.note)
     assert field.value_dependence == "differs"
     assert {v.value: w for v, w in field.value_widgets.items()} == {"short": SHUI.TextFieldEditor, "a much longer note": SHUI.TextAreaEditor}
     assert field.multi is True and field.widget_for(next(iter(field.value_widgets))).listed
@@ -241,7 +251,7 @@ VDATA = 'ex:x a ex:T ; ex:name "Al" .'
 
 def test_stored_inferred_computed_and_default_values_have_their_source_editability_and_reason():
     m = model(VALUES, VDATA, EX.x, inferred_graph=g('ex:x ex:name "Ally" .'))
-    seen = {f.path_term: [(v.term.value, v.source, v.editable, v.reason) for v in f.values] for f in m.fields}
+    seen = {f.path_term: [(v.term.value, v.source, v.editable, v.reason) for v in f.values] for f in m.data.fields}
     assert seen[EX.name] == [("Al", "stored", True, None), ("Ally", "inferred", False, "inferred")]
     assert seen[EX.fullName] == [("Al", "computed", False, "computed"), ("Ally", "computed", False, "computed")]  # computed from the data and the inferred triples together
     assert seen[EX.mail] == [("none@example.org", "default", False, "default")]
@@ -250,19 +260,19 @@ def test_stored_inferred_computed_and_default_values_have_their_source_editabili
 
 def test_a_default_is_not_shown_when_a_value_is_stored_and_sh_values_beats_it():
     m = model(VALUES, VDATA + ' ex:x ex:mail "a@b" .', EX.x)
-    assert [(v.term.value, v.source) for v in m.field(EX.mail).values] == [("a@b", "stored")]
+    assert [(v.term.value, v.source) for v in m.data.field(EX.mail).values] == [("a@b", "stored")]
     both = VALUES.replace('ex:Mail sh:path ex:mail ;', 'ex:Mail sh:path ex:mail ; sh:values [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ex:name ] ;')
-    sources = {(v.term.value, v.source) for v in model(both, VDATA, EX.x).field(EX.mail).values}
+    sources = {(v.term.value, v.source) for v in model(both, VDATA, EX.x).data.field(EX.mail).values}
     assert sources == {("Al", "computed")}  # the default applies only when sh:values gave nothing
-    none = model(both, "ex:x a ex:T .", EX.x, empty="all").field(EX.mail)
+    none = model(both, "ex:x a ex:T .", EX.x).data.field(EX.mail)
     assert [(v.term.value, v.source) for v in none.values] == [("none@example.org", "default")]
 
 
 def test_a_viewer_has_no_editable_value():
     m = model(VALUES, VDATA, EX.x, role="viewer", inferred_graph=g('ex:x ex:name "Ally" .'))
     assert not m.field(EX.name).editable
-    assert {v.reason for f in m.fields for v in f.values} == {"role"}
-    assert not any(v.editable for f in m.fields for v in f.values)
+    assert {v.reason for f in m.data.fields for v in f.values} == {"role"}
+    assert not any(v.editable for f in m.data.fields for v in f.values)
 
 
 COMPLEX = """
@@ -279,16 +289,17 @@ def test_a_complex_path_is_read_and_read_only_and_an_inverse_predicate_is_editab
     seq = next(f for f in m.fields if f.property_shapes == (EX.Seq,))
     inv = next(f for f in m.fields if f.property_shapes == (EX.Inv,))
     assert seq.path == "( ex:knows ex:name )" and inv.path == "[ sh:inversePath ex:knows ]"  # the Turtle of the shapes graph
-    assert not seq.editable and [(v.term.value, v.editable, v.reason) for v in seq.values] == [("Y", False, "path")]
-    assert inv.editable and [(v.term, v.editable) for v in inv.values] == [(EX.z, True)]
+    assert not seq.editable and [(v.term.value, v.editable, v.reason) for v in m.data.field(seq.path_term).values] == [("Y", False, "path")]
+    assert inv.editable and [(v.term, v.editable) for v in m.data.field(inv.path_term).values] == [(EX.z, True)]
     assert m.field(EX.name).editable
 
 
-def test_a_predicate_the_shape_does_not_cover_is_not_a_field_and_a_node_with_no_values_has_the_required_fields():
+def test_a_predicate_the_shape_does_not_cover_is_not_a_field_and_a_node_with_no_values_has_every_field_empty():
     m = model()
     assert EX.nick not in paths(m) and m.field(EX.nick) is None  # the shapes decide what the form shows
     empty = model(node=EX.nobody, data=DATA + " ex:nobody ex:p 1 .")
-    assert paths(empty) == [EX.name]  # the shape asked for is the form, whatever the node is
+    assert paths(empty) == [EX.name, EX.age]  # the shape asked for is the form, whatever the node is
+    assert [f.path_term for f in empty.data.fields if f.values] == []  # the node has none of the values
 
 
 EMPTY = """
@@ -298,30 +309,23 @@ ex:Req sh:path ex:req ; sh:minCount 1 . ex:Opt sh:path ex:opt . ex:Have sh:path 
 EDATA = 'ex:x a ex:T ; ex:have 1 .'
 
 
-@pytest.mark.parametrize(
-    ("role", "empty", "kept", "hidden"),
-    [
-        ("editor", "auto", {EX.req, EX.have}, 1),
-        ("viewer", "auto", {EX.have}, 2),
-        ("editor", "all", {EX.req, EX.opt, EX.have}, 0),
-        ("editor", "none", {EX.have}, 2),
-    ],
-)
-def test_the_empty_setting_keeps_and_counts_fields(role, empty, kept, hidden):
-    m = model(EMPTY, EDATA, EX.x, role=role, empty=empty)
-    assert set(paths(m)) == kept and m.hidden_empty == hidden
+def test_the_data_has_an_entry_for_every_field_and_an_empty_field_has_no_values():
+    m = model(EMPTY, EDATA, EX.x, role="viewer")
+    assert [f.path_term for f in m.data.fields] == paths(m)  # the template's order, whatever the node has
+    assert {f.path_term: bool(f.values) for f in m.data.fields} == {EX.req: False, EX.opt: False, EX.have: True}
+    assert not any(f.hidden for f in m.data.fields)  # the front end decides what to do with a field that has no value
 
 
-def test_a_group_left_empty_is_dropped():
-    m = model(EMPTY.replace("ex:Opt sh:path ex:opt .", "ex:Opt sh:path ex:opt ; sh:group ex:G ."), EDATA, EX.x)
-    assert all(g.fields for g in m.groups) and EX.G not in [g.group for g in m.groups]
+def test_a_group_with_no_field_is_not_in_the_form():
+    m = model(EMPTY + " ex:G a sh:PropertyGroup .", EDATA, EX.x)
+    assert EX.G not in [g.group for g in m.groups]
+    grouped = model(EMPTY.replace("ex:Opt sh:path ex:opt .", "ex:Opt sh:path ex:opt ; sh:group ex:G ."), EDATA, EX.x)
+    assert [f.path_term for g in grouped.groups for f in g.fields] == [EX.opt]
 
 
-def test_a_bad_role_or_empty_setting_is_a_value_error():
+def test_a_bad_role_is_a_value_error():
     with pytest.raises(ValueError, match="role"):
         blank(role="admin")
-    with pytest.raises(ValueError, match="empty"):
-        model(empty="some")
 
 
 def test_errors_come_only_from_the_report_passed_in_and_nothing_validates_without_one(monkeypatch):
@@ -333,17 +337,17 @@ def test_errors_come_only_from_the_report_passed_in_and_nothing_validates_withou
 
     monkeypatch.setattr(api, "validate", boom)
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
-    plain = form.populate_form(EX.alice)
+    plain = form.load_data(EX.alice)
     assert all(f.errors == () for f in plain.fields) and plain.node_errors == ()
     monkeypatch.undo()
     report = validate(data, shapes)
     assert not report.conforms
-    m = form.populate_form(EX.alice, report=report)
+    m = form.load_data(EX.alice, report=report)
     assert m.field(EX.age).errors and all(r.path == EX.age for r in m.field(EX.age).errors)
     assert m.field(EX.name).errors  # minLength 2
-    by_graph = form.populate_form(EX.alice, report=report.report_graph)
+    by_graph = form.load_data(EX.alice, report=report.report_graph)
     assert by_graph.field(EX.age).errors == m.field(EX.age).errors
-    assert build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=g('ex:alice a ex:Person .')).populate_form(
+    assert build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=g('ex:alice a ex:Person .')).load_data(
         EX.alice, report=validate(g('ex:alice a ex:Person .'), shapes)
     ).node_errors == ()
 
@@ -351,7 +355,7 @@ def test_errors_come_only_from_the_report_passed_in_and_nothing_validates_withou
 def test_node_level_results_are_the_node_errors():
     shapes = g(SHAPES + "ex:PersonShape sh:nodeKind sh:Literal .")
     data = g(DATA)
-    m = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).populate_form(EX.alice, report=validate(data, shapes))
+    m = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data, shapes))
     assert m.node_errors and all(r.path is None for r in m.node_errors)
 
 
@@ -362,27 +366,27 @@ def test_suggestions_are_off_by_default_and_suggested_values_are_separate():
     ex:Colour sh:path ex:colour ; shui:suggestedValues ( ex:red ex:green ) ; sh:in ( ex:red ex:green ex:blue ) .
     """
     data = "ex:x a ex:T . ex:rex a ex:Animal ."
-    off = model(shapes, data, EX.x, empty="all")
-    assert off.field(EX.pet).candidates is None and off.field(EX.colour).candidates is None
+    off = model(shapes, data, EX.x)
+    assert off.data.field(EX.pet).candidates is None and off.data.field(EX.colour).candidates is None
     assert off.field(EX.colour).suggested == (EX.red, EX.green) and off.field(EX.pet).suggested == ()
-    on = model(shapes, data, EX.x, suggestions=True, empty="all")
-    assert on.field(EX.pet).candidates.values == (EX.rex,)
-    assert on.field(EX.colour).candidates.values == (EX.blue, EX.green, EX.red) and on.field(EX.colour).candidates.closed
+    on = model(shapes, data, EX.x, suggestions=True)
+    assert on.data.field(EX.pet).candidates.values == (EX.rex,)
+    assert on.data.field(EX.colour).candidates.values == (EX.blue, EX.green, EX.red) and on.data.field(EX.colour).candidates.closed
     assert blank(shapes, data, suggestions=True).field(EX.colour).candidates.values == (EX.blue, EX.green, EX.red)  # a blank form has what the shapes fix
 
 
 def test_only_valid_is_passed_through_to_the_candidates_once_there_is_a_node():
     shapes = "ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Pet . ex:Pet sh:path ex:pet ; sh:in ( ex:a ex:b ) ; sh:not [ sh:hasValue ex:a ] ."
-    m = model(shapes, "ex:x a ex:T .", EX.x, suggestions=True, only_valid=True, empty="all")
-    assert m.field(EX.pet).candidates.values == (EX.b,)
+    m = model(shapes, "ex:x a ex:T .", EX.x, suggestions=True, only_valid=True)
+    assert m.data.field(EX.pet).candidates.values == (EX.b,)
     assert blank(shapes, "ex:x a ex:T .", suggestions=True, only_valid=True).field(EX.pet).candidates is None  # they are tried on a node
-    assert model(shapes, "ex:x a ex:T .", EX.x, suggestions=True, empty="all").field(EX.pet).candidates.values == (EX.a, EX.b)
+    assert model(shapes, "ex:x a ex:T .", EX.x, suggestions=True).data.field(EX.pet).candidates.values == (EX.a, EX.b)
 
 
 def test_field_check_equals_check_value_and_needs_a_node():
     shapes, data = g(SHAPES), g(DATA)
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
-    field = form.populate_form(EX.alice).field(EX.age)
+    field = form.load_data(EX.alice).field(EX.age)
     for value in (literal(31), literal("old")):
         expected = check_value(shapes, EX.Age, EX.alice, value, data)
         got = field.check(value)
@@ -398,17 +402,19 @@ def test_value_form_and_members_of_a_list_field():
     m = model(shapes, data, EX.x)
     field = m.field(EX.tags)
     assert field.value_form == value_form(g(shapes), EX.Tags) == "list"
-    (value,) = field.values
+    (value,) = m.data.field(EX.tags).values
     assert [t.value for t in value.members] == ["b", "a"]  # the list's own order
-    assert model(SHAPES, DATA).field(EX.age).values[0].members is None
+    assert model(SHAPES, DATA).data.field(EX.age).values[0].members is None
 
 
 def test_the_callers_graphs_are_unchanged_and_two_calls_are_equal():
     shapes, data, inferred = g(VALUES), g(VDATA), g('ex:x ex:name "Ally" .')
     before = [set(x.triples((None, None, None))) for x in (shapes, data, inferred)]
-    one = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, inferred_graph=inferred, suggestions=True).populate_form(EX.x)
-    two = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, inferred_graph=inferred, suggestions=True).populate_form(EX.x)
-    assert one == two
+    one = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, inferred_graph=inferred, suggestions=True)
+    two = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data, inferred_graph=inferred, suggestions=True)
+    one.load_data(EX.x)
+    two.load_data(EX.x)
+    assert one.to_dict() == two.to_dict()
     assert before == [set(x.triples((None, None, None))) for x in (shapes, data, inferred)]
 
 
@@ -419,22 +425,24 @@ def test_an_rdflib_graph_or_term_is_refused():
     with pytest.raises(TypeError, match="from_rdflib"):
         build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=rdflib.Graph())
     with pytest.raises(TypeError, match="from_rdflib"):
-        build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA)).populate_form(rdflib.URIRef("http://example.org/alice"))
+        build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA)).load_data(rdflib.URIRef("http://example.org/alice"))
 
 
-def test_form_held_by_and_form_only_for_leave_out_a_field_that_is_not_for_the_node():
+def test_form_held_by_and_form_only_for_hide_a_field_that_is_not_for_the_node():
     shapes = """
     ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Only, ex:Held, ex:All .
     ex:Only sh:path ex:only ; stsh:formOnlyFor ex:Special . ex:Held sh:path ex:held ; stsh:formHeldBy ex:Holder . ex:All sh:path ex:all .
     """
     base = "ex:x a ex:T ; ex:only 1 ; ex:held 1 ; ex:all 1 ."
-    assert set(paths(blank(shapes, base))) == {EX.all, EX.held, EX.only}  # the blank form has every field: there is no node to be for
-    assert set(paths(model(shapes, base, EX.x))) == {EX.all, EX.held}  # held: nothing holds it yet
-    assert set(paths(model(shapes, base + " ex:x a ex:Special .", EX.x))) == {EX.all, EX.held, EX.only}
-    assert set(paths(model(shapes, base + " ex:h sh:parameter ex:x . ex:h a ex:Other .", EX.x))) == {EX.all}
-    assert set(paths(model(shapes, base + " ex:h sh:parameter ex:x . ex:h a ex:Holder .", EX.x))) == {EX.all, EX.held}
+    assert set(paths(blank(shapes, base))) == {EX.all, EX.held, EX.only}  # the template has every field: there is no node to be for
+    assert set(shown(model(shapes, base, EX.x))) == {EX.all, EX.held}  # held: nothing holds it yet
+    assert set(shown(model(shapes, base + " ex:x a ex:Special .", EX.x))) == {EX.all, EX.held, EX.only}
+    assert set(shown(model(shapes, base + " ex:h sh:parameter ex:x . ex:h a ex:Other .", EX.x))) == {EX.all}
+    assert set(shown(model(shapes, base + " ex:h sh:parameter ex:x . ex:h a ex:Holder .", EX.x))) == {EX.all, EX.held}
     typed = model(shapes, base, EX.x, inferred_graph=g("ex:x a ex:Special ."))
-    assert EX.only in paths(typed)
+    assert EX.only in shown(typed)
+    hidden = model(shapes, base, EX.x).data.field(EX.only)
+    assert hidden.hidden and hidden.values == ()  # a field that is not for the node is in the data, hidden, with no values
 
 
 def test_secondary_fields_go_to_one_collapsed_group_last():
@@ -445,25 +453,27 @@ def test_secondary_fields_go_to_one_collapsed_group_last():
     assert last.fields[0].secondary and last.label is None
 
 
-def test_the_blank_form_has_every_field_and_no_values_and_populating_leaves_it_unchanged():
+def test_the_template_has_every_field_and_no_values_and_loading_data_leaves_it_unchanged():
     form = blank(EMPTY, EDATA)
-    assert set(paths(form)) == {EX.req, EX.opt, EX.have} and form.focus_node is None and form.hidden_empty == 0
+    assert set(paths(form)) == {EX.req, EX.opt, EX.have} and form.data is None
     assert all(f.values == () and f.multi is None for f in form.fields)
-    before = repr(form)
-    filled = form.populate_form(EX.x)
-    assert filled.focus_node == EX.x and set(paths(filled)) == {EX.req, EX.have} and filled.field(EX.have).multi is False
-    assert form.focus_node is None and repr(form) == before  # a new form: the blank one serves the next node
+    before = form.to_dict()["fields"]
+    filled = form.load_data(EX.x)
+    assert form.data is filled and filled.focus_node == EX.x and filled.field(EX.have).multi is False
+    assert form.to_dict()["fields"] == before  # the template does not change: loading another node changes only the data
+    again = form.load_data(EX.x)
+    assert form.data is again and again is not filled and filled.focus_node == EX.x  # a data object already held is left as it was
 
 
-def test_populate_form_reads_the_data_graph_of_the_build_or_the_one_it_is_given():
+def test_load_data_reads_the_data_graph_of_the_build_or_the_one_it_is_given():
     shapes = g(SHAPES)
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes)
     with pytest.raises(ValueError, match="needs a data graph"):
-        form.populate_form(EX.alice)
-    got = form.populate_form(EX.alice, data_graph=g(DATA))
+        form.load_data(EX.alice)
+    got = form.load_data(EX.alice, data_graph=g(DATA))
     assert [v.term.value for v in got.field(EX.name).values] == ["Alice"]
     bound = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=g(DATA))
-    other = bound.populate_form(EX.bob, data_graph=g('ex:bob ex:name "Bob" .'))
+    other = bound.load_data(EX.bob, data_graph=g('ex:bob ex:name "Bob" .'))
     assert [v.term.value for v in other.field(EX.name).values] == ["Bob"]
 
 
@@ -479,10 +489,12 @@ def test_a_field_is_found_by_its_term_its_text_or_its_key():
 
 def test_the_method_matches_the_function_and_uses_the_bound_graphs():
     shapes, data = g(SHAPES), g(DATA)
-    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).populate_form(EX.alice)
-    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape).populate_form(EX.alice) == expected
-    viewer = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data, role="viewer").populate_form(EX.alice)
-    assert StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=data, role="viewer").populate_form(EX.alice) == viewer
+    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
+    method = StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape)
+    assert [expected.load_data(EX.alice).to_dict(), expected.to_dict()] == [method.load_data(EX.alice).to_dict(), method.to_dict()]
+    viewer = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data, role="viewer")
+    viewer_method = StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=data, role="viewer")
+    assert viewer.load_data(EX.alice).to_dict() == viewer_method.load_data(EX.alice).to_dict()
 
 
 NO_TARGET = """
@@ -496,17 +508,17 @@ ex:Long a sh:NodeShape ; sh:minLength 11 .
 
 
 def test_computed_and_default_values_do_not_need_the_node_shape_to_target_the_node():
-    m = model(NO_TARGET, 'ex:x ex:note "short" .', EX.x, scoring_graph=g(NO_TARGET), empty="all")
-    assert [(v.term.value, v.source) for v in m.field(EX.full).values] == [("short", "computed")]
-    assert [(v.term.value, v.source) for v in m.field(EX.mail).values] == [("a default mail text that is long", "default")]
-    assert m.field(EX.mail).widget_for(m.field(EX.mail).values[0].term) == (SHUI.TextAreaEditor, True)  # the default value has its widget
+    m = model(NO_TARGET, 'ex:x ex:note "short" .', EX.x, scoring_graph=g(NO_TARGET))
+    assert [(v.term.value, v.source) for v in m.data.field(EX.full).values] == [("short", "computed")]
+    assert [(v.term.value, v.source) for v in m.data.field(EX.mail).values] == [("a default mail text that is long", "default")]
+    assert m.data.field(EX.mail).widget_for(m.data.field(EX.mail).values[0].term) == (SHUI.TextAreaEditor, True)  # the default value has its widget
 
 
 def test_an_inferred_value_gets_the_widget_its_value_calls_for():
     m = model(
         NO_TARGET, 'ex:x ex:note "short" .', EX.x, scoring_graph=g(NO_TARGET), inferred_graph=g('ex:x ex:note "an inferred note that is long" .'),
     )
-    note = m.field(EX.note)
+    note = m.data.field(EX.note)
     assert [(v.term.value, v.source) for v in note.values] == [("short", "stored"), ("an inferred note that is long", "inferred")]
     assert note.value_dependence == "differs"
     assert {v.value: w for v, w in note.value_widgets.items()}["an inferred note that is long"] == SHUI.TextAreaEditor
@@ -514,12 +526,12 @@ def test_an_inferred_value_gets_the_widget_its_value_calls_for():
 
 def test_with_inferred_triples_everything_is_read_from_the_data_and_the_inferred_triples_together():
     inferred = g('ex:x ex:note "an inferred note that is long" . ex:x ex:extra "e" .')
-    m = model(NO_TARGET, 'ex:x ex:note "short" .', EX.x, scoring_graph=g(NO_TARGET), inferred_graph=inferred, empty="all")
-    full = m.field(EX.full)
+    m = model(NO_TARGET, 'ex:x ex:note "short" .', EX.x, scoring_graph=g(NO_TARGET), inferred_graph=inferred)
+    full = m.data.field(EX.full)
     assert {v.term.value for v in full.values} == {"short", "an inferred note that is long"}  # sh:values reads the inferred triples too
     assert {v.value for v in full.value_widgets} == {v.term.value for v in full.values}  # the widgets and the values are of the same values
-    assert [(v.term.value, v.source) for v in m.field(EX.note).values] == [("short", "stored"), ("an inferred note that is long", "inferred")]
-    assert m.field(EX.extra) is None  # a predicate only the inferred triples have, and no shape covers, is not a field
+    assert [(v.term.value, v.source) for v in m.data.field(EX.note).values] == [("short", "stored"), ("an inferred note that is long", "inferred")]
+    assert m.field(EX.extra) is None and m.data.field(EX.extra) is None  # a predicate only the inferred triples have, and no shape covers, is not a field
 
 
 NAMES = """
@@ -623,14 +635,14 @@ def test_the_form_has_the_label_and_alerts_of_its_node_shape_and_a_field_those_o
 def test_a_result_goes_to_the_value_the_field_the_node_or_the_form():
     shapes = g(SHAPES)
     data = g('ex:alice a ex:Person ; ex:name "A" ; ex:age "old" ; ex:nick "n" . ex:other ex:age "x" .')
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).populate_form(EX.alice, report=validate(data, shapes))
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data, shapes))
     age = form.field(EX.age)
     assert age.errors and all(r.path == EX.age for r in age.errors)
     assert [v.term.value for v in age.values] == ["old"] and any(v.errors for v in age.values)  # the result about the value "old" is on the value
     assert all(r.focus == EX.alice for r in form.node_errors) and not any(r.path == EX.age for r in form.node_errors)
     assert form.form_errors == ()
     other_shapes = g(SHAPES + " ex:PersonShape sh:targetNode ex:other .")
-    other = build_form(node_shape=EX.PersonShape, shapes_graph=other_shapes, data_graph=data).populate_form(EX.alice, report=validate(data, other_shapes))
+    other = build_form(node_shape=EX.PersonShape, shapes_graph=other_shapes, data_graph=data).load_data(EX.alice, report=validate(data, other_shapes))
     assert other.form_errors and all(r.focus == EX.other for r in other.form_errors)  # a result about a node the form does not show is not lost
 
 
@@ -653,31 +665,62 @@ ex:red rdfs:label "Red"@en, "Rouge"@fr .
 
 
 def test_a_value_is_labelled_from_the_label_role_then_the_label_properties_then_its_local_name():
-    m = model(FRIENDS, FDATA, EX.x, suggestions=True, languages=["fr"], empty="all")
-    labels = {v.term: v.label.value for v in m.field(EX.friend).values if v.term in (EX.bob, EX.amy)}
+    m = model(FRIENDS, FDATA, EX.x, suggestions=True, languages=["fr"])
+    labels = {v.term: v.label.value for v in m.data.field(EX.friend).values if v.term in (EX.bob, EX.amy)}
     assert labels == {EX.bob: "Smith", EX.amy: "Amelie"}  # bob: the label role of the node shape of the field; amy has none, so rdfs:label in French
-    assert "(blank node)" in [v.label.value for v in m.field(EX.friend).values]  # a blank node gets a placeholder
-    assert [(v.term.value, v.label.value) for v in m.field(EX.note).values] == [("a note", "a note"), ("une note", "une note")]  # a literal is its own text
-    assert m.field(EX.colour).values[0].label.value == "Rouge"
+    assert "(blank node)" in [v.label.value for v in m.data.field(EX.friend).values]  # a blank node gets a placeholder
+    assert [(v.term.value, v.label.value) for v in m.data.field(EX.note).values] == [("a note", "a note"), ("une note", "une note")]  # a literal is its own text
+    assert m.data.field(EX.colour).values[0].label.value == "Rouge"
 
 
 def test_a_candidate_is_labelled_too_from_the_data_then_the_shapes_graph_then_its_local_name():
-    m = model(FRIENDS, FDATA, EX.x, suggestions=True, languages=["fr"], empty="all")
-    assert {t: l.value for t, l in m.field(EX.colour).candidate_labels.items()} == {EX.red: "Rouge", EX.green: "green", EX.blue: "Bleu"}
+    m = model(FRIENDS, FDATA, EX.x, suggestions=True, languages=["fr"])
+    assert {t: l.value for t, l in m.data.field(EX.colour).candidate_labels.items()} == {EX.red: "Rouge", EX.green: "green", EX.blue: "Bleu"}
     assert blank(FRIENDS, FDATA, suggestions=True).field(EX.colour).candidate_labels[EX.red].value == "Red"  # a blank form labels its candidates too
-    assert model(FRIENDS, FDATA, EX.x, empty="all").field(EX.colour).candidate_labels == {}  # none without suggestions
+    assert model(FRIENDS, FDATA, EX.x).data.field(EX.colour).candidate_labels == {}  # none without suggestions
 
 
 def test_the_label_role_of_the_shapes_that_target_a_value_counts():
     targeted = FRIENDS.replace("ex:Friend sh:path ex:friend ; sh:node ex:PersonShape .", "ex:Friend sh:path ex:friend .") + " ex:PersonShape sh:targetClass ex:Person ."
-    m = model(targeted, FDATA + " ex:bob a ex:Person .", EX.x, empty="all")
-    assert {v.term: v.label.value for v in m.field(EX.friend).values if v.term in (EX.bob, EX.amy)} == {EX.bob: "Smith", EX.amy: "Amelia"}
+    m = model(targeted, FDATA + " ex:bob a ex:Person .", EX.x)
+    assert {v.term: v.label.value for v in m.data.field(EX.friend).values if v.term in (EX.bob, EX.amy)} == {EX.bob: "Smith", EX.amy: "Amelia"}
 
 
 def test_the_focus_node_has_a_label_from_the_label_role_of_the_node_shape_else_like_any_value():
     shapes = FRIENDS + " ex:S sh:property ex:Own . ex:Own sh:path ex:ownName ; shui:propertyRole shui:LabelRole ."
-    m = model(shapes, FDATA + ' ex:x ex:ownName "Ex One" .', EX.x, empty="all")
-    assert m.focus_node == EX.x and m.node_label.value == "Ex One"
-    assert model(FRIENDS, FDATA, EX.bob, empty="all").node_label.value == "Robert"  # rdfs:label in the data
-    assert model(FRIENDS, FDATA, EX.nobody, empty="all").node_label.value == "nobody"  # the local name
-    assert blank(FRIENDS, FDATA).node_label is None  # a blank form has no node
+    m = model(shapes, FDATA + ' ex:x ex:ownName "Ex One" .', EX.x)
+    assert m.data.focus_node == EX.x and m.data.label.value == "Ex One"
+    assert model(FRIENDS, FDATA, EX.bob).data.label.value == "Robert"  # rdfs:label in the data
+    assert model(FRIENDS, FDATA, EX.nobody).data.label.value == "nobody"  # the local name
+    assert blank(FRIENDS, FDATA).data is None  # a form with no data loaded has no node
+
+
+def test_an_iri_given_as_text_is_a_node_but_an_rdflib_term_is_not_taken_for_text():
+    form = build_form(node_shape=str(EX.PersonShape.value), shapes_graph=g(SHAPES), data_graph=g(DATA))
+    assert form.node_shape == EX.PersonShape
+    assert form.load_data(str(EX.alice.value)).focus_node == EX.alice
+
+
+def test_to_json_is_the_template_with_the_data_in_it_and_the_data_alone_has_only_what_is_particular_to_the_node():
+    import json
+
+    form = model()
+    whole = json.loads(form.to_json())
+    assert whole["shape"] == "ex:PersonShape" and whole["role"] == "editor" and whole["languages"] == ["en", ""]
+    assert [f["path"] for f in whole["fields"]] == ["ex:name", "ex:age"]
+    assert {"name", "description", "order", "group", "min_count", "max_count", "alerts", "suggested", "default_widget", "property_shapes"} <= set(whole["fields"][0])
+    assert whole["data"]["focus_node"] == "ex:alice" and whole["data"] == json.loads(form.data.to_json())
+    name = whole["data"]["fields"][0]
+    assert name["path"] == "ex:name" and [v["value"] for v in name["values"]] == ["Alice"] and name["values"][0]["editable"] is True
+    assert "name" not in name and "order" not in name  # labels, order and counts stay in the template
+    assert json.loads(blank().to_json())["data"] is None
+
+
+def test_refresh_builds_the_template_again_and_reads_the_data_of_the_same_node_again():
+    shapes = g(SHAPES)
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=g(DATA))
+    held = form.load_data(EX.alice)
+    shapes.add((EX.Age, SH.name, literal("Years")))
+    form.refresh()
+    assert form.data is not held and form.data.focus_node == EX.alice  # a new data object; the one held is unchanged
+    assert [v.term.value for v in held.field(EX.name).values] == ["Alice"]

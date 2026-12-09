@@ -18,7 +18,7 @@ from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
 from starlayer.shacl import _adapter
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.terms import RDF, SH, BlankNode, n3
-from starlayer.shacl.form import Form
+from starlayer.shacl.form import StarForm
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.results import RulesResult, ValidationReport
 from starlayer.shacl.validation_modes import ValidationMode
@@ -403,29 +403,28 @@ def build_form(
     placement: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
     languages: Any | None = None,
-) -> Form:
-    """The form of ``node_shape``: its fields with widgets, then, for a node, the values and where each value comes from, as a ``Form``.
+) -> StarForm:
+    """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
     ``node_shape``'s own ``sh:property`` values are the fields (property shapes with one path are one field), as for ``select_widgets``; the
-    application chooses the node shape. The result is the blank form: every field in order and sections, with ``default_widget`` and
-    ``value_dependence`` (whether the values of a node can change the widget), no values. ``form.populate_form(focus_node)`` returns the
-    same form for a node of ``data_graph`` (given here, or to ``populate_form``): values with their source and editability, the widget of
-    each value where they can differ, ``others`` and, with ``report=``, the ``errors``. A join of answers StarLayer already gives, with no
+    application chooses the node shape. The template has every field in order and sections, with ``default_widget`` and
+    ``value_dependence`` (whether the values of a node can change the widget), and no values. ``form.load_data(focus_node)`` reads a node of ``data_graph`` (given here, or to ``load_data``) into ``form.data``: values with their source and editability, the widget of
+    each value where they can differ and, with ``report=``, the ``errors``. A join of answers StarLayer already gives, with no
     vocabulary of its own. The data graph may suggest (stored values, candidates) but never decides validity: ``errors`` come only from a
-    ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``FormField.check(value)`` validates one
-    value on demand for a populated form.
+    ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``StarFormDataField.check(value)`` validates one
+    value on demand once data is loaded.
 
     ``role``: ``"editor"`` or ``"viewer"`` (SHACL UI). ``languages`` is a language tag or an ordered list of them for the labels, descriptions and alerts of the form (label and
     language resolution, SHACL UI): else the ``shui:languagePreference`` of the ``shui:Configuration`` in the shapes graph; ``en`` and then the untagged literal (``""``)
     are added at the end when the list lacks them, a tag matches as ``en`` matches ``en-US``, and when no literal matches the one with the smallest tag is
     used. A field's label is found through ``shui:labelPreference`` (a list of property IRIs, default ``sh:name``) in the first property shape that has one, then
-    from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``Form.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``Form.node_label``) is its own text for a
+    from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``StarForm.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``StarFormData.label``) is its own text for a
     literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
     data graph and then the shapes graph, else its local name.
     ``scoring_graph`` (``None``: no scoring catalog, as for ``select_widgets``, so only widgets the
     shapes name) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
     ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
-    come with ``populate_form``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
+    come with ``load_data``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
     (``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
     ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
     section of the first field in key order comes first); the default is the Core rule: ungrouped fields first by their ``sh:order``, then
@@ -918,10 +917,10 @@ class StarShaclProcessor:
         placement: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         languages: Any | None = None,
-    ) -> Form:
-        """The form of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
-        ``populate_form``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
-        constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``FormField.check`` and ``only_valid``;
+    ) -> StarForm:
+        """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
+        ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
+        constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
         ``sh:values`` values are computed on the data graph without an entailment regime."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)

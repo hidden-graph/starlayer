@@ -13,11 +13,13 @@ from starlayer.shacl.errors import (
     ShapeError,
 )
 from starlayer.shacl.form import (
-    Form,
     FormAlert,
     FormField,
     FormGroup,
     FormValue,
+    StarForm,
+    StarFormData,
+    StarFormDataField,
 )
 from starlayer.shacl.meta_shapes import MetaScope, meta_scope, meta_validate
 from starlayer.shacl.node_expression_api import (
@@ -128,7 +130,9 @@ __all__ = [
     "check_value",
     "ValueCheck",
     "build_form",
-    "Form",
+    "StarForm",
+    "StarFormData",
+    "StarFormDataField",
     "FormGroup",
     "FormAlert",
     "FormField",

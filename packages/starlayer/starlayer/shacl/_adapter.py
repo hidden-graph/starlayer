@@ -710,7 +710,7 @@ def check_value(
 
 
 def build_form(**options: Any) -> Any:
-    """``build_form()`` on the engine: a ``Form`` (the options are those of ``starlayer.shacl.build_form`` plus the processor's)."""
+    """``build_form()`` on the engine: a ``StarForm`` (the options are those of ``starlayer.shacl.build_form`` plus the processor's)."""
     from starlayer.shacl.form import build_form as build
 
     return build(**options)

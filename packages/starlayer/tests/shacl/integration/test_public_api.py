@@ -6,8 +6,9 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarLayerGraph, isomorphic
 from starlayer.shacl import (
+    StarForm,
+    StarFormData,
     Candidates,
-    Form,
     ReportDiff,
     ReportResult,
     ValueCheck,
@@ -90,10 +91,10 @@ def test_value_form_and_check_value_are_public():
     assert isinstance(found, ValueCheck) and found.conforms and found.results == ()
 
 
-def test_build_form_is_public_and_returns_a_form_that_populates():
+def test_build_form_is_public_and_returns_a_star_form_that_loads_data():
     blank = build_form(node_shape=EX.S, shapes_graph=graph("ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ."), data_graph=graph("ex:a ex:p 1 ."))
-    m = blank.populate_form(EX.a)
-    assert isinstance(blank, Form) and isinstance(m, Form) and [f.path_term for f in m.fields] == [to_engine(EX.p)]
+    m = blank.load_data(EX.a)
+    assert isinstance(blank, StarForm) and blank.data is m and isinstance(m, StarFormData) and [f.path_term for f in m.fields] == [to_engine(EX.p)]
 
 
 def test_the_other_helpers_are_importable_and_callable():

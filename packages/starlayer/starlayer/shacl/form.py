@@ -1,8 +1,8 @@
 """``build_form()``: the form of one node shape, as one join of answers StarLayer already gives.
 
 A form editor asks for the fields of a node shape: in what order and sections, with which widget, and, for a node, which values and where
-each value comes from. ``build_form`` answers for the node shape alone (a blank form an application can draw for a new node), and
-``Form.populate_form(focus_node)`` answers for a node of the data graph. The answer is assembled from the property shapes' own
+each value comes from. ``build_form`` answers for the node shape alone (the template, which an application can draw for a new node), and
+``StarForm.load_data(focus_node)`` answers for a node of the data graph. The answer is assembled from the property shapes' own
 ``sh:name``, ``sh:description``, ``sh:order``, ``sh:group`` and ``sh:defaultValue`` (SHACL Core), ``select_widgets`` and
 ``shui:suggestedValues`` (SHACL UI), ``value_form``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``check_value`` and a
 report the caller passes. No vocabulary of its own is read except StarLayer's ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` / ``stsh:secondary``
@@ -25,9 +25,12 @@ Rules that hold throughout:
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, get_args
+
+import pyoxigraph as ox
 
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.candidates import ordered
@@ -36,6 +39,7 @@ from starlayer.shacl.engine.deactivation import deactivated_at
 from starlayer.shacl.engine.executor import Context, _deactivated
 from starlayer.shacl.engine.paths import canonical_path_text, eval_path
 from starlayer.shacl.engine.plan import SH, Plan
+from starlayer.shacl.engine.text import Words
 from starlayer.shacl.engine.terms import (
     NS,
     RDF,
@@ -62,7 +66,6 @@ from starlayer.shacl.value_check import ValueCheck
 STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")
 
 _ROLES = get_args(Role)
-_EMPTY = ("auto", "all", "none")
 SOURCES = ("stored", "inferred", "computed", "default")
 REASONS = ("inferred", "computed", "default", "path", "role")
 
@@ -78,7 +81,7 @@ class FormValue:
 
     ``members`` is for a field whose ``value_form`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
     (``rdf:nil`` is the empty list) they are its members in the list's own order, else None. ``term`` stays the list head, one value. ``errors`` are the
-    results of a report passed to ``populate_form`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
+    results of a report passed to ``load_data`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
     literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says."""
 
     term: Any
@@ -158,12 +161,12 @@ class FormField(WidgetField):
     def check(self, value: Any) -> ValueCheck:
         """Whether ``value`` would be accepted for this field of the node: ``check_value()`` on the first contributing property shape,
         on demand (nothing is computed up front). A ``ValueError`` for a field with no property shape (one made by hand), and a
-        form with no focus node (``populate_form`` first)."""
+        form with no focus node (``load_data`` first)."""
         context: _CheckContext | None = self._context
         if context is None or not self.property_shapes:
             raise ValueError("this field has no property shape, so there is nothing to check a value against")
         if context.node is None:
-            raise ValueError("this form has no focus node: call populate_form(focus_node) first, a value is checked for a node")
+            raise ValueError("this form has no focus node: call load_data(focus_node) first, a value is checked for a node")
         from starlayer.shacl import _adapter
 
         return _adapter.check_value(
@@ -203,7 +206,7 @@ def _fields_of(items: tuple) -> tuple[FormField, ...]:
 
 @dataclass(frozen=True)
 class _Setup:
-    """What ``build_form`` was given, kept so ``Form.populate_form`` builds the same form for a node."""
+    """What ``build_form`` was given, kept so ``StarForm.load_data`` builds the same form for a node."""
 
     shapes: Any
     data: Any | None
@@ -221,16 +224,15 @@ class _Setup:
 
 
 @dataclass(frozen=True)
-class Form:
-    """The form of one node shape: ``items`` the fields its ``sh:property`` values describe and the groups they are in, in one sequence by order
-    (SHACL UI: groups and the fields that are in no group are ordered together, those with no order last, ties by label). ``label`` is the node shape's label,
-    ``alerts`` its ``shui:alert`` values, ``node_label`` the label of the focus node (the label of a value: ``FormValue.label``) and ``languages`` the language list labels
-    were chosen by. ``focus_node`` is None for the blank form
-    ``build_form`` returns (every field, no values, ``multi`` None) and the node for the one ``populate_form`` returns. Predicates of the node that no property shape covers are not
-    part of the form (the shapes decide what the form shows; a ``sh:closed`` violation is a ``node_errors`` result). ``notes`` say what was left out or ignored. The results of a report
-    passed to ``populate_form`` are on the field and the value they are about; ``node_errors`` are those about the node that no field takes (no
-    ``sh:resultPath``, or a path no field has) and ``form_errors`` those about any other focus node. ``hidden_empty`` counts the fields the ``empty`` setting left
-    out."""
+class _Assembly:
+    """The form of one node shape as ``_assemble`` builds it: ``items`` the fields its ``sh:property`` values describe and the groups they are in,
+    in one sequence by order (SHACL UI: groups and the fields that are in no group are ordered together, those with no order last, ties by label).
+    ``label`` is the node shape's label, ``alerts`` its ``shui:alert`` values, ``node_label`` the label of the focus node and ``languages`` the language
+    list labels were chosen by. ``focus_node`` is None for the template (every field, no values, ``multi`` None) and the node for an assembly read for
+    ``StarForm.load_data``. Predicates of the node that no property shape covers are not part of the form (the shapes decide what the form shows; a
+    ``sh:closed`` violation is a ``node_errors`` result). ``notes`` say what was left out or ignored. The results of a report are on the field and the value
+    they are about; ``node_errors`` are those about the node that no field takes (no ``sh:resultPath``, or a path no field has) and ``form_errors`` those
+    about any other focus node."""
 
     node_shape: Any
     role: str
@@ -238,13 +240,11 @@ class Form:
     items: tuple[FormField | FormGroup, ...]
     notes: tuple[str, ...]
     node_errors: tuple[ReportResult, ...]
-    hidden_empty: int
     label: Any | None = None
     alerts: tuple[FormAlert, ...] = ()
     languages: tuple[str, ...] = ()
     form_errors: tuple[ReportResult, ...] = ()
     node_label: Any | None = None
-    _setup: _Setup | None = field(default=None, repr=False, compare=False)
 
     @property
     def fields(self) -> tuple[FormField, ...]:
@@ -265,31 +265,13 @@ class Form:
         walk(self.items)
         return tuple(out)
 
-    def field(self, path: Any) -> FormField | None:
-        """The field for ``path``, looked up in the fields; None when there is none. ``path`` is a ``sh:path`` term
-        or predicate IRI, a field's ``path`` text, its canonical key, or the same path in SPARQL."""
-        shapes = self._setup.shapes if self._setup is not None else None
-        if isinstance(path, str):
-            return next((f for f in self.fields if path == f.path or (shapes is not None and f.path_term is not None and path in path_forms(shapes, f.path_term))), None)
-        path = to_engine(path)
-        return next((f for f in self.fields if f.path_term == path), None)
 
-    def populate_form(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, empty: str = "auto") -> Form:
-        """The same form for ``focus_node``, read in the data graph ``build_form`` was given (or ``data_graph``): each field's values with their
-        source and editability, the widget of each value where the values can change the widget, and the ``errors`` of ``report``
-        (a ``ValidationReport`` or a report graph; nothing is validated). A field whose ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` is not
-        for the node is left out. ``empty`` says which fields without a value are kept: ``"auto"`` (a viewer hides them; an editor keeps required fields and
-        fields with a value), ``"all"`` or ``"none"``; ``hidden_empty`` counts what is left out. The blank form is unchanged."""
-        if self._setup is None:
-            raise ValueError("this form was not made by build_form")
-        if empty not in _EMPTY:
-            raise ValueError("empty must be 'auto', 'all' or 'none', got " + repr(empty))
-        setup = self._setup
-        if data_graph is not None:
-            setup = replace(setup, data=_data_view(data_graph, setup.shapes))
-        if setup.data is None:
-            raise ValueError("populate_form needs a data graph: give data_graph= to build_form or to populate_form")
-        return _assemble(setup, to_engine(focus_node), report, empty)
+def _find_field(fields: tuple, shapes: Any, path: Any) -> Any | None:
+    """The field for ``path`` among ``fields``: a ``sh:path`` term or predicate IRI, a field's ``path`` text, its canonical key, or the same path in SPARQL."""
+    if isinstance(path, str):
+        return next((f for f in fields if path == f.path or (shapes is not None and f.path_term is not None and path in path_forms(shapes, f.path_term))), None)
+    path = to_engine(path)
+    return next((f for f in fields if f.path_term == path), None)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -359,7 +341,7 @@ class _Builder:
 
     def holds(self, prop: Any) -> bool:
         if self.node is None:
-            return True  # a blank form has every field; populate_form leaves out the ones that are not for the node
+            return True  # a blank form has every field; load_data marks the ones that are not for the node hidden
         """``stsh:formHeldBy`` / ``stsh:formOnlyFor`` of a property shape (the ``shacl_shacl_ui`` form shapes). ``formHeldBy``: the field is
         for a node that is a value of ``sh:parameter`` of a node of one of these classes, and for a node nothing holds yet. ``formOnlyFor``:
         the field is for a node of one of these classes. Types are the ``rdf:type`` triples of the data graph and ``inferred_graph``, with
@@ -569,13 +551,13 @@ def build_form(
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
     languages: Any = None,
-) -> Form:
-    """The blank form of ``node_shape``; the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
+) -> StarForm:
+    """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
 
     if role not in _ROLES:
         raise ValueError("role must be 'editor' or 'viewer', got " + repr(role))
-    node_shape = to_engine(node_shape)
+    node_shape = _as_term(node_shape)
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
@@ -595,11 +577,342 @@ def build_form(
         floor=conformance_disallows,
         languages=languages,
     )
-    return _assemble(setup, None, None, "all")
+    return StarForm(setup)
 
 
-def _assemble(setup: _Setup, node: Any | None, report: Any | None, empty: str) -> Form:
-    """The form of ``setup.node_shape``: blank when ``node`` is None, else populated from the data graph."""
+# ---------------------------------------------------------------------------------------------------------------------
+# StarForm: the template, and the data of one node
+
+
+def _as_term(value: Any) -> Any:
+    """A node as an engine term: an IRI given as text (``"http://example.com/ns#ada"``) becomes a ``NamedNode``; any other value goes through ``to_engine``."""
+    if type(value) is str:
+        return ox.NamedNode(value)
+    return to_engine(value)
+
+
+def _literal_text(term: Any) -> str | None:
+    """One literal as its text (a label, a name); None stays None."""
+    if term is None:
+        return None
+    return term.value if isinstance(term, Literal) else text(term)
+
+
+def _number(value: float | None) -> float | int | None:
+    return int(value) if value is not None and float(value).is_integer() else value
+
+
+@dataclass(frozen=True)
+class StarFormDataField:
+    """What one node gives one field of a ``StarForm``: ``values`` (each a :class:`FormValue`, with its label, source, ``editable``, ``reason`` and ``errors``),
+    ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (the field is not for this node: ``stsh:formHeldBy`` /
+    ``stsh:formOnlyFor``, until ``shui:hidden`` replaces them) and ``read_only`` (False until ``shui:readOnly`` is read). Everything that does not depend
+    on the node (name, description, order, group, counts, alerts, the default widget) stays in the template. ``widget_for(value)`` is the widget of one value
+    (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
+    :meth:`FormField.check` says."""
+
+    path: str
+    path_term: Any
+    multi: bool
+    hidden: bool
+    read_only: bool
+    values: tuple[FormValue, ...]
+    errors: tuple[ReportResult, ...] = ()
+    candidates: Candidates | None = None
+    candidate_labels: dict = field(default_factory=dict)
+    _field: FormField | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def value_dependence(self) -> str | None:
+        """``WidgetField.value_dependence`` once the values were checked (``"same"`` or ``"differs"``); None for a hidden field."""
+        return self._field.value_dependence if self._field is not None else None
+
+    @property
+    def value_widgets(self) -> dict:
+        """``WidgetField.value_widgets``: the widget of each value that differs from the field's default (empty when none does)."""
+        return dict(self._field.value_widgets) if self._field is not None else {}
+
+    def widget_for(self, value: Any) -> Any:
+        """``WidgetField.widget_for`` of the field this data came from."""
+        if self._field is None:
+            raise ValueError("this field is hidden for the node, so it has no widgets")
+        return self._field.widget_for(value)
+
+    def check(self, value: Any) -> ValueCheck:
+        """Whether ``value`` would be accepted for this field of the node (``FormField.check``)."""
+        if self._field is None:
+            raise ValueError("this field is hidden for the node, so there is nothing to check a value against")
+        return self._field.check(value)
+
+
+@dataclass(frozen=True)
+class StarFormData:
+    """The data of one node for a ``StarForm``: ``focus_node``, its ``label``, the ``shape``, one :class:`StarFormDataField` per field of the template (in the template's
+    order), ``node_errors`` (results about the node that no field takes), ``form_errors`` (results about any other focus node) and ``notes``. A later
+    ``load_data`` does not change a data object already held: the StarForm replaces its ``data`` with a new one."""
+
+    focus_node: Any
+    label: Any | None
+    shape: Any
+    fields: tuple[StarFormDataField, ...]
+    node_errors: tuple[ReportResult, ...] = ()
+    form_errors: tuple[ReportResult, ...] = ()
+    notes: tuple[str, ...] = ()
+    _words: Any = field(default=None, repr=False, compare=False)
+    _shapes: Any = field(default=None, repr=False, compare=False)
+
+    def field(self, path: Any) -> StarFormDataField | None:
+        """The data of the field for ``path`` (see :meth:`StarForm.field`); None when there is none."""
+        return _find_field(self.fields, self._shapes, path)
+
+    def to_dict(self) -> dict[str, Any]:
+        """The data as plain Python values (what ``to_json`` writes)."""
+        words = self._words
+        return {
+            "focus_node": _term_text(words, self.focus_node),
+            "label": _literal_text(self.label),
+            "shape": words.shape(self.shape),
+            "node_errors": [_result_dict(words, r) for r in self.node_errors],
+            "form_errors": [_result_dict(words, r) for r in self.form_errors],
+            "fields": [
+                {
+                    "path": f.path,
+                    "multi": f.multi,
+                    "hidden": f.hidden,
+                    "read_only": f.read_only,
+                    "errors": [_result_dict(words, r) for r in f.errors],
+                    "values": [_value_dict(words, f, v) for v in f.values],
+                }
+                for f in self.fields
+            ],
+        }
+
+    def to_json(self, indent: int | None = None) -> str:
+        """The data as JSON text."""
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+def _term_text(words: Any, term: Any) -> str:
+    """A data term as text for JSON: a literal is its lexical form, a blank node ``_:label``, an IRI prefixed with the prefixes of the graphs."""
+    if isinstance(term, Literal):
+        return term.value
+    if isinstance(term, ox.BlankNode):
+        return "_:" + term.value
+    return words.data(term)
+
+
+def _result_dict(words: Any, result: ReportResult) -> dict[str, Any]:
+    return {
+        "severity": words.shape(result.severity),
+        "message": _literal_text(result.messages[0]) if result.messages else None,
+        "path": words.shape(result.path) if result.path is not None else None,
+        "value": _term_text(words, result.value) if result.has_value else None,
+        "source_shape": words.shape(result.source_shape) if result.source_shape is not None else None,
+    }
+
+
+def _value_dict(words: Any, data_field: StarFormDataField, value: FormValue) -> dict[str, Any]:
+    widget = None
+    if data_field._field is not None:
+        answer = data_field._field.widget_for(value.term)
+        widget = words.shape(answer.widget) if answer.listed and answer.widget is not None else None
+    out: dict[str, Any] = {"value": _term_text(words, value.term), "label": _literal_text(value.label), "editable": value.editable}
+    if value.reason is not None:
+        out["reason"] = value.reason
+    out["widget"] = widget
+    out["errors"] = [_result_dict(words, r) for r in value.errors]
+    return out
+
+
+class StarForm:
+    """The form of one node shape: the template (fields, groups, labels, alerts, widgets) and, once ``load_data`` has run, the data of one node.
+
+    ``processor.build_form(node_shape, role=...)`` makes one. The template does not depend on a node and relies on the shapes graph not changing;
+    ``refresh()`` builds it again after the shapes graph or the scoring graph changed. ``data`` is None until ``load_data(id)`` reads one node of the data
+    graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` already held is unchanged). The template is also read through ``node_shape``,
+    ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
+    fields hold no values. ``to_json()`` is the whole form (template and data) as JSON text."""
+
+    def __init__(self, setup: _Setup) -> None:
+        self._setup = setup
+        self._assembly = _assemble(setup, None, None)
+        self._last: tuple[Any, Any] | None = None
+        self.data: StarFormData | None = None
+
+    # -- the template
+    @property
+    def node_shape(self) -> Any:
+        return self._assembly.node_shape
+
+    @property
+    def role(self) -> str:
+        return self._assembly.role
+
+    @property
+    def label(self) -> Any | None:
+        """The label of the node shape."""
+        return self._assembly.label
+
+    @property
+    def alerts(self) -> tuple[FormAlert, ...]:
+        return self._assembly.alerts
+
+    @property
+    def languages(self) -> tuple[str, ...]:
+        return self._assembly.languages
+
+    @property
+    def notes(self) -> tuple[str, ...]:
+        return self._assembly.notes
+
+    @property
+    def items(self) -> tuple[FormField | FormGroup, ...]:
+        return self._assembly.items
+
+    @property
+    def fields(self) -> tuple[FormField, ...]:
+        """The fields of the template in order, those in groups too."""
+        return self._assembly.fields
+
+    @property
+    def groups(self) -> tuple[FormGroup, ...]:
+        """Every group of the template, the nested ones too, in order."""
+        return self._assembly.groups
+
+    def field(self, path: Any) -> FormField | None:
+        """The field for ``path``: a ``sh:path`` term or predicate IRI, a field's ``path`` text (Turtle), its canonical key, or the same path in SPARQL; None when there is none."""
+        return _find_field(self.fields, self._setup.shapes, path)
+
+    # -- the data
+    def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None) -> StarFormData:
+        """Read ``focus_node`` from the data graph (the processor's, or ``data_graph``) into ``data``, replacing the data held, and return it.
+
+        The node shape works as if it targeted the node, so the form is the same whether or not the node conforms to it. ``report`` (a ``ValidationReport``
+        or a report graph; nothing is validated) puts its results on the node, a field or a value. Every field of the template has an entry, in the
+        template's order; a field that is not for the node is ``hidden`` with no values."""
+        setup = self._setup
+        if data_graph is not None:
+            setup = replace(setup, data=_data_view(data_graph, setup.shapes))
+        if setup.data is None:
+            raise ValueError("load_data needs a data graph: give data_graph= to build_form or to load_data")
+        node = _as_term(focus_node)
+        assembled = _assemble(setup, node, report)
+        by_path = {f.path_term: f for f in assembled.fields}
+        fields = []
+        for template in self.fields:
+            populated = by_path.get(template.path_term)
+            if populated is None:
+                fields.append(StarFormDataField(path=template.path, path_term=template.path_term, multi=False, hidden=True, read_only=False, values=()))
+                continue
+            fields.append(
+                StarFormDataField(
+                    path=populated.path,
+                    path_term=populated.path_term,
+                    multi=bool(populated.multi),
+                    hidden=False,
+                    read_only=False,
+                    values=populated.values,
+                    errors=populated.errors,
+                    candidates=populated.candidates,
+                    candidate_labels=populated.candidate_labels,
+                    _field=populated,
+                )
+            )
+        data_view = setup.data
+        self.data = StarFormData(
+            focus_node=node,
+            label=assembled.node_label,
+            shape=assembled.node_shape,
+            fields=tuple(fields),
+            node_errors=assembled.node_errors,
+            form_errors=assembled.form_errors,
+            notes=assembled.notes,
+            _words=Words(data_view, setup.shapes),
+            _shapes=setup.shapes,
+        )
+        self._last = (focus_node, report, data_graph)
+        return self.data
+
+    def refresh(self) -> None:
+        """Build the template again, widgets included, after the shapes graph or the scoring graph changed. The data held is read again for its node."""
+        self._assembly = _assemble(self._setup, None, None)
+        if self._last is not None:
+            node, report, data_graph = self._last
+            self.load_data(node, data_graph=data_graph, report=report)
+
+    # -- JSON
+    def to_dict(self) -> dict[str, Any]:
+        """The whole form (template and data) as plain Python values (what ``to_json`` writes)."""
+        words = Words(self._setup.shapes, self._setup.shapes)
+        return {
+            "shape": words.shape(self.node_shape),
+            "label": _literal_text(self.label),
+            "role": self.role,
+            "languages": list(self.languages),
+            "label_preference": None,
+            "default_order": None,
+            "default_namespace": None,
+            "time_zone": None,
+            "read_only_graphs": [],
+            "alerts": [_alert_dict(words, a) for a in self.alerts],
+            "data": self.data.to_dict() if self.data is not None else None,
+            "groups": _group_dicts(words, self.items),
+            "roles": {},
+            "fields": [_field_dict(words, f) for f in self.fields],
+            "unimplemented_widgets": [],
+        }
+
+    def to_json(self, indent: int | None = None) -> str:
+        """The whole form (template and data) as JSON text."""
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+def _alert_dict(words: Any, alert: FormAlert) -> dict[str, Any]:
+    return {"text": _literal_text(alert.text), "severity": words.shape(alert.severity)}
+
+
+def _field_dict(words: Any, f: FormField) -> dict[str, Any]:
+    return {
+        "path": f.path,
+        "name": _literal_text(f.name),
+        "description": _literal_text(f.description),
+        "order": _number(f.order),
+        "group": words.shape(f.group) if f.group is not None else None,
+        "min_count": f.min_count,
+        "max_count": f.max_count,
+        "alerts": [_alert_dict(words, a) for a in f.alerts],
+        "read_only": None,
+        "choices": None,
+        "suggested": [_term_text(words, t) for t in f.suggested],
+        "data_conditions": f.value_dependence != "none",
+        "default_widget": words.shape(f.default_widget) if f.default_widget is not None else None,
+        "multi_widget": None,
+        "property_shapes": [_term_text(words, p) if isinstance(p, ox.BlankNode) else words.shape(p) for p in f.property_shapes],
+    }
+
+
+def _group_dicts(words: Any, items: tuple, parent: Any = None) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, FormGroup):
+            continue
+        out.append(
+            {
+                "group": words.shape(item.group) if item.group is not None else None,
+                "label": _literal_text(item.label),
+                "description": _literal_text(item.description),
+                "order": _number(item.order),
+                "parent": parent,
+                "collapsed": item.collapsed,
+                "fields": [f.path for f in item.items if isinstance(f, FormField)],
+            }
+        )
+        out.extend(_group_dicts(words, item.items, words.shape(item.group) if item.group is not None else None))
+    return out
+
+
+def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
+    """The form of ``setup.node_shape``: the template when ``node`` is None, else the form read for that node of the data graph."""
     from starlayer.graph import StarLayerGraph
     from starlayer.shacl import _adapter
 
@@ -712,36 +1025,25 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, empty: str) -
             )
         )
 
-    # empty fields (a blank form keeps every field)
-    def keep(f: FormField) -> bool:
-        if node is None or f.values or empty == "all":
-            return True
-        if empty == "none" or role == "viewer":
-            return False
-        return f.required
-
-    shown = [f for f in fields if keep(f)]
-    hidden = len(fields) - len(shown)
+    shown = fields
     items = _layout(builder, shown, setup.placement)
 
     # the results no field takes: about the node itself, or about a node the form does not show
     taken = {f.path_term for f in shown}
     node_errors = tuple(r for r in at_node if r.path not in taken)
     form_errors = tuple(r for r in results if node is None or r.focus != node)
-    return Form(
+    return _Assembly(
         node_shape=host,
         role=role,
         focus_node=node,
         items=items,
         notes=tuple(dict.fromkeys([*builder.notes, *labels.notes])),
         node_errors=node_errors,
-        hidden_empty=hidden,
         label=labels.resource_label(host),
         alerts=builder.alerts([host]),
         languages=labels.languages,
         form_errors=form_errors,
         node_label=labels.value_label(node, [host]) if node is not None else None,
-        _setup=setup,
     )
 
 
