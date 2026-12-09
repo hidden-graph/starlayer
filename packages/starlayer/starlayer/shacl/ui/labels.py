@@ -16,8 +16,7 @@ label of a field. This module follows it, and where the draft is silent says wha
   words; a complex path is written from the labels of its steps.
 - **A value's label** (Value Node Labels): a literal is its own text; otherwise the values of the path of the ``shui:LabelRole`` property shape of the node
   shape that applies to the value (the ``sh:node`` shapes of its field, and the shapes that target it), in the order of the roles; then the label properties
-  (``rdfs:label`` by default) of the value in the data graph, then in the shapes graph; then the local name of an IRI; for a blank node the placeholder
-  ``(blank node)``.
+  (``rdfs:label`` by default) of the value in the data graph, then in the shapes graph; then the local name of an IRI; for a blank node its contents as Turtle writes them (``[ ex:city "London" ]``), or for the node of a nested form the label of its shape in brackets (``(Address)``, set by the form).
 """
 
 from __future__ import annotations
@@ -31,6 +30,7 @@ from starlayer.shacl.engine.components.core_value import rdf_list
 from starlayer.shacl.engine.paths import eval_path, parse_path
 from starlayer.shacl.engine.plan import SH, Path
 from starlayer.shacl.engine.terms import RDFS, BlankNode, Literal, NamedNode
+from starlayer.shacl.engine.text import stringify_node
 from starlayer.shacl.ui.field_info import path_of, term_key
 from starlayer.shacl.ui.property_roles import LABEL_ROLE, property_shapes_for_role
 
@@ -201,7 +201,10 @@ class Labels:
                 found = self.literals(graph, value, predicate)
                 if found:
                     return self.choose(found)
-        return Literal(local_name(value)) if isinstance(value, NamedNode) else Literal("(blank node)")
+        if isinstance(value, NamedNode):
+            return Literal(local_name(value))
+        graph = self.data if self.data is not None else self.shapes
+        return Literal(stringify_node(graph, value))  # a blank node: its contents as Turtle writes them, ``[ ex:city "London" ; ... ]
 
     def description(self, property_shapes: list[Any], predicate: Any = SH.description) -> Literal | None:
         """The description: the first property shape that has one, in the language chosen among its values."""

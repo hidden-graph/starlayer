@@ -67,6 +67,8 @@ from starlayer.shacl.value_check import ValueCheck
 STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")
 
 _ROLES = get_args(Role)
+DEPTH_LIMIT = "depth_limit"  # FormValue.form_data of a value whose nested form was not loaded, because load_data reached max_depth
+DEFAULT_MAX_DEPTH = 3
 SOURCES = ("stored", "inferred", "computed", "default")
 REASONS = ("inferred", "computed", "default", "path", "role", "read_only", "graph")
 
@@ -83,7 +85,10 @@ class FormValue:
     ``members`` is for a field whose ``value_form`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
     (``rdf:nil`` is the empty list) they are its members in the list's own order, else None. ``term`` stays the list head, one value. ``errors`` are the
     results of a report passed to ``load_data`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
-    literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says."""
+    literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says.
+
+    ``form_data`` is set when the value is a node the field shows as a nested form (``FormField.nested_form``): the :class:`StarFormData` of that node; the node itself (a term) when its data is
+    already in the form above (a loop, or the same node twice); ``DEPTH_LIMIT`` when ``load_data`` stopped at ``max_depth``. None for a value that is not shown nested."""
 
     term: Any
     source: str
@@ -92,6 +97,7 @@ class FormValue:
     members: tuple[Any, ...] | None = None
     errors: tuple[ReportResult, ...] = ()
     label: Any | None = None
+    form_data: Any = None
 
 
 @dataclass(frozen=True)
@@ -144,6 +150,8 @@ class FormField(WidgetField):
     the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
     of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
     app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``;
+    ``nested_form`` is the node shape of the nested form the field shows its values in (``sh:node``, when the field's widget is ``shui:DetailsEditor`` or ``shui:DetailsViewer``), else None, and
+    ``multi_widget`` the widget that takes every value of the field at once (a multi widget such as ``shui:ValueTableViewer``: it is also the ``default_widget``), else None.
     ``choices`` are the members of the field's ``sh:in`` (None when it has none) and ``suggested`` the ``shui:suggestedValues`` of the shape, each a :class:`FormChoice` in list order with its label; a member that
     the field's constraints would refuse is left out of both (a count such as ``sh:minCount 2`` is not about one value and is not held against it), and they are not candidates. ``errors`` are the report's
     results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
@@ -170,6 +178,8 @@ class FormField(WidgetField):
     group_order: float | None = None
     read_only: bool | None = None
     data_conditions: bool = False
+    nested_form: Any | None = None
+    multi_widget: Any | None = None
     _context: Any = field(default=None, repr=False, compare=False)
 
     def check(self, value: Any) -> ValueCheck:
@@ -243,8 +253,8 @@ class _Setup:
 
 
 @dataclass(frozen=True)
-class _Assembly:
-    """The form of one node shape as ``_assemble`` builds it: ``items`` the fields its ``sh:property`` values describe and the groups they are in,
+class FormTemplate:
+    """The form of one node shape as ``_assemble`` builds it (the template of a :class:`StarForm`, and each entry of its ``nested_forms``): ``items`` the fields its ``sh:property`` values describe and the groups they are in,
     in one sequence by order (SHACL UI: groups and the fields that are in no group are ordered together, those with no order last, ties by label).
     ``label`` is the node shape's label, ``alerts`` its ``shui:alert`` values, ``node_label`` the label of the focus node and ``languages`` the language
     list labels were chosen by. ``focus_node`` is None for the template (every field, no values, ``multi`` None) and the node for an assembly read for
@@ -338,6 +348,7 @@ def _check_time_zone(value: str) -> str | None:
     return None
 
 
+_MULTI_WIDGETS = frozenset({SHUI.ValueTableViewer})  # the built-in widgets that take all the values of a field
 _COUNT_COMPONENTS = frozenset({SH.MinCountConstraintComponent, SH.QualifiedMinCountConstraintComponent})  # about how many values, not about one value
 
 
@@ -384,6 +395,24 @@ class _Builder:
         self.have_data = False  # set by _assemble: whether the build was given a data graph (what a value check reads)
         self._chains: dict[Any, list] = {}
 
+
+    # ---- nested forms and multi widgets
+
+    def nested_shape(self, props: list[Any], widget: Any) -> Any | None:
+        """The node shape of the nested form of a field: the ``sh:node`` of its first property shape that has one, when the field's widget is ``shui:DetailsEditor`` or ``shui:DetailsViewer``; else None."""
+        if widget not in (SHUI.DetailsEditor, SHUI.DetailsViewer):
+            return None
+        for prop in props:
+            for shape in sorted(self.shapes.objects(prop, SH.node), key=_key):
+                if not isinstance(shape, Literal):
+                    return shape
+        return None
+
+    def is_multi_widget(self, widget: Any) -> bool:
+        """Whether a widget takes every value of a field at once: ``shui:ValueTableViewer``, or a widget the shapes graph types ``shui:MultiEditor`` or ``shui:MultiViewer``."""
+        if widget is None:
+            return False
+        return widget in _MULTI_WIDGETS or any((widget, RDF.type, kind) in self.shapes for kind in (SHUI.MultiEditor, SHUI.MultiViewer))
 
     # ---- configuration (SHACL UI, global configuration)
 
@@ -995,6 +1024,9 @@ def _value_dict(words: Any, data_field: StarFormDataField, value: FormValue) -> 
         out["reason"] = value.reason
     out["widget"] = widget
     out["errors"] = [_result_dict(words, r) for r in value.errors]
+    if value.form_data is not None:
+        data = value.form_data
+        out["form_data"] = data.to_dict() if isinstance(data, StarFormData) else (data if data == DEPTH_LIMIT else _term_text(words, data))
     return out
 
 
@@ -1010,7 +1042,8 @@ class StarForm:
     def __init__(self, setup: _Setup) -> None:
         self._setup = setup
         self._assembly = _assemble(setup, None, None)
-        self._last: tuple[Any, Any] | None = None
+        self._nested = _nested_templates(setup, self._assembly)
+        self._last: tuple[Any, ...] | None = None
         self.data: StarFormData | None = None
 
     # -- the template
@@ -1038,6 +1071,12 @@ class StarForm:
     @property
     def notes(self) -> tuple[str, ...]:
         return self._assembly.notes
+
+    @property
+    def nested_forms(self) -> dict[Any, FormTemplate]:
+        """The templates of the nested forms of the fields, each once, keyed by node shape: a ``sh:node`` that several fields share is one entry, a nested template can name further shapes
+        in the same map, and the form's own shape needs no entry (its template is this one)."""
+        return dict(self._nested)
 
     @property
     def label_preference(self) -> tuple[Any, ...] | None:
@@ -1083,25 +1122,41 @@ class StarForm:
         return _find_field(self.fields, self._setup.shapes, path)
 
     # -- the data
-    def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None) -> StarFormData:
+    def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, max_depth: int = DEFAULT_MAX_DEPTH) -> StarFormData:
         """Read ``focus_node`` from the data graph (the processor's, or ``data_graph``) into ``data``, replacing the data held, and return it.
 
         The node shape works as if it targeted the node, so the form is the same whether or not the node conforms to it. ``report`` (a ``ValidationReport``
         or a report graph; nothing is validated) puts its results on the node, a field or a value. A field of the template has an entry, in the template's order,
-        unless it is not for the node (a node expression of ``shui:hidden``, ``stsh:formHeldBy`` or ``stsh:formOnlyFor`` hides it): then it is left out."""
+        unless it is not for the node (a node expression of ``shui:hidden``, ``stsh:formHeldBy`` or ``stsh:formOnlyFor`` hides it): then it is left out.
+
+        A value that is a node shown as a nested form (``FormField.nested_form``) carries that node's data in ``FormValue.form_data``, down to ``max_depth`` forms (the top form is 1, the
+        default is 3): below it ``form_data`` is ``DEPTH_LIMIT``, and a node whose data is already in the form (a loop, or the same node twice) is just the node. Inside a read-only field
+        the whole nested form is read-only."""
+        if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 1:
+            raise ValueError("max_depth must be a whole number of at least 1, got " + repr(max_depth))
         setup = self._setup
         if data_graph is not None:
             setup = replace(setup, data=_data_view(data_graph, setup.shapes))
         if setup.data is None:
             raise ValueError("load_data needs a data graph: give data_graph= to build_form or to load_data")
         node = _as_term(focus_node)
-        assembled = _assemble(setup, node, report)
+        words = Words(setup.data, setup.shapes)
+        self.data = self._load(setup, self._assembly, node, report, 1, max_depth, {node}, False, words)
+        self._last = (focus_node, report, data_graph, max_depth)
+        return self.data
+
+    def _load(self, setup: _Setup, template: FormTemplate, node: Any, report: Any, depth: int, max_depth: int, seen: set, locked: bool, words: Any) -> StarFormData:
+        """The data of ``node`` for ``template`` (the template of ``setup.node_shape``), and the data of the nested forms of its values."""
+        assembled = _assemble(setup, node, report, locked)
         by_path = {f.path_term: f for f in assembled.fields}
         fields = []
-        for template in self.fields:
-            populated = by_path.get(template.path_term)
+        for field_template in template.fields:
+            populated = by_path.get(field_template.path_term)
             if populated is None:
                 continue  # not for this node (shui:hidden, stsh:formHeldBy, stsh:formOnlyFor): left out of the data
+            values = populated.values
+            if populated.nested_form is not None:
+                values = tuple(self._nested_value(setup, populated, v, report, depth, max_depth, seen, locked or bool(populated.read_only), words) for v in values)
             fields.append(
                 StarFormDataField(
                     path=populated.path,
@@ -1109,15 +1164,14 @@ class StarForm:
                     multi=bool(populated.multi),
                     hidden=False,
                     read_only=bool(populated.read_only),
-                    values=populated.values,
+                    values=values,
                     errors=populated.errors,
                     candidates=populated.candidates,
                     candidate_labels=populated.candidate_labels,
                     _field=populated,
                 )
             )
-        data_view = setup.data
-        self.data = StarFormData(
+        return StarFormData(
             focus_node=node,
             label=assembled.node_label,
             shape=assembled.node_shape,
@@ -1125,18 +1179,33 @@ class StarForm:
             node_errors=assembled.node_errors,
             form_errors=assembled.form_errors,
             notes=assembled.notes,
-            _words=Words(data_view, setup.shapes),
+            _words=words,
             _shapes=setup.shapes,
         )
-        self._last = (focus_node, report, data_graph)
-        return self.data
+
+    def _nested_value(self, setup: _Setup, field_: FormField, value: FormValue, report: Any, depth: int, max_depth: int, seen: set, locked: bool, words: Any) -> FormValue:
+        """``value`` with the data of its nested form: the data, the node (already in the form above) or ``DEPTH_LIMIT``; a literal has none."""
+        term = value.term
+        if isinstance(term, Literal) or isinstance(term, ox.Triple):
+            return value
+        if term in seen:
+            return replace(value, form_data=term)
+        if depth + 1 > max_depth:
+            return replace(value, form_data=DEPTH_LIMIT)
+        seen.add(term)
+        shape = field_.nested_form
+        template = self._assembly if shape == self._setup.node_shape else self._nested.get(shape)
+        if template is None:
+            return value
+        return replace(value, form_data=self._load(replace(setup, node_shape=shape), template, term, report, depth + 1, max_depth, seen, locked, words))
 
     def refresh(self) -> None:
         """Build the template again, widgets included, after the shapes graph or the scoring graph changed. The data held is read again for its node."""
         self._assembly = _assemble(self._setup, None, None)
+        self._nested = _nested_templates(self._setup, self._assembly)
         if self._last is not None:
-            node, report, data_graph = self._last
-            self.load_data(node, data_graph=data_graph, report=report)
+            node, report, data_graph, max_depth = self._last
+            self.load_data(node, data_graph=data_graph, report=report, max_depth=max_depth)
 
     # -- JSON
     def to_dict(self) -> dict[str, Any]:
@@ -1157,12 +1226,36 @@ class StarForm:
             "groups": _group_dicts(words, self.items),
             "roles": {},
             "fields": [_field_dict(words, f) for f in self.fields],
+            "nested_forms": {words.shape(shape): _nested_dict(words, t) for shape, t in self._nested.items()},
             "unimplemented_widgets": [],
         }
 
     def to_json(self, indent: int | None = None) -> str:
         """The whole form (template and data) as JSON text."""
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+def _nested_templates(setup: _Setup, template: FormTemplate) -> dict[Any, FormTemplate]:
+    """The templates of the nested forms of ``template``'s fields and of theirs, each node shape once (the shape of ``setup`` is the top and needs none)."""
+    found: dict[Any, FormTemplate] = {}
+    queue = [template]
+    while queue:
+        for f in queue.pop(0).fields:
+            shape = f.nested_form
+            if shape is None or shape == setup.node_shape or shape in found:
+                continue
+            found[shape] = _assemble(replace(setup, node_shape=shape), None, None)
+            queue.append(found[shape])
+    return found
+
+
+def _nested_dict(words: Any, template: FormTemplate) -> dict[str, Any]:
+    return {
+        "label": _literal_text(template.label),
+        "alerts": [_alert_dict(words, a) for a in template.alerts],
+        "groups": _group_dicts(words, template.items),
+        "fields": [_field_dict(words, f) for f in template.fields],
+    }
 
 
 def _alert_dict(words: Any, alert: FormAlert) -> dict[str, Any]:
@@ -1184,7 +1277,8 @@ def _field_dict(words: Any, f: FormField) -> dict[str, Any]:
         "suggested": [{"value": _term_text(words, c.term), "label": _literal_text(c.label)} for c in f.suggested],
         "data_conditions": f.data_conditions,
         "default_widget": words.shape(f.default_widget) if f.default_widget is not None else None,
-        "multi_widget": None,
+        "multi_widget": words.shape(f.multi_widget) if f.multi_widget is not None else None,
+        **({"nested_form": words.shape(f.nested_form)} if f.nested_form is not None else {}),
         "property_shapes": [_term_text(words, p) if isinstance(p, ox.BlankNode) else words.shape(p) for p in f.property_shapes],
     }
 
@@ -1209,7 +1303,7 @@ def _group_dicts(words: Any, items: tuple, parent: Any = None) -> list[dict[str,
     return out
 
 
-def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
+def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool = False) -> FormTemplate:
     """The form of ``setup.node_shape``: the template when ``node`` is None, else the form read for that node of the data graph."""
     from starlayer.graph import StarLayerGraph
     from starlayer.shacl import _adapter
@@ -1259,8 +1353,10 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     def errors_for(path: Any) -> tuple[ReportResult, ...]:
         return tuple(r for r in at_node if path_key(r.path) == builder.canonical[path])
 
-    def label_of(term: Any, props: list[Any]) -> Any:
+    def label_of(term: Any, props: list[Any], nested: Any | None = None) -> Any:
         """The label of a value of a field: the node shapes that apply to it are the ``sh:node`` shapes of the field and the shapes that target it."""
+        if isinstance(term, ox.BlankNode) and nested is not None:
+            return Literal("(" + _literal_text(labels.resource_label(nested) or Literal("form")) + ")")  # a nested form's blank node: the label of its shape in brackets
         if isinstance(term, Literal) or not labels.roles_used:
             return labels.value_label(term)
         applicable = sorted({o for p in props for o in shapes_g.objects(p, SH.node) if not isinstance(o, Literal)}, key=_key)
@@ -1286,6 +1382,8 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
         if group is not None and builder.group_hidden(group):
             group = None  # a hidden group is not in the form: a field of it that says shui:hidden false is shown, with no group
         read_only = builder.field_read_only(props) if role == "editor" else (None if node is None else False)
+        if locked and role == "editor":
+            read_only = True  # inside a read-only field the whole nested form is read-only, whatever its own shapes say
         editable = role == "editor" and simple and read_only is not True
         candidates = None
         if setup.suggestions and not (setup.only_valid and node is None):
@@ -1298,9 +1396,11 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph,
                 conformance_disallows=setup.floor,
             )
+        chosen = selection.get(builder.canonical[path])
+        nested_shape = builder.nested_shape(props, chosen.default_widget if chosen is not None else None)
         field_errors = errors_for(path)
         field_values = tuple(
-            replace(v, errors=tuple(r for r in field_errors if r.has_value and r.value == v.term), label=label_of(v.term, props))
+            replace(v, errors=tuple(r for r in field_errors if r.has_value and r.value == v.term), label=label_of(v.term, props, nested_shape))
             for v in builder.values(
                 shape.path,
                 form,
@@ -1312,7 +1412,6 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 read_only is True,
             )
         )
-        chosen = selection.get(builder.canonical[path])
         fields.append(
             FormField(
                 property_shapes=tuple(props),
@@ -1341,6 +1440,8 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 group=group,
                 group_order=builder.group_order(group) if group is not None else None,
                 read_only=read_only,
+                nested_form=nested_shape,
+                multi_widget=chosen.default_widget if (chosen is not None and builder.is_multi_widget(chosen.default_widget)) else None,
                 data_conditions=(chosen.value_dependence != "none" if chosen is not None else False) or builder.depends_on_data(props),
                 _context=builder.check_context,
             )
@@ -1353,7 +1454,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     taken = {builder.canonical[f.path_term] for f in shown}
     node_errors = tuple(r for r in at_node if path_key(r.path) not in taken)
     form_errors = tuple(r for r in results if node is None or r.focus != node)
-    return _Assembly(
+    return FormTemplate(
         node_shape=host,
         role=role,
         focus_node=node,

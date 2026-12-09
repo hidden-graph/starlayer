@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
+    DEPTH_LIMIT,
     FormField,
     FormGroup,
     StarForm,
@@ -667,7 +668,7 @@ def test_a_value_is_labelled_from_the_label_role_then_the_label_properties_then_
     m = model(FRIENDS, FDATA, EX.x, suggestions=True, languages=["fr"])
     labels = {v.term: v.label.value for v in m.data.field(EX.friend).values if v.term in (EX.bob, EX.amy)}
     assert labels == {EX.bob: "Smith", EX.amy: "Amelie"}  # bob: the label role of the node shape of the field; amy has none, so rdfs:label in French
-    assert "(blank node)" in [v.label.value for v in m.data.field(EX.friend).values]  # a blank node gets a placeholder
+    assert '[ ex:givenName "unnamed" ]' in [v.label.value for v in m.data.field(EX.friend).values]  # a blank node is labelled by its contents
     assert [(v.term.value, v.label.value) for v in m.data.field(EX.note).values] == [("a note", "a note"), ("une note", "une note")]  # a literal is its own text
     assert m.data.field(EX.colour).values[0].label.value == "Rouge"
 
@@ -973,3 +974,93 @@ def test_choices_and_suggested_are_in_the_json_with_their_labels():
     assert fields["ex:employmentType"]["choices"][0] == {"value": "ex:FullTime", "label": "Full time"} and fields["ex:employmentType"]["suggested"] == []
     assert fields["ex:jobTitle"]["choices"] is None and fields["ex:jobTitle"]["suggested"][0] == {"value": "Engineer", "label": "Engineer"}
     assert fields["ex:worksFor"]["suggested"] == [{"value": "ex:Acme", "label": "Acme Corp"}]
+
+
+NESTING = """
+ex:PersonShape a sh:NodeShape ; rdfs:label "Person" ; sh:property ex:PName, ex:PAddress, ex:PManager, ex:PWorksFor .
+ex:PName sh:path ex:name ; sh:name "Name" ; sh:order 1 .
+ex:PAddress sh:path ex:address ; sh:name "Address" ; sh:order 2 ; sh:node ex:AddressShape ; shui:editor shui:DetailsEditor .
+ex:PManager sh:path ex:manager ; sh:name "Manager" ; sh:order 3 ; sh:node ex:PersonShape ; shui:editor shui:DetailsEditor .
+ex:PWorksFor sh:path ex:worksFor ; sh:name "Works for" ; sh:order 4 ; sh:node ex:OrgShape ; shui:editor shui:DetailsEditor .
+ex:AddressShape a sh:NodeShape ; rdfs:label "Address" ; sh:property [ sh:path ex:street ; sh:name "Street" ; sh:order 1 ] , [ sh:path ex:city ; sh:name "City" ; sh:order 2 ] .
+ex:OrgShape a sh:NodeShape ; sh:property ex:OName, ex:OCeo .
+ex:OName sh:path ex:legalName ; sh:name "Legal name" . ex:OCeo sh:path ex:ceo ; sh:name "CEO" ; sh:node ex:PersonShape ; shui:editor shui:DetailsEditor .
+"""
+NDATA = """
+ex:ada ex:name "Ada Lovelace" ; ex:address [ ex:street "12 Example Street" ; ex:city "London" ] ; ex:manager ex:grace ; ex:worksFor ex:acme .
+ex:grace ex:name "Grace Hopper" ; ex:manager ex:ada .
+ex:acme ex:legalName "Acme" ; ex:ceo ex:linus .
+ex:linus ex:name "Linus Torvalds" .
+"""
+
+
+def _nested(**options) -> StarForm:
+    return blank(NESTING, NDATA, shape=EX.PersonShape, **options)
+
+
+def test_a_field_with_a_details_widget_names_its_nested_shape_and_the_form_lists_each_nested_template_once():
+    form = _nested()
+    assert {f.path_term: f.nested_form for f in form.fields} == {EX.name: None, EX.address: EX.AddressShape, EX.manager: EX.PersonShape, EX.worksFor: EX.OrgShape}
+    assert list(form.nested_forms) == [EX.AddressShape, EX.OrgShape]  # the form's own shape needs no entry; a nested template can name more shapes in the same map
+    assert [f.path_term for f in form.nested_forms[EX.AddressShape].fields] == [EX.street, EX.city] and form.nested_forms[EX.AddressShape].label.value == "Address"
+    import json
+
+    record = json.loads(form.to_json())
+    assert {f["path"]: f.get("nested_form") for f in record["fields"]}["ex:address"] == "ex:AddressShape"
+    assert set(record["nested_forms"]) == {"ex:AddressShape", "ex:OrgShape"} and "nested_form" not in record["fields"][0]
+
+
+def test_the_data_of_a_value_holds_the_data_of_its_nested_form_and_a_node_already_in_the_form_is_a_pointer():
+    form = _nested()
+    data = form.load_data(EX.ada)
+    address = data.field(EX.address).values[0]
+    assert address.label.value == "(Address)"  # a blank node shown nested is labelled by its shape
+    assert [(f.path_term, [v.term.value for v in f.values]) for f in address.form_data.fields] == [(EX.street, ["12 Example Street"]), (EX.city, ["London"])]
+    grace = data.field(EX.manager).values[0].form_data
+    assert grace.focus_node == EX.grace and grace.shape == EX.PersonShape
+    assert grace.field(EX.manager).values[0].form_data == EX.ada  # Grace's manager is Ada, who is the focus node of the form above: just the node
+    assert data.field(EX.name).values[0].form_data is None  # a value that is not shown nested has none
+
+
+def test_load_data_stops_at_max_depth_and_says_so():
+    form = _nested()
+    data = form.load_data(EX.ada, max_depth=2)
+    acme = data.field(EX.worksFor).values[0].form_data  # depth 2
+    assert acme.focus_node == EX.acme
+    assert acme.field(EX.ceo).values[0].form_data == DEPTH_LIMIT  # Linus would be depth 3
+    deep = form.load_data(EX.ada)  # the default is 3
+    assert deep.field(EX.worksFor).values[0].form_data.field(EX.ceo).values[0].form_data.focus_node == EX.linus
+    assert [v.form_data for v in form.load_data(EX.ada, max_depth=1).field(EX.address).values] == [DEPTH_LIMIT]
+    for bad in (0, -1, 1.5, True, "3"):
+        with pytest.raises(ValueError, match="max_depth"):
+            form.load_data(EX.ada, max_depth=bad)
+
+
+def test_the_json_of_a_nested_value_has_form_data_as_an_object_a_node_or_depth_limit():
+    import json
+
+    data = json.loads(_nested().load_data(EX.ada, max_depth=2).to_json())
+    fields = {f["path"]: f for f in data["fields"]}
+    assert fields["ex:address"]["values"][0]["form_data"]["shape"] == "ex:AddressShape"
+    inside = lambda form_data: {f["path"]: f for f in form_data["fields"]}  # noqa: E731
+    grace = inside(fields["ex:manager"]["values"][0]["form_data"])
+    assert grace["ex:manager"]["values"][0]["form_data"] == "ex:ada"
+    acme = inside(fields["ex:worksFor"]["values"][0]["form_data"])
+    assert acme["ex:ceo"]["values"][0]["form_data"] == "depth_limit"
+    assert "form_data" not in fields["ex:name"]["values"][0]
+
+
+def test_inside_a_read_only_field_the_whole_nested_form_is_read_only_whatever_its_own_shapes_say():
+    shapes = NESTING.replace("ex:PAddress sh:path ex:address ;", "ex:PAddress sh:path ex:address ; shui:readOnly true ;") + " ex:Open a sh:PropertyShape ."
+    shapes = shapes.replace("sh:property [ sh:path ex:street ; sh:name \"Street\" ; sh:order 1 ]", "sh:property [ sh:path ex:street ; sh:name \"Street\" ; shui:readOnly false ; sh:order 1 ]")
+    data = blank(shapes, NDATA, shape=EX.PersonShape).load_data(EX.ada).field(EX.address).values[0].form_data
+    assert all(f.read_only and not any(v.editable for v in f.values) for f in data.fields)  # a nested field cannot opt back in
+    assert {v.reason for f in data.fields for v in f.values} == {"read_only"}
+
+
+def test_a_blank_node_that_is_not_shown_nested_is_labelled_by_its_contents_and_a_multi_widget_is_named():
+    shapes = "ex:S a sh:NodeShape ; sh:property ex:A, ex:T . ex:A sh:path ex:address ; sh:nodeKind sh:BlankNode . ex:T sh:path ex:tags ; shui:viewer shui:ValueTableViewer ."
+    form = model(shapes, 'ex:x ex:address [ ex:city "London" ; ex:street "1 Way" ] ; ex:tags "a", "b" .', EX.x, shape=EX.S, role="viewer")
+    assert form.data.field(EX.address).values[0].label.value == '[ ex:city "London" ; ex:street "1 Way" ]'
+    assert form.field(EX.tags).multi_widget == SHUI.ValueTableViewer and form.field(EX.tags).default_widget == SHUI.ValueTableViewer
+    assert form.field(EX.address).multi_widget is None

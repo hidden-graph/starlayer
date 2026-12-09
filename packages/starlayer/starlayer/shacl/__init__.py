@@ -13,8 +13,10 @@ from starlayer.shacl.errors import (
     ShapeError,
 )
 from starlayer.shacl.form import (
+    DEPTH_LIMIT,
     FormAlert,
     FormChoice,
+    FormTemplate,
     FormField,
     FormGroup,
     FormValue,
@@ -135,8 +137,10 @@ __all__ = [
     "StarFormData",
     "StarFormDataField",
     "FormGroup",
+    "DEPTH_LIMIT",
     "FormAlert",
     "FormChoice",
+    "FormTemplate",
     "FormField",
     "FormValue",
     "select_widgets",
