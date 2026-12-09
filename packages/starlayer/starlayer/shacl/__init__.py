@@ -14,6 +14,7 @@ from starlayer.shacl.errors import (
 )
 from starlayer.shacl.form import (
     FormAlert,
+    FormChoice,
     FormField,
     FormGroup,
     FormValue,
@@ -135,6 +136,7 @@ __all__ = [
     "StarFormDataField",
     "FormGroup",
     "FormAlert",
+    "FormChoice",
     "FormField",
     "FormValue",
     "select_widgets",

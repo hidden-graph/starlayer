@@ -95,6 +95,15 @@ class FormValue:
 
 
 @dataclass(frozen=True)
+class FormChoice:
+    """One value a field offers: ``term`` and its ``label`` (one literal, chosen as the value labels of ``starlayer.shacl.ui.labels`` say). A field's ``choices`` are the members of
+    its ``sh:in`` (the field is limited to them) and its ``suggested`` the ``shui:suggestedValues`` (offered, not limiting); a member that the field's constraints would refuse is left out."""
+
+    term: Any
+    label: Any
+
+
+@dataclass(frozen=True)
 class FormAlert:
     """An alert a shape declares with ``shui:alert`` (SHACL UI, Declaring Alerts): ``text`` is one literal of the alert's values, chosen as ``Form.languages``
     says, ``severity`` its ``shui:alertSeverity`` (``sh:Info`` without one) and ``shape`` the shape that declares it. A field has the alerts of each of its
@@ -135,7 +144,8 @@ class FormField(WidgetField):
     the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
     of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
     app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``;
-    ``suggested`` are the ``shui:suggestedValues`` of the shape, in list order, and are not candidates. ``errors`` are the report's
+    ``choices`` are the members of the field's ``sh:in`` (None when it has none) and ``suggested`` the ``shui:suggestedValues`` of the shape, each a :class:`FormChoice` in list order with its label; a member that
+    the field's constraints would refuse is left out of both (a count such as ``sh:minCount 2`` is not about one value and is not held against it), and they are not candidates. ``errors`` are the report's
     results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
     true``."""
 
@@ -152,7 +162,8 @@ class FormField(WidgetField):
     editable: bool = False
     candidates: Candidates | None = None
     candidate_labels: dict = field(default_factory=dict)
-    suggested: tuple[Any, ...] = ()
+    suggested: tuple[FormChoice, ...] = ()
+    choices: tuple[FormChoice, ...] | None = None
     errors: tuple[ReportResult, ...] = ()
     secondary: bool = False
     group: Any | None = None
@@ -327,6 +338,9 @@ def _check_time_zone(value: str) -> str | None:
     return None
 
 
+_COUNT_COMPONENTS = frozenset({SH.MinCountConstraintComponent, SH.QualifiedMinCountConstraintComponent})  # about how many values, not about one value
+
+
 def _flag(term: Any) -> str:
     """What a ``shui:hidden`` / ``shui:readOnly`` value says: ``"true"`` or ``"false"`` for a boolean literal, ``"expr"`` for anything else (a node expression, settled at the node)."""
     if isinstance(term, Literal) and term.datatype.value == "http://www.w3.org/2001/XMLSchema#boolean":
@@ -367,6 +381,7 @@ class _Builder:
         self.time_zone = time_zone if time_zone is not None else self._configured_text(SHUI.timeZone, _check_time_zone)
         self.canonical: dict[Any, str] = {}  # path term -> canonical text, for the paths of the shapes used
         self.read_only_graphs = self._read_only_graphs(read_only_graphs)
+        self.have_data = False  # set by _assemble: whether the build was given a data graph (what a value check reads)
         self._chains: dict[Any, list] = {}
 
 
@@ -631,12 +646,49 @@ class _Builder:
         return tuple(out)
 
     def suggested(self, props: list[Any]) -> tuple:
+        """The members of the ``shui:suggestedValues`` list of the first property shape that has one, in list order (not yet checked)."""
         for prop in props:
             heads = sorted(self.shapes.objects(prop, SHUI.suggestedValues), key=_key)
             for head in heads:
                 members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
                 return tuple(members or ())
         return ()
+
+    def in_members(self, props: list[Any]) -> tuple | None:
+        """The members of the ``sh:in`` list of the first property shape that has one, in list order (not yet checked); None when no shape has a list."""
+        for prop in props:
+            for head in sorted(self.shapes.objects(prop, SH["in"]), key=_key):
+                members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
+                if members is not None:
+                    return tuple(members)
+        return None
+
+    def passes(self, props: list[Any], value: Any) -> bool:
+        """Whether ``value`` would be accepted for the field by the value constraints of each of its property shapes (``check_value``, with a count such as ``sh:minCount 2`` not held
+        against one value). True when that cannot be told: no data graph was given (a ``sh:class`` needs the types of the value), or the path is not a predicate or an inverse predicate."""
+        if not self.have_data:
+            return True
+        from starlayer.shacl import _adapter
+
+        focus = self.node if self.node is not None else ox.BlankNode()
+        for prop in props:
+            if _simple_predicate(self.plan.shape(prop).path) is None:
+                continue
+            try:
+                outcome = _adapter.check_value(
+                    data_graph=self.check_context.data,
+                    shacl_graph=self.shapes,
+                    property_shape=prop,
+                    focus=focus,
+                    value=value,
+                    subclass_of_in_shapes_graph=self.check_context.subclass_of_in_shapes_graph,
+                    conformance_disallows=self.check_context.floor,
+                )
+            except ValueError:
+                continue
+            if any(r.component not in _COUNT_COMPONENTS for r in outcome.results):
+                return False
+        return True
 
     # ---- values
 
@@ -1128,8 +1180,8 @@ def _field_dict(words: Any, f: FormField) -> dict[str, Any]:
         "max_count": f.max_count,
         "alerts": [_alert_dict(words, a) for a in f.alerts],
         "read_only": f.read_only,
-        "choices": None,
-        "suggested": [_term_text(words, t) for t in f.suggested],
+        "choices": [{"value": _term_text(words, c.term), "label": _literal_text(c.label)} for c in f.choices] if f.choices is not None else None,
+        "suggested": [{"value": _term_text(words, c.term), "label": _literal_text(c.label)} for c in f.suggested],
         "data_conditions": f.data_conditions,
         "default_widget": words.shape(f.default_widget) if f.default_widget is not None else None,
         "multi_widget": None,
@@ -1166,6 +1218,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     data = setup.data if setup.data is not None else StarLayerGraph()
     inferred = setup.inferred
     builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages, read_only_graphs=setup.read_only_graphs, label_preference=setup.label_preference, default_order=setup.default_order, default_namespace=setup.default_namespace, time_zone=setup.time_zone)
+    builder.have_data = setup.data is not None
     plan = builder.plan
     labels = builder.labels
 
@@ -1281,7 +1334,8 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
                 editable=editable,
                 candidates=candidates,
                 candidate_labels={term: label_of(term, props) for term in candidates.values} if candidates is not None else {},
-                suggested=builder.suggested(props),
+                suggested=tuple(FormChoice(t, label_of(t, props)) for t in builder.suggested(props) if builder.passes(props, t)),
+                choices=(tuple(FormChoice(t, label_of(t, props)) for t in members if builder.passes(props, t)) if (members := builder.in_members(props)) is not None else None),
                 errors=field_errors,
                 secondary=any(_is_true(o) for p in props for o in shapes_g.objects(p, STSH.secondary)),
                 group=group,

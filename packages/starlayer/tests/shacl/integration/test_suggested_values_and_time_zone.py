@@ -45,7 +45,7 @@ def problems(body: str) -> str:
 
 
 def local(terms) -> list[str]:
-    return [t.value.rsplit("#", 1)[-1] for t in terms]
+    return [getattr(t, "term", t).value.rsplit("#", 1)[-1] for t in terms]  # a FormChoice has the term and its label
 
 
 # --- a form offers the suggestions ---------------------------------------------------------------------------------------

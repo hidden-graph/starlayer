@@ -368,7 +368,7 @@ def test_suggestions_are_off_by_default_and_suggested_values_are_separate():
     data = "ex:x a ex:T . ex:rex a ex:Animal ."
     off = model(shapes, data, EX.x)
     assert off.data.field(EX.pet).candidates is None and off.data.field(EX.colour).candidates is None
-    assert off.field(EX.colour).suggested == (EX.red, EX.green) and off.field(EX.pet).suggested == ()
+    assert [c.term for c in off.field(EX.colour).suggested] == [EX.red, EX.green] and off.field(EX.pet).suggested == ()
     on = model(shapes, data, EX.x, suggestions=True)
     assert on.data.field(EX.pet).candidates.values == (EX.rex,)
     assert on.data.field(EX.colour).candidates.values == (EX.blue, EX.green, EX.red) and on.data.field(EX.colour).candidates.closed
@@ -936,3 +936,40 @@ def test_a_result_with_a_path_no_field_has_is_an_error_of_the_node():
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
     loaded = form.load_data(EX.alice, report=validate(data, shapes))
     assert [r.path for r in loaded.node_errors] == [EX.hidden]  # the field is hidden, so nothing shows it: the result stays with the node
+
+
+CHOICES = """
+ex:S a sh:NodeShape ; sh:property ex:Type, ex:Title, ex:Employer, ex:Kids .
+ex:Type sh:path ex:employmentType ; sh:name "Employment type" ; sh:in ( ex:FullTime ex:PartTime ex:Contractor ex:Bad ) ; sh:class ex:Kind .
+ex:Title sh:path ex:jobTitle ; sh:name "Job title" ; sh:datatype xsd:string ; sh:minLength 3 ; shui:suggestedValues ( "Engineer" "Manager" "Hi" 5 ) .
+ex:Employer sh:path ex:worksFor ; sh:name "Employer" ; sh:class ex:Organization ; shui:suggestedValues ( ex:Acme ex:Rogue ) .
+ex:Kids sh:path ex:kids ; sh:minCount 2 ; shui:suggestedValues ( 1 2 ) .
+ex:FullTime rdfs:label "Full time" . ex:PartTime rdfs:label "Part time" . ex:Contractor rdfs:label "Contractor" . ex:Acme rdfs:label "Acme Corp" .
+"""
+CHOICE_DATA = "ex:FullTime a ex:Kind . ex:PartTime a ex:Kind . ex:Contractor a ex:Kind . ex:Acme a ex:Organization . ex:Rogue a ex:Person ."
+
+
+def test_choices_are_the_members_of_sh_in_and_suggested_the_suggested_values_each_with_its_label_and_only_what_the_field_accepts():
+    form = blank(CHOICES, CHOICE_DATA, shape=EX.S)
+    kind = form.field(EX.employmentType)
+    assert [(c.term, c.label.value) for c in kind.choices] == [(EX.FullTime, "Full time"), (EX.PartTime, "Part time"), (EX.Contractor, "Contractor")]  # ex:Bad is no ex:Kind
+    assert kind.suggested == ()
+    assert form.field(EX.jobTitle).choices is None
+    assert [(c.term.value, c.label.value) for c in form.field(EX.jobTitle).suggested] == [("Engineer", "Engineer"), ("Manager", "Manager")]  # "Hi" is too short, 5 is no string
+    assert [(c.term, c.label.value) for c in form.field(EX.worksFor).suggested] == [(EX.Acme, "Acme Corp")]  # ex:Rogue is a person
+    assert [c.term.value for c in form.field(EX.kids).suggested] == ["1", "2"]  # a count of two is not held against one value
+
+
+def test_without_a_data_graph_nothing_can_be_checked_so_every_member_is_offered():
+    form = build_form(node_shape=EX.S, shapes_graph=g(CHOICES))
+    assert [c.term for c in form.field(EX.employmentType).choices][-1] == EX.Bad
+    assert [c.term for c in form.field(EX.worksFor).suggested] == [EX.Acme, EX.Rogue]
+
+
+def test_choices_and_suggested_are_in_the_json_with_their_labels():
+    import json
+
+    fields = {f["path"]: f for f in json.loads(blank(CHOICES, CHOICE_DATA, shape=EX.S).to_json())["fields"]}
+    assert fields["ex:employmentType"]["choices"][0] == {"value": "ex:FullTime", "label": "Full time"} and fields["ex:employmentType"]["suggested"] == []
+    assert fields["ex:jobTitle"]["choices"] is None and fields["ex:jobTitle"]["suggested"][0] == {"value": "Engineer", "label": "Engineer"}
+    assert fields["ex:worksFor"]["suggested"] == [{"value": "ex:Acme", "label": "Acme Corp"}]
