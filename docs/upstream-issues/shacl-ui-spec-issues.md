@@ -209,6 +209,7 @@ The set is derived as above. With a `shui:searchQuery`, StarLayer runs it and te
 2. Should the draft define an order and a paging mechanism for long lists, or leave both to the implementation?
 3. Should the draft say what narrows a node-expression set by search text, so that renderers show the same candidates?
 4. Should the draft allow a renderer to refuse a candidate list over a size it sets, and how should it say so to the application?
+5. The security section says search queries "may be evaluated on every keystroke". Should the draft say that a renderer may wait for a pause in typing and may require a minimum text length before it evaluates a query that reads a remote endpoint?
 
 ## Issue 10 - Should a shui:searchQuery be able to refer to the focus node? (proposal, 2026-12-08)
 
