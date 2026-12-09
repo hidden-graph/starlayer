@@ -404,6 +404,10 @@ def build_form(
     subclass_of_in_shapes_graph: bool = False,
     languages: Any | None = None,
     read_only_graphs: Any | None = None,
+    label_preference: Any | None = None,
+    default_order: Any | None = None,
+    default_namespace: str | None = None,
+    time_zone: str | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
@@ -422,6 +426,10 @@ def build_form(
     from its path; ``FormField.name``, ``description`` and ``alerts``, ``FormGroup.label`` and ``description`` and ``StarForm.label`` and ``alerts`` are one literal each. A value's label (``FormValue.label``, ``FormField.candidate_labels``, ``StarFormData.label``) is its own text for a
     literal; for a node, the values of the ``shui:LabelRole`` property shape of the node shapes that apply to it, else its ``rdfs:label`` (or ``shui:labelPreference``) in the
     data graph and then the shapes graph, else its local name.
+    The configuration settings of the guide (05.07.2.1) are each the call's value, else the ``shui:Configuration`` of the shapes graph, else unset: ``languages`` (above), ``label_preference``
+    (a property IRI or a list of them: ``shui:labelPreference``), ``default_order`` (a number: ``shui:defaultOrder``), ``default_namespace`` (an absolute IRI: ``shui:defaultNamespace``) and ``time_zone``
+    (an IANA time zone such as ``Europe/Vienna``: ``shui:timeZone``). A bad value in a call is a ``ValueError``; a bad one in the shapes graph is ignored and noted. The form reports the effective
+    values (``StarForm.label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``read_only_graphs``, ``languages``).
     ``read_only_graphs`` is the IRIs of the graphs of the data whose triples cannot be edited (a list, or one IRI), else the ``shui:readOnlyGraph`` of the ``shui:Configuration`` in
     the shapes graph: a stored value that only these graphs hold is not editable (reason ``"graph"``). ``shui:hidden`` and ``shui:readOnly`` of a property shape or group are read
     as SHACL UI says: a hidden field is not in the form, a read-only one is, with ``read_only`` set and its values not editable (reason ``"read_only"``); a node expression is
@@ -453,6 +461,10 @@ def build_form(
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         languages=languages,
         read_only_graphs=read_only_graphs,
+        label_preference=label_preference,
+        default_order=default_order,
+        default_namespace=default_namespace,
+        time_zone=time_zone,
     )
 
 
@@ -924,6 +936,10 @@ class StarShaclProcessor:
         subclass_of_in_shapes_graph: bool | None = None,
         languages: Any | None = None,
         read_only_graphs: Any | None = None,
+        label_preference: Any | None = None,
+        default_order: Any | None = None,
+        default_namespace: str | None = None,
+        time_zone: str | None = None,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
@@ -950,6 +966,10 @@ class StarShaclProcessor:
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             languages=languages,
             read_only_graphs=read_only_graphs,
+            label_preference=label_preference,
+            default_order=default_order,
+            default_namespace=default_namespace,
+            time_zone=time_zone,
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 

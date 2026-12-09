@@ -26,6 +26,7 @@ Rules that hold throughout:
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, get_args
@@ -224,6 +225,10 @@ class _Setup:
     floor: Any
     languages: Any = None
     read_only_graphs: Any = None
+    label_preference: Any = None
+    default_order: float | None = None
+    default_namespace: str | None = None
+    time_zone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -249,6 +254,7 @@ class _Assembly:
     form_errors: tuple[ReportResult, ...] = ()
     node_label: Any | None = None
     read_only_graphs: tuple[Any, ...] = ()
+    settings: dict = field(default_factory=dict)
 
     @property
     def fields(self) -> tuple[FormField, ...]:
@@ -305,6 +311,22 @@ def _is_true(term: Any) -> bool:
     return isinstance(term, Literal) and term.value in ("true", "1")
 
 
+def _check_namespace(value: str) -> str | None:
+    """None when ``value`` can start an IRI (a scheme and a colon), else what is wrong with it."""
+    return None if re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", value) else "it is not an absolute IRI"
+
+
+def _check_time_zone(value: str) -> str | None:
+    """None when ``value`` is a time zone of the IANA database (``Europe/Vienna``) or ``UTC``, else what is wrong with it."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return "it is not a time zone of the IANA database"
+    return None
+
+
 def _flag(term: Any) -> str:
     """What a ``shui:hidden`` / ``shui:readOnly`` value says: ``"true"`` or ``"false"`` for a boolean literal, ``"expr"`` for anything else (a node expression, settled at the node)."""
     if isinstance(term, Literal) and term.datatype.value == "http://www.w3.org/2001/XMLSchema#boolean":
@@ -322,7 +344,7 @@ def _simple_predicate(path: Any) -> tuple[Any, bool] | None:
 
 
 class _Builder:
-    def __init__(self, shapes: Any, data: Any, node: Any, *, role: str, subclass_of_in_shapes_graph: bool, inferred: Any, floor: Any, languages: Any = None, read_only_graphs: Any = None) -> None:
+    def __init__(self, shapes: Any, data: Any, node: Any, *, role: str, subclass_of_in_shapes_graph: bool, inferred: Any, floor: Any, languages: Any = None, read_only_graphs: Any = None, label_preference: Any = None, default_order: float | None = None, default_namespace: str | None = None, time_zone: str | None = None) -> None:
         self.shapes, self.base, self.node, self.role = shapes, data, node, role
         self.inferred = inferred
         # with inferred triples everything is read from one graph, the data and the inferred triples together; ``base`` is the data alone, which
@@ -334,16 +356,56 @@ class _Builder:
             self.data = StarLayerGraph()
             self.data.extend(list(data.triples((None, None, None))) + list(inferred.triples((None, None, None))))
         data = self.data
-        self.labels = Labels(shapes, self.data, languages)
+        self.labels = Labels(shapes, self.data, languages, label_preference)
+        self.labels.compute = self.compute_values
         self.plan = Plan(shapes_graph=shapes)
         self.ctx = Context(data=data, plan=self.plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
         self.check_context = _CheckContext(data, shapes, node, subclass_of_in_shapes_graph, floor)
-        self.default_order = _default_order(shapes)
         self.notes: list[str] = []
+        self.default_order = default_order if default_order is not None else _default_order(shapes)
+        self.default_namespace = default_namespace if default_namespace is not None else self._configured_text(SHUI.defaultNamespace, _check_namespace)
+        self.time_zone = time_zone if time_zone is not None else self._configured_text(SHUI.timeZone, _check_time_zone)
         self.canonical: dict[Any, str] = {}  # path term -> canonical text, for the paths of the shapes used
         self.read_only_graphs = self._read_only_graphs(read_only_graphs)
         self._chains: dict[Any, list] = {}
 
+
+    # ---- configuration (SHACL UI, global configuration)
+
+    def _configured_text(self, predicate: Any, check: Callable[[str], str | None]) -> str | None:
+        """The first literal value of ``predicate`` in the shapes graph (nodes in IRI order) that ``check`` accepts; a value it refuses is ignored and noted."""
+        for _node, value in sorted(self.shapes.subject_objects(predicate), key=lambda pair: (_key(pair[0]), _key(pair[1]))):
+            if not isinstance(value, Literal):
+                continue
+            problem = check(value.value)
+            if problem is None:
+                return value.value
+            self.notes.append(text(predicate) + " " + repr(value.value) + " was ignored: " + problem)
+        return None
+
+    def settings(self) -> dict[str, Any]:
+        """The effective configuration of the form: the call's value, else the ``shui:Configuration`` of the shapes graph, else none (``None``)."""
+        return {
+            "languages": self.labels.languages,
+            "label_preference": self.labels.label_properties,
+            "default_order": self.default_order,
+            "default_namespace": self.default_namespace,
+            "time_zone": self.time_zone,
+            "read_only_graphs": self.read_only_graphs,
+        }
+
+    def compute_values(self, prop: Any, node: Any) -> list:
+        """The outputs of the ``sh:values`` expressions of a property shape at ``node`` (a computed label); an expression that cannot be evaluated gives none."""
+        from starlayer.errors import ExecutionError, reraise_unless
+        from starlayer.shacl.engine import expressions
+
+        found: list = []
+        for expr in self.plan.shape(prop).values:
+            try:
+                found.extend(expressions.evaluate_expression(self.ctx, expr, node, {}))
+            except ExecutionError as error:
+                reraise_unless(error, "expression")
+        return found
 
     # ---- hidden and read-only (SHACL UI, Hidden Fields and Read-Only Fields)
 
@@ -687,6 +749,10 @@ def build_form(
     conformance_disallows: Any = None,
     languages: Any = None,
     read_only_graphs: Any = None,
+    label_preference: Any = None,
+    default_order: Any = None,
+    default_namespace: str | None = None,
+    time_zone: str | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
@@ -694,6 +760,7 @@ def build_form(
     if role not in _ROLES:
         raise ValueError("role must be 'editor' or 'viewer', got " + repr(role))
     node_shape = _as_term(node_shape)
+    _validate_settings(default_order, default_namespace, time_zone)
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
@@ -712,6 +779,10 @@ def build_form(
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         floor=conformance_disallows,
         languages=languages,
+        label_preference=label_preference,
+        default_order=None if default_order is None else float(default_order),
+        default_namespace=default_namespace,
+        time_zone=time_zone,
         read_only_graphs=None if read_only_graphs is None else tuple(_as_term(g) for g in (read_only_graphs if isinstance(read_only_graphs, (list, tuple, set, frozenset)) else [read_only_graphs])),
     )
     return StarForm(setup)
@@ -719,6 +790,18 @@ def build_form(
 
 # ---------------------------------------------------------------------------------------------------------------------
 # StarForm: the template, and the data of one node
+
+
+def _validate_settings(default_order: Any, default_namespace: Any, time_zone: Any) -> None:
+    """The settings a call gives are checked (a ``ValueError``); the ones in the shapes graph are ignored and noted instead."""
+    if default_order is not None and (isinstance(default_order, bool) or not isinstance(default_order, (int, float)) and not hasattr(default_order, "as_tuple")):
+        raise ValueError("default_order must be a number, got " + repr(default_order))
+    for name, value, check in (("default_namespace", default_namespace, _check_namespace), ("time_zone", time_zone, _check_time_zone)):
+        if value is None:
+            continue
+        problem = check(value) if isinstance(value, str) else "it is not text"
+        if problem is not None:
+            raise ValueError(f"{name} {value!r}: {problem}")
 
 
 def _as_term(value: Any) -> Any:
@@ -902,6 +985,31 @@ class StarForm:
         return self._assembly.notes
 
     @property
+    def label_preference(self) -> tuple[Any, ...] | None:
+        """The properties that label a field, a group or a value, in order of preference: the call's, else the ``shui:labelPreference`` of the configuration; None when neither says."""
+        return self._assembly.settings["label_preference"]
+
+    @property
+    def default_order(self) -> float | None:
+        """The order of the fields and groups that have no ``sh:order``: the call's, else the configuration's ``shui:defaultOrder``; None when neither says."""
+        return self._assembly.settings["default_order"]
+
+    @property
+    def default_namespace(self) -> str | None:
+        """The namespace for the IRIs of new nodes, for a front end to use: the call's, else the configuration's ``shui:defaultNamespace``."""
+        return self._assembly.settings["default_namespace"]
+
+    @property
+    def time_zone(self) -> str | None:
+        """The time zone for new ``xsd:dateTime`` values: the call's, else the configuration's ``shui:timeZone``."""
+        return self._assembly.settings["time_zone"]
+
+    @property
+    def read_only_graphs(self) -> tuple[Any, ...]:
+        """The graphs whose triples cannot be edited: the call's, else the configuration's ``shui:readOnlyGraph``."""
+        return self._assembly.read_only_graphs
+
+    @property
     def items(self) -> tuple[FormField | FormGroup, ...]:
         return self._assembly.items
 
@@ -984,10 +1092,10 @@ class StarForm:
             "label": _literal_text(self.label),
             "role": self.role,
             "languages": list(self.languages),
-            "label_preference": None,
-            "default_order": None,
-            "default_namespace": None,
-            "time_zone": None,
+            "label_preference": [words.shape(p) for p in self.label_preference] if self.label_preference is not None else None,
+            "default_order": _number(self.default_order),
+            "default_namespace": self.default_namespace,
+            "time_zone": self.time_zone,
             "read_only_graphs": [words.shape(g) for g in self._assembly.read_only_graphs],
             "alerts": [_alert_dict(words, a) for a in self.alerts],
             "data": self.data.to_dict() if self.data is not None else None,
@@ -1054,7 +1162,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
     shapes_g, role, host = setup.shapes, setup.role, setup.node_shape
     data = setup.data if setup.data is not None else StarLayerGraph()
     inferred = setup.inferred
-    builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages, read_only_graphs=setup.read_only_graphs)
+    builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages, read_only_graphs=setup.read_only_graphs, label_preference=setup.label_preference, default_order=setup.default_order, default_namespace=setup.default_namespace, time_zone=setup.time_zone)
     plan = builder.plan
     labels = builder.labels
 
@@ -1188,6 +1296,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None) -> _Assembly:
         form_errors=form_errors,
         node_label=labels.value_label(node, [host]) if node is not None else None,
         read_only_graphs=builder.read_only_graphs,
+        settings=builder.settings(),
     )
 
 

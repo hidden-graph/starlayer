@@ -47,6 +47,20 @@ def local_name(iri: Any) -> str:
     return " ".join(w if w.isupper() and len(w) > 1 else w.lower() for w in words) or tail
 
 
+def _label_properties(value: Any) -> tuple[Any, ...] | None:
+    """The application's label properties: one IRI or an ordered list of them (text or ``NamedNode``); None when not given."""
+    if value is None:
+        return None
+    try:
+        members = (value,) if isinstance(value, (str, NamedNode)) else tuple(value)
+    except TypeError:
+        members = (value,)
+    found = tuple(NamedNode(m) if isinstance(m, str) else m for m in members)
+    if not all(isinstance(m, NamedNode) for m in found):
+        raise ValueError("label_preference must be a property IRI or a list of them, got " + repr(value))
+    return found
+
+
 def _language_list(value: Any) -> tuple[str, ...] | None:
     """The application's languages as lower-case tags: a tag or a list of them; ``""`` is the literal with no tag."""
     if value is None:
@@ -63,10 +77,15 @@ def _language_list(value: Any) -> tuple[str, ...] | None:
 class Labels:
     """Language and label resolution over a shapes graph and a data graph (``None``: no data graph)."""
 
-    def __init__(self, shapes: Any, data: Any | None, languages: Any = None) -> None:
+    def __init__(self, shapes: Any, data: Any | None, languages: Any = None, label_preference: Any = None) -> None:
         self.shapes, self.data = shapes, data
         self.notes: list[str] = []
         configured_languages, self.label_properties = self._configuration()
+        given_properties = _label_properties(label_preference)
+        if given_properties is not None:
+            self.label_properties = given_properties  # the call replaces the configuration
+        #: ``(property shape, node) -> terms``: the outputs of the ``sh:values`` of a label role property shape at a node, set by the form (a computed label)
+        self.compute: Any = None
         given = _language_list(languages)
         chosen = given if given is not None else (configured_languages or ())
         self.languages: tuple[str, ...] = tuple(dict.fromkeys([*chosen, *DEFAULT_LANGUAGES]))
@@ -171,6 +190,8 @@ class Labels:
                     except Exception:  # noqa: BLE001  (a path that cannot be read gives no label, it does not stop the form)
                         continue
                     found = [o for o in reached if isinstance(o, Literal)]
+                    if not found and self.compute is not None:
+                        found = [o for o in self.compute(prop, value) if isinstance(o, Literal)]  # a computed label: sh:values on the label role property shape
                     if found:
                         return self.choose(found)
         for graph in (self.data, self.shapes):

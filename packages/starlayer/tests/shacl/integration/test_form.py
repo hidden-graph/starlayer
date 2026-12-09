@@ -826,3 +826,86 @@ def test_a_value_that_only_a_read_only_graph_holds_is_locked_and_the_graphs_come
     own = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset(), read_only_graphs=[EX.own])
     assert own.to_dict()["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
     assert {v.term.value: v.editable for v in own.load_data(EX.ada).field(EX.mail).values} == {"hr@x": True, "own@x": True}
+
+
+CONFIGURED = """
+ex:S a sh:NodeShape ; sh:property ex:A . ex:A sh:path ex:a ; sh:name "A" .
+ex:Config a shui:Configuration ; shui:languagePreference ( "en" "de" "" ) ; shui:labelPreference ( <http://www.w3.org/2004/02/skos/core#prefLabel> rdfs:label ) ;
+    shui:defaultOrder 0 ; shui:defaultNamespace "http://example.org/new/" ; shui:timeZone "Europe/Vienna" ; shui:readOnlyGraph ( ex:inferred ) .
+"""
+
+
+def _settings(form):
+    return {
+        "languages": form.languages,
+        "label_preference": form.label_preference,
+        "default_order": form.default_order,
+        "default_namespace": form.default_namespace,
+        "time_zone": form.time_zone,
+        "read_only_graphs": form.read_only_graphs,
+    }
+
+
+def test_the_form_reports_the_configuration_of_the_shapes_graph_and_a_call_replaces_each_setting():
+    import json
+
+    form = blank(CONFIGURED, "")
+    assert _settings(form) == {
+        "languages": ("en", "de", ""),
+        "label_preference": (NS("http://www.w3.org/2004/02/skos/core#").prefLabel, NS("http://www.w3.org/2000/01/rdf-schema#").label),
+        "default_order": 0.0,
+        "default_namespace": "http://example.org/new/",
+        "time_zone": "Europe/Vienna",
+        "read_only_graphs": (EX.inferred,),
+    }
+    record = json.loads(form.to_json())
+    assert record["label_preference"] == ["skos:prefLabel", "rdfs:label"] or record["label_preference"][1] == "rdfs:label"
+    assert (record["default_order"], record["default_namespace"], record["time_zone"], record["read_only_graphs"]) == (0, "http://example.org/new/", "Europe/Vienna", ["ex:inferred"])
+    over = blank(
+        CONFIGURED, "", languages="fr", label_preference=str(NS("http://www.w3.org/2000/01/rdf-schema#").label.value), default_order=5, default_namespace="http://example.org/other/",
+        time_zone="UTC", read_only_graphs=[],
+    )
+    assert _settings(over) == {
+        "languages": ("fr", "en", ""),
+        "label_preference": (NS("http://www.w3.org/2000/01/rdf-schema#").label,),
+        "default_order": 5.0,
+        "default_namespace": "http://example.org/other/",
+        "time_zone": "UTC",
+        "read_only_graphs": (),
+    }
+
+
+def test_a_setting_that_nothing_gives_is_none_and_the_json_says_null():
+    import json
+
+    plain = blank(SHAPES, "")
+    assert (plain.label_preference, plain.default_order, plain.default_namespace, plain.time_zone, plain.read_only_graphs) == (None, None, None, None, ())
+    record = json.loads(plain.to_json())
+    assert (record["label_preference"], record["default_order"], record["default_namespace"], record["time_zone"]) == (None, None, None, None)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"time_zone": "Mars/Base"}, {"default_namespace": "not an iri"}, {"default_order": "first"}, {"default_order": True}, {"label_preference": [1]}],
+)
+def test_a_bad_setting_in_a_call_is_a_value_error(bad):
+    with pytest.raises(ValueError, match=next(iter(bad))):
+        blank(SHAPES, "", **bad)
+
+
+def test_a_bad_setting_in_the_shapes_graph_is_ignored_and_noted():
+    form = blank(CONFIGURED.replace('"Europe/Vienna"', '"Nowhere/City"').replace('"http://example.org/new/"', '"nope"'), "")
+    assert form.time_zone is None and form.default_namespace is None
+    assert any("timeZone" in n and "ignored" in n for n in form.notes) and any("defaultNamespace" in n for n in form.notes)
+
+
+def test_a_label_role_property_shape_with_sh_values_gives_a_computed_label():
+    shapes = """
+    ex:S a sh:NodeShape ; sh:property ex:A, ex:Full .
+    ex:A sh:path ex:a ; sh:name "A" .
+    ex:Full sh:path ex:fullName ; shui:propertyRole shui:LabelRole ; shui:hidden true ; sh:values [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ex:given ] .
+    """
+    form = model(shapes, 'ex:ada ex:a "x" ; ex:given "Ada L" .', EX.ada, shape=EX.S)
+    assert form.data.label.value == "Ada L"  # no ex:fullName in the data: the label is computed by the sh:values of the role's property shape
+    stored = model(shapes, 'ex:ada ex:a "x" ; ex:given "Ada L" ; ex:fullName "Ada Lovelace" .', EX.ada, shape=EX.S)
+    assert stored.data.label.value == "Ada Lovelace"  # a stored value comes first
