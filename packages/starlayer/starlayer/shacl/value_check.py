@@ -11,6 +11,7 @@ from starlayer.shacl.report_results import (
     ReportResult,
     results_blanks,
     results_prefixes,
+    results_table,
 )
 
 
@@ -38,6 +39,14 @@ class ValueCheck:
         terms = JsonTerms(results_prefixes(self.results), typed, full, results_blanks(self.results))
         out = {"conforms": self.conforms, "results": [r._dict(terms) for r in self.results]}
         return {"prefixes": terms.mapping(), **out} if with_map else out
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The results as aligned text for reading, with the columns of ``ValidationReport.to_table()``; a check that conforms has only the header. IRIs are abbreviated with the
+        prefixes of the report graph; ``prefixes="full"`` writes them whole."""
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        return results_table(self.results, JsonTerms(results_prefixes(self.results), full=full, blanks=results_blanks(self.results)))
 
     def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
         """The check as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix

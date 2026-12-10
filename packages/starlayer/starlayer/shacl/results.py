@@ -15,6 +15,7 @@ from starlayer.shacl.report_results import (
     ReportResult,
     deduplicate,
     report_results,
+    results_table,
     severity_name,
     severity_rank,
 )
@@ -145,22 +146,14 @@ class ValidationReport:
         return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
     def to_table(self, prefixes: Any = False) -> str:
-        """The results as aligned text for reading, one line for each: its severity, focus node, path, value and constraint component, most
+        """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
         severe first (a blank cell where a result has no path or value). IRIs are abbreviated with the prefixes of the report graph;
         ``prefixes="full"`` writes them whole."""
         full, with_map = prefixes_option(prefixes)
         if with_map:
             raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
         terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=full, blanks=graph_blank_labels(self.report_graph))
-        header = ["severity", "focus", "path", "value", "component"]
-        body = [
-            [r.severity_name, terms(r.focus), "" if r.path is None else terms(r.path), terms(r.value) if r.has_value else "", terms(r.component)]
-            for r in self.results
-        ]
-        body = [[cell.replace("\n", "\\n") for cell in row] for row in body]
-        widths = [max(len(cell) for cell in column) for column in zip(header, *body, strict=False)]
-        lines = [header, ["-" * w for w in widths], *body]
-        return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip() for row in lines)
+        return results_table(self.results, terms)
 
     def for_node(self, node: Any) -> tuple[ReportResult, ...]:
         """The results whose focus node is ``node``."""

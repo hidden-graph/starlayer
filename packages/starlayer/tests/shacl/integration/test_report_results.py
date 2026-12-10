@@ -306,12 +306,12 @@ def test_prefixes_and_typed_are_options_of_a_result_and_a_report():
 def test_a_validation_report_is_a_table_with_one_line_for_each_result():
     report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
     lines = report.to_table().splitlines()
-    assert lines[0].split() == ["severity", "focus", "path", "value", "component"]
-    assert lines[2].split() == ["Violation", "ex:a", "ex:age", "1", "sh:DatatypeConstraintComponent"]
+    assert lines[0].split() == ["severity", "focus", "path", "value", "component", "message"]
+    assert lines[2].split()[:5] == ["Violation", "ex:a", "ex:age", "1", "sh:DatatypeConstraintComponent"] and "should have the datatype" in lines[2]
     assert "http://example.org/a" in report.to_table(prefixes="full")
     with pytest.raises(ValueError, match="no place for the prefix map"):
         report.to_table(prefixes=True)
-    assert run("ex:a a ex:D .").to_table().splitlines()[0].split() == ["severity", "focus", "path", "value", "component"]
+    assert run("ex:a a ex:D .").to_table().splitlines()[0].split() == ["severity", "focus", "path", "value", "component", "message"]
 
 
 def test_a_report_diff_is_added_fixed_and_unchanged_results():
@@ -324,3 +324,7 @@ def test_a_report_diff_is_added_fixed_and_unchanged_results():
     assert json.loads(diff.to_json(typed=True, prefixes="full")) == diff.to_dict()
     assert json.loads(diff.to_json(prefixes=True))["prefixes"]["ex"] == "http://example.org/"
     assert diff.to_dict()["added"] == [] and diff.to_dict()["unchanged"] == []
+    table = diff.to_table().splitlines()
+    assert table[0].split()[:3] == ["change", "severity", "focus"] and table[2].split()[:4] == ["fixed", "Violation", "ex:a", "ex:age"]
+    with pytest.raises(ValueError, match="no place for the prefix map"):
+        diff.to_table(prefixes=True)

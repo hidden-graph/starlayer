@@ -2543,7 +2543,7 @@ of nodes by origin; "new" are subjects the edit declares that the graph did not 
 The difference between two validations of the same data: ``added`` results are in the new report only, ``fixed`` ones in the old
 report only, ``unchanged`` ones in both (taken from the new report).
 
-**Source:** [starlayer.shacl.report_results.ReportDiff](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L215-L237)
+**Source:** [starlayer.shacl.report_results.ReportDiff](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L215-L248)
 
 ---
 
@@ -2582,6 +2582,26 @@ prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` 
 **Returns:** `str`
 
 **Source:** [starlayer.shacl.report_results.ReportDiff.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L234-L237)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-ReportDiff-to_table"></a>
+### `ReportDiff.to_table`  _(method)_
+
+```python
+def to_table(self, prefixes: Any=False) -> str
+```
+
+The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
+``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole.
+
+**Parameters:**
+
+- `prefixes: Any = False`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.report_results.ReportDiff.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L239-L248)
 
 ---
 
@@ -2683,7 +2703,7 @@ produced (shape-attached ``sh:rule``, global ``sh:SPARQLRule`` / ``sh:RuleSet``,
 asked for). It holds neither the base triples nor anything an entailment regime (``sh:entailment`` or ``inference=``) added:
 entailment only lets the rules match correctly and is never persisted into the result.
 
-**Source:** [starlayer.shacl.results.RulesResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L197-L208)
+**Source:** [starlayer.shacl.results.RulesResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L190-L201)
 
 ---
 
@@ -3543,7 +3563,7 @@ built text describes the graphs as they are when it is first read. ``report_grap
 function; ``validate()`` does, and writes the graph when it is first read (or in the call, with ``build="graph"``), so a caller
 that never reads it never pays for it. The report graph is the same either way and is written once.
 
-**Source:** [starlayer.shacl.results.ValidationReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L43-L193)
+**Source:** [starlayer.shacl.results.ValidationReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L44-L186)
 
 ---
 
@@ -3558,7 +3578,7 @@ Top-level results per severity name, in severity order and only for severities p
 
 **Returns:** `dict[str, int]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.counts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L180-L186)
+**Source:** [starlayer.shacl.results.ValidationReport.counts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L173-L179)
 
 ---
 
@@ -3576,7 +3596,7 @@ a top-level result for each level.
 
 **Returns:** `tuple[ReportResult, ...]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.deduplicated](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L188-L193)
+**Source:** [starlayer.shacl.results.ValidationReport.deduplicated](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L181-L186)
 
 ---
 
@@ -3591,7 +3611,7 @@ The ``ExecutionDiagnostics`` of the run (``report_triples`` counts the report gr
 
 **Returns:** `ExecutionDiagnostics | None`
 
-**Source:** [starlayer.shacl.results.ValidationReport.diagnostics](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L104-L110)
+**Source:** [starlayer.shacl.results.ValidationReport.diagnostics](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L105-L111)
 
 ---
 
@@ -3611,7 +3631,7 @@ The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI 
 
 **Returns:** `tuple[ReportResult, ...]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.for_field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L170-L173)
+**Source:** [starlayer.shacl.results.ValidationReport.for_field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L163-L166)
 
 ---
 
@@ -3630,7 +3650,7 @@ The results whose focus node is ``node``.
 
 **Returns:** `tuple[ReportResult, ...]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.for_node](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L165-L168)
+**Source:** [starlayer.shacl.results.ValidationReport.for_node](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L158-L161)
 
 ---
 
@@ -3649,7 +3669,7 @@ The results about ``node`` itself: its focus is ``node`` and they have no ``sh:r
 
 **Returns:** `tuple[ReportResult, ...]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.node_level](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L175-L178)
+**Source:** [starlayer.shacl.results.ValidationReport.node_level](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L168-L171)
 
 ---
 
@@ -3664,7 +3684,7 @@ The ``sh:ValidationReport`` as a graph, written on first read and kept.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.results.ValidationReport.report_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L95-L101)
+**Source:** [starlayer.shacl.results.ValidationReport.report_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L96-L102)
 
 ---
 
@@ -3679,7 +3699,7 @@ The validation report as text, built on first read and cached.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.report_text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L113-L119)
+**Source:** [starlayer.shacl.results.ValidationReport.report_text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L114-L120)
 
 ---
 
@@ -3694,7 +3714,7 @@ The top-level results of ``report_graph``, most severe first (see ``report_resul
 
 **Returns:** `tuple[ReportResult, ...]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L122-L124)
+**Source:** [starlayer.shacl.results.ValidationReport.results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L123-L125)
 
 ---
 
@@ -3711,7 +3731,7 @@ writes them. ``to_json(typed=True, prefixes="full")`` writes the same.
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L126-L130)
+**Source:** [starlayer.shacl.results.ValidationReport.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L127-L131)
 
 ---
 
@@ -3733,7 +3753,7 @@ The report as JSON text for reading, IRIs abbreviated with the prefixes of the r
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L142-L145)
+**Source:** [starlayer.shacl.results.ValidationReport.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L143-L146)
 
 ---
 
@@ -3744,7 +3764,7 @@ The report as JSON text for reading, IRIs abbreviated with the prefixes of the r
 def to_table(self, prefixes: Any=False) -> str
 ```
 
-The results as aligned text for reading, one line for each: its severity, focus node, path, value and constraint component, most
+The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
 severe first (a blank cell where a result has no path or value). IRIs are abbreviated with the prefixes of the report graph;
 ``prefixes="full"`` writes them whole.
 
@@ -3754,7 +3774,7 @@ severe first (a blank cell where a result has no path or value). IRIs are abbrev
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L147-L163)
+**Source:** [starlayer.shacl.results.ValidationReport.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L148-L156)
 
 ---
 
@@ -3771,7 +3791,7 @@ not the shapes-about-shapes layer, so a value this shape accepts but that is not
 accepted here; the regex and SPARQL-text checks of ``meta_validate`` are separate shapes (``stsh:RegexShape``,
 ``stsh:SPARQLQueryTextShape``) and answer a different question, whether the shapes graph being edited is well formed.
 
-**Source:** [starlayer.shacl.value_check.ValueCheck](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L18-L45)
+**Source:** [starlayer.shacl.value_check.ValueCheck](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L19-L54)
 
 ---
 
@@ -3786,7 +3806,7 @@ def to_dict(self) -> dict[str, Any]
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L32-L34)
+**Source:** [starlayer.shacl.value_check.ValueCheck.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L33-L35)
 
 ---
 
@@ -3808,7 +3828,27 @@ map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L42-L45)
+**Source:** [starlayer.shacl.value_check.ValueCheck.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L51-L54)
+
+---
+
+<a id="entity-starlayer-shacl-value_check-ValueCheck-to_table"></a>
+### `ValueCheck.to_table`  _(method)_
+
+```python
+def to_table(self, prefixes: Any=False) -> str
+```
+
+The results as aligned text for reading, with the columns of ``ValidationReport.to_table()``; a check that conforms has only the header. IRIs are abbreviated with the
+prefixes of the report graph; ``prefixes="full"`` writes them whole.
+
+**Parameters:**
+
+- `prefixes: Any = False`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.value_check.ValueCheck.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L43-L49)
 
 ---
 
@@ -4377,7 +4417,7 @@ whose blank nodes keep their labels.
 
 **Returns:** `ReportDiff`
 
-**Source:** [starlayer.shacl.report_results.diff_reports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L267-L280)
+**Source:** [starlayer.shacl.report_results.diff_reports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L301-L314)
 
 ---
 

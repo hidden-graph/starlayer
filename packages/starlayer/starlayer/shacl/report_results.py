@@ -236,6 +236,40 @@ class ReportDiff:
         prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
         return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
+    def to_table(self, prefixes: Any = False) -> str:
+        """The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
+        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole."""
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        every = self.added + self.fixed + self.unchanged
+        terms = JsonTerms(results_prefixes(every), full=full, blanks=results_blanks(every))
+        changes = ["added"] * len(self.added) + ["fixed"] * len(self.fixed) + ["unchanged"] * len(self.unchanged)
+        return results_table(every, terms, ("change", changes))
+
+
+def results_table(results: Any, terms: JsonTerms, lead: Any = None) -> str:
+    """``results`` as aligned text, one line each: severity, focus node, path, value, constraint component and message (a blank cell where a result has no path or value;
+    several messages are joined by ``;``). ``lead`` is an optional ``(heading, text for each result)`` column written first."""
+    from starlayer.graph.show import table_text
+
+    header = ["severity", "focus", "path", "value", "component", "message"]
+    body = [
+        [
+            r.severity_name,
+            terms(r.focus),
+            "" if r.path is None else terms(r.path),
+            terms(r.value) if r.has_value else "",
+            terms(r.component),
+            "; ".join(getattr(m, "value", str(m)) for m in r.messages),
+        ]
+        for r in results
+    ]
+    if lead is not None:
+        header = [lead[0], *header]
+        body = [[text, *row] for text, row in zip(lead[1], body, strict=True)]
+    return table_text(header, body)
+
 
 def results_blanks(results: Any) -> Any:
     """The short blank-node labels of the report graph of the first of ``results`` that has one."""
