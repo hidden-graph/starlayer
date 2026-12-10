@@ -289,6 +289,7 @@ class FormTemplate:
     read_only_graphs: tuple[Any, ...] = ()
     settings: dict = field(default_factory=dict)
     roles: dict = field(default_factory=dict)  # role (a term such as shui:LabelRole) -> the FormField that plays it
+    hidden_paths: tuple = ()  # the path terms of the fields a shape hides: not fields, but not "other" properties either
 
     @property
     def fields(self) -> tuple[FormField, ...]:
@@ -1285,7 +1286,7 @@ class StarForm:
 
     def _other_fields(self, setup: _Setup, node: Any, report: Any, words: Any) -> tuple[StarFormDataField, ...]:
         """The data of the predicates of ``node`` that no field of the template has, read as fields of a node shape made for them (a copy of the shapes graph holds it, so the real one is not changed)."""
-        covered = {f.path_term for f in self._assembly.fields}
+        covered = {f.path_term for f in self._assembly.fields} | set(self._assembly.hidden_paths)
         paths = sorted({p for _s, p, _o in setup.data.triples((node, None, None)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
         if not paths:
             return ()
@@ -1635,8 +1636,10 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         return labels.value_label(term, applicable)
 
     fields: list[FormField] = []
+    hidden_paths: list = []
     for path, props in contributing.items():
         if builder.field_hidden(props) is True:
+            hidden_paths.append(path)
             continue  # hidden: in the template only when a node expression settles it, and then left out of the data of a node it hides the field for
         shape = plan.shape(props[0])
         simple = _simple_predicate(shape.path) is not None
@@ -1734,6 +1737,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         read_only_graphs=builder.read_only_graphs,
         settings=builder.settings(),
         roles=roles,
+        hidden_paths=tuple(hidden_paths),
     )
 
 

@@ -1156,3 +1156,10 @@ def test_other_properties_are_in_the_json_and_are_editable_and_survive_refresh()
 def test_other_properties_with_nothing_left_over_adds_nothing():
     form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g('ex:bob ex:name "Bob" ; ex:age 4 .'))
     assert [f.path for f in form.load_data(EX.bob, other_properties=True).fields] == ["ex:name", "ex:age"]
+
+
+def test_other_properties_leaves_out_the_predicate_of_a_hidden_field():
+    shapes = SHAPES.replace("ex:Age sh:path ex:age ;", "ex:Age sh:path ex:age ; shui:hidden true ;")
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=g(DATA))
+    data = form.load_data(EX.alice, other_properties=True)
+    assert data.field(EX.age) is None and EX.age not in {f.path_term for f in data.fields}
