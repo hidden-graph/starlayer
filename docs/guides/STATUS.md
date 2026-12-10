@@ -30,7 +30,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 |---|---|---|---|
 | 1 | 05.04 StarLayer SHACL engine | High | Runs (2026-12-10: the `owl:imports` demo, the function table and the other session's `build_form` edits are fixed). The descriptive-properties section has no runnable cell. |
 | 2 | 05.12 Building on SHACL | Medium | Runs (2026-12-10: the form cells use `build_form` and `load_data`). The widget section is thin. |
-| 3 | 05.09 SHACL UI | Medium | Runs again, but its prose was mid-edit on 2026-12-02 (duplicate headings, orphan fragments, unresolved author notes). Review it once the other session has finished. |
+| 3 | 05.09 SHACL UI | Medium | Reviewed 2026-12-10 and cleaned up (see its entry below); runs. |
 | 4 | 05.06 Node expressions | High | Accurate and thorough, but 73 cells, `####` headings and a broken vocabulary table (cell 23). Its "Notes:" heading is now "Known limitations", where the dynamic SHACL note belongs. |
 | 5 | 03.04 SPARQL entailment | Medium | **Fails when run** (cell 11 catches `ValueError`; the library raises `ExecutionError`). Links to the wrong guide for OWL-Direct. |
 | 6 | 07.01 Serialization formats | Medium | Runs (2026-12-10: the JSON-LD cell catches `ExecutionError`). Spends space on dropped formats. |
@@ -76,7 +76,7 @@ Cross-cutting: [STYLE_GUIDE.md](STYLE_GUIDE.md) now prescribes the numbered form
 | 05.06 Node expressions | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
 | 05.07 SHACL and SPARQL | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Needs work |
 | 05.08 Inference rules | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
-| 05.09 SHACL UI | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes (was failing) | Needs work |
+| 05.09 SHACL UI | 2026-12-10 | 2026-12-10 | yes | Good |
 | 05.10 Profiling | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
 | 05.11 Subgraph extraction | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
 | 05.12 Building on SHACL | 2026-12-10 | 2026-12-02 | yes | Minor issues |
@@ -160,7 +160,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 **05.08 Inference rules** (Medium, minor issues). Complete: both rule kinds, ordering, rule sets, provenance, error table, limitations, citing the new rules draft. Small style problems; some cells use the function form where the guide says it teaches the processor; a hard-coded status date in its limitations.
 
-**05.09 SHACL UI** (Medium, needs work; was 05.07; runs clean again). The code matches the 30 Nov draft (pinned widgets win, no default score, `implemented=`, `on_report`), but the guide **fails when run** (`StopIteration` in cells 4, 6, 8) and the prose is mid-edit: a duplicated link, "(provide refernece)" notes, the "05.09.3.1" heading three times, Turtle snippets split across cells, bold markup broken, `ex:PeopleShape` for `ex:PersonShape`. The README mentions `select_widget()` which the guide does not show. Finish the edit before reviewing again.
+**05.09 SHACL UI** (Medium, reviewed 2026-12-10; was 05.07). Runs. The code matches the 30 Nov draft (pinned widgets win, no default score, `implemented=`). On 2026-12-10 the prose that was mid-edit was cleaned up: the three copies of the "05.09.3.1" heading and the stale drafts in 05.09.4.1 (they still described `field.widgets`, `NO_VALUE` and `values=`) were removed, the scoring algorithm and per-shape choice became 05.09.5 "Selection in depth" and the UI section became 05.09.6, the pinned-widget matcher example moved into 05.09.3.3, typos and the `(insert refernece)` notes were fixed, the print helpers became `to_table()`, and the last example opts out of the default scores with an empty scoring graph. Two things to watch: the guide now explains scoring without the default catalog (StarLayer's baseline scores are on by default) and says so only in the last example, and the built-in widget appendix was not checked against the specification.
 
 **05.10 Profiling** (Medium, good). All three profiling activities now have a section with a runnable example, so the note that it "needs completing" no longer holds. Long and dense in places.
 
@@ -207,7 +207,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 ## Next steps
 
 1. Add `to_json()` to other result objects as each guide needs them (`ValueCheck`, `WidgetTraceCandidate`, ...), and use it in the guides that print objects field by field.
-2. Review 05.09 once more: its final example opts out of the default scores (an empty scoring graph) so that the nickname still has no widget. (03.04, 05.04 and 07.01 now catch the right error class.)
+2. Decide how 05.09 should present StarLayer's default scores (the baseline catalog used when no scoring graph is given), which most of its examples bypass with their own scoring graphs.
 3. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs, and rebuild the generated docs.
 4. Decide the 06.01 / 06.04 overlap, which is a decision, not an edit.
 
