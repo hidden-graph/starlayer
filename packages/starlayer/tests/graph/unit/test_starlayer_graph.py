@@ -525,7 +525,13 @@ class TestQnameTerm:
 
     def test_bnode(self, sg):
         b = BNode('x1')
-        assert sg.qname_term(b) == '_:x1'
+        assert sg.qname_term(b, bnode_labels=None) == '_:x1'
+
+    def test_bnode_has_a_short_label_that_stays_the_same_for_the_same_node(self, sg):
+        first, second = BNode('long-one'), BNode('long-two')
+        assert [sg.qname_term(first), sg.qname_term(second), sg.qname_term(first)] == ['_:b0', '_:b1', '_:b0']
+        with pytest.raises(ValueError, match="bnode_labels"):
+            sg.qname_term(first, bnode_labels="long")
 
     def test_literal_with_language(self, sg):
         assert sg.qname_term(Literal('hi', lang='en')) == '"hi"@en'

@@ -15,9 +15,11 @@ from typing import Any, NamedTuple
 
 import pyoxigraph as ox
 
+from starlayer.graph.show import showable
 from starlayer.graph.terms import RDF_TYPE, term_kind
 
 
+@showable
 class PropertyUse(NamedTuple):
     """How a set of nodes uses one property."""
 
@@ -28,6 +30,7 @@ class PropertyUse(NamedTuple):
     kinds: frozenset  # a subset of "iri", "blank", "literal", "triple"
 
 
+@showable
 class GraphProfile:
     """The profile of a graph: ``classes``, ``properties``, ``subjects``, ``instances(cls)``, ``types_of(node)``, ``class_properties(cls)``,
     ``properties_of(nodes)`` and ``graphs``."""
@@ -43,6 +46,15 @@ class GraphProfile:
             for cls in kinds:
                 instances.setdefault(cls, []).append(node)
         self._instances = instances
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        from starlayer.graph.show import plain
+
+        out = {"classes": plain(self.classes, terms), "properties": plain(self.properties, terms), "subjects": plain(self.subjects, terms)}
+        others = {name: each for name, each in self._graphs.items() if each is not self}  # a graph's own profile lists itself
+        if others:
+            out["graphs"] = {str(plain(name, terms)): plain(each, terms) for name, each in others.items()}
+        return out
 
     @property
     def graphs(self) -> dict[Any, GraphProfile]:

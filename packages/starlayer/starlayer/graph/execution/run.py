@@ -134,8 +134,8 @@ def merge_prefixes(*maps: Mapping[str, str] | None) -> dict[str, str] | None:
 def query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, init_ns: Any = None,
           init_bindings: Mapping[Any, Any] | None = None, base: str | None = None, default_graph: Any = None,
           union: bool = False, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
-          custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
-    """Run SPARQL query text on a store and return the wrapper's ``Result``.
+          custom_aggregate_functions: Mapping[Any, Any] | None = None, blanks: Any = None) -> Result:
+    """Run SPARQL query text on a store and return the wrapper's ``Result``; ``blanks`` are the graph's short blank-node labels, which the result writes with.
 
     Raises:
         FormatError: (kind ``"sparql"``) Oxigraph rejects the text, or its ``VERSION`` directive does not match what it uses.
@@ -153,12 +153,12 @@ def query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, ini
     with _oxigraph_boundary("query"):
         return _query(store, text, prefixes=prefixes, init_ns=init_ns, init_bindings=init_bindings, base=base, default_graph=default_graph,
                       union=union, entailment=entailment, custom_functions=custom_functions,
-                      custom_aggregate_functions=custom_aggregate_functions)
+                      custom_aggregate_functions=custom_aggregate_functions, blanks=blanks)
 
 
 def _query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, init_ns: Any, init_bindings: Mapping[Any, Any] | None,
            base: str | None, default_graph: Any, union: bool, entailment: Any, custom_functions: Mapping[Any, Any] | None,
-           custom_aggregate_functions: Mapping[Any, Any] | None) -> Result:
+           custom_aggregate_functions: Mapping[Any, Any] | None, blanks: Any = None) -> Result:
     """``query`` with the engine's own exceptions, which the ``"projection"`` fallback reads."""
     if not isinstance(text, str):
         raise NotImplementedError("the wrapper runs query text, not a prepared Query object")
@@ -199,7 +199,7 @@ def _query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, in
         else:
             injected = inject_init_bindings(sent, {k.value: _sparql_term(v) for k, v in subs.items()})
             raw = store.query(injected, **kwargs)
-    return Result(raw, text)
+    return Result(raw, text, pfx, blanks)
 
 
 def update(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, init_ns: Any = None,

@@ -14,6 +14,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer.graph.show import showable
 from starlayer.shacl.engine.naming import short
 from starlayer.shacl.engine.shapes_graphs import (
     _NODE_EXPRESSION_SHAPE_REFERENCES,
@@ -23,6 +24,7 @@ from starlayer.shacl.engine.shapes_graphs import (
 from starlayer.shacl.engine.terms import OWL, RDF, RDFS, SH, text, to_engine
 
 
+@showable
 @dataclass(frozen=True)
 class MetaScope:
     """What a meta check covers. ``full``: the whole graph (``nodes`` is then empty); otherwise ``nodes`` are the focus nodes the

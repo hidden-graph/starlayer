@@ -25,14 +25,14 @@ No surrounding sentence, no heading, no other text in the cell. This is the one 
 The second cell (right after the Guide Index link) is always:
 
 ```
-# <Topic> — User Guide
+# NN.NN <Topic>
 ```
 
-(em dash, not a hyphen) followed immediately, same cell, by a tagline of **1–3 sentences** stating:
+(`NN.NN` is the guide's number in the master index, as in `# 01.01 Getting Started`; no suffix such as "— User Guide") followed immediately, same cell, by a tagline of **1–3 sentences** stating:
 1. what capability/feature area this covers, and
-2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.09-shacl-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarLayerGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
+2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.11-shacl-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarLayerGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
 
-No exceptions for the entry point: `01.01-getting-started.ipynb` currently reads `# Getting Started with StarLayer` with no tagline — bring it into the same format as every other guide, not the reverse.
+No exceptions for the entry point: `01.01-getting-started.ipynb` takes the same title format and tagline as every other guide.
 
 ## 3. "How to run this notebook" cell
 
@@ -44,8 +44,8 @@ Append, don't replace, when a guide has a real extra prerequisite (a JVM, a runn
 
 ## 4. Section numbering
 
-**One scheme, no exceptions**: `## N. Title` for top-level sections, `### N.M Subtitle` for subsections. Number from 1. Never:
-- unnumbered headings (even for a short guide — number it anyway, for consistency, not because the reader needs it for *that* guide specifically),
+**One scheme**: every heading carries the guide's number. `## NN.NN.N Title` for top-level sections (`## 05.01.2 The StarShaclProcessor class`), `### NN.NN.N.M Subtitle` for subsections. Number from 1. The only unnumbered headings are the two standard cells, `## How to run this notebook` (§3) and `## Known limitations` (§6). Never:
+- other unnumbered headings (even for a short guide — number it anyway, for consistency, not because the reader needs it for *that* guide specifically),
 - a "Step 1 / Step 2" walkthrough style,
 - lettered sub-subsections (`### 2.2a`),
 - a bold pseudo-heading standing in for a real one (`**Example 2.1**` directly above a code cell — make it a real `###` heading or fold it into the section's own prose).
@@ -81,7 +81,7 @@ All documentation is written in the impersonal third person: "`X` does `Y`," "Th
 
 **`StarLayer`** is the product/project name, not a Python identifier — write it as plain text, never backticked (`StarLayer`, not `` `StarLayer` ``). Capitalization is fixed: one word, capital S, capital L, matching the project README and PyPI listing.
 
-**Real identifiers are always code-formatted, with no exception for the two most-mentioned classes.** `` `StarLayerGraph` `` and `` `StarShaclProcessor` `` get backticks every time they appear — in prose, in a heading, as the subject of a sentence — exactly like any other identifier already is (`` `sh:rule` ``, `` `owl:equivalentClass` ``, `` `apply_rules()` ``). Several guides today write a bare, unbackticked `StarLayerGraph` as a sentence or heading subject (`01.01-getting-started.ipynb`'s `## 2. Using StarLayerGraph`, `02.01-graphs.ipynb`'s "StarLayerGraph extends rdflib's..."); that inconsistency is what this rule fixes, not a pattern to continue.
+**Real identifiers are always code-formatted, with no exception for the two most-mentioned classes.** `` `StarLayerGraph` `` and `` `StarShaclProcessor` `` get backticks every time they appear — in prose, in a heading, as the subject of a sentence — exactly like any other identifier already is (`` `sh:rule` ``, `` `owl:equivalentClass` ``, `` `apply_rules()` ``).
 
 ## 9. The master guide index lives in exactly one place
 
@@ -100,7 +100,7 @@ A guide is not done while it contains a scratch note, an open question to a futu
 
 ## 12. Scope and size
 
-No hard cap, but a guideline: if a guide grows past roughly 40–50 cells, it's probably covering more than one coherent topic and should split into a core guide plus one or more satellites, the same way `05.01-validating-with-shacl-1.2.ipynb` already spawned `04a`–`04f`. `05.04-shacl-node-expressions.ipynb` (93 cells, by far the largest guide — bigger than any "core" guide in the set) is the clearest current candidate; splitting it is a separate, deliberate task, not implied by adopting this style guide.
+No hard cap, but a guideline: if a guide grows past roughly 40–50 cells, it's probably covering more than one coherent topic and should split into a core guide plus one or more satellites, the same way `05.01-validating-with-shacl-1.2.ipynb` already spawned `04a`–`04f`. `05.06-shacl-node-expressions.ipynb` (93 cells, by far the largest guide — bigger than any "core" guide in the set) is the clearest current candidate; splitting it is a separate, deliberate task, not implied by adopting this style guide.
 
 ## 13. Template for a new guide
 
@@ -108,7 +108,7 @@ No hard cap, but a guideline: if a guide grows past roughly 40–50 cells, it's 
 [Guide Index](README.md)
 ```
 ```markdown
-# <Topic> — User Guide
+# NN.NN <Topic>
 
 <1–3 sentence tagline: what this covers, and one concrete thing it unlocks.>
 ```
@@ -119,7 +119,7 @@ This guide assumes StarLayer has been pip installed — see [Getting Started](01
 <+ any real extra prerequisite, stated plainly.>
 ```
 ```markdown
-## 1. <First topic>
+## NN.NN.1 <First topic>
 
 <One paragraph, then code. Link a sibling guide inline, right here, if one is
 directly relevant to this section - not collected into a list at the end.>

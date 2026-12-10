@@ -100,3 +100,97 @@ def n3(prefixes: dict[str, str], term: Any) -> str:
     if isinstance(term, tuple) and len(term) == 3:
         return n3(prefixes, ox.Triple(*term))
     raise TypeError(f"not an RDF term: {type(term).__name__}")
+
+
+def prefixes_option(value: Any) -> tuple[bool, bool]:
+    """Read the ``prefixes`` option of ``to_json`` and ``to_table``: ``False`` abbreviates IRIs, ``True`` abbreviates them and adds the
+    prefix map, ``"full"`` writes whole IRIs. Returns ``(full, with_map)``."""
+    if value is False or value is None:
+        return False, False
+    if value is True:
+        return False, True
+    if value == "full":
+        return True, False
+    raise ValueError(f"prefixes must be False, True or 'full', not {value!r}")
+
+
+class BlankLabels:
+    """Short labels for blank nodes in output: ``b0``, ``b1``, ... in the order the nodes are first written. The same node always gets the same label from one
+    ``BlankLabels``; a graph keeps one (``graph.qname_term``, and the results and reports read from it share it), so a label means the same node in every output of that graph."""
+
+    def __init__(self) -> None:
+        self._numbers: dict[str, int] = {}
+
+    def label(self, value: str) -> str:
+        """The short label of the blank node whose label is ``value``."""
+        number = self._numbers.get(value)
+        if number is None:
+            number = self._numbers[value] = len(self._numbers)
+        return f"b{number}"
+
+    def relabel(self, term: Any) -> Any:
+        """``term`` with every blank node in it (a triple term can hold one) given its short label."""
+        if isinstance(term, ox.BlankNode):
+            return ox.BlankNode(self.label(term.value))
+        if isinstance(term, ox.Triple):
+            return ox.Triple(self.relabel(term.subject), self.relabel(term.predicate), self.relabel(term.object))
+        return term
+
+
+def graph_blank_labels(graph: Any) -> BlankLabels | None:
+    """The short blank-node labels kept by ``graph`` (None for an object that keeps none)."""
+    keep = getattr(graph, "_blank_labels", None)
+    return keep() if callable(keep) else None
+
+
+class JsonTerms:
+    """Terms as values for JSON: an IRI abbreviated by the bound prefixes (``<iri>`` when none fits), a literal as its lexical form (or,
+    with ``typed``, a dict with ``value`` and its ``datatype``, ``language`` and ``direction``), a blank node as ``_:label``, a triple term
+    in its N3 form. ``used`` collects the prefixes written, so the output can say what they stand for (``mapping()``)."""
+
+    def __init__(self, prefixes: dict[str, str] | None, typed: bool = False, full: bool = False, blanks: BlankLabels | None = None) -> None:
+        """``prefixes`` is the prefix map of the graph the terms come from (``None`` for none). ``full`` writes every IRI whole, as its
+        text, and uses no prefix."""
+        self.prefixes = prefixes or {}
+        self.typed = typed
+        self.full = full
+        self.blanks = blanks if blanks is not None else BlankLabels()
+        self.used: dict[str, str] = {}
+
+    def __call__(self, term: Any) -> Any:
+        """The term for JSON; ``None`` for no term."""
+        if term is None:
+            return None
+        if isinstance(term, ox.NamedNode):
+            return self._iri(term)
+        if isinstance(term, ox.Literal):
+            return self._literal(term)
+        if isinstance(term, ox.BlankNode):
+            return "_:" + self.blanks.label(term.value)
+        return n3({} if self.full else self.prefixes, self.blanks.relabel(term))
+
+    def mapping(self) -> dict[str, str]:
+        """The prefixes written so far, with the namespace each stands for, in prefix order."""
+        return dict(sorted(self.used.items()))
+
+    def _iri(self, term: ox.NamedNode) -> str:
+        if self.full:
+            return term.value
+        try:
+            prefix, _ns, local = compute_qname(self.prefixes, term, generate=False)
+        except (KeyError, FormatError):
+            return f"<{term.value}>"
+        self.used[prefix] = self.prefixes[prefix]
+        return f"{prefix}:{local}"
+
+    def _literal(self, term: ox.Literal) -> Any:
+        if not self.typed:
+            return term.value
+        out: dict[str, Any] = {"value": term.value}
+        if term.language:
+            out["language"] = term.language
+            if term.direction is not None:
+                out["direction"] = "rtl" if term.direction == ox.BaseDirection.RTL else "ltr"
+        elif term.datatype.value != _XSD_STRING:
+            out["datatype"] = self._iri(term.datatype)
+        return out

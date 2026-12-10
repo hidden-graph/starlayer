@@ -103,3 +103,97 @@ def test_reading_rows_or_triples_of_the_wrong_query_form_is_a_value_error(g):
         g.query("ASK {}").bindings
     with pytest.raises(ValueError, match="SELECT result has no triples"):
         g.query("SELECT * WHERE {}").triples
+
+
+# ---- to_dict / to_json: plain Python values with the prefixes of the queried graph ----------------------------------------------
+
+
+def _people():
+    g = StarLayerGraph()
+    g.parse(data='@prefix ex: <http://example.org/> . ex:alice ex:knows ex:bob ; ex:name "Alice"@en .', format="turtle")
+    return g
+
+
+def test_a_select_result_is_its_variables_and_rows_as_text_to_dict_with_whole_iris_to_json_with_the_graphs_prefixes():
+
+    result = _people().query("PREFIX ex: <http://example.org/> SELECT ?who ?name ?nick WHERE { ?who ex:name ?name . OPTIONAL { ?who ex:nick ?nick } }")
+    assert result.to_dict() == {"variables": ["who", "name", "nick"], "rows": [{"who": "http://example.org/alice", "name": {"value": "Alice", "language": "en"}}]}
+    assert json.loads(result.to_json()) == {"variables": ["who", "name", "nick"], "rows": [{"who": "ex:alice", "name": "Alice"}]}
+    assert json.loads(result.to_json(typed=True, prefixes="full")) == result.to_dict()
+    assert "\n" in result.to_json() and "\n" not in result.to_json(indent=None)
+
+
+def test_a_row_is_its_bound_variables_and_an_unprefixed_iri_is_in_angle_brackets():
+    g = StarLayerGraph()
+    g.parse(data="<http://nowhere.test/a> <http://nowhere.test/p> <http://nowhere.test/b> .", format="turtle")
+    row = g.query("SELECT ?o WHERE { ?s ?p ?o }").rows[0]
+    assert row.to_dict() == {"o": "http://nowhere.test/b"}
+    assert json.loads(row.to_json()) == {"o": "<http://nowhere.test/b>"}
+    assert json.loads(row.to_json(prefixes="full")) == row.to_dict()
+    assert json.loads(row.to_json(prefixes=True)) == json.loads(row.to_json())  # a row has no place for a prefix map
+
+
+def test_an_ask_result_is_a_boolean_and_a_construct_result_is_triples_as_text():
+    g = _people()
+    assert g.query("ASK { ?s ?p ?o }").to_dict() == {"boolean": True}
+    built = g.query("PREFIX ex: <http://example.org/> CONSTRUCT { ?s ex:knows ?o } WHERE { ?s ex:knows ?o }")
+    assert built.to_dict() == {"triples": [["http://example.org/alice", "http://example.org/knows", "http://example.org/bob"]]}
+    assert json.loads(built.to_json()) == {"triples": [["ex:alice", "ex:knows", "ex:bob"]]}
+
+
+def test_a_result_can_be_written_as_json_after_it_was_iterated():
+    result = _people().query("PREFIX ex: <http://example.org/> SELECT ?o WHERE { ?s ex:knows ?o }")
+    assert [row.o.value for row in result] == ["http://example.org/bob"]
+    assert result.to_dict()["rows"] == [{"o": "http://example.org/bob"}]
+    assert json.loads(result.to_json())["rows"] == [{"o": "ex:bob"}]
+
+
+def test_prefixes_true_adds_the_prefixes_used_and_only_those():
+    g = _people()
+    g.bind("unused", "http://unused.test/")
+    result = g.query("PREFIX ex: <http://example.org/> SELECT ?o WHERE { ?s ex:knows ?o }")
+    assert json.loads(result.to_json(prefixes=True)) == {"prefixes": {"ex": "http://example.org/"}, "variables": ["o"], "rows": [{"o": "ex:bob"}]}
+    assert "prefixes" not in json.loads(result.to_json()) and "prefixes" not in result.to_dict()
+    assert "prefixes" not in json.loads(result.to_json(prefixes="full"))
+    with pytest.raises(ValueError, match="prefixes must be"):
+        result.to_json(prefixes="short")
+
+
+def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
+    g = StarLayerGraph()
+    g.parse(data='@prefix ex: <http://example.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ex:a ex:p 5, "x", "hi"@en--ltr .', format="turtle12")
+    rows = json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(typed=True))["rows"]
+    assert {"o": {"value": "5", "datatype": "xsd:integer"}} in rows
+    assert {"o": {"value": "5", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}} in g.query("SELECT ?o WHERE { ?s ?p ?o }").to_dict()["rows"]
+    assert {"o": {"value": "x"}} in rows
+    assert {"o": {"value": "hi", "language": "en", "direction": "ltr"}} in rows
+    assert json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(prefixes=True, typed=True))["prefixes"]["xsd"] == "http://www.w3.org/2001/XMLSchema#"
+
+
+def test_a_select_result_is_an_aligned_table_with_blank_cells_for_unbound_variables():
+    g = _people()
+    table = g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name ?nick WHERE { ?who ex:name ?name . OPTIONAL { ?who ex:nick ?nick } }").to_table()
+    assert table.splitlines() == ["who       name   nick", "--------  -----  ----", "ex:alice  Alice"]
+
+
+def test_an_ask_result_is_true_or_false_and_a_construct_result_is_a_table_of_triples():
+    g = _people()
+    assert g.query("ASK { ?s ?p ?o }").to_table() == "true"
+    assert g.query("ASK { ?s <urn:none> ?o }").to_table() == "false"
+    built = g.query("PREFIX ex: <http://example.org/> CONSTRUCT { ?s ex:knows ?o } WHERE { ?s ex:knows ?o }").to_table()
+    assert built.splitlines() == ["subject   predicate  object", "--------  ---------  ------", "ex:alice  ex:knows   ex:bob"]
+
+
+def test_a_line_break_in_a_literal_is_shown_as_backslash_n_so_the_columns_stay_aligned():
+    g = StarLayerGraph()
+    g.parse(data='<urn:a> <urn:p> "one\\ntwo" .', format="turtle")
+    assert g.query("SELECT ?o WHERE { ?s ?p ?o }").to_table().splitlines()[-1] == "one\\ntwo"
+
+
+def test_a_table_with_prefixes_full_writes_whole_iris_and_has_no_place_for_the_prefix_map():
+    g = _people()
+    result = g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name WHERE { ?who ex:name ?name }")
+    with pytest.raises(ValueError, match="no place for the prefix map"):
+        result.to_table(prefixes=True)
+    assert result.to_table(prefixes="full").splitlines() == ["who                       name", "------------------------  -----", "http://example.org/alice  Alice"]
+    assert result.to_table().splitlines()[-1] == "ex:alice  Alice"

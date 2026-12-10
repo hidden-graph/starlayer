@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pyoxigraph as ox
 import pytest
 from starlayer import starontology
@@ -376,3 +378,12 @@ def test_the_method_applies_the_processors_severity_floor():
     assert not strict.check_value(EX.AgeShape, EX.Ann, value).conforms
     found = lenient.check_value(EX.AgeShape, EX.Ann, value)
     assert found.conforms and [r.severity_name for r in found.results] == ["Warning"]
+
+
+def test_a_value_check_is_conforms_and_its_results_as_dict_and_json():
+    found = check(literal("old", XSD.string), shape=EX.AgeShape)
+    whole = found.to_dict()
+    assert whole["conforms"] is False and whole["results"][0]["focus"] == "http://example.org/Ann"
+    assert json.loads(found.to_json())["results"][0]["path"] == "ex:age"
+    assert json.loads(found.to_json(typed=True, prefixes="full")) == whole
+    assert check(EX.Rex).to_dict() == {"conforms": True, "results": []}

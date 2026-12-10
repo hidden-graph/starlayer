@@ -224,36 +224,52 @@ def test_reading_a_report_changes_nothing():
     assert len(report.report_graph) == before
 
 
-def test_a_result_is_plain_python_values_with_the_prefixes_of_the_report_graph():
+def test_a_result_is_plain_python_values_whole_iris_in_to_dict_and_the_report_graphs_prefixes_in_to_json():
     report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
-    assert report.results[0].to_dict() == {
+    message = report.results[0].messages[0].value
+    full = report.results[0].to_dict()
+    assert {k: full[k] for k in ("focus", "path", "component", "severity")} == {
+        "focus": "http://example.org/a",
+        "path": "http://example.org/age",
+        "component": "http://www.w3.org/ns/shacl#DatatypeConstraintComponent",
+        "severity": "Violation",
+    }
+    assert full["value"] == {"value": "1", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}
+    assert full["messages"] == [{"value": message}]
+    assert full["node"].startswith("_:") and full["source_shape"].startswith("_:")  # the whole result keeps the blank-node labels
+    assert json.loads(report.results[0].to_json(typed=True, prefixes="full")) == full
+    shown = json.loads(report.results[0].to_json())
+    assert shown.pop("node").startswith("_:") and shown.pop("source_shape").startswith("_:")  # blank nodes are written when present
+    assert shown == {
         "focus": "ex:a",
         "path": "ex:age",
         "value": "1",
         "component": "sh:DatatypeConstraintComponent",
         "severity": "Violation",
-        "messages": [report.results[0].messages[0].value],
+        "messages": [message],
     }
 
 
-def test_a_result_with_no_value_a_blank_source_shape_or_path_leaves_those_out():
+def test_a_result_with_no_value_or_path_leaves_those_out_and_keeps_its_blank_nodes():
     result = run("ex:a a ex:C .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:minCount 1 ] .").results[0]
     assert not result.has_value
-    assert set(result.to_dict()) == {"focus", "path", "component", "severity", "messages"}
+    assert set(result.to_dict()) == {"node", "focus", "path", "component", "source_shape", "severity", "messages"}
+    assert set(json.loads(result.to_json())) == set(result.to_dict())
 
 
 def test_a_named_source_shape_is_written_and_a_result_is_in_most_severe_first_order():
     report = run("ex:a a ex:C .", "ex:P a sh:PropertyShape ; sh:path ex:age ; sh:minCount 1 . ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:P .")
-    assert report.to_dict()["results"][0]["source_shape"] == "ex:P"
+    assert report.to_dict()["results"][0]["source_shape"] == "http://example.org/P"
+    assert json.loads(report.to_json())["results"][0]["source_shape"] == "ex:P"
 
 
 def test_a_report_is_conforms_and_its_results_and_to_json_indents_by_default():
     report = run()
-    assert report.to_dict() == {"conforms": False, "results": [r.to_dict() for r in report.results]}
-    assert json.loads(report.to_json()) == report.to_dict()
+    assert report.to_dict() == {"conforms": False, "conformance_disallows": ["Violation", "Warning", "Info"], "results": [r.to_dict() for r in report.results]}
+    assert json.loads(report.to_json(typed=True, prefixes="full")) == report.to_dict()
     assert report.to_json().count("\n") > 10  # indented
     assert "\n" not in report.to_json(indent=None)
-    assert run("ex:a a ex:D .").to_dict() == {"conforms": True, "results": []}
+    assert run("ex:a a ex:D .").to_dict() == {"conforms": True, "conformance_disallows": ["Violation", "Warning", "Info"], "results": []}
 
 
 def test_a_result_read_from_a_graph_without_prefixes_names_an_iri_in_angle_brackets():
@@ -261,4 +277,50 @@ def test_a_result_read_from_a_graph_without_prefixes_names_an_iri_in_angle_brack
     bare = StarLayerGraph()
     bare += report.report_graph
     assert bare.prefixes == {}
-    assert report_results(bare)[0].to_dict()["focus"] == "<http://example.org/a>"
+    assert json.loads(report_results(bare)[0].to_json())["focus"] == "<http://example.org/a>"
+    assert report_results(bare)[0].to_dict()["focus"] == "http://example.org/a"
+
+
+def test_a_report_says_which_severities_count_against_conformance_and_allow_options_change_it():
+    shapes = (
+        "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:n ; sh:minCount 1 ; sh:severity sh:Info ] ;"
+        " sh:property [ sh:path ex:m ; sh:minCount 1 ; sh:severity sh:Warning ] ."
+    )
+    shapes_graph = graph(shapes)
+    data = graph("ex:a a ex:C .")
+    assert validate(data, shacl_graph=shapes_graph).to_dict()["conformance_disallows"] == ["Violation", "Warning", "Info"]
+    assert validate(data, shacl_graph=shapes_graph, allow_infos=True).to_dict()["conformance_disallows"] == ["Violation", "Warning"]
+    assert validate(data, shacl_graph=shapes_graph, allow_warnings=True).to_dict()["conformance_disallows"] == ["Violation"]
+
+
+def test_prefixes_and_typed_are_options_of_a_result_and_a_report():
+    report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
+    found = report.results[0]
+    assert json.loads(found.to_json(prefixes=True))["prefixes"] == {"ex": "http://example.org/", "sh": "http://www.w3.org/ns/shacl#"}
+    assert json.loads(report.to_json(prefixes=True))["prefixes"] == {"ex": "http://example.org/", "sh": "http://www.w3.org/ns/shacl#"}
+    assert "prefixes" not in json.loads(report.to_json(prefixes="full"))
+    assert json.loads(found.to_json(typed=True))["value"] == {"value": "1", "datatype": "xsd:integer"}
+    assert json.loads(report.to_json(prefixes="full", typed=True)) == report.to_dict()
+
+
+def test_a_validation_report_is_a_table_with_one_line_for_each_result():
+    report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
+    lines = report.to_table().splitlines()
+    assert lines[0].split() == ["severity", "focus", "path", "value", "component"]
+    assert lines[2].split() == ["Violation", "ex:a", "ex:age", "1", "sh:DatatypeConstraintComponent"]
+    assert "http://example.org/a" in report.to_table(prefixes="full")
+    with pytest.raises(ValueError, match="no place for the prefix map"):
+        report.to_table(prefixes=True)
+    assert run("ex:a a ex:D .").to_table().splitlines()[0].split() == ["severity", "focus", "path", "value", "component"]
+
+
+def test_a_report_diff_is_added_fixed_and_unchanged_results():
+    shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:integer ] .")
+    old = validate(graph('ex:a a ex:C ; ex:age "x" .'), shacl_graph=shapes)
+    new = validate(graph("ex:a a ex:C ; ex:age 1 ."), shacl_graph=shapes)
+    diff = diff_reports(old, new)
+    assert [r["focus"] for r in diff.to_dict()["fixed"]] == ["http://example.org/a"]
+    assert json.loads(diff.to_json())["fixed"][0]["focus"] == "ex:a"
+    assert json.loads(diff.to_json(typed=True, prefixes="full")) == diff.to_dict()
+    assert json.loads(diff.to_json(prefixes=True))["prefixes"]["ex"] == "http://example.org/"
+    assert diff.to_dict()["added"] == [] and diff.to_dict()["unchanged"] == []

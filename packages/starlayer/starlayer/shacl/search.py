@@ -20,20 +20,21 @@ language and is never dropped by it.
 
 from __future__ import annotations
 
-import json
 import re
-import time
 import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 
 import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, ShapeError
+from starlayer.graph.show import showable
 from starlayer.shacl.engine.components.core_value import rdf_list
 from starlayer.shacl.engine.paths import canonical_path_text, parse_path
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import Literal, NamedNode, text
+from starlayer.shacl.shown import Shown, dump
 from starlayer.shacl.ui.field_info import term_key
 from starlayer.shacl.ui.labels import Labels, _matches
 
@@ -59,6 +60,7 @@ _QUIET_NAMESPACES = ("http://www.w3.org/ns/shacl-ui/", "https://github.com/hidde
 _RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 
 
+@showable
 @dataclass(frozen=True)
 class SearchValue:
     """One node a search returns: its ``term``, its ``label`` (one literal, chosen by the form's label and language rules) and, for a literal that has one, its ``language`` tag."""
@@ -87,9 +89,12 @@ class SearchResult:
     _words: Any = None
 
     def to_dict(self) -> dict[str, Any]:
-        """The result as plain Python values: what ``to_json`` writes. ``too_many`` and ``too_short`` are there only when true."""
+        """The result as plain Python values, with whole IRIs and typed literals. ``too_many`` and ``too_short`` are there only when true. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict(Shown(None, True))
+
+    def _dict(self, words: Any) -> dict[str, Any]:
         out: dict[str, Any] = {
-            "values": [_value_dict(self._words, v) for v in self.values],
+            "values": [_value_dict(words, v) for v in self.values],
             "more": self.more,
             "offset": self.offset,
             "limit": self.limit,
@@ -101,14 +106,16 @@ class SearchResult:
             out["too_short"] = True
         return out
 
-    def to_json(self, indent: int | None = 2) -> str:
-        """The result as JSON text."""
-        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The result as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+        from starlayer.shacl.form import _graph_prefixes
+
+        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, prefixes, typed)
 
 
 def _value_dict(words: Any, value: SearchValue) -> dict[str, Any]:
     term = value.term
-    shown = term.value if isinstance(term, Literal) else words.data(term)
+    shown = words.literal(term) if isinstance(term, Literal) and getattr(words, "typed", False) else term.value if isinstance(term, Literal) else words.data(term)
     out: dict[str, Any] = {"value": shown, "label": value.label.value if hasattr(value.label, "value") else text(value.label)}
     if value.language:
         out["language"] = value.language
@@ -164,7 +171,10 @@ def check_arguments(path: Any, search: Any, limit: Any, offset: Any, fresh: Any,
 
 def run(form: Any, path: Any, search: str, *, limit: int, offset: int, fresh: bool, max_candidates: int | None, language: str | None, nested_form: Any, nested_node: Any) -> SearchResult:
     """``StarForm.search``: see the module docstring."""
-    from starlayer.shacl.form import _as_term, _data_view  # noqa: F401  (the form's own helpers)
+    from starlayer.shacl.form import (  # noqa: F401  (the form's own helpers)
+        _as_term,
+        _data_view,
+    )
 
     check_arguments(path, search, limit, offset, fresh, max_candidates, language)
     setup = form._setup
@@ -232,8 +242,8 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
 
     # --- the slow group: the other constraints of each property shape, only for a list that fits
     if _needs_check(shapes, props):
-        from starlayer.shacl.form import _COUNT_COMPONENTS, _simple_predicate
         from starlayer.shacl.engine.plan import Plan
+        from starlayer.shacl.form import _COUNT_COMPONENTS, _simple_predicate
 
         plan = Plan(shapes_graph=shapes)
         scratch = focus if focus is not None else ox.BlankNode()

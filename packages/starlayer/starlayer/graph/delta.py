@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from starlayer.graph import terms
+from starlayer.graph.show import showable
 
 Triple = tuple[Any, Any, Any]
 
@@ -29,6 +30,7 @@ def _triples(items: Iterable[Any]) -> frozenset[Triple]:
     return frozenset((terms.term(s), terms.term(p), terms.term(o)) for s, p, o in items)
 
 
+@showable
 @dataclass(frozen=True)
 class GraphDelta:
     """``added`` and ``removed`` triples. A delta that is not empty is true; the two sets do not overlap."""

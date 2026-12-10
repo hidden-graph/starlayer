@@ -1,8 +1,8 @@
 # Guide status
 
-*Reviewed: 2026-12-02 (first full review; no earlier per-guide review dates were recorded, the index README carries only "Last reviewed: 2026-11-17" for the whole set).*
+*First full review 2026-12-02 (no earlier per-guide review dates were recorded; the index README carries only "Last reviewed: 2026-11-17" for the whole set). Updated 2026-12-09: 01.01 and 05.01 reviewed and fixed, 05.01 split into 05.01 to 05.03, old 05.02 to 05.11 renumbered 05.04 to 05.13.*
 
-How this was made: every guide was read in full or skimmed by heading and sample cells, its imported names and keyword arguments were checked against the current library, and all 41 notebooks were executed with `pytest tests/notebooks --notebooks` (37 ran clean, 4 failed; see below). Nothing was edited. "Last changed" is the last commit that touched the file, or "uncommitted" where the working tree differs. Update the table and the narrative when you review a guide again.
+How this was made: every guide was read in full or skimmed by heading and sample cells, its imported names and keyword arguments were checked against the current library, and all 41 notebooks were executed with `pytest tests/notebooks --notebooks` (37 ran clean, 4 failed; see below). The first pass edited nothing; the 2026-12-09 update records the fixes made since. "Last changed" is the last commit that touched the file, or "uncommitted" where the working tree differs. Update the table and the narrative when you review a guide again.
 
 Readers' importance is my judgment of how many readers reach the guide and how central it is to learning StarLayer.
 
@@ -12,7 +12,7 @@ Do this after a batch of guide edits, or when the library changes in a way that 
 
 1. **Run the notebooks.** From `packages/starlayer`: `.venv/bin/python -m pytest tests/notebooks/test_guide_notebooks.py --notebooks -p no:cacheprovider -W ignore -q` (about a minute; the repo's `.venv` is at the checkout root). A failure message names the cell. A notebook that needs the network (06.04) or an optional package is reported as the test treats it. This is the only check that cells still run; it does not compare printed output with the prose.
 2. **Get last-changed dates.** `git log -1 --format=%cs -- docs/guides/<file>` for each notebook; `git status --short docs/guides` shows the ones with uncommitted edits, which the table marks "uncommitted" (with the last commit date in brackets). Do not touch those notebooks if another session is editing them.
-3. **Review the content**, read-only, one pass per notebook (one agent per group of four to eight notebooks works well; groups used last time were 01 and 02.01-02.04, 02.05-03.04, 04 and 06, 05.01/02/03/05/11, 05.04/06/07, and 05.08-05.10 with 07 and the appendices). Give each reviewer the same brief: do not edit or run anything that changes the repo, use the session scratchpad, and for each notebook report `Status: Good | Minor issues | Needs work | Poor`, `Audience importance: High | Medium | Low`, a two to four sentence summary and up to six concrete issues with a cell number. They should check:
+3. **Review the content**, read-only, one pass per notebook (one agent per group of four to eight notebooks works well, grouped by chapter). Give each reviewer the same brief: do not edit or run anything that changes the repo, use the session scratchpad, and for each notebook report `Status: Good | Minor issues | Needs work | Poor`, `Audience importance: High | Medium | Low`, a two to four sentence summary and up to six concrete issues with a cell number. They should check:
    - that imported names and keyword arguments exist in the library (the API overview `docs/generated/api-overview.generated.md` or `starlayer/` itself);
    - stale or contradicting statements, leftover `CLAUDE:`/TODO notes, empty cells, placeholders;
    - gaps in the topic, and what [STYLE_GUIDE.md](STYLE_GUIDE.md) requires;
@@ -28,29 +28,30 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 
 | # | Guide | Importance | Why it is on the list |
 |---|---|---|---|
-| 1 | 01.01 Getting started | High | Everyone starts here. The install fallback points at a `shacl-engine` branch that no longer exists locally (main was unified with it on 2026-11-12; not verified on the remote). It shows only a failing validation and has no tagline. |
-| 2 | 05.01 Validating with SHACL 1.2 | High | The central SHACL entry point. Code is current, but it has 67 cells, four-level headings, a sibling list that duplicates the README, and a broken "Known limitations" anchor that 05.05 links to. |
-| 3 | 05.02 StarLayer SHACL engine | High | **Fails when run** (cell 9: the `owl:imports` demo now raises `ExecutionError`). The function/method table omits `evaluate_expression` and has typos. Uncommitted edits. |
-| 4 | 05.07 SHACL UI | Medium | **Fails when run** (cells 4, 6 and 8: `StopIteration`). Prose is scrambled: duplicate headings, orphan fragments, unresolved author notes, broken bold. It is mid-edit by another session, so settle that before reviewing. |
-| 5 | 05.04 Node expressions | High | Accurate and thorough, but 73 cells, `####` headings, a broken vocabulary table (cell 23) and no "Known limitations" section (dynamic SHACL is not supported and should say so). |
-| 6 | 02.06 Inferencing | High | In good shape. Only the regime table comes too late in the guide. Listed because every reader of reasoning passes through it. |
-| 7 | 02.04 Graph content, 02.01 Graphs | High | Accurate, but both are long and read as reference, with unnumbered subsections and typos. 02.04 should probably split `profile()` off. |
-| 8 | 03.04 SPARQL entailment | Medium | **Fails when run** (cell 11 catches `ValueError`; the library raises `ExecutionError`). Links to the wrong guide for OWL-Direct. |
-| 9 | 07.01 Serialization formats | Medium | **Fails when run** (cell 23 catches `OSError`; the library raises `ExecutionError`). Spends space on dropped formats. |
-| 10 | 05.05 SHACL and SPARQL | Medium | Self-contradictory text on `sh:validator`/`sh:nodeValidator`, a broken limitations link, and gaps (`sh:ask`, `sh:prefixes`, SPARQL targets). |
-| 11 | 06.01 and 06.04 | Medium / Low | Largely duplicate each other (sections 1 to 5). Pick one home for the registry material. 06.04 also needs the network. |
-| 12 | 07.02 Backends | Medium | The `endpoint=` mirror, `sync()` and `EndpointError` appear only in the intro; one cell contradicts the intro about writes. Backend inference is not covered. |
-| 13 | 03.01 SPARQL | High | Sound, but the prose has many typos. Cheap to fix and widely read. |
-| 14 | Appendix A | Low | Every link uses the `shacl-engine` branch and six bundled `shacl12-*` files are not listed. |
-| 15 | Everything else | Low to Medium | Mostly typos and style drift; see the narratives. |
+| 1 | 05.04 StarLayer SHACL engine | High | **Fails when run** (cell 9: the `owl:imports` demo raises `ExecutionError`). The function table omits `evaluate_expression`, the descriptive-properties section has no runnable cell, and two of its cells hold another session's unpushed edits (`build_form`). |
+| 2 | 05.12 Building on SHACL | Medium | **Fails when run** until another session's two cells are reapplied: the published text still calls `populate_form`, which no longer exists (`StarForm.load_data` replaced it). The widget section is thin. |
+| 3 | 05.09 SHACL UI | Medium | Runs again, but its prose was mid-edit on 2026-12-02 (duplicate headings, orphan fragments, unresolved author notes). Review it once the other session has finished. |
+| 4 | 05.06 Node expressions | High | Accurate and thorough, but 73 cells, `####` headings and a broken vocabulary table (cell 23). Its "Notes:" heading is now "Known limitations", where the dynamic SHACL note belongs. |
+| 5 | 03.04 SPARQL entailment | Medium | **Fails when run** (cell 11 catches `ValueError`; the library raises `ExecutionError`). Links to the wrong guide for OWL-Direct. |
+| 6 | 07.01 Serialization formats | Medium | **Fails when run** (cell 23 catches `OSError`; the library raises `ExecutionError`). Spends space on dropped formats. |
+| 7 | 05.07 SHACL and SPARQL | Medium | Self-contradictory text on `sh:validator` and `sh:nodeValidator`, and gaps (`sh:ask`, `sh:prefixes`, SPARQL targets). Its link to 05.01's Known limitations now resolves. |
+| 8 | 02.04 Graph content, 02.01 Graphs | High | Accurate, but both are long and read as reference, with unnumbered subsections and typos. 02.04 should probably split `profile()` off. |
+| 9 | 03.01 SPARQL | High | Sound, but the prose has many typos. Cheap to fix and widely read. |
+| 10 | 06.01 and 06.04 | Medium / Low | Largely duplicate each other (sections 1 to 5). Pick one home for the registry material. 06.04 also needs the network. |
+| 11 | 07.02 Backends | Medium | The `endpoint=` mirror, `sync()` and `EndpointError` appear only in the intro; one cell contradicts the intro about writes. Backend inference is not covered. |
+| 12 | 02.06 Inferencing | High | In good shape. Only the regime table comes too late in the guide. |
+| 13 | Appendix A | Low | The branch links are fixed; six bundled `shacl12-*` files are still not listed. |
+| 14 | Everything else | Low to Medium | Mostly typos and style drift; see the narratives. |
 
-Cross-cutting, one decision for the whole set: the notebooks use `# 05.07 Title` titles and `## 05.07.1` section numbers, but [STYLE_GUIDE.md](STYLE_GUIDE.md) (last changed 2026-11-27) still prescribes `# Title — User Guide` and `## 1.`. One of the two is stale, and the reviewers did not count it against individual notebooks. Also, `docs/working/notes-on-guides.md` still lists two items that look settled (the profiling section "needs completing"; subgraph extraction "return a mapping of node to graph").
+Done since the first review: `to_json()` on `ReportResult` and `ValidationReport` (indent by default), 05.02 and 05.03 reviewed, 01.01 (install branch, optional packages, tagline, the `validate` calls) and 05.01 (split, reading results, Known limitations), the style guide moved to the numbered form, the `shacl-engine` links in Appendix A, "draft" wording removed except two status statements, `keyword` changed to `parameter` for function arguments.
+
+Cross-cutting: [STYLE_GUIDE.md](STYLE_GUIDE.md) now prescribes the numbered form the notebooks use (`# 05.01 Title`, `## 05.01.1`). The "draft" status of a specification is stated in two places only, 05.08 (Known limitations) and 05.09 (Status of the specification), so a change in status is two edits. `docs/working/notes-on-guides.md` still lists two items that look settled (the profiling section "needs completing"; subgraph extraction "return a mapping of node to graph"). Library docstrings, one vocabulary source and some design docs still cite the old guide numbers (for example "05.07.2.1" in `validator.py`).
 
 ## Guides and review dates
 
 | Guide | Last changed | Last reviewed | Runs clean | Status |
 |---|---|---|---|---|
-| 01.01 Getting started | uncommitted (2026-11-25) | 2026-12-02 | yes | Minor issues |
+| 01.01 Getting started | uncommitted (2026-12-09) | 2026-12-09 | yes | Reviewed, fixes made |
 | 02.01 Graphs | uncommitted (2026-11-27) | 2026-12-02 | yes | Minor issues |
 | 02.02 Datasets | 2026-11-27 | 2026-12-02 | yes | Minor issues |
 | 02.03 Oxigraph wrapper | 2026-11-27 | 2026-12-02 | yes | Minor issues |
@@ -67,17 +68,19 @@ Cross-cutting, one decision for the whole set: the notebooks use `# 05.07 Title`
 | 04.02 Running rule sets | 2026-11-27 | 2026-12-02 | yes | Good |
 | 04.03 SRL more features | 2026-11-27 | 2026-12-02 | yes | Minor issues |
 | 04.04 SRL vs SPARQL | 2026-11-25 | 2026-12-02 | yes | Minor issues |
-| 05.01 Validating with SHACL 1.2 | 2026-11-30 | 2026-12-02 | yes | Minor issues |
-| 05.02 SHACL engine | uncommitted (2026-11-27) | 2026-12-02 | **fails** | Needs work |
-| 05.03 Shapes as classes | 2026-11-30 | 2026-12-02 | yes | Good |
-| 05.04 Node expressions | 2026-11-30 | 2026-12-02 | yes | Minor issues |
-| 05.05 SHACL and SPARQL | 2026-11-25 | 2026-12-02 | yes | Needs work |
-| 05.06 Inference rules | 2026-11-28 | 2026-12-02 | yes | Minor issues |
-| 05.07 SHACL UI | uncommitted (2026-11-30) | 2026-12-02 | **fails** | Needs work |
-| 05.08 Profiling | 2026-11-27 | 2026-12-02 | yes | Good |
-| 05.09 Subgraph extraction | 2026-11-27 | 2026-12-02 | yes | Minor issues |
-| 05.10 Building on SHACL | uncommitted (2026-11-30) | 2026-12-02 | yes | Minor issues |
-| 05.11 SHACL evaluate | 2026-11-25 | 2026-12-02 | yes | Good |
+| 05.01 Validating with SHACL 1.2 | split 2026-12-09 (uncommitted) | 2026-12-09 | yes | Reviewed, fixes made |
+| 05.02 SHACL 1.2 constraints | new 2026-12-09 (uncommitted) | 2026-12-09 | yes | Reviewed, fixes made |
+| 05.03 SHACL 1.2 targets, severity and values | new 2026-12-09 | not yet | yes | From 05.01, not yet reviewed |
+| 05.04 SHACL engine | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | **fails** | Needs work |
+| 05.05 Shapes as classes | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
+| 05.06 Node expressions | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
+| 05.07 SHACL and SPARQL | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Needs work |
+| 05.08 Inference rules | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
+| 05.09 SHACL UI | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes (was failing) | Needs work |
+| 05.10 Profiling | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
+| 05.11 Subgraph extraction | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
+| 05.12 Building on SHACL | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | **fails** (held cells) | Minor issues |
+| 05.13 SHACL evaluate | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
 | 06.01 Schemas and ontologies | 2026-11-27 | 2026-12-02 | yes | Needs work |
 | 06.02 SPARQL and SRL as RDF | 2026-11-27 | 2026-12-02 | yes | Minor issues |
 | 06.03 Manchester as RDF | 2026-11-26 | 2026-12-02 | yes | Minor issues |
@@ -85,12 +88,13 @@ Cross-cutting, one decision for the whole set: the notebooks use `# 05.07 Title`
 | 07.01 Serialization formats | 2026-11-27 | 2026-12-02 | **fails** | Needs work |
 | 07.02 Backend graph databases | 2026-11-27 | 2026-12-02 | yes | Needs work |
 | 07.03 Canonical hashing | 2026-11-27 | 2026-12-02 | yes | Good |
-| Appendix A Public resources | 2026-11-26 | 2026-12-02 | yes | Needs work |
+| Appendix A Public resources | uncommitted (2026-12-09) | 2026-12-02 | yes | Needs work |
 | Appendix B Complex examples (index) | 2026-11-26 | 2026-12-02 | yes | Good |
 | Appendix B1 Shared parts in `sqe:` trees | 2026-11-26 | 2026-12-02 | yes | Needs work |
 | Appendix B2 DL reasoning example | 2026-11-27 | 2026-12-02 | yes | Minor issues |
 | Appendix C Manchester reference | 2026-11-25 | 2026-12-02 | yes | Good |
 | Appendix D Error classification | 2026-11-27 | 2026-12-02 | yes | Good |
+| Appendix E Objects as dicts, JSON and tables | uncommitted (2026-12-10) | 2026-12-10 | yes | Reviewed, done |
 
 The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 02.07 and kept until it is placed elsewhere or dropped. They are not guides. The 02.07 one holds RustDL claims that were not re-checked against rustdl 0.4.x.
 
@@ -98,7 +102,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 ### 01 Getting started
 
-**01.01 Getting started** (High, minor issues). A short, accurate path through install, parse, query and validate, each step linking to its deep guide. The install fallback installs from the `shacl-engine` branch, which probably no longer exists on the remote. The validation section only shows a failing case, mixes keyword and positional `shacl_graph=`, and the opening has a comma splice. It is the most-read page, so these matter more than they look.
+**01.01 Getting started** (High, reviewed 2026-12-09). Fixed with John in a review doc: the install fallback now uses `@main`, the opening says rdflib is optional (pointing to 02.03.3) and needs Python 3.10 or later, the install text says the restart error is expected, a row value is explained, and the two `validate` calls are written the same way, and the query and validation examples print `to_json()` and `to_table()`. John confirmed it is in good shape. It runs clean.
 
 ### 02 Graphs
 
@@ -124,7 +128,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 **03.02 SPARQL 1.2 queries** (Medium, good). Complete for the 1.2 query features, with a shared example graph. Small prose slips and a second numbering scheme inside code comments.
 
-**03.03 Preparing, extending, checking** (Medium, minor issues). Four loosely related topics (`relevant_subgraph`, `StarQuery`, custom functions, `check_query`) with good explanations but an opening that is a list. The `check_query` warnings are not enumerated; no links to 07.03 or 05.09.
+**03.03 Preparing, extending, checking** (Medium, minor issues). Four loosely related topics (`relevant_subgraph`, `StarQuery`, custom functions, `check_query`) with good explanations but an opening that is a list. The `check_query` warnings are not enumerated; no links to 07.03 or 05.11.
 
 **03.04 SPARQL entailment** (Medium, needs work). **Fails when run:** cell 11 catches `ValueError` where the library now raises `ExecutionError` for an unsupported regime. The OWL-Direct link goes to Appendix B2 rather than 02.07, the timing demo is not reproducible, and the cache caveat is thinner than in 02.06.
 
@@ -140,27 +144,31 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 ### 05 SHACL
 
-**05.01 Validating with SHACL 1.2** (High, minor issues). The SHACL entry point and the code is current, but at 67 cells it is well beyond the size guideline, with `####` headings, a duplicate sibling list, errors and entailment material that overlaps 05.02, and a dangling comment and malformed reference ("see .4.5").
+**05.01 Validating with SHACL 1.2** (High, reviewed 2026-12-09). Split into three guides. 05.01 keeps validating, reading the result (including `report_results()`), errors, entailment and rules, naming graphs and recording the configuration; it now has a tagline, a Known limitations section and no fourth-level headings. Wording was agreed with John comment by comment in a review doc: specifications rather than drafts, parameters rather than keywords, and a pointer to where `apply_rules()` and `build_form()` are covered.
 
-**05.02 The StarLayer SHACL engine** (High, needs work). Useful overview of the processor and functions, but **fails when run**: the imports demo in cell 9 now raises `ExecutionError`. The function table omits `evaluate_expression`; the descriptive-properties section has no runnable cell; typos. (Edited uncommitted by the other session, so check before fixing.)
+**05.02 SHACL 1.2 constraints** (High, reviewed 2026-12-09). Cut from 05.01 and reviewed with John in a review doc. Fixed: the setup cell (an unused import and a comment naming a variable it does not define), two headings that did not match their code or content, the section 2 intro, wording in `sh:uniqueValuesFor` ("any of" the listed properties, `sh:minCount` on a property shape), the `sh:rootClass` example text, and the repeated processor comment, which the same pass also removed from 05.01, 05.03, 05.05 and 05.10. All SHACL 1.2 constraints the engine implements are shown in 05.02 or 05.03.
 
-**05.03 Shapes as classes** (Medium, good). Focused and accurate. A long opening cell and one cell packing a list and rules together.
+**05.03 SHACL 1.2 targets, severity and values** (High, reviewed 2026-12-09). Cut from 05.01 and reviewed with John in a review doc. It is the first guide to print results with `to_json()` (a `ValidationReport` now writes `conforms`, `conformance_disallows` and its results), which replaced hand-written reads of the report graph in three sections. Also: a new section 05.03.2 intro, the `sh:conformanceDisallows` wording (the parameters are `allow_infos` and `allow_warnings`), processor-level `allow_warnings`, a note on pairing `sh:defaultValue` with `sh:minCount`, and the sentence on how `sh:lessThan` sees added values.
 
-**05.04 Node expressions** (High, minor issues). Accurate and thorough, built from "what is a node expression" to custom functions, with every example run. Too long (73 cells), `####` headings, a malformed vocabulary table row (cell 23), a year-dependent example, and no "Known limitations" section where "dynamic SHACL is not supported" belongs.
+**05.04 The StarLayer SHACL engine** (High, needs work; was 05.02). Useful overview of the processor and functions, but **fails when run**: the imports demo in cell 9 now raises `ExecutionError`. The function table omits `evaluate_expression`; the descriptive-properties section has no runnable cell; typos. (Edited uncommitted by the other session, so check before fixing.)
 
-**05.05 SHACL and SPARQL** (Medium, needs work). `sh:sparql` and user-defined components work, but cell 12 contradicts itself on `sh:validator`/`sh:propertyValidator`/`sh:nodeValidator`, the Known limitations link to 05.01 is broken, and it omits `sh:ask`, `sh:prefixes`/`sh:declare`, SPARQL targets and `sh:message` placeholders. Its assertions match report text instead of using `report_results()`.
+**05.05 Shapes as classes** (Medium, good). Focused and accurate. A long opening cell and one cell packing a list and rules together.
 
-**05.06 Inference rules** (Medium, minor issues). Complete: both rule kinds, ordering, rule sets, provenance, error table, limitations, citing the new rules draft. Small style problems; some cells use the function form where the guide says it teaches the processor; a hard-coded draft date.
+**05.06 Node expressions** (High, minor issues). Accurate and thorough, built from "what is a node expression" to custom functions, with every example run. Too long (73 cells), `####` headings, a malformed vocabulary table row (cell 23), a year-dependent example, and no "Known limitations" section where "dynamic SHACL is not supported" belongs.
 
-**05.07 SHACL UI** (Medium, needs work). The code matches the 30 Nov draft (pinned widgets win, no default score, `implemented=`, `on_report`), but the guide **fails when run** (`StopIteration` in cells 4, 6, 8) and the prose is mid-edit: a duplicated link, "(provide refernece)" notes, the "05.07.3.1" heading three times, Turtle snippets split across cells, bold markup broken, `ex:PeopleShape` for `ex:PersonShape`. The README mentions `select_widget()` which the guide does not show. Finish the edit before reviewing again.
+**05.07 SHACL and SPARQL** (Medium, needs work). `sh:sparql` and user-defined components work, but cell 12 contradicts itself on `sh:validator`/`sh:propertyValidator`/`sh:nodeValidator`, the Known limitations link to 05.01 is broken, and it omits `sh:ask`, `sh:prefixes`/`sh:declare`, SPARQL targets and `sh:message` placeholders. Its assertions match report text instead of using `report_results()`.
 
-**05.08 Profiling** (Medium, good). All three profiling activities now have a section with a runnable example, so the note that it "needs completing" no longer holds. Long and dense in places.
+**05.08 Inference rules** (Medium, minor issues). Complete: both rule kinds, ordering, rule sets, provenance, error table, limitations, citing the new rules draft. Small style problems; some cells use the function form where the guide says it teaches the processor; a hard-coded status date in its limitations.
 
-**05.09 Subgraph extraction** (Medium, minor issues). Matches the `extract_subgraph` signature and has a real limitations section. The ledger vocabulary in the hash-and-verify section does not say whether it is a library feature or a pattern, and `include_targets=True` as the default is not discussed. The note about returning a mapping of node to graph is unresolved.
+**05.09 SHACL UI** (Medium, needs work; was 05.07; runs clean again). The code matches the 30 Nov draft (pinned widgets win, no default score, `implemented=`, `on_report`), but the guide **fails when run** (`StopIteration` in cells 4, 6, 8) and the prose is mid-edit: a duplicated link, "(provide refernece)" notes, the "05.09.3.1" heading three times, Turtle snippets split across cells, bold markup broken, `ex:PeopleShape` for `ex:PersonShape`. The README mentions `select_widget()` which the guide does not show. Finish the edit before reviewing again.
 
-**05.10 Building on SHACL** (Medium, minor issues). A clear tour of the editor-facing helpers; names are current. The widget section is thin, the component-parameter section has no code, and `warnings.simplefilter("ignore")` hides warnings from the cells that follow. (Uncommitted edits.)
+**05.10 Profiling** (Medium, good). All three profiling activities now have a section with a runnable example, so the note that it "needs completing" no longer holds. Long and dense in places.
 
-**05.11 SHACL evaluate** (Medium, good). Short and correct. `validate=True`, `focus_nodes=` and `properties=` are described but never shown, and the closing "Related guides" list is the see-also pattern the style guide discourages.
+**05.11 Subgraph extraction** (Medium, minor issues). Matches the `extract_subgraph` signature and has a real limitations section. The ledger vocabulary in the hash-and-verify section does not say whether it is a library feature or a pattern, and `include_targets=True` as the default is not discussed. The note about returning a mapping of node to graph is unresolved.
+
+**05.12 Building on SHACL** (Medium, minor issues; was 05.10). Fails when run until another session's two cells are reapplied (see the priority list). A clear tour of the editor-facing helpers; names are current. The widget section is thin, the component-parameter section has no code, and `warnings.simplefilter("ignore")` hides warnings from the cells that follow. (Uncommitted edits.)
+
+**05.13 SHACL evaluate** (Medium, good). Short and correct. `validate=True`, `focus_nodes=` and `properties=` are described but never shown, and the closing "Related guides" list is the see-also pattern the style guide discourages.
 
 ### 06 Schemas and ontologies
 
@@ -182,7 +190,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 ### Appendices
 
-**Appendix A Public resources** (Low, needs work). All GitHub links use the `shacl-engine` branch, and the catalog lists only one of the seven bundled SHACL files.
+**Appendix A Public resources** (Low, needs work). The 17 GitHub links now use `main`. The catalog still lists only one of the seven bundled SHACL files.
 
 **Appendix B Complex examples** (Low, good). A two-entry index; nothing to fix.
 
@@ -194,11 +202,14 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 **Appendix D Error classification** (High, good). Current with the new error scheme, with live registries and a cascade demo. A dangling "(see below)"; 07.02 should link here for `EndpointError`.
 
-## Fixes that look safe to make first
+**Appendix E Objects as dicts, JSON and tables** (Medium, reviewed 2026-12-10). Reviewed with John in a review doc and done. Describes `to_dict()` (a full dump), `to_json()` (readable by default; `typed=True` with `prefixes="full"` equals `to_dict()`) and `to_table()` (on a query `Result` and a `ValidationReport`), and says a graph is shown with `serialize()`. Built for it: the methods on every non-graph object, including forms, searches, settings (an `Endpoint` shows `headers` as `omitted`), `Namespace` and errors. It runs clean.
 
-1. Make the four failing notebooks catch the right error class (`ExecutionError`) in 03.04, 05.02 and 07.01, and finish 05.07's edit. This is the only place the guides disagree with running code.
-2. Replace the `shacl-engine` branch name in 01.01 and Appendix A (after confirming what the remote has).
-3. Fix the two broken Known-limitations links (05.05 to 05.01) and add the missing limitations section.
-4. Decide the style-guide question and the 06.01 / 06.04 overlap; both are decisions, not edits.
+## Next steps
 
-Limits of this review: reviewers read the notebooks and checked names and signatures; rendered outputs were verified only through the execution run, and the run does not check that printed output matches the prose. Links in the markdown were not checked beyond what the reviewers noted. Notebooks with uncommitted edits (01.01, 02.01, 05.02, 05.07, 05.10) were judged as they are on disk today.
+1. Add `to_json()` to other result objects as each guide needs them (`ValueCheck`, `WidgetTraceCandidate`, ...), and use it in the guides that print objects field by field.
+2. Reapply the other session's four pending cells (05.04 and 05.12) from `docs/guides-staging/pending-from-other-session-2026-12-09.json`; that also fixes 05.12's failing run.
+3. Make 03.04, 05.04 and 07.01 catch the right error class (`ExecutionError`).
+4. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs, and rebuild the generated docs.
+5. Decide the 06.01 / 06.04 overlap, which is a decision, not an edit.
+
+Limits of this review: reviewers read the notebooks and checked names and signatures; rendered outputs were verified only through the execution run, and the run does not check that printed output matches the prose. Links in the markdown were not checked beyond what the reviewers noted. Notebooks changed on 2026-12-09 (01.01, 05.01 to 05.13, Appendix A, the style guide, the README) are not yet committed.
