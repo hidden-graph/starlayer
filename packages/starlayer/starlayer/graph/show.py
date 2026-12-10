@@ -92,7 +92,8 @@ def table_text(header: list[str], body: list[list[str]]) -> str:
 def showable(cls: Any) -> Any:
     """Class decorator for a class that cannot take ``Showable`` as a base (a ``NamedTuple``): it gets the same ``to_dict()`` and ``to_json()``."""
     cls._showable = True
-    cls._show_prefixes = Showable._show_prefixes
+    if "_show_prefixes" not in cls.__dict__:
+        cls._show_prefixes = Showable._show_prefixes
     cls.to_dict = Showable.to_dict
     cls.to_json = Showable.to_json
     return cls

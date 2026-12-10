@@ -9,6 +9,7 @@ from functools import cached_property
 from typing import Any
 
 from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
+from starlayer.graph.show import showable
 from starlayer.shacl.engine.terms import SH, engine_view, to_engine
 from starlayer.shacl.report_results import (
     ReportResult,
@@ -207,6 +208,7 @@ class RulesResult:
     inferred_graph: Any
 
 
+@showable
 @dataclass(frozen=True)
 class CheckedInferenceResult(RulesResult):
     """A ``RulesResult`` that also carries a validation: what an SRL ``RuleSet.infer(schema=...)`` returns. ``apply_rules()`` never
@@ -214,6 +216,10 @@ class CheckedInferenceResult(RulesResult):
     against the shapes it was given, and ``validation`` is that report."""
 
     validation: ValidationReport
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """What ``to_dict()`` and ``to_json()`` write: the ``validation``. The inferred triples are a graph, shown with ``inferred_graph.serialize()``."""
+        return {"validation": self.validation._dict("full" if terms.full else False, terms.typed)}
 
 
 # EvaluationResult/SubgraphExtractionResult were removed - evaluate()/
