@@ -28,8 +28,8 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 
 | # | Guide | Importance | Why it is on the list |
 |---|---|---|---|
-| 1 | 05.04 StarLayer SHACL engine | High | **Fails when run** (cell 9: the `owl:imports` demo raises `ExecutionError`). The function table omits `evaluate_expression`, the descriptive-properties section has no runnable cell, and two of its cells hold another session's unpushed edits (`build_form`). |
-| 2 | 05.12 Building on SHACL | Medium | **Fails when run** until another session's two cells are reapplied: the published text still calls `populate_form`, which no longer exists (`StarForm.load_data` replaced it). The widget section is thin. |
+| 1 | 05.04 StarLayer SHACL engine | High | Runs (2026-12-10: the `owl:imports` demo, the function table and the other session's `build_form` edits are fixed). The descriptive-properties section has no runnable cell. |
+| 2 | 05.12 Building on SHACL | Medium | Runs (2026-12-10: the form cells use `build_form` and `load_data`). The widget section is thin. |
 | 3 | 05.09 SHACL UI | Medium | Runs again, but its prose was mid-edit on 2026-12-02 (duplicate headings, orphan fragments, unresolved author notes). Review it once the other session has finished. |
 | 4 | 05.06 Node expressions | High | Accurate and thorough, but 73 cells, `####` headings and a broken vocabulary table (cell 23). Its "Notes:" heading is now "Known limitations", where the dynamic SHACL note belongs. |
 | 5 | 03.04 SPARQL entailment | Medium | **Fails when run** (cell 11 catches `ValueError`; the library raises `ExecutionError`). Links to the wrong guide for OWL-Direct. |
@@ -71,7 +71,7 @@ Cross-cutting: [STYLE_GUIDE.md](STYLE_GUIDE.md) now prescribes the numbered form
 | 05.01 Validating with SHACL 1.2 | split 2026-12-09 (uncommitted) | 2026-12-09 | yes | Reviewed, fixes made |
 | 05.02 SHACL 1.2 constraints | new 2026-12-09 (uncommitted) | 2026-12-09 | yes | Reviewed, fixes made |
 | 05.03 SHACL 1.2 targets, severity and values | new 2026-12-09 | not yet | yes | From 05.01, not yet reviewed |
-| 05.04 SHACL engine | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | **fails** | Needs work |
+| 05.04 SHACL engine | 2026-12-10 | 2026-12-02 | yes | Needs work |
 | 05.05 Shapes as classes | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
 | 05.06 Node expressions | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
 | 05.07 SHACL and SPARQL | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Needs work |
@@ -79,7 +79,7 @@ Cross-cutting: [STYLE_GUIDE.md](STYLE_GUIDE.md) now prescribes the numbered form
 | 05.09 SHACL UI | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes (was failing) | Needs work |
 | 05.10 Profiling | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
 | 05.11 Subgraph extraction | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Minor issues |
-| 05.12 Building on SHACL | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | **fails** (held cells) | Minor issues |
+| 05.12 Building on SHACL | 2026-12-10 | 2026-12-02 | yes | Minor issues |
 | 05.13 SHACL evaluate | renumbered 2026-12-09 (uncommitted) | 2026-12-02 | yes | Good |
 | 06.01 Schemas and ontologies | 2026-11-27 | 2026-12-02 | yes | Needs work |
 | 06.02 SPARQL and SRL as RDF | 2026-11-27 | 2026-12-02 | yes | Minor issues |
@@ -150,7 +150,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 **05.03 SHACL 1.2 targets, severity and values** (High, reviewed 2026-12-09). Cut from 05.01 and reviewed with John in a review doc. It is the first guide to print results with `to_json()` (a `ValidationReport` now writes `conforms`, `conformance_disallows` and its results), which replaced hand-written reads of the report graph in three sections. Also: a new section 05.03.2 intro, the `sh:conformanceDisallows` wording (the parameters are `allow_infos` and `allow_warnings`), processor-level `allow_warnings`, a note on pairing `sh:defaultValue` with `sh:minCount`, and the sentence on how `sh:lessThan` sees added values.
 
-**05.04 The StarLayer SHACL engine** (High, needs work; was 05.02). Useful overview of the processor and functions, but **fails when run**: the imports demo in cell 9 now raises `ExecutionError`. The function table omits `evaluate_expression`; the descriptive-properties section has no runnable cell; typos. (Edited uncommitted by the other session, so check before fixing.)
+**05.04 The StarLayer SHACL engine** (High, needs work; was 05.02). Useful overview of the processor and functions. It runs: on 2026-12-10 the other session's held edits (`build_form`) were applied, the imports demo was fixed (the loader's graph must declare the import's IRI), `evaluate_expression` was added to the function table and two stale links were corrected. The descriptive-properties section has no runnable cell; typos.
 
 **05.05 Shapes as classes** (Medium, good). Focused and accurate. A long opening cell and one cell packing a list and rules together.
 
@@ -166,7 +166,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 **05.11 Subgraph extraction** (Medium, minor issues). Matches the `extract_subgraph` signature and has a real limitations section. The ledger vocabulary in the hash-and-verify section does not say whether it is a library feature or a pattern, and `include_targets=True` as the default is not discussed. The note about returning a mapping of node to graph is unresolved.
 
-**05.12 Building on SHACL** (Medium, minor issues; was 05.10). Fails when run until another session's two cells are reapplied (see the priority list). A clear tour of the editor-facing helpers; names are current. The widget section is thin, the component-parameter section has no code, and `warnings.simplefilter("ignore")` hides warnings from the cells that follow. (Uncommitted edits.)
+**05.12 Building on SHACL** (Medium, minor issues; was 05.10). Runs (the other session's held cells were applied on 2026-12-10, so the form cells use `build_form` and `load_data`). A clear tour of the editor-facing helpers; names are current. The widget section is thin, the component-parameter section has no code, and `warnings.simplefilter("ignore")` hides warnings from the cells that follow. (Uncommitted edits.)
 
 **05.13 SHACL evaluate** (Medium, good). Short and correct. `validate=True`, `focus_nodes=` and `properties=` are described but never shown, and the closing "Related guides" list is the see-also pattern the style guide discourages.
 
@@ -207,8 +207,8 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 ## Next steps
 
 1. Add `to_json()` to other result objects as each guide needs them (`ValueCheck`, `WidgetTraceCandidate`, ...), and use it in the guides that print objects field by field.
-2. Reapply the other session's four pending cells (05.04 and 05.12) from `docs/guides-staging/pending-from-other-session-2026-12-09.json`; that also fixes 05.12's failing run.
-3. Make 03.04, 05.04 and 07.01 catch the right error class (`ExecutionError`).
+2. Make 07.01 catch the right error class (`ExecutionError`); 03.04 and 05.04 are done.
+3. Review 05.09 once more: its final example opts out of the default scores (an empty scoring graph) so that the nickname still has no widget.
 4. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs, and rebuild the generated docs.
 5. Decide the 06.01 / 06.04 overlap, which is a decision, not an edit.
 
