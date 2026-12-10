@@ -33,7 +33,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 3 | 05.09 SHACL UI | Medium | Runs again, but its prose was mid-edit on 2026-12-02 (duplicate headings, orphan fragments, unresolved author notes). Review it once the other session has finished. |
 | 4 | 05.06 Node expressions | High | Accurate and thorough, but 73 cells, `####` headings and a broken vocabulary table (cell 23). Its "Notes:" heading is now "Known limitations", where the dynamic SHACL note belongs. |
 | 5 | 03.04 SPARQL entailment | Medium | **Fails when run** (cell 11 catches `ValueError`; the library raises `ExecutionError`). Links to the wrong guide for OWL-Direct. |
-| 6 | 07.01 Serialization formats | Medium | **Fails when run** (cell 23 catches `OSError`; the library raises `ExecutionError`). Spends space on dropped formats. |
+| 6 | 07.01 Serialization formats | Medium | Runs (2026-12-10: the JSON-LD cell catches `ExecutionError`). Spends space on dropped formats. |
 | 7 | 05.07 SHACL and SPARQL | Medium | Self-contradictory text on `sh:validator` and `sh:nodeValidator`, and gaps (`sh:ask`, `sh:prefixes`, SPARQL targets). Its link to 05.01's Known limitations now resolves. |
 | 8 | 02.04 Graph content, 02.01 Graphs | High | Accurate, but both are long and read as reference, with unnumbered subsections and typos. 02.04 should probably split `profile()` off. |
 | 9 | 03.01 SPARQL | High | Sound, but the prose has many typos. Cheap to fix and widely read. |
@@ -85,7 +85,7 @@ Cross-cutting: [STYLE_GUIDE.md](STYLE_GUIDE.md) now prescribes the numbered form
 | 06.02 SPARQL and SRL as RDF | 2026-11-27 | 2026-12-02 | yes | Minor issues |
 | 06.03 Manchester as RDF | 2026-11-26 | 2026-12-02 | yes | Minor issues |
 | 06.04 SHACL library registry | 2026-11-27 | 2026-12-02 | yes (needs network) | Needs work |
-| 07.01 Serialization formats | 2026-11-27 | 2026-12-02 | **fails** | Needs work |
+| 07.01 Serialization formats | 2026-12-10 | 2026-12-02 | yes | Needs work |
 | 07.02 Backend graph databases | 2026-11-27 | 2026-12-02 | yes | Needs work |
 | 07.03 Canonical hashing | 2026-11-27 | 2026-12-02 | yes | Good |
 | Appendix A Public resources | uncommitted (2026-12-09) | 2026-12-02 | yes | Needs work |
@@ -182,7 +182,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 ### 07 Other
 
-**07.01 Serialization formats** (Medium, needs work). **Fails when run:** cell 23 catches `OSError` for JSON-LD with triple terms, but the library raises `ExecutionError` (kind and message are good). Spends space on dropped formats (`trix12`, `longturtle12`), does not cover the `rdf_version="1.1"` export that 07.02 points to.
+**07.01 Serialization formats** (Medium, needs work). Runs: on 2026-12-10 cell 23 was changed to catch `ExecutionError` (kind `unsupported`) for JSON-LD with triple terms, and the RDF/XML cell writes blank nodes with `bnode_labels="short"`. Spends space on dropped formats (`trix12`, `longturtle12`), does not cover the `rdf_version="1.1"` export that 07.02 points to.
 
 **07.02 Backend graph databases** (Medium, needs work). Promises three ways to go beyond memory and gives two sections. The `endpoint=` mirror, `sync()`, `max_age=` and `EndpointError` live only in the intro; cell 6 says StarLayer has no write function for an endpoint, contradicting the intro. Inference on a backend is not covered.
 
@@ -207,9 +207,8 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 ## Next steps
 
 1. Add `to_json()` to other result objects as each guide needs them (`ValueCheck`, `WidgetTraceCandidate`, ...), and use it in the guides that print objects field by field.
-2. Make 07.01 catch the right error class (`ExecutionError`); 03.04 and 05.04 are done.
-3. Review 05.09 once more: its final example opts out of the default scores (an empty scoring graph) so that the nickname still has no widget.
-4. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs, and rebuild the generated docs.
-5. Decide the 06.01 / 06.04 overlap, which is a decision, not an edit.
+2. Review 05.09 once more: its final example opts out of the default scores (an empty scoring graph) so that the nickname still has no widget. (03.04, 05.04 and 07.01 now catch the right error class.)
+3. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs, and rebuild the generated docs.
+4. Decide the 06.01 / 06.04 overlap, which is a decision, not an edit.
 
 Limits of this review: reviewers read the notebooks and checked names and signatures; rendered outputs were verified only through the execution run, and the run does not check that printed output matches the prose. Links in the markdown were not checked beyond what the reviewers noted. Notebooks changed on 2026-12-09 (01.01, 05.01 to 05.13, Appendix A, the style guide, the README) are not yet committed.
