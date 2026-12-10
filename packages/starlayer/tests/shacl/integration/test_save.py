@@ -353,3 +353,16 @@ def test_checking_a_change_does_not_scan_the_graph_so_it_stays_fast_on_a_larger_
     started = time.perf_counter()
     result = form.save()
     assert result.saved and time.perf_counter() - started < 5.0  # about 0.04 s for 60,000 triples on a laptop; the bound is for a slow machine
+
+
+def test_a_save_result_is_its_flags_triples_and_report_as_dict_and_json():
+    form, _ = person()
+    form.data.field("ex:email").replace_value("ada@example.com", "ada@lovelace.example.com")
+    result = form.changes()
+    whole = result.to_dict()
+    assert whole["saved"] is False and whole["ok"] is True and whole["check"] == "node"
+    assert whole["deleted"] == [["http://example.org/ada", "http://example.org/email", {"value": "ada@example.com"}]]
+    assert whole["report"]["conforms"] is True
+    assert json.loads(result.to_json())["inserted"] == [["ex:ada", "ex:email", "ada@lovelace.example.com"]]
+    assert json.loads(result.to_json(typed=True, prefixes="full")) == whole
+    assert form.changes(check="none").to_dict()["report"] is None

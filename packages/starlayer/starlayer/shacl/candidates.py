@@ -9,7 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from starlayer.graph.show import showable
 
+
+@showable
 @dataclass(frozen=True)
 class Candidates:
     """What a field can be offered.

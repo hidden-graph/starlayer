@@ -14,13 +14,14 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, reraise_unless
-from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
+from starlayer.graph.show import plain, showable
 from starlayer.shacl import _adapter
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.terms import RDF, SH, BlankNode, n3
 from starlayer.shacl.form import StarForm
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.results import RulesResult, ValidationReport
+from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
 from starlayer.shacl.validation_modes import ValidationMode
 from starlayer.shacl.value_check import ValueCheck
 
@@ -549,6 +550,21 @@ _RULES_DEFAULTS = (
 _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIMIT_DEFAULTS
 
 
+_SETTINGS_OPTIONS = (
+    "allow_warnings",
+    "allow_infos",
+    "meta_shacl",
+    "ignore_imports",
+    "max_iterations",
+    "max_triples",
+    "subclass_of_in_shapes_graph",
+    "engine",
+    "timeout",
+    "recompute",
+)
+
+
+@showable
 class StarShaclProcessor:
     """A shapes graph (and optionally an ontology graph, a default data graph, a scoring graph and an entailment regime), bound once,
     to validate, run rules against, or evaluate node expressions over any number of data graphs.
@@ -680,6 +696,24 @@ class StarShaclProcessor:
         self.timeout = timeout
         self.recompute = recompute
         self._check_shapes_graph()
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment regimes, the widgets the application implements, and each option as bound (None: not set). The graphs themselves are shown with ``serialize()``."""
+        graphs = {name: None if self._sources[name] is None else len(self._bound(name)) for name in self._sources}
+        regimes = self.inference
+        if regimes is not None:
+            regimes = [regimes] if isinstance(regimes, (str, ox.NamedNode)) else list(regimes)
+        options = {name: getattr(self, name) for name in _SETTINGS_OPTIONS}
+        options["max_triples"] = None if self.max_triples is _UNSET else "no cap" if self.max_triples is None else self.max_triples  # unset, or explicitly no cap
+        out: dict[str, Any] = {
+            "graphs": graphs,
+            "inference": plain(regimes, terms),
+            "implemented": "every widget" if self.implemented is EVERY_WIDGET else plain(self.implemented, terms),
+            **{name: plain(value, terms) for name, value in options.items()},
+        }
+        out["meta_shapes_extra"] = None if self.meta_shapes_extra is None else len(self.meta_shapes_extra)
+        out["imports_loader"] = None if self.imports_loader is None else getattr(self.imports_loader, "__name__", "set")
+        return out
 
     def _check_shapes_graph(self) -> None:
         """Read and compile the bound shapes graph (``ShapeError``), and run the meta-SHACL check when ``meta_shacl`` is bound

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
@@ -821,11 +823,11 @@ def _dataset():
 def test_a_value_that_only_a_read_only_graph_holds_is_locked_and_the_graphs_come_from_the_configuration_or_the_call():
     shapes = g(READ_ONLY_GRAPHS)
     form = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset())
-    assert form.to_dict()["read_only_graphs"] == ["ex:hr"]
+    assert json.loads(form.to_json())["read_only_graphs"] == ["ex:hr"]
     values = {v.term.value: (v.editable, v.reason) for v in form.load_data(EX.ada).field(EX.mail).values}
     assert values == {"hr@x": (False, "graph"), "own@x": (True, None)}  # own@x is in a graph that can be edited too
     own = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset(), read_only_graphs=[EX.own])
-    assert own.to_dict()["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
+    assert json.loads(own.to_json())["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
     assert {v.term.value: v.editable for v in own.load_data(EX.ada).field(EX.mail).values} == {"hr@x": True, "own@x": True}
 
 

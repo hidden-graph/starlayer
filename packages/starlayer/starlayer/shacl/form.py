@@ -25,7 +25,6 @@ Rules that hold throughout:
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -33,6 +32,9 @@ from typing import Any, get_args
 
 import pyoxigraph as ox
 
+from starlayer.graph.show import showable
+from starlayer.shacl import save as _save
+from starlayer.shacl import search as _search
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.candidates import ordered
 from starlayer.shacl.engine.components.core_value import rdf_list
@@ -40,7 +42,6 @@ from starlayer.shacl.engine.deactivation import deactivated_at
 from starlayer.shacl.engine.executor import Context, _deactivated
 from starlayer.shacl.engine.paths import canonical_path_text, eval_path, parse_path
 from starlayer.shacl.engine.plan import SH, Plan
-from starlayer.shacl.engine.text import Words
 from starlayer.shacl.engine.terms import (
     NS,
     RDF,
@@ -49,11 +50,11 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
-from starlayer.shacl import save as _save
-from starlayer.shacl import search as _search
+from starlayer.shacl.engine.text import Words, _prefixes
+from starlayer.shacl.report_results import ReportResult, report_results
 from starlayer.shacl.save import SaveResult
 from starlayer.shacl.search import DEFAULT_LIMIT, SearchCache, SearchResult
-from starlayer.shacl.report_results import ReportResult, report_results
+from starlayer.shacl.shown import Shown, dump
 from starlayer.shacl.ui.field_info import default_order as _default_order
 from starlayer.shacl.ui.field_info import first_number as _first_number
 from starlayer.shacl.ui.field_info import path_forms, path_sort_key, prefixed_path
@@ -77,6 +78,7 @@ SOURCES = ("stored", "inferred", "computed", "default")
 REASONS = ("inferred", "computed", "default", "path", "role", "read_only", "graph")
 
 
+@showable
 @dataclass(frozen=True)
 class FormValue:
     """One value of a field.
@@ -104,6 +106,7 @@ class FormValue:
     form_data: Any = None
 
 
+@showable
 @dataclass(frozen=True)
 class FormChoice:
     """One value a field offers: ``term`` and its ``label`` (one literal, chosen as the value labels of ``starlayer.shacl.ui.labels`` say). A field's ``choices`` are the members of
@@ -113,6 +116,7 @@ class FormChoice:
     label: Any
 
 
+@showable
 @dataclass(frozen=True)
 class FormAlert:
     """An alert a shape declares with ``shui:alert`` (SHACL UI, Declaring Alerts): ``text`` is one literal of the alert's values, chosen as ``Form.languages``
@@ -208,6 +212,7 @@ class FormField(WidgetField):
         )
 
 
+@showable
 @dataclass(frozen=True)
 class FormGroup:
     """A group of the form (SHACL UI, Grouping, Ordering, and Layout Hints): ``group`` is the ``sh:PropertyGroup`` (None for the collapsed group of secondary
@@ -258,6 +263,7 @@ class _Setup:
     write_graph: Any = None
 
 
+@showable
 @dataclass(frozen=True)
 class FormTemplate:
     """The form of one node shape as ``_assemble`` builds it (the template of a :class:`StarForm`, and each entry of its ``nested_forms``): ``items`` the fields its ``sh:property`` values describe and the groups they are in,
@@ -937,6 +943,7 @@ def _number(value: float | None) -> float | int | None:
     return int(value) if value is not None and float(value).is_integer() else value
 
 
+@showable
 @dataclass
 class StarFormDataField:
     """What one node gives one field of a ``StarForm``: ``values`` (each a :class:`FormValue`, with its label, source, ``editable``, ``reason`` and ``errors``),
@@ -1062,8 +1069,10 @@ class StarFormData:
         return _find_field(self.fields, self._shapes, path)
 
     def to_dict(self) -> dict[str, Any]:
-        """The data as plain Python values (what ``to_json`` writes)."""
-        words = self._words
+        """The data as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict(Shown(None, True))
+
+    def _dict(self, words: Any) -> dict[str, Any]:
         return {
             "focus_node": _term_text(words, self.focus_node),
             "label": _literal_text(self.label),
@@ -1083,15 +1092,20 @@ class StarFormData:
             ],
         }
 
-    def to_json(self, indent: int | None = 2) -> str:
-        """The data as JSON text."""
-        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The data as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, prefixes, typed)
 
 
-def _term_text(words: Any, term: Any) -> str:
-    """A data term as text for JSON: a literal is its lexical form, a blank node ``_:label``, an IRI prefixed with the prefixes of the graphs."""
+def _graph_prefixes(words: Any) -> dict[str, str]:
+    """The prefixes of the data graph and the shapes graph of ``words`` (the data graph's first)."""
+    return {**_prefixes(words.shapes_graph.primary), **_prefixes(words.data_graph.primary)}
+
+
+def _term_text(words: Any, term: Any) -> Any:
+    """A data term as text for JSON: a literal is its lexical form (or with ``typed`` a dict with its datatype or language), a blank node ``_:label``, an IRI prefixed with the prefixes of the graphs."""
     if isinstance(term, Literal):
-        return term.value
+        return words.literal(term) if getattr(words, "typed", False) else term.value
     if isinstance(term, ox.BlankNode):
         return "_:" + term.value
     return words.data(term)
@@ -1119,7 +1133,7 @@ def _value_dict(words: Any, data_field: StarFormDataField, value: FormValue) -> 
     out["errors"] = [_result_dict(words, r) for r in value.errors]
     if value.form_data is not None:
         data = value.form_data
-        out["form_data"] = data.to_dict() if isinstance(data, StarFormData) else (data if data == DEPTH_LIMIT else _term_text(words, data))
+        out["form_data"] = data._dict(words.rebased(data._words)) if isinstance(data, StarFormData) else (data if data == DEPTH_LIMIT else _term_text(words, data))
     return out
 
 
@@ -1394,8 +1408,10 @@ class StarForm:
 
     # -- JSON
     def to_dict(self) -> dict[str, Any]:
-        """The whole form (template and data) as plain Python values (what ``to_json`` writes)."""
-        words = Words(self._setup.shapes, self._setup.shapes)
+        """The whole form (template and data) as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict(Shown(None, True))
+
+    def _dict(self, words: Any) -> dict[str, Any]:
         return {
             "shape": words.shape(self.node_shape),
             "label": _literal_text(self.label),
@@ -1407,7 +1423,7 @@ class StarForm:
             "time_zone": self.time_zone,
             "read_only_graphs": [words.shape(g) for g in self._assembly.read_only_graphs],
             "alerts": [_alert_dict(words, a) for a in self.alerts],
-            "data": self.data.to_dict() if self.data is not None else None,
+            "data": self.data._dict(words.rebased(self.data._words)) if self.data is not None else None,
             "groups": _group_dicts(words, self.items),
             "roles": _roles_dict(words, self._assembly.roles),
             "fields": [_field_dict(words, f) for f in self.fields],
@@ -1415,9 +1431,10 @@ class StarForm:
             "unimplemented_widgets": [],
         }
 
-    def to_json(self, indent: int | None = 2) -> str:
-        """The whole form (template and data) as JSON text."""
-        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The whole form (template and data) as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+        words = Words(self._setup.shapes, self._setup.shapes)
+        return dump(self._dict, words, lambda: {**_prefixes(self._setup.shapes), **_prefixes(self._setup.data)}, indent, prefixes, typed)
 
 
 def _nested_templates(setup: _Setup, template: FormTemplate) -> dict[Any, FormTemplate]:

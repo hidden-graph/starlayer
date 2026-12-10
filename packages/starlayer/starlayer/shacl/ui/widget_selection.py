@@ -37,8 +37,20 @@ from starlayer.graph.core import StarLayerDataset, StarLayerGraph
 # The terms are pyoxigraph terms. The graphs are read as they are (``StarLayerGraph`` / ``StarLayerDataset`` / ``pyoxigraph.Store``), with
 # no copy; an rdflib graph or term is a ``TypeError``.
 from starlayer.graph.namespaces import SHUI  # noqa: E402,F401
+from starlayer.graph.show import showable
 from starlayer.shacl.engine.terms import RDF, SH, n3
-from starlayer.shacl.ui.field_info import default_order, first_number, names_of, path_forms, path_from_text, path_key, path_of, prefixed_path, sort_key, term_key
+from starlayer.shacl.ui.field_info import (
+    default_order,
+    first_number,
+    names_of,
+    path_forms,
+    path_from_text,
+    path_key,
+    path_of,
+    prefixed_path,
+    sort_key,
+    term_key,
+)
 
 Role = Literal["editor", "viewer"]
 
@@ -91,6 +103,7 @@ def _field_text(field: Any, name: Any, indent: str) -> str:
     )
 
 
+@showable
 class WidgetAnswer(NamedTuple):
     """What :meth:`WidgetField.widget_for` returns: the ``widget`` and whether the value was ``listed`` in ``value_widgets`` (else it is the default)."""
 
@@ -98,6 +111,7 @@ class WidgetAnswer(NamedTuple):
     listed: bool
 
 
+@showable
 @dataclass(repr=False)
 class WidgetField:
     """One field of the result of :func:`select_widgets`, the draft's property UI component, and what links it to the shapes it came from. The labels and
@@ -684,6 +698,7 @@ def _value_nodes(property_shape: Any, focus_node: Any, data_graph: Any, shapes_g
     return list(context.value_nodes(shape, focus_node))
 
 
+@showable
 class WidgetSelection(dict):
     """What :func:`select_widgets` returns: ``{path text: WidgetField}`` (with ``per="shape"``, ``{path text: WidgetChoice}``) in form order (``sh:order``,
     none last, then the first ``sh:name``, then the path), one entry for each ``sh:path`` of the node shape, and what the application is told.
@@ -713,6 +728,31 @@ class WidgetSelection(dict):
         self.unimplemented_pinned = tuple(unimplemented_pinned)
         self._by_shape: dict[Any, Any] = {}
         self._text: Any = None  # how the result writes terms when it prints itself (the shapes graph's prefixes)
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The widgets as aligned text for reading: one line for each field and value, ``(any value)`` for the widget that does not depend on a value
+        and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole.
+        A ``per="shape"`` result is not rows of this kind (``ValueError``)."""
+        from starlayer.graph.qnames import prefixes_option
+        from starlayer.graph.show import table_text
+        from starlayer.shacl.shown import whole
+
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        name = (lambda term: "None" if term is None else whole(term)) if full else _Namer(self._text)
+
+        def shown(term: Any) -> str:
+            return term.value if isinstance(term, ox.Literal) else name(term)
+
+        rows: list[list[str]] = []
+        for entry in self.values():
+            if not isinstance(entry, WidgetField):
+                raise ValueError("to_table() needs the result of select_widgets() for each field, not per='shape'")
+            if entry.value_dependence != "differs":
+                rows.append([entry.path, "(any value)", name(entry.default_widget)])
+            rows += [[entry.path, shown(value), name(widget)] for value, widget in entry.value_widgets.items()]
+        return table_text(["path", "value", "widget"], rows)
 
     def _index(self) -> dict[Any, Any]:
         """``{property shape or path term: key}`` for every field, to find a field by a shape or a path term as well as by its key."""
@@ -985,6 +1025,7 @@ def select_widgets(
     return result
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetCondition:
     """One test a candidate meets in selection. ``rule_type`` is ``shui:WidgetScore`` for the score's own conditions (the draft's Matcher Function) or
@@ -1005,6 +1046,7 @@ class WidgetCondition:
     holds: bool
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetTraceCandidate:
     """A widget that matched, in the order selection tries it. A widget the shape pins comes first (``pinned`` True, ``score`` ``None``: no score
@@ -1030,6 +1072,7 @@ class WidgetTraceCandidate:
     property_shape: Any | None = None
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetTrace:
     """What selection did for one field: ``property_shapes`` are the property shapes of the path it traces (one, or every shape of the node shape with
@@ -1042,10 +1085,25 @@ class WidgetTrace:
     value_node: Any | None
     named: tuple[Any, ...]
     candidates: tuple[WidgetTraceCandidate, ...]
+    _text: Any = field(default=None, repr=False, compare=False)  # how the trace writes terms in a table (the shapes graph's prefixes)
 
     @property
     def selected(self) -> Any | None:
         return next((c.widget for c in self.candidates if c.outcome == "selected"), None)
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The candidates as aligned text for reading, in the order selection tried them: the widget, its score (``pinned`` for a pin) and what happened to it.
+        IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole."""
+        from starlayer.graph.qnames import prefixes_option
+        from starlayer.graph.show import table_text
+        from starlayer.shacl.shown import whole
+
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        name = whole if full else _Namer(self._text)
+        rows = [[name(c.widget), "pinned" if c.pinned else "" if c.score is None else f"{c.score:g}", c.outcome] for c in self.candidates]
+        return table_text(["widget", "score", "outcome"], rows)
 
 
 def explain_widgets(
@@ -1137,4 +1195,4 @@ def explain_widgets(
     if only is not None:
         shown = [c for c in candidates if c.widget == only]
         candidates = shown or unmatched[:1]
-    return WidgetTrace(tuple(b.out(p) for p in shape_list), role, b.focus_node, tuple(w for _shape, w in pins), tuple(candidates))
+    return WidgetTrace(tuple(b.out(p) for p in shape_list), role, b.focus_node, tuple(w for _shape, w in pins), tuple(candidates), _terms_of(shapes))

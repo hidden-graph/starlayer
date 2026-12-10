@@ -39,6 +39,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import EndpointError, ExecutionError
+from starlayer.graph.show import showable
 
 _RESULTS = "application/sparql-results+json"
 _ACCEPT = f"{_RESULTS}, application/n-triples;q=0.9, text/turtle;q=0.8"
@@ -46,6 +47,7 @@ _RDF_FORMATS = {"application/n-triples": ox.RdfFormat.N_TRIPLES, "text/turtle": 
 _CHUNK = 2000  # triples per INSERT DATA / DELETE DATA request
 
 
+@showable
 class Endpoint:
     """A SPARQL endpoint: ``query_url`` for reads and ``update_url`` (omitted: read-only) for writes. ``auth`` is a
     ``(user, password)`` pair for HTTP Basic, ``headers`` any extra request headers."""
@@ -69,6 +71,13 @@ class Endpoint:
         self.headers = dict(headers or {})
         if auth is not None:
             self.headers["Authorization"] = "Basic " + base64.b64encode(f"{auth[0]}:{auth[1]}".encode()).decode()
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """The settings that ``to_dict()`` and ``to_json()`` write: the URLs, the timeout and the HTTP method every request uses. The credentials and the headers are left out."""
+        out = {"query_url": self.query_url, "update_url": self.update_url, "timeout": self.timeout, "method": "POST"}
+        if self.headers:  # ``auth`` is a header too
+            out["headers"] = "omitted"
+        return out
 
     @contextlib.contextmanager
     def _open(self, url: str, content_type: str, accept: str, text: str) -> Iterator[tuple[str, Any]]:

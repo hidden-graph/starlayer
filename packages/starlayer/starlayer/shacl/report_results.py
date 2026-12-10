@@ -13,6 +13,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
 from starlayer.shacl.engine.terms import SH, engine_view, n3, text
 
 _RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
@@ -38,18 +39,15 @@ _OWN_PREDICATES = frozenset(
 )
 
 
-def json_term(graph: Any, term: Any) -> str | None:
-    """A term as text for JSON: an IRI with the prefixes of ``graph`` (``<iri>`` when none fits, the whole IRI without a graph that has
-    prefixes), a literal as its lexical form, a blank node as ``_:label``; ``None`` for no term."""
-    if term is None:
-        return None
-    if isinstance(term, ox.Literal):
-        return term.value
-    if isinstance(term, ox.BlankNode):
-        return "_:" + term.value
-    if hasattr(graph, "qname_term"):
-        return graph.qname_term(term)
-    return getattr(term, "value", f"{term}")  # str-ok: text
+def severity_rank(severity: Any) -> int:
+    """0 for the most severe; a user-defined severity ranks after the five of SHACL 1.2."""
+    return _SEVERITY_RANK.get(severity, len(_SEVERITIES))
+
+
+def severity_name(severity: Any) -> str:
+    """The name of a severity term as ``ReportResult.severity_name`` gives it."""
+    rank = _SEVERITY_RANK.get(severity)
+    return _SEVERITIES[rank] if rank is not None else text(severity)
 
 
 def _key(term: Any) -> tuple[str, str]:
@@ -83,34 +81,46 @@ class ReportResult:
     _graph: Any = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
-        """The result as plain Python values, what ``to_json`` writes: IRIs with the prefixes of the report graph, a literal as its text.
-        A blank-node ``source_shape`` and the result's own node are left out (their labels differ between runs)."""
-        graph = self._graph
-        out: dict[str, Any] = {"focus": json_term(graph, self.focus)}
+        """The whole result as plain Python values: whole IRIs, each literal as a dict with its datatype or language, and the blank-node
+        labels (the result's own node, and a blank source shape or constraint), which differ between runs. ``to_json(typed=True, prefixes="full")``
+        writes the same."""
+        return self._dict(JsonTerms(getattr(self._graph, "prefixes", None), typed=True, full=True, blanks=graph_blank_labels(self._graph)))
+
+    def _json_dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
+        full, with_map = prefixes_option(prefixes)
+        terms = JsonTerms(getattr(self._graph, "prefixes", None), typed, full, graph_blank_labels(self._graph))
+        out = self._dict(terms)
+        return {"prefixes": terms.mapping(), **out} if with_map else out
+
+    def _dict(self, terms: Any) -> dict[str, Any]:
+        out: dict[str, Any] = {"node": terms(self.node)}
+        out["focus"] = terms(self.focus)
         if self.path is not None:
-            out["path"] = json_term(graph, self.path)
+            out["path"] = terms(self.path)
         if self.has_value:
-            out["value"] = json_term(graph, self.value)
-        out["component"] = json_term(graph, self.component)
-        if isinstance(self.source_shape, ox.NamedNode):
-            out["source_shape"] = json_term(graph, self.source_shape)
+            out["value"] = terms(self.value)
+        out["component"] = terms(self.component)
+        if self.source_shape is not None:
+            out["source_shape"] = terms(self.source_shape)
+        if self.source_constraint is not None:
+            out["source_constraint"] = terms(self.source_constraint)
         out["severity"] = self.severity_name
-        out["messages"] = [json_term(graph, m) for m in self.messages]
+        out["messages"] = [terms(m) for m in self.messages]
         if self.details:
-            out["details"] = [d.to_dict() for d in self.details]
+            out["details"] = [d._dict(terms) for d in self.details]
         if self.annotations:
-            out["annotations"] = [{"predicate": json_term(graph, p), "value": json_term(graph, o)} for p, o in self.annotations]
+            out["annotations"] = [{"predicate": terms(p), "value": terms(o)} for p, o in self.annotations]
         return out
 
-    def to_json(self, indent: int | None = 2) -> str:
-        """The result as JSON text."""
-        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The result as JSON text for reading, IRIs abbreviated with the prefixes of the report graph. ``prefixes=True`` adds a ``"prefixes"``
+        entry saying what the ones used stand for; ``typed=True`` and ``prefixes="full"`` together write what ``to_dict`` returns."""
+        return json.dumps(self._json_dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
     @property
     def severity_name(self) -> str:
         """``"Violation"``, ``"Warning"``, ``"Info"``, ``"Debug"`` or ``"Trace"``; the IRI text for a user-defined severity."""
-        rank = _SEVERITY_RANK.get(self.severity)
-        return _SEVERITIES[rank] if rank is not None else text(self.severity)
+        return severity_name(self.severity)
 
     def identity(self) -> tuple:
         """What makes two results the same mistake: the node, field and value it is about, the constraint and the severity; not the
@@ -118,7 +128,7 @@ class ReportResult:
         return (self.focus, self.path, self.value if self.has_value else None, self.has_value, self.component, self.source_shape, self.severity)
 
     def _sort_key(self) -> tuple:
-        rank = _SEVERITY_RANK.get(self.severity, len(_SEVERITIES))
+        rank = severity_rank(self.severity)
         return (
             rank,
             _key(self.severity) if rank == len(_SEVERITIES) else ("", ""),
@@ -209,6 +219,40 @@ class ReportDiff:
     added: tuple[ReportResult, ...]
     fixed: tuple[ReportResult, ...]
     unchanged: tuple[ReportResult, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """``added``, ``fixed`` and ``unchanged``, each a list of results as ``ReportResult.to_dict`` writes them. ``to_json(typed=True,
+        prefixes="full")`` writes the same."""
+        return self._dict("full", True)
+
+    def _dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
+        full, with_map = prefixes_option(prefixes)
+        terms = JsonTerms(results_prefixes(self.added + self.fixed + self.unchanged), typed, full, results_blanks(self.added + self.fixed + self.unchanged))
+        out = {name: [r._dict(terms) for r in getattr(self, name)] for name in ("added", "fixed", "unchanged")}
+        return {"prefixes": terms.mapping(), **out} if with_map else out
+
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The difference as JSON text for reading, IRIs abbreviated with the prefixes of the report graphs; ``prefixes=True`` adds the
+        prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+        return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
+
+
+def results_blanks(results: Any) -> Any:
+    """The short blank-node labels of the report graph of the first of ``results`` that has one."""
+    for result in results:
+        graph = getattr(result, "_graph", None)
+        if graph is not None:
+            return graph_blank_labels(graph)
+    return None
+
+
+def results_prefixes(results: Any) -> dict[str, str] | None:
+    """The prefixes of the report graph of the first of ``results`` that has one (the results of one report share their graph)."""
+    for result in results:
+        graph = getattr(result, "_graph", None)
+        if graph is not None:
+            return getattr(graph, "prefixes", None)
+    return None
 
 
 def _distinct(report: Any) -> dict:

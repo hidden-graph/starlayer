@@ -33,9 +33,12 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer.graph.show import showable
+
 __all__ = ["Alignment", "BlankNodePair", "align_blank_nodes"]
 
 
+@showable
 @dataclass(frozen=True)
 class BlankNodePair:
     """A blank node of the graph, the blank node of the reference it was paired with (``None`` when ``kind`` is ``"unmatched"``), how it was paired
@@ -49,6 +52,7 @@ class BlankNodePair:
     changes: int | None = None
 
 
+@showable
 @dataclass(frozen=True)
 class Alignment:
     """``graph``: a copy of the aligned graph whose blank nodes carry the reference's labels where they were paired and fresh labels elsewhere.
