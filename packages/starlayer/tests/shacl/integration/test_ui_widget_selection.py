@@ -263,16 +263,16 @@ def test_scoring_graph_is_optional_when_widgets_are_fixed() -> None:
     assert assignments.get(EX.BirthDateProp) == SHUI.DatePickerEditor
 
 
-def test_without_a_scoring_graph_a_property_with_no_explicit_widget_gets_none() -> None:
+def test_with_an_empty_scoring_graph_a_property_with_no_explicit_widget_gets_none() -> None:
     data = StarLayerGraph()
     data.parse(data=_DATA, format="turtle")
     shapes = StarLayerGraph()
     shapes.parse(data=_SHAPES_NO_EXPLICIT_WIDGET, format="turtle")
     assert select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        property_shape=EX.BirthDateProp, value_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor", scoring_graph=StarLayerGraph(),
     ) is None
     assert without_value(select_widgets(
-        node_shape=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        node_shape=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor", scoring_graph=StarLayerGraph(),
     )) == {EX.BirthDateProp: None}
 
 
@@ -375,7 +375,7 @@ def test_schema_method_uses_the_bound_shapes_graph() -> None:
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: SHUI.DatePickerEditor,
     }
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor")) == {
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=StarLayerGraph())) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: None,
     }
@@ -578,7 +578,7 @@ _FIELD_SHAPES = """
 
 
 def test_a_field_carries_its_shapes_and_path_and_is_keyed_by_the_canonical_path_text() -> None:
-    result = select_widgets(node_shape=EX.PersonShape, shapes_graph=_graph(_FIELD_SHAPES), role="editor")
+    result = select_widgets(node_shape=EX.PersonShape, shapes_graph=_graph(_FIELD_SHAPES), role="editor", scoring_graph=StarLayerGraph())
     fields = list(result.values())
     # form order, as build_form(): sh:order first (none last), then the first name (none first), then the path
     assert [f.property_shapes for f in fields] == [(EX.Bio,), (EX.Zip,), (EX.Nick,), (EX.Name,)]

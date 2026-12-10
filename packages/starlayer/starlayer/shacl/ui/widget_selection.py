@@ -37,8 +37,20 @@ from starlayer.graph.core import StarLayerDataset, StarLayerGraph
 # The terms are pyoxigraph terms. The graphs are read as they are (``StarLayerGraph`` / ``StarLayerDataset`` / ``pyoxigraph.Store``), with
 # no copy; an rdflib graph or term is a ``TypeError``.
 from starlayer.graph.namespaces import SHUI  # noqa: E402,F401
+from starlayer.graph.show import showable
 from starlayer.shacl.engine.terms import RDF, SH, n3
-from starlayer.shacl.ui.field_info import default_order, first_number, names_of, path_forms, path_from_text, path_key, path_of, prefixed_path, sort_key, term_key
+from starlayer.shacl.ui.field_info import (
+    default_order,
+    first_number,
+    names_of,
+    path_forms,
+    path_from_text,
+    path_key,
+    path_of,
+    prefixed_path,
+    sort_key,
+    term_key,
+)
 
 Role = Literal["editor", "viewer"]
 
@@ -91,6 +103,7 @@ def _field_text(field: Any, name: Any, indent: str) -> str:
     )
 
 
+@showable
 class WidgetAnswer(NamedTuple):
     """What :meth:`WidgetField.widget_for` returns: the ``widget`` and whether the value was ``listed`` in ``value_widgets`` (else it is the default)."""
 
@@ -98,6 +111,7 @@ class WidgetAnswer(NamedTuple):
     listed: bool
 
 
+@showable
 @dataclass(repr=False)
 class WidgetField:
     """One field of the result of :func:`select_widgets`, the draft's property UI component, and what links it to the shapes it came from. The labels and
@@ -233,6 +247,10 @@ class _Boundary:
         self.shape = _term_in(shape)
         self.focus_node = _term_in(focus_node)
         self.shapes_graph = _as_ox_graph(shapes_graph)
+        if scoring_graph is None:
+            from starlayer import starontology
+
+            scoring_graph = starontology.get_ontology_graph("shacl_ui_baseline")  # StarLayer's own default catalog; an empty graph opts out
         self.scoring_graph = self.shapes_graph if scoring_graph is shapes_graph and scoring_graph is not None else _as_ox_graph(scoring_graph)
 
     @staticmethod
@@ -684,6 +702,7 @@ def _value_nodes(property_shape: Any, focus_node: Any, data_graph: Any, shapes_g
     return list(context.value_nodes(shape, focus_node))
 
 
+@showable
 class WidgetSelection(dict):
     """What :func:`select_widgets` returns: ``{path text: WidgetField}`` (with ``per="shape"``, ``{path text: WidgetChoice}``) in form order (``sh:order``,
     none last, then the first ``sh:name``, then the path), one entry for each ``sh:path`` of the node shape, and what the application is told.
@@ -985,6 +1004,7 @@ def select_widgets(
     return result
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetCondition:
     """One test a candidate meets in selection. ``rule_type`` is ``shui:WidgetScore`` for the score's own conditions (the draft's Matcher Function) or
@@ -1005,6 +1025,7 @@ class WidgetCondition:
     holds: bool
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetTraceCandidate:
     """A widget that matched, in the order selection tries it. A widget the shape pins comes first (``pinned`` True, ``score`` ``None``: no score
@@ -1030,6 +1051,7 @@ class WidgetTraceCandidate:
     property_shape: Any | None = None
 
 
+@showable
 @dataclass(frozen=True)
 class WidgetTrace:
     """What selection did for one field: ``property_shapes`` are the property shapes of the path it traces (one, or every shape of the node shape with
