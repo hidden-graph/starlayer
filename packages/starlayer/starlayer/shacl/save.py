@@ -24,10 +24,11 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError
+from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
 from starlayer.shacl.engine.paths import canonical_path_text, parse_path
 from starlayer.shacl.engine.pending import PendingView, stored_form
 from starlayer.shacl.engine.plan import SH
-from starlayer.shacl.engine.terms import Literal, text
+from starlayer.shacl.engine.terms import text
 
 CHECKS = ("node", "graph", "none")
 Triple = tuple[Any, Any, Any]
@@ -45,11 +46,29 @@ class SaveResult:
     inserted: tuple[Triple, ...]
     check: str = "node"
 
-    def to_dict(self, words: Any) -> dict[str, Any]:
-        def shown(triple: Triple) -> list[str]:
-            return [t.value if isinstance(t, Literal) else words.data(t) for t in triple]
+    def to_dict(self) -> dict[str, Any]:
+        """Everything above as plain Python values: whole IRIs and typed literals, the triples as ``[subject, predicate, object]`` and the
+        ``report`` as ``ValidationReport.to_dict`` writes it (``None`` for ``check="none"``). ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict("full", True)
 
-        return {"saved": self.saved, "ok": self.ok, "check": self.check, "deleted": [shown(t) for t in self.deleted], "inserted": [shown(t) for t in self.inserted]}
+    def _dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
+        full, with_map = prefixes_option(prefixes)
+        graph = getattr(self.report, "report_graph", None)
+        terms = JsonTerms(getattr(graph, "prefixes", None), typed, full, graph_blank_labels(graph))
+        out: dict[str, Any] = {
+            "saved": self.saved,
+            "ok": self.ok,
+            "check": self.check,
+            "deleted": [[terms(t) for t in triple] for triple in self.deleted],
+            "inserted": [[terms(t) for t in triple] for triple in self.inserted],
+            "report": None if self.report is None else self.report._dict("full" if full else False, typed),
+        }
+        return {"prefixes": terms.mapping(), **out} if with_map else out
+
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The result as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix
+        map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+        return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

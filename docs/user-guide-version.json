@@ -1,7 +1,7 @@
 {
   "guide": "StarLayer User Guides",
-  "version": "1.10.0",
-  "lastUpdated": "2026-11-18",
+  "version": "1.11.0",
+  "lastUpdated": "2026-12-09",
   "canonicalSource": "docs/guides/README.md",
   "artifacts": {
     "index": [
@@ -26,16 +26,18 @@
       "docs/guides/04.03-srl-more-features.ipynb",
       "docs/guides/04.04-srl-vs-sparql.ipynb",
       "docs/guides/05.01-validating-with-shacl-1.2.ipynb",
-      "docs/guides/05.04-shacl-node-expressions.ipynb",
-      "docs/guides/05.05-shacl-and-sparql.ipynb",
-      "docs/guides/05.06-shacl-inference-rules.ipynb",
-      "docs/guides/05.07-shacl-ui.ipynb",
-      "docs/guides/05.08-shacl-profiling.ipynb",
-      "docs/guides/05.09-shacl-subgraph-extraction.ipynb",
-      "docs/guides/05.10-building-on-shacl.ipynb",
-   "docs/guides/05.11-shacl-evaluate.ipynb",
-   "docs/guides/05.02-starlayer-shacl-engine.ipynb",
-   "docs/guides/05.03-shapes-as-classes.ipynb",
+      "docs/guides/05.02-shacl-1.2-constraints.ipynb",
+      "docs/guides/05.03-shacl-1.2-targets-severity-values.ipynb",
+      "docs/guides/05.04-starlayer-shacl-engine.ipynb",
+      "docs/guides/05.05-shapes-as-classes.ipynb",
+      "docs/guides/05.06-shacl-node-expressions.ipynb",
+      "docs/guides/05.07-shacl-and-sparql.ipynb",
+      "docs/guides/05.08-shacl-inference-rules.ipynb",
+      "docs/guides/05.09-shacl-ui.ipynb",
+      "docs/guides/05.10-shacl-profiling.ipynb",
+      "docs/guides/05.11-shacl-subgraph-extraction.ipynb",
+      "docs/guides/05.12-building-on-shacl.ipynb",
+      "docs/guides/05.13-shacl-evaluate.ipynb",
       "docs/guides/06.01-starlayer-schemas-and-ontologies.ipynb",
       "docs/guides/06.02-sparql-and-srl-as-rdf.ipynb",
       "docs/guides/06.03-manchester-syntax-as-rdf.ipynb",
@@ -48,7 +50,8 @@
       "docs/guides/appendix-b1-sqe-shared-parts.ipynb",
       "docs/guides/appendix-b2-dl-reasoning-examples.ipynb",
       "docs/guides/appendix-c-manchester-syntax-reference.ipynb",
-      "docs/guides/appendix-d-error-classification.ipynb"
+      "docs/guides/appendix-d-error-classification.ipynb",
+      "docs/guides/appendix-e-objects-as-dicts-json-and-tables.ipynb"
     ],
     "markdown": []
   },

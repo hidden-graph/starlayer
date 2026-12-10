@@ -66,7 +66,28 @@ _INTERNAL_MARK = f"internal error (a bug in StarLayer, please report it at {ISSU
 
 class StarLayerError(Exception):
     """The base of the errors StarLayer raises on purpose. Never raised bare, and not a ``ValueError``, ``SyntaxError``,
-    ``RuntimeError`` or ``OSError``."""
+    ``RuntimeError`` or ``OSError``.
+
+    ``to_dict()`` and ``to_json()`` write the error for another application: its class, message and, where it has them, its ``kind``, ``context``, position
+    (``line``, ``col``, ``pos``, ``why``), ``unresolved`` imports and ``report_url``."""
+
+    def to_dict(self) -> dict[str, Any]:
+        """The error as plain Python values; what ``to_json()`` writes."""
+        out: dict[str, Any] = {"error": type(self).__name__, "message": str(self)}
+        for name in ("kind", "context", "line", "col", "pos", "why", "report_url"):
+            value = getattr(self, name, None)
+            if value is not None:
+                out[name] = value
+        unresolved = getattr(self, "unresolved", None)
+        if unresolved:
+            out["unresolved"] = sorted(str(getattr(item, "value", item)) for item in unresolved)
+        return out
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The error as JSON text."""
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
 class ShapeError(StarLayerError):

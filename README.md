@@ -16,7 +16,7 @@ The RDF, SPARQL and SHACL 1.2 specifications are still drafts. StarLayer follows
 ## Install
 
 ```bash
-pip install "git+https://github.com/hidden-graph/starlayer.git@shacl-engine"
+pip install "git+https://github.com/hidden-graph/starlayer.git@main"
 ```
 
 Python 3.10 or later. The core depends on `pyoxigraph` alone. rdflib interchange (`from_rdflib` / `to_rdflib`) is optional: `pip install "starlayer[rdflib]"` (rdflib is imported only when a conversion runs). OWL reasoning (OWL-RL, and the OWL-DL engines HermiT and rustdl) is in the separate [`starlayer-reasoning`](packages/starlayer-reasoning/README.md) package: `pip install starlayer-reasoning` (extras `hermit`, `rustdl`), which brings rdflib with it.

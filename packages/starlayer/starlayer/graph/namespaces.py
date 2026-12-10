@@ -32,6 +32,16 @@ class Namespace:
         object.__setattr__(self, name, node)  # (an attribute from now on: ``SH.minCount`` in a loop is then a plain attribute read, not a call of this method)
         return node
 
+    def to_dict(self) -> dict[str, str]:
+        """The namespace IRI, ``{"namespace": ...}``. (A term named ``to_dict`` is ``ns["to_dict"]``.)"""
+        return {"namespace": self._base}
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The namespace as JSON text. (A term named ``to_json`` is ``ns["to_json"]``.)"""
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
     def term(self, name: str) -> ox.NamedNode:
         """The term for ``name`` (the same as ``ns[name]``)."""
         return self[name]

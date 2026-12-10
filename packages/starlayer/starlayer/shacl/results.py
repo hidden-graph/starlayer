@@ -8,8 +8,17 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
-from starlayer.shacl.engine.terms import to_engine
-from starlayer.shacl.report_results import ReportResult, deduplicate, report_results
+from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
+from starlayer.graph.show import showable
+from starlayer.shacl.engine.terms import SH, engine_view, to_engine
+from starlayer.shacl.report_results import (
+    ReportResult,
+    deduplicate,
+    report_results,
+    results_table,
+    severity_name,
+    severity_rank,
+)
 
 
 @dataclass(frozen=True)
@@ -116,12 +125,35 @@ class ValidationReport:
         return report_results(self.report_graph)
 
     def to_dict(self) -> dict[str, Any]:
-        """``conforms`` and the ``results`` as plain Python values, what ``to_json`` writes."""
-        return {"conforms": self.conforms, "results": [r.to_dict() for r in self.results]}
+        """The whole report as plain Python values: ``conforms``, the severities the report says count against conformance
+        (``conformance_disallows``, most severe first, left out when the report names none) and the ``results`` as ``ReportResult.to_dict``
+        writes them. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict("full", True)
 
-    def to_json(self, indent: int | None = 2) -> str:
-        """The report as JSON text."""
-        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    def _dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
+        full, with_map = prefixes_option(prefixes)
+        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), typed, full, graph_blank_labels(self.report_graph))
+        out: dict[str, Any] = {"conforms": self.conforms}
+        disallows = {severity_name(o): o for o in engine_view(self.report_graph, "report graph").objects(None, SH.conformanceDisallows)}
+        if disallows:
+            out["conformance_disallows"] = sorted(disallows, key=lambda name: severity_rank(disallows[name]))
+        out["results"] = [r._dict(terms) for r in self.results]
+        return {"prefixes": terms.mapping(), **out} if with_map else out
+
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The report as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix map.
+        ``typed=True`` and ``prefixes="full"`` together write what ``to_dict`` returns (see ``ReportResult.to_json``)."""
+        return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
+        severe first (a blank cell where a result has no path or value). IRIs are abbreviated with the prefixes of the report graph;
+        ``prefixes="full"`` writes them whole."""
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=full, blanks=graph_blank_labels(self.report_graph))
+        return results_table(self.results, terms)
 
     def for_node(self, node: Any) -> tuple[ReportResult, ...]:
         """The results whose focus node is ``node``."""
@@ -169,6 +201,7 @@ class RulesResult:
     inferred_graph: Any
 
 
+@showable
 @dataclass(frozen=True)
 class CheckedInferenceResult(RulesResult):
     """A ``RulesResult`` that also carries a validation: what an SRL ``RuleSet.infer(schema=...)`` returns. ``apply_rules()`` never
@@ -176,6 +209,10 @@ class CheckedInferenceResult(RulesResult):
     against the shapes it was given, and ``validation`` is that report."""
 
     validation: ValidationReport
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """What ``to_dict()`` and ``to_json()`` write: the ``validation``. The inferred triples are a graph, shown with ``inferred_graph.serialize()``."""
+        return {"validation": self.validation._dict("full" if terms.full else False, terms.typed)}
 
 
 # EvaluationResult/SubgraphExtractionResult were removed - evaluate()/

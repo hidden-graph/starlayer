@@ -23,6 +23,8 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer.graph.show import showable
+
 from .parse_sparql import Node
 from .triple_term import TripleTermNode
 
@@ -111,6 +113,7 @@ def check_goal_pattern(goal_pattern: Any) -> TriplePattern:
     return TriplePattern(*parts)
 
 
+@showable
 @dataclass(frozen=True)
 class TriplePattern:
     """§4.1's "Triple template" and "Triple pattern" - the spec defines
@@ -326,6 +329,7 @@ class _Data:
     triples: list[TriplePattern] = field(default_factory=list)
 
 
+@showable
 @dataclass(frozen=True)
 class PlanRule:
     """One rule as it appears in a :class:`RulePlan`.
@@ -341,6 +345,7 @@ class PlanRule:
     text: str
 
 
+@showable
 @dataclass(frozen=True)
 class PlanStratum:
     """One stratum of a :class:`RulePlan`: the rules evaluated together.
@@ -356,6 +361,7 @@ class PlanStratum:
     general: list[PlanRule]
 
 
+@showable
 @dataclass(frozen=True)
 class PlanEdge:
     """A dependency between two rules: ``source``'s body reads what
@@ -375,6 +381,7 @@ class PlanEdge:
     label: str
 
 
+@showable
 @dataclass(frozen=True)
 class RulePlan:
     """How a rule set will be evaluated, from :meth:`RuleSet.plan` -
@@ -387,8 +394,37 @@ class RulePlan:
 
     strata: list[PlanStratum]
     edges: list[PlanEdge]
+    _prefixes: Any = field(default=None, repr=False, compare=False)  # the prefixes of the rule set's text, which ``to_table()`` and ``to_json()`` write names with
+
+    def _show_prefixes(self) -> Any:
+        return self._prefixes or None
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The plan as aligned text for reading: one line for each rule, in the order they run: its stratum, whether it runs ``once`` or is ``repeat``ed to a fixpoint,
+        the rule (its IRI, else ``R1``, ``R2``, ... by position) and the rules it depends on, each with its edge label (``open`` or ``closed``). IRIs are written with
+        the prefixes of the rule set's text; ``prefixes="full"`` writes them whole."""
+        from starlayer.graph.qnames import JsonTerms, prefixes_option
+        from starlayer.graph.show import table_text
+
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        terms = JsonTerms(self._prefixes or None, full=full)
+        every = {r.index: r for stratum in self.strata for r in (*stratum.run_once, *stratum.general)}
+
+        def label(rule: PlanRule) -> str:
+            return terms(rule.id) if rule.id is not None else f"R{rule.index + 1}"
+
+        rows = []
+        for stratum in self.strata:
+            for kind, rules in (("once", stratum.run_once), ("repeat", stratum.general)):
+                for rule in rules:
+                    needs = ", ".join(f"{label(every[e.target])} ({e.label})" for e in sorted(self.edges, key=lambda e: (e.source, e.target)) if e.source == rule.index)
+                    rows.append([str(stratum.number), kind, label(rule), needs])
+        return table_text(["stratum", "runs", "rule", "depends on"], rows)
 
 
+@showable
 @dataclass
 class RuleSet:
     """§4.1 "Rule set" - ``rules`` + ``data`` blocks + ``imports`` (IRIs of
@@ -410,6 +446,21 @@ class RuleSet:
     """The ``PREFIX`` declarations of the text this rule set was parsed from (prefix -> namespace), empty for one built by hand.
     Informative only: names in the rules are already absolute IRIs, and it takes no part in equality. ``infer()`` on an
     Oxigraph graph gives these prefixes to the result."""
+
+    def _show_prefixes(self) -> Any:
+        return self.prefixes or None
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """What ``to_dict()`` and ``to_json()`` write: the IRIs it imports, each rule as its position, IRI and SRL text, and the triples of its DATA blocks."""
+        from . import srl
+
+        return {
+            "imports": [terms(i) for i in self.imports],
+            "rules": [
+                {"index": index, "id": None if rule.id is None else terms(rule.id), "text": srl._rule_text(rule, {})} for index, rule in enumerate(self.rules)
+            ],
+            "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
+        }
 
     @property
     def is_resolved(self) -> bool:
@@ -476,6 +527,7 @@ class RuleSet:
                 for number, (once, general) in enumerate(layers)
             ],
             edges=[PlanEdge(index[id(e.source)], index[id(e.target)], e.label) for e in edges],
+            _prefixes=self.prefixes or None,
         )
 
     def infer(

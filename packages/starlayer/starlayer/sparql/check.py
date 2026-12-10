@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
+from starlayer.graph.show import showable
 
 __all__ = ["QueryCheck", "QueryProblem", "check_query"]
 
@@ -21,6 +22,7 @@ _FORMS = {
 _SHACL_RESULT_MESSAGE = "http://www.w3.org/ns/shacl#resultMessage"
 
 
+@showable
 @dataclass(frozen=True)
 class QueryProblem:
     """One finding about a query text.
@@ -38,6 +40,7 @@ class QueryProblem:
     column: int | None = None
 
 
+@showable
 @dataclass(frozen=True)
 class QueryCheck:
     """What ``check_query`` found: the query ``form`` (``None`` when the text does not parse) and every ``problems`` entry."""

@@ -13,7 +13,7 @@ Read from the code on 2026-12-09 (line counts are from that day):
 | The form model | `forms.py` (1,409 lines): `FormBuilder`, `FormModel`, `Field`, `Value`, `Section`, `Collection`, `WidgetChoice` | Turns a node, its shape and a role into fields, with labels, order, constraints, widgets, stored and computed values, errors |
 | StarLayer wrappers | `_starlayer.py` (1,640 lines): `widgets_for`, `widget_choices`, `resolve_widgets`, `widget_trace`, `walk_path`, `validate`, `shape_fragment*` | Calls `select_widgets`, `explain_widgets`, the validator and subgraph extraction |
 | Layout | `layout.py`: `placement`, `sort_key` | Order and groups |
-| Edits | `edits.py` (1,775 lines): `Change`, `build_change`, `build_values_change`, `check_values`, `check_typed_values` | Turns posted rows into a change on the effective graph, checks typed values, keeps changes for undo and branches |
+| Edits | `edits.py` (1,775 lines): `Change`, `build_change`, `build_values_change`, `check_values`, `check_typed_values` | Turns posted rows into a change on the effective graph, checks typed values, keeps changes for linear undo and redo |
 | Web | `web/app.py`: renders the panel, posts edits | HTML templates and request handling |
 | Scoring catalog | `scoring/` | The per-role scores the widget selection reads |
 | Shapes editing | `tree.py`, `pathedit.py`, `nodeexpr.py`, `reifier.py`, `membership.py` | Edits the shapes graph itself |
@@ -35,14 +35,14 @@ Read from the code on 2026-12-09 (line counts are from that day):
 
 ## 3. What stays in the workbench
 
-- **The change log.** Undo, redo and branches (`Change`, `combined`, `branches`) are the workbench's, not the form's.
+- **The change log.** Undo and redo (`Change`, `EditSession`: one linear stack) are the workbench's, not the form's. There is no branching.
 - **Prefix edits**, **import and export**, **sessions**.
 - **Shapes-graph editing** (`tree.py`, `pathedit.py`, `nodeexpr.py`, `reifier.py`, `membership.py`) and the scoring-catalog editing. The Shapes tab uses `shacl_shacl` as shipped; moving it to StarForm is the optional last step.
 - **Rendering**: the HTML templates and the request handling.
 
 ## 4. The change log and `save()`
 
-The workbench records every edit as a `Change` so it can be undone and branched, and applies it to an effective graph. `StarForm.save()` writes straight to the data graph, so by itself it would skip that log.
+The workbench records every edit as a `Change` so it can be undone and redone, and applies it to an effective graph. `StarForm.save()` writes straight to the data graph, so by itself it would skip that log.
 
 Recommendation: StarForm gets a second call, `star_form.changes()`, that does steps 1 and 2 of `save()` (work out the triples to delete and insert, run the check) and returns them with the report, and writes nothing. `save()` is `changes()` followed by the write. The workbench calls `changes()`, wraps the two sets in its `Change`, and applies it through its own path. A workbench that wants the library to write uses `save()`. This is added to library phase 9 in the build plan.
 

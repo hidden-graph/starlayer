@@ -302,11 +302,26 @@ class _Base:
         from starlayer.graph import qnames
         return qnames.expand_curie(self.prefixes, curie)
 
-    def qname_term(self, term: Any) -> str:
+    def _blank_labels(self) -> Any:
+        """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
+        labels = self.__dict__.get("_blanks")
+        if labels is None:
+            from starlayer.graph import qnames
+
+            labels = self.__dict__["_blanks"] = qnames.BlankLabels()
+        return labels
+
+    def qname_term(self, term: Any, bnode_labels: str | None = "short") -> str:
         """The prefixed N3 form of any term (IRI, blank node, literal, triple term) using this graph's prefixes; an IRI with no
-        fitting prefix is ``<iri>``. pyoxigraph terms have no ``n3()``: this replaces ``term.n3(namespace_manager)``, and
-        ``str(term)`` replaces ``term.n3()``."""
+        fitting prefix is ``<iri>``. A blank node is written with a short label (``_:b0``, ``_:b1``, ... in the order the graph first wrote them; the same
+        node has the same label in ``to_table()`` and ``to_json()`` of results read from this graph); ``bnode_labels=None`` writes its real label. pyoxigraph
+        terms have no ``n3()``: this replaces ``term.n3(namespace_manager)``, and ``str(term)`` replaces ``term.n3()``."""
         from starlayer.graph import qnames
+
+        if bnode_labels == "short":
+            term = self._blank_labels().relabel(term)
+        elif bnode_labels is not None:
+            raise ValueError(f"bnode_labels must be 'short' or None, not {bnode_labels!r}")
         return qnames.n3(self.prefixes, term)
 
     def namespaces(self) -> Iterator[tuple[str, str]]:
@@ -833,7 +848,7 @@ class _Base:
                                              ont_graph=list(imported) if imported else None)
             return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
-        return run.query(self._query_store(), text, prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,
+        return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,
                          default_graph=self._query_default_graph(), union=self._union and not self._merged(), entailment=regime,
                          custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
 

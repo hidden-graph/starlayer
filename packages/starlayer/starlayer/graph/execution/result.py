@@ -30,11 +30,15 @@ class Row(tuple):
     ``row["x"]``, ``row[Variable("x")]``, ``row.x``, ``row.get("x")``, ``row.asdict()``."""
 
     _names: tuple[str, ...]
+    _prefixes: Any
+    _blanks: Any
 
-    def __new__(cls, values: Any, names: tuple[str, ...]) -> Row:
-        """Build a row from values in ``names`` order."""
+    def __new__(cls, values: Any, names: tuple[str, ...], prefixes: Any = None, blanks: Any = None) -> Row:
+        """Build a row from values in ``names`` order; ``prefixes`` are the ones ``to_json`` abbreviates IRIs with and ``blanks`` the graph's short blank-node labels."""
         obj = super().__new__(cls, values)
         obj._names = names
+        obj._prefixes = prefixes
+        obj._blanks = blanks
         return obj
 
     def __getitem__(self, key: Any) -> Any:
@@ -71,6 +75,24 @@ class Row(tuple):
     def asdict(self) -> dict[str, Any]:
         """Map variable name to term, leaving unbound variables out."""
         return {n: v for n, v in zip(self._names, self, strict=True) if v is not None}
+
+    def to_dict(self) -> dict[str, Any]:
+        """Map variable name to the term, leaving unbound variables out: a whole IRI, and a literal as a dict with its value and its datatype
+        or language. What ``to_json(typed=True, prefixes="full")`` writes."""
+        from starlayer.graph.qnames import JsonTerms
+
+        return self._dict(JsonTerms(self._prefixes, typed=True, full=True, blanks=self._blanks))
+
+    def _dict(self, terms: Any) -> dict[str, Any]:
+        return {n: terms(v) for n, v in zip(self._names, self, strict=True) if v is not None}
+
+    def to_json(self, indent: int | None = 2, typed: bool = False, prefixes: Any = False) -> str:
+        """The row as JSON text, with each literal as its text and each IRI abbreviated with the prefixes of the queried graph. ``typed=True``
+        and ``prefixes="full"`` together write what ``to_dict`` returns. (A row has no place for a prefix map, so ``True`` is the same as ``False``.)"""
+        from starlayer.graph.qnames import JsonTerms, prefixes_option
+
+        full, _with_map = prefixes_option(prefixes)
+        return json.dumps(self._dict(JsonTerms(self._prefixes, typed, full, self._blanks)), indent=indent, ensure_ascii=False)
 
 
 class HiddenColumns:
@@ -155,13 +177,16 @@ def _query_type(text: str, raw: Any) -> str:
 
 class Result:
     """A pyoxigraph query result read like an rdflib one: rows, bindings, triples or a boolean, by query form."""
-    def __init__(self, raw: Any, text: str = "") -> None:
+    def __init__(self, raw: Any, text: str = "", prefixes: Any = None, blanks: Any = None) -> None:
         """Wrap ``raw`` and classify the query form.
 
         Args:
             text: the query text; needed only to tell CONSTRUCT from DESCRIBE, which the raw triple stream does not say.
+            prefixes: the prefixes of the queried graph, which ``to_dict`` abbreviates IRIs with.
         """
         self.raw = raw
+        self._prefixes = prefixes
+        self._blanks = blanks
         self.type = _query_type(text, raw)
         self._rows: list[Row] | None = None
         self._triples: list[tuple[Any, Any, Any]] | None = None
@@ -175,7 +200,7 @@ class Result:
             if self.type != "SELECT":
                 raise ValueError(f"a {self.type} result has no rows")
             names = tuple(v.value for v in self.vars)
-            self._rows = [Row((sol[v] for v in self.vars), names) for sol in self.raw]
+            self._rows = [Row((sol[v] for v in self.vars), names, self._prefixes, self._blanks) for sol in self.raw]
         return self._rows
 
     @property
@@ -208,6 +233,57 @@ class Result:
             g.extend(self.triples)
             self._graph = g
         return self._graph
+
+    # ---- plain Python values ------------------------------------------------------------------------------------
+    def to_dict(self) -> dict[str, Any]:
+        """The whole result as plain Python values, with whole IRIs and each literal as a dict with its datatype or language:
+        ``{"variables", "rows"}`` for SELECT (see ``Row.to_dict``), ``{"boolean"}`` for ASK, ``{"triples"}`` (three terms each) for CONSTRUCT
+        and DESCRIBE. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        return self._dict(False, True)
+
+    def _dict(self, prefixes: Any, typed: bool, full: bool = True) -> dict[str, Any]:
+        from starlayer.graph.qnames import JsonTerms
+
+        terms = JsonTerms(self._prefixes, typed, full, self._blanks)
+        if self.type == "SELECT":
+            out: dict[str, Any] = {"variables": [v.value for v in self.vars], "rows": [r._dict(terms) for r in self._read_rows()]}
+        elif self.type == "ASK":
+            out = {"boolean": self.askAnswer}
+        else:
+            out = {"triples": [[terms(t) for t in triple] for triple in self.triples]}
+        return {"prefixes": terms.mapping(), **out} if prefixes else out
+
+    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
+        """The result as JSON text for reading: a literal as its text, an IRI abbreviated with the prefixes of the queried graph. ``prefixes=True``
+        adds a ``"prefixes"`` entry saying what the ones used stand for; ``typed=True`` and ``prefixes="full"`` together write what ``to_dict``
+        returns. ``serialize(format="json")`` writes the standard SPARQL results JSON instead."""
+        from starlayer.graph.qnames import prefixes_option
+
+        full, with_map = prefixes_option(prefixes)
+        return json.dumps(self._dict(with_map, typed, full), indent=indent, ensure_ascii=False)
+
+    def to_table(self, prefixes: Any = False) -> str:
+        """The result as aligned text for reading: a header, a rule and one line for each SELECT row (an unbound variable is blank), the
+        subject, predicate and object of each CONSTRUCT or DESCRIBE triple, or ``true`` or ``false`` for ASK. IRIs are abbreviated with the
+        prefixes of the queried graph; ``prefixes="full"`` writes them whole."""
+        from starlayer.graph.qnames import JsonTerms, prefixes_option
+
+        full, with_map = prefixes_option(prefixes)
+        if with_map:
+            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        terms = JsonTerms(self._prefixes, full=full, blanks=self._blanks)
+        if self.type == "ASK":
+            return "true" if self.askAnswer else "false"
+        if self.type == "SELECT":
+            header = [v.value for v in self.vars]
+            body = [["" if v is None else terms(v) for v in row] for row in self._read_rows()]
+        else:
+            header = ["subject", "predicate", "object"]
+            body = [[terms(t) for t in triple] for triple in self.triples]
+        body = [[cell.replace("\n", "\\n") for cell in row] for row in body]
+        widths = [max(len(cell) for cell in column) for column in zip(header, *body, strict=False)]
+        lines = [header, ["-" * w for w in widths], *body]
+        return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip() for row in lines)
 
     # ---- writing ------------------------------------------------------------------------------------------------
     def serialize(self, destination: Any = None, format: Any = None, **options: Any) -> str | None:  # noqa: A002
