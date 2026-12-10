@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import (
@@ -821,11 +823,11 @@ def _dataset():
 def test_a_value_that_only_a_read_only_graph_holds_is_locked_and_the_graphs_come_from_the_configuration_or_the_call():
     shapes = g(READ_ONLY_GRAPHS)
     form = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset())
-    assert form.to_dict()["read_only_graphs"] == ["ex:hr"]
+    assert json.loads(form.to_json())["read_only_graphs"] == ["ex:hr"]
     values = {v.term.value: (v.editable, v.reason) for v in form.load_data(EX.ada).field(EX.mail).values}
     assert values == {"hr@x": (False, "graph"), "own@x": (True, None)}  # own@x is in a graph that can be edited too
     own = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=_dataset(), read_only_graphs=[EX.own])
-    assert own.to_dict()["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
+    assert json.loads(own.to_json())["read_only_graphs"] == ["ex:own"]  # the call replaces the configuration
     assert {v.term.value: v.editable for v in own.load_data(EX.ada).field(EX.mail).values} == {"hr@x": True, "own@x": True}
 
 
@@ -1123,3 +1125,34 @@ def test_a_nested_template_has_roles_of_its_own_and_the_guides_two_forms_are_lab
     assert form.data.field(EX.worksFor).values[0].label.value == "Acme Corporation Ltd"  # the employer is labelled from its own shape's label role
     acme = model(shapes, RDATA, EX.acme, shape=EX.OrganizationShape)
     assert acme.data.label.value == "Acme Corporation Ltd" and acme.data.field(EX.logo).values[0].label.value == "acme.png"
+
+
+def test_other_properties_adds_a_field_for_each_predicate_no_field_covers_after_the_template_ones():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA))
+    plain = form.load_data(EX.alice)
+    assert [f.path for f in plain.fields] == ["ex:name", "ex:age"] and not any(f.other for f in plain.fields)
+    data = form.load_data(EX.alice, other_properties=True)
+    assert [f.path for f in data.fields[:2]] == ["ex:name", "ex:age"]
+    others = [f for f in data.fields if f.other]
+    assert {f.path_term for f in others} == {EX.nick, NS("http://www.w3.org/1999/02/22-rdf-syntax-ns#").type}
+    nick = data.field(EX.nick)
+    assert nick.other and [v.term.value for v in nick.values] == ["Al"] and nick.default_widget == SHUI.TextFieldEditor and nick.name is not None
+    assert [f.path for f in form.fields] == ["ex:name", "ex:age"], "the template does not change"
+
+
+def test_other_properties_are_in_the_json_and_are_editable_and_survive_refresh():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA))
+    data = form.load_data(EX.alice, other_properties=True)
+    entry = next(f for f in json.loads(form.to_json())["data"]["fields"] if f["path"] == "ex:nick")
+    assert entry["other"] is True and entry["default_widget"] == "shui:TextFieldEditor" and entry["name"]
+    assert "other" not in next(f for f in json.loads(form.to_json())["data"]["fields"] if f["path"] == "ex:name")
+    data.field(EX.nick).add_value("Ally")
+    result = form.changes()
+    assert [t[2].value for t in result.inserted] == ["Ally"] and result.ok
+    form.refresh()
+    assert form.data.field(EX.nick).other
+
+
+def test_other_properties_with_nothing_left_over_adds_nothing():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g('ex:bob ex:name "Bob" ; ex:age 4 .'))
+    assert [f.path for f in form.load_data(EX.bob, other_properties=True).fields] == ["ex:name", "ex:age"]
