@@ -177,8 +177,8 @@ nl:05.11-80d50838 a slkg:NotebookExample ;
 nl:06.02-e00d4c27 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.02-sparql-and-srl-as-rdf.ipynb" ;
     slkg:cellId "e00d4c27" ;
-    slkg:cellHash "95b515a4ce8e2c1d" ;
-    slkg:reviewedOn "2026-11-26"^^xsd:date ;
+    slkg:cellHash "1721ab909abd649a" ;
+    slkg:reviewedOn "2026-12-10"^^xsd:date ;
     rdfs:comment "Parses a SPARQL query into an sqe RDF tree with sparql_to_tree(), the first use of the sqe package." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.sqe.__init__" .
