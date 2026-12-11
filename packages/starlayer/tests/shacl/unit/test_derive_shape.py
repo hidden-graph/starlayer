@@ -909,7 +909,7 @@ class TestTemplateDeactivation:
                         'sh:property [ sh:path ex:nick ; sh:pattern "^[a-z]+$" ] .')
         result = derive_shape(data, shape=EX.S, template_graph=template)
         again = StarLayerGraph()
-        again.parse(data=result.serialize(format='turtle', pretty=True), format='turtle')
+        again.parse(data=result.serialize(format='turtle'), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)
 
@@ -990,7 +990,7 @@ class TestMinCountTheDataBreaks:
         data, template = self._zero()
         result = derive_shape(data, shape=EX.S, template_graph=template)
         again = StarLayerGraph()
-        again.parse(data=result.serialize(format='turtle', pretty=True), format='turtle')
+        again.parse(data=result.serialize(format='turtle'), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)
         assert {t[1:] for t in _deactivated(again)} == {t[1:] for t in _deactivated(result)} == {(SH.minCount, lit(1))}

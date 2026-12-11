@@ -623,7 +623,7 @@ class TestSerialize:
     def test_serialize_triple_terms_present(self):
         ds = StarLayerDataset(default_union=False)
         ds.parse(data=TRIG_BASIC, format='trig')
-        out = ds.serialize(format='trig')
+        out = ds.serialize(format='flat')
         assert '<<(' in out
 
     def test_prefixes_before_graph_blocks(self):
@@ -683,7 +683,7 @@ class TestSerializeSingleGraphFormats:
     def test_turtle12_preserves_triple_terms(self):
         ds = StarLayerDataset(default_union=False)
         ds.parse(data=TRIG_BASIC, format='trig')
-        out = ds.serialize(format='turtle')
+        out = ds.serialize(format='flat')
         assert '<<(' in out
 
 

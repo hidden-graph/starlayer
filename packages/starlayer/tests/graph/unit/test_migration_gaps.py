@@ -310,12 +310,13 @@ class TestVersionLine:
 
     def test_never_written_for_rdf_version_1_1(self, fmt):
         assert "ersion" not in _graph().serialize(format=fmt, rdf_version="1.1")
-        assert "ersion" not in _graph().serialize(format=fmt, rdf_version="1.1", pretty=fmt in ("turtle", "trig"))
+        if fmt in ("turtle", "trig"):
+            assert "ersion" not in _graph().serialize(format="flat", rdf_version="1.1")
 
     def test_round_trips_through_the_parser(self, fmt):
         g = _graph()
-        for pretty in (False, True) if fmt in ("turtle", "trig") else (False,):
-            text = g.serialize(format=fmt, pretty=pretty)
+        for out in (fmt, "flat") if fmt in ("turtle", "trig") else (fmt,):
+            text = g.serialize(format=out)
             back = StarLayerGraph()
             back.parse(data=text, format=fmt)
             assert len(back) == len(g)
@@ -337,9 +338,9 @@ class TestVersionLine:
 
 @pytest.mark.parametrize("fmt", ["turtle", "trig"])
 def test_pretty_output_has_the_version_line_once(fmt):
-    text = _graph().serialize(format=fmt, pretty=True)
+    text = _graph().serialize(format=fmt)
     assert text.startswith('@version "1.2" .\n') and text.count("@version") == 1
-    assert StarLayerGraph().serialize(format=fmt, pretty=True, rdf_version="1.2").startswith('@version "1.2" .\n')
+    assert StarLayerGraph().serialize(format=fmt, rdf_version="1.2").startswith('@version "1.2" .\n')
 
 
 def test_only_used_prefixes_keeps_the_version_line_first():

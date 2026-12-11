@@ -356,9 +356,8 @@ def test_serialize_dataset_to_a_triple_format_flattens_named_graphs():
     assert "example.org" in ds.serialize(format="turtle")  # only the default graph has content
     ds.graph(C).add((A, P, B))  # the same triple in a second graph is written once
     ds.graph(C).add((B, P, A))
-    for kw in ({}, {"pretty": True}):
-        flat = StarLayerGraph().parse(data=ds.serialize(format="turtle", **kw), format="turtle")
-        assert len(flat) == 2, kw
+    flat = StarLayerGraph().parse(data=ds.serialize(format="turtle"), format="turtle")
+    assert len(flat) == 2
     assert len(StarLayerGraph().parse(data=ds.serialize(format="nt"), format="nt")) == 2
     assert "GRAPH" in ds.serialize(format="trig") or "{" in ds.serialize(format="trig")  # a quad format keeps the graphs
 

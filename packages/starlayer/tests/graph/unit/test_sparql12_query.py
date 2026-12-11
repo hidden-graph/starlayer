@@ -515,7 +515,7 @@ class TestQ14:
               FILTER(?attr != rdf:reifies)
             }
         """)
-        ttl = r.graph.serialize(format='turtle')
+        ttl = r.graph.serialize(format='flat')
         assert '<<(' in ttl or 'reifies' in ttl
 
 

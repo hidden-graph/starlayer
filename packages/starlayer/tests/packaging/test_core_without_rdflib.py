@@ -52,7 +52,7 @@ def test_parse_serialize_and_isomorphism():
         for fmt in ("turtle", "nt"):
             h = StarLayerGraph(); h.parse(data=g.serialize(format=fmt), format=fmt)
             assert isomorphic(g, h), fmt
-        pretty = StarLayerGraph(); pretty.parse(data=g.serialize(format="turtle", pretty=True), format="turtle")
+        pretty = StarLayerGraph(); pretty.parse(data=g.serialize(format="turtle"), format="turtle")
         assert isomorphic(g, pretty)
         d = StarLayerDataset(); d.parse(data='<http://e/s> <http://e/p> <http://e/o> <http://e/g> .', format="nquads")
         trig = d.serialize(format="trig")

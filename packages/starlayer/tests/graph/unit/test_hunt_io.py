@@ -105,7 +105,7 @@ def test_pretty_trig_blank_graph_names_order_independent():
         d = StarLayerDataset()
         for q in order:
             d.store.add(q)
-        return d.serialize(format="trig", pretty=True)
+        return d.serialize(format="trig")
 
     assert text([q1, q2]) == text([q2, q1])
 
@@ -172,7 +172,7 @@ def test_pretty_invalid_base_or_namespace_raises(kw):
     g = StarLayerGraph()
     g.add((ox.NamedNode("http://e/s"), ox.NamedNode("http://e/p"), ox.Literal("x")))
     with pytest.raises(ValueError):
-        g.serialize(format="turtle", pretty=True, **kw)
+        g.serialize(format="turtle", **kw)
 
 
 def test_xml_blank_node_label_not_ncname_round_trips():
@@ -210,4 +210,4 @@ def test_an_odd_prefix_name_is_ignored_by_formats_that_write_no_prefixes():
     for fmt in ("nt", "json-ld"):
         assert g.serialize(format=fmt, prefixes={"1a": "urn:"})
     with pytest.raises(ValueError):
-        g.serialize(format="turtle", prefixes={"1a": "urn:"})
+        g.serialize(format="flat", prefixes={"1a": "urn:"})  # the pretty writer renames the prefix instead

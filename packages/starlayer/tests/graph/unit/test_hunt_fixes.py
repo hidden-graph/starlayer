@@ -63,7 +63,7 @@ def test_only_used_output_always_reparses(build, pretty):
     g.bind("o", "http://o/")
     g.bind("unused", "http://unused/")
     build(g)
-    text = g.serialize(format="turtle", only_used=True, pretty=pretty)
+    text = g.serialize(format="turtle" if pretty else "flat", only_used=True)
     assert "@prefix unused:" not in text and "@prefix : " in text
     back = StarLayerGraph()
     back.parse(data=text, format="turtle")
@@ -238,7 +238,7 @@ def test_pretty_rdf11_for_a_dataset_trig_and_with_a_direction_literal():
     tt = ox.Triple(A, P, B)
     ds.graph(G1).add((A, N(EX + "t"), tt))
     ds.graph(G1).add((A, N(EX + "l"), ox.Literal("x", language="en", direction=ox.BaseDirection.LTR)))
-    text = ds.serialize(format="trig", pretty=True, rdf_version="1.1")
+    text = ds.serialize(format="trig", rdf_version="1.1")
     assert "<<" not in text and "@version" not in text and "dirlang#en--ltr" in text
     back = StarLayerDataset()
     back.parse(data=text, format="trig")

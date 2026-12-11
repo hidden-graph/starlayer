@@ -628,6 +628,7 @@ class _Base:
         return self
 
     _default_format = "turtle"
+    _flat_format = ox.RdfFormat.TURTLE
 
     def _parse_manchester(self, kw: dict[str, Any], hint: str | None, base: str | None) -> Any:
         """OWL 2 Manchester Syntax: the parser (``parsers/manchester_parser.py``) is independent of the store and builds the
@@ -646,12 +647,15 @@ class _Base:
 
     def serialize(self, destination: Any = None, format: str | ox.RdfFormat | None = None, base: str | None = None,  # noqa: A002
                   prefixes: Mapping[str, str] | None = None, *, only_used: bool = False, rdf_version: str | None = None,
-                  encoding: str = "utf-8", pretty: bool | str = False, bnode_labels: str | None = None) -> str | None:
+                  encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
         """Write the graph. ``destination`` None returns a ``str``; a path or file object is written and ``None`` returned.
         Prefixes are the graph's dict plus ``prefixes`` (the per-call override); ``only_used=True`` declares only those the
         output uses (Turtle, TriG). ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
-        triple terms), so the output contains no triple term. ``pretty=True`` lays Turtle / TriG out with
-        ``pretty`` (nested blank nodes, lists, annotations; see that module).
+        triple terms), so the output contains no triple term.
+
+        Turtle and TriG are written grouped and folded by ``pretty`` (nested blank nodes, lists, annotations; see that module).
+        ``format="flat"`` writes Oxigraph's flat layout instead, one statement at a time, with no folding: Turtle for a graph and
+        TriG for a dataset. The flat writer streams, so it is the one to use on a large graph.
 
         A Turtle, TriG, N-Triples or N-Quads document that uses an RDF 1.2 feature (a triple term, a base-direction literal)
         starts with the version declaration (``@version "1.2" .`` / ``VERSION "1.2"``), as does any such document written with
@@ -670,7 +674,9 @@ class _Base:
             from starlayer.graph.manchester.serializer import serialize_manchester
 
             return self._write(serialize_manchester(self).encode("utf-8"), destination, encoding)
-        fmt = formats.to_format(format or self._default_format)
+        flat = isinstance(format, str) and format.lower() == "flat"
+        fmt = formats.to_format(self._flat_format if flat else format or self._default_format)
+        pretty = fmt in _TURTLE_LIKE and not flat
         if rdf_version not in (None, "1.1", "rdf-1.1", "1.2", "rdf-1.2"):
             raise ValueError(f"unknown rdf_version {rdf_version!r}")
         pfx = {**self.prefixes, **{str(k): str(v) for k, v in (prefixes or {}).items()}}
@@ -697,7 +703,7 @@ class _Base:
                 source = interop.encode_directions(interop.to_basic(self._serial_items(fmt)))
             if bnode_labels == "short":
                 source = short_bnode_labels(list(source))
-            raw = serialize_pretty(source, fmt, pfx or None, base, only_used, pretty).encode("utf-8")
+            raw = serialize_pretty(source, fmt, pfx or None, base, only_used, True).encode("utf-8")
         elif rdf_version in ("1.1", "rdf-1.1"):
             # Triple terms by the Interoperability draft's basic encoding, base-direction literals by the interop
             # policy (a datatype IRI form by default); the result contains neither.
@@ -1215,6 +1221,7 @@ class StarLayerDataset(_Base):
     """The whole store. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
     union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``)."""
 
+    _flat_format = ox.RdfFormat.TRIG
     _default_format = "trig"  # a dataset writes its graphs unless asked for a triple format
 
     def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: dict[str, str] | None = None,

@@ -181,10 +181,10 @@ def test_pretty_trig_of_named_graph_view_keeps_graph_name():
         h.parse(data=text, format="trig")
         return sorted(str(q.graph_name) for q in h.store)
 
-    assert graphs(view.serialize(format="trig", pretty=True)) == graphs(view.serialize(format="trig")) == ["<http://g/1>"]
-    assert "a b c" not in view.serialize(format="turtle", pretty=True)  # a triple format still works
+    assert graphs(view.serialize(format="trig")) == graphs(view.serialize(format="trig")) == ["<http://g/1>"]
+    assert "a b c" not in view.serialize(format="turtle")  # a triple format still works
     ds.add((ex("x"), ex("y"), ex("z")))
-    assert graphs(ds.serialize(format="trig", pretty=True)) == ["<http://g/1>", "DEFAULT"]
+    assert graphs(ds.serialize(format="trig")) == ["<http://g/1>", "DEFAULT"]
 
 
 # ---- derive_shape -----------------------------------------------------------------------------------------------------------
