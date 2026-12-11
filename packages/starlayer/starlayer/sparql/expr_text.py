@@ -1,6 +1,6 @@
 """Expressions of the parser's ``Node`` trees (SRL filters and assignments): their text, their variables, their nodes.
 
-The text is rendered by ``sqe/expr_text.py`` from the same ``spexpr:`` tree the ``sqe:`` / ``srl:`` encoder builds, so an
+The text is rendered by ``sqe/expr_text.py`` from the same ``spexpr:`` tree the ``sqe:`` encoder builds, so an
 expression keeps the parentheses that make ``(?y + 1) * 2`` mean what it says and every SPARQL 1.2 built-in has a rendering.
 """
 

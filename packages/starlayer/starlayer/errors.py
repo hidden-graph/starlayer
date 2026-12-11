@@ -41,7 +41,7 @@ one-liners cannot carry:
 * ``"limit"``: a depth limit's ``context`` says what was too deep (a query, tree or class expression nested past the stack, the
   validation path or node expressions nested past ``max_validation_depth`` or the expression depth).
 * ``FormatError`` kind ``"rdf"`` covers an RDF document, a list, an encoding and a term (the smallest piece of RDF text; ``context``
-  says which), ``"srl"`` SRL text, an ``srl:`` tree, a rule set built or edited by hand that holds something that is not a rule body
+  says which), ``"srl"`` SRL text, an ``sqe:`` tree, a rule set built or edited by hand that holds something that is not a rule body
   element, and a goal pattern whose predicate SRL does not allow. A position (``line`` and ``col`` 1-based, ``pos`` a 0-based offset)
   is set only by code that knows it, never parsed out of an engine message.
 
@@ -204,7 +204,7 @@ class FormatError(StarLayerError):
     #: Every kind and what is malformed (iterate it or use ``in`` for the names); ``kind`` itself is always the plain string.
     KINDS = {
         "sparql": "Malformed SPARQL text, sqe: tree or VERSION declaration",
-        "srl": "Malformed SRL text, srl: tree, DATA block or rule body element, or a rule set that breaks the SRL rules",
+        "srl": "Malformed SRL text, sqe: tree, DATA block or rule body element, or a rule set that breaks the SRL rules",
         "rdf": "Malformed RDF document, term text (IRI, language tag, lexical form), list or prefixed name",
         "manchester": "Malformed Manchester Syntax text, manch: tree or SWRL Rule: frame",
         "owl": "Invalid OWL in RDF, or a malformed owl:imports declaration",

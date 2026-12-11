@@ -1,7 +1,7 @@
 """The validation data for the shared expression vocabulary (``spexpr:``): its SHACL shapes graph and RDFS
 ontology, ready to combine with a vocabulary's own.
 
-``sqe:``, ``srl:`` and ``salg:`` all embed ``spexpr:`` expressions (a ``FILTER``, a ``BIND``, an ``ORDER BY``
+``sqe:`` and ``salg:`` all embed ``spexpr:`` expressions (a ``FILTER``, a ``BIND``, an ``ORDER BY``
 key), and validating one needs the same two things: the shapes for every expression builtin and the RDFS
 subclass axioms the ``sh:class spexpr:Expression`` dispatch relies on. They live here, in one place that imports
 nothing from any of those vocabularies, so a vocabulary can validate its own trees without importing a sibling's
@@ -108,7 +108,7 @@ def rdfs_schema(ontology: Any) -> tuple[dict, dict, dict, dict]:
 
 
 def rdfs_entailed_copy(data_graph: Any, schema: tuple[dict, dict, dict, dict]) -> Any:
-    """A copy of ``data_graph`` closed under the RDFS rules the ``sqe:`` / ``srl:`` shapes rely on: sub-property (rdfs7),
+    """A copy of ``data_graph`` closed under the RDFS rules the ``sqe:`` shapes rely on: sub-property (rdfs7),
     domain (rdfs2), range (rdfs3) and sub-class (rdfs9) inference from the ontology ``schema`` was made from. Only those four rules,
     from a fixed ontology, so it skips the full closure of ``infer()``."""
     sub_prop, sub_class, domains, ranges = schema
