@@ -257,7 +257,7 @@ Across the three phases, this integration found and fixed: 5 `starlayergraph` pa
 
 ### Phase 1 - `sht:Validate` (165 passed, 0 xfailed)
 
-Four `starlayergraph` `StarLayerTurtleParser` bugs found here (bare numeric/boolean literals inside RDF collections, mid-line comments, a general no-space-before-delimiter tokenization gap, and `publicID` never being threaded through for `format='turtle12'`) were fixed directly in `starlayergraph` - see `docs/design/shacl/starlayergraph-upstream-change-log.md`'s 2026-07-30 entries.
+Four `starlayergraph` `StarLayerTurtleParser` bugs found here (bare numeric/boolean literals inside RDF collections, mid-line comments, a general no-space-before-delimiter tokenization gap, and `publicID` never being threaded through for `format='turtle'`) were fixed directly in `starlayergraph` - see `docs/design/shacl/starlayergraph-upstream-change-log.md`'s 2026-07-30 entries.
 
 **Self-correction**: `expression-001` was initially catalogued as "`sh:expression` not implemented" - false; it's pySHACL's existing SHACL-AF `ExpressionConstraintComponent`, only invoked with `advanced=True`, which the Phase 1 harness wasn't passing. Fixed in the harness itself, not the library.
 

@@ -34,7 +34,7 @@ PREFIX ex: <http://example.org/>
 ex:alice ex:knows ex:bob .
 << ex:alice ex:knows ex:bob >> ex:certainty 0.9 .   # a reified triple with an annotation
 ex:alice ex:age "thirty" .
-""", format="turtle12")
+""", format="turtle")
 
 # Ask about the triple term itself
 for who, certainty in data.query("""
@@ -54,7 +54,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 ex:PersonShape a sh:NodeShape ;
   sh:targetSubjectsOf ex:knows ;
   sh:property [ sh:path ex:age ; sh:datatype xsd:integer ] .
-""", format="turtle12")
+""", format="turtle")
 
 result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data)
 print(result.conforms)             # False: "thirty" is not an integer
