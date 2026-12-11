@@ -12,7 +12,7 @@ that module's own comment) and the same reason Manchester doesn't have
 them either (`starontology.get_ontology_graph("sqe_owl")`/`"sqe_shacl"`
 is the one real path to those graphs). The shapes for the ordered children (``tree:ord``) are the shared ``tree:`` ones, merged in by
 ``..expr_validation``. ``validate_tree()`` combines them
-privately below, then adds what shapes cannot say: each query in a conforming tree must also be accepted by Oxigraph, and the rules of a
+privately below, then adds what shapes cannot say: each query and update in a conforming tree must write out as text that the library's own parser reads, and the rules of a
 rule set must be orderable (SRL section 4.4). One shapes graph holds the query, update and rule-set shapes.
 """
 
@@ -91,39 +91,34 @@ def _validate_shapes(tree_graph: Any) -> ValidationReport:
     return result
 
 
-def _engine_problems(tree_graph: Any) -> list[tuple[Any, str]]:
-    """``(query root, message)`` for each query in ``tree_graph`` that its own rendered text shows to be wrong: not in the grammar, a
-    ``VERSION`` it contradicts, or refused by Oxigraph (``check_query``'s rules: updates and queries with ``SERVICE`` are not run)."""
-    from starlayer.sparql.check import (
-        _engine_problem,
-        _has_service,
-        _parse,
-        _version_problem,
-    )
+def _text_problems(tree_graph: Any) -> list[tuple[Any, str]]:
+    """``(root, message)`` for each query and update in ``tree_graph`` that its own rendered text shows to be wrong: the tree cannot be
+    written out, the text is not in the grammar, or it contradicts its ``VERSION``. Nothing is run: a query that calls an extension
+    function is fine, and an update could change data."""
+    from starlayer.sparql.check import _parse, _version_problem
 
     from ._memtree import as_engine_graph
     from .to_text import render_sqe_tree
-    from .vocab import QUERY
+    from .vocab import QUERY, UPDATE_REQUEST
 
     graph, _ = as_engine_graph(tree_graph)
     found = []
-    for root in sorted(set(graph.subjects(RDF_TYPE, QUERY)), key=str):
-        try:
-            text = render_sqe_tree(graph, root)
-        except (ValueError, FormatError) as error:
-            found.append((root, f"The query cannot be written out as SPARQL text: {' '.join(str(error).split())}"))
-            continue
-        except ExecutionError as error:  # nested too deeply, or a node with no text form; any other kind is a real failure
-            reraise_unless(error, "limit", "unsupported")
-            found.append((root, f"The query cannot be written out as SPARQL text: {' '.join(str(error).split())}"))
-            continue
-        ast, _, error = _parse(text, None)
-        problem = error or _version_problem(text)
-        if problem is None and not _has_service(ast):
-            problem = _engine_problem(text, None, {})
-        if problem is not None:
-            who = {"syntax": "The rendered text is not SPARQL 1.2", "version": "The rendered text contradicts its VERSION", "engine": "Oxigraph rejects the rendered query"}
-            found.append((root, f"{who.get(problem.kind, 'The rendered query is wrong')}: {problem.message}"))
+    for cls, name in ((QUERY, "query"), (UPDATE_REQUEST, "update")):
+        for root in sorted(set(graph.subjects(RDF_TYPE, cls)), key=str):
+            try:
+                text = render_sqe_tree(graph, root)
+            except (ValueError, FormatError) as error:
+                found.append((root, f"The {name} cannot be written out as SPARQL text: {' '.join(str(error).split())}"))
+                continue
+            except ExecutionError as error:  # nested too deeply, or a node with no text form; any other kind is a real failure
+                reraise_unless(error, "limit", "unsupported")
+                found.append((root, f"The {name} cannot be written out as SPARQL text: {' '.join(str(error).split())}"))
+                continue
+            _, _, error = _parse(text, None)
+            problem = error or _version_problem(text)
+            if problem is not None:
+                who = {"syntax": "The rendered text is not SPARQL 1.2", "version": "The rendered text contradicts its VERSION"}
+                found.append((root, f"{who.get(problem.kind, f'The rendered {name} is wrong')}: {problem.message}"))
     return found
 
 
@@ -196,13 +191,12 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
 
     Goes through ``starlayer.shacl`` (the native SHACL 1.2 engine): a tree may embed genuine RDF 1.2 content (a triple term).
 
-    **Queries.** Only when the shapes conform, each query root (every ``sqe:Query`` in the graph, which may hold several) is rendered
-    with ``render_sqe_tree`` and checked as ``check_query`` does: the text must be in the grammar, agree with its ``VERSION`` and run
-    on an empty graph in Oxigraph, which has the last word on what it accepts. A query with a ``SERVICE`` pattern (which would send
-    the request) and an update are not run. A structurally broken tree may not render, so it is left to the shapes. A rejection is an
-    ``sh:ValidationResult`` (severity ``sh:Violation``, focus node the query's root, readable ``sh:resultMessage``) in the report,
-    which then does not conform. Oxigraph runs the query without any custom function, so a query that calls an extension function is
-    rejected here; ``check_query`` takes ``custom_functions`` for that.
+    **Queries and updates.** Only when the shapes conform, each query root (every ``sqe:Query`` in the graph, which may hold several) and
+    update root is rendered with ``render_sqe_tree`` and read back by the library's own parser: the text must be in the grammar and
+    agree with its ``VERSION``. Nothing is run (an update could change data, and a query that calls an extension function is fine; the
+    engine is asked only by ``check_query``). A structurally broken tree may not render, so it is left to the shapes. A problem is an
+    ``sh:ValidationResult`` (severity ``sh:Violation``, focus node the root, readable ``sh:resultMessage``) in the report, which then does
+    not conform.
 
     **Rule sets.** The shapes cover the tree's structure and the spec's section 4.2 well-formedness conditions: a triple term as a
     subject or predicate, a variable in ``DATA``, an aggregate or ``EXISTS`` in an expression, a head, filter or assignment variable
@@ -210,9 +204,9 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
     aggregation argument that is not bound, a repeated aggregation variable, a variable name above U+FFFF. Each is an ``sh:Violation``
     whose focus node is the offending element (a triple pattern, FILTER, SET, group or aggregation), so an editor can point at it.
     Running a rule set checks the same conditions in Python (``srl_semantic_checks``, a ``FormatError``): a SPARQL constraint per
-    element costs too much to run on every ``infer()``, and ``test_srl_wellformedness_agreement.py`` keeps the two the same. Two
-    things shapes cannot say are added when the structure is sound (every violation is a well-formedness one): that the rules can be
-    ordered (section 4.4, an ``ExecutionError`` of kind ``"rule"`` when running) is an ``sh:Violation`` with the ``sqe:RuleSet`` node
+    element costs too much to run on every ``infer()``, and ``test_srl_wellformedness_agreement.py`` keeps the two the same. Three
+    things shapes cannot say are added when the structure is sound (every violation is a well-formedness one): that the tree decodes
+    and its text reads back as SRL; that the rules can be ordered (section 4.4, an ``ExecutionError`` of kind ``"rule"`` when running) is an ``sh:Violation`` with the ``sqe:RuleSet`` node
     as its focus node; and an ``IMPORTS`` entry that is not resolved is an ``sh:Warning`` (``sqe:UnresolvedImportsShape``, one result
     per import IRI, focus node the ``sqe:RuleSet``), which does not make the report non-conforming: the ordering check covers only the
     rules in the document, and an imported rule can add a dependency that makes them unorderable.
@@ -221,17 +215,17 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
         tree_graph: The ``sqe:`` RDF graph (a ``StarLayerGraph``) to validate.
 
     Returns:
-        The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with any Oxigraph rejection or ordering problem added; it is
+        The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with any text or ordering problem added; it is
         not iterable, so read ``conforms``, ``report_text`` and the rest by name.
     """
     from ._memtree import as_engine_graph
-    from ..srl import _ordering_problems
+    from ..srl import _rule_set_problems
 
     report = _tolerate_unresolved_imports(_validate_shapes(tree_graph))
     if any(shape not in _WELL_FORMEDNESS_SHAPES for shape in _violated_shapes(report)):
         return report  # the tree itself is malformed: it may not render or decode, so there is nothing to run or to order
-    problems = _engine_problems(tree_graph) if report.conforms else []
-    problems += _ordering_problems(as_engine_graph(tree_graph)[0])
+    problems = _text_problems(tree_graph) if report.conforms else []
+    problems += _rule_set_problems(as_engine_graph(tree_graph)[0])
     if not problems:
         return report
     return _with_violations(report, problems)
@@ -239,7 +233,7 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
 
 def _with_violations(report: ValidationReport, problems: list[tuple[Any, str]], *, severity: str = "Violation") -> ValidationReport:
     """``report`` with one result of ``severity`` (``"Violation"``, or ``"Warning"``) added per ``(focus node, message)`` of
-    ``problems``, for a finding a check outside the shapes makes (Oxigraph's rejection of a query, an SRL ordering problem). A
+    ``problems``, for a finding a check outside the shapes makes (text that does not read back, an SRL ordering problem). A
     ``Violation`` makes the report non-conforming; a ``Warning`` does not. The report's own results and text are kept."""
     import pyoxigraph as ox
 

@@ -182,11 +182,10 @@ def validate_sparql_tree(tree_graph: Any) -> ValidationReport:
     vocabulary, and run the checks the shapes cannot state.
 
     One set of shapes (``sqe_shapes.ttl``) covers queries, updates and rule sets, and a graph may hold any of them. When the shapes
-    conform, each query is written out with :func:`tree_to_sparql` and checked as ``check_query`` does: the text must be in the
-    grammar, agree with its ``VERSION`` and run on an empty graph in Oxigraph, which has the last word on what it accepts. A query
-    with a ``SERVICE`` pattern (which would send the request) and an update are not run. A structurally broken tree may not write
-    out, so it is left to the shapes. Oxigraph runs the query without any custom function, so a query that calls an extension
-    function is rejected here; ``check_query`` takes ``custom_functions`` for that.
+    conform, each query and update is written out as text (:func:`tree_to_sparql`) and read back with the library's own parser: the
+    text must be in the grammar and agree with its ``VERSION``. Nothing is run, so a query that calls an extension function conforms, and
+    an update is never applied; ``check_query`` is the check that also asks Oxigraph, and takes ``custom_functions``. A structurally
+    broken tree may not write out, so it is left to the shapes.
 
     For a rule set the shapes cover the structure and the spec's section 4.2 well-formedness conditions (an unbound head, filter or
     assignment variable, a ``SET`` or aggregation variable that is already bound, and so on; each is an ``sh:Violation`` whose focus

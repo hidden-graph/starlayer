@@ -300,7 +300,7 @@ def test_sqe_parse_render_and_validate_work_without_rdflib():
     for q in QUERIES:
         graph, root = sparql_to_tree(q)
         assert type(graph).__name__ == "StarLayerGraph"
-        assert validate_sparql_tree(graph).conforms == (q != 'SELECT * WHERE { <s> <p> ?o }')  # Oxigraph refuses a relative IRI
+        assert validate_sparql_tree(graph).conforms  # nothing is run: a relative IRI is valid SPARQL syntax, though Oxigraph cannot run it
         text = tree_to_sparql(graph, root)
         graph2, root2 = sparql_to_tree(text)
         assert tree_to_sparql(graph2, root2) == text, (q, text)

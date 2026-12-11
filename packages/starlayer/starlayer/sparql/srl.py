@@ -43,7 +43,7 @@ private steps of those two, not an API):
 The functions that read SRL text as a tree, write a tree as text and validate it are the ones that cover SPARQL and Update too
 (``starlayer.sparql``: ``sparql_to_tree``, ``tree_to_sparql``, ``validate_sparql_tree``); this module holds the SRL halves
 (the shapes that check a rule-set tree are the ``sqe:`` ones in ``sqe_shapes.ttl``, run by ``validate_sparql_tree``; the ordering check
-that shapes cannot say lives here as ``_ordering_problems``). There is no public ``ontology_graph()``/``shapes_graph()`` here (same
+that shapes cannot say lives here as ``_rule_set_problems``: the decode, the text round trip and the ordering). There is no public ``ontology_graph()``/``shapes_graph()`` here (same
 decision ``starontology.manchester`` makes for ``manch:``): the raw graphs are ``starontology.get_ontology_graph("sqe_owl")`` /
 ``get_ontology_graph("sqe_shacl")``, one pair for queries, updates and rule sets.
 
@@ -706,15 +706,23 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
 # What the shapes cannot say about a rule set. The shapes themselves are the ``sqe:`` ones (``sqe/shapes.py``: ``validate_tree``).
 # ---------------------------------------------------------------------------
 
-def _ordering_problems(tree_graph: Any) -> list[tuple[Any, str]]:
-    """``(sqe:RuleSet node, message)`` for each rule set of a structurally sound tree whose rules cannot be ordered (§4.4)."""
+def _rule_set_problems(tree_graph: Any) -> list[tuple[Any, str]]:
+    """``(sqe:RuleSet node, message)`` for each rule set of a structurally sound tree that its own text shows to be wrong: it cannot be
+    decoded, the text it renders to is not SRL, or its rules cannot be ordered (§4.4). Nothing here is part of the shapes."""
+    from .parse_srl import parse_srl
     from .srl_eval import _stratify
 
     problems: list[tuple[Any, str]] = []
     for root in sorted(tree_graph.subjects(RDF.type, _RULE_SET), key=str):
         try:
             ruleset = _tree_to_ruleset(tree_graph, root)
-        except FormatError:
+        except FormatError as error:
+            problems.append((root, f"The rule set cannot be read from its tree: {' '.join(str(error).split())}"))
+            continue
+        try:
+            parse_srl(ruleset_to_text(ruleset), None)
+        except FormatError as error:
+            problems.append((root, f"The rendered text is not SRL: {' '.join(str(error).split())}"))
             continue
         try:
             _stratify(ruleset)

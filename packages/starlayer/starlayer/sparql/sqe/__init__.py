@@ -8,8 +8,7 @@ FROM NAMED, SERVICE and VERSION, and SPARQL Update (``sqe:UpdateRequest``).
 
 This package holds the vocabulary (``sqe.SQE``) and the pieces behind the public functions, which live in
 ``starlayer.sparql`` and cover SPARQL, Update and SRL alike: ``sparql_to_tree`` (text to tree), ``tree_to_sparql`` (tree to text; run
-the text with ``StarLayerGraph.query()``) and ``validate_sparql_tree`` (SHACL, then each query of a conforming tree is run on an
-empty graph in Oxigraph, as ``check_query`` does). ``to_text.render_sqe_tree`` and ``shapes.validate_tree`` are the pieces
+the text with ``StarLayerGraph.query()``) and ``validate_sparql_tree`` (SHACL, then each tree that conforms is written out as text and read back with the library's own parser; nothing is run). ``to_text.render_sqe_tree`` and ``shapes.validate_tree`` are the pieces
 those two call.
 
 No separate ``ontology_graph()``/``shapes_graph()`` of its own either -

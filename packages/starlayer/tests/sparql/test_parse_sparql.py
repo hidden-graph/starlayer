@@ -239,7 +239,7 @@ def _round_trip(text: str) -> str:
     from starlayer.sparql.sqe.shapes import _validate_shapes
 
     tree = sparql_to_tree(text)
-    assert _validate_shapes(tree[0]).conforms  # the shapes only: Oxigraph refuses some of these texts (a relative IRI, `!()`), which validate_sparql_tree reports
+    assert _validate_shapes(tree[0]).conforms  # the shapes only: Oxigraph refuses some of these texts (a relative IRI, `!()`); validate_sparql_tree does not run the text
     rendered = tree_to_sparql(*tree)
     from starlayer.graph import isomorphic
 
