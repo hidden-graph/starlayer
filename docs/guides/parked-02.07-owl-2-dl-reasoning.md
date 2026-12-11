@@ -102,7 +102,7 @@ g_nested.parse(data="""
 """, format="turtle")
 
 print("Before")
-print(g_nested.serialize(format="turtle", pretty=True))
+print(g_nested.serialize(format="turtle"))
 
 closed_nested = g_nested.infer(entailment=ENTAILMENT['OWL-Direct'])
 print("mycar a Electric:", (ex("mycar"), RDF_TYPE, ex("Electric")) in closed_nested)
@@ -273,7 +273,7 @@ g_unsat.parse(data="""
 """, format="turtle")
 
 print("Before")
-print(g_unsat.serialize(format="turtle", pretty=True))
+print(g_unsat.serialize(format="turtle"))
 
 closed_unsat = g_unsat.infer(entailment=ENTAILMENT['OWL-Direct'])
 print("SecondChanceTier is unsatisfiable (== owl:Nothing):",

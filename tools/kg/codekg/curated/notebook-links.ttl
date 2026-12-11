@@ -31,8 +31,8 @@ nl:01.01-6f4c59ad a slkg:NotebookExample ;
 nl:02.01-3f4f3ecb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "3f4f3ecb" ;
-    slkg:cellHash "5daec121067ea510" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "073892ab6d84fac1" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Builds a graph with a triple term and a reifier and shows it serialized, the basic way to see a graph's contents." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.serialize" .
@@ -40,8 +40,8 @@ nl:02.01-3f4f3ecb a slkg:NotebookExample ;
 nl:02.01-7334cc46 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "7334cc46" ;
-    slkg:cellHash "951890e51cbab9be" ;
-    slkg:reviewedOn "2026-11-14"^^xsd:date ;
+    slkg:cellHash "47f3a0927497be41" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Lists the reifiers of a triple term, the triple terms that have a reifier and a reifier's annotations with reifiers(), reified_triples() and annotations()." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.reifiers",
@@ -51,8 +51,8 @@ nl:02.01-7334cc46 a slkg:NotebookExample ;
 nl:02.02-122b54fa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.02-working-with-datasets.ipynb" ;
     slkg:cellId "122b54fa" ;
-    slkg:cellHash "9758b0bfc5a257cd" ;
-    slkg:reviewedOn "2026-11-14"^^xsd:date ;
+    slkg:cellHash "7a7b6c899ed3d5e7" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Creates a StarLayerDataset and adds two named graphs to it." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core.StarLayerDataset" .
@@ -60,8 +60,8 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
     slkg:cellId "2c6151e0" ;
-    slkg:cellHash "c94ddeb4ef53d42d" ;
-    slkg:reviewedOn "2026-11-14"^^xsd:date ;
+    slkg:cellHash "ac1a91fab82db91c" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Runs infer() with the RDF entailment regime and shows the graph before and after." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.infer" .
@@ -142,8 +142,8 @@ nl:05.09-n13-editors a slkg:NotebookExample ;
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "96560f37" ;
-    slkg:cellHash "8debd45e71af2ad9" ;
-    slkg:reviewedOn "2026-11-27"^^xsd:date ;
+    slkg:cellHash "65102887781cad4c" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Validates against a profile and then calls derive_conforms_to() explicitly to add the conformance statements from the report." ;
     slkg:demonstratesIdentifier "starlayer.shacl.profiling.profiles.derive_conforms_to" .
 
@@ -177,7 +177,7 @@ nl:05.11-80d50838 a slkg:NotebookExample ;
 nl:06.02-e00d4c27 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb" ;
     slkg:cellId "e00d4c27" ;
-    slkg:cellHash "991b0db28e542df3" ;
+    slkg:cellHash "a1b813339c95c7f0" ;
     slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Parses a SPARQL query into an sqe RDF tree with sparql_to_tree(), the first use of the sqe package." ;
     slkg:demonstratesIdentifier
@@ -312,8 +312,8 @@ nl:02.04-6b0401b3 a slkg:NotebookExample ;
 nl:02.04-b720f67c a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "b720f67c" ;
-    slkg:cellHash "43f01db56bf23458" ;
-    slkg:reviewedOn "2026-11-15"^^xsd:date ;
+    slkg:cellHash "45adf83510f35007" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Writes an RDF list with add_list, removes its list nodes with remove_list and replaces it with set_list, reading the members back with items." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rdflist.add_list",
@@ -359,8 +359,8 @@ nl:03.03-e79f89e7 a slkg:NotebookExample ;
 nl:03.01-4a5c50bb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
     slkg:cellId "4a5c50bb" ;
-    slkg:cellHash "1cb8c89f0921fa05" ;
-    slkg:reviewedOn "2026-11-17"^^xsd:date ;
+    slkg:cellHash "6549050e7172fdb3" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Writes a SELECT result as CSV and TSV, an ASK result as JSON and a CONSTRUCT result as N-Triples." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.execution.result.Result.serialize" .
@@ -500,8 +500,8 @@ nl:03.03-5da96c84 a slkg:NotebookExample ;
 nl:03.03-a4b5c6d7 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "a4b5c6d7" ;
-    slkg:cellHash "7acb4ba23862e196" ;
-    slkg:reviewedOn "2026-12-09"^^xsd:date ;
+    slkg:cellHash "b54155f0b2d2dc7d" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Takes the triples that the answer to a SELECT query depends on with a graph's relevant_subgraph method, and the quads with a dataset's." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.relevant.relevant_subgraph" .
