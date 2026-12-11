@@ -966,6 +966,16 @@ class StarFormDataField:
     _loaded: dict = field(default_factory=dict, repr=False, compare=False)  # the stored values load_data read, by term: what a save compares the values to
 
     @property
+    def name(self) -> Any | None:
+        """The label of the field, as in the template."""
+        return self._field.name if self._field is not None else None
+
+    @property
+    def default_widget(self) -> Any | None:
+        """The widget of the field when no value is consulted, as in the template."""
+        return self._field.default_widget if self._field is not None else None
+
+    @property
     def value_dependence(self) -> str | None:
         """``WidgetField.value_dependence`` once the values were checked (``"same"`` or ``"differs"``); None for a hidden field."""
         return self._field.value_dependence if self._field is not None else None
