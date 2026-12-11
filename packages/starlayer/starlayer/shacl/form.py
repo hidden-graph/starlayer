@@ -962,21 +962,8 @@ class StarFormDataField:
     errors: tuple[ReportResult, ...] = ()
     candidates: Candidates | None = None
     candidate_labels: dict = field(default_factory=dict)
-    other: bool = False
-    inbound: bool = False
-    predicate: Any | None = None  # the predicate an inbound field reads backwards; None for any other field
     _field: FormField | None = field(default=None, repr=False, compare=False)
     _loaded: dict = field(default_factory=dict, repr=False, compare=False)  # the stored values load_data read, by term: what a save compares the values to
-
-    @property
-    def name(self) -> Any | None:
-        """The label of the field. Only a field of ``load_data(other_properties=True)`` (``other`` True) needs it here, as it has no field in the template to find it in."""
-        return self._field.name if self._field is not None else None
-
-    @property
-    def default_widget(self) -> Any | None:
-        """The widget of the field when no value is consulted, as in the template; here for ``other`` fields, which have no field in the template."""
-        return self._field.default_widget if self._field is not None else None
 
     @property
     def value_dependence(self) -> str | None:
@@ -1099,7 +1086,6 @@ class StarFormData:
                     "multi": f.multi,
                     "hidden": f.hidden,
                     "read_only": f.read_only,
-                    **({"other": True, **({"inbound": True} if f.inbound else {}), "name": _literal_text(f.name), "default_widget": words.shape(f.default_widget) if f.default_widget is not None else None} if f.other else {}),
                     "errors": [_result_dict(words, r) for r in f.errors],
                     "values": [_value_dict(words, f, v) for v in f.values],
                 }
@@ -1255,7 +1241,7 @@ class StarForm:
         return _find_field(self.fields, self._setup.shapes, path)
 
     # -- the data
-    def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, max_depth: int = DEFAULT_MAX_DEPTH, other_properties: bool = False, inbound: bool = False) -> StarFormData:
+    def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, max_depth: int = DEFAULT_MAX_DEPTH) -> StarFormData:
         """Read ``focus_node`` from the data graph (the processor's, or ``data_graph``) into ``data``, replacing the data held, and return it.
 
         The node shape works as if it targeted the node, so the form is the same whether or not the node conforms to it. ``report`` (a ``ValidationReport``
@@ -1285,49 +1271,46 @@ class StarForm:
         self._cache.clear()  # the checked lists are for the node that was loaded
         words = Words(setup.data, setup.shapes)
         self.data = self._load(setup, self._assembly, node, report, 1, max_depth, {node}, False, words)
-        if other_properties:
-            self.data = replace(self.data, fields=(*self.data.fields, *self._other_fields(setup, node, report, words)))
-        if inbound:
-            self.data = replace(self.data, fields=(*self.data.fields, *self._other_fields(setup, node, report, words, inbound=True)))
-        self._last = (focus_node, report, data_graph, max_depth, other_properties, inbound)
+        self._last = (focus_node, report, data_graph, max_depth)
         return self.data
 
-    def _other_fields(self, setup: _Setup, node: Any, report: Any, words: Any, inbound: bool = False) -> tuple[StarFormDataField, ...]:
-        """The data of the predicates of ``node`` that no field of the template has, read as fields of a node shape made for them (a copy of the shapes graph holds it, so the real one is not changed).
-        ``inbound``: the predicates that have ``node`` as a value, as inverse paths (the template's own inverse paths cover theirs)."""
+    def other_shape(self, focus_node: Any, *, data_graph: Any | None = None, inbound: bool = False) -> Any:
+        """The shape that gives ``focus_node``'s other properties their fields: a new ``StarLayerGraph`` (the shapes graph's prefixes plus ``sh``) of triples that add, to this form's node shape,
+        one ``sh:property`` for each predicate the node has that no field of the form covers (a hidden field's predicate counts as covered). Each property shape holds only its ``sh:path`` and an
+        ``sh:order`` after the form's own fields, so it has no constraints and takes the scoring's default widget. The graph is not applied: add its triples to the shapes graph (or a copy) and build the form
+        again, and the properties are ordinary fields. Nothing in the shapes graph or the form changes.
+        ``inbound=True`` gives the predicates that have the node as a value instead, each as a read-only (``shui:readOnly``) property shape with an inverse path (``sh:inversePath``), unless the form
+        already covers it with one. Their values are the subjects, and a triple that points at the node belongs to its subject. Add both graphs to show every triple the node is in.
+        ``data_graph`` is the data graph of ``build_form`` unless given."""
+        setup = self._setup
+        data = _data_view(data_graph, setup.shapes) if data_graph is not None else setup.data
+        if data is None:
+            raise ValueError("other_shape needs a data graph: give data_graph= to build_form or to other_shape")
+        node = _as_term(focus_node, setup.shapes, data)
         covered = {f.path_term for f in self._assembly.fields} | set(self._assembly.hidden_paths)
         if inbound:
             inverse_of = lambda path: next((o for _s, _p, o in setup.shapes.triples((path, SH.inversePath, None))), None)  # noqa: E731
             covered = {inverse_of(c) for c in covered if isinstance(c, ox.BlankNode)} - {None}
-            paths = sorted({p for _s, p, _o in setup.data.triples((None, None, node)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
+            paths = sorted({p for _s, p, _o in data.triples((None, None, node)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
         else:
-            paths = sorted({p for _s, p, _o in setup.data.triples((node, None, None)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
-        if not paths:
-            return ()
-        shapes = setup.shapes.copy()
-        host = ox.BlankNode()
-        shapes.add((host, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), SH.NodeShape))
-        wrapped: dict = {}  # (the inverse path of an inbound field, by the predicate it reads backwards)
+            paths = sorted({p for _s, p, _o in data.triples((node, None, None)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
+        from starlayer.graph.core import StarLayerGraph
+
+        out = StarLayerGraph(prefixes=dict(setup.shapes.prefixes))
+        out.prefixes.setdefault("sh", "http://www.w3.org/ns/shacl#")
+        integer = ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")
         for number, path in enumerate(paths):
             prop = ox.BlankNode()
-            shapes.add((host, SH.property, prop))
+            out.add((self.node_shape, SH.property, prop))
             if inbound:
                 wrapper = ox.BlankNode()
-                wrapped[wrapper] = path
-                shapes.add((wrapper, SH.inversePath, path))
-                shapes.add((prop, SH.path, wrapper))
-                shapes.add((prop, SHUI.readOnly, ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))))
+                out.add((wrapper, SH.inversePath, path))
+                out.add((prop, SH.path, wrapper))
+                out.add((prop, SHUI.readOnly, ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))))
             else:
-                shapes.add((prop, SH.path, path))
-            shapes.add((prop, SH.order, ox.Literal(str(1000000 + number), datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer"))))
-        assembled = _assemble(replace(setup, shapes=shapes, node_shape=host), node, report, False)
-        return tuple(
-            StarFormDataField(
-                path=f.path, path_term=f.path_term, multi=bool(f.multi), hidden=False, read_only=bool(f.read_only), values=f.values, errors=f.errors,
-                candidates=f.candidates, candidate_labels=f.candidate_labels, other=True, inbound=inbound, predicate=wrapped.get(f.path_term), _field=f, _loaded={v.term: v for v in f.values if v.source == "stored"},
-            )
-            for f in assembled.fields
-        )
+                out.add((prop, SH.path, path))
+            out.add((prop, SH.order, ox.Literal(str(1000000 + number), datatype=integer)))
+        return out
 
     def _load(self, setup: _Setup, template: FormTemplate, node: Any, report: Any, depth: int, max_depth: int, seen: set, locked: bool, words: Any) -> StarFormData:
         """The data of ``node`` for ``template`` (the template of ``setup.node_shape``), and the data of the nested forms of its values."""
@@ -1390,8 +1373,8 @@ class StarForm:
         self._nested = _nested_templates(self._setup, self._assembly)
         self._cache.clear()
         if self._last is not None:
-            node, report, data_graph, max_depth, other_properties, inbound = self._last
-            self.load_data(node, data_graph=data_graph, report=report, max_depth=max_depth, other_properties=other_properties, inbound=inbound)
+            node, report, data_graph, max_depth = self._last
+            self.load_data(node, data_graph=data_graph, report=report, max_depth=max_depth)
 
     @property
     def write_graph(self) -> Any | None:

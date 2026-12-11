@@ -1127,42 +1127,57 @@ def test_a_nested_template_has_roles_of_its_own_and_the_guides_two_forms_are_lab
     assert acme.data.label.value == "Acme Corporation Ltd" and acme.data.field(EX.logo).values[0].label.value == "acme.png"
 
 
-def test_other_properties_adds_a_field_for_each_predicate_no_field_covers_after_the_template_ones():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA))
-    plain = form.load_data(EX.alice)
-    assert [f.path for f in plain.fields] == ["ex:name", "ex:age"] and not any(f.other for f in plain.fields)
-    data = form.load_data(EX.alice, other_properties=True)
-    assert [f.path for f in data.fields[:2]] == ["ex:name", "ex:age"]
-    others = [f for f in data.fields if f.other]
+def widened(shapes, data, node, *, outbound=True, inbound=False):
+    """The form of PersonShape after the other shapes of ``node`` were added to a copy of the shapes graph, and the form it was made from."""
+    shapes_graph, data_graph = g(shapes), g(data)
+    plain = build_form(node_shape=EX.PersonShape, shapes_graph=shapes_graph, data_graph=data_graph)
+    extra = shapes_graph.copy()
+    for flag, wanted in ((False, outbound), (True, inbound)):
+        if wanted:
+            for triple in plain.other_shape(node, inbound=flag).triples((None, None, None)):
+                extra.add(triple)
+    return plain, build_form(node_shape=EX.PersonShape, shapes_graph=extra, data_graph=data_graph)
+
+
+def test_other_shape_gives_a_field_for_each_predicate_no_field_covers_after_the_template_ones():
+    plain, form = widened(SHAPES, DATA, EX.alice)
+    assert [f.path for f in plain.fields] == ["ex:name", "ex:age"], "the form it was made from does not change"
+    assert [f.path for f in form.fields[:2]] == ["ex:name", "ex:age"]
+    others = form.fields[2:]
     assert {f.path_term for f in others} == {EX.nick, NS("http://www.w3.org/1999/02/22-rdf-syntax-ns#").type}
+    data = form.load_data(EX.alice)
     nick = data.field(EX.nick)
-    assert nick.other and [v.term.value for v in nick.values] == ["Al"] and nick.default_widget == SHUI.TextFieldEditor and nick.name is not None
-    assert [f.path for f in form.fields] == ["ex:name", "ex:age"], "the template does not change"
+    assert [v.term.value for v in nick.values] == ["Al"] and form.field(EX.nick).default_widget == SHUI.TextFieldEditor and form.field(EX.nick).name is not None
 
 
-def test_other_properties_are_in_the_json_and_are_editable_and_survive_refresh():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA))
-    data = form.load_data(EX.alice, other_properties=True)
-    entry = next(f for f in json.loads(form.to_json())["data"]["fields"] if f["path"] == "ex:nick")
-    assert entry["other"] is True and entry["default_widget"] == "shui:TextFieldEditor" and entry["name"]
-    assert "other" not in next(f for f in json.loads(form.to_json())["data"]["fields"] if f["path"] == "ex:name")
+def test_the_fields_of_other_shape_are_editable_and_survive_refresh():
+    _, form = widened(SHAPES, DATA, EX.alice)
+    data = form.load_data(EX.alice)
     data.field(EX.nick).add_value("Ally")
     result = form.changes()
     assert [t[2].value for t in result.inserted] == ["Ally"] and result.ok
     form.refresh()
-    assert form.data.field(EX.nick).other
+    assert form.data.field(EX.nick) is not None
 
 
-def test_other_properties_with_nothing_left_over_adds_nothing():
+def test_other_shape_with_nothing_left_over_is_empty():
     form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g('ex:bob ex:name "Bob" ; ex:age 4 .'))
-    assert [f.path for f in form.load_data(EX.bob, other_properties=True).fields] == ["ex:name", "ex:age"]
+    assert len(form.other_shape(EX.bob)) == 0 and len(form.other_shape(EX.bob, inbound=True)) == 0
 
 
-def test_other_properties_leaves_out_the_predicate_of_a_hidden_field():
+def test_other_shape_leaves_out_the_predicate_of_a_hidden_field():
     shapes = SHAPES.replace("ex:Age sh:path ex:age ;", "ex:Age sh:path ex:age ; shui:hidden true ;")
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=g(DATA))
-    data = form.load_data(EX.alice, other_properties=True)
-    assert data.field(EX.age) is None and EX.age not in {f.path_term for f in data.fields}
+    _, form = widened(shapes, DATA, EX.alice)
+    assert form.load_data(EX.alice).field(EX.age) is None and EX.age not in {f.path_term for f in form.fields}
+
+
+def test_other_shape_changes_neither_the_shapes_graph_nor_the_form():
+    shapes_graph = g(SHAPES)
+    before = len(shapes_graph)
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes_graph, data_graph=g(DATA))
+    shape = form.other_shape(EX.alice, data_graph=g(DATA))
+    assert len(shapes_graph) == before and [f.path for f in form.fields] == ["ex:name", "ex:age"] and len(shape) > 0
+    assert all(s == EX.PersonShape or isinstance(s, type(next(iter(shape.triples((None, None, None))))[0])) for s, _p, _o in shape.triples((None, None, None)))
 
 
 INBOUND_DATA = """
@@ -1173,37 +1188,24 @@ ex:invoice2 ex:billedTo ex:alice .
 """
 
 
-def test_inbound_adds_a_read_only_field_for_each_predicate_that_points_at_the_node():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
-    plain = form.load_data(EX.alice, other_properties=True)
-    assert not any(f.inbound for f in plain.fields), "off by default"
-    data = form.load_data(EX.alice, inbound=True)
-    inbound = [f for f in data.fields if f.inbound]
-    assert all(f.other and f.read_only for f in inbound)
-    by_path = {f.path: sorted(v.term.value for v in f.values) for f in inbound}
+def test_inbound_other_shape_gives_a_read_only_field_for_each_predicate_that_points_at_the_node():
+    plain, form = widened(SHAPES, DATA + INBOUND_DATA, EX.alice, outbound=False, inbound=True)
+    inbound = form.fields[len(plain.fields):]
+    assert all(f.read_only for f in inbound)
+    data = form.load_data(EX.alice)
+    by_path = {f.path: sorted(v.term.value for v in f.values) for f in data.fields[len(plain.fields):]}
     assert by_path == {"[ sh:inversePath ex:billedTo ]": [EX.invoice1.value, EX.invoice2.value], "[ sh:inversePath ex:worksFor ]": [EX.bob.value]}
-    assert not any(f.other and not f.inbound for f in data.fields), "inbound alone adds no outbound fields"
 
 
-def test_inbound_leaves_out_a_predicate_the_template_already_covers_with_an_inverse_path():
+def test_inbound_other_shape_leaves_out_a_predicate_the_form_already_covers_with_an_inverse_path():
     shapes = SHAPES + "\nex:PersonShape sh:property [ sh:path [ sh:inversePath ex:worksFor ] ] ."
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=g(DATA + INBOUND_DATA))
-    data = form.load_data(EX.alice, inbound=True)
-    assert [f.path for f in data.fields if f.inbound] == ["[ sh:inversePath ex:billedTo ]"]
+    plain, form = widened(shapes, DATA + INBOUND_DATA, EX.alice, outbound=False, inbound=True)
+    assert [f.path for f in form.fields if f.path not in {p.path for p in plain.fields}] == ["[ sh:inversePath ex:billedTo ]"]
 
 
-def test_inbound_is_in_the_json_and_survives_refresh_and_changes_nothing_on_save():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
-    form.load_data(EX.alice, other_properties=True, inbound=True)
-    entries = [f for f in json.loads(form.to_json())["data"]["fields"] if f.get("inbound")]
-    assert {e["path"] for e in entries} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
+def test_inbound_fields_survive_refresh_and_change_nothing_on_save():
+    _, form = widened(SHAPES, DATA + INBOUND_DATA, EX.alice, inbound=True)
+    form.load_data(EX.alice)
     form.refresh()
-    assert {f.path for f in form.data.fields if f.inbound} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
+    assert {f.path for f in form.data.fields if f.path.startswith("[")} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
     assert form.changes().inserted == () and form.changes().deleted == ()
-
-
-def test_an_inbound_field_says_which_predicate_it_reads_backwards():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
-    data = form.load_data(EX.alice, inbound=True)
-    assert {f.predicate for f in data.fields if f.inbound} == {EX.billedTo, EX.worksFor}
-    assert all(f.predicate is None for f in data.fields if not f.inbound)
