@@ -1200,3 +1200,10 @@ def test_inbound_is_in_the_json_and_survives_refresh_and_changes_nothing_on_save
     form.refresh()
     assert {f.path for f in form.data.fields if f.inbound} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
     assert form.changes().inserted == () and form.changes().deleted == ()
+
+
+def test_an_inbound_field_says_which_predicate_it_reads_backwards():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
+    data = form.load_data(EX.alice, inbound=True)
+    assert {f.predicate for f in data.fields if f.inbound} == {EX.billedTo, EX.worksFor}
+    assert all(f.predicate is None for f in data.fields if not f.inbound)

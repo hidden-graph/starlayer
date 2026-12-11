@@ -964,6 +964,7 @@ class StarFormDataField:
     candidate_labels: dict = field(default_factory=dict)
     other: bool = False
     inbound: bool = False
+    predicate: Any | None = None  # the predicate an inbound field reads backwards; None for any other field
     _field: FormField | None = field(default=None, repr=False, compare=False)
     _loaded: dict = field(default_factory=dict, repr=False, compare=False)  # the stored values load_data read, by term: what a save compares the values to
 
@@ -1306,11 +1307,13 @@ class StarForm:
         shapes = setup.shapes.copy()
         host = ox.BlankNode()
         shapes.add((host, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), SH.NodeShape))
+        wrapped: dict = {}  # (the inverse path of an inbound field, by the predicate it reads backwards)
         for number, path in enumerate(paths):
             prop = ox.BlankNode()
             shapes.add((host, SH.property, prop))
             if inbound:
                 wrapper = ox.BlankNode()
+                wrapped[wrapper] = path
                 shapes.add((wrapper, SH.inversePath, path))
                 shapes.add((prop, SH.path, wrapper))
                 shapes.add((prop, SHUI.readOnly, ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))))
@@ -1321,7 +1324,7 @@ class StarForm:
         return tuple(
             StarFormDataField(
                 path=f.path, path_term=f.path_term, multi=bool(f.multi), hidden=False, read_only=bool(f.read_only), values=f.values, errors=f.errors,
-                candidates=f.candidates, candidate_labels=f.candidate_labels, other=True, inbound=inbound, _field=f, _loaded={v.term: v for v in f.values if v.source == "stored"},
+                candidates=f.candidates, candidate_labels=f.candidate_labels, other=True, inbound=inbound, predicate=wrapped.get(f.path_term), _field=f, _loaded={v.term: v for v in f.values if v.source == "stored"},
             )
             for f in assembled.fields
         )
