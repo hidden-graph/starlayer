@@ -119,7 +119,7 @@ slp:SparqlQuery a prof:Profile ;
         prof:hasRole role:validation
     ], [
         a prof:ResourceDescriptor ;
-        rdfs:comment "The structure vocabulary the syntax trees share for ordered children (tree:): an ordinal on each child and a wrapper for a literal, named node or nested sequence, in place of an rdf:List - imported by srl: (and later sqe:, manch:)." ;
+        rdfs:comment "The structure vocabulary the syntax trees share for ordered children (tree:): an ordinal on each child and a wrapper for a literal, named node or nested sequence, in place of an rdf:List - imported by sqe: (and later manch:)." ;
         rdfs:label "tree_owl" ;
         prof:hasArtifact starontology:tree\/tree-ontology.ttl ;
         prof:hasRole role:schema

@@ -142,7 +142,7 @@ nl:05.09-n13-editors a slkg:NotebookExample ;
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "96560f37" ;
-    slkg:cellHash "65102887781cad4c" ;
+    slkg:cellHash "00505aebd42bee48" ;
     slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Validates against a profile and then calls derive_conforms_to() explicitly to add the conformance statements from the report." ;
     slkg:demonstratesIdentifier "starlayer.shacl.profiling.profiles.derive_conforms_to" .
@@ -150,8 +150,8 @@ nl:05.10-96560f37 a slkg:NotebookExample ;
 nl:05.10-c2a7c429 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "c2a7c429" ;
-    slkg:cellHash "6d2bc14a5219df2d" ;
-    slkg:reviewedOn "2026-11-21"^^xsd:date ;
+    slkg:cellHash "ee6c86cd132f8638" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Uses extract_shapes_graph() to pull the shapes of one named sh:ShapesGraph out of a larger shapes graph." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph" .
@@ -205,8 +205,8 @@ nl:07.03-9e831b35 a slkg:NotebookExample ;
 nl:appendix-34b06f8c a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/appendix-b1-named-shared-parts-in-sqe-syntax-trees.ipynb" ;
     slkg:cellId "34b06f8c" ;
-    slkg:cellHash "5ed05a0bed747894" ;
-    slkg:reviewedOn "2026-11-26"^^xsd:date ;
+    slkg:cellHash "d80636f70df39b32" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Uses cbd() to delete a shared filter and everything hanging from it in a query graph." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.cbd" .
@@ -214,8 +214,8 @@ nl:appendix-34b06f8c a slkg:NotebookExample ;
 nl:06.01-da3100e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.01-starlayer-schemas-and-ontologies.ipynb" ;
     slkg:cellId "da3100e0" ;
-    slkg:cellHash "0cf3e97a85673e7a" ;
-    slkg:reviewedOn "2026-11-21"^^xsd:date ;
+    slkg:cellHash "4121269fb11d25f6" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Loads the bundled SKOS shapes graph and validates a SKOS concept scheme against it with a StarShaclProcessor." ;
     slkg:demonstratesIdentifier
         "starlayer.starontology.__init__.get_ontology_graph" .
@@ -565,8 +565,8 @@ nl:05.12-55975daa a slkg:NotebookExample ;
 nl:03.03-32f5f2c6 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "32f5f2c6" ;
-    slkg:cellHash "f130ddaf93b3ca57" ;
-    slkg:reviewedOn "2026-12-09"^^xsd:date ;
+    slkg:cellHash "4527ade9f494d331" ;
+    slkg:reviewedOn "2026-12-11"^^xsd:date ;
     rdfs:comment "Prepares queries once with StarQuery, bound with initNs and initBindings, and runs one against two graphs with and without an entailment override." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery" .
