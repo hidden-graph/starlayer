@@ -20,7 +20,7 @@ PRE = "@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 
 def _g(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PRE + ttl, format="turtle12")
+    g.parse(data=PRE + ttl, format="turtle")
     return g
 
 

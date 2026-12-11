@@ -30,7 +30,7 @@ def _base():
     g.parse(
         data=f"""@prefix ex: <{EX}> .
         ex:frontend ex:dependsOn ex:app . ex:app ex:dependsOn ex:db . ex:db ex:hasVulnerability ex:vuln1 .""",
-        format="turtle12",
+        format="turtle",
     )
     return g
 

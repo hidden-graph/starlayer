@@ -232,7 +232,7 @@ def _case(draw, computed: bool | None = None):
 # ---------------------------------------------------------------------------------------------- helpers
 def _graph(ttl: str) -> StarLayerGraph:
     graph = StarLayerGraph()
-    graph.parse(data=PREFIXES + ttl, format="turtle12")
+    graph.parse(data=PREFIXES + ttl, format="turtle")
     return graph
 
 

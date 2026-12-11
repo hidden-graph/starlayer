@@ -162,7 +162,7 @@ def test_triple_term_node_kind_conforms_for_real_triple_term() -> None:
             @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
             ex:claim rdf:reifies <<( ex:bob ex:knows ex:carol )>> .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -204,7 +204,7 @@ def test_scalar_triple_term_node_kind_conforms_for_real_triple_term(meta_shacl: 
             @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
             ex:claim rdf:reifies <<( ex:bob ex:knows ex:carol )>> .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)

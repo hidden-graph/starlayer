@@ -20,7 +20,7 @@ def _oracle(g):
 
 def _graph(ttl):
     g = StarLayerGraph()
-    g.parse(data=PRE + ttl, format="turtle12")
+    g.parse(data=PRE + ttl, format="turtle")
     return g
 
 
@@ -57,7 +57,7 @@ def test_the_shacl_vocabulary_and_a_shapes_graph_close_identically():
     g.parse(
         data=PRE
         + "@prefix sh: <http://www.w3.org/ns/shacl#> . :S a sh:NodeShape ; sh:targetClass :C ; sh:property [ sh:path :p ; sh:minCount 1 ; sh:group :G ; sh:or ( [ sh:class :D ] [ sh:datatype :T ] ) ] .",
-        format="turtle12",
+        format="turtle",
     )
     _assert_same(g)
 

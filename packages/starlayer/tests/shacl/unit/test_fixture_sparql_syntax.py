@@ -43,7 +43,7 @@ def _parse_ttl(path: str) -> Graph:
     except Exception:
         pass
     sl = StarLayerGraph()
-    sl.parse(path, format="turtle12")
+    sl.parse(path, format="turtle")
     return sl
 
 

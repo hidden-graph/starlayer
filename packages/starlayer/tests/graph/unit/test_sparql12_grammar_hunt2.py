@@ -14,7 +14,7 @@ def _graph():
     g = StarLayerGraph()
     g.parse(
         data="@prefix : <http://e/> . :s :p <<( :x :q :y )>> . :s2 :p <<( :x2 :q :y2 )>> . :s3 :p :z .",
-        format="turtle12",
+        format="turtle",
     )
     return g
 

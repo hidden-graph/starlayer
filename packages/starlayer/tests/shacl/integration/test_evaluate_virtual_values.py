@@ -543,9 +543,9 @@ class TestShapesGraphIsNotModified:
 
     def _graphs(self):
         data = StarLayerGraph()
-        data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:friend ex:bob .", format="turtle12")
+        data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:friend ex:bob .", format="turtle")
         shapes = StarLayerGraph()
-        shapes.parse(data=self._SHAPES, format="turtle12")
+        shapes.parse(data=self._SHAPES, format="turtle")
         return data, shapes
 
     def test_schema_method_leaves_the_shapes_graph_alone(self):
@@ -564,7 +564,7 @@ class TestShapesGraphIsNotModified:
 
     def test_the_data_graph_as_its_own_shapes_graph_is_left_alone_too(self):
         data, _ = self._graphs()
-        data.parse(data=self._SHAPES, format="turtle12")
+        data.parse(data=self._SHAPES, format="turtle")
         before = set(data)
         StarShaclProcessor().evaluate(data_graph=data)
         assert set(data) == before
@@ -584,13 +584,13 @@ class TestFunctionArgumentWithoutAList:
     def _evaluate(self, values: str):
         data = StarLayerGraph()
         data.parse(
-            data=self._PREFIXES + ' ex:alice ex:birthDate "1990-01-01"^^xsd:date ; ex:name "Al" .', format="turtle12"
+            data=self._PREFIXES + ' ex:alice ex:birthDate "1990-01-01"^^xsd:date ; ex:name "Al" .', format="turtle"
         )
         shapes = StarLayerGraph()
         shapes.parse(
             data=self._PREFIXES
             + f" ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:property [ sh:path ex:out ; sh:values {values} ] .",
-            format="turtle12",
+            format="turtle",
         )
         result = StarShaclProcessor(shacl_graph=shapes).evaluate(data_graph=data)
         return sorted(text(o) for o in result.objects(EX.alice, EX.out))
@@ -643,8 +643,8 @@ class TestRestrictToFocusNodesAndProperties:
 
     def _graphs(self):
         data, shapes = StarLayerGraph(), StarLayerGraph()
-        data.parse(data=self._DATA, format="turtle12")
-        shapes.parse(data=self._SHAPES, format="turtle12")
+        data.parse(data=self._DATA, format="turtle")
+        shapes.parse(data=self._SHAPES, format="turtle")
         return data, shapes
 
     @staticmethod
@@ -669,7 +669,7 @@ class TestRestrictToFocusNodesAndProperties:
 
     def test_a_node_the_shapes_do_not_target_is_not_evaluated(self):
         data, shapes = self._graphs()
-        data.parse(data="@prefix ex: <http://example.org/> . ex:z ex:first \"Zed\" ; ex:last \"Yu\" .", format="turtle12")
+        data.parse(data="@prefix ex: <http://example.org/> . ex:z ex:first \"Zed\" ; ex:last \"Yu\" .", format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).evaluate(data_graph=data, focus_nodes=[EX.z])
         assert len(result) == 0
 

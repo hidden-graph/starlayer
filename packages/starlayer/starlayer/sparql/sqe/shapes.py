@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from starlayer.shacl.results import ValidationReport
 
 RDF_TYPE = RDF.type
-SHAPES_TURTLE = starontology.get_ontology_graph("sqe_shacl").serialize(format="turtle12")
+SHAPES_TURTLE = starontology.get_ontology_graph("sqe_shacl").serialize(format="turtle")
 
 
 def _merge_into(dst, src):

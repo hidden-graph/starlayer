@@ -33,7 +33,7 @@ ex:Unrelated a sh:NodeShape ; sh:nodeKind sh:Literal .
 
 def _schema():
     g = StarLayerGraph()
-    g.parse(data=SHAPES, format="turtle12")
+    g.parse(data=SHAPES, format="turtle")
     return StarShaclProcessor(shacl_graph=g)
 
 
@@ -62,7 +62,7 @@ def test_a_cycle_through_the_references_terminates():
 def test_the_extract_validates_on_its_own():
     extract = _schema().extract_shapes_graph(EX.ModuleA, include_referenced=True)
     data = StarLayerGraph()
-    data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:worksFor ex:acme .", format="turtle12")
+    data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:worksFor ex:acme .", format="turtle")
     result = validate(data, extract, meta_shacl=False)
     assert result.conforms is False  # acme has no ex:name: the referenced Company shape applied
 
@@ -71,7 +71,7 @@ def test_the_extract_without_the_option_leaves_a_dangling_property_shape_referen
     """Without ``include_referenced`` the extract keeps ``sh:property`` references whose property shape it left behind: an
     ill-formed shapes graph (a property shape has a ``sh:path``), which the engine refuses."""
     data = StarLayerGraph()
-    data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle12")
+    data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
     bare = _schema().extract_shapes_graph(EX.ModuleA)
     closed = _schema().extract_shapes_graph(EX.ModuleA, include_referenced=True)
     with pytest.raises(ShapeError, match="no sh:path"):
@@ -82,6 +82,6 @@ def test_the_extract_without_the_option_leaves_a_dangling_property_shape_referen
 def test_referenced_shapes_function_ignores_blank_nodes_and_the_starting_points():
     graph = StarLayerGraph()
     graph.parse(
-        data=SHAPES + "ex:Holder a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:node ex:OrA ] .", format="turtle12"
+        data=SHAPES + "ex:Holder a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:node ex:OrA ] .", format="turtle"
     )
     assert referenced_shapes(graph, {EX.Holder}) == {EX.OrA}

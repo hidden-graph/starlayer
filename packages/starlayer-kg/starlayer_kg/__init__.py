@@ -35,5 +35,5 @@ def load():
     from starlayer.graph import StarLayerDataset
 
     kg = StarLayerDataset(default_union=True)
-    kg.parse(str(path()), format="trig12")
+    kg.parse(str(path()), format="trig")
     return kg

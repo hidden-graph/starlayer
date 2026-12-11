@@ -74,7 +74,7 @@ def test_check_ignores_the_build_stamp_when_comparing_trig_files() -> None:
         ds = Dataset()
         ds.graph(NamedNode("https://github.com/hidden-graph/starlayer/ns/codekg/build")).add((NamedNode("http://example.org/b"), NamedNode("http://example.org/builtAt"), lit(built_at)))
         ds.graph(NamedNode("http://example.org/module")).add((NamedNode("http://example.org/s"), NamedNode("http://example.org/p"), lit(value)))
-        return ds.serialize(format="trig12").encode()
+        return ds.serialize(format="trig").encode()
 
     assert build._trig_isomorphic(trig("2026-01-01", "same"), trig("2026-10-26", "same"))
     assert not build._trig_isomorphic(trig("2026-01-01", "same"), trig("2026-01-01", "different"))

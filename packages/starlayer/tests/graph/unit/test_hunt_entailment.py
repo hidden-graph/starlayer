@@ -53,7 +53,7 @@ def _bnodes(g):
 
 @hermit
 def test_hermit_full_keeps_blank_nodes_and_triple_terms():  # bugs 1, 5, 6, 9
-    g = _g(":A a owl:Class . :B a owl:Class . :A rdfs:subClassOf :B . _:anon a :A . :r <" + RDF + "reifies> <<( :s :p :o )>> .", "turtle12")
+    g = _g(":A a owl:Class . :B a owl:Class . :A rdfs:subClassOf :B . _:anon a :A . :r <" + RDF + "reifies> <<( :s :p :o )>> .", "turtle")
     before = set(g.triples())
     full = g.infer(DIRECT, mode="full", engine="hermit")
     new = set(full.triples()) - before
@@ -89,7 +89,7 @@ def test_hermit_in_place_adds_no_triple_term_fragment():  # bug 6
 
 @pytest.mark.parametrize("regime", ["RDFS", "OWL-RDF-Based"])
 def test_owlrl_delta_hides_the_triple_term_decomposition(regime):  # bugs 2, 7
-    g = _g(":a :p :b . :r <" + RDF + "reifies> <<( :a :p :b )>> .", "turtle12")
+    g = _g(":a :p :b . :r <" + RDF + "reifies> <<( :a :p :b )>> .", "turtle")
     for t in g.infer(ENTAILMENT[regime], mode="delta").triples():
         assert not any("canon-tt" in str(x) for x in t), t
         assert not any(isinstance(x, ox.BlankNode) for x in t), t

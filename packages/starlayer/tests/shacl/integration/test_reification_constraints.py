@@ -32,7 +32,7 @@ def test_conforms_when_reifier_has_full_provenance() -> None:
                 ex:author ex:Claire
               |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
@@ -49,7 +49,7 @@ def test_violates_when_no_reifier_present() -> None:
             ex:Bob a ex:Person ;
               ex:age 23 .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
@@ -73,7 +73,7 @@ def test_violates_when_reifier_missing_required_provenance_property() -> None:
                 ex:date "2019-12-05"^^xsd:date
               |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())

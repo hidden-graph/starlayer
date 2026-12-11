@@ -25,9 +25,9 @@ def test_unbind_removes_the_binding_and_reports_it():
 
 def test_the_writers_stop_using_the_prefix():
     g = _graph()
-    assert "ex:a" in g.serialize(format="turtle12")
+    assert "ex:a" in g.serialize(format="turtle")
     g.unbind("ex")
-    assert "ex:" not in g.serialize(format="turtle12")
+    assert "ex:" not in g.serialize(format="turtle")
 
 
 def test_the_namespace_can_be_bound_again_under_the_same_or_another_prefix():
@@ -37,7 +37,7 @@ def test_the_namespace_can_be_bound_again_under_the_same_or_another_prefix():
     assert str(dict(g.namespaces())["ex"]) == "http://e/"
     g.unbind("ex")
     g.bind("other", "http://e/")
-    assert "other:a" in g.serialize(format="turtle12")
+    assert "other:a" in g.serialize(format="turtle")
 
 
 def test_other_prefixes_are_untouched():

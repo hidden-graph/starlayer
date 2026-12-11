@@ -28,7 +28,7 @@ def test_datatype_annotation_severity_overrides_shape_default() -> None:
             ex:S a sh:NodeShape ; sh:targetNode ex:alice ;
               sh:datatype xsd:integer {| sh:severity sh:Warning |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # focus node itself is the target; no extra data needed
@@ -50,7 +50,7 @@ def test_datatype_annotation_deactivated_skips_that_constraint() -> None:
             ex:S a sh:NodeShape ; sh:targetNode ex:alice ;
               sh:datatype xsd:boolean {| sh:deactivated true |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
@@ -76,7 +76,7 @@ def test_property_reference_annotation_deactivated_skips_only_that_reference() -
               sh:path ex:requiredProp ;
               sh:minCount 1 .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # no ex:requiredProp at all
@@ -100,7 +100,7 @@ def test_property_reference_without_annotation_still_conforms_normally() -> None
               sh:path ex:requiredProp ;
               sh:minCount 1 .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
@@ -207,9 +207,9 @@ def _shapes(case: str, annotation: str, shape_extra: str = "") -> str:
 
 def _run(shapes: str, data: str = BASE_DATA, extra_data: str = "") -> Any:
     sg = StarLayerGraph()
-    sg.parse(data=shapes, format="turtle12")
+    sg.parse(data=shapes, format="turtle")
     dg = StarLayerGraph()
-    dg.parse(data=data + "\n" + extra_data, format="turtle12")
+    dg.parse(data=data + "\n" + extra_data, format="turtle")
     return StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False)
 
 
@@ -377,7 +377,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "vendor" / "shacl12-test-suite"
 
 def _fixture_result(name: str) -> Any:
     graph = StarLayerGraph()
-    graph.parse(FIXTURES / f"{name}.ttl", format="turtle12")
+    graph.parse(FIXTURES / f"{name}.ttl", format="turtle")
     return StarShaclProcessor(shacl_graph=graph).validate(data_graph=graph, meta_shacl=False)
 
 

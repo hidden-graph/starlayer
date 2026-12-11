@@ -203,7 +203,7 @@ class TestChainingContractMatchesRdflib:
     def test_serialize_with_destination_returns_self_for_rdf12_format(self, sg, tmp_path):
         sg.add((URIRef(EX+'s'), URIRef(EX+'p'), URIRef(EX+'o')))
         dest = tmp_path / 'out.ttl'
-        assert sg.serialize(destination=str(dest), format='turtle12') is None  # the old class returned the graph
+        assert sg.serialize(destination=str(dest), format='turtle') is None  # the old class returned the graph
         assert dest.exists()
 
     def test_serialize_with_destination_returns_self_for_legacy_format(self, sg, tmp_path):
@@ -219,7 +219,7 @@ class TestChainingContractMatchesRdflib:
         """The fix must not break the destination=None case, which should
         keep returning the serialized text/bytes, not self."""
         sg.add((URIRef(EX+'s'), URIRef(EX+'p'), URIRef(EX+'o')))
-        assert isinstance(sg.serialize(format='turtle12'), str)
+        assert isinstance(sg.serialize(format='turtle'), str)
         assert isinstance(sg.serialize(format='turtle'), str)
 
 
@@ -687,13 +687,13 @@ class TestIsomorphic:
             @prefix : <http://example.org/> .
             :a :says <<( _:x :knows :carol )>> .
             _:x :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         g2 = StarLayerGraph()
         g2.parse(data='''
             @prefix : <http://example.org/> .
             :a :says <<( _:differentlabel :knows :carol )>> .
             _:differentlabel :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         assert isomorphic(g1, g2)
 
     def test_genuinely_different_graphs_not_isomorphic(self):
@@ -704,13 +704,13 @@ class TestIsomorphic:
             @prefix : <http://example.org/> .
             :a :says <<( _:x :knows :carol )>> .
             _:x :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         g2 = StarLayerGraph()
         g2.parse(data='''
             @prefix : <http://example.org/> .
             :a :says <<( _:x :knows :dave )>> .
             _:x :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         assert not isomorphic(g1, g2)
 
     def test_nested_triple_term_with_bnode(self):
@@ -722,26 +722,26 @@ class TestIsomorphic:
             @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
             :r rdf:reifies <<( :a :believes <<( _:x :knows :carol )>> )>> .
             _:x :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         g2 = StarLayerGraph()
         g2.parse(data='''
             @prefix : <http://example.org/> .
             @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
             :r rdf:reifies <<( :a :believes <<( _:other :knows :carol )>> )>> .
             _:other :name "Bob" .
-        ''', format='turtle12')
+        ''', format='turtle')
         assert isomorphic(g1, g2)
 
     def test_no_triple_terms_still_works(self):
         """Plain graphs with no tt: content at all - the unfold is a no-op,
         ordinary rdflib isomorphism still applies."""
         g1 = StarLayerGraph()
-        g1.parse(data='@prefix : <http://example.org/> .\n:a :knows :bob .\n', format='turtle12')
+        g1.parse(data='@prefix : <http://example.org/> .\n:a :knows :bob .\n', format='turtle')
         g2 = StarLayerGraph()
-        g2.parse(data='@prefix : <http://example.org/> .\n:a :knows :bob .\n', format='turtle12')
+        g2.parse(data='@prefix : <http://example.org/> .\n:a :knows :bob .\n', format='turtle')
         assert isomorphic(g1, g2)
         g3 = StarLayerGraph()
-        g3.parse(data='@prefix : <http://example.org/> .\n:a :knows :carol .\n', format='turtle12')
+        g3.parse(data='@prefix : <http://example.org/> .\n:a :knows :carol .\n', format='turtle')
         assert not isomorphic(g1, g3)
 
 
@@ -752,11 +752,11 @@ class TestIsomorphic:
 class TestSameLineParsing:
     def test_prefix_and_triple_same_line(self):
         sg = StarLayerGraph()
-        sg.parse(data='@prefix : <http://example.org/> . :a :knows :bob .', format='turtle12')
+        sg.parse(data='@prefix : <http://example.org/> . :a :knows :bob .', format='turtle')
         assert len(sg) == 1
         assert (URIRef(EX + 'a'), URIRef(EX + 'knows'), URIRef(EX + 'bob')) in sg
 
     def test_two_triples_same_line(self):
         sg = StarLayerGraph()
-        sg.parse(data='@prefix : <http://example.org/> .\n:a :b :c . :d :e :f .', format='turtle12')
+        sg.parse(data='@prefix : <http://example.org/> .\n:a :b :c . :d :e :f .', format='turtle')
         assert len(sg) == 2

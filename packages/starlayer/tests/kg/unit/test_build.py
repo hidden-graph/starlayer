@@ -44,7 +44,7 @@ def test_refresh_produces_expected_triples(tmp_path):
     assert trig_path.exists()
 
     ds = StarLayerDataset()
-    ds.parse(str(trig_path), format="trig12")
+    ds.parse(str(trig_path), format="trig")
 
     module_iri = NamedNode(BLOB_BASE + "widgets/thing.py")
     fn_iri = NamedNode(f"{module_iri.value}#greet")
@@ -67,7 +67,7 @@ def test_refresh_second_run_replaces_stale_triples_not_stacks_them(tmp_path):
     refresh([mod_path], repo_root, trig_path=trig_path)
 
     ds1 = StarLayerDataset()
-    ds1.parse(str(trig_path), format="trig12")
+    ds1.parse(str(trig_path), format="trig")
     old_fn_iri = NamedNode(f"{module_iri.value}#old_name")
     assert (old_fn_iri, RDF.type, SLKG.Function) in list(ds1.graph(module_iri).triples((None, None, None)))
 
@@ -79,7 +79,7 @@ def test_refresh_second_run_replaces_stale_triples_not_stacks_them(tmp_path):
     refresh([mod_path], repo_root, trig_path=trig_path)
 
     ds2 = StarLayerDataset()
-    ds2.parse(str(trig_path), format="trig12")
+    ds2.parse(str(trig_path), format="trig")
     module_triples = list(ds2.graph(module_iri).triples((None, None, None)))
 
     new_fn_iri = NamedNode(f"{module_iri.value}#new_name")
@@ -104,7 +104,7 @@ def test_refresh_removes_graph_for_module_no_longer_in_target_paths(tmp_path):
     refresh([mod_a, mod_b], repo_root, trig_path=trig_path)
 
     ds1 = StarLayerDataset()
-    ds1.parse(str(trig_path), format="trig12")
+    ds1.parse(str(trig_path), format="trig")
     a_iri = NamedNode(BLOB_BASE + "widgets/a.py")
     b_iri = NamedNode(BLOB_BASE + "widgets/b.py")
     assert len(ds1.graph(a_iri)) > 0
@@ -115,7 +115,7 @@ def test_refresh_removes_graph_for_module_no_longer_in_target_paths(tmp_path):
     refresh([mod_a], repo_root, trig_path=trig_path)
 
     ds2 = StarLayerDataset()
-    ds2.parse(str(trig_path), format="trig12")
+    ds2.parse(str(trig_path), format="trig")
     assert len(ds2.graph(a_iri)) > 0
     assert len(ds2.graph(b_iri)) == 0
 
@@ -152,7 +152,7 @@ def test_refresh_handles_docstring_resembling_a_prefix_directive(tmp_path):
     assert trig_path.exists()
 
     ds = StarLayerDataset()
-    ds.parse(str(trig_path), format="trig12")  # must not raise
+    ds.parse(str(trig_path), format="trig")  # must not raise
 
     module_iri = NamedNode(BLOB_BASE + "widgets/thing.py")
     fn_iri = NamedNode(f"{module_iri.value}#f")
@@ -174,12 +174,12 @@ def test_refresh_writes_the_file_from_scratch_and_does_not_read_the_old_one(tmp_
     # anything already in the file is replaced: the file holds only what the extractor produces
     seed_ds = StarLayerDataset()
     seed_ds.graph(ONTOLOGY_GRAPH_IRI).add((ONTOLOGY_GRAPH_IRI, RDF.type, SLKG.Module))
-    seed_ds.serialize(destination=str(trig_path), format="trig12")
+    seed_ds.serialize(destination=str(trig_path), format="trig")
 
     written, _ = refresh([mod_path], repo_root, trig_path=trig_path)
 
     ds = StarLayerDataset()
-    ds.parse(str(trig_path), format="trig12")
+    ds.parse(str(trig_path), format="trig")
     assert len(ds.graph(ONTOLOGY_GRAPH_IRI)) == 0
     assert len(ds) == len(written)
 
@@ -199,8 +199,8 @@ def test_refresh_writes_test_modules_to_their_own_file(tmp_path):
     refresh([src, test_file], repo_root, trig_path=trig_path)
 
     source_ds, tests_ds = StarLayerDataset(), StarLayerDataset()
-    source_ds.parse(str(trig_path), format="trig12")
-    tests_ds.parse(str(tmp_path / "testskg.trig"), format="trig12")
+    source_ds.parse(str(trig_path), format="trig")
+    tests_ds.parse(str(tmp_path / "testskg.trig"), format="trig")
     source_graphs = {n.value for n in source_ds.graph_names()}
     tests_graphs = {n.value for n in tests_ds.graph_names()}
     assert tests_graphs and all(g.startswith(TESTS_BLOB_BASE) for g in tests_graphs)

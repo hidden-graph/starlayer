@@ -51,7 +51,7 @@ def test_one_untagged_and_one_tagged_preflabel_conform():
 
 def test_dirlang_preflabel_conforms():
     h = "@prefix skos: <http://www.w3.org/2004/02/skos/core#> . @prefix : <http://e/> .\nVERSION '1.2'\n"
-    assert _conforms(h + ":a a skos:Concept ; skos:prefLabel 'x'@ar--rtl .", "turtle12")
+    assert _conforms(h + ":a a skos:Concept ; skos:prefLabel 'x'@ar--rtl .", "turtle")
 
 
 def test_ui_baseline_treats_dirlangstring_like_langstring():

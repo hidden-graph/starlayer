@@ -49,7 +49,7 @@ def test_condition_over_rdf12_triple_term_valued_property() -> None:
         @prefix ex: <http://example.org/> .
         ex:alice ex:claims <<( ex:bob ex:age 42 )>> .
         ex:carol ex:name "carol" .
-    """, format="turtle12")
+    """, format="turtle")
 
     shapes = StarLayerGraph()
     shapes.parse(data="""

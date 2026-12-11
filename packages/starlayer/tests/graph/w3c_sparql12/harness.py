@@ -51,10 +51,10 @@ def load_index() -> list[TestEntry]:
 
 
 _DATA_FORMAT_BY_SUFFIX = {
-    ".ttl": "turtle12",
-    ".trig": "trig12",
-    ".nq": "nq12",
-    ".nt": "nt12",
+    ".ttl": "turtle",
+    ".trig": "trig",
+    ".nq": "nq",
+    ".nt": "nt",
 }
 
 

@@ -20,7 +20,7 @@ VR = ox.NamedNode("http://www.w3.org/ns/shacl#ValidationResult")
 
 def g(text, identifier=None):
     x = StarLayerGraph(identifier=identifier) if identifier is not None else StarLayerGraph()
-    x.parse(data=PFX + text, format="turtle12")
+    x.parse(data=PFX + text, format="turtle")
     return x
 
 

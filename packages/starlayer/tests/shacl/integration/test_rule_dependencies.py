@@ -29,7 +29,7 @@ ex:Unrelated a sh:NodeShape .
 
 def _graph():
     g = StarLayerGraph()
-    g.parse(data=TTL, format="turtle12")
+    g.parse(data=TTL, format="turtle")
     return g
 
 
@@ -56,6 +56,6 @@ def test_a_shape_without_rules_has_the_shapes_it_refers_to_only():
 def test_starting_points_are_not_part_of_the_result_and_a_cycle_ends():
     g = _graph()
     g.add((EX.RegShape, EX.also, EX.Registered))
-    g.parse(data="@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:RegShape sh:node ex:Registered .", format="turtle12")
+    g.parse(data="@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:RegShape sh:node ex:Registered .", format="turtle")
     found = rule_dependencies(g, [EX.Registered, EX.RegShape])
     assert EX.Registered not in found and EX.RegShape not in found

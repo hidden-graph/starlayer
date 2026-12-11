@@ -15,13 +15,13 @@ REIFIES = NamedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies')
 
 def _turtle(text):
     g = StarLayerGraph()
-    g.parse(data=text, format='turtle12')
+    g.parse(data=text, format='turtle')
     return g
 
 
 def _turtle_ds(text):
     d = StarLayerDataset()
-    d.parse(data=text, format='turtle12')
+    d.parse(data=text, format='turtle')
     return d
 
 
@@ -104,7 +104,7 @@ def test_a_missing_final_dot_is_an_error_in_a_dataset_turtle_document_but_not_in
     with pytest.raises(FormatError):
         _turtle_ds('<urn:a> <urn:p> <urn:o>')
     d = StarLayerDataset()
-    d.parse(data='<urn:g> { <urn:a> <urn:p> <urn:o> }', format='trig12')  # TriG: the last triple of a block may omit '.'
+    d.parse(data='<urn:g> { <urn:a> <urn:p> <urn:o> }', format='trig')  # TriG: the last triple of a block may omit '.'
     assert len(list(d.quads())) == 1
 
 
@@ -163,12 +163,12 @@ def test_two_direction_suffixes_are_rejected_in_turtle_and_ntriples():
     with pytest.raises(FormatError):
         _turtle('<urn:a> <urn:p> "x"@en--ltr--rtl .')
     with pytest.raises(FormatError):
-        StarLayerGraph().parse(data='<urn:a> <urn:p> "x"@en--ltr--rtl .\n', format='nt12')
+        StarLayerGraph().parse(data='<urn:a> <urn:p> "x"@en--ltr--rtl .\n', format='nt')
 
 
 def test_a_direction_must_be_lower_case_in_ntriples_as_in_turtle():
     with pytest.raises(FormatError):
-        StarLayerGraph().parse(data='<urn:a> <urn:p> "x"@en--LTR .\n', format='nt12')
+        StarLayerGraph().parse(data='<urn:a> <urn:p> "x"@en--LTR .\n', format='nt')
 
 
 def test_a_bad_escape_is_a_syntax_error():
@@ -202,7 +202,7 @@ BAD_NT = [
 @pytest.mark.parametrize('text,rdflib_rejects', BAD_NT)
 def test_invalid_ntriples_is_an_error(text, rdflib_rejects):
     with pytest.raises(FormatError):
-        StarLayerGraph().parse(data=text + '\n', format='nt12')
+        StarLayerGraph().parse(data=text + '\n', format='nt')
     if rdflib_rejects:
         with pytest.raises(Exception):  # noqa: B017 - rdflib raises various types
             rdflib.Graph().parse(data=text + '\n', format='nt')
@@ -216,9 +216,9 @@ def test_invalid_ntriples_is_an_error(text, rdflib_rejects):
 ])
 def test_invalid_nquads_is_an_error(text):
     with pytest.raises((FormatError, ValueError)):  # ValueError: a graph label into a single graph (checked first)
-        StarLayerGraph().parse(data=text + '\n', format='nq12')
+        StarLayerGraph().parse(data=text + '\n', format='nq')
     with pytest.raises(FormatError):
-        StarLayerDataset().parse(data=text + '\n', format='nq12')
+        StarLayerDataset().parse(data=text + '\n', format='nq')
 
 
 def test_a_literal_graph_label_is_rejected_by_rdflib_too():
@@ -234,7 +234,7 @@ def test_a_literal_graph_label_is_rejected_by_rdflib_too():
     '<urn:a> <urn:p> <<( <urn:s> <urn:p> "o"@en )>> .',
 ])
 def test_valid_ntriples_still_parses(text):
-    assert len(StarLayerGraph().parse(data=text + '\n', format='nt12')) == 1
+    assert len(StarLayerGraph().parse(data=text + '\n', format='nt')) == 1
 
 
 # ---------------------------------------------------------------------------

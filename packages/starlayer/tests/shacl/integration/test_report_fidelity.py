@@ -68,7 +68,7 @@ def test_report_text_humanizes_triple_term_value_node() -> None:
                 \"\"\" ;
               ] .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)

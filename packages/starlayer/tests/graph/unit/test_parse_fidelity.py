@@ -32,16 +32,16 @@ def _forms(triples):
 
 
 @pytest.mark.parametrize("fmt, data", [
-    ("turtle", TTL), ("ttl", TTL), ("text/turtle", TTL), ("turtle12", TTL),
-    ("nt", NT), ("ntriples", NT), ("nt12", NT), ("application/n-triples", NT),
-    ("xml", XML), ("application/rdf+xml", XML), ("rdfxml12", XML),
+    ("turtle", TTL), ("ttl", TTL), ("text/turtle", TTL), ("turtle", TTL),
+    ("nt", NT), ("ntriples", NT), ("nt", NT), ("application/n-triples", NT),
+    ("xml", XML), ("application/rdf+xml", XML), ("xml", XML),
 ])
 def test_graph_parse_keeps_lexical_forms(fmt, data):
     g = StarLayerGraph().parse(data=data, format=fmt)
     assert _forms(g.triples((None, None, None))) == WANTED
 
 
-@pytest.mark.parametrize("fmt, data", [("turtle", TTL), ("ttl", TTL), ("nt", NT), ("xml", XML), ("trig", TRIG), ("trig12", TRIG), ("nquads", NQ), ("nq12", NQ)])
+@pytest.mark.parametrize("fmt, data", [("turtle", TTL), ("ttl", TTL), ("nt", NT), ("xml", XML), ("trig", TRIG), ("trig", TRIG), ("nquads", NQ), ("nq", NQ)])
 def test_dataset_parse_keeps_lexical_forms(fmt, data):
     ds = StarLayerDataset().parse(data=data, format=fmt)
     assert _forms((q.subject, q.predicate, q.object) for q in ds.quads((None, None, None, None))) == WANTED
@@ -66,9 +66,9 @@ def test_nothing_is_renormalised_on_copy_or_serialization_round_trip():
     copy = StarLayerGraph()
     for t in g:
         copy.add(t)
-    again = StarLayerGraph().parse(data=copy.serialize(format="turtle12"), format="turtle")
+    again = StarLayerGraph().parse(data=copy.serialize(format="turtle"), format="turtle")
     assert _forms(again.triples((None, None, None))) == WANTED
-    nt = StarLayerGraph().parse(data=g.serialize(format="nt12"), format="nt")
+    nt = StarLayerGraph().parse(data=g.serialize(format="nt"), format="nt")
     assert _forms(nt.triples((None, None, None))) == WANTED
 
 

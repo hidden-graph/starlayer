@@ -736,7 +736,7 @@ _PRE = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/
 
 def _ttl(body):
     g = StarLayerGraph()
-    g.parse(data=_PRE + body, format='turtle12')
+    g.parse(data=_PRE + body, format='turtle')
     return g
 
 
@@ -909,7 +909,7 @@ class TestTemplateDeactivation:
                         'sh:property [ sh:path ex:nick ; sh:pattern "^[a-z]+$" ] .')
         result = derive_shape(data, shape=EX.S, template_graph=template)
         again = StarLayerGraph()
-        again.parse(data=result.serialize(format='turtle12', pretty=True), format='turtle12')
+        again.parse(data=result.serialize(format='turtle', pretty=True), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)
 
@@ -990,7 +990,7 @@ class TestMinCountTheDataBreaks:
         data, template = self._zero()
         result = derive_shape(data, shape=EX.S, template_graph=template)
         again = StarLayerGraph()
-        again.parse(data=result.serialize(format='turtle12', pretty=True), format='turtle12')
+        again.parse(data=result.serialize(format='turtle', pretty=True), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)
         assert {t[1:] for t in _deactivated(again)} == {t[1:] for t in _deactivated(result)} == {(SH.minCount, lit(1))}

@@ -932,7 +932,7 @@ class TestNodeExpressionWellFormedness:
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:says \"hello\" .", format="turtle")
 
         shapes = StarLayerGraph()
-        shapes.parse(data=_FUNCTION_CALL_SHAPES, format="turtle12")
+        shapes.parse(data=_FUNCTION_CALL_SHAPES, format="turtle")
 
         processor = StarShaclProcessor(shacl_graph=shapes)
         result = processor.apply_rules(data_graph=data, meta_shacl=True)

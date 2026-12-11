@@ -45,7 +45,7 @@ ex:Full a sh:PropertyShape ; sh:path ex:fullName ; sh:minCount 1 ;
 
 def _g(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PREFIXES + ttl, format="turtle12")
+    g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 
@@ -84,8 +84,8 @@ class TestConformanceUsesComputedValues:
             "    def __getattr__(self, n): return ox.NamedNode('http://example.org/' + n)\n"
             "EX = N()\n"
             f"P = {PREFIXES!r}\n"
-            f"s = StarLayerGraph(); s.parse(data=P + {ISSUE_202_SHAPES!r}, format='turtle12')\n"
-            f"d = StarLayerGraph(); d.parse(data=P + {DATA!r}, format='turtle12')\n"
+            f"s = StarLayerGraph(); s.parse(data=P + {ISSUE_202_SHAPES!r}, format='turtle')\n"
+            f"d = StarLayerGraph(); d.parse(data=P + {DATA!r}, format='turtle')\n"
             "print(len(extract_subgraph(d, s, shape=EX.S, focus_node=EX.a)))\n"
         )
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

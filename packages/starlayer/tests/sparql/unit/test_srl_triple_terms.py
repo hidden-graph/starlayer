@@ -30,7 +30,7 @@ def _base():
         ex:carol ex:believes <<( ex:dan ex:age 40 )>> ; ex:name "Carol" .
         ex:bob ex:name "Bob" .
         """,
-        format="turtle12",
+        format="turtle",
     )
     return g
 
@@ -91,7 +91,7 @@ def test_a_nested_triple_term_is_matched_and_created():
     base = StarLayerGraph()
     base.parse(
         data=f"@prefix ex: <{EX}> . ex:a ex:p <<( ex:b ex:q <<( ex:c ex:r ex:d )>> )>> .",
-        format="turtle12",
+        format="turtle",
     )
     rules = parse_ruleset(
         P
@@ -150,7 +150,7 @@ def test_a_starlayer_base_graph_with_triple_terms_works_with_rules_that_do_not_u
 def test_a_head_triple_term_that_would_be_invalid_rdf_is_skipped():
     """A literal cannot be the subject of a triple term (RDF 1.2), so no triple is created."""
     base = StarLayerGraph()
-    base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:age 130 .", format="turtle12")
+    base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:age 130 .", format="turtle")
     rules = parse_ruleset(
         P + "RULE { ex:x ex:says <<( ?n ex:p ex:o )>> } WHERE { ?w ex:age ?n }"
     )
@@ -267,7 +267,7 @@ def _annotated_base():
         ex:a ex:says ex:b1 {{| ex:certainty 0.9 |}} .
         ex:a ex:says ex:b2 {{| ex:certainty 0.2 |}} .
         """,
-        format="turtle12",
+        format="turtle",
     )
     return g
 

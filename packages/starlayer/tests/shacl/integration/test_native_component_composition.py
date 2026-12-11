@@ -42,7 +42,7 @@ def _validate_rdf12(data_ttl12: str, shapes_ttl: str, **kwargs):
     from starlayer.graph import StarLayerGraph
 
     data = StarLayerGraph()
-    data.parse(data=data_ttl12, format="turtle12")
+    data.parse(data=data_ttl12, format="turtle")
     shapes = StarLayerGraph()
     shapes.parse(data=shapes_ttl, format="turtle")
     return StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False, **kwargs)

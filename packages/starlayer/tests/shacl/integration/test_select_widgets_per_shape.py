@@ -65,7 +65,7 @@ CATALOGS = {
 
 def _graph(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=ttl, format="turtle12")
+    g.parse(data=ttl, format="turtle")
     return g
 
 

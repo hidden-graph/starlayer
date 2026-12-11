@@ -29,7 +29,7 @@ NOT_A_NUMBER = PREFIXES + "ex:Num a sh:NodeShape ; sh:property [ sh:path sh:data
 
 def _graph(ttl):
     g = StarLayerGraph()
-    g.parse(data=ttl, format="turtle12")
+    g.parse(data=ttl, format="turtle")
     return g
 
 

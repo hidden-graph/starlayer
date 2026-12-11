@@ -22,7 +22,7 @@ PREFIX = "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . @prefix ex: <http://e
 
 def _graph(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PREFIX + ttl, format="turtle12")
+    g.parse(data=PREFIX + ttl, format="turtle")
     return g
 
 

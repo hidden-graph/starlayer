@@ -41,7 +41,7 @@ DATASET = """
 @pytest.fixture
 def g():
     sg = StarLayerGraph()
-    sg.parse(data=DATASET, format='turtle12')
+    sg.parse(data=DATASET, format='turtle')
     return sg
 
 
@@ -515,7 +515,7 @@ class TestQ14:
               FILTER(?attr != rdf:reifies)
             }
         """)
-        ttl = r.graph.serialize(format='turtle12')
+        ttl = r.graph.serialize(format='turtle')
         assert '<<(' in ttl or 'reifies' in ttl
 
 

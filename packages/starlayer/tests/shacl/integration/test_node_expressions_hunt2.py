@@ -19,10 +19,10 @@ def _values(expression: str, data: str = "ex:a ex:in 0 ."):
     shapes = StarLayerGraph()
     shapes.parse(
         data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:out ; sh:values {expression} ] .",
-        format="turtle12",
+        format="turtle",
     )
     graph = StarLayerGraph()
-    graph.parse(data=PREFIXES + data, format="turtle12")
+    graph.parse(data=PREFIXES + data, format="turtle")
     result = evaluate(graph, shapes)
     return sorted(result.objects(EX.a, EX.out), key=str)
 
@@ -77,9 +77,9 @@ def _conforms(shapes_ttl, data_ttl):
     from starlayer.shacl import validate
 
     shapes = StarLayerGraph()
-    shapes.parse(data=PREFIXES + shapes_ttl, format="turtle12")
+    shapes.parse(data=PREFIXES + shapes_ttl, format="turtle")
     data = StarLayerGraph()
-    data.parse(data=PREFIXES + data_ttl, format="turtle12")
+    data.parse(data=PREFIXES + data_ttl, format="turtle")
     return validate(data, shapes, meta_shacl=False).conforms
 
 

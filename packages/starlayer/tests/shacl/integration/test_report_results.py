@@ -28,7 +28,7 @@ PRE = (
 
 def graph(turtle: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PRE + turtle, format="turtle12")
+    g.parse(data=PRE + turtle, format="turtle")
     return g
 
 
@@ -80,7 +80,7 @@ def test_results_are_sorted_most_severe_first_and_stable_across_calls_and_repars
     first = [(r.focus, r.path, r.component) for r in report.results]
     assert first == [(r.focus, r.path, r.component) for r in report_results(report.report_graph)]
     reparsed = StarLayerGraph()
-    reparsed.parse(data=report.report_graph.serialize(format="turtle12"), format="turtle12")
+    reparsed.parse(data=report.report_graph.serialize(format="turtle"), format="turtle")
     # blank labels change in a re-parse; focus, path and component are named terms here
     assert first == [(r.focus, r.path, r.component) for r in report_results(reparsed)]
 

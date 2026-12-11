@@ -65,7 +65,7 @@ class TestOwlDlRustdlDisjunctiveClassEntailment:
             ex:Man owl:disjointWith ex:Woman .
             ex:Person rdfs:subClassOf [ owl:unionOf ( ex:Man ex:Woman ) ] .
             ex:alice a ex:Person, [ owl:complementOf ex:Man ] .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
     def test_owl_dl_derives_the_disjunctive_entailment(self):
@@ -97,7 +97,7 @@ class TestOwlDlRustdlSubClassClosure:
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:Employee rdfs:subClassOf ex:Person .
             ex:alice a ex:Manager .
-        """, format="turtle12")
+        """, format="turtle")
         closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
         assert (EX.alice, RDF.type, EX.Employee) in closed
         assert (EX.alice, RDF.type, EX.Person) in closed
@@ -113,7 +113,7 @@ class TestOwlDlRustdlInconsistency:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man, ex:Woman .
-        """, format="turtle12")
+        """, format="turtle")
         with raises_kind('inconsistent'):
             g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
 
@@ -125,7 +125,7 @@ class TestOwlDlRustdlInconsistency:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man .
-        """, format="turtle12")
+        """, format="turtle")
         closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")  # should not raise
         assert (EX.bob, RDF.type, EX.Man) in closed
 
@@ -160,7 +160,7 @@ class TestOwlDlRustdlHangRisk:
             ] .
 
             ex:dave a ex:Married .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
     def test_hang_pattern_raises_unsupported_axiom_error_instead_of_hanging(self):
@@ -182,7 +182,7 @@ class TestOwlDlRustdlHangRisk:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:Cat rdfs:subClassOf ex:Animal .
             ex:alice a ex:Cat .
-        """, format="turtle12")
+        """, format="turtle")
         closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")  # should not raise
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
@@ -197,7 +197,7 @@ class TestOwlDlRustdlModes:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:alice a ex:Manager .
-        """, format="turtle12")
+        """, format="turtle")
         result = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", mode="in-place")
         assert result is g
         assert (EX.alice, RDF.type, EX.Employee) in g
@@ -219,7 +219,7 @@ class TestOwlDlRustdlTimeout:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:Cat rdfs:subClassOf ex:Animal .
             ex:alice a ex:Cat .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
     def test_default_timeout_does_not_interfere_with_a_normal_call(self):
@@ -263,7 +263,7 @@ class TestOwlDlRustdlTimeout:
             ] .
 
             ex:dave a ex:Married .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
 

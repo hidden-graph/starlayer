@@ -18,7 +18,7 @@ PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 
 def graph(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PFX + ttl, format="turtle12")
+    g.parse(data=PFX + ttl, format="turtle")
     return g
 
 

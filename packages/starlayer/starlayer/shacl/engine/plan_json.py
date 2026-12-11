@@ -499,7 +499,7 @@ def load_shapes_graph(location: str) -> Any:
     from starlayer.shacl.engine.graphs import new_graph
 
     g = new_graph()
-    fmt = "turtle12" if location.endswith((".ttl", ".turtle")) else None
+    fmt = "turtle" if location.endswith((".ttl", ".turtle")) else None
     g.parse(location, format=fmt)
     return g
 

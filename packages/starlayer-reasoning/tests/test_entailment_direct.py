@@ -73,7 +73,7 @@ def _disjunctive_graph():
         ex:Man owl:disjointWith ex:Woman .
         ex:Person rdfs:subClassOf [ owl:unionOf ( ex:Man ex:Woman ) ] .
         ex:alice a ex:Person, [ owl:complementOf ex:Man ] .
-    """, format="turtle12")
+    """, format="turtle")
     return g
 
 
@@ -108,7 +108,7 @@ class TestEntailmentDirect:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man, ex:Woman .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Man }"
         with raises_kind('inconsistent'):
             list(g.query(q, entailment=ENTAILMENT['OWL-Direct']))

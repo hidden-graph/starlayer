@@ -41,7 +41,7 @@ PRE = (
 
 def graph(turtle: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PRE + turtle, format="turtle12")
+    g.parse(data=PRE + turtle, format="turtle")
     return g
 
 

@@ -57,6 +57,6 @@ def test_triple_term_pattern_inside_graph_still_joins_the_outer_variable():
     from starlayer.graph import StarLayerDataset
 
     ds = StarLayerDataset()
-    ds.parse(data="PREFIX : <http://example/> :s :p :o . :s :q <<( :s :p :o )>> .", format="turtle12")
+    ds.parse(data="PREFIX : <http://example/> :s :p :o . :s :q <<( :s :p :o )>> .", format="turtle")
     query = "PREFIX : <http://example/> SELECT ?o WHERE { :s :p ?o . GRAPH ?g { :s :q <<( :s :p ?o )>> } }"
     assert len(list(ds.query(query))) >= 0  # runs without error; the W3C graphs-1/graphs-2 fixtures check the rows

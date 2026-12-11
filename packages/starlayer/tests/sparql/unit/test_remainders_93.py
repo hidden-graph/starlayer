@@ -48,7 +48,7 @@ def test_a_reifier_and_annotation_after_a_list_continuation_mean_the_expanded_tr
     g.parse(
         data="@prefix : <http://e/> .\n"
         ":a :p :b ~ :r1 {| :c 5 |} , :c ~ :r2 ; :q 1 {| :w 2 {| :z 3 |} |} .\n:d a :T ~ :r3 .",
-        format="turtle12",
+        format="turtle",
     )
 
     def rows(q):
@@ -80,7 +80,7 @@ def test_a_reifier_on_a_property_path_is_rejected():
 
 def test_minus_over_a_triple_term_pattern_removes_the_matching_solution():
     g = StarLayerGraph()
-    g.parse(data="@prefix : <http://e/> .\n:a :p :b ~ :r1 .\n:a :p :c .\n<< :a :p :b >> :src :s1 .", format="turtle12")
+    g.parse(data="@prefix : <http://e/> .\n:a :p :b ~ :r1 .\n:a :p :c .\n<< :a :p :b >> :src :s1 .", format="turtle")
     assert list(g.query(P + "SELECT ?x WHERE { ?x :p :b . MINUS { ?r " + REIFIES + " <<( ?x :p :b )>> } }")) == []
     rows = list(g.query(P + "SELECT ?x ?o WHERE { ?x :p ?o . MINUS { << ?x :p ?o >> :src ?s } }"))
     assert [(r.x.value, r.o.value) for r in rows] == [("http://e/a", "http://e/c")]
@@ -88,7 +88,7 @@ def test_minus_over_a_triple_term_pattern_removes_the_matching_solution():
 
 def test_triple_accepts_triple_term_and_accessor_arguments():
     g = StarLayerGraph()
-    g.parse(data="@prefix : <http://e/> .\n:a :r <<( :a :p :b )>> .", format="turtle12")
+    g.parse(data="@prefix : <http://e/> .\n:a :r <<( :a :p :b )>> .", format="turtle")
     # a triple term as subject or predicate is a type error: one row, ?u unbound
     for q in (
         "SELECT ?u WHERE { BIND(TRIPLE(<<( :a :p :b )>>, :p, :b) AS ?u) }",

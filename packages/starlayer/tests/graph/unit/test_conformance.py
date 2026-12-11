@@ -255,7 +255,7 @@ class TestRdfXmlVersionAttribute:
 
     def test_real_oxigraph_output_does_not_produce_bogus_triple(self):
         g = StarLayerGraph()
-        g.parse(data=self._OXIGRAPH_OUTPUT, format='rdfxml12')
+        g.parse(data=self._OXIGRAPH_OUTPUT, format='xml')
         # Exactly the one real triple (stmt rdf:reifies <<(a b c)>>) - no
         # extra (TripleTerm(a,b,c), rdf:version, "1.2") triple.
         assert len(g) == 1
@@ -274,6 +274,6 @@ class TestVersionLabelIsAHint:
             :stmt <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( :bob :knows :carol )>> .
         """
         g = StarLayerGraph()
-        g.parse(data=data, format='turtle12')
+        g.parse(data=data, format='turtle')
         assert (None, None, (ex('bob'), ex('knows'), ex('carol'))) in g
         assert not [w for w in recwarn.list if 'VERSION' in str(w.message)]

@@ -26,7 +26,7 @@ ex:Numeric a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:in ( xsd:inte
 
 def _graph(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=ttl, format="turtle12")
+    g.parse(data=ttl, format="turtle")
     return g
 
 

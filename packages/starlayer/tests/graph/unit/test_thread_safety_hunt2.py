@@ -16,7 +16,7 @@ COLD_START = textwrap.dedent(
     from concurrent.futures import ThreadPoolExecutor
     from starlayer.graph import StarLayerGraph
     g = StarLayerGraph()
-    g.parse(data='@prefix : <http://e/> . :s :p 1 . :t :p 2 .', format='turtle12')
+    g.parse(data='@prefix : <http://e/> . :s :p 1 . :t :p 2 .', format='turtle')
     Q = 'PREFIX : <http://e/> SELECT ?s WHERE { ?s :p ?o FILTER(?o > %d) }'
     def run(i):
         try:
@@ -36,7 +36,7 @@ def test_the_first_queries_of_a_process_can_run_in_worker_threads():
 
 def test_concurrent_evaluation_of_one_cached_query_gives_the_right_rows():
     g = StarLayerGraph()
-    g.parse(data="@prefix : <http://e/> . " + " ".join(f":s{i} :p {i} ." for i in range(30)), format="turtle12")
+    g.parse(data="@prefix : <http://e/> . " + " ".join(f":s{i} :p {i} ." for i in range(30)), format="turtle")
     queries = [f"PREFIX : <http://e/> SELECT ?s WHERE {{ ?s :p ?o FILTER(?o >= {k}) }}" for k in (0, 10, 20)]
     g.query(queries[0])  # settle the grammar in this thread
 

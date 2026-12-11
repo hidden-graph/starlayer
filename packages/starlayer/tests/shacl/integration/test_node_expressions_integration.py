@@ -80,7 +80,7 @@ def test_node_expression_path_carries_triple_term_value() -> None:
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=PATH_SHAPE, format="turtle12")
+    shapes.parse(data=PATH_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)
@@ -97,7 +97,7 @@ def test_node_expression_union_carries_mixed_values() -> None:
     data.add((EX.alice, EX.notes, EX.plain_value))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=UNION_SHAPE, format="turtle12")
+    shapes.parse(data=UNION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)
@@ -114,7 +114,7 @@ def test_node_expression_intersection_carries_triple_term_value() -> None:
     data.add((EX.alice, EX.notes, (EX.bob, EX.knows, EX.carol)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=INTERSECTION_SHAPE, format="turtle12")
+    shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)
@@ -137,7 +137,7 @@ def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
     data.add((EX.alice, EX.notes, EX.otherval))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=INTERSECTION_SHAPE, format="turtle12")
+    shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)
@@ -152,7 +152,7 @@ def test_node_expression_shacl_function_carries_triple_term_value() -> None:
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=FUNCTION_SHAPE, format="turtle12")
+    shapes.parse(data=FUNCTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)

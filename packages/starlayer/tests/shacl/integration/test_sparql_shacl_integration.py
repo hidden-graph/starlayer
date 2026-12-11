@@ -13,7 +13,7 @@ def test_sparql_constraint_conforms_when_triple_term_present() -> None:
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -26,7 +26,7 @@ def test_sparql_constraint_violates_when_triple_term_absent() -> None:
     data.add((EX.alice, EX.says, lit("something else")))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -147,7 +147,7 @@ def test_sparql_constraint_binds_value_per_property_value_node() -> None:
     data.add((EX.alice, EX.says, (EX.bob, EX.likes, EX.dave)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -167,7 +167,7 @@ def test_sparql_constraint_binds_value_conforms_when_all_predicates_match() -> N
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.dave)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -185,7 +185,7 @@ def test_sparql_constraint_conforms_with_nested_multi_pattern_join() -> None:
     data.add((EX.carol, EX.age, lit(30)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -199,7 +199,7 @@ def test_sparql_constraint_violates_with_nested_multi_pattern_join() -> None:
     data.add((EX.carol, EX.age, lit(10)))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.validate(data_graph=data, meta_shacl=False)
@@ -216,7 +216,7 @@ def test_construct_rule_mints_new_triple_term_reification() -> None:
     data.add((EX.bob, EX.knows, EX.carol))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rules_reify_new_triple_term.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rules_reify_new_triple_term.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     result = validator.apply_rules(data_graph=data, meta_shacl=False)

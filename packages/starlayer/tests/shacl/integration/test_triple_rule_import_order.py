@@ -19,9 +19,9 @@ SCRIPT = textwrap.dedent(
     s = StarLayerGraph()
     s.parse(data=P + 'ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule ex:RA, ex:RB . ex:RuleSetA a sh:RuleSet ; sh:hasRule ex:RA . '
             'ex:RA a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:ta ; sh:object 1 . '
-            'ex:RB a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:tb ; sh:object 1 .', format='turtle12')
+            'ex:RB a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:tb ; sh:object 1 .', format='turtle')
     d = StarLayerGraph()
-    d.parse(data=P + 'ex:a ex:z 0 .', format='turtle12')
+    d.parse(data=P + 'ex:a ex:z 0 .', format='turtle')
     r = StarShaclProcessor(shacl_graph=s).apply_rules(
         data_graph=d, meta_shacl=False, rule_set=NamedNode('http://ex/RuleSetA'), include_source_rule_provenance=True)
     preds = sorted(iri_text(p).rsplit('/', 1)[-1] for _s, p, _o in r.inferred_graph)

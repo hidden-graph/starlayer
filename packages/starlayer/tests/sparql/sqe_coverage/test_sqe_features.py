@@ -77,7 +77,7 @@ def build_dataset(dataset=None, rdf12=True):
     for triple in tags:
         h.add(triple)
     if rdf12:
-        ds.parse(data=RDF12_TURTLE, format="turtle12")
+        ds.parse(data=RDF12_TURTLE, format="turtle")
     return ds
 
 

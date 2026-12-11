@@ -24,7 +24,7 @@ P = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl
 
 def _graph(ttl: str) -> StarLayerGraph:
     graph = StarLayerGraph()
-    graph.parse(data=ttl, format="turtle12")
+    graph.parse(data=ttl, format="turtle")
     return graph
 
 

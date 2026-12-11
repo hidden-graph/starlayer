@@ -47,12 +47,12 @@ def test_parse_serialize_and_isomorphism():
     out = ok("""
         from starlayer.graph import StarLayerGraph, StarLayerDataset, isomorphic
         ttl = '@prefix : <http://e/> . :s :p "x", :o ; :q <<( :a :b :c )>> .'
-        g = StarLayerGraph(); g.parse(data=ttl, format="turtle12")
+        g = StarLayerGraph(); g.parse(data=ttl, format="turtle")
         assert len(g) == 3
-        for fmt in ("turtle12", "nt12"):
+        for fmt in ("turtle", "nt"):
             h = StarLayerGraph(); h.parse(data=g.serialize(format=fmt), format=fmt)
             assert isomorphic(g, h), fmt
-        pretty = StarLayerGraph(); pretty.parse(data=g.serialize(format="turtle12", pretty=True), format="turtle12")
+        pretty = StarLayerGraph(); pretty.parse(data=g.serialize(format="turtle", pretty=True), format="turtle")
         assert isomorphic(g, pretty)
         d = StarLayerDataset(); d.parse(data='<http://e/s> <http://e/p> <http://e/o> <http://e/g> .', format="nquads")
         trig = d.serialize(format="trig")
@@ -88,13 +88,13 @@ def test_shacl_validate_and_rules():
     out = ok("""
         from starlayer.graph import StarLayerGraph
         from starlayer.shacl import validate, apply_rules, StarShaclProcessor
-        shapes = StarLayerGraph(); shapes.parse(format="turtle12", data='''
+        shapes = StarLayerGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
                sh:property [ sh:path :p ; sh:minCount 1 ] ;
                sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate :derived ; sh:object :yes ] .
         ''')
-        data = StarLayerGraph(); data.parse(format="turtle12", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
+        data = StarLayerGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
         result = validate(data, shapes)
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
         rules = apply_rules(data, shapes)
@@ -110,14 +110,14 @@ def test_shacl_sparql_constraints_and_exists_queries():
     out = ok("""
         from starlayer.graph import StarLayerGraph
         from starlayer.shacl import validate
-        shapes = StarLayerGraph(); shapes.parse(format="turtle12", data='''
+        shapes = StarLayerGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
                sh:sparql [ sh:message "no friend" ; sh:prefixes :decl ;
                   sh:select "SELECT $this WHERE { FILTER NOT EXISTS { $this :knows ?x } }" ] .
             :decl sh:declare [ sh:prefix "" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
         ''')
-        data = StarLayerGraph(); data.parse(format="turtle12", data='@prefix : <http://e/> . :a a :C . :b a :C ; :knows :a .')
+        data = StarLayerGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :knows :a .')
         result = validate(data, shapes)
         assert not result.conforms
         rows = list(data.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C FILTER NOT EXISTS { ?s :knows ?o } }"))
@@ -134,7 +134,7 @@ def test_widget_selection_runs_without_rdflib():
         from starlayer.shacl import select_widgets
 
         shapes = StarLayerGraph()
-        shapes.parse(format="turtle12", data='''
+        shapes.parse(format="turtle", data='''
             @prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
             :S a sh:NodeShape ; sh:property :P , :Q .
             :P sh:path :p ; shui:editor shui:TextFieldEditor .
@@ -244,11 +244,11 @@ def test_rdfs_inference_and_infer_types_run_without_rdflib():
         from starlayer.shacl import infer_types, validate
 
         g = StarLayerGraph()
-        g.parse(format="turtle12", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :A rdfs:subClassOf :B . :x a :A .")
+        g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :A rdfs:subClassOf :B . :x a :A .")
         delta = g.infer(ENTAILMENT.RDFS, mode="delta")
         assert any(str(o) == "<http://e/B>" for _s, _p, o in delta.triples()), "subclass typing missing"
         shapes = StarLayerGraph()
-        shapes.parse(format="turtle12", data="@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . :S sh:property [ sh:path :p ; sh:group :G ] .")
+        shapes.parse(format="turtle", data="@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . :S sh:property [ sh:path :p ; sh:group :G ] .")
         types = infer_types(shapes)
         got = {(s.value, o.value) for s, _p, o in types.triples()}
         assert ("http://e/G", "http://www.w3.org/ns/shacl#PropertyGroup") in got, got
@@ -320,7 +320,7 @@ def test_the_exists_rewrite_and_the_entailment_rewrite_work_without_rdflib():
     assert rewrite_for_entailment("SELECT ?s WHERE { ?s a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> }", ENTAILMENT.RDF) != plain
     assert rewrite_for_entailment(plain, ENTAILMENT.RDFS) != plain
     g = StarLayerGraph()
-    g.parse(format="turtle12", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :D rdfs:subClassOf :C . :a a :D .")
+    g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :D rdfs:subClassOf :C . :a a :D .")
     rows = list(g.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C }", entailment=ENTAILMENT.RDFS))
     assert len(rows) == 1
     print("done")

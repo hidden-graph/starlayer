@@ -238,7 +238,7 @@ VIEWERS = {
 @pytest.fixture(scope="module")
 def shapes() -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=SHAPES, format="turtle12")
+    g.parse(data=SHAPES, format="turtle")
     return g
 
 

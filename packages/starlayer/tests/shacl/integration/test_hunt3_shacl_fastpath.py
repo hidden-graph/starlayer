@@ -29,7 +29,7 @@ TRIPLE_TERM_NOISE = " ex:z ex:r <<( ex:a ex:b ex:c )>> ."
 
 
 def g(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle12")
+    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle")
 
 
 class TestNativeFastPathDefersToPyShacl:

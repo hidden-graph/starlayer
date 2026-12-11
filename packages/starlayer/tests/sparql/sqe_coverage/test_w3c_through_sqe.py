@@ -78,7 +78,7 @@ def run_entry(entry) -> None:
     result_text = entry.read(entry.result_file)
     if entry.result_file.endswith(".ttl"):
         expected = StarLayerGraph()
-        expected.parse(data=result_text, format="turtle12")
+        expected.parse(data=result_text, format="turtle")
         actual = data.query(regenerated).graph
         assert isomorphic(actual, expected)
     elif entry.result_file.endswith(".srj"):

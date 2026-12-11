@@ -227,7 +227,7 @@ def test_dataset_add_quad_and_remove_in_graph():
 TTL = "@prefix ex: <http://example.org/> . ex:a ex:p ex:b , 'x'@en , 4 ."
 
 
-@pytest.mark.parametrize("fmt", ["turtle", "turtle12", "ttl"])
+@pytest.mark.parametrize("fmt", ["turtle", "ttl"])
 def test_parse_turtle_names(fmt):
     g = StarLayerGraph().parse(data=TTL, format=fmt)
     assert len(g) == 3 and g.prefixes == {"ex": EX}

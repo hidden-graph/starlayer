@@ -58,7 +58,7 @@ _QUERY = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Employee }"
 def _graph() -> StarLayerGraph:
     g = StarLayerGraph()
     g.bind("ex", EX)
-    g.parse(data=_DATA, format="turtle12")
+    g.parse(data=_DATA, format="turtle")
     return g
 
 
@@ -130,7 +130,7 @@ class TestQueryTimeRdfsRewrite:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:worksAt rdfs:domain ex:Person .
             ex:alice ex:worksAt ex:Acme .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Person }"
 
         rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
@@ -148,7 +148,7 @@ class TestQueryTimeRdfsRewrite:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:worksAt rdfs:range ex:Organization .
             ex:alice ex:worksAt ex:Acme .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Organization }"
 
         rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
@@ -166,7 +166,7 @@ class TestQueryTimeRdfsRewrite:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:hasParent rdfs:subPropertyOf ex:hasRelative .
             ex:alice ex:hasParent ex:bob .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ex:alice ex:hasRelative ?x }"
 
         rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
@@ -237,7 +237,7 @@ class TestEntailmentOwlRl:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Manager owl:equivalentClass ex:TeamLead .
             ex:alice a ex:Manager .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:TeamLead }"
 
         assert list(g.query(q, entailment=ENTAILMENT.RDFS)) == []
@@ -295,7 +295,7 @@ class TestEntailmentOwlRlUnionDesign:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:A rdfs:subClassOf ex:B .
             ex:B rdfs:subClassOf ex:C .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?x ?y WHERE { ?x rdfs:subClassOf+ ?y }"
 
         via_union = sorted((r.x.value, r.y.value) for r in g.query(q, entailment=ENTAILMENT["OWL-RDF-Based"]))
@@ -327,7 +327,7 @@ class TestEntailmentOwlRlCorrectness:
             ex:partOf a owl:TransitiveProperty .
             ex:SalesTeam ex:partOf ex:SalesDept .
             ex:SalesDept ex:partOf ex:AcmeCorp .
-        """, format="turtle12")
+        """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ex:SalesTeam ex:partOf ?x }"
 
         via_query = {r.x.value for r in g.query(q, entailment=ENTAILMENT["OWL-RDF-Based"])}

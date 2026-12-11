@@ -102,25 +102,25 @@ class TestConstruction:
 class TestParseTriG12:
     def test_named_graph_context_is_starlayer_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         assert isinstance(g1, StarLayerGraph)
 
     def test_named_graph_plain_triples(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         assert (ex('s'), ex('p'), ex('o')) in g1
 
     def test_named_graph_triple_term_as_object(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g1
 
     def test_named_graph_triple_term_in_object(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         objs = list(g1.objects(ex('stmt1'), RDF_REIFIES))
@@ -128,7 +128,7 @@ class TestParseTriG12:
 
     def test_two_named_graphs_independent(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         g2 = ds.graph(G2)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g1
@@ -138,7 +138,7 @@ class TestParseTriG12:
 
     def test_triple_terms_not_visible_across_graphs(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g2 = ds.graph(G2)
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         objs = list(g2.objects(ex('stmt1'), RDF_REIFIES))
@@ -146,7 +146,7 @@ class TestParseTriG12:
 
     def test_default_graph_triples_accessible(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_WITH_DEFAULT, format='trig12')
+        ds.parse(data=TRIG_WITH_DEFAULT, format='trig')
         found = any(
             (ex('default_s'), ex('default_p'), ex('default_o')) in g
             for g in ds.graphs()  # the default graph, then the named ones
@@ -155,7 +155,7 @@ class TestParseTriG12:
 
     def test_named_graph_triple_count(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         assert len(g1) == 3  # s/p/o, stmt1/reifies/TT, stmt1/confidence/0.9
 
@@ -167,7 +167,7 @@ class TestParseTriG12:
 class TestContextAPI:
     def test_triple_terms_method(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         tts = list(g1.triple_terms())
         assert len(tts) == 1
@@ -175,7 +175,7 @@ class TestContextAPI:
 
     def test_reifiers_method(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         reifiers = list(g1.reifiers(tt=tt))
@@ -183,7 +183,7 @@ class TestContextAPI:
 
     def test_encoding_triples_hidden_in_context(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1 = ds.graph(G1)
         enc_triples = [
             (s, p, o) for s, p, o in g1.triples((None, None, None))
@@ -220,14 +220,14 @@ GRAPH <{EX}graph2> {{
 class TestDatasetWideReifiers:
     def test_returns_a_dataset(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         result = ds.reifiers(tt=tt)
         assert isinstance(result, StarLayerDataset)
 
     def test_result_scoped_to_originating_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         result = ds.reifiers(tt=tt)
         assert (ex('stmt1'), RDF_REIFIES, tt) in result.graph(G1)
@@ -235,7 +235,7 @@ class TestDatasetWideReifiers:
 
     def test_result_includes_annotations(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         result = ds.reifiers(tt=tt)
         assert (ex('stmt1'), ex('confidence'), None) in [
@@ -244,7 +244,7 @@ class TestDatasetWideReifiers:
 
     def test_same_reifier_node_in_two_graphs_not_collapsed(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig12')
+        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig')
         result = ds.reifiers()
         tt1 = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         tt2 = TripleTerm(ex('carol'), ex('likes'), ex('dana'))
@@ -255,7 +255,7 @@ class TestDatasetWideReifiers:
 
     def test_reifications_returns_dataset_scoped_by_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig12')
+        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig')
         result = ds.reified_triples()
         assert isinstance(result, StarLayerDataset)
         tt1 = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
@@ -266,7 +266,7 @@ class TestDatasetWideReifiers:
 
     def test_reified_triples_finds_matches_in_every_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig12')
+        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig')
         result = ds.reified_triples(ex('stmt'))
         tt1 = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         tt2 = TripleTerm(ex('carol'), ex('likes'), ex('dana'))
@@ -275,7 +275,7 @@ class TestDatasetWideReifiers:
 
     def test_annotations_exclude_reifies_triple(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig12')
+        ds.parse(data=TRIG_SAME_REIFIER_TWO_GRAPHS, format='trig')
         tt1 = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         result = ds.annotations(tt1)
         g1 = result.graph(G1)
@@ -284,7 +284,7 @@ class TestDatasetWideReifiers:
 
     def test_no_matches_returns_empty_dataset(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         tt = TripleTerm(ex('nobody'), ex('knows'), ex('nothing'))
         result = ds.reifiers(tt=tt)
         assert isinstance(result, StarLayerDataset)
@@ -298,14 +298,14 @@ class TestDatasetWideReifiers:
 class TestQuads:
     def test_quads_include_both_graphs(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         graphs_seen = {q.graph_name.value for q in ds.quads()}
         assert G1.value in graphs_seen
         assert G2.value in graphs_seen
 
     def test_quads_restore_triple_terms(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         matching = [
             (s, p, o, g) for s, p, o, g in ds.quads()
@@ -318,14 +318,14 @@ class TestQuads:
         # The old class yielded the graph object as the fourth member; an StarLayerDataset yields pyoxigraph Quads whose
         # graph_name is a term (use graph(name) for the view).
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         for q in ds.quads():
             assert isinstance(q.graph_name, ox.NamedNode)
             assert isinstance(ds.graph(q.graph_name), StarLayerGraph)
 
     def test_quads_no_encoding_triples(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         enc_preds = {
             'http://www.w3.org/1999/02/22-rdf-syntax-ns#propositionFormSubject',
             'http://www.w3.org/1999/02/22-rdf-syntax-ns#propositionFormPredicate',
@@ -336,7 +336,7 @@ class TestQuads:
 
     def test_triples_union_view(self):
         ds = StarLayerDataset(default_union=True)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         all_triples = list(ds.triples((None, None, None)))
         subjects = {s.value for s, _, _ in all_triples}
         assert EX + 's' in subjects
@@ -344,7 +344,7 @@ class TestQuads:
 
     def test_triples_default_union_false_excludes_named_graphs(self):
         ds = StarLayerDataset(default_union=False)  # default_union=False, the default
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         all_triples = list(ds.triples((None, None, None)))
         assert all_triples == []
 
@@ -489,7 +489,7 @@ class TestDefaultGraphIsAStarLayerGraph:
 
     def test_default_graph_stays_current_after_turtle12_reroute_parse(self):
         """A second, narrower staleness bug than the two above: parse()
-        routes format='turtle12' (and 'n3'/'n3-12'/'text/n3', which alias to
+        routes format='turtle' (and 'n3'/'n3-12'/'text/n3', which alias to
         it) through trig12's parser, which populates the default graph via
         _load_context()/_register_sg() - a *new* StarLayerGraph swapped into
         _sg_cache, never touching whatever object a one-time-cached
@@ -507,7 +507,7 @@ class TestDefaultGraphIsAStarLayerGraph:
             f'@prefix ex: <{EX}> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . '
             'ex:claim rdf:reifies <<( ex:bob ex:knows ex:carol )>> .'
         )
-        ds.parse(data=text, format='turtle12')
+        ds.parse(data=text, format='turtle')
         assert (None, None, (ex('bob'), ex('knows'), ex('carol'))) in ds.default_graph
 
 
@@ -524,7 +524,7 @@ class TestSingleDocumentFormatsParseIntoDefaultGraph:
     entirely (2026-10-02, see test_jsonld12_format.py), not just restricted,
     since JSON-LD has no published RDF 1.2 companion spec at all."""
 
-    @pytest.mark.parametrize("fmt", ["nt12", "rdfxml12"])
+    @pytest.mark.parametrize("fmt", ["nt", "xml"])
     def test_rdf12_single_document_format_parses_into_default_graph(self, fmt):
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), ex('o')))
@@ -616,20 +616,20 @@ class TestSkolemizeDeskolemize:
 class TestSerialize:
     def test_serialize_produces_graph_blocks(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         assert 'graph1 {' in out and 'graph2 {' in out  # Oxigraph's TriG writer has no GRAPH keyword and abbreviates the name
 
     def test_serialize_triple_terms_present(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         assert '<<(' in out
 
     def test_prefixes_before_graph_blocks(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         lines = out.splitlines()
         prefix_idx = next((i for i, line in enumerate(lines) if '@prefix' in line), None)
         graph_idx  = next((i for i, line in enumerate(lines) if line.endswith(' {')), None)
@@ -653,11 +653,11 @@ class TestSerialize:
             'not real top-level syntax.""" .\n'
         )
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=f'@prefix ex: <{EX}> .\n{text}', format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=f'@prefix ex: <{EX}> .\n{text}', format='trig')
+        out = ds.serialize(format='trig')
 
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')  # must not raise
+        ds2.parse(data=out, format='trig')  # must not raise
         literal_values = [q.object.value for q in ds2.quads()]
         assert any('@prefix ex: <http://example.org/> . shown as plain prose' in v for v in literal_values)
 
@@ -669,70 +669,70 @@ class TestSerialize:
 class TestSerializeSingleGraphFormats:
     def test_turtle12_has_no_graph_blocks(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='turtle12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='turtle')
         assert 'GRAPH' not in out
 
     def test_turtle12_includes_triples_from_every_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='turtle12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='turtle')
         assert 'ex:s' in out and 'ex:p' in out and 'ex:o' in out
         assert 'ex:stmt2' in out
 
     def test_turtle12_preserves_triple_terms(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='turtle12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='turtle')
         assert '<<(' in out
 
 
     def test_nt12_flattens_dataset(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='nt12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='nt')
         assert '<<(' in out
         assert 'GRAPH' not in out
 
     def test_trig12_unaffected_by_new_formats(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         assert 'graph1 {' in out  # Oxigraph's TriG writer has no GRAPH keyword and abbreviates the name
 
 
 class TestToGraph:
     def test_returns_a_starlayer_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g = ds.to_graph()
         assert isinstance(g, StarLayerGraph)
 
     def test_includes_triples_from_every_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g = ds.to_graph()
         assert (ex('s'), ex('p'), ex('o')) in g
         assert (ex('stmt2'), ex('source'), ex('newspaper')) in g
 
     def test_preserves_triple_terms(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g = ds.to_graph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         assert (ex('stmt1'), RDF_REIFIES, tt) in g
 
     def test_is_queryable_and_not_tied_to_the_dataset(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g = ds.to_graph()
         assert len(list(g.query('SELECT ?s WHERE { ?s ?p ?o }'))) == len(g)
 
     def test_matches_serialize_single_graph_format_output(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         # store order differs between the copy and the dataset, so compare the parsed graphs, not the text
-        assert isomorphic(StarLayerGraph().parse(data=ds.to_graph().serialize(format='turtle12'), format='turtle12'), StarLayerGraph().parse(data=ds.serialize(format='turtle12'), format='turtle12'))
+        assert isomorphic(StarLayerGraph().parse(data=ds.to_graph().serialize(format='turtle'), format='turtle'), StarLayerGraph().parse(data=ds.serialize(format='turtle'), format='turtle'))
 
 
 # ---------------------------------------------------------------------------
@@ -742,19 +742,19 @@ class TestToGraph:
 class TestRoundTrip:
     def test_plain_triple_roundtrip(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')
+        ds2.parse(data=out, format='trig')
         g1 = ds2.graph(G1)
         assert (ex('s'), ex('p'), ex('o')) in g1
 
     def test_triple_term_roundtrip(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')
+        ds2.parse(data=out, format='trig')
         g1 = ds2.graph(G1)
         g2 = ds2.graph(G2)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g1
@@ -762,10 +762,10 @@ class TestRoundTrip:
 
     def test_graph_isolation_preserved_after_roundtrip(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='trig')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')
+        ds2.parse(data=out, format='trig')
         g1 = ds2.graph(G1)
         g2 = ds2.graph(G2)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) not in g2
@@ -773,13 +773,13 @@ class TestRoundTrip:
 
     def test_triple_count_preserved(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
+        ds.parse(data=TRIG_BASIC, format='trig')
         g1_before = len(ds.graph(G1))
         g2_before = len(ds.graph(G2))
 
-        out = ds.serialize(format='trig12')
+        out = ds.serialize(format='trig')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')
+        ds2.parse(data=out, format='trig')
 
         assert len(ds2.graph(G1)) == g1_before
         assert len(ds2.graph(G2)) == g2_before
@@ -803,7 +803,7 @@ NQ_BASIC = (
 class TestNQ12MultiGraph:
     def test_parse_two_named_graphs(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         g1 = ds.graph(G1)
         g2 = ds.graph(G2)
         assert isinstance(g1, StarLayerGraph)
@@ -811,19 +811,19 @@ class TestNQ12MultiGraph:
 
     def test_triple_term_in_graph1(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         g1 = ds.graph(G1)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g1
 
     def test_triple_term_in_graph2(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         g2 = ds.graph(G2)
         assert (None, None, (ex('bob'), ex('likes'), ex('carol'))) in g2
 
     def test_graph_isolation(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         g1 = ds.graph(G1)
         g2 = ds.graph(G2)
         assert (None, None, (ex('bob'), ex('likes'), ex('carol'))) not in g1
@@ -831,29 +831,29 @@ class TestNQ12MultiGraph:
 
     def test_plain_triple_in_named_graph(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         g1 = ds.graph(G1)
         assert (ex('s'), ex('p'), ex('o')) in g1
 
     def test_serialize_nq12_includes_graph_names(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
-        out = ds.serialize(format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
+        out = ds.serialize(format='nq')
         assert f'<{EX}graph1>' in out
         assert f'<{EX}graph2>' in out
 
     def test_serialize_nq12_triple_terms(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
-        out = ds.serialize(format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
+        out = ds.serialize(format='nq')
         assert '<<(' in out
 
     def test_nq12_roundtrip(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
-        out = ds.serialize(format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
+        out = ds.serialize(format='nq')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='nq12')
+        ds2.parse(data=out, format='nq')
         g1 = ds2.graph(G1)
         g2 = ds2.graph(G2)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g1
@@ -862,32 +862,32 @@ class TestNQ12MultiGraph:
 
     def test_nq12_triple_count_preserved(self):
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
+        ds.parse(data=NQ_BASIC, format='nq')
         before = {G1.value: len(ds.graph(G1)), G2.value: len(ds.graph(G2))}
-        out = ds.serialize(format='nq12')
+        out = ds.serialize(format='nq')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='nq12')
+        ds2.parse(data=out, format='nq')
         assert len(ds2.graph(G1)) == before[G1.value]
         assert len(ds2.graph(G2)) == before[G2.value]
 
     def test_cross_format_trig_to_nq12(self):
         """Parse TriG 1.2, serialize to N-Quads 1.2, re-parse — data preserved."""
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=TRIG_BASIC, format='trig12')
-        out = ds.serialize(format='nq12')
+        ds.parse(data=TRIG_BASIC, format='trig')
+        out = ds.serialize(format='nq')
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='nq12')
+        ds2.parse(data=out, format='nq')
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in ds2.graph(G1)
         assert (None, None, (ex('bob'), ex('likes'), ex('carol'))) in ds2.graph(G2)
 
     def test_cross_format_nq12_to_trig(self):
         """Parse N-Quads 1.2, serialize to TriG 1.2, re-parse — data preserved."""
         ds = StarLayerDataset(default_union=False)
-        ds.parse(data=NQ_BASIC, format='nq12')
-        out = ds.serialize(format='trig12')
+        ds.parse(data=NQ_BASIC, format='nq')
+        out = ds.serialize(format='trig')
         assert 'graph1> {' in out or 'graph1 {' in out  # Oxigraph's TriG writer has no GRAPH keyword
         ds2 = StarLayerDataset(default_union=False)
-        ds2.parse(data=out, format='trig12')
+        ds2.parse(data=out, format='trig')
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in ds2.graph(G1)
         assert (None, None, (ex('bob'), ex('likes'), ex('carol'))) in ds2.graph(G2)
 
@@ -939,7 +939,7 @@ class TestChainingContractMatchesRdflib:
         ds = StarLayerDataset(default_union=False)
         ds.add((URIRef(EX+'s'), URIRef(EX+'p'), URIRef(EX+'o')))
         dest = tmp_path / 'out.trig'
-        assert ds.serialize(destination=str(dest), format='trig12') is None  # the old class returned the dataset
+        assert ds.serialize(destination=str(dest), format='trig') is None  # the old class returned the dataset
         assert dest.exists()
 
 

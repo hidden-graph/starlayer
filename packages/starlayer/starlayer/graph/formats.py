@@ -1,6 +1,6 @@
 """Format names to ``pyoxigraph.RdfFormat``.
 
-``turtle`` means Turtle 1.2 and keeps lexical forms as written; ``turtle12`` is an alias. ``n3`` is read and written as Turtle.
+``turtle`` means Turtle 1.2 and keeps lexical forms as written. ``n3`` is read and written as Turtle.
 TriX, HexTuples and ``longturtle`` are not available (the first was dropped; see docs/working/oxgraph-wrapper.md).
 """
 
@@ -13,11 +13,11 @@ import pyoxigraph as ox
 _F = ox.RdfFormat
 _NAMES: dict[str, ox.RdfFormat] = {}
 for _names, _fmt in (
-    (("turtle", "turtle12", "ttl", "text/turtle", "n3", "text/n3"), _F.TURTLE),
-    (("trig", "trig12", "application/trig"), _F.TRIG),
-    (("nt", "nt12", "ntriples", "n-triples", "application/n-triples", "nt11"), _F.N_TRIPLES),
-    (("nq", "nq12", "nquads", "n-quads", "application/n-quads"), _F.N_QUADS),
-    (("xml", "rdf-xml", "rdfxml", "rdfxml12", "rdf/xml", "pretty-xml", "application/rdf+xml"), _F.RDF_XML),
+    (("turtle", "ttl", "text/turtle", "n3", "text/n3"), _F.TURTLE),
+    (("trig", "application/trig"), _F.TRIG),
+    (("nt", "ntriples", "n-triples", "application/n-triples", "nt11"), _F.N_TRIPLES),
+    (("nq", "nquads", "n-quads", "application/n-quads"), _F.N_QUADS),
+    (("xml", "rdf-xml", "rdfxml", "rdf/xml", "pretty-xml", "application/rdf+xml"), _F.RDF_XML),
     (("json-ld", "jsonld", "application/ld+json"), _F.JSON_LD),
 ):
     for _n in _names:

@@ -6,7 +6,7 @@ from starlayer.graph import StarLayerDataset
 
 def _quads(text):
     ds = StarLayerDataset()
-    ds.parse(data="PREFIX : <http://x/>\n" + text, format="turtle12")
+    ds.parse(data="PREFIX : <http://x/>\n" + text, format="turtle")
     return ds
 
 

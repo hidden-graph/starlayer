@@ -18,7 +18,7 @@ DATA = 'ex:a ex:p <<( ex:s ex:q "hello" )>> .'
 
 
 def conforms(path: str, constraint: str) -> bool:
-    data = StarLayerGraph().parse(data=PREFIXES + DATA, format="turtle12")
+    data = StarLayerGraph().parse(data=PREFIXES + DATA, format="turtle")
     shapes = Graph().parse(
         data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path {path} ; {constraint} ] .",
         format="turtle",

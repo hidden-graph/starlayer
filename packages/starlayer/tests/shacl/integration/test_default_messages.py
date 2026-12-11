@@ -128,7 +128,7 @@ CASES: dict[str, tuple[str, str, list[str]]] = {
 def _run(shapes: str, data: str):
     s, d = StarLayerGraph(), StarLayerGraph()
     s.parse(data=_HEADER + shapes, format="turtle")
-    d.parse(data=_HEADER + data, format="turtle12")
+    d.parse(data=_HEADER + data, format="turtle")
     return validate(d, s)
 
 

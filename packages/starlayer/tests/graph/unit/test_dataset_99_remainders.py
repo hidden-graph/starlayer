@@ -21,10 +21,10 @@ BNode = ox.BlankNode
 P = "@prefix : <http://e/> . "
 
 ONE_TRIPLE = {
-    "nt12": "_:b <http://e/p> <http://e/o> .\n",
-    "nq12": "_:b <http://e/p> <http://e/o> .\n",
-    "turtle12": P + "_:b :p :o .\n",
-    "trig12": P + "_:b :p :o .\n",
+    "nt": "_:b <http://e/p> <http://e/o> .\n",
+    "nq": "_:b <http://e/p> <http://e/o> .\n",
+    "turtle": P + "_:b :p :o .\n",
+    "trig": P + "_:b :p :o .\n",
 }
 
 
@@ -45,20 +45,20 @@ def test_a_label_in_two_documents_is_two_blank_nodes(fmt, kind):
 
 def test_a_label_in_one_turtle_document_is_one_blank_node():
     g = StarLayerGraph()
-    g.parse(data=P + "_:b :p :o . _:b :q :r . :s :t _:b .", format="turtle12")
+    g.parse(data=P + "_:b :p :o . _:b :q :r . :s :t _:b .", format="turtle")
     assert len(g) == 3
     assert len({n for s, _, o in g for n in (s, o) if isinstance(n, BNode)}) == 1
 
 
 def test_a_label_is_one_blank_node_across_the_graph_blocks_of_one_trig_document():
     ds = StarLayerDataset()
-    ds.parse(data=P + "GRAPH :g1 { _:b :p :o } GRAPH :g2 { _:b :q :r }", format="trig12")
+    ds.parse(data=P + "GRAPH :g1 { _:b :p :o } GRAPH :g2 { _:b :q :r }", format="trig")
     assert len({q.subject for q in ds.quads()}) == 1
 
 
 def test_a_label_is_one_blank_node_in_one_n_quads_document():
     ds = StarLayerDataset()
-    ds.parse(data="_:a <http://e/p> _:a .\n_:a <http://e/q> <http://e/r> .\n", format="nq12")
+    ds.parse(data="_:a <http://e/p> _:a .\n_:a <http://e/q> <http://e/r> .\n", format="nq")
     assert len({n for q in ds.quads() for n in (q.subject, q.object) if isinstance(n, BNode)}) == 1
 
 
@@ -70,10 +70,10 @@ RDFXML = (
 
 def test_rdfxml_node_ids_are_one_blank_node_per_document():
     g = StarLayerGraph()
-    g.parse(data=RDFXML, format="rdfxml12")
+    g.parse(data=RDFXML, format="xml")
     (s, _, o), = list(g)
     assert s == o
-    g.parse(data=RDFXML, format="rdfxml12")
+    g.parse(data=RDFXML, format="xml")
     assert len(_subjects(g)) == 2
 
 
@@ -94,7 +94,7 @@ def test_a_query_sees_data_added_by_a_single_graph_parse():
     ds = StarLayerDataset(default_union=True)
     ds.add((E.a, E.p, E.b))
     assert len(list(ds.query("SELECT * WHERE { ?s ?p ?o }"))) == 1
-    ds.parse(data="<http://e/z> <http://e/p> <http://e/y> .", format="nt12")
+    ds.parse(data="<http://e/z> <http://e/p> <http://e/y> .", format="nt")
     assert len(list(ds.query("SELECT * WHERE { ?s ?p ?o }"))) == 2
 
 

@@ -25,7 +25,7 @@ def test_node_by_expression_at_node_shape_violates_when_value_does_not_conform()
             ex:TestNodeShape a sh:NodeShape ;
               sh:class ex:OtherClass .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.parse(
@@ -34,7 +34,7 @@ def test_node_by_expression_at_node_shape_violates_when_value_does_not_conform()
             ex:Invalid a ex:TestClass .
             ex:Valid a ex:TestClass, ex:OtherClass .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -61,7 +61,7 @@ def test_node_by_expression_at_property_shape_violates_when_value_does_not_confo
             ex:AssignedToShape a sh:NodeShape ;
               sh:property [ sh:path ex:email ; sh:minCount 1 ] .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.parse(
@@ -71,7 +71,7 @@ def test_node_by_expression_at_property_shape_violates_when_value_does_not_confo
             ex:Issue2 a ex:Issue ; ex:assignedTo ex:PersonWithEmail .
             ex:PersonWithEmail ex:email "person@example.org" .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -94,7 +94,7 @@ def test_node_by_expression_conforms_when_value_conforms() -> None:
             ex:TestNodeShape a sh:NodeShape ;
               sh:class ex:OtherClass .
         """,
-        format="turtle12",
+        format="turtle",
     )
     data = StarLayerGraph()
     data.parse(
@@ -102,7 +102,7 @@ def test_node_by_expression_conforms_when_value_conforms() -> None:
             @prefix ex: <http://example.org/> .
             ex:Valid a ex:TestClass, ex:OtherClass .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)

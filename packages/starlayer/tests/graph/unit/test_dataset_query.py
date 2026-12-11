@@ -73,7 +73,7 @@ GRAPH <{EX}graph2> {{
 @pytest.fixture
 def ds():
     d = StarLayerDataset()
-    d.parse(data=TRIG, format='trig12')
+    d.parse(data=TRIG, format='trig')
     return d
 
 

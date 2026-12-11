@@ -31,7 +31,7 @@ PREFIXES = (
 
 def _graph(ttl: str) -> StarLayerGraph:
     graph = StarLayerGraph()
-    graph.parse(data=PREFIXES + ttl, format="turtle12")
+    graph.parse(data=PREFIXES + ttl, format="turtle")
     return graph
 
 

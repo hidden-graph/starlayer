@@ -31,7 +31,7 @@ def test_bound_triple_terms_compare_by_value_in_filter_and_in():
     g = StarLayerGraph()
     g.parse(
         data="@prefix : <http://x/> . :a :q <<(:s :p 123)>> . :b :q <<(:s :p 123.0)>> .",
-        format="turtle12",
+        format="turtle",
     )
     for cond in ("?x = ?y", "?x IN (?y)"):
         rows = list(g.query(f"PREFIX : <http://x/> SELECT ?a ?b {{ ?a :q ?x . ?b :q ?y . FILTER({cond} && ?a != ?b) }}"))

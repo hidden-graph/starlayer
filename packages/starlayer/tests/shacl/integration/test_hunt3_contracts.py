@@ -16,7 +16,7 @@ ex:a a ex:T ; ex:name "n" ."""
 
 def _schema():
     graph = StarLayerGraph()
-    graph.parse(data=SHAPES, format="turtle12")
+    graph.parse(data=SHAPES, format="turtle")
     return graph, StarShaclProcessor(shacl_graph=graph)
 
 

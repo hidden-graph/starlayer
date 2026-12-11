@@ -74,10 +74,10 @@ def test_syntax_negative(entry):
 
 # Helpers the sqe coverage tests import (they run the evaluation fixtures).
 _DATA_FORMAT_BY_SUFFIX = {
-    ".ttl": "turtle12",
-    ".trig": "trig12",
-    ".nq": "nq12",
-    ".nt": "nt12",
+    ".ttl": "turtle",
+    ".trig": "trig",
+    ".nq": "nq",
+    ".nt": "nt",
 }
 
 
@@ -103,7 +103,7 @@ def _data_format(entry) -> str:
 # Dataset gave wrong (usually empty) results, misattributed at the time to
 # a starlayer.graph in-memory-backend or algebra-round-trip bug - neither was at
 # fault, this harness was simply loading the data into the wrong container.
-_DATASET_FORMATS = {"trig12", "nq12"}
+_DATASET_FORMATS = {"trig", "nq"}
 
 
 def _new_graph(entry) -> StarLayerGraph | StarLayerDataset:

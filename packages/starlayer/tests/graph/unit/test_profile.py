@@ -27,7 +27,7 @@ ex:d ex:name "Untyped" .
 
 def _graph(cls=StarLayerGraph):
     g = cls()
-    g.parse(data=TTL, format="turtle12")
+    g.parse(data=TTL, format="turtle")
     return g
 
 

@@ -51,7 +51,7 @@ Each entry's filename (``_FILENAME_BY_NAME``) is private internal
 plumbing for this module's own registry and for computing that entry's
 resource IRI - not a public way to reach the data. To get an entry's
 content as Turtle text: ``get_ontology_graph(name).serialize(format=
-'turtle12')``.
+'turtle')``.
 
 **What's here**: an OWL/RDFS ontology and a SHACL shapes graph for each of
 five vocabularies, plus further registered entries with no ontology

@@ -12,7 +12,7 @@ DATA = "@prefix : <http://x/> . :s :q :o . << :s :q :o >> :cert 0.9 . :a :q <<(:
 
 def _graph():
     g = StarLayerGraph()
-    g.parse(data=DATA, format="turtle12")
+    g.parse(data=DATA, format="turtle")
     return g
 
 

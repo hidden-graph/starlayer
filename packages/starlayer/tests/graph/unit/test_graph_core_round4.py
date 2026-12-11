@@ -65,6 +65,6 @@ def test_serializers_include_the_default_graph():
     d = StarLayerDataset()
     d.add((E("s"), E("p"), E("o")))
     d.graph(E("g1")).add((E("s"), E("p"), E("o2")))
-    assert "<http://e/s> <http://e/p> <http://e/o> ." in d.serialize(format="nq12")
-    assert "<http://e/o>" in d.serialize(format="trig12") or "http://e/o ." in d.serialize(format="trig12")
+    assert "<http://e/s> <http://e/p> <http://e/o> ." in d.serialize(format="nq")
+    assert "<http://e/o>" in d.serialize(format="trig") or "http://e/o ." in d.serialize(format="trig")
     assert len(list(d.quads())) == 2

@@ -42,7 +42,7 @@ def _violation_components(result) -> list:
 
 def _data(ttl: str) -> StarLayerGraph:
     data = StarLayerGraph()
-    data.parse(data=ttl, format="turtle12")
+    data.parse(data=ttl, format="turtle")
     return data
 
 

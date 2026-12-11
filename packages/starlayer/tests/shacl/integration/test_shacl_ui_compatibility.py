@@ -109,7 +109,7 @@ def test_shui_annotations_do_not_interfere_with_rdf12_triple_term_data() -> None
     data.parse(data="""
         @prefix ex: <http://example.org/> .
         ex:alice ex:claims <<( ex:bob ex:age 42 )>> .
-    """, format="turtle12")
+    """, format="turtle")
 
     shapes = StarLayerGraph()
     shapes.parse(data="""

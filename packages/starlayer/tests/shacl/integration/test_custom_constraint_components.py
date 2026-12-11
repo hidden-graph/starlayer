@@ -78,7 +78,7 @@ def test_ask_based_custom_component_over_rdf12_triple_term_value() -> None:
         @prefix ex: <http://example.org/> .
         ex:alice ex:claims <<( ex:bob ex:age 42 )>> .
         ex:carol ex:claims ex:not_a_triple .
-    """, format="turtle12")
+    """, format="turtle")
 
     shapes = StarLayerGraph()
     shapes.parse(data="""

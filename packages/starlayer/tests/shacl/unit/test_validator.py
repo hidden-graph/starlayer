@@ -248,7 +248,7 @@ def test_validate_reifier_shape_violation_survives_advanced_mode() -> None:
             @prefix ex: <http://example.org/> .
             ex:alice ex:value "A" {| ex:source ex:Somewhere |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     shapes = StarLayerGraph()
@@ -291,7 +291,7 @@ def test_validate_reification_required_conforms_when_reifier_exists() -> None:
             @prefix ex: <http://example.org/> .
             ex:alice ex:value "A" {| ex:source ex:Somewhere |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     shapes = StarLayerGraph()
@@ -323,7 +323,7 @@ def test_validate_reifier_shape_violation_when_reifier_does_not_conform() -> Non
             @prefix ex: <http://example.org/> .
             ex:alice ex:value "A" {| ex:source ex:Somewhere |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     shapes = StarLayerGraph()
@@ -367,7 +367,7 @@ def test_validate_reifier_shape_conforms_when_reifier_conforms() -> None:
             @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
             ex:alice ex:value "A" {| ex:date "2019-12-05"^^xsd:date |} .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     shapes = StarLayerGraph()
@@ -567,7 +567,7 @@ class TestInputsAndHelpers:
 
     def _graph(self, ttl: str) -> StarLayerGraph:
         g = StarLayerGraph()
-        g.parse(data=ttl, format="turtle12")
+        g.parse(data=ttl, format="turtle")
         return g
 
     def test_apply_rules_rejects_a_data_graph_that_is_not_a_starlayer_graph(self) -> None:

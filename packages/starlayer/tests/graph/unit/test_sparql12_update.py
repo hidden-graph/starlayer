@@ -36,7 +36,7 @@ DATASET = """
 @pytest.fixture
 def g():
     sg = StarLayerGraph()
-    sg.parse(data=DATASET, format='turtle12')
+    sg.parse(data=DATASET, format='turtle')
     return sg
 
 
@@ -228,7 +228,7 @@ class TestU4DeletingOneReifierLeavesTheOthers:
     @pytest.fixture
     def shared(self):
         sg = StarLayerGraph()
-        sg.parse(data=SHARED, format='turtle12')
+        sg.parse(data=SHARED, format='turtle')
         return sg
 
     @staticmethod

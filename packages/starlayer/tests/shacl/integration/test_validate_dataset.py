@@ -16,14 +16,14 @@ SHAPES = PREFIXES + "ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ s
 
 def _shapes() -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=SHAPES, format="turtle12")
+    g.parse(data=SHAPES, format="turtle")
     return g
 
 
 def _dataset(default_union: bool) -> StarLayerDataset:
     dataset = StarLayerDataset(default_union=default_union)
-    dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P ; ex:v 1 .", format="turtle12")
-    dataset.graph(BAD).parse(data=PREFIXES + "ex:b a ex:P .", format="turtle12")
+    dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P ; ex:v 1 .", format="turtle")
+    dataset.graph(BAD).parse(data=PREFIXES + "ex:b a ex:P .", format="turtle")
     return dataset
 
 
@@ -35,8 +35,8 @@ def test_a_dataset_is_validated_as_the_union_of_its_graphs(default_union: bool) 
 @pytest.mark.parametrize("default_union", [True, False])
 def test_a_violation_that_needs_triples_of_two_graphs_is_found_only_in_the_union(default_union: bool) -> None:
     dataset = StarLayerDataset(default_union=default_union)
-    dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P .", format="turtle12")  # the type
-    dataset.graph(BAD).parse(data=PREFIXES + "ex:a ex:v 1 .", format="turtle12")  # the value
+    dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P .", format="turtle")  # the type
+    dataset.graph(BAD).parse(data=PREFIXES + "ex:a ex:v 1 .", format="turtle")  # the value
     assert validate(dataset, _shapes(), meta_shacl=False).conforms  # together the node conforms
     per_graph = validate_each(dataset, _shapes(), meta_shacl=False)
     assert {name: r.conforms for name, r in per_graph.items()} == {GOOD: False, BAD: True}  # alone, one of them does not
@@ -51,14 +51,14 @@ def test_validate_each_validates_the_graphs_of_a_dataset_alone() -> None:
 def test_validate_each_includes_the_default_graph_only_when_it_holds_triples() -> None:
     dataset = _dataset(True)
     assert None not in validate_each(dataset, _shapes(), meta_shacl=False)
-    dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle12")
+    dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle")
     results = validate_each(dataset, _shapes(), meta_shacl=False)
     assert list(results)[0] is None and results[None].conforms
 
 
 def _graph() -> StarLayerGraph:
     graph = StarLayerGraph()
-    graph.parse(data=PREFIXES + "ex:a a ex:P ; ex:v 1 .", format="turtle12")
+    graph.parse(data=PREFIXES + "ex:a a ex:P ; ex:v 1 .", format="turtle")
     return graph
 
 
@@ -99,7 +99,7 @@ def test_validate_each_takes_a_pyoxigraph_store_as_a_dataset() -> None:
 
 def test_validate_each_keys_a_default_graph_with_triples_by_none() -> None:
     dataset = _dataset(True)
-    dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle12")
+    dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle")
     results = validate_each(dataset, _shapes(), meta_shacl=False)
     assert list(results) == [None, BAD, GOOD] and results[None].conforms
 

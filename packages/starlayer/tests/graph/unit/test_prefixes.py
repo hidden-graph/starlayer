@@ -12,7 +12,7 @@ TTL = "@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @pr
 
 def _graph(ttl: str = TTL, **kwargs) -> StarLayerGraph:
     g = StarLayerGraph(**kwargs)
-    g.parse(data=ttl, format="turtle12")
+    g.parse(data=ttl, format="turtle")
     return g
 
 
@@ -72,14 +72,14 @@ def test_it_works_on_a_plain_rdflib_graph() -> None:
 
 def test_the_turtle12_writer_declares_exactly_these_prefixes() -> None:
     g = _graph()
-    written = [line.split()[1].rstrip(":") for line in g.serialize(format="turtle12", only_used=True).splitlines() if line.startswith("@prefix")]
+    written = [line.split()[1].rstrip(":") for line in g.serialize(format="turtle", only_used=True).splitlines() if line.startswith("@prefix")]
     assert sorted(written) == _names(g)
 
 
 def test_a_graph_created_with_core_namespaces_can_still_query_and_update() -> None:
     """query()/update() bound rdflib's defaults into the shared store while iterating it, which raised."""
     g = StarLayerGraph()
-    g.parse(data="@prefix ex: <http://e/> . ex:a ex:p 1 .", format="turtle12")
+    g.parse(data="@prefix ex: <http://e/> . ex:a ex:p 1 .", format="turtle")
     assert len(list(g.query("SELECT ?s WHERE { ?s ?p ?o }"))) == 1
     g.update("INSERT DATA { <http://e/b> <http://e/p> 2 }")
     assert len(g) == 2
@@ -92,7 +92,7 @@ def test_parsing_turtle12_does_not_add_rdflibs_default_prefixes_to_a_core_graph(
 
 def test_a_declared_prefix_keeps_its_name_when_the_graph_has_no_default_for_it() -> None:
     g = _graph("@prefix geo: <http://my/geo#> . geo:a geo:p 1 .")
-    assert "@prefix geo: <http://my/geo#>" in g.serialize(format="turtle12")
+    assert "@prefix geo: <http://my/geo#>" in g.serialize(format="turtle")
 
 
 # ---------------------------------------------------------------- methods on StarLayerGraph and StarLayerDataset (GitHub issue #29)
@@ -108,7 +108,7 @@ TRIG = (
 
 def _dataset(trig: str = TRIG, **kwargs) -> StarLayerDataset:
     d = StarLayerDataset(**kwargs)
-    d.parse(data=trig, format="trig12")
+    d.parse(data=trig, format="trig")
     return d
 
 
@@ -140,7 +140,7 @@ def test_reduce_prefixes_can_be_asked_to_keep_a_prefix() -> None:
 def test_the_reduced_graph_serializes_the_same_turtle() -> None:
     g = _graph(TT_TTL)
     # store order differs between a graph and its copy, so compare the lines (prefix declarations and statements), not the text
-    assert sorted(_reduced(g).serialize(format="turtle12").split()) == sorted(g.serialize(format="turtle12", only_used=True).split())
+    assert sorted(_reduced(g).serialize(format="turtle").split()) == sorted(g.serialize(format="turtle", only_used=True).split())
 
 
 def test_reduce_prefixes_of_a_graph_with_nothing_in_a_namespace_has_no_bindings() -> None:

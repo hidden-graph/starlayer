@@ -50,7 +50,7 @@ def test_negated_set_and_zero_length_paths_do_not_expose_triple_term_encoding():
     g.parse(
         data="@prefix : <http://e/> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
         ":a :p :b . :r rdf:reifies <<( :a :p :b )>> . :b :q :c .",
-        format="turtle12",
+        format="turtle",
     )
     negated = list(g.query(P + "SELECT * WHERE { ?s !:p ?o }"))
     assert len(negated) == 2  # (:b :c) and (:r, the triple term); never the term's own components

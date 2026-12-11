@@ -177,25 +177,25 @@ class TestOxGraphIntegration:
 class TestTurtle12:
     def test_parse_ltr(self):
         g = StarLayerGraph()
-        g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--ltr .', format='turtle12')
+        g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--ltr .', format='turtle')
         results = list(g.triples((None, None, None)))
         assert results == [(ex('s'), ex('p'), dls('hello', 'en', 'ltr'))]
 
     def test_parse_rtl_non_ascii(self):
         g = StarLayerGraph()
-        g.parse(data=f'<{EX}s> <{EX}p> "HTML היא שפת סימון"@he--rtl .', format='turtle12')
+        g.parse(data=f'<{EX}s> <{EX}p> "HTML היא שפת סימון"@he--rtl .', format='turtle')
         obj = next(g.objects(ex('s'), ex('p')))
         assert obj == dls('HTML היא שפת סימון', 'he', 'rtl')
 
     def test_invalid_direction_raises(self):
         g = StarLayerGraph()
         with pytest.raises(FormatError, match="ltr.*rtl"):  # Oxigraph raises FormatError (O5)
-            g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--sideways .', format='turtle12')
+            g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--sideways .', format='turtle')
 
     def test_round_trip_turtle12(self):
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
-        text, g2 = round_trip(g, 'turtle12')
+        text, g2 = round_trip(g, 'turtle')
         assert '"hello"@en--ltr' in text
         assert '@version "1.2" .' in text
         assert list(g2.triples((None, None, None))) == list(g.triples((None, None, None)))
@@ -206,7 +206,7 @@ class TestTurtle12:
         # get the @version "1.2" directive - it's new RDF 1.2 syntax too.
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
-        text = g.serialize(format='turtle12')
+        text = g.serialize(format='turtle')
         assert '@version "1.2" .' in text
 
 
@@ -218,13 +218,13 @@ class TestNTriples12:
     def test_parse(self):
         nt = f'<{EX}s> <{EX}p> "hello"@en--ltr .\n'
         g = StarLayerGraph()
-        g.parse(data=nt, format='nt12')
+        g.parse(data=nt, format='nt')
         assert list(g.triples((None, None, None))) == [(ex('s'), ex('p'), dls('hello', 'en', 'ltr'))]
 
     def test_round_trip_nt12(self):
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
-        text, g2 = round_trip(g, 'nt12')
+        text, g2 = round_trip(g, 'nt')
         assert '"hello"@en--ltr' in text
         assert 'VERSION "1.2"' in text
         assert list(g2.triples((None, None, None))) == list(g.triples((None, None, None)))
@@ -232,7 +232,7 @@ class TestNTriples12:
     def test_round_trip_nq12(self):
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
-        text, g2 = round_trip(g, 'nq12')
+        text, g2 = round_trip(g, 'nq')
         assert '"hello"@en--ltr' in text
         assert list(g2.triples((None, None, None))) == list(g.triples((None, None, None)))
 
@@ -249,12 +249,12 @@ class TestTrig12:
         ds.parse(data=f'''
             @prefix : <{EX}> .
             GRAPH :g1 {{ :s :p "hello"@en--ltr . }}
-        ''', format='trig12')
-        text = ds.serialize(format='trig12')
+        ''', format='trig')
+        text = ds.serialize(format='trig')
         assert '"hello"@en--ltr' in text
 
         ds2 = StarLayerDataset()
-        ds2.parse(data=text, format='trig12')
+        ds2.parse(data=text, format='trig')
         quads = list(ds2.quads((None, None, None)))
         assert any(o == dls('hello', 'en', 'ltr') for _, _, o, _ in quads)
 
@@ -264,7 +264,7 @@ class TestTrig12:
 # ---------------------------------------------------------------------------
 
 class TestOtherFormats:
-    @pytest.mark.parametrize('fmt', ['rdfxml12'])
+    @pytest.mark.parametrize('fmt', ['xml'])
     def test_round_trip(self, fmt):
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))

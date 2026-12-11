@@ -24,7 +24,7 @@ from starlayer.graph import StarLayerDataset, StarLayerGraph, isomorphic
 
 from .harness import bindings_match, data_format, load_index, parse_srj
 
-_DATASET_FORMATS = {"trig12", "nq12"}
+_DATASET_FORMATS = {"trig", "nq"}
 
 
 def _new_graph(entry) -> StarLayerGraph | StarLayerDataset:
@@ -71,7 +71,7 @@ def test_eval_select_original_query(entry):
 def test_eval_construct_original_query(entry):
     query_text = entry.read(entry.query_file)
     expected_graph = StarLayerGraph()
-    expected_graph.parse(data=entry.read(entry.result_file), format="turtle12")
+    expected_graph.parse(data=entry.read(entry.result_file), format="turtle")
 
     g = _new_graph(entry)
     if entry.data_file:

@@ -21,7 +21,7 @@ EX = lambda name: NamedNode("http://ex/" + name)  # noqa: E731
 
 def _graph(ttl):
     g = StarLayerGraph()
-    g.parse(data=PREFIXES + ttl, format="turtle12")
+    g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 
@@ -156,12 +156,12 @@ DATA = ":a :p :b . :b :q :c . :c :p :d . :d :p :a . :x :p :b ."
 @pytest.mark.parametrize("focus", ["a", "b", "c", "d"])
 def test_inverse_of_a_composite_path_matches_sparql(sparql_path, shacl_path, focus):
     data = StarLayerGraph()
-    data.parse(data="@prefix : <http://e/> . " + DATA, format="turtle12")
+    data.parse(data="@prefix : <http://e/> . " + DATA, format="turtle")
     oracle = Graph().parse(data="@prefix : <http://e/> . " + DATA, format="turtle")
     shapes = StarLayerGraph()
     shapes.parse(
         data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> . :S sh:path " + shacl_path + " .",
-        format="turtle12",
+        format="turtle",
     )
     root = next(shapes.objects(NamedNode("http://e/S"), NamedNode("http://www.w3.org/ns/shacl#path")))
     got = {str(v) for v in path_values(data, NamedNode("http://e/" + focus), root, shapes)}

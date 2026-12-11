@@ -16,7 +16,7 @@ SELECT = "SELECT ?s ?o ?u WHERE { ?s <urn:p> ?o OPTIONAL { ?s <urn:zz> ?u } }"
 @pytest.fixture
 def g():
     graph = StarLayerGraph()
-    graph.parse(data=DATA, format="turtle12")
+    graph.parse(data=DATA, format="turtle")
     return graph
 
 
@@ -161,7 +161,7 @@ def test_prefixes_true_adds_the_prefixes_used_and_only_those():
 
 def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
     g = StarLayerGraph()
-    g.parse(data='@prefix ex: <http://example.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ex:a ex:p 5, "x", "hi"@en--ltr .', format="turtle12")
+    g.parse(data='@prefix ex: <http://example.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ex:a ex:p 5, "x", "hi"@en--ltr .', format="turtle")
     rows = json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(typed=True))["rows"]
     assert {"o": {"value": "5", "datatype": "xsd:integer"}} in rows
     assert {"o": {"value": "5", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}} in g.query("SELECT ?o WHERE { ?s ?p ?o }").to_dict()["rows"]

@@ -38,4 +38,4 @@ def test_manchester_round_trip_and_alias_and_file(tmp_path):
 
 def test_rdfxml12_is_an_alias_of_rdf_xml():
     g = StarLayerGraph().parse(data=TEXT, format="manchester")
-    assert isomorphic(StarLayerGraph().parse(data=g.serialize(format="rdfxml12"), format="rdfxml12"), g)
+    assert isomorphic(StarLayerGraph().parse(data=g.serialize(format="xml"), format="xml"), g)

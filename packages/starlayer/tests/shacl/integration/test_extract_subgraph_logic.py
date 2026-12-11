@@ -31,7 +31,7 @@ RED = "[ sh:property [ sh:path ex:colour ; sh:hasValue \"red\" ] ]"
 
 def _graph(ttl: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=PREFIXES + ttl, format="turtle12")
+    g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 

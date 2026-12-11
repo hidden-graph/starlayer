@@ -32,7 +32,7 @@ def _build(root: Path, module: Path, tmp_path: Path) -> tuple[StarLayerDataset, 
     trig = tmp_path / "codekg.trig"
     refresh([module], root, trig_path=trig)
     dataset = StarLayerDataset()
-    dataset.parse(str(trig), format="trig12")
+    dataset.parse(str(trig), format="trig")
     return dataset, trig
 
 
@@ -56,7 +56,7 @@ def test_a_second_build_replaces_the_stamp(repo, tmp_path):
     _, trig = _build(root, module, tmp_path)
     refresh([module], root, trig_path=trig)
     dataset = StarLayerDataset()
-    dataset.parse(str(trig), format="trig12")
+    dataset.parse(str(trig), format="trig")
     assert len(list(dataset.graph(BUILD_GRAPH_IRI).subjects(RDF.type, CODEKG_NS.KGBuild))) == 1
     assert len(list(dataset.graph(BUILD_GRAPH_IRI).objects(None, CODEKG_NS.builtAt))) == 1
 

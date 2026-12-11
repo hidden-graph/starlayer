@@ -254,7 +254,7 @@ def test_validate_and_extract_work_on_an_endpoint_graph(endpoint, graph_name) ->
     from starlayer.shacl import extract_subgraph, validate
 
     shapes = StarLayerGraph()
-    shapes.parse(data=_SHAPES, format="turtle12")
+    shapes.parse(data=_SHAPES, format="turtle")
     g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
     g.add((_n("a"), ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), _n("P")))
     assert not validate(g, shapes, meta_shacl=False).conforms
@@ -311,7 +311,7 @@ def test_a_dataset_is_validated_as_its_union(endpoint, two_graphs) -> None:
     _seed(endpoint, g1, (EX + "a", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", f"<{EX}P>"))
     _seed(endpoint, g2, (EX + "a", EX + "v", "1"))  # the type is in one graph, the value in another
     shapes = StarLayerGraph()
-    shapes.parse(data=_SHAPES, format="turtle12")
+    shapes.parse(data=_SHAPES, format="turtle")
     ds = StarLayerDataset(endpoint=endpoint, default_union=False)
     assert validate(ds, shapes, meta_shacl=False).conforms
 

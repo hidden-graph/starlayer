@@ -20,7 +20,7 @@ from starlayer.graph.compare import isomorphic
 
 def _graph(data: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=data, format="turtle12")
+    g.parse(data=data, format="turtle")
     return g
 
 
@@ -162,7 +162,7 @@ def _people(n, city_suffix=""):
     for i in range(n):
         lines.append(f'ex:p{i} ex:name "Person {i}" ; ex:addr [ ex:city "City {i % 7}{city_suffix}" ; ex:zip "{10000 + i % 90}" ] .')
     g = StarLayerGraph()
-    g.parse(data="\n".join(lines), format="turtle12")
+    g.parse(data="\n".join(lines), format="turtle")
     return g
 
 
@@ -184,10 +184,10 @@ def test_isomorphic_still_treats_a_simple_literal_and_xsd_string_as_equal():
     from starlayer.graph.compare import isomorphic
 
     a, b = StarLayerGraph(), StarLayerGraph()
-    a.parse(data='@prefix ex: <http://e/> . ex:a ex:p "x" .', format="turtle12")
+    a.parse(data='@prefix ex: <http://e/> . ex:a ex:p "x" .', format="turtle")
     b.parse(
         data='@prefix ex: <http://e/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ex:a ex:p "x"^^xsd:string .',
-        format="turtle12",
+        format="turtle",
     )
     assert isomorphic(a, b)
 

@@ -22,7 +22,7 @@ PREFIXES = (
 
 
 def g(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle12")
+    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle")
 
 
 DATA = """

@@ -118,7 +118,7 @@ def test_remove_of_a_triple_follows_default_union():
     assert len(isolated.graph(E("g"))) == 1  # only the default graph was touched (len() of a non-union dataset counts the default graph only)
 
 
-@pytest.mark.parametrize("fmt", ["trig12", "nq12"])
+@pytest.mark.parametrize("fmt", ["trig", "nq"])
 def test_default_graph_is_written_without_a_name_and_read_back_as_default(fmt):
     ds = StarLayerDataset()
     ds.add((E("a"), E("p"), E("b")))

@@ -17,7 +17,7 @@ RDF_TYPE = RDF.type
 
 def _graph(data: str) -> StarLayerGraph:
     g = StarLayerGraph()
-    g.parse(data=data, format="turtle12")
+    g.parse(data=data, format="turtle")
     return g
 
 
@@ -73,7 +73,7 @@ class TestBasicExtractionAndAcceptanceTest:
     def test_conforms_and_note_is_excluded(self) -> None:
         result = self._extract()
         assert len(result) > 0
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "later note" not in serialized
         assert "100" in serialized  # amount
         assert "acct1" in serialized  # account
@@ -121,7 +121,7 @@ class TestMultiHopPaths:
             "sh:property [ sh:path (ex:employee ex:name) ; sh:minCount 1 ] ."
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "ex:bob" in serialized or "bob" in serialized
         assert "Bob" in serialized
         assert "noise" not in serialized
@@ -145,7 +145,7 @@ class TestMultiHopPaths:
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         assert len(result) > 0
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "dave" not in serialized
         # alice, bob, carol should all appear via their friend edges,
         # including the self-loop - and it must have terminated at all
@@ -171,7 +171,7 @@ class TestNestedShapes:
             "sh:property [ sh:path ex:employee ; sh:node ex:PersonShape ] ."
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "Bob" in serialized
         assert "shh" not in serialized
 
@@ -199,7 +199,7 @@ class TestLogicalConstraints:
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:or ( ex:HasEmail ex:HasPhone ) ."
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "a@example.org" in serialized
         assert "phoneUnused" not in serialized
 
@@ -217,7 +217,7 @@ class TestLogicalConstraints:
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:or ( ex:HasEmail ex:HasPhone ) ."
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "a@example.org" in serialized
         assert "555" in serialized
 
@@ -234,7 +234,7 @@ class TestLogicalConstraints:
         )
         result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         assert len(result) > 0
-        assert "a@example.org" in result.serialize(format="turtle12")
+        assert "a@example.org" in result.serialize(format="turtle")
 
     def test_sh_xone_second_passing_branch_breaks_conformance(self) -> None:
         """If data later changes so a second xone disjunct also passes,
@@ -281,7 +281,7 @@ class TestQualifiedValueShapeDeterminism:
             "sh:qualifiedMinCount 1 ] ."
         )
         result = extract_subgraph(_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "bob" in serialized and "carol" in serialized
         assert "dave" not in serialized
         assert "Eng" not in serialized
@@ -301,7 +301,7 @@ class TestQualifiedValueShapeDeterminism:
             "sh:qualifiedMinCount 1 ] ."
         )
         result = extract_subgraph(_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "dave" in serialized
 
 
@@ -406,7 +406,7 @@ class TestNoShapesGraphFallsBackToDataGraph:
         data = _graph(self.DATA_WITH_EMBEDDED_SHAPE)
         result = extract_subgraph(data, shape=EX.JEShape, focus_node=EX.je1)
         assert len(result) > 0
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "later note" not in serialized
         assert "100" in serialized
 
@@ -435,7 +435,7 @@ class TestWholeShapesGraphExtraction:
 
     def test_no_filters_unions_every_conforming_entry_point_across_every_shape(self) -> None:
         result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" in serialized
 
@@ -443,14 +443,14 @@ class TestWholeShapesGraphExtraction:
         # bob (a Person with no ex:name) doesn't conform to PersonShape -
         # must be silently excluded from the union, not raise.
         result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
-        assert "bob" not in result.serialize(format="turtle12")
+        assert "bob" not in result.serialize(format="turtle")
 
     def test_shape_alone_unions_every_real_target_of_that_one_shape(self) -> None:
         from tests.support.terms import Namespace
 
         EX = Namespace("http://example.org/")
         result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" not in serialized  # CompanyShape's own target, not PersonShape's
 
@@ -464,7 +464,7 @@ class TestWholeShapesGraphExtraction:
 
         EX = Namespace("http://example.org/")
         result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES), focus_node=EX.alice)
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" not in serialized
 
@@ -487,7 +487,7 @@ class TestWholeShapesGraphExtraction:
         result = extract_subgraph(
             _graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape, focus_node=EX.alice
         )
-        serialized = result.serialize(format="turtle12")
+        serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" not in serialized
 
@@ -498,10 +498,10 @@ def test_a_dataset_is_refused_and_one_of_its_graphs_is_accepted() -> None:
 
     prefixes = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
     dataset = StarLayerDataset()
-    dataset.parse(data=prefixes + "ex:a a ex:P ; ex:v 1 .", format="turtle12")
+    dataset.parse(data=prefixes + "ex:a a ex:P ; ex:v 1 .", format="turtle")
     shapes = StarLayerGraph()
     shapes.parse(
-        data=prefixes + "ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:v ; sh:minCount 1 ] .", format="turtle12"
+        data=prefixes + "ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:v ; sh:minCount 1 ] .", format="turtle"
     )
     with pytest.raises(TypeError, match="not a dataset"):
         extract_subgraph(dataset, shapes)

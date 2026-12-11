@@ -14,7 +14,7 @@ def test_rdf12_fixture_target_resolution_for_triple_term_target_node() -> None:
     data = StarLayerGraph()
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_target_node_shape.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_target_node_shape.ttl"), format="turtle")
     shapes.add((EX.TripleTargetShape, SH.targetNode, (EX.s, EX.p, EX.o)))
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -52,7 +52,7 @@ def test_rdf12_fixture_triple_term_node_kind_component_evaluation() -> None:
     data.add((EX.focus, EX.says, EX.not_tt))
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape("rdf12_triple_term_node_kind.ttl"), format="turtle12")
+    shapes.parse(data=load_shape("rdf12_triple_term_node_kind.ttl"), format="turtle")
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
 
@@ -99,11 +99,11 @@ def test_rdf12_fixture_structural_component_behaviors(
             ex:focus ex:says <<( ex:a ex:p ex:b )>>, ex:not_tt .
             ex:focus ex:other ex:not_tt .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     shapes = StarLayerGraph()
-    shapes.parse(data=load_shape(shape_file), format="turtle12")
+    shapes.parse(data=load_shape(shape_file), format="turtle")
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
 
@@ -176,7 +176,7 @@ def test_rdf12_not_wrapping_has_value_with_triple_term_value() -> None:
                 sh:not [ sh:hasValue <<( ex:bob ex:knows ex:carol )>> ] ;
               ] .
         """,
-        format="turtle12",
+        format="turtle",
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)

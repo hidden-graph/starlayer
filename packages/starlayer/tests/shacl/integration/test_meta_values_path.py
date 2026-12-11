@@ -29,7 +29,7 @@ def _meta(path: str, predicate: str) -> tuple[bool, str]:
     shapes.parse(
         data=PREFIXES
         + f"ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path {path} ; {predicate} 100 ] .",
-        format="turtle12",
+        format="turtle",
     )
     try:
         outcome = meta_validate(shapes)

@@ -33,7 +33,7 @@ SHORT = ox.Literal("short")
 
 def _graph(ttl):
     g = StarLayerGraph()
-    g.parse(data=ttl, format="turtle12")
+    g.parse(data=ttl, format="turtle")
     return g
 
 

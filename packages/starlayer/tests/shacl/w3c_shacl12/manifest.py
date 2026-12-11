@@ -45,7 +45,7 @@ def uri_to_path(iri: URIRef) -> Path:
 def load_document(path: Path) -> Graph:
     """Parse ``path`` as Turtle 1.2, cached, with its own file:// IRI as base.
 
-    Uses ``format="turtle12"`` (StarLayerGraph's own RDF-1.2-aware parser,
+    Uses ``format="turtle"`` (StarLayerGraph's own RDF-1.2-aware parser,
     ``starlayer.graph.manchester.turtle_parser.StarLayerTurtleParser``), not plain
     ``"turtle"`` - confirmed empirically that several suite fixtures use
     genuine RDF 1.2 Turtle syntax plain rdflib's parser rejects outright:

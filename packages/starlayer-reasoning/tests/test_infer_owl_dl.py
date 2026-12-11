@@ -71,7 +71,7 @@ class TestOwlDlDisjunctiveEntailment:
             ex:Man owl:disjointWith ex:Woman .
             ex:Person rdfs:subClassOf [ owl:unionOf ( ex:Man ex:Woman ) ] .
             ex:alice a ex:Person, [ owl:complementOf ex:Man ] .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
     def test_owlrl_cannot_derive_this(self):
@@ -120,7 +120,7 @@ class TestOwlDlSubClassClosure:
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:Employee rdfs:subClassOf ex:Person .
             ex:alice a ex:Manager .
-        """, format="turtle12")
+        """, format="turtle")
         closed = g.infer(entailment=ENTAILMENT['OWL-Direct'])
         assert (EX.alice, RDF.type, EX.Employee) in closed
         assert (EX.alice, RDF.type, EX.Person) in closed
@@ -137,7 +137,7 @@ class TestOwlDlInconsistency:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man, ex:Woman .
-        """, format="turtle12")
+        """, format="turtle")
         with raises_kind('inconsistent'):
             g.infer(entailment=ENTAILMENT['OWL-Direct'])
 
@@ -149,7 +149,7 @@ class TestOwlDlInconsistency:
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man .
-        """, format="turtle12")
+        """, format="turtle")
         closed = g.infer(entailment=ENTAILMENT['OWL-Direct'])  # should not raise
         assert (EX.bob, RDF.type, EX.Man) in closed
 
@@ -165,7 +165,7 @@ class TestOwlDlModes:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:alice a ex:Manager .
-        """, format="turtle12")
+        """, format="turtle")
         result = g.infer(entailment=ENTAILMENT['OWL-Direct'], mode="in-place")
         assert result is g
         assert (EX.alice, RDF.type, EX.Employee) in g
@@ -188,7 +188,7 @@ class TestOwlDlTimeout:
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             ex:Cat rdfs:subClassOf ex:Animal .
             ex:alice a ex:Cat .
-        """, format="turtle12")
+        """, format="turtle")
         return g
 
     def test_default_timeout_does_not_interfere_with_a_normal_call(self):

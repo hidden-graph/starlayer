@@ -74,7 +74,7 @@ def _boolean_expr_conforms(expression_ttl: str, target: str = "ex:alice", fmt: s
     since wrapping an already-boolean result in shnex:exists would always see
     a non-empty ``(true)`` or ``(false)`` list and be vacuously true either way.
 
-    ``fmt`` selects the shapes-graph parse format - "turtle12" for cases that
+    ``fmt`` selects the shapes-graph parse format - "turtle" for cases that
     need an RDF 1.2 dir-lang-string literal constant (``"x"@en--ltr``), which
     plain "turtle" doesn't parse.
     """
@@ -367,7 +367,7 @@ def test_shnex_pathvalues_with_triple_rule_carries_rdf12_triple_term() -> None:
     data.parse(data="""
         @prefix ex: <http://example.org/> .
         ex:alice ex:claims <<( ex:bob ex:age 42 )>> .
-    """, format="turtle12")
+    """, format="turtle")
 
     shapes = StarLayerGraph()
     shapes.parse(
@@ -613,8 +613,8 @@ SPARQL_FUNCTION_PIPELINE_CASES = [
     ),
     ("if_true_branch", "sparql:equals ( [ sparql:if ( true 1 2 ) ] 1 )", "turtle"),
     ("hasLang_matching_tag", 'sparql:hasLang ( "hi"@en "en" )', "turtle"),
-    ("hasLangdir_true_for_dirlangstring", 'sparql:hasLangdir ( "hello"@en--ltr )', "turtle12"),
-    ("langdir_extracts_direction", 'sparql:equals ( [ sparql:langdir ( "hello"@en--ltr ) ] "ltr" )', "turtle12"),
+    ("hasLangdir_true_for_dirlangstring", 'sparql:hasLangdir ( "hello"@en--ltr )', "turtle"),
+    ("langdir_extracts_direction", 'sparql:equals ( [ sparql:langdir ( "hello"@en--ltr ) ] "ltr" )', "turtle"),
     (
         "strlangdir_via_langdir_roundtrip",
         'sparql:equals ( [ sparql:langdir ( [ sparql:strlangdir ( "hello" "en" "ltr" ) ] ) ] "ltr" )',
