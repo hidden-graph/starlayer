@@ -181,7 +181,7 @@ def _collect(data: Any, graph: Any) -> tuple[list[tuple[Any, Any, Any, Any]], An
         it: Iterable[Any] = data
     elif hasattr(data, "store") and hasattr(data, "identifier"):  # a graph view: its triples, as default-graph statements
         it = (ox.Quad(q.subject, q.predicate, q.object, _DEFAULT)
-              for q in data.store.quads_for_pattern(None, None, None, data.identifier))
+              for q in data.ox.quads_for_pattern(None, None, None, data.identifier))
     elif hasattr(data, "store"):
         it = data.store
     else:

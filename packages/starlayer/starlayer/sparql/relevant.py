@@ -86,7 +86,7 @@ def relevant_subgraph(
     if isinstance(graph, StarLayerDataset):
         quads, _exact = relevant_quads(graph, query, bindings)
         out_dataset = StarLayerDataset(default_union=graph.default_union)
-        out_dataset.store.extend(sorted(quads, key=repr))  # a fixed insertion order
+        out_dataset.ox.extend(sorted(quads, key=repr))  # a fixed insertion order
         return out_dataset
 
     def run(text: str) -> Iterable[Any]:

@@ -178,7 +178,7 @@ def to_rdflib_rdf11(value: Any, *, bnode_prefix: str | None = None, direction_po
             out.add((to_rdflib_term(q.subject), to_rdflib_term(q.predicate), to_rdflib_term(q.object)))
     else:
         out = Dataset(default_union=value.default_union)
-        for g in value.store.named_graphs():
+        for g in value.ox.named_graphs():
             out.graph(name(g))
         # `Dataset.default_graph` is new in rdflib 7.3; `default_context` is the name before it (deprecated since).
         default = getattr(out, "default_graph", None)
@@ -418,8 +418,8 @@ def dataset_from_rdflib(value: Any) -> Any:
             name: Any = ox.DefaultGraph()
         else:
             name = from_rdflib_term(g.identifier)
-            out.store.add_graph(name)
-        out.store.extend(
+            out.ox.add_graph(name)
+        out.ox.extend(
             ox.Quad(from_rdflib_term(s), from_rdflib_term(p), from_rdflib_term(o), name)
             for s, p, o in g.triples((None, None, None))
             if is_rdf_triple((s, p, o))

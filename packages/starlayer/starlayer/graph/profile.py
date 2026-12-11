@@ -130,7 +130,7 @@ def profile(graph: Any) -> GraphProfile:
             use[1].add(o.datatype)
     result = GraphProfile(by_node, types, predicates)
     if isinstance(graph, StarLayerDataset):
-        names = [ox.DefaultGraph(), *sorted(graph.store.named_graphs(), key=str)]
+        names = [ox.DefaultGraph(), *sorted(graph.ox.named_graphs(), key=str)]
         result._graphs = {name: profile(graph.graph(name)) for name in names}
     else:
         result._graphs = {graph.identifier: result}
