@@ -7,7 +7,7 @@ This is the check that *runs* a rule set: running or planning one (``_require_we
 would evaluate with zero error, just silently rebinding the variable to the wrong value. ``parse_ruleset()`` does not run it (a
 rule set with a problem still loads, so it can be fixed).
 
-The same conditions are also SHACL shapes in ``starontology/srl/srl_shapes.ttl`` (``srl:UnboundHeadVariableShape`` and the
+The same conditions are also SHACL shapes in ``starontology/sqe/sqe_shapes.ttl`` (``sqe:UnboundHeadVariableShape`` and the
 rest, one per ``kind`` below), and ``validate_sparql_tree`` reports those: each result's focus node is the offending element, which
 this function cannot give (it names a rule). Both are kept on purpose. A SPARQL constraint costs about 0.5 to 5 ms per element
 (a 40-rule set took about 0.5 s to check; this function takes under a millisecond), which is too much to pay on every

@@ -24,7 +24,6 @@
 @prefix slp: <https://github.com/hidden-graph/starlayer/ns/profile#> .
 @prefix spexpr: <https://github.com/hidden-graph/starlayer/ns/sparql/expr#> .
 @prefix sqe: <https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#> .
-@prefix srl: <https://github.com/hidden-graph/starlayer/ns/sparql/srl#> .
 @prefix starontology: <https://github.com/hidden-graph/starlayer/blob/main/packages/starlayer/starlayer/starontology/> .
 @prefix stsh: <https://github.com/hidden-graph/starlayer/ns/shacl#> .
 @prefix tr: <https://www.w3.org/TR/> .

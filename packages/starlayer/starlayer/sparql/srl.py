@@ -2,12 +2,12 @@
 
 SRL (SPARQL Rules; spec `WD-sparql12-rl-20260919 <https://www.w3.org/TR/sparql12-rl/>`_)
 - a Datalog-style rules language built on SPARQL triple patterns and filter
-expressions. This module provides SRL text, its tree-RDF encoding (``srl:``; the ordered children of a node, such as a rule's body
+expressions. This module provides SRL text, its tree-RDF encoding (``sqe:RuleSet``; the ordered children of a node, such as a rule's body
 or a rule set's rules, are written with the shared ``tree:`` vocabulary: ``tree:ord`` on each child, ``tree:Item`` for a variable or
 an IRI, no ``rdf:List``; the argument lists inside an expression are ordinals too, written by the shared ``spexpr:`` encoder),
 and SHACL validation of that encoding: parsing SRL text to a ``RuleSet``
 syntax tree and back, encoding/decoding that syntax tree to/from RDF, and
-validating an ``srl:``-encoded ruleset against SHACL shapes.
+validating an ``sqe:RuleSet``-encoded ruleset against SHACL shapes.
 
 **Where this sits, and why it's not in ``starontology`` like ``manch:``
 is**: SRL rule sets aren't documents describing a vocabulary (what
@@ -19,7 +19,7 @@ module could: the term and expression encoder of ``parse_sparql`` is reused
 directly below, not reimplemented - moving this module out of
 ``starlayer.sparql`` would mean forking that machinery.
 
-An expression (``srl:expr``, the ``SET`` and ``FILTER`` operand) is written by the ``spexpr:`` encoder it shares with ``sqe:``
+An expression (``sqe:expr``, the ``SET`` and ``FILTER`` operand) is written by the ``spexpr:`` encoder it shares with ``sqe:``
 (``parse_sparql._Encoder``), so the argument and operand lists of an expression (``spexpr:args``, ``other``, ``op``) are ordinals too.
 
 Four entry points on the ``RuleSet`` object, which with ``parse_ruleset`` make the round trips text<->RuleSet and
@@ -35,26 +35,19 @@ RuleSet<->tree-RDF (text<->tree-RDF is ``starlayer.sparql.sparql_to_tree`` / ``t
   as a decode artifact; SRL's ``RuleSet`` already existed independently.
 - ``ruleset_to_text(ruleset, namespace_manager=None) -> str`` - the
   inverse of ``parse_ruleset``, working on the syntax tree directly.
-- ``tree_to_ruleset(graph, root) -> RuleSet`` - decode ``srl:``-encoded
+- ``tree_to_ruleset(graph, root) -> RuleSet`` - decode ``sqe:``-encoded
   tree-RDF into a real ``RuleSet``, e.g. after programmatically editing the
   RDF via plain graph surgery.
 - ``ruleset_to_tree(ruleset, graph=None, *, root=None) -> (graph, root)`` - the inverse:
   encode a ``RuleSet`` (e.g. one built or edited programmatically - rules
-  combined, a filter rewritten) back to ``srl:`` tree-RDF.
+  combined, a filter rewritten) back to ``sqe:RuleSet`` tree-RDF.
 
 The functions that read SRL text as a tree, write a tree as text and validate it are the ones that cover SPARQL and Update too
 (``starlayer.sparql``: ``sparql_to_tree``, ``tree_to_sparql``, ``validate_sparql_tree``); this module holds the SRL halves
-(``validate_srl_tree`` is the structural SHACL validation of an ``srl:`` tree-RDF graph). Deliberately
-**no** public ``ontology_graph()``/``shapes_graph()`` here (same decision
-``starontology.manchester`` makes for ``manch:``) - callers who want the
-raw ``srl:`` ontology/shapes graphs themselves can already get them from
-``starontology`` directly instead: ``get_ontology_graph("srl_owl")`` /
-``get_ontology_graph("srl_shacl")``. Exposing a second path to the exact
-same two graphs here would just be another way to do what that one already
-does. ``validate_srl_tree()`` still needs its own private, combined copy
-internally (an ``srl:expr``/``srl:assign`` expression tree is validated by the shared ``spexpr:`` expression shapes, so the ``srl:``, ``spexpr:`` and ``sqe:`` ontology/shapes graphs are
-needed together for the RDFS closure to resolve that dispatch) - see
-``_ontology_graph()``/``_shapes_graph()`` below.
+(the shapes that check a rule-set tree are the ``sqe:`` ones in ``sqe_shapes.ttl``, run by ``validate_sparql_tree``; the ordering check
+that shapes cannot say lives here as ``_ordering_problems``). There is no public ``ontology_graph()``/``shapes_graph()`` here (same
+decision ``starontology.manchester`` makes for ``manch:``): the raw graphs are ``starontology.get_ontology_graph("sqe_owl")`` /
+``get_ontology_graph("sqe_shacl")``, one pair for queries, updates and rule sets.
 
 Deliberately outside this module's scope, unchanged, living in their own
 sibling files:
@@ -82,13 +75,13 @@ sibling files:
   the tree pipeline above, not a missing or oddly-shaped seventh step:
   unlike Manchester's `tree_to_owl()` (a pure function of the
   tree alone, translating between two independently-meaningful RDF forms),
-  SRL has only one RDF form (`srl:`) - decoding already produces the
+  SRL has only one RDF form (`sqe:RuleSet`) - decoding already produces the
   runnable `RuleSet`, and running it inherently needs a second input (the
   base graph) that has nothing to do with this module's own encode/decode/
   validation concerns.
 - ``srl_semantic_checks.py`` - the §4.2 well-formedness checks (an unbound head/filter/assignment variable, a ``SET(...)``
   reusing an already-bound variable) as a plain-Python function over the decoded rule set. Running a rule set calls it. The same
-  conditions are SHACL shapes in ``srl_shapes.ttl``, and ``validate_sparql_tree()`` reports those (a result per offending element); the
+  conditions are SHACL shapes in ``sqe_shapes.ttl``, and ``validate_sparql_tree()`` reports those (a result per offending element); the
   two are kept equal by a test, because a SPARQL constraint per element is too slow to run on every ``infer()``.
 """
 
@@ -103,7 +96,7 @@ from starlayer.graph import ordinals
 
 from . import _oxterms as _T
 from . import _srl_ast as srl_ast
-from ._oxterms import NS, RDF
+from ._oxterms import RDF
 from ._srl_ast import (  # noqa: F401 - re-exported, see module docstring
     PlanEdge,
     PlanRule,
@@ -112,60 +105,49 @@ from ._srl_ast import (  # noqa: F401 - re-exported, see module docstring
     RuleSet,
     TriplePattern,
 )
-from .parse_sparql import _Encoder, _Sink
+from .parse_sparql import Node, _Encoder, _Sink
+from .sqe import vocab as _V
 from .triple_term import TripleTermNode
-from .vocab import PY_STR_DATATYPE, VARIABLE_DATATYPE
+from .vocab import PY_STR_DATATYPE, SPEXPR, VARIABLE_DATATYPE
 
 if TYPE_CHECKING:
     from starlayer.shacl.results import ValidationReport
 
-SRL = NS("https://github.com/hidden-graph/starlayer/ns/sparql/srl#")
-
 # ---------------------------------------------------------------------------
-# srl: vocabulary - field names taken verbatim from the
-# spec's own §4.1 "Component Notation" table, not invented.
+# The rule-set part of the ``sqe:`` vocabulary (``sqe/vocab.py``): the names are the spec's own §4.1 "Component Notation" table where the
+# component has one; a triple pattern, FILTER, SET and aggregation are the ``sqe:`` classes of the same constructs in a query.
 # ---------------------------------------------------------------------------
 
-_RULE_SET = SRL.RuleSet
-_RULE = SRL.Rule
-_DATA_BLOCK = SRL.Data
-_TRIPLE_PATTERN = SRL.TriplePattern
-_FILTER_ELEMENT = SRL.FilterElement
-_NEGATION_ELEMENT = SRL.NegationElement
-_ASSIGNMENT_ELEMENT = SRL.AssignmentElement
-_GROUP_ELEMENT = SRL.GroupElement
-_AGGREGATION = SRL.Aggregation
+_RULE_SET = _V.RULE_SET
+_RULE = _V.RULE
+_DATA_BLOCK = _V.DATA_BLOCK
+_TRIPLE_PATTERN = _V.TRIPLE_PATTERN
+_FILTER_ELEMENT = _V.FILTER
+_NEGATION_ELEMENT = _V.NEGATION_ELEMENT
+_ASSIGNMENT_ELEMENT = _V.BIND
+_GROUP_ELEMENT = _V.GROUP_ELEMENT
+_AGGREGATION = _V.ALIAS  # ?n := COUNT|MIN|MAX|SUM(...): an sqe:Alias holding the aggregate, as in a SELECT projection
 
-_TRIPLE_SUBJECT = SRL["subject"]
-_TRIPLE_PREDICATE = SRL["predicate"]
-_TRIPLE_OBJECT = SRL["object"]
+_TRIPLE_SUBJECT = _V.TRIPLE_PATTERN_SUBJECT
+_TRIPLE_PREDICATE = _V.TRIPLE_PATTERN_PREDICATE
+_TRIPLE_OBJECT = _V.TRIPLE_PATTERN_OBJECT
 
-_RULES = SRL["rules"]
-_DATA = SRL["data"]
-_IMPORTS = SRL["imports"]
-_HEAD = SRL["head"]
-_BODY = SRL["body"]
-_INNER = SRL["inner"]
-_TRIPLES = SRL["triples"]
-
-# The spec reuses the name "evalground" for two components (rule.evalground and
-# negation.evalground), and "data" for a third (ruleset.data) - each gets its own
-# predicate URI to avoid a same-URI-different-shape collision within one shared
-# graph. The flag is the spec's own: true = match the evaluation graph (plain
-# WHERE / NOT), false = match the base graph only (WHERE GROUND / NOT GROUND).
-_RULE_EVALGROUND_FLAG = SRL["ruleEvalground"]
-_RULE_ID = SRL["id"]
-_EXPR = SRL["expr"]
-_VAR = SRL["var"]
-_NEGATION_EVALGROUND_FLAG = SRL["negationEvalground"]
-# a group element (§4.1: group.keys, group.pattern, group.aggregations) and its aggregation assignments (aggregation.variable is srl:var;
-# aggfunc.name, aggfunc.argument and aggfunc.distinct are srl:function, srl:argument, srl:distinct; no srl:argument is ``*``)
-_GROUP_KEYS = SRL["keys"]
-_GROUP_PATTERN = SRL["pattern"]
-_GROUP_AGGREGATIONS = SRL["aggregations"]
-_AGG_FUNCTION = SRL["function"]
-_AGG_ARGUMENT = SRL["argument"]
-_AGG_DISTINCT = SRL["distinct"]
+_RULES = _V.RULES
+_DATA = _V.RULE_DATA
+_IMPORTS = _V.IMPORTS
+_HEAD = _V.HEAD
+_BODY = _V.BODY
+_INNER = _V.INNER
+_TRIPLES = _V.DATA_TRIPLES
+_RULE_EVALGROUND_FLAG = _V.RULE_EVALGROUND
+_RULE_ID = _V.RULE_ID
+_EXPR = _V.EXPR
+_VAR = _V.BIND_VAR
+_NEGATION_EVALGROUND_FLAG = _V.NEGATION_EVALGROUND
+_GROUP_KEYS = _V.GROUP_KEYS
+_GROUP_PATTERN = _V.GROUP_PATTERN
+_GROUP_AGGREGATIONS = _V.GROUP_AGGREGATIONS
+_AGGREGATE_FUNCTIONS = ("COUNT", "MIN", "MAX", "SUM")
 
 
 def parse_ruleset(text: str, base: str | None = None, *, imports_loader: Any | None = None, ignore_imports: bool = False) -> srl_ast.RuleSet:
@@ -177,7 +159,7 @@ def parse_ruleset(text: str, base: str | None = None, *, imports_loader: Any | N
 
     Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
     is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
-    reusing a bound variable), not the ``srl:`` shapes, not that the rules can be ordered. :func:`validate_sparql_tree` reports all three
+    reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :func:`validate_sparql_tree` reports all three
     for the rule set's tree (``ruleset_to_tree``); running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2 condition raises a ``FormatError`` (kind
     ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``), so it never evaluates to a wrong answer.
 
@@ -216,13 +198,13 @@ def _check_stratification(ruleset: srl_ast.RuleSet) -> None:
 
 
 # ---------------------------------------------------------------------------
-# RuleSet -> srl: tree-RDF. Every term/expression leaf is written as the sqe: / spexpr: encoder writes it
-# (``parse_sparql._Encoder``); this only has bespoke logic for the srl:-specific container shapes.
+# RuleSet -> sqe:RuleSet tree-RDF. Every term/expression leaf is written as the sqe: / spexpr: encoder writes it
+# (``parse_sparql._Encoder``); this only has bespoke logic for the rule-set container shapes.
 # ---------------------------------------------------------------------------
 
 
 def ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = None) -> tuple[Any, Any]:
-    """Encode ``ruleset`` as ``srl:`` tree-RDF.
+    """Encode ``ruleset`` as ``sqe:RuleSet`` tree-RDF.
 
     Useful on its own (not just inside ``sparql_to_tree``) for a ``RuleSet`` built or edited programmatically - rules
     combined, a filter rewritten - that now needs to go back into RDF, e.g. for storage or SHACL validation, without
@@ -234,7 +216,7 @@ def ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = 
         root: The node to use as the rule set's root (an IRI or blank node), a fresh blank node when not given.
 
     Returns:
-        A ``(graph, root)`` tuple, ``root`` the ``srl:RuleSet``-typed node .
+        A ``(graph, root)`` tuple, ``root`` the ``sqe:RuleSet``-typed node .
     """
     sink = _Sink()
     root = _Writer(sink).ruleset(ruleset, root)
@@ -247,7 +229,7 @@ def ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = 
 
 
 class _Writer:
-    """The ``srl:`` tree of a rule set, as triples of pyoxigraph terms."""
+    """The ``sqe:`` tree of a rule set, as triples of pyoxigraph terms."""
 
     def __init__(self, sink: _Sink) -> None:
         self.g = sink
@@ -307,14 +289,11 @@ class _Writer:
         return node
 
     def aggregation(self, agg: srl_ast._Aggregation):
-        g, node = self.g, ox.BlankNode()
-        g.add((node, RDF.type, _AGGREGATION))
-        g.add((node, _VAR, self.node(agg.var)))
-        g.add((node, _AGG_FUNCTION, ox.Literal(agg.function)))
-        if agg.argument is not None:
-            g.add((node, _AGG_ARGUMENT, self.node(agg.argument)))
-        g.add((node, _AGG_DISTINCT, self.node(agg.distinct)))
-        return node
+        """``?n := COUNT|MIN|MAX|SUM(...)`` as an ``sqe:Alias`` whose expression is the ``spexpr:`` aggregate (COUNT(*) holds the string ``*``)."""
+        fields: dict[str, Any] = {"expr": "*" if agg.argument is None else agg.argument}
+        if agg.distinct:
+            fields["distinct"] = True
+        return self.enc.alias(Node(agg.function, **fields), agg.var)
 
     def rule(self, rule: srl_ast._Rule):
         g, node = self.g, ox.BlankNode()
@@ -334,11 +313,11 @@ class _Writer:
 
 
 # ---------------------------------------------------------------------------
-# srl: tree-RDF -> RuleSet - the inverse, same "bespoke containers, delegate leaves" split.
+# sqe:RuleSet tree-RDF -> RuleSet - the inverse, same "bespoke containers, delegate leaves" split.
 # ---------------------------------------------------------------------------
 
 def _tree_error(message: str) -> FormatError:
-    """The error for an ``srl:`` tree that is not a usable rule set (a missing part, an unknown element, a loop)."""
+    """The error for a rule-set tree that is not a usable rule set (a missing part, an unknown element, a loop)."""
     return FormatError(message, kind="srl", why=message, context="srl: tree")
 
 
@@ -438,15 +417,19 @@ def _decode_body_element(node, graph, path: tuple = ()) -> srl_ast.BodyElement:
 
 
 def _decode_aggregation(node, graph) -> srl_ast._Aggregation:
-    function = graph.value(node, _AGG_FUNCTION)
-    if not isinstance(function, ox.Literal) or function.value not in ("COUNT", "MIN", "MAX", "SUM"):
+    aggregate = graph.value(node, _EXPR)
+    kind = graph.value(aggregate, RDF.type) if aggregate is not None else None
+    namespace = SPEXPR.COUNT.value[: -len("COUNT")]
+    function = kind.value[len(namespace):] if isinstance(kind, ox.NamedNode) and kind.value.startswith(namespace) else None
+    if function not in _AGGREGATE_FUNCTIONS:
         raise _tree_error(f"aggregation node {node!r} has no aggregation function COUNT, MIN, MAX or SUM")
-    argument = graph.value(node, _AGG_ARGUMENT)
+    operand = graph.value(aggregate, SPEXPR["expr"])
+    star = isinstance(operand, ox.Literal) and operand.datatype == PY_STR_DATATYPE and operand.value == "*"
     return srl_ast._Aggregation(
         var=_decode_term(graph.value(node, _VAR), graph),
-        function=function.value,
-        argument=None if argument is None else _decode_term(argument, graph),
-        distinct=_is_true(graph.value(node, _AGG_DISTINCT)),
+        function=function,
+        argument=None if operand is None or star else _decode_term(operand, graph),
+        distinct=_is_true(graph.value(aggregate, SPEXPR["distinct"])),
     )
 
 
@@ -462,8 +445,8 @@ def _decode_data(node, graph) -> srl_ast._Data:
 
 
 def tree_to_ruleset(graph: Any, root) -> srl_ast.RuleSet:
-    """Decode the ``srl:RuleSet`` node ``root`` in ``graph`` (as returned by
-    ``sparql_to_tree``/``ruleset_to_tree``, or an LLM-authored ``srl:`` graph
+    """Decode the ``sqe:RuleSet`` node ``root`` in ``graph`` (as returned by
+    ``sparql_to_tree``/``ruleset_to_tree``, or an LLM-authored ``sqe:`` rule-set graph
     not yet decoded) back into a real ``srl_ast.RuleSet``.
 
     Raises:
@@ -722,181 +705,15 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
 
 
 # ---------------------------------------------------------------------------
-# SHACL validation of an srl: tree-RDF graph - ontology_graph()/
-# shapes_graph() deliberately not exposed publicly here, see module
-# docstring for why.
+# What the shapes cannot say about a rule set. The shapes themselves are the ``sqe:`` ones (``sqe/shapes.py``: ``validate_tree``).
 # ---------------------------------------------------------------------------
 
-def _ontology_graph() -> Any:
-    """The ``srl:`` RDFS ontology, combined with the shared ``spexpr:`` expression ontology and ``sqe:``'s
-    (which supplies ``sqe:TripleTerm``) - private: see module docstring for why this isn't exposed publicly.
-
-    All three must be loaded together: this module's own SHACL shapes use ``sh:class spexpr:Expression`` and
-    ``spexpr:Variable``, and the RDFS subclass entailment those checks depend on only resolves correctly when
-    the ontologies are in the same graph. SRL is published with ``spexpr:`` and ``sqe:``.
-
-    Returns:
-        A fresh combined ontology graph.
-    """
-    from starlayer import starontology
-
-    from .expr_validation import _merge_into
-    from .expr_validation import ontology_graph as spexpr_ontology_graph
-
-    g = spexpr_ontology_graph()
-    _merge_into(g, starontology.get_ontology_graph("tree_owl"))
-    _merge_into(g, starontology.get_ontology_graph("srl_owl"))
-    _merge_into(g, starontology.get_ontology_graph("sqe_owl"))
-    return g
-
-
-def _shapes_graph() -> Any:
-    """A fresh graph of the ``srl:`` shapes, combined with the shared ``spexpr:`` expression shapes and
-    ``sqe:``'s (the triple-term shapes) - private, same reasoning as ``_ontology_graph()`` above."""
-    from starlayer import starontology
-
-    from .expr_validation import _merge_into
-    from .expr_validation import shapes_graph as spexpr_shapes_graph
-
-    g = spexpr_shapes_graph()
-    _merge_into(g, starontology.get_ontology_graph("tree_shacl"))
-    _merge_into(g, starontology.get_ontology_graph("srl_shacl"))
-    _merge_into(g, starontology.get_ontology_graph("sqe_shacl"))
-    return g
-
-
-_validation_graphs_cache: tuple[Any, Any, Any] | None = None
-_validation_plans: dict = {}  # the parsed Plan of the cached shapes graph, kept across calls (see ``shacl._adapter.shared_plans``)
-
-
-def _validation_graphs() -> tuple[Any, Any, Any]:
-    """The ``(shapes, ontology, closed schema maps)`` ``validate_sparql_tree`` uses, built once and
-    reused: validation does not modify them, and building them costs about 20 ms
-    per call."""
-    global _validation_graphs_cache
-    if _validation_graphs_cache is None:
-        from .expr_validation import rdfs_schema
-
-        ontology = _ontology_graph()
-        _validation_graphs_cache = (_shapes_graph(), ontology, rdfs_schema(ontology))
-    return _validation_graphs_cache
-
-
-# The shapes of ``srl_shapes.ttl`` that state the spec's §4.2 well-formedness conditions, one per condition. A result of one of
-# these is a rule-set problem (the tree decodes and means what it says, but the rule set is not well-formed); a result of any
-# other shape means the tree itself is malformed.
-_WELL_FORMEDNESS_SHAPES = frozenset(
-    SRL[name].value
-    for name in (
-        "TripleTermSubjectShape",
-        "TripleTermPredicateShape",
-        "VariableInDataShape",
-        "AggregateInExpressionShape",
-        "UnboundHeadVariableShape",
-        "UnboundFilterVariableShape",
-        "UnboundAssignmentExpressionVariableShape",
-        "ReusedAssignmentVariableShape",
-        "VariableInUseShape",
-        "GroupKeyUnboundShape",
-        "AggregationVariableInScopeShape",
-        "DuplicateAggregationVariableShape",
-        "UnboundAggregationArgumentShape",
-        "UnsupportedVariableNameShape",
-    )
-)
-
-
-def _validate_against_shapes(tree_graph: Any) -> ValidationReport:
-    """The report of checking ``tree_graph`` against the ``srl:`` shapes (with ``spexpr:`` and ``sqe:``), the one place both
-    ``validate_sparql_tree`` and a run (``_require_well_formed``) get the §4.2 results from. A ``sh:Warning`` result does not make it
-    non-conforming."""
-    from starlayer.shacl._adapter import (  # lazy: avoids a circular-import deadlock at module load time
-        shared_plans,
-        validate_bounded,
-    )
-
-    from .expr_validation import rdfs_entailed_copy
-    from .sqe._memtree import as_engine_graph
-
-    shapes, _ontology, schema = _validation_graphs()
-    tree_graph, _ = as_engine_graph(tree_graph)
-    with shared_plans(_validation_plans):
-        return validate_bounded(
-            rdfs_entailed_copy(tree_graph, schema),  # the RDFS closure the shapes rely on, done natively
-            shapes,
-            max_validation_depth=100,
-            allow_warnings=True,
-        )
-
-
-def _results_of(report: ValidationReport) -> list[tuple[str | None, Any, str]]:
-    """``(source shape IRI, focus node, message)`` of each ``sh:Violation`` result in ``report``."""
-    from starlayer.shacl.engine.terms import SH
-
-    graph = report.report_graph
-    out = []
-    for result in graph.subjects(SH.resultSeverity, SH.Violation):
-        shape = next(iter(graph.objects(result, SH.sourceShape)), None)
-        focus = next(iter(graph.objects(result, SH.focusNode)), None)
-        message = next(iter(graph.objects(result, SH.resultMessage)), None)
-        out.append((getattr(shape, "value", None), focus, getattr(message, "value", "")))
-    return out
-
-
-def validate_srl_tree(tree_graph: Any) -> ValidationReport:
-    """Validate ``tree_graph`` (e.g. straight out of ``sparql_to_tree()``,
-    or an LLM-authored ``srl:`` graph not yet decoded) against the ``srl:``
-    shapes.
-
-    Goes through ``starlayer.shacl.validate()``, never bare ``pyshacl`` -
-    same rule every other shapes module in this stack follows, since a
-    caller-supplied graph may carry genuine RDF 1.2 content (a triple term
-    as a ``srl:subject``/``srl:object``) that only ``starlayer.shacl``
-    understands correctly.
-
-    The shapes cover the tree's structure and the spec's §4.2 well-formedness conditions (``srl_shapes.ttl``: a
-    triple term as a subject or predicate, a variable in ``DATA``, an aggregate or ``EXISTS`` in an expression, a head, filter or
-    assignment variable that is not bound, a ``SET`` or aggregation variable that is already bound or in use, a variable that
-    is in use, a group key or aggregation argument that is not bound, a repeated aggregation variable, a variable name
-    above U+FFFF). Each is an ``sh:Violation`` whose focus node is the offending element (a triple pattern, FILTER, SET, group
-    or aggregation), so an editor can point at it. Running a rule set checks the same conditions in Python
-    (``srl_semantic_checks``, a ``FormatError``): a SPARQL constraint per element costs too much to run on every ``infer()``
-    (a 40-rule set takes about half a second), and ``test_srl_wellformedness_agreement.py`` keeps the two the same.
-
-    Two things shapes cannot say are added when the structure conforms: that the rules can be ordered (§4.4, an
-    ``ExecutionError`` of kind ``"rule"`` when running) is an ``sh:Violation`` with the ``srl:RuleSet`` node as its focus node; and an
-    ``IMPORTS`` entry that is not resolved is an ``sh:Warning`` (``srl:UnresolvedImportsShape``, one result per import IRI, focus
-    node the ``srl:RuleSet``), which does not make the report non-conforming: the ordering check covers only the rules in the
-    document, and an imported rule can add a dependency that makes them unorderable. A tree that cannot be decoded is left to the
-    shapes.
-
-    Args:
-        tree_graph: The ``srl:`` tree-RDF graph to validate.
-
-    Returns:
-        The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with the ordering findings added; it is not iterable, so
-        read ``conforms``, ``report_text`` and the rest by name.
-    """
-    from .sqe._memtree import as_engine_graph
-
-    engine_graph, _ = as_engine_graph(tree_graph)
-    result = _validate_against_shapes(engine_graph)
-    if any(shape not in _WELL_FORMEDNESS_SHAPES for shape, _focus, _message in _results_of(result)):
-        return result  # the tree itself is malformed: it may not decode, so there is nothing to order
-    problems = _ordering_problems(engine_graph)
-    if not problems:
-        return result
-    from .sqe.shapes import _with_violations
-
-    return _with_violations(result, problems)
-
-
 def _ordering_problems(tree_graph: Any) -> list[tuple[Any, str]]:
-    """``(srl:RuleSet node, message)`` for each rule set of a structurally sound tree whose rules cannot be ordered (§4.4)."""
+    """``(sqe:RuleSet node, message)`` for each rule set of a structurally sound tree whose rules cannot be ordered (§4.4)."""
     from .srl_eval import _stratify
 
     problems: list[tuple[Any, str]] = []
-    for root in sorted(tree_graph.subjects(RDF.type, SRL.RuleSet), key=str):
+    for root in sorted(tree_graph.subjects(RDF.type, _RULE_SET), key=str):
         try:
             ruleset = tree_to_ruleset(tree_graph, root)
         except FormatError:

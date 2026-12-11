@@ -9,8 +9,9 @@ from starlayer.errors import FormatError
 from starlayer.graph import StarLayerGraph, ordinals
 from starlayer.graph.rdfc import rdfc10_hash
 from starlayer.sparql import sparql_to_tree, srl, tree_to_sparql, validate_sparql_tree
+from starlayer.sparql.vocab import SQE as _SQE
 
-SRLNS = "https://github.com/hidden-graph/starlayer/ns/sparql/srl#"
+SRLNS = "https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#"
 RULES, BODY, HEAD, IMPORTS = (ox.NamedNode(SRLNS + n) for n in ("rules", "body", "head", "imports"))
 RDF_FIRST = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#first")
 PRE = "PREFIX : <http://example.org/>\n"
@@ -61,7 +62,7 @@ def test_no_rdf_list_is_written_for_the_srl_children():
 def test_an_empty_sequence_is_no_triples_and_round_trips():
     text = PRE + "RULE { :a :b :c } WHERE { }"
     g, root = _tree(text)
-    assert not list(g.objects(root, srl.SRL["imports"])) and not list(g.objects(root, srl.SRL["data"]))
+    assert not list(g.objects(root, _SQE["imports"])) and not list(g.objects(root, _SQE["data"]))
     assert srl.tree_to_ruleset(g, root).rules[0].body == []
     assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.parse_ruleset(text))
 
@@ -75,7 +76,7 @@ def test_edit_a_rule_body_with_the_ordinal_helpers_and_decode():
     g, root = _tree()
     rule = ordinals.ordered_items(g, root, RULES)[1]
     extra, _ = _tree(PRE + "RULE { ?x :u ?y } WHERE { ?x :q ?y }")
-    new = next(iter(ordinals.ordered_items(extra, next(iter(extra.subjects(None, srl.SRL.RuleSet))), RULES)))
+    new = next(iter(ordinals.ordered_items(extra, next(iter(extra.subjects(None, _SQE.RuleSet))), RULES)))
     new_body = ordinals.remove_at(extra, new, BODY, 0)  # a blank node child has one parent: detach it before it moves
     g.extend(_below(extra, new_body))
     ordinals.append(g, rule, BODY, new_body)
@@ -128,19 +129,20 @@ def test_a_named_node_can_be_held_by_two_rule_sets_in_items():
     """The appendix B1 case at the structure level: one IRI (an IMPORTS entry) under two parents, each at its own position."""
     g, root = _tree()
     other = ox.BlankNode()
-    g.add((other, ordinals.RDF_TYPE, srl.SRL.RuleSet))
+    g.add((other, ordinals.RDF_TYPE, _SQE.RuleSet))
     lib = ox.NamedNode("http://example.org/lib")
     ordinals.write_ordered(g, other, IMPORTS, [ox.NamedNode("http://example.org/first"), lib])
     assert ordinals.ordered_items(g, root, IMPORTS) == [lib]
     assert ordinals.ordered_items(g, other, IMPORTS)[1] == lib
-    assert not [x for x in srl._results_of(srl._validate_against_shapes(g)) if "tree:ord" in x[2]]  # the shapes have nothing to say about it
+    text = validate_sparql_tree(g).report_text
+    assert not any(phrase in text for phrase in ("same tree:ord", "more than one parent", "cannot carry tree:ord"))  # the shapes have nothing to say about it
 
 
 def test_a_loop_through_the_ordered_children_cannot_be_decoded_or_conform():
     g, root = _tree()
     rule = ordinals.ordered_items(g, root, RULES)[0]
-    negation = next(m for m in ordinals.ordered_items(g, rule, BODY) if (m, ordinals.RDF_TYPE, srl.SRL.NegationElement) in g)
-    inner = srl.SRL["inner"]
+    negation = next(m for m in ordinals.ordered_items(g, rule, BODY) if (m, ordinals.RDF_TYPE, _SQE.NegationElement) in g)
+    inner = _SQE["inner"]
     g.add((negation, inner, negation))  # the negation holds itself; it also needs a position
     g.add((negation, ordinals.ORD, ordinals._integer(9)))
     with pytest.raises(FormatError):

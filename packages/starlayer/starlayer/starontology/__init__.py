@@ -4,7 +4,7 @@ subpackage ends up consuming them.
 
 **Why this exists as one place.** These files could otherwise live
 scattered across whichever package happens to consume them first (e.g.
-``manch:``/``skos:`` inside a graph-focused package, ``sqe:``/``srl:`` inside a
+``manch:``/``skos:`` inside a graph-focused package, ``sqe:`` inside a
 sparql-focused one). That would make "where do I edit the ``manch:``
 vocabulary" and "where do I edit the ``sqe:`` vocabulary" different
 answers depending on which package happens to need it - a real
@@ -14,7 +14,7 @@ sibling subpackage(s) end up consuming a given file.
 
 **Why this is part of ``starlayer`` rather than a separately installed
 package.** `starlayer.sparql` has a hard, eager runtime dependency on this
-subpackage (`srl.py`/`sqe/shapes.py` both call `get_ontology_graph()`
+subpackage (`sqe/shapes.py` calls `get_ontology_graph()`
 to build their shapes). Two packages that can't function without each
 other would be packaging overhead with no real isolation benefit - the
 same reasoning that keeps `starlayer.graph`/`.sparql`/`.shacl` merged into
@@ -30,7 +30,7 @@ ends up consuming a given file. This top-level module
 nothing more, never wraps `pyshacl`/`starlayer.shacl`. *How* to validate
 (which reasoning settings, which severity flags) stays each vocabulary's
 own concern, genuinely different per vocabulary -
-`starlayer.sparql.validate_sparql_tree()` for `srl:` lives
+`starlayer.sparql.validate_sparql_tree()` for `sqe:` lives
 outside this subpackage entirely.
 
 `starontology.manchester` is the exception: real logic for the `manch:` vocabulary (parse, serialize, validate and edit), since
@@ -76,28 +76,27 @@ suffix of its ``get_resource_iri()`` IRI):
   this is a real semantic ontology (actual axioms about an existing
   vocabulary), not a syntax tree represented as RDF, so it doesn't get the
   ``"syntax-tree-graph"`` label the others earn.
-- ``sqe:`` (``sqe-ontology.ttl`` / ``sqe_shapes.ttl``) - a SPARQL
-  `SELECT`/`ASK`/`CONSTRUCT` query's own raw parse tree (pre-
-  `translateQuery`), as a flat, human-readable RDF tree meant for hand/UI
-  editing (see `starlayer.sparql.sqe`'s own module docstrings). Type ``"syntax-tree-graph"``.
-- ``srl:`` (``srl-ontology.ttl`` / ``srl_shapes.ttl``) - SRL's
-  own rule-set syntax tree, as RDF (see `starlayer.sparql.srl`).
-  Type ``"syntax-tree-graph"``.
+- ``sqe:`` (``sqe-ontology.ttl`` / ``sqe_shapes.ttl``) - the syntax tree of SPARQL and SRL: a SPARQL
+  `SELECT`/`ASK`/`CONSTRUCT`/`DESCRIBE` query's own raw parse tree (pre-
+  `translateQuery`), a SPARQL Update request and an SRL rule set, as a flat, human-readable RDF tree meant for hand/UI
+  editing (see `starlayer.sparql.sqe`'s own module docstrings). A rule set uses the same classes for a triple pattern, FILTER, SET
+  and aggregation, and adds the rule-set containers; the SRL restrictions and the section 4.2 well-formedness conditions are
+  shapes in the same file. Type ``"syntax-tree-graph"``.
 - ``spexpr:`` (``spexpr-ontology.ttl`` / ``spexpr_shapes.ttl``) - the
   SPARQL expression/variable/property-path vocabulary, the one slice
-  ``sqe:``/``srl:`` both need identically (their own expression
+  ``sqe:`` needs for queries, updates and rules alike (its own expression
   encoding, reused unchanged rather than reimplemented per-vocabulary);
-  each of those two's own shapes file imports this one's shapes via
+  the ``sqe:`` shapes file imports this one's shapes via
   ``owl:imports`` rather than defining it separately. Type
   ``"syntax-tree-graph"``.
 
 - ``tree:`` (``tree-ontology.ttl`` / ``tree_shapes.ttl``) - the structure vocabulary the syntax trees share for ordered
   children (``tree:ord`` on each child, ``tree:Item`` for a child that is a literal, a named node or a nested sequence) and the
   shapes that check it once (one non-negative integer ordinal, no two children of one parent and property with the same ordinal,
-  a blank node child with one parent only). ``srl:``, ``sqe:`` and ``manch:`` all use it (their shapes import it via ``owl:imports``; the validators merge the tree ontology and shapes into the vocabulary's own).
+  a blank node child with one parent only). ``sqe:`` and ``manch:`` both use it (their shapes import it via ``owl:imports``; the validators merge the tree ontology and shapes into the vocabulary's own).
   Type ``"syntax-tree-graph"``.
 
-Every shapes file (all seven) is type ``"shacl"``, regardless of which of
+Every shapes file (all six) is type ``"shacl"``, regardless of which of
 the above its own target ontology is.
 
 The further entry, ``shacl_shacl`` (also type ``"shacl"``), is the SHACL
@@ -118,7 +117,7 @@ while the stored copy and a fresh build disagree.
 The build code is not part of the installed library.
 
 **One Turtle file per entry, grouped by vocabulary.** Every registered
-entry is one ``.ttl`` file in a folder per vocabulary (``manchester/``, ``skos/``, ``sqe/``, ``srl/``, ``spexpr/``, ``tree/``,
+entry is one ``.ttl`` file in a folder per vocabulary (``manchester/``, ``skos/``, ``sqe/``, ``spexpr/``, ``tree/``,
 ``shacl/``: the ontology and its shapes together), and the profiles document (see below) is ``starlayer-profiles.ttl``
 in this directory. Those files are the source; ``_sources/`` holds what the generated ones are built from (not shipped). ``get_ontology_graph()`` parses
 only the file it is asked for, once, and caches it (``_file_graph()``);
@@ -209,7 +208,6 @@ _PREFIXES: dict[str, str] = {
     "slp": "https://github.com/hidden-graph/starlayer/ns/profile#",
     "spexpr": "https://github.com/hidden-graph/starlayer/ns/sparql/expr#",
     "sqe": "https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#",
-    "srl": "https://github.com/hidden-graph/starlayer/ns/sparql/srl#",
     "starontology": "https://github.com/hidden-graph/starlayer/blob/main/packages/starlayer/starlayer/starontology/",
     "stsh": "https://github.com/hidden-graph/starlayer/ns/shacl#",
     "tree": "https://github.com/hidden-graph/starlayer/ns/tree#",
@@ -227,8 +225,6 @@ _FILENAME_BY_NAME: dict[str, str] = {
     "skos_shacl": "skos/skos_shapes.ttl",
     "sqe_owl": "sqe/sqe-ontology.ttl",
     "sqe_shacl": "sqe/sqe_shapes.ttl",
-    "srl_owl": "srl/srl-ontology.ttl",
-    "srl_shacl": "srl/srl_shapes.ttl",
     "spexpr_owl": "spexpr/spexpr-ontology.ttl",
     "spexpr_shacl": "spexpr/spexpr_shapes.ttl",
     "tree_owl": "tree/tree-ontology.ttl",
@@ -337,31 +333,12 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
         ),
         lambda: _load("sqe_shacl"),
     ),
-    "srl_owl": (
-        OntologyInfo(
-            name="srl_owl",
-            description=(
-                "SRL's own rule-set syntax tree, as RDF (srl:) - "
-                "a Datalog-style rules language, general-purpose and SHACL-independent."
-            ),
-            type="syntax-tree-graph",
-        ),
-        lambda: _load("srl_owl"),
-    ),
-    "srl_shacl": (
-        OntologyInfo(
-            name="srl_shacl",
-            description="SHACL shapes validating an srl: rule-set graph's own structural well-formedness.",
-            type="shacl",
-        ),
-        lambda: _load("srl_shacl"),
-    ),
     "spexpr_owl": (
         OntologyInfo(
             name="spexpr_owl",
             description=(
                 "The SPARQL expression/variable/property-path vocabulary "
-                "(spexpr:), shared by sqe: and srl: - the one slice "
+                "(spexpr:), used by sqe: - the one slice "
                 "they both need identically (their own expression "
                 "encoding, reused unchanged, not reimplemented per-vocabulary)."
             ),
@@ -374,7 +351,7 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
             name="spexpr_shacl",
             description=(
                 "SHACL shapes validating an spexpr: expression/variable/path "
-                "value's own well-formedness - imported by sqe:/srl: "
+                "value's own well-formedness - imported by sqe: "
                 "alike (each via owl:imports), not defined separately by any "
                 "one of them."
             ),
@@ -621,7 +598,6 @@ _SHACL_ENTRIES_WITH_ONTOLOGY_COUNTERPART = (
     "manchester_shacl",
     "skos_shacl",
     "sqe_shacl",
-    "srl_shacl",
     "spexpr_shacl",
     "tree_shacl",
 )

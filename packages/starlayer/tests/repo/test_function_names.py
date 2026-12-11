@@ -73,7 +73,6 @@ UPDATE = "INSERT DATA { <http://e/a> <http://e/b> <http://e/c> }"
 RULES = "PREFIX : <http://e/>\nRULE { ?x :anc ?y } WHERE { ?x :parent ?y }\nRULE { ?x :anc ?z } WHERE { ?x :anc ?y . ?y :parent ?z }"
 DATA = "PREFIX : <http://e/>\nDATA { :a :parent :b }"
 SQE_TYPE = "https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#"
-SRL_TYPE = "https://github.com/hidden-graph/starlayer/ns/sparql/srl#"
 
 
 def _types(graph, root):
@@ -91,8 +90,8 @@ def _types(graph, root):
         (UPDATE, SQE_TYPE + "UpdateRequest"),
         ("", SQE_TYPE + "UpdateRequest"),
         ("PREFIX : <http://e/>\n# nothing else", SQE_TYPE + "UpdateRequest"),
-        (RULES, SRL_TYPE + "RuleSet"),
-        (DATA, SRL_TYPE + "RuleSet"),
+        (RULES, SQE_TYPE + "RuleSet"),
+        (DATA, SQE_TYPE + "RuleSet"),
     ],
 )
 def test_sparql_to_tree_finds_the_kind_and_the_tree_writes_back_and_validates(text, type_iri):

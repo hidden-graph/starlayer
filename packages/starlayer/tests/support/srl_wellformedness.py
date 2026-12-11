@@ -12,7 +12,7 @@ from starlayer import starontology
 from starlayer.shacl import SH
 from starlayer.sparql import validate_sparql_tree
 
-SRL = "https://github.com/hidden-graph/starlayer/ns/sparql/srl#"
+SRL = "https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#"
 
 # shape (local name) -> the kind srl_semantic_checks gives the condition
 KIND_OF_SHAPE = {
@@ -38,7 +38,7 @@ NO_VARIABLE = {"triple_term_in_subject", "triple_term_in_predicate", "aggregate_
 @lru_cache(maxsize=1)
 def _message_patterns() -> dict[str, re.Pattern]:
     """Shape local name -> a pattern for its message, with the variable as group 1 (a message names it as ``{?v}`` or ``{?k}``)."""
-    shapes = starontology.get_ontology_graph("srl_shacl")
+    shapes = starontology.get_ontology_graph("sqe_shacl")
     out = {}
     for subject, _p, constraint in shapes.triples((None, SH.sparql, None)):
         name = subject.value.removeprefix(SRL)

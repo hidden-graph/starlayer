@@ -46,6 +46,12 @@ UPDATES = {
     "modify": P + "WITH ex:g DELETE { ?s ex:p ?o . ?o ex:q ?s } INSERT { ?s ex:r ?o . ?o ex:r ?s } USING ex:a USING NAMED ex:b WHERE { ?s ex:p ?o . ?o ex:q ?s }",
     "two operations": P + "CLEAR ALL ; DROP DEFAULT ; DELETE WHERE { ?s ex:p ?o . ?o ex:q ?s }",
 }
+RULE_SETS = {
+    "rule set": P + """IMPORTS <http://example.org/lib>
+        DATA { ex:a ex:p ex:b . ex:b ex:p ex:c }
+        RULE { ?x ex:q ?y . ?y ex:q ?x } WHERE { ?x ex:p ?y . ?y ex:p ?x NOT { ?y ex:z ?w . FILTER(?w > 1) } FILTER(?x != ?y)
+            SET(?n := 1) GROUP BY ?x { ?x ex:r ?v . ?x ex:s ?u } [ ?c := COUNT(DISTINCT ?v) , ?m := MAX(?u) ] }""",
+}
 
 
 def _tree(text: str, update: bool = False):
@@ -57,6 +63,7 @@ def _tree(text: str, update: bool = False):
 def _all_trees():
     yield from ((name, *_tree(text)) for name, text in QUERIES.items())
     yield from ((name, *_tree(text, update=True)) for name, text in UPDATES.items())
+    yield from ((name, *_tree(text)) for name, text in RULE_SETS.items())
 
 
 def _is_sequence(graph, parent, prop) -> bool:
@@ -98,7 +105,7 @@ def test_the_ordinals_are_dense_and_every_child_is_a_blank_node_or_an_item(name,
 
 @pytest.mark.parametrize("name,graph,root", list(_all_trees()), ids=lambda v: v if isinstance(v, str) else "")
 def test_the_trees_conform_and_render_to_text_that_parses_again(name, graph, root):
-    assert _validate_shapes(graph).conforms
+    assert (validate_sparql_tree if name in RULE_SETS else _validate_shapes)(graph).conforms  # a rule set's unresolved IMPORTS is advice, not a failure
     text = tree_to_sparql(graph, root)
     again, again_root = _tree(text, update=name in UPDATES)
     assert tree_to_sparql(again, again_root) == text

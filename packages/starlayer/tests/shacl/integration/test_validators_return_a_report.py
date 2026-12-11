@@ -31,7 +31,7 @@ def _sqe(broken=False):
 def _srl(broken=False):
     tree, root = sparql_to_tree(SRL)
     if broken:
-        from starlayer.sparql.srl import SRL as SRL_NS
+        from starlayer.sparql.vocab import SQE as SRL_NS
 
         # no rules at all is a valid (empty) rule set, so break a rule instead: drop its required evaluation flag
         rule = next(tree.objects(root, SRL_NS["rules"]))

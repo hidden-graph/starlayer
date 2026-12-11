@@ -101,7 +101,7 @@ slp:SparqlQuery a prof:Profile ;
         prof:hasRole role:validation
     ], [
         a prof:ResourceDescriptor ;
-        rdfs:comment "The SPARQL expression/variable/property-path vocabulary (spexpr:) - the one slice sqe:/srl: both need identically." ;
+        rdfs:comment "The SPARQL expression/variable/property-path vocabulary (spexpr:) - the one slice sqe: needs for queries, updates and rules alike." ;
         rdfs:label "spexpr_owl" ;
         prof:hasArtifact starontology:spexpr\/spexpr-ontology.ttl ;
         prof:hasRole role:schema
@@ -113,7 +113,7 @@ slp:SparqlQuery a prof:Profile ;
         prof:hasRole role:schema
     ], [
         a prof:ResourceDescriptor ;
-        rdfs:comment "SHACL shapes validating an spexpr: expression/variable/path value's own well-formedness - imported by sqe:/srl: alike (each via owl:imports), not defined separately by either of them." ;
+        rdfs:comment "SHACL shapes validating an spexpr: expression/variable/path value's own well-formedness - imported by sqe: (via owl:imports), not defined separately." ;
         rdfs:label "spexpr_shacl" ;
         prof:hasArtifact starontology:spexpr\/spexpr_shapes.ttl ;
         prof:hasRole role:validation
@@ -136,15 +136,15 @@ slp:SparqlRL a prof:Profile ;
     rdfs:label "StarLayer SPARQL 1.2 RL profile" ;
     prof:hasResource [
         a prof:ResourceDescriptor ;
-        rdfs:comment "SRL/SPARQL-RL's own rule-set abstract syntax as RDF (srl:) - a Datalog-style rules language, general-purpose and SHACL-independent." ;
-        rdfs:label "srl_owl" ;
-        prof:hasArtifact starontology:srl\/srl-ontology.ttl ;
+        rdfs:comment "The syntax tree of SPARQL and SRL as RDF (sqe:): a SRL rule set (sqe:RuleSet, with its rules, DATA blocks and body elements) is a tree of the same vocabulary as a query." ;
+        rdfs:label "sqe_owl" ;
+        prof:hasArtifact starontology:sqe\/sqe-ontology.ttl ;
         prof:hasRole role:schema
     ], [
         a prof:ResourceDescriptor ;
-        rdfs:comment "SHACL shapes validating an srl: rule-set graph's own structural well-formedness." ;
-        rdfs:label "srl_shacl" ;
-        prof:hasArtifact starontology:srl\/srl_shapes.ttl ;
+        rdfs:comment "SHACL shapes validating an sqe: rule-set graph's structure, the SRL restrictions on its triple patterns and the section 4.2 well-formedness conditions." ;
+        rdfs:label "sqe_shacl" ;
+        prof:hasArtifact starontology:sqe\/sqe_shapes.ttl ;
         prof:hasRole role:validation
     ] ;
     prof:isProfileOf tr:sparql12-rl .

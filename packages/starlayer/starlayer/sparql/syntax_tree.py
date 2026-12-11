@@ -37,7 +37,7 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
 
     The kind of text is found by trying the SPARQL query grammar, then the update grammar (when the text starts, after its prologue,
     with an update keyword, or holds only a prologue), then SRL (when it starts with ``RULE``, ``DATA`` or ``IMPORTS``). A query
-    gives an ``sqe:`` tree, an update an ``sqe:UpdateRequest`` tree and a rule set an ``srl:RuleSet`` tree. Text that no grammar
+    gives an ``sqe:`` tree, an update an ``sqe:UpdateRequest`` tree and a rule set an ``sqe:RuleSet`` tree. Text that no grammar
     reads is reported with the error of the grammar that read furthest into it.
 
     Any text a grammar understands gives a tree, even one that breaks the shapes (an unbound projected variable, an unbound head
@@ -110,27 +110,24 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
     return tree, root
 
 
-def _roots(graph: Any) -> tuple[list[Any], list[Any]]:
-    """``(sqe roots, srl roots)`` of an engine-term graph: each ``sqe:Query``, ``sqe:UpdateRequest`` and ``srl:RuleSet`` node."""
-    from .sqe.vocab import QUERY, UPDATE_REQUEST
-    from .srl import SRL
+def _roots(graph: Any) -> list[Any]:
+    """The roots of an engine-term graph: each ``sqe:Query``, ``sqe:UpdateRequest`` and ``sqe:RuleSet`` node."""
+    from .sqe.vocab import QUERY, RULE_SET, UPDATE_REQUEST
 
     rdf_type = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-    sqe = {s for cls in (QUERY, UPDATE_REQUEST) for s in graph.subjects(rdf_type, cls)}
-    srl = set(graph.subjects(rdf_type, SRL.RuleSet))
-    return sorted(sqe, key=str), sorted(srl, key=str)
+    return sorted({s for cls in (QUERY, UPDATE_REQUEST, RULE_SET) for s in graph.subjects(rdf_type, cls)}, key=str)
 
 
 def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     """Write a tree made by :func:`sparql_to_tree` back as text: SPARQL query text, SPARQL Update text or SRL rule-set text by the
-    class of ``root`` (``sqe:SelectQuery`` and the other query forms, ``sqe:UpdateRequest``, ``srl:RuleSet``). A query is written
+    class of ``root`` (``sqe:SelectQuery`` and the other query forms, ``sqe:UpdateRequest``, ``sqe:RuleSet``). A query is written
     with the ``PREFIX`` declarations kept on its root wherever one matches. Run the text with ``StarLayerGraph.query()`` or
     ``update()``.
 
     Args:
         tree_graph: The graph that holds the tree.
         root: The root node to write. It may be left out only when the graph holds exactly one root (one ``sqe:Query``,
-            ``sqe:UpdateRequest`` or ``srl:RuleSet``).
+            ``sqe:UpdateRequest`` or ``sqe:RuleSet``).
 
     Returns:
         The text.
@@ -146,20 +143,21 @@ def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     """
     from .sqe._memtree import as_engine_graph
     from .sqe.to_text import render_sqe_tree
-    from .srl import SRL, ruleset_to_text, tree_to_ruleset
+    from .sqe.vocab import RULE_SET
+    from .srl import ruleset_to_text, tree_to_ruleset
 
     graph, root = as_engine_graph(tree_graph, root)
     if root is None:
-        found = [*_roots(graph)[0], *_roots(graph)[1]]
+        found = _roots(graph)
         if not found:
             raise FormatError(
-                "the graph holds no root (no sqe:Query, sqe:UpdateRequest or srl:RuleSet): nothing to write",
+                "the graph holds no root (no sqe:Query, sqe:UpdateRequest or sqe:RuleSet): nothing to write",
                 kind="sparql", context="tree root",
             )
         if len(found) != 1:
             raise ValueError(f"the graph holds {len(found)} roots; pass root= to say which one to write")
         root = found[0]
-    if (root, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), SRL.RuleSet) in graph:
+    if (root, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), RULE_SET) in graph:
         return ruleset_to_text(tree_to_ruleset(graph, root))
     return render_sqe_tree(graph, root)
 
@@ -168,22 +166,18 @@ def validate_sparql_tree(tree_graph: Any) -> ValidationReport:
     """Validate a tree made by :func:`sparql_to_tree`, or an LLM- or UI-authored one not yet decoded, against the shapes of its
     vocabulary, and run the checks the shapes cannot state.
 
-    A graph with ``sqe:`` trees (queries, updates) is checked against the ``sqe:`` shapes; when they conform, each query is
-    written out with :func:`tree_to_sparql` and checked as ``check_query`` does: the text must be in the grammar, agree with its
-    ``VERSION`` and run on an empty graph in Oxigraph, which has the last word on what it accepts. A query with a ``SERVICE``
-    pattern (which would send the request) and an update are not run. A structurally broken tree may not write out, so it is left to
-    the shapes. Oxigraph runs the query without any custom function, so a query that calls an extension function is rejected here;
-    ``check_query`` takes ``custom_functions`` for that.
+    One set of shapes (``sqe_shapes.ttl``) covers queries, updates and rule sets, and a graph may hold any of them. When the shapes
+    conform, each query is written out with :func:`tree_to_sparql` and checked as ``check_query`` does: the text must be in the
+    grammar, agree with its ``VERSION`` and run on an empty graph in Oxigraph, which has the last word on what it accepts. A query
+    with a ``SERVICE`` pattern (which would send the request) and an update are not run. A structurally broken tree may not write
+    out, so it is left to the shapes. Oxigraph runs the query without any custom function, so a query that calls an extension
+    function is rejected here; ``check_query`` takes ``custom_functions`` for that.
 
-    A graph with ``srl:`` trees (rule sets) is checked against the ``srl:`` shapes, which cover the structure and the spec's
-    section 4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET`` or aggregation variable
-    that is already bound, and so on; each is an ``sh:Violation`` whose focus node is the offending element). Two things shapes
-    cannot say are added when the structure conforms: that the rules can be ordered (section 4.4) is an ``sh:Violation`` with the
-    ``srl:RuleSet`` node as its focus node, and an ``IMPORTS`` entry that is not resolved is an ``sh:Warning``, which does not make
-    the report non-conforming.
-
-    A graph with both kinds is checked as each, and the results are merged in one report. A graph with neither is checked
-    as an ``sqe:`` graph.
+    For a rule set the shapes cover the structure and the spec's section 4.2 well-formedness conditions (an unbound head, filter or
+    assignment variable, a ``SET`` or aggregation variable that is already bound, and so on; each is an ``sh:Violation`` whose focus
+    node is the offending element). Two things shapes cannot say are added when the structure is sound: that the rules can be ordered
+    (section 4.4) is an ``sh:Violation`` with the ``sqe:RuleSet`` node as its focus node, and an ``IMPORTS`` entry that is not resolved
+    is an ``sh:Warning``, which does not make the report non-conforming.
 
     Goes through ``starlayer.shacl`` (the native SHACL 1.2 engine): a tree may embed genuine RDF 1.2 content (a triple term).
 
@@ -194,42 +188,6 @@ def validate_sparql_tree(tree_graph: Any) -> ValidationReport:
         The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with the engine and ordering findings added; it is not
         iterable, so read ``conforms``, ``report_text`` and the rest by name.
     """
-    from .sqe._memtree import as_engine_graph
-    from .sqe.shapes import validate_sqe_tree
-    from .srl import SRL, validate_srl_tree
+    from .sqe.shapes import validate_tree
 
-    graph, _ = as_engine_graph(tree_graph)
-    sqe_roots, srl_roots = _roots(graph)
-    if sqe_roots and srl_roots:
-        return _merge_reports(validate_sqe_tree(graph), validate_srl_tree(graph))
-    if srl_roots:
-        return validate_srl_tree(graph)
-    if not sqe_roots:  # no root of either kind: a stray srl: node is read as a rule set, anything else as sqe:
-        rdf_type = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-        if any(str(o.value).startswith(SRL.RuleSet.value.rsplit("#", 1)[0]) for o in graph.objects(None, rdf_type) if isinstance(o, ox.NamedNode)):
-            return validate_srl_tree(graph)
-    return validate_sqe_tree(graph)
-
-
-def _merge_reports(first: ValidationReport, second: ValidationReport) -> ValidationReport:
-    """One report holding the results of ``first`` and ``second``: it conforms when both do, its graph is ``first``'s with the
-    results of ``second`` added, its text lists both."""
-    from starlayer.shacl.engine.terms import SH
-    from starlayer.shacl.results import ValidationReport
-
-    graph, other = first.report_graph, second.report_graph
-    top = next(iter(graph.subjects(SH.conforms, None)))
-    other_top = next(iter(other.subjects(SH.conforms, None)))
-    conforms = first.conforms and second.conforms
-    graph.remove((top, SH.conforms, None))
-    graph.add((top, SH.conforms, ox.Literal("true" if conforms else "false", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))))
-    graph.extend([t for t in other.triples((None, None, None)) if t[0] != other_top])
-    graph.extend([(top, SH.result, result) for result in other.objects(other_top, SH.result)])
-
-    def blocks(report: ValidationReport) -> list[str]:
-        lines = report.report_text.split("\n")
-        return lines[3:] if len(lines) > 3 and lines[2].startswith("Results (") else []
-
-    total = len(list(graph.objects(top, SH.result)))
-    text = "\n".join(["Validation Report", f"Conforms: {conforms}", f"Results ({total}):", *blocks(first), *blocks(second)])
-    return ValidationReport(conforms, graph, text, diagnostics=first.diagnostics)
+    return validate_tree(tree_graph)

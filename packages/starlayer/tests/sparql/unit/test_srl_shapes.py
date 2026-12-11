@@ -17,7 +17,7 @@ from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.srl import parse_ruleset, ruleset_to_tree
 from tests.support.terms import RDF, NamedNode, Namespace, lit
 
-SRL = Namespace("https://github.com/hidden-graph/starlayer/ns/sparql/srl#")
+SRL = Namespace("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")
 
 WORKED_EXAMPLE_RULES = """
 PREFIX : <http://example.org/>
@@ -108,7 +108,7 @@ def test_triple_pattern_with_literal_predicate_is_rejected():
     g, root = _minimal_ruleset_graph()
     _rule(g, root, body=[_blank_triple(g, lit("not-a-predicate"))])
     outcome = validate_sparql_tree(g)
-    assert outcome.conforms is False and "srl:predicate" in outcome.report_text
+    assert outcome.conforms is False and "sqe:predicate" in outcome.report_text
 
 
 def test_body_rejects_a_child_that_is_not_a_body_element():
@@ -118,7 +118,7 @@ def test_body_rejects_a_child_that_is_not_a_body_element():
     g.add((bogus, RDF.type, NamedNode("urn:Bogus")))
     _rule(g, root, body=[bogus])
     outcome = validate_sparql_tree(g)
-    assert outcome.conforms is False and "srl:body holds" in outcome.report_text
+    assert outcome.conforms is False and "sqe:body holds" in outcome.report_text
 
 
 # --- validate_sparql_tree() on a parsed rule set: the shapes, then the §4.2 conditions ------------------------
@@ -127,7 +127,7 @@ _AGGREGATE_IN_SET = "PREFIX : <http://example.org/>\nRULE { ?x :n ?n } WHERE { ?
 
 
 def test_the_shapes_reject_an_aggregate_in_set():
-    """The shapes alone state it (``srl:AggregateInExpressionShape``); the run-time check in Python does not take part in ``validate_sparql_tree``."""
+    """The shapes alone state it (``sqe:AggregateInExpressionShape``); the run-time check in Python does not take part in ``validate_sparql_tree``."""
     from starlayer.sparql import srl
 
     report = validate_sparql_tree(srl.ruleset_to_tree(srl.parse_ruleset(_AGGREGATE_IN_SET))[0])
@@ -153,17 +153,15 @@ def test_a_valid_rule_set_passes_the_shape_check():
 
 
 def test_validating_does_not_change_the_cached_shapes_graphs():
-    from starlayer.sparql import srl
+    from starlayer.sparql import sparql_to_tree
+    from starlayer.sparql.sqe import shapes as sqe_shapes
 
-    shapes, ontology, _schema = srl._validation_graphs()
-    before = (len(shapes), len(ontology))
-    srl.parse_ruleset(
-        "PREFIX : <http://example.org/>\nRULE { ?x :b ?y } WHERE { ?x :a ?y }"
-    )
-    srl.parse_ruleset(
-        "PREFIX : <http://example.org/>\nRULE { ?x :b ?y } WHERE { ?x :a ?y }"
-    )
-    assert (len(shapes), len(ontology)) == before
+    shapes = sqe_shapes._shapes_graph()
+    before = len(shapes)
+    for _ in range(2):
+        tree, _root = sparql_to_tree("PREFIX : <http://example.org/>\nRULE { ?x :b ?y } WHERE { ?x :a ?y }")
+        validate_sparql_tree(tree)
+    assert len(shapes) == before
 
 
 def test_validating_a_rule_set_does_not_validate_the_shapes_file_against_the_meta_shapes(monkeypatch):

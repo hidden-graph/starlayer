@@ -36,8 +36,8 @@ STARLAYER = Path(__file__).resolve().parents[3] / "starlayer"
 ONTOLOGY_DIR = STARLAYER / "starontology"
 
 PUBLISHED = {
-    "shapes": ["srl/srl_shapes.ttl", "spexpr/spexpr_shapes.ttl", "sqe/sqe_shapes.ttl"],
-    "ontologies": ["srl/srl-ontology.ttl", "spexpr/spexpr-ontology.ttl", "sqe/sqe-ontology.ttl"],
+    "shapes": ["spexpr/spexpr_shapes.ttl", "tree/tree_shapes.ttl", "sqe/sqe_shapes.ttl"],
+    "ontologies": ["spexpr/spexpr-ontology.ttl", "tree/tree-ontology.ttl", "sqe/sqe-ontology.ttl"],
 }
 
 # Representative cases: triple terms, expressions of every family, functions, negation, data, paths.
@@ -87,7 +87,7 @@ def test_trees_contain_no_salg_terms():
 
 @pytest.mark.srl_conformance
 def test_validation_graphs_do_not_load_salg():
-    from starlayer.sparql.srl import _ontology_graph, _shapes_graph
+    from starlayer.sparql.sqe.shapes import _ontology_graph, _shapes_graph
 
     ontology, shapes = _salg_terms(_ontology_graph()), _salg_terms(_shapes_graph())
     assert len(_ontology_graph()) > 100 and len(_shapes_graph()) > 100  # the check is not vacuous

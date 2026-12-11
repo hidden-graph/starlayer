@@ -7,6 +7,7 @@ from starlayer.errors import ExecutionError, FormatError, StarLayerError
 from starlayer.graph import StarLayerGraph, ordinals
 from starlayer.sparql import srl, validate_sparql_tree
 from starlayer.sparql.srl import parse_ruleset, resolve_imports
+from starlayer.sparql.vocab import SQE as _SQE
 
 P = "PREFIX : <http://e/>\n"
 LIB = "http://e/lib"
@@ -24,9 +25,9 @@ def test_no_srl_error_class_is_left():
 def test_a_tree_with_an_unknown_body_element_is_a_format_error_of_kind_srl():
     rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     g, root = srl.ruleset_to_tree(rs)
-    rule = ordinals.ordered_items(g, root, srl.SRL["rules"])[0]
-    element = ordinals.ordered_items(g, rule, srl.SRL["body"])[0]
-    g.remove((element, ordinals.RDF_TYPE, srl.SRL.TriplePattern))
+    rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
+    element = ordinals.ordered_items(g, rule, _SQE["body"])[0]
+    g.remove((element, ordinals.RDF_TYPE, _SQE.TriplePattern))
     with pytest.raises(FormatError) as caught:
         srl.tree_to_ruleset(g, root)
     assert caught.value.kind == "srl" and caught.value.context == "srl: tree"
@@ -51,8 +52,8 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 def test_a_tree_with_a_tied_ordinal_is_a_format_error_of_kind_rdf():
     rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?y :q ?x }")
     g, root = srl.ruleset_to_tree(rs)
-    rule = ordinals.ordered_items(g, root, srl.SRL["rules"])[0]
-    first, second = ordinals.ordered_items(g, rule, srl.SRL["body"])[:2]
+    rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
+    first, second = ordinals.ordered_items(g, rule, _SQE["body"])[:2]
     old = next(g.objects(second, ordinals.ORD))
     g.remove((second, ordinals.ORD, old))
     g.add((second, ordinals.ORD, next(g.objects(first, ordinals.ORD))))

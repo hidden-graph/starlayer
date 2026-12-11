@@ -38,7 +38,6 @@ class TestGetOntologyList:
             "manchester_owl", "manchester_shacl",
             "skos_owl", "skos_shacl",
             "sqe_owl", "sqe_shacl",
-            "srl_owl", "srl_shacl",
             "spexpr_owl", "spexpr_shacl",
             "tree_owl", "tree_shacl",
             "shacl_shacl", "shacl_vocabulary", "shacl_shacl_ui", "shacl_ui_baseline", "shacl_shacl_ui_scores", "shacl_shacl_rules",
@@ -60,7 +59,7 @@ class TestGetOntologyList:
         do."""
         shacl_names = {info.name for info in starontology.get_ontology_list() if info.type == "shacl"}
         assert shacl_names == {
-            "manchester_shacl", "skos_shacl", "sqe_shacl", "srl_shacl",
+            "manchester_shacl", "skos_shacl", "sqe_shacl",
             "spexpr_shacl", "tree_shacl", "shacl_shacl", "shacl_shacl_ui", "shacl_shacl_rules",
         }
         # the scoring catalog is not a shapes graph
@@ -79,7 +78,7 @@ class TestGetOntologyList:
         syntax_tree_graph_names = {
             info.name for info in starontology.get_ontology_list() if info.type == "syntax-tree-graph"
         }
-        assert syntax_tree_graph_names == {"manchester_owl", "sqe_owl", "srl_owl", "spexpr_owl", "tree_owl"}
+        assert syntax_tree_graph_names == {"manchester_owl", "sqe_owl", "spexpr_owl", "tree_owl"}
 
     def test_the_retired_salg_pair_is_gone(self):
         names = {info.name for info in starontology.get_ontology_list()}
@@ -94,7 +93,6 @@ class TestGetOntologyGraph:
     @pytest.mark.parametrize("name", [
         "manchester_owl", "manchester_shacl",
         "skos_owl", "skos_shacl",
-        "srl_owl", "srl_shacl",
         "tree_owl", "tree_shacl",
         "shacl_shacl",
     ])
@@ -125,7 +123,7 @@ _EXPECTED_PROFILES = {
     "Manchester": ({"https://www.w3.org/TR/owl2-manchester-syntax"}, ["manchester_shacl", "tree_shacl"], ["manchester_owl"]),
     "Skos": ({"https://www.w3.org/TR/skos-reference"}, ["skos_shacl"], ["skos_owl"]),
     "SparqlQuery": ({"https://www.w3.org/TR/sparql12-query"}, ["sqe_shacl", "spexpr_shacl", "tree_shacl"], ["sqe_owl", "spexpr_owl", "tree_owl"]),
-    "SparqlRL": ({"https://www.w3.org/TR/sparql12-rl"}, ["srl_shacl"], ["srl_owl"]),
+    "SparqlRL": ({"https://www.w3.org/TR/sparql12-rl"}, ["sqe_shacl"], ["sqe_owl"]),
     "Shacl": (
         {
             "http://www.w3.org/ns/shacl/profile/core",
@@ -390,8 +388,6 @@ _TTL_FILENAME = {
     "skos_shacl": "skos/skos_shapes.ttl",
     "sqe_owl": "sqe/sqe-ontology.ttl",
     "sqe_shacl": "sqe/sqe_shapes.ttl",
-    "srl_owl": "srl/srl-ontology.ttl",
-    "srl_shacl": "srl/srl_shapes.ttl",
 }
 
 
@@ -440,17 +436,6 @@ class TestLocalLoader:
 
         assert (SPEXPR.ExpressionShape, RDF.type, SH.NodeShape) in merged
         assert len(merged) > len(sqe_alone)
-
-    def test_srl_shacl_also_resolves_its_spexpr_import(self):
-        from tests.support.terms import RDF
-        from tests.support.terms import Namespace as RdfNamespace
-        SH = RdfNamespace("http://www.w3.org/ns/shacl#")
-        SPEXPR = RdfNamespace("https://github.com/hidden-graph/starlayer/ns/sparql/expr#")
-
-        srl_alone = starontology.get_ontology_graph("srl_shacl")
-        merged = srl_alone.resolve_imports(imports_loader=starontology.local_loader, mode="full")
-
-        assert (SPEXPR.ExpressionShape, RDF.type, SH.NodeShape) in merged
 
     def test_entries_with_no_owl_imports_are_unaffected(self):
         """skos_shacl declares no owl:imports at all - resolve_imports()

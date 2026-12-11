@@ -91,11 +91,11 @@ def test_blank_node_identity_preserved_across_roundtrip():
 
 def test_root_typed_as_ruleset():
     from starlayer.sparql._oxterms import RDF
-    from starlayer.sparql.srl import SRL
+    from starlayer.sparql.vocab import SQE
 
     rs = parse_ruleset("PREFIX : <http://example.org/>\nRULE { ?x :p ?y } WHERE { ?x :q ?y . }")
     graph, root = ruleset_to_tree(rs)
-    assert (root, RDF.type, SRL.RuleSet) in graph
+    assert (root, RDF.type, SQE.RuleSet) in graph
 
 
 def test_rule_id_roundtrips():

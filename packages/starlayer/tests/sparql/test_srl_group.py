@@ -246,12 +246,14 @@ def test_a_group_survives_text_to_tree_and_back(rules):
 
 
 def test_a_group_with_a_malformed_aggregation_does_not_validate():
-    from starlayer.sparql.srl import SRL
+    from starlayer.sparql._oxterms import RDF
+    from starlayer.sparql.vocab import SPEXPR, SQE
 
     graph, _root = sparql_to_tree(P + TREE_RULES[1])
-    agg = next(graph.subjects(SRL["function"], None))
-    graph.remove((agg, SRL["function"], None))
-    graph.add((agg, SRL["function"], __import__("pyoxigraph").Literal("AVG")))
+    alias = next(graph.objects(None, SQE.aggregations))
+    aggregate = next(graph.objects(alias, SQE.expr))
+    graph.remove((aggregate, RDF.type, None))
+    graph.add((aggregate, RDF.type, SPEXPR.AVG))  # a spexpr: aggregate that SRL does not take
     assert not validate_sparql_tree(graph).conforms
 
 

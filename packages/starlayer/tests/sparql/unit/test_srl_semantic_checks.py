@@ -75,7 +75,7 @@ def test_unbound_filter_variable():
         "RULE { ?x :p true } WHERE { ?x :q ?y . FILTER(?unbound > 1) }",
         "unbound_filter_variable",
         "unbound",
-        element="FilterElement",
+        element="Filter",
     )
 
 
@@ -84,7 +84,7 @@ def test_unbound_assignment_expr_variable():
         "RULE { ?x :p ?z } WHERE { ?x :q ?y . SET (?z := ?unbound + 1) }",
         "unbound_assignment_expr_variable",
         "unbound",
-        element="AssignmentElement",
+        element="Bind",
     )
 
 
@@ -93,7 +93,7 @@ def test_assignment_reusing_existing_variable_is_rejected():
         "RULE { ?x :p ?y } WHERE { ?x :q ?y . SET (?y := ?y + 1) }",
         "reused_assignment_variable",
         "y",
-        element="AssignmentElement",
+        element="Bind",
     )
 
 
@@ -131,7 +131,7 @@ def test_filter_inside_negation_referencing_unbound_variable_is_rejected():
         "RULE { ?x :p true } WHERE { ?x :q true . NOT { ?x :r true . FILTER(?unbound > 0) } }",
         "unbound_filter_variable",
         "unbound",
-        element="FilterElement",
+        element="Filter",
     )
 
 
@@ -151,7 +151,7 @@ def test_aggregate_inside_filter_or_set_is_reported_by_validate_and_not_run(body
     report, rows = findings(tree)
     aggregates = [focus for kind, _v, focus in rows if kind == "aggregate_in_expression"]  # (the FILTER body leaves ?n unbound too)
     assert not report.conforms and len(aggregates) == 1
-    assert _classes(tree, aggregates[0]) & {"FilterElement", "AssignmentElement"}  # the offending element
+    assert _classes(tree, aggregates[0]) & {"Filter", "Bind"}  # the offending element
     assert "cannot contain an aggregate" in report.report_text
     with pytest.raises(FormatError, match="aggregate_in_expression"):
         ruleset.infer(StarLayerGraph())
@@ -166,7 +166,7 @@ def test_a_filter_before_the_pattern_that_binds_its_variable_is_rejected():
         "RULE { ?x :p ?y } WHERE { FILTER(?y > 1) ?x :q ?y }",
         "unbound_filter_variable",
         "y",
-        element="FilterElement",
+        element="Filter",
     )
 
 
@@ -175,7 +175,7 @@ def test_a_set_expression_before_the_pattern_that_binds_its_variable_is_rejected
         "RULE { ?x :p ?z } WHERE { ?x :q ?y . SET (?z := ?w + 1) ?x :r ?w }",
         "unbound_assignment_expr_variable",
         "w",
-        element="AssignmentElement",
+        element="Bind",
     )
 
 
@@ -208,7 +208,7 @@ def test_a_set_variable_that_is_in_use_is_rejected():
         "RULE { ?x :p ?w } WHERE { ?x :q ?y . NOT { ?x :r ?w } SET (?w := 1) }",
         "reused_assignment_variable",
         "w",
-        element="AssignmentElement",
+        element="Bind",
     )
 
 
@@ -217,7 +217,7 @@ def test_a_set_variable_bound_by_the_group_it_follows_is_rejected():
         "RULE { ?x :p ?n } WHERE { GROUP BY ?x { ?x :r ?o } [ ?c := COUNT(*) ] SET (?x := 1) SET (?n := ?c) }",
         "reused_assignment_variable",
         "x",
-        element="AssignmentElement",
+        element="Bind",
     )
 
 
@@ -239,7 +239,7 @@ def test_an_aggregation_variable_that_is_already_bound_is_rejected():
         "RULE { ?x :n ?y } WHERE { ?x :q ?y . GROUP BY ?x { ?x :r ?o } [ ?y := COUNT(*) ] }",
         "aggregation_variable_in_scope",
         "y",
-        element="Aggregation",
+        element="Alias",
     )
 
 
@@ -248,7 +248,7 @@ def test_an_aggregation_variable_bound_by_the_group_pattern_is_rejected():
         "RULE { :a :n ?o } WHERE { GROUP { ?x :r ?o } [ ?o := COUNT(*) ] }",
         "aggregation_variable_in_scope",
         "o",
-        element="Aggregation",
+        element="Alias",
     )
 
 
@@ -257,7 +257,7 @@ def test_an_aggregation_variable_repeated_in_a_group_is_rejected_at_the_second_o
         "RULE { :a :n ?n } WHERE { GROUP { ?x :r ?o } [ ?n := COUNT(*) , ?n := SUM(?o) ] }",
         "duplicate_aggregation_variable",
         "n",
-        element="Aggregation",
+        element="Alias",
     )
 
 
@@ -266,7 +266,7 @@ def test_an_aggregation_argument_the_group_does_not_bind_is_rejected():
         "RULE { :a :n ?n } WHERE { GROUP { ?x :r ?o } [ ?n := SUM(?z) ] }",
         "unbound_aggregation_argument",
         "z",
-        element="Aggregation",
+        element="Alias",
     )
 
 
@@ -282,7 +282,7 @@ def test_a_triple_term_as_the_subject_or_predicate_of_a_triple_is_rejected(posit
 
     ruleset = parse_ruleset(PREFIX + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?x :r ?z . FILTER(?z > 1) }")
     tree, _root = ruleset_to_tree(ruleset)
-    srl = NS("https://github.com/hidden-graph/starlayer/ns/sparql/srl#")
+    srl = NS("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")  # the rule elements are sqe: terms
     sqe = NS("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")
     import pyoxigraph as ox
 

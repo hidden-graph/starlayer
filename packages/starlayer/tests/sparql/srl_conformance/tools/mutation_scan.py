@@ -1,6 +1,6 @@
-"""Mutation scan of the srl: shapes: how well do they tell a broken tree from a good one?
+"""Mutation scan of the rule-set shapes (sqe:): how well do they tell a broken tree from a good one?
 
-Takes the srl: tree of every corpus case and applies each mutation operator once per distinct
+Takes the rule-set tree of every corpus case and applies each mutation operator once per distinct
 (node class, property, operator). For every mutant it records whether ``validate_sparql_tree`` REJECTS it, whether it
 validates and still decodes (usually a legitimate optional thing removed), or - the finding that matters -
 whether it passes validation yet CRASHES the decoder: a hole in the shapes.

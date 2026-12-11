@@ -308,3 +308,75 @@ sqe:Row a rdfs:Class ;
 sqe:cells a rdf:Property ;
     rdfs:domain sqe:Row ;
     rdfs:comment "Modelling helper: the terms of one sqe:Row, ordered (a tree:ord ordinal on each; an IRI or literal in a tree:Item)." .
+
+# ---- SRL rule sets (SPARQL Rules): the same tree vocabulary, with the rule-set containers and the two elements that have no query form ---------
+# A rule's head is a sequence of sqe:TriplePattern; its body is a sequence of sqe:TriplePattern, sqe:Filter, sqe:Bind (SET), sqe:NegationElement
+# and sqe:GroupElement. A group's aggregations are sqe:Alias nodes. The containers are named for the rule (rules, head, body, ...), not
+# sqe:where / sqe:template, so a shape can state "a triple pattern in a rule head" and a query's patterns are not checked as rule elements.
+
+sqe:RuleSet a rdfs:Class ;
+    rdfs:comment "A whole SRL rule set - sqe:rules, sqe:data and sqe:imports (ordered sequences), SRL section 4.1. A root, like sqe:Query." .
+
+sqe:Rule a rdfs:Class ;
+    rdfs:comment "One RULE - sqe:head and sqe:body (ordered sequences), sqe:ruleEvalground (bool: true = match the evaluation graph, false = WHERE GROUND), sqe:id (optional IRI), SRL section 4.1." .
+
+sqe:Data a rdfs:Class ;
+    rdfs:comment "One top-level DATA { } block of a rule set - sqe:dataTriples, ground triple patterns only, SRL section 4.1." .
+
+sqe:NegationElement a rdfs:Class ;
+    rdfs:comment "NOT GROUND? { ... } in a rule body - sqe:inner (an ordered sequence of sqe:TriplePattern and sqe:Filter nodes), sqe:negationEvalground (bool: true = match the evaluation graph, false = NOT GROUND), SRL section 4.1. A body element, not an expression: it is not sqe:NotExists. Never legal inside another negation element." .
+
+sqe:GroupElement a rdfs:Class ;
+    rdfs:comment "GROUP [BY ?k ...] { pattern } [ aggregations ] in a rule body - sqe:keys (ordered variables, possibly none), sqe:pattern (ordered sqe:TriplePattern, sqe:Filter and sqe:Bind nodes: no negation, no nested group), sqe:aggregations (ordered sqe:Alias nodes, possibly none), SRL section 4.1. A rule with a group element is a run-once rule." .
+
+sqe:rules a rdf:Property ;
+    rdfs:domain sqe:RuleSet ;
+    rdfs:comment "The sqe:Rule nodes of a rule set, ordered (tree:ord)." .
+
+sqe:data a rdf:Property ;
+    rdfs:domain sqe:RuleSet ;
+    rdfs:comment "The sqe:Data blocks of a rule set, ordered (tree:ord)." .
+
+sqe:imports a rdf:Property ;
+    rdfs:domain sqe:RuleSet ;
+    rdfs:comment "The IRIs a rule set IMPORTS, ordered (each in a tree:Item)." .
+
+sqe:head a rdf:Property ;
+    rdfs:domain sqe:Rule ;
+    rdfs:comment "The triple patterns a rule infers, ordered (tree:ord)." .
+
+sqe:body a rdf:Property ;
+    rdfs:domain sqe:Rule ;
+    rdfs:comment "The body elements of a rule, ordered (tree:ord): sqe:TriplePattern, sqe:Filter, sqe:Bind, sqe:NegationElement or sqe:GroupElement." .
+
+sqe:inner a rdf:Property ;
+    rdfs:domain sqe:NegationElement ;
+    rdfs:comment "The triple patterns and filters inside a negation element, ordered (tree:ord)." .
+
+sqe:dataTriples a rdf:Property ;
+    rdfs:domain sqe:Data ;
+    rdfs:comment "The ground triple patterns of a DATA block, ordered (tree:ord)." .
+
+sqe:keys a rdf:Property ;
+    rdfs:domain sqe:GroupElement ;
+    rdfs:comment "The GROUP BY variables of a group element, ordered (each in a tree:Item); none for GROUP { ... } with no key." .
+
+sqe:pattern a rdf:Property ;
+    rdfs:domain sqe:GroupElement ;
+    rdfs:comment "The triple patterns, filters and SET assignments inside a group element, ordered (tree:ord)." .
+
+sqe:aggregations a rdf:Property ;
+    rdfs:domain sqe:GroupElement ;
+    rdfs:comment "The aggregation assignments of a group element, ordered (tree:ord): each an sqe:Alias, ?n := COUNT, MIN, MAX or SUM of a variable (COUNT also * and DISTINCT)." .
+
+sqe:id a rdf:Property ;
+    rdfs:domain sqe:Rule ;
+    rdfs:comment "The optional IRI that names a rule." .
+
+sqe:ruleEvalground a rdf:Property ;
+    rdfs:domain sqe:Rule ;
+    rdfs:comment "Boolean: true = the rule body matches the evaluation graph (WHERE), false = the base graph only (WHERE GROUND)." .
+
+sqe:negationEvalground a rdf:Property ;
+    rdfs:domain sqe:NegationElement ;
+    rdfs:comment "Boolean: true = the negation matches the evaluation graph (NOT), false = the base graph only (NOT GROUND)." .

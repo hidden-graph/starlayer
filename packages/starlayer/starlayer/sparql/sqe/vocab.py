@@ -224,12 +224,39 @@ NAMED_GRAPHS = SQE.NamedGraphs  # NAMED (every named graph)
 ALL_GRAPHS = SQE.AllGraphs  # ALL
 # SILENT reuses SERVICE_SILENT (sqe:silent), NAMED in USING NAMED reuses DATASET_NAMED
 
+# SRL rule sets (``srl.py``): a rule set, its rules and DATA blocks, and the rule body elements that have no SPARQL query form. The
+# triple pattern, FILTER, SET (an ``sqe:Bind``) and aggregation (an ``sqe:Alias`` holding a COUNT, MIN, MAX or SUM) are the classes above.
+# The containers have names of their own, not ``sqe:where`` / ``sqe:template``, so that a shape can say "a triple pattern in a rule head"
+# with ``sh:targetObjectsOf`` and a query's patterns are never checked as rule elements.
+RULE_SET = SQE.RuleSet
+RULE = SQE.Rule
+DATA_BLOCK = SQE.Data
+NEGATION_ELEMENT = SQE.NegationElement
+GROUP_ELEMENT = SQE.GroupElement
+
+RULES = SQE.rules  # a RuleSet: ordered sqe:Rule nodes
+RULE_DATA = SQE.data  # a RuleSet: ordered sqe:Data nodes
+IMPORTS = SQE.imports  # a RuleSet: ordered IRIs (in tree:Items)
+HEAD = SQE.head  # a Rule: ordered sqe:TriplePattern nodes
+BODY = SQE.body  # a Rule: ordered body elements
+INNER = SQE.inner  # a NegationElement: ordered sqe:TriplePattern and sqe:Filter nodes
+DATA_TRIPLES = SQE.dataTriples  # a Data block: ordered sqe:TriplePattern nodes (ground)
+GROUP_KEYS = SQE.keys  # a GroupElement: ordered variables
+GROUP_PATTERN = SQE.pattern  # a GroupElement: ordered sqe:TriplePattern, sqe:Filter and sqe:Bind nodes
+GROUP_AGGREGATIONS = SQE.aggregations  # a GroupElement: ordered sqe:Alias nodes, each ``?n := COUNT|MIN|MAX|SUM(...)``
+RULE_ID = SQE.id  # a Rule: its optional IRI
+# The spec reuses the name "evalground" for two components, so each flag has its own predicate. true = match the evaluation graph (plain
+# WHERE / NOT), false = the base graph only (WHERE GROUND / NOT GROUND).
+RULE_EVALGROUND = SQE.ruleEvalground
+NEGATION_EVALGROUND = SQE.negationEvalground
+
 # Every property whose children are ordered (a ``tree:ord`` ordinal on each child, see ``graph/ordinals.py``): the ``sqe:`` ones and the
 # ``spexpr:`` operand / argument ones. Everything else holds one value.
 ORDERED_PROPERTIES = frozenset(
     {
         WHERE, UNION_ALTERNATIVES, PROJECTION, TEMPLATE, DESCRIBE, DATASET, GROUP_BY, HAVING, ORDER_BY, VALUES_VARS, VALUES_ROWS, ROW_CELLS,
         OPERATIONS, QUADS, QUAD_TRIPLES, MODIFY_DELETE, MODIFY_INSERT, MODIFY_USING,
+        RULES, RULE_DATA, IMPORTS, HEAD, BODY, INNER, DATA_TRIPLES, GROUP_KEYS, GROUP_PATTERN, GROUP_AGGREGATIONS,
         SPEXPR.args, SPEXPR.other, SPEXPR.op,  # other: a chain's operands (a comparison's is one value)
     }
 )  # fmt: skip
