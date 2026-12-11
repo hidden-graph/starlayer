@@ -1163,3 +1163,40 @@ def test_other_properties_leaves_out_the_predicate_of_a_hidden_field():
     form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=g(DATA))
     data = form.load_data(EX.alice, other_properties=True)
     assert data.field(EX.age) is None and EX.age not in {f.path_term for f in data.fields}
+
+
+INBOUND_DATA = """
+ex:alice ex:name "Alice" ; ex:nick "Al" .
+ex:bob ex:name "Bob" ; ex:worksFor ex:alice .
+ex:invoice1 ex:billedTo ex:alice .
+ex:invoice2 ex:billedTo ex:alice .
+"""
+
+
+def test_inbound_adds_a_read_only_field_for_each_predicate_that_points_at_the_node():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
+    plain = form.load_data(EX.alice, other_properties=True)
+    assert not any(f.inbound for f in plain.fields), "off by default"
+    data = form.load_data(EX.alice, inbound=True)
+    inbound = [f for f in data.fields if f.inbound]
+    assert all(f.other and f.read_only for f in inbound)
+    by_path = {f.path: sorted(v.term.value for v in f.values) for f in inbound}
+    assert by_path == {"[ sh:inversePath ex:billedTo ]": [EX.invoice1.value, EX.invoice2.value], "[ sh:inversePath ex:worksFor ]": [EX.bob.value]}
+    assert not any(f.other and not f.inbound for f in data.fields), "inbound alone adds no outbound fields"
+
+
+def test_inbound_leaves_out_a_predicate_the_template_already_covers_with_an_inverse_path():
+    shapes = SHAPES + "\nex:PersonShape sh:property [ sh:path [ sh:inversePath ex:worksFor ] ] ."
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=g(DATA + INBOUND_DATA))
+    data = form.load_data(EX.alice, inbound=True)
+    assert [f.path for f in data.fields if f.inbound] == ["[ sh:inversePath ex:billedTo ]"]
+
+
+def test_inbound_is_in_the_json_and_survives_refresh_and_changes_nothing_on_save():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA + INBOUND_DATA))
+    form.load_data(EX.alice, other_properties=True, inbound=True)
+    entries = [f for f in json.loads(form.to_json())["data"]["fields"] if f.get("inbound")]
+    assert {e["path"] for e in entries} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
+    form.refresh()
+    assert {f.path for f in form.data.fields if f.inbound} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
+    assert form.changes().inserted == () and form.changes().deleted == ()
