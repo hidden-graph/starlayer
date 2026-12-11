@@ -579,23 +579,32 @@ class _Base:
 
     # ---- parse / serialize --------------------------------------------------------------------------------------
     def parse(self, source: Any = None, format: str | None = None, *, data: Any = None, file: Any = None,  # noqa: A002
-              base: str | None = None, publicID: str | None = None, rename_blank_nodes: bool = True) -> Any:  # noqa: N803
+              base: str | None = None, publicID: str | None = None, rename_blank_nodes: bool = True,  # noqa: N803
+              rdf_version: str | None = None) -> Any:
         """Parse a document into this graph. ``source`` is a path, URL or file object; or give ``data=`` (str / bytes) or
         ``file=``. ``format`` is a name (``formats.py``) or an ``RdfFormat``; omitted it is guessed from the file name, else
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
         document declares are copied into ``self.prefixes``. A triple format loads into the default graph of a dataset or into
         this graph; a quad format loads each quad into its graph, and into a single ``StarLayerGraph`` only if it has no named graphs
-        (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarLayerDataset``). A malformed document is a ``FormatError`` (kind ``"rdf"``) with
+        (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarLayerDataset``).
+        ``rdf_version="1.1"`` reads a document written by ``serialize(rdf_version="1.1")``: the basic encoding of triple terms
+        (``rdf:PropositionForm``, RDF 1.2 Interoperability section 3) is decoded back into triple terms and the datatype form of a
+        base-direction literal back into ``@lang--dir`` (``interop.from_basic``, ``interop.decode_directions``); a malformed encoding
+        is a ``FormatError`` and nothing is added. The default ``None`` reads the triples as written. A malformed document is a ``FormatError`` (kind ``"rdf"``) with
         ``line`` and ``col`` when the parser reports them; a file that cannot be read stays an ``OSError``; an unknown ``format`` name is a ``ValueError``."""
         kw, hint = _read_input(data, source, file)
         if formats.is_manchester(format) or (format is None and hint and str(hint).lower().endswith((".omn", ".manchester"))):
             return self._parse_manchester(kw, hint, base or publicID)
+        if rdf_version not in (None, "1.1", "rdf-1.1", "1.2", "rdf-1.2"):
+            raise ValueError(f"unknown rdf_version {rdf_version!r}")
+        decode = rdf_version in ("1.1", "rdf-1.1")
         guessed = formats.format_from_path(hint) if hint else None
         fmt = formats.to_format(format, default=guessed or ox.RdfFormat.TURTLE)
         direct = isinstance(self._add_graph(), ox.DefaultGraph)  # quads can go to the store untouched (the fast path)
         # a single graph holds no named graphs: a quad document is read whole first and refused before anything is added
         # (decided by the format and the quads, never by the engine's message)
-        whole = fmt in formats.QUAD_FORMATS and not isinstance(self, StarLayerDataset)
+        refuse_named = fmt in formats.QUAD_FORMATS and not isinstance(self, StarLayerDataset)
+        whole = refuse_named or decode
         if base is None and publicID is None:  # the retrieval location is the base IRI (RFC 3986 5.1.3)
             if "path" in kw:
                 base = Path(kw["path"]).resolve().as_uri()
@@ -606,10 +615,16 @@ class _Base:
         rewrites = lexical.Rewrites()
         try:
             quads = list(lexical.watch(parser, rewrites)) if whole else None
-            if quads is not None and any(not isinstance(q.graph_name, ox.DefaultGraph) for q in quads):
+            if decode:
+                from starlayer.graph import interop
+
+                quads = interop.decode_directions(interop.from_basic(quads))
+            if refuse_named and any(not isinstance(q.graph_name, ox.DefaultGraph) for q in quads):
                 raise ValueError("the document has named graphs; parse it into a StarLayerDataset")
             try:
-                if quads is not None:
+                if quads is not None and isinstance(self, StarLayerDataset):
+                    self.store.extend(quads)  # a dataset keeps each quad in its own graph
+                elif quads is not None:
                     move = self._retarget(self._add_graph())
                     self.store.extend(move(q) for q in quads)
                 elif direct:
