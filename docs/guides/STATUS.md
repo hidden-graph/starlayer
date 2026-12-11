@@ -33,16 +33,15 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 3 | 05.06 and 05.07 | High / Medium | 05.07 lacks `sh:ask`, `sh:prefixes` / `sh:declare`, SPARQL targets and `sh:message` placeholders, and its assertions match report text. 05.06 is 73 cells with `####` headings and a year-dependent example. |
 | 4 | 05.09 SHACL UI | Medium | The baseline default catalog is explained only in a comment in the last example. First and second person in several cells; the reprs of `Condition`, `Candidate` and `WidgetTrace` are typed as Markdown, not run; the widget appendix has not been checked against the specification. |
 | 5 | 07.02 Where the data lives | Medium | Nothing runnable for the endpoint mirror, `sync()`, `max_age=` or `pull=False`; backend inference is not covered. |
-| 6 | 07.01 Serialization formats | Medium | Never shows `rdf_version="1.1"`, which 07.02 points to. About a third of the text is on dropped formats (`trix12`, `longturtle12`, `longturtle`). |
-| 7 | 03.01 SPARQL | High | Sound, but the prose has many typos (`SELETCT`, `delcare`, `paramater`, "does not exists"). Cheap to fix and widely read. |
-| 8 | 06.01, 06.03, 06.04 | Medium / Low | 06.01 and 06.04 duplicate each other (sections 1 to 5), and 06.04 lists only seven of the 18 registry entries and needs the network without saying so. 06.03 has no `base=` option and no limitations note. |
-| 9 | 05.12 Building on SHACL | Medium | `StarForm` save, search, `changes` and `refresh` are not mentioned; the widget section is thin; the component-parameter section has no code; `warnings.simplefilter("ignore")` hides every later warning. |
-| 10 | 02.04, 02.01, 02.02 | High / High / Medium | Accurate. 02.04 has unnumbered `###` headings, a garbled `profile()` list and its setup cell does not define what later cells use; 02.01 has two typos and a reifier example built three times; 02.02 has wrong bold section numbers and no TriG parsing, graph removal or `from_rdflib`. |
-| 11 | 02.03 Oxigraph-backed graph | Medium | Consistent. The README still says the wrapper matters because raw `.store` writes skip cache tracking, which the guide does not say; cell 8 relies on names from section 02.03.1; no link to 07.02 for creating on-disk or remote stores. |
-| 12 | 05.01 to 05.05, 05.08, 05.10, 05.11, 05.13 | High to Medium | Small items: unused `SH` and a stale "see section 05.01.2" comment (05.01, 05.04, 05.05), unused imports (05.03, 05.04), a bold-pseudo-heading opening (05.05), `####` headings and a hard-coded draft date (05.08), stale cross-references (05.11), unshown `validate=`, `focus_nodes=`, `properties=` and a see-also list (05.13). |
-| 13 | 03.03, 03.04, 04.03, 04.04 | Medium | 03.04 links "DL reasoning guide" to Appendix B2 instead of 02.07; 03.03 does not link to 05.11 or 07.03; 04.03 has an untested `NOW()` section and does not say AVG, SAMPLE and GROUP_CONCAT are unsupported; 04.04 has bold pseudo-headings and is order-sensitive. |
-| 14 | Appendix A, B1, B2, D | Low | A lists one of the bundled `shacl12-*` files and none of the `tree:` files, and says it is "a work in progress"; B1 has many typos and an unfenced Turtle block; B2 states timings as fact; D has a dangling "(see below)" and the README promises sections it does not have. |
-| 15 | README | Medium | Stale entries: "Last reviewed 2026-11-17", "three processing modes" (05.01 lists four), "all eight RDF 1.2 formats" (07.01 covers six), 07.02 and 07.03 titles differ from the notebooks, Appendix D description. |
+| 6 | 03.01 SPARQL | High | Sound, but the prose has many typos (`SELETCT`, `delcare`, `paramater`, "does not exists"). Cheap to fix and widely read. |
+| 7 | 06.01, 06.03, 06.04 | Medium / Low | 06.01 and 06.04 duplicate each other (sections 1 to 5), and 06.04 lists only seven of the 18 registry entries and needs the network without saying so. 06.03 has no `base=` option and no limitations note. |
+| 8 | 05.12 Building on SHACL | Medium | `StarForm` save, search, `changes` and `refresh` are not mentioned; the widget section is thin; the component-parameter section has no code; `warnings.simplefilter("ignore")` hides every later warning. |
+| 9 | 02.04, 02.01, 02.02 | High / High / Medium | Accurate. 02.04 has unnumbered `###` headings, a garbled `profile()` list and its setup cell does not define what later cells use; 02.01 has two typos and a reifier example built three times; 02.02 has wrong bold section numbers and no TriG parsing, graph removal or `from_rdflib`. |
+| 10 | 02.03 Oxigraph-backed graph | Medium | Consistent. The README still says the wrapper matters because raw `.store` writes skip cache tracking, which the guide does not say; cell 8 relies on names from section 02.03.1; no link to 07.02 for creating on-disk or remote stores. |
+| 11 | 05.01 to 05.05, 05.08, 05.10, 05.11, 05.13 | High to Medium | Small items: unused `SH` and a stale "see section 05.01.2" comment (05.01, 05.04, 05.05), unused imports (05.03, 05.04), a bold-pseudo-heading opening (05.05), `####` headings and a hard-coded draft date (05.08), stale cross-references (05.11), unshown `validate=`, `focus_nodes=`, `properties=` and a see-also list (05.13). |
+| 12 | 03.03, 03.04, 04.03, 04.04 | Medium | 03.04 links "DL reasoning guide" to Appendix B2 instead of 02.07; 03.03 does not link to 05.11 or 07.03; 04.03 has an untested `NOW()` section and does not say AVG, SAMPLE and GROUP_CONCAT are unsupported; 04.04 has bold pseudo-headings and is order-sensitive. |
+| 13 | Appendix A, B1, B2, D | Low | A lists one of the bundled `shacl12-*` files and none of the `tree:` files, and says it is "a work in progress"; B1 has many typos and an unfenced Turtle block; B2 states timings as fact; D has a dangling "(see below)" and the README promises sections it does not have. |
+| 14 | README | Medium | Stale entries: "Last reviewed 2026-11-17", "three processing modes" (05.01 lists four), 07.02 and 07.03 titles differ from the notebooks, Appendix D description. |
 
 
 Cross-cutting:
@@ -91,7 +90,7 @@ Cross-cutting:
 | 06.02 SPARQL queries, updates and rules as RDF | 2026-12-10 | 2026-12-11 | yes | Minor issues |
 | 06.03 OWL Manchester syntax as RDF | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 06.04 The SHACL library registry | 2026-12-10 | 2026-12-11 | yes (needs network) | Needs work |
-| 07.01 Serialization formats | 2026-12-10 | 2026-12-11 | yes | Needs work |
+| 07.01 Serialization formats | 2026-12-11 | 2026-12-11 | yes | Good |
 | 07.02 Where the data lives | 2026-12-11 | 2026-12-11 | yes | Needs work |
 | 07.03 Graph comparison and canonical hashing | 2026-12-10 | 2026-12-11 | yes | Good |
 | Appendix A Public resources | 2026-12-11 | 2026-12-11 | yes | Needs work |
@@ -188,7 +187,7 @@ The three `parked-*.md` files in this folder are text cut from 02.03, 02.05 and 
 
 ### 07 Other
 
-**07.01 Serialization formats** (Medium, needs work). Runs and is current (`ExecutionError` kind `unsupported`, `bnode_labels="short"`, `as_store()`). Dropped formats take about a third of the text; the `rdf_version="1.1"` export is not covered although 07.02 refers to it; the "six formats" count conflicts with a seventh subsection; `pretty=` as a string and `base`, `prefixes`, `only_used`, `encoding` are not shown.
+**07.01 Serialization formats** (Good). Runs and is current (`ExecutionError` kind `unsupported`, `bnode_labels="short"`, `as_store()`). Covers each format, `format="flat"`, the `rdf_version="1.1"` write and read, and the other `serialize()` options; `base` is not shown.
 
 **07.02 Where the data lives** (Medium, needs work). On-disk stores and `SERVICE` have runnable examples. The `endpoint=` mirror, `sync()`, `max_age=` and `pull=False` are described in the intro only, and backend inference is not covered. `StarLayerGraph(backend=...)` is accepted by the signature but always raises, which "there is no `backend=` argument" does not say.
 

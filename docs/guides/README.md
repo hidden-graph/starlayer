@@ -43,7 +43,7 @@ This is the single master index for every guide notebook - every notebook's own 
    - **06.03 [OWL Manchester Syntax as RDF](06.03-owl-manchester-syntax-as-rdf.ipynb)** - encoding, editing, validating and rendering a Manchester Syntax document's own structure as an RDF graph, under the `manch:` ontology.
    - **06.04 [The SHACL library registry](06.04-shacl-library-registry.ipynb)** - loading the bundled ontologies and shapes by name, validating data against them, the StarLayer profiles that tie each shapes graph to its specification, and fetching each file directly from GitHub.
 7. **Other**
-   - **07.01 [Serialization formats](07.01-serialization-formats.ipynb)** - all eight RDF 1.2 formats `parse()`/`serialize()` support.
+   - **07.01 [Serialization formats](07.01-serialization-formats.ipynb)** - the RDF formats `parse()`/`serialize()` read and write, `format="flat"`, and the RDF 1.1 export and import.
    - **07.02 [Choosing where the data lives](07.02-where-the-data-lives.ipynb)** - an on-disk Oxigraph store, and reading a remote SPARQL endpoint from a query with `SERVICE`.
    - **07.03 [Canonical hashing and graph comparison](07.03-graph-comparison-and-canonical-hashing.ipynb)** - RDFC-1.0 canonicalization/hashing and graph isomorphism.
 
