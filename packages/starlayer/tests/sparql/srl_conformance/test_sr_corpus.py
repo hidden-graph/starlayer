@@ -29,7 +29,7 @@ from .helpers import (
     parse_ruleset,
     parsed,
     ruleset_to_text,
-    ruleset_to_tree,
+    _ruleset_to_tree,
     tree_of,
 )
 from .known_failures import CORPUS_FAILURES
@@ -39,7 +39,7 @@ def _srl_tree(text):
     """The ``srl:`` tree of ``text`` through ``sparql_to_tree``, which reads text with no rule, ``DATA`` or ``IMPORTS`` (nothing, or
     a prologue only) as an empty update request; those go through the rule-set API."""
     if not re.match(r"(?is)\A(?:\s+|#[^\n]*|PREFIX\s+\S*\s*<[^>]*>|BASE\s*<[^>]*>|VERSION\s+\S+)*(RULE|DATA|IMPORTS)\b", text):
-        return ruleset_to_tree(parse_ruleset(text))
+        return _ruleset_to_tree(parse_ruleset(text))
     return sparql_to_tree(text)
 
 

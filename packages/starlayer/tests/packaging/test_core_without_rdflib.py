@@ -372,9 +372,9 @@ def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     found = rules.query(g, srl.TriplePattern(__import__("pyoxigraph").Variable("x"), __import__("pyoxigraph").NamedNode(anc), __import__("pyoxigraph").NamedNode("http://e/c")))
     assert len(found) == 2
     assert rules.plan().strata
-    tree, root = srl.ruleset_to_tree(rules)
+    tree, root = srl._ruleset_to_tree(rules)
     assert validate_sparql_tree(tree).conforms
-    again = srl.tree_to_ruleset(tree, root)
+    again = srl._tree_to_ruleset(tree, root)
     assert srl.ruleset_to_text(again) == srl.ruleset_to_text(rules)
     graph2, root2 = sparql_to_tree(RULES)
     assert "RULE" in tree_to_sparql(graph2, root2)
@@ -403,7 +403,7 @@ def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     g = StarLayerGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :a :age 20 }')
     rules.infer(g); rules.query(g, rules.rules[0].head[0])
-    tree, root = srl.ruleset_to_tree(rules); validate_sparql_tree(tree); srl.tree_to_ruleset(tree, root)
+    tree, root = srl._ruleset_to_tree(rules); validate_sparql_tree(tree); srl._tree_to_ruleset(tree, root)
     from starlayer.shacl.meta_shapes import sparql_query_problems
     shapes = StarLayerGraph()
     shapes.parse(data='@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:sparql [ sh:prefixes ex: ; sh:select "SELECT $this WHERE { $this ex:p ?o }" ] . ex: sh:declare [ sh:prefix "ex" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .', format="turtle")

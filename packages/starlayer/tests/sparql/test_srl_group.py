@@ -12,7 +12,7 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLayerGraph
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, tree_to_ruleset
+from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, _tree_to_ruleset
 
 P = "PREFIX : <http://e/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
 
@@ -242,7 +242,7 @@ def test_a_group_survives_text_to_tree_and_back(rules):
     assert validate_sparql_tree(graph).conforms
     text = tree_to_sparql(graph, root)
     assert ruleset_to_text(parse_ruleset(text)) == text
-    assert tree_to_ruleset(graph, root).rules == parse_ruleset(P + rules).rules
+    assert _tree_to_ruleset(graph, root).rules == parse_ruleset(P + rules).rules
 
 
 def test_a_group_with_a_malformed_aggregation_does_not_validate():

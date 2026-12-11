@@ -10,7 +10,7 @@ import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import RDF, StarLayerGraph
 from starlayer.sparql import validate_sparql_tree
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_tree
+from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree
 from tests.support.srl_wellformedness import findings
 
 PREFIX = "PREFIX : <http://example.org/>\n"
@@ -19,7 +19,7 @@ PREFIX = "PREFIX : <http://example.org/>\n"
 def _assert_well_formed(text):
     """The ruleset loads, and validate_sparql_tree and infer() find nothing wrong with it."""
     ruleset = parse_ruleset(PREFIX + text)
-    report = validate_sparql_tree(ruleset_to_tree(ruleset)[0])
+    report = validate_sparql_tree(_ruleset_to_tree(ruleset)[0])
     assert report.conforms, report.report_text
     ruleset.infer(StarLayerGraph())
 
@@ -32,7 +32,7 @@ def _assert_violation(text, kind, variable, element="TriplePattern"):
     """The rule set loads; validate_sparql_tree has exactly one result of the shape for ``kind`` whose focus node is an ``element`` of the tree
     and whose message names ``variable``; and infer() refuses it."""
     ruleset = parse_ruleset(PREFIX + text)  # it loads
-    tree, _root = ruleset_to_tree(ruleset)
+    tree, _root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
     assert not report.conforms
     ours = [(v, focus) for k, v, focus in rows if k == kind]
@@ -147,7 +147,7 @@ def test_aggregate_inside_filter_or_set_is_reported_by_validate_and_not_run(body
     """Aggregation is a separate rule element in SRL (still an open issue), never a
     function inside FILTER or SET - rejected here rather than crashing at infer()."""
     ruleset = parse_ruleset(f"PREFIX : <http://example.org/>\nRULE {{ ?x :n ?n }} WHERE {{ {body} }}")
-    tree, _root = ruleset_to_tree(ruleset)
+    tree, _root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
     aggregates = [focus for kind, _v, focus in rows if kind == "aggregate_in_expression"]  # (the FILTER body leaves ?n unbound too)
     assert not report.conforms and len(aggregates) == 1
@@ -281,7 +281,7 @@ def test_a_triple_term_as_the_subject_or_predicate_of_a_triple_is_rejected(posit
     from starlayer.sparql._oxterms import RDF as RDF_NS
 
     ruleset = parse_ruleset(PREFIX + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?x :r ?z . FILTER(?z > 1) }")
-    tree, _root = ruleset_to_tree(ruleset)
+    tree, _root = _ruleset_to_tree(ruleset)
     srl = NS("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")  # the rule elements are sqe: terms
     sqe = NS("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")
     import pyoxigraph as ox
@@ -303,7 +303,7 @@ def test_a_triple_term_as_the_subject_or_predicate_of_a_triple_is_rejected(posit
 
 def test_a_variable_name_above_the_bmp_is_reported_for_each_element_that_holds_it():
     ruleset = parse_ruleset(PREFIX + "RULE { ?s :r ?\U00010000 } WHERE { ?s :p ?\U00010000 }")
-    tree, _root = ruleset_to_tree(ruleset)
+    tree, _root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
     assert not report.conforms
     assert sorted((kind, name) for kind, name, _focus in rows) == [("unsupported_variable_name", "\U00010000")] * 2
@@ -315,7 +315,7 @@ def test_a_variable_name_above_the_bmp_is_reported_for_each_element_that_holds_i
 
 def test_an_unorderable_rule_set_is_reported_with_the_well_formedness_results_of_the_same_tree():
     ruleset = parse_ruleset(PREFIX + "RULE { ?x :p ?z } WHERE { ?x :q ?y . NOT { ?x :p ?y } }")
-    tree, root = ruleset_to_tree(ruleset)
+    tree, root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
     assert [kind for kind, _v, _focus in rows] == ["unbound_head_variable"]
     assert not report.conforms
@@ -331,7 +331,7 @@ def test_unresolved_imports_are_a_warning_that_does_not_make_the_report_non_conf
     from starlayer.shacl import SH
 
     ruleset = parse_ruleset(PREFIX + "IMPORTS <http://example.org/lib>\nIMPORTS <http://example.org/other>\nRULE { ?x :p ?y } WHERE { ?x :q ?y }")
-    tree, root = ruleset_to_tree(ruleset)
+    tree, root = _ruleset_to_tree(ruleset)
     report = validate_sparql_tree(tree)
     assert report.conforms, report.report_text
     graph = report.report_graph
@@ -351,5 +351,5 @@ def test_a_rule_set_without_imports_has_no_warning_and_one_with_its_imports_reso
     lib = PREFIX + "RULE { ?x :q ?y } WHERE { ?x :r ?y }"
     resolved = parse_ruleset(text, imports_loader=lambda iri: lib)
     for rules in (resolved, parse_ruleset(PREFIX + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")):
-        report = validate_sparql_tree(ruleset_to_tree(rules)[0])
+        report = validate_sparql_tree(_ruleset_to_tree(rules)[0])
         assert report.conforms and not list(report.report_graph.subjects(SH.resultSeverity, SH.Warning))

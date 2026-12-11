@@ -26,7 +26,7 @@ from starlayer.graph import StarLayerGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_tree
+from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree
 
 ROOT = Path(__file__).resolve().parents[1] / "vendor" / "shacl12-test-suite" / "tests" / "sparql-rl"
 
@@ -111,7 +111,7 @@ def test_sparql_rl(entry) -> None:
             except FormatError:
                 pass
             else:
-                assert not validate_sparql_tree(ruleset_to_tree(ruleset)[0]).conforms
+                assert not validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms
         elif kind == "RulesPositiveWellFormednessTest":
             parse_ruleset(text)
         elif kind == "RulesNegativeWellFormednessTest":

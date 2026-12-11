@@ -89,15 +89,15 @@ def test_imports_renders_and_reparses():
 
 
 def test_no_rdf_involved_at_all(monkeypatch):
-    """ruleset_to_text must not go through ruleset_to_tree/tree_to_ruleset
+    """ruleset_to_text must not go through _ruleset_to_tree/_tree_to_ruleset
     (the RDF encode/decode pair) at all - confirm by breaking
-    ruleset_to_tree and checking rendering still works."""
+    _ruleset_to_tree and checking rendering still works."""
     import starlayer.sparql.srl as srl_module
 
     def _boom(*args, **kwargs):
-        raise AssertionError("ruleset_to_text must not call ruleset_to_tree")
+        raise AssertionError("ruleset_to_text must not call _ruleset_to_tree")
 
     # parse first: parse_ruleset validates against the shapes, which encodes the rule set as RDF
     rs = parse_ruleset("PREFIX ex: <http://example.org/>\nRULE { ?x ex:p ?y } WHERE { ?x ex:q ?y . }")
-    monkeypatch.setattr(srl_module, "ruleset_to_tree", _boom)
+    monkeypatch.setattr(srl_module, "_ruleset_to_tree", _boom)
     ruleset_to_text(rs)  # must not raise

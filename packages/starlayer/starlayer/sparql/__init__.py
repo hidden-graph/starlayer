@@ -34,7 +34,7 @@ def __dir__() -> list[str]:
     """List the module's names, including the lazy public names not yet imported."""
     return sorted(set(globals()) | set(_LAZY))
 
-# SRL is deliberately NOT flattened into individual names here: `srl.py`'s own names (`parse_ruleset`, `RuleSet`, `ruleset_to_tree`,
+# SRL is deliberately NOT flattened into individual names here: `srl.py`'s own names (`parse_ruleset`, `RuleSet`,
 # ...) are reached as `from starlayer.sparql import srl`, one real path. The text-to-tree, tree-to-text and validation
 # functions are the exception, because they cover SPARQL, Update and SRL alike: `sparql_to_tree`, `tree_to_sparql`,
 # `validate_sparql_tree` (`syntax_tree.py`).

@@ -27,7 +27,7 @@ A real, previously-unknown bug was found while implementing the SPARQL class - `
   def infer(self, base_graph: Graph) -> Graph: ...        # _srl_ast.py:228
   def query(self, base_graph: Graph, goal_pattern: TriplePattern) -> list[dict]: ...  # _srl_ast.py:246
   ```
-  `RuleSet` is a plain (non-frozen) `@dataclass` with three fields: `rules`, `data`, `imports`. It is also the value `ruleset_to_tree()`/`tree_to_ruleset()` round-trip to/from RDF (`srl.py`). That dual role is the one real technical constraint shaping Part 2 below.
+  `RuleSet` is a plain (non-frozen) `@dataclass` with three fields: `rules`, `data`, `imports`. It is also the value `_ruleset_to_tree()`/`_tree_to_ruleset()` round-trip to/from RDF (`srl.py`). That dual role is the one real technical constraint shaping Part 2 below.
 - `starlayer.shacl.RulesResult` (`results.py:29`) is already exactly the shape `(inferred_graph, validation: ValidationReport)` that "feed it a shape and validate the result" needs - reusing it directly avoids inventing a parallel result type for the identical concept.
 - `starlayer.shacl.StarShaclProcessor(shacl_graph=None, ont_graph=None, *, data_graph=None, inference=None, adapter=None, validate_fn=None)` - the binding-pattern precedent both designs below are modeled on: bind the "thing to interpret" plus cross-cutting config once at construction, then call processing methods repeatedly against different data without re-passing the same arguments.
 
@@ -85,7 +85,7 @@ This mirrors `StarShaclProcessor`'s own "bind once, call repeatedly, override pe
 
 ## Part 2: SRL `RuleSet` enhancements
 
-Two new **per-call** keyword-only parameters on `.infer()` (and `inference=` on `.query()` too) - **not new stored fields on the `RuleSet` dataclass itself**. This is the one real technical constraint, not a style preference: `RuleSet` is also the value `ruleset_to_tree()` serializes to RDF - a stored "bound schema"/"bound entailment regime" field would either leak into that encoding or need special-casing to exclude it, for no benefit over a per-call parameter. Keeping `RuleSet` exactly as clean an AST value as it is today was the deciding factor.
+Two new **per-call** keyword-only parameters on `.infer()` (and `inference=` on `.query()` too) - **not new stored fields on the `RuleSet` dataclass itself**. This is the one real technical constraint, not a style preference: `RuleSet` is also the value `_ruleset_to_tree()` serializes to RDF - a stored "bound schema"/"bound entailment regime" field would either leak into that encoding or need special-casing to exclude it, for no benefit over a per-call parameter. Keeping `RuleSet` exactly as clean an AST value as it is today was the deciding factor.
 
 ```python
 def infer(

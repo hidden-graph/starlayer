@@ -127,7 +127,7 @@ def test_infer_with_a_schema_has_no_default_prefixes(ruleset):
 
 
 def test_ruleset_to_tree_into_an_oxgraph_adds_no_prefixes(ruleset):
-    tree, _root = srl.ruleset_to_tree(ruleset, StarLayerGraph())
+    tree, _root = srl._ruleset_to_tree(ruleset, StarLayerGraph())
     assert dict(tree.prefixes) == {}
 
 

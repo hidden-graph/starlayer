@@ -197,9 +197,9 @@ def test_a_rule_set_with_triple_terms_round_trips_through_text():
 
 def test_a_rule_set_with_triple_terms_round_trips_through_rdf_and_conforms_to_the_shapes():
     rules = parse_ruleset(_TEXT)
-    graph, root = srl.ruleset_to_tree(rules)
+    graph, root = srl._ruleset_to_tree(rules)
     assert validate_sparql_tree(graph).conforms is True
-    assert srl.ruleset_to_text(srl.tree_to_ruleset(graph, root)) == srl.ruleset_to_text(
+    assert srl.ruleset_to_text(srl._tree_to_ruleset(graph, root)) == srl.ruleset_to_text(
         rules
     )
 

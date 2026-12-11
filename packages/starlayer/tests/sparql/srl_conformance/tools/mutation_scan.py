@@ -28,7 +28,7 @@ from rdflib import BNode, Graph, Literal, URIRef  # noqa: E402
 from rdflib.namespace import RDF  # noqa: E402
 from srl_conformance.corpus import CASES  # noqa: E402
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
-from starlayer.sparql.srl import tree_to_ruleset
+from starlayer.sparql.srl import _tree_to_ruleset
 
 NS = "https://github.com/hidden-graph/starlayer/ns/sparql/"
 TREE_NS = "https://github.com/hidden-graph/starlayer/ns/tree#"  # tree:ord and tree:value: the ordered children of the srl: tree
@@ -52,7 +52,7 @@ def verdict(g, root):
         return "rejected", None
     try:
         tree_to_sparql(g, root)
-        tree_to_ruleset(g, root)
+        _tree_to_ruleset(g, root)
     except Exception as error:  # noqa: BLE001
         return "HOLE-decoder-crash", f"{type(error).__name__}: {str(error)[:80]}"
     return "survives-decodes", None

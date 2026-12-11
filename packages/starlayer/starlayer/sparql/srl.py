@@ -22,8 +22,9 @@ directly below, not reimplemented - moving this module out of
 An expression (``sqe:expr``, the ``SET`` and ``FILTER`` operand) is written by the ``spexpr:`` encoder it shares with ``sqe:``
 (``parse_sparql._Encoder``), so the argument and operand lists of an expression (``spexpr:args``, ``other``, ``op``) are ordinals too.
 
-Four entry points on the ``RuleSet`` object, which with ``parse_ruleset`` make the round trips text<->RuleSet and
-RuleSet<->tree-RDF (text<->tree-RDF is ``starlayer.sparql.sparql_to_tree`` / ``tree_to_sparql``, which compose them):
+Two public entry points on the ``RuleSet`` object (text<->RuleSet); the tree is reached as text, through ``starlayer.sparql.sparql_to_tree``
+and ``tree_to_sparql``, and to run a rule set from a tree, render the tree to text and parse the text (the tree functions below are
+private steps of those two, not an API):
 
 - ``parse_ruleset(text, base=None, *, imports_loader=None) -> RuleSet`` - SRL text
   straight to a real ``RuleSet`` object, skipping RDF entirely in the result
@@ -35,12 +36,9 @@ RuleSet<->tree-RDF (text<->tree-RDF is ``starlayer.sparql.sparql_to_tree`` / ``t
   as a decode artifact; SRL's ``RuleSet`` already existed independently.
 - ``ruleset_to_text(ruleset, namespace_manager=None) -> str`` - the
   inverse of ``parse_ruleset``, working on the syntax tree directly.
-- ``tree_to_ruleset(graph, root) -> RuleSet`` - decode ``sqe:``-encoded
-  tree-RDF into a real ``RuleSet``, e.g. after programmatically editing the
-  RDF via plain graph surgery.
-- ``ruleset_to_tree(ruleset, graph=None, *, root=None) -> (graph, root)`` - the inverse:
-  encode a ``RuleSet`` (e.g. one built or edited programmatically - rules
-  combined, a filter rewritten) back to ``sqe:RuleSet`` tree-RDF.
+- Private: ``_ruleset_to_tree(ruleset, graph=None, *, root=None) -> (graph, root)`` writes a ``RuleSet`` as ``sqe:RuleSet`` tree-RDF (what
+  ``sparql_to_tree`` calls), and ``_tree_to_ruleset(graph, root) -> RuleSet`` decodes one (what ``tree_to_sparql`` calls to write the text, and
+  what the ordering check of ``validate_sparql_tree`` reads).
 
 The functions that read SRL text as a tree, write a tree as text and validate it are the ones that cover SPARQL and Update too
 (``starlayer.sparql``: ``sparql_to_tree``, ``tree_to_sparql``, ``validate_sparql_tree``); this module holds the SRL halves
@@ -160,7 +158,7 @@ def parse_ruleset(text: str, base: str | None = None, *, imports_loader: Any | N
     Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
     is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
     reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :func:`validate_sparql_tree` reports all three
-    for the rule set's tree (``ruleset_to_tree``); running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2 condition raises a ``FormatError`` (kind
+    for the rule set's tree (``_ruleset_to_tree``); running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2 condition raises a ``FormatError`` (kind
     ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``), so it never evaluates to a wrong answer.
 
     With ``imports_loader`` (as for :func:`resolve_imports`) the ``IMPORTS`` are resolved while the
@@ -203,7 +201,7 @@ def _check_stratification(ruleset: srl_ast.RuleSet) -> None:
 # ---------------------------------------------------------------------------
 
 
-def ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = None) -> tuple[Any, Any]:
+def _ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = None) -> tuple[Any, Any]:
     """Encode ``ruleset`` as ``sqe:RuleSet`` tree-RDF.
 
     Useful on its own (not just inside ``sparql_to_tree``) for a ``RuleSet`` built or edited programmatically - rules
@@ -444,9 +442,9 @@ def _decode_data(node, graph) -> srl_ast._Data:
     return srl_ast._Data(triples=[_decode_triple(n, graph) for n in _children(graph, node, _TRIPLES)])
 
 
-def tree_to_ruleset(graph: Any, root) -> srl_ast.RuleSet:
+def _tree_to_ruleset(graph: Any, root) -> srl_ast.RuleSet:
     """Decode the ``sqe:RuleSet`` node ``root`` in ``graph`` (as returned by
-    ``sparql_to_tree``/``ruleset_to_tree``, or an LLM-authored ``sqe:`` rule-set graph
+    ``sparql_to_tree``/``_ruleset_to_tree``, or an LLM-authored ``sqe:`` rule-set graph
     not yet decoded) back into a real ``srl_ast.RuleSet``.
 
     Raises:
@@ -715,7 +713,7 @@ def _ordering_problems(tree_graph: Any) -> list[tuple[Any, str]]:
     problems: list[tuple[Any, str]] = []
     for root in sorted(tree_graph.subjects(RDF.type, _RULE_SET), key=str):
         try:
-            ruleset = tree_to_ruleset(tree_graph, root)
+            ruleset = _tree_to_ruleset(tree_graph, root)
         except FormatError:
             continue
         try:

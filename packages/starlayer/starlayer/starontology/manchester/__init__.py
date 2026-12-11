@@ -21,7 +21,7 @@ Four entry points:
   Returns just the graph, not a ``(graph, root)`` tuple (changed
   2026-10-03) - every graph this produces holds exactly one
   ``manch:OntologyDocument`` node (there's no ``graph=`` parameter to merge
-  several into one shared graph, unlike ``srl.ruleset_to_tree()``'s real
+  several into one shared graph, unlike ``srl._ruleset_to_tree()``'s real
   ``salg:QueryCollection``-style use case), so ``_find_root()`` locates it
   internally wherever it's needed instead of making every caller carry it
   around separately.

@@ -186,11 +186,11 @@ class TestParseDoesNotCheckTheOrder:
 
     def test_a_rule_set_that_cannot_be_ordered_loads_and_validate_reports_it(self):
         from starlayer.sparql import validate_sparql_tree
-        from starlayer.sparql.srl import ruleset_to_tree
+        from starlayer.sparql.srl import _ruleset_to_tree
 
         ruleset = parse_ruleset(self.P + self.SELF_NOT)
         assert ruleset.rules
-        report = validate_sparql_tree(ruleset_to_tree(ruleset)[0])
+        report = validate_sparql_tree(_ruleset_to_tree(ruleset)[0])
         assert not report.conforms and "no well-defined evaluation" in report.report_text or "closed edge" in report.report_text
 
     def test_running_it_raises(self):

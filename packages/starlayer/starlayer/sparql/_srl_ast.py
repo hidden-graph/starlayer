@@ -547,8 +547,8 @@ class RuleSet:
         top-level import here would be circular.
 
         ``inference``/``schema`` are per-call, not bound on this dataclass
-        itself - ``RuleSet`` is also the value ``ruleset_to_tree()``/
-        ``tree_to_ruleset()`` round-trip to/from RDF (``srl.py``), and a
+        itself - ``RuleSet`` is also the value ``_ruleset_to_tree()``/
+        ``_tree_to_ruleset()`` round-trip to/from RDF (``srl.py``), and a
         stored "bound schema"/"bound entailment regime" field would either
         leak into that encoding or need excluding from it for no benefit
         over a plain per-call argument. See

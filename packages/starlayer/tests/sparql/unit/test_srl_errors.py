@@ -24,12 +24,12 @@ def test_no_srl_error_class_is_left():
 
 def test_a_tree_with_an_unknown_body_element_is_a_format_error_of_kind_srl():
     rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
-    g, root = srl.ruleset_to_tree(rs)
+    g, root = srl._ruleset_to_tree(rs)
     rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
     element = ordinals.ordered_items(g, rule, _SQE["body"])[0]
     g.remove((element, ordinals.RDF_TYPE, _SQE.TriplePattern))
     with pytest.raises(FormatError) as caught:
-        srl.tree_to_ruleset(g, root)
+        srl._tree_to_ruleset(g, root)
     assert caught.value.kind == "srl" and caught.value.context == "srl: tree"
     assert isinstance(caught.value, StarLayerError) and not isinstance(caught.value, ValueError)
 
@@ -42,7 +42,7 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 
     parsed = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     bad = dataclasses.replace(parsed, rules=[dataclasses.replace(parsed.rules[0], body=[object()])])
-    for call in (lambda: srl.ruleset_to_tree(bad), lambda: srl.ruleset_to_text(bad), lambda: bad.plan(), lambda: bad.infer(StarLayerGraph()),
+    for call in (lambda: srl._ruleset_to_tree(bad), lambda: srl.ruleset_to_text(bad), lambda: bad.plan(), lambda: bad.infer(StarLayerGraph()),
                  lambda: srl_eval._eval_rule_elements(bad.rules[0].body, [{}], StarLayerGraph(), StarLayerGraph())):
         with pytest.raises(FormatError) as caught:
             call()
@@ -51,14 +51,14 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 
 def test_a_tree_with_a_tied_ordinal_is_a_format_error_of_kind_rdf():
     rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?y :q ?x }")
-    g, root = srl.ruleset_to_tree(rs)
+    g, root = srl._ruleset_to_tree(rs)
     rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
     first, second = ordinals.ordered_items(g, rule, _SQE["body"])[:2]
     old = next(g.objects(second, ordinals.ORD))
     g.remove((second, ordinals.ORD, old))
     g.add((second, ordinals.ORD, next(g.objects(first, ordinals.ORD))))
     with pytest.raises(FormatError) as caught:
-        srl.tree_to_ruleset(g, root)
+        srl._tree_to_ruleset(g, root)
     assert caught.value.kind == "rdf"
 
 
@@ -103,7 +103,7 @@ def test_a_rule_set_that_cannot_be_ordered_is_an_execution_error_of_kind_rule():
 
 
 def test_validate_sparql_tree_reports_the_unorderable_rule_set_instead_of_raising():
-    tree, _root = srl.ruleset_to_tree(parse_ruleset(CYCLE))
+    tree, _root = srl._ruleset_to_tree(parse_ruleset(CYCLE))
     assert not validate_sparql_tree(tree).conforms
 
 

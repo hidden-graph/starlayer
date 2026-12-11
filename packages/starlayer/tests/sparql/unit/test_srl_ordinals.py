@@ -63,7 +63,7 @@ def test_an_empty_sequence_is_no_triples_and_round_trips():
     text = PRE + "RULE { :a :b :c } WHERE { }"
     g, root = _tree(text)
     assert not list(g.objects(root, _SQE["imports"])) and not list(g.objects(root, _SQE["data"]))
-    assert srl.tree_to_ruleset(g, root).rules[0].body == []
+    assert srl._tree_to_ruleset(g, root).rules[0].body == []
     assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.parse_ruleset(text))
 
 
@@ -81,7 +81,7 @@ def test_edit_a_rule_body_with_the_ordinal_helpers_and_decode():
     g.extend(_below(extra, new_body))
     ordinals.append(g, rule, BODY, new_body)
     assert validate_sparql_tree(g).conforms
-    assert [t.predicate for t in srl.tree_to_ruleset(g, root).rules[1].body] == [ox.NamedNode("http://example.org/p"), ox.NamedNode("http://example.org/q")]
+    assert [t.predicate for t in srl._tree_to_ruleset(g, root).rules[1].body] == [ox.NamedNode("http://example.org/p"), ox.NamedNode("http://example.org/q")]
 
 
 def test_a_tie_in_a_rule_head_is_a_format_error_on_decode_and_a_violation_in_validate():
@@ -91,7 +91,7 @@ def test_a_tie_in_a_rule_head_is_a_format_error_on_decode_and_a_violation_in_val
     g.remove((second, ordinals.ORD, None))
     g.add((second, ordinals.ORD, g.value(first, ordinals.ORD)))
     with pytest.raises(FormatError, match="same tree:ord"):
-        srl.tree_to_ruleset(g, root)
+        srl._tree_to_ruleset(g, root)
     report = validate_sparql_tree(g)
     assert not report.conforms and "same tree:ord" in report.report_text
 
@@ -112,7 +112,7 @@ def test_a_bad_ordinal_is_a_format_error_on_decode_and_a_violation_in_validate(d
     for value in new:
         g.add((child, ordinals.ORD, value))
     with pytest.raises(FormatError):
-        srl.tree_to_ruleset(g, root)
+        srl._tree_to_ruleset(g, root)
     assert not validate_sparql_tree(g).conforms
 
 
@@ -146,7 +146,7 @@ def test_a_loop_through_the_ordered_children_cannot_be_decoded_or_conform():
     g.add((negation, inner, negation))  # the negation holds itself; it also needs a position
     g.add((negation, ordinals.ORD, ordinals._integer(9)))
     with pytest.raises(FormatError):
-        srl.tree_to_ruleset(g, root)
+        srl._tree_to_ruleset(g, root)
     assert not validate_sparql_tree(g).conforms
 
 

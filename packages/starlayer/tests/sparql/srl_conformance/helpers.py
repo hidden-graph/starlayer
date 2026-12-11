@@ -14,10 +14,10 @@ from starlayer.sparql._srl_ast import (
     _FilterElement,
     _NegationElement,
 )
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, ruleset_to_tree
+from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, _ruleset_to_tree
 from starlayer.sparql.srl_eval import _eval_expr
 
-__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "parse_ruleset", "assert_rejected", "parsed", "ruleset_to_text", "ruleset_to_tree",
+__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "parse_ruleset", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
            "sparql_to_tree", "tree_to_sparql", "validate_sparql_tree", "tree_of", "as_stored"]
 
 
@@ -40,7 +40,7 @@ def canonical_blank_nodes(text: str) -> str:
 
 def tree_of(ruleset):
     """The ``srl:`` tree graph of a ruleset (without the root)."""
-    graph, _root = ruleset_to_tree(ruleset)
+    graph, _root = _ruleset_to_tree(ruleset)
     return graph
 
 
@@ -141,6 +141,6 @@ def assert_rejected(text: str) -> None:
     except FormatError as caught:
         assert caught.kind == "srl"
         return
-    assert not validate_sparql_tree(ruleset_to_tree(ruleset)[0]).conforms, "validate_sparql_tree accepted it"
+    assert not validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms, "validate_sparql_tree accepted it"
     with pytest.raises((FormatError, ExecutionError)):
         ruleset.infer(StarLayerGraph())

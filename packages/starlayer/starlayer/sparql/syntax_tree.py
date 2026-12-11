@@ -7,8 +7,8 @@ Three public functions work on any of the three kinds of text, and find the kind
 - :func:`tree_to_sparql` writes a tree back as text, by the class of its root.
 - :func:`validate_sparql_tree` checks a tree against the shapes of its vocabulary and the checks the shapes cannot state.
 
-A rule set is also reachable as a ``RuleSet`` object (``srl.parse_ruleset``, ``srl.ruleset_to_tree``, ``srl.tree_to_ruleset``,
-``srl.ruleset_to_text``), which running it needs; those stay in ``srl.py``.
+A rule set is also reachable as a ``RuleSet`` object (``srl.parse_ruleset``, ``srl.ruleset_to_text``), which running it needs; those stay in ``srl.py``. To run a rule set that
+is held as a tree, write the tree as text with :func:`tree_to_sparql` and parse the text with ``srl.parse_ruleset``.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
         TypeError: ``root`` is not an IRI or a blank node.
     """
     from .parse_sparql import ast_to_triples, parse_sparql, parse_sparql_update
-    from .srl import ruleset_to_tree
+    from .srl import _ruleset_to_tree
 
     if root is not None:
         from starlayer.shacl.engine.terms import to_engine
@@ -99,7 +99,7 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
             except FormatError as error:
                 failures.append(error)
             else:
-                return ruleset_to_tree(ruleset, tree_graph, root=root)
+                return _ruleset_to_tree(ruleset, tree_graph, root=root)
         if ast is None:
             raise max(failures, key=lambda e: (e.pos or 0, e is failures[0])) from None  # the grammar that read furthest; a tie is the query's
     triples, root = ast_to_triples(ast, root)
@@ -144,7 +144,7 @@ def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     from .sqe._memtree import as_engine_graph
     from .sqe.to_text import render_sqe_tree
     from .sqe.vocab import RULE_SET
-    from .srl import ruleset_to_text, tree_to_ruleset
+    from .srl import ruleset_to_text, _tree_to_ruleset
 
     graph, root = as_engine_graph(tree_graph, root)
     if root is None:
@@ -158,7 +158,7 @@ def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
             raise ValueError(f"the graph holds {len(found)} roots; pass root= to say which one to write")
         root = found[0]
     if (root, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), RULE_SET) in graph:
-        return ruleset_to_text(tree_to_ruleset(graph, root))
+        return ruleset_to_text(_tree_to_ruleset(graph, root))
     return render_sqe_tree(graph, root)
 
 

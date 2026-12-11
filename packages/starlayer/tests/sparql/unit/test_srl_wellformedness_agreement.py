@@ -10,7 +10,7 @@ import random
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_tree
+from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree
 from starlayer.sparql.srl_semantic_checks import _check_ruleset
 from tests.sparql.srl_conformance.corpus import PRELUDE
 from tests.sparql.srl_conformance.test_sr_negative import WELL_FORMEDNESS
@@ -24,7 +24,7 @@ def _python(ruleset) -> set[tuple[str, str | None]]:
 
 
 def _shapes(ruleset) -> set[tuple[str, str | None]]:
-    _report, rows = findings(ruleset_to_tree(ruleset)[0])
+    _report, rows = findings(_ruleset_to_tree(ruleset)[0])
     return {(kind, variable) for kind, variable, _focus in rows}
 
 

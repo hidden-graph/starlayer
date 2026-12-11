@@ -290,9 +290,9 @@ def test_srl_tree_round_trip_in_an_oxigraph_graph():
     from starlayer.sparql import srl
 
     ruleset = srl.parse_ruleset(RULES)
-    tree, root = srl.ruleset_to_tree(ruleset, StarLayerGraph())
+    tree, root = srl._ruleset_to_tree(ruleset, StarLayerGraph())
     assert isinstance(tree, StarLayerGraph) and len(tree) > 0
-    assert srl.ruleset_to_text(srl.tree_to_ruleset(tree, root)) == srl.ruleset_to_text(ruleset)
+    assert srl.ruleset_to_text(srl._tree_to_ruleset(tree, root)) == srl.ruleset_to_text(ruleset)
     assert tree_to_sparql(tree, root) == tree_to_sparql(*sparql_to_tree(RULES))
 
 
