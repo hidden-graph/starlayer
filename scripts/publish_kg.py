@@ -61,7 +61,7 @@ def main() -> int:
     from starlayer.graph import StarLayerDataset
 
     kg = StarLayerDataset()
-    kg.parse(str(TRIG), format="trig12")
+    kg.parse(str(TRIG), format="trig")
     graphs = [g for g in map(kg.graph, kg.graph_names()) if len(g)]
     info = {
         "starlayer_version": lib_version,

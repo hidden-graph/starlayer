@@ -15,7 +15,7 @@ _NAMES: dict[str, ox.RdfFormat] = {}
 for _names, _fmt in (
     (("turtle", "ttl", "text/turtle", "n3", "text/n3"), _F.TURTLE),
     (("trig", "application/trig"), _F.TRIG),
-    (("nt", "ntriples", "n-triples", "application/n-triples", "nt11"), _F.N_TRIPLES),
+    (("nt", "ntriples", "n-triples", "application/n-triples"), _F.N_TRIPLES),
     (("nq", "nquads", "n-quads", "application/n-quads"), _F.N_QUADS),
     (("xml", "rdf-xml", "rdfxml", "rdf/xml", "pretty-xml", "application/rdf+xml"), _F.RDF_XML),
     (("json-ld", "jsonld", "application/ld+json"), _F.JSON_LD),

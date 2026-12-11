@@ -88,7 +88,7 @@ def _trig_isomorphic(a: bytes, b: bytes) -> bool:
 
     def graphs(data: bytes) -> dict:
         ds = StarLayerDataset()
-        ds.parse(data=data.decode("utf-8"), format="trig12")
+        ds.parse(data=data.decode("utf-8"), format="trig")
         # The build stamp (time, commit) differs on every build by design; it is not part of what was extracted.
         out = {}
         for name in ds.graph_names():

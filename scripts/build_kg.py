@@ -6,7 +6,7 @@ library and query, without a StarLayer checkout:
 
     from starlayer.graph import StarLayerDataset
     kg = StarLayerDataset(default_union=True)
-    kg.parse(path, format="trig12")
+    kg.parse(path, format="trig")
 
 Named graphs in the file:
 
@@ -124,7 +124,7 @@ def main() -> int:
             print(f"stale: {OUTPUT_REL} does not exist - run `python scripts/build_kg.py`", file=sys.stderr)
             return 1
         committed = StarLayerDataset()
-        committed.parse(str(output), format="trig12")
+        committed.parse(str(output), format="trig")
         problems = same_dataset(built, committed)
         if problems:
             print(f"stale: {OUTPUT_REL} - run `python scripts/build_kg.py`\n  " + "\n  ".join(problems[:10]), file=sys.stderr)
@@ -132,7 +132,7 @@ def main() -> int:
         print("starlayer-kg.trig is current")
         return 0
 
-    built.serialize(destination=str(output), format="trig12")
+    built.serialize(destination=str(output), format="trig")
     graphs = list(_graphs(built).values())
     print(f"wrote {OUTPUT_REL} ({sum(len(g) for g in graphs):,} triples in {len(graphs)} named graphs, {output.stat().st_size / 1e6:.1f} MB)")
     return 0
