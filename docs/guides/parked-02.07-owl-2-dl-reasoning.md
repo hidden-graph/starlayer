@@ -1,7 +1,7 @@
 # 02.07 OWL 2 DL Reasoning: material removed from the guide
 
 Not part of the guide, and not run or linked. This is the text and code that the simplification of
-[02.07](02.07-owl-dl-reasoning.ipynb) removed or rewrote, in their original order, kept until we decide what to promote to an
+[02.07](02.07-owl-2-dl-reasoning.ipynb) removed or rewrote, in their original order, kept until we decide what to promote to an
 appendix and what to drop. The cell ids are the ids the cells had in the notebook. The statements about RustDL (the hang risk, what it
 leaves out) were written for an earlier version of `rustdl` and have not been re-verified against 0.4.x.
 
@@ -9,7 +9,7 @@ leaves out) were written for an earlier version of `rustdl` and have not been re
 
 # 02c OWL 2 DL Reasoning
 
-The [Graph Inferencing guide](02.06-graphs-inferencing.ipynb) covers RDFS and OWL 2 RL reasoning via `infer()`, both backed by `owlrl`, a Python rule engine. `infer()` here is the method of `StarLayerGraph`.
+The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `infer()`, both backed by `owlrl`, a Python rule engine. `infer()` here is the method of `StarLayerGraph`.
 
 This guide covers a third, separate `infer()` entailment regime instead: `entailment=ENTAILMENT['OWL-Direct']`, genuine OWL 2 DL reasoning. OWL DL reasoning requires one of two separate pluggable reasoners: 
 
@@ -23,7 +23,7 @@ This guide covers a third, separate `infer()` entailment regime instead: `entail
 
 **RustDL** takes a different, no-JVM path to the same contract, with real limits of its own: sound throughout, but its own docs describe it as complete by construction only on the EL/Horn fragment - beyond that, empirically near-complete on the cases it's been checked against, not proven so the way HermiT is for all of SROIQ. It also never derives a *disjunctive* property assertion (forcing a property value only by process of elimination, with no single fact pointing at it directly) - the one idiom that needs is a confirmed hang risk, caught pre-flight rather than silently mishandled. Section 4 demonstrates both differences concretely, on the exact same ontologies sections 1-3 already build.
 
-Section 1 (with 1.1 and 1.2, a more elaborate variant) demonstrates entailments `owlrl` cannot derive; section 2 asks a genuinely different kind of question - whether a *class* can ever have any members at all, with no individual involved; section 3 demonstrates an inconsistency that passes through `owlrl` silently but either DL engine correctly rejects; section 4 puts `engine="hermit"` and `engine="rustdl"` side by side on those same examples; section 5 shows how to materialize a closure with `infer()` once and query it many times (the live form, `query(entailment=ENTAILMENT['OWL-Direct'])`, is in the [SPARQL entailment guide](03.04-sparql-entailment.ipynb)). [Appendix B2](appendix-b2-dl-reasoning-examples.ipynb) has a much larger worked example - encoding a 20-person constraint-satisfaction problem as an ontology and solving it via consistency-checking alone - kept separate so it doesn't weigh down the core ideas here.
+Section 1 (with 1.1 and 1.2, a more elaborate variant) demonstrates entailments `owlrl` cannot derive; section 2 asks a genuinely different kind of question - whether a *class* can ever have any members at all, with no individual involved; section 3 demonstrates an inconsistency that passes through `owlrl` silently but either DL engine correctly rejects; section 4 puts `engine="hermit"` and `engine="rustdl"` side by side on those same examples; section 5 shows how to materialize a closure with `infer()` once and query it many times (the live form, `query(entailment=ENTAILMENT['OWL-Direct'])`, is in the [SPARQL entailment guide](03.04-sparql-entailment.ipynb)). [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) has a much larger worked example - encoding a 20-person constraint-satisfaction problem as an ontology and solving it via consistency-checking alone - kept separate so it doesn't weigh down the core ideas here.
 
 This is a separate guide from `02b` because the prerequisites are meaningfully heavier: a real Java runtime for the default engine, not just a pip install.
 
@@ -322,7 +322,7 @@ owlrl also concludes this: False
 
 ## 3. Detecting inconsistencies
 
-Every car must be electric or gas-powered; `ex:mycar` is asserted to be neither — a genuine contradiction, but not one of `owlrl`'s fixed local violation patterns (Inferencing guide [section 3.5](02.06-graphs-inferencing.ipynb#3.5-Detecting-inconsistencies)), so it passes through `owlrl` silently. `entailment=ENTAILMENT['OWL-Direct']`'s consistency check is sound and complete, and raises `starlayer.graph.entailment.owl_dl.InconsistentOntologyError` outright rather than leaving it for you to notice.
+Every car must be electric or gas-powered; `ex:mycar` is asserted to be neither — a genuine contradiction, but not one of `owlrl`'s fixed local violation patterns (Inferencing guide [section 3.5](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#3.5-Detecting-inconsistencies)), so it passes through `owlrl` silently. `entailment=ENTAILMENT['OWL-Direct']`'s consistency check is sound and complete, and raises `starlayer.graph.entailment.owl_dl.InconsistentOntologyError` outright rather than leaving it for you to notice.
 
 ---
 
@@ -460,7 +460,7 @@ StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requi
 
 `query()` also accepts `entailment=ENTAILMENT['OWL-Direct']` (and `engine=`), the live query-time counterpart to `infer(entailment=ENTAILMENT['OWL-Direct'])`; the [SPARQL entailment guide](03.04-sparql-entailment.ipynb) covers it.
 
-The query-time form reasons again when the graph has changed, so for many queries on unchanging data it is cheaper to materialize the closure with `infer()` and query the result, as below. This is genuine tableau DL reasoning, not `owlrl`'s cheap forward-chaining, so run `infer()` once and query the closure many times (see [Appendix B2](appendix-b2-dl-reasoning-examples.ipynb) for how steeply the cost grows with the individual count). `engine="hermit"` (default) or `engine="rustdl"` selects the reasoner on `infer()`.
+The query-time form reasons again when the graph has changed, so for many queries on unchanging data it is cheaper to materialize the closure with `infer()` and query the result, as below. This is genuine tableau DL reasoning, not `owlrl`'s cheap forward-chaining, so run `infer()` once and query the closure many times (see [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) for how steeply the cost grows with the individual count). `engine="hermit"` (default) or `engine="rustdl"` selects the reasoner on `infer()`.
 
 ---
 

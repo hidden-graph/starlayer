@@ -51,7 +51,7 @@ def test_guide_05a_names_an_existing_validation_function():
     import starlayer.sparql as sp
     from starlayer.sparql import validate_sparql_tree  # noqa: F401
 
-    t = _text("02.08-manchester-syntax.ipynb")
+    t = _text("02.08-owl-2-manchester-syntax.ipynb")
     assert not hasattr(sp, "validate_query")
     assert "validate_query" not in t
 
@@ -87,7 +87,7 @@ def test_guides_02b_02c_do_not_say_query_entailment_raises():
         warnings.simplefilter("ignore")
         rows = list(g.query("SELECT ?x WHERE { ?x a <http://e.org/B> }", entailment=ENTAILMENT.RDFS))
     assert len(rows) == 1
-    for name in ("02.06-graphs-inferencing.ipynb", "02.07-owl-dl-reasoning.ipynb"):
+    for name in ("02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb", "02.07-owl-2-dl-reasoning.ipynb"):
         t = _text(name)
         assert "not yet available" not in t, name
         assert "until the query-time rewrite" not in t, name
@@ -109,11 +109,11 @@ def test_guide_06b_service_silent_row_claim_matches_behaviour():
         warnings.simplefilter("ignore")
         rows = list(StarLayerGraph().query("SELECT ?p WHERE { SERVICE SILENT <http://localhost:1/query> { ?p a <http://e.org/P> } }"))
     assert len(rows) == 1 and rows[0][0] is None
-    assert "returns no rows" not in _text("07.02-backend-graph-databases.ipynb")
+    assert "returns no rows" not in _text("07.02-where-the-data-lives.ipynb")
 
 
 def test_guide_05_09_section_references_point_at_the_right_sections():
-    nb = _text("05.11-shacl-subgraph-extraction.ipynb", ("markdown", "code"))
+    nb = _text("05.11-shacl-shape-scoped-subgraph-extraction.ipynb", ("markdown", "code"))
     heads = dict(re.findall(r"^## 05\.09\.(\d+) (.*)$", nb, re.M))
     for m in re.finditer(r"[Ss]ection (\d+)(?:'s| below)? (staging pattern|commitment)|see section (\d+)\)", nb):
         n = m.group(1) or m.group(3)
@@ -129,4 +129,4 @@ def test_guide_05b_scope_matches_what_the_encoder_accepts():
     for q in ("DESCRIBE <urn:a>", "INSERT DATA { <urn:a> <urn:p> <urn:b> }", "CLEAR ALL"):
         tree, root = sparql_to_tree(q, StarLayerGraph())
         assert tree_to_sparql(tree, root).startswith(q.split()[0])
-    assert "does not cover `DESCRIBE`" not in _text("06.02-sparql-and-srl-as-rdf.ipynb")
+    assert "does not cover `DESCRIBE`" not in _text("06.02-sparql-queries-updates-and-rules-as-rdf.ipynb")

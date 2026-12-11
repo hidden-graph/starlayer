@@ -1,6 +1,6 @@
 # 02.03 The Oxigraph-backed graph: material removed from the guide
 
-Not part of the guide, and not run or linked. This is sections 5 (handing a graph to an RDF 1.1 consumer) and 4 (what the store keeps of a literal) of [02.03](02.03-oxigraph-wrapper.ipynb), removed because neither is about the store as such; each is a broader topic. It may become part of another user guide. The cell ids are the ids the cells had in the notebook. Section 3 of the guide points to `serialize(rdf_version="1.1")` and `starlayer.graph.interop` for the same conversion.
+Not part of the guide, and not run or linked. This is sections 5 (handing a graph to an RDF 1.1 consumer) and 4 (what the store keeps of a literal) of [02.03](02.03-oxigraph-backed-graph.ipynb), removed because neither is about the store as such; each is a broader topic. It may become part of another user guide. The cell ids are the ids the cells had in the notebook. Section 3 of the guide points to `serialize(rdf_version="1.1")` and `starlayer.graph.interop` for the same conversion.
 
 <!-- old cell b8985022, markdown -->
 

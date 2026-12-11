@@ -49,7 +49,7 @@ nl:02.01-7334cc46 a slkg:NotebookExample ;
         "starlayer.graph.core._Base.annotations" .
 
 nl:02.02-122b54fa a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.02-graphs-datasets.ipynb" ;
+    slkg:notebookPath "docs/guides/02.02-working-with-datasets.ipynb" ;
     slkg:cellId "122b54fa" ;
     slkg:cellHash "9758b0bfc5a257cd" ;
     slkg:reviewedOn "2026-11-14"^^xsd:date ;
@@ -58,7 +58,7 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
         "starlayer.graph.core.StarLayerDataset" .
 
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.06-graphs-inferencing.ipynb" ;
+    slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
     slkg:cellId "2c6151e0" ;
     slkg:cellHash "c94ddeb4ef53d42d" ;
     slkg:reviewedOn "2026-11-14"^^xsd:date ;
@@ -67,7 +67,7 @@ nl:02.06-2c6151e0 a slkg:NotebookExample ;
         "starlayer.graph.core._Base.infer" .
 
 nl:02.07-b87b0ce5 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.07-owl-dl-reasoning.ipynb" ;
+    slkg:notebookPath "docs/guides/02.07-owl-2-dl-reasoning.ipynb" ;
     slkg:cellId "b87b0ce5" ;
     slkg:cellHash "b7c037b698e732e3" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -76,7 +76,7 @@ nl:02.07-b87b0ce5 a slkg:NotebookExample ;
         "starlayer.graph.entailment.infer.infer" .
 
 nl:03.02-2e4d34f3 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.02-sparql-12-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.02-sparql-1.2-in-queries.ipynb" ;
     slkg:cellId "2e4d34f3" ;
     slkg:cellHash "768768b375ef36de" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -103,7 +103,7 @@ nl:04.01-4d30d29d a slkg:NotebookExample ;
         "starlayer.sparql._srl_ast.RuleSet.infer" .
 
 nl:04.02-d9a10023 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/04.02-srl-running-rule-sets.ipynb" ;
+    slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;
     slkg:cellId "d9a10023" ;
     slkg:cellHash "ed0a27d0f504f551" ;
     slkg:reviewedOn "2026-11-27"^^xsd:date ;
@@ -157,7 +157,7 @@ nl:05.10-c2a7c429 a slkg:NotebookExample ;
         "starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph" .
 
 nl:05.11-98caadf5 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.11-shacl-subgraph-extraction.ipynb" ;
+    slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
     slkg:cellId "98caadf5" ;
     slkg:cellHash "d756d05c2528330d" ;
     slkg:reviewedOn "2026-11-04"^^xsd:date ;
@@ -166,7 +166,7 @@ nl:05.11-98caadf5 a slkg:NotebookExample ;
         "starlayer.shacl.subgraph_extraction.extract_subgraph" .
 
 nl:05.11-80d50838 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.11-shacl-subgraph-extraction.ipynb" ;
+    slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
     slkg:cellId "80d50838" ;
     slkg:cellHash "ccfe1abab27f6972" ;
     slkg:reviewedOn "2026-11-21"^^xsd:date ;
@@ -175,7 +175,7 @@ nl:05.11-80d50838 a slkg:NotebookExample ;
         "starlayer.shacl.validator.StarShaclProcessor.close_shape" .
 
 nl:06.02-e00d4c27 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/06.02-sparql-and-srl-as-rdf.ipynb" ;
+    slkg:notebookPath "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb" ;
     slkg:cellId "e00d4c27" ;
     slkg:cellHash "1721ab909abd649a" ;
     slkg:reviewedOn "2026-12-10"^^xsd:date ;
@@ -184,7 +184,7 @@ nl:06.02-e00d4c27 a slkg:NotebookExample ;
         "starlayer.sparql.sqe.__init__" .
 
 nl:07.03-421f2a31 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/07.03-canonical-hashing.ipynb" ;
+    slkg:notebookPath "docs/guides/07.03-graph-comparison-and-canonical-hashing.ipynb" ;
     slkg:cellId "421f2a31" ;
     slkg:cellHash "0ba74a96def5e288" ;
     slkg:reviewedOn "2026-11-13"^^xsd:date ;
@@ -194,7 +194,7 @@ nl:07.03-421f2a31 a slkg:NotebookExample ;
         "starlayer.graph.compare.isomorphic" .
 
 nl:07.03-9e831b35 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/07.03-canonical-hashing.ipynb" ;
+    slkg:notebookPath "docs/guides/07.03-graph-comparison-and-canonical-hashing.ipynb" ;
     slkg:cellId "9e831b35" ;
     slkg:cellHash "87e3b921fd427413" ;
     slkg:reviewedOn "2026-10-19"^^xsd:date ;
@@ -203,7 +203,7 @@ nl:07.03-9e831b35 a slkg:NotebookExample ;
         "starlayer.graph.rdfc.to_canonical_nquads" .
 
 nl:appendix-34b06f8c a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/appendix-b1-sqe-shared-parts.ipynb" ;
+    slkg:notebookPath "docs/guides/appendix-b1-named-shared-parts-in-sqe-syntax-trees.ipynb" ;
     slkg:cellId "34b06f8c" ;
     slkg:cellHash "5ed05a0bed747894" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -230,7 +230,7 @@ nl:06.04-2957fd17 a slkg:NotebookExample ;
         "starlayer.starontology.__init__.get_conformance_profiles" .
 
 nl:02.08-92f83318 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.08-manchester-syntax.ipynb" ;
+    slkg:notebookPath "docs/guides/02.08-owl-2-manchester-syntax.ipynb" ;
     slkg:cellId "92f83318" ;
     slkg:cellHash "c8ba040fdd2660ea" ;
     slkg:reviewedOn "2026-11-25"^^xsd:date ;
@@ -248,7 +248,7 @@ nl:04.01-c0a10008 a slkg:NotebookExample ;
         "starlayer.sparql._srl_ast.RuleSet.query" .
 
 nl:04.02-c0a10006 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/04.02-srl-running-rule-sets.ipynb" ;
+    slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;
     slkg:cellId "c0a10006" ;
     slkg:cellHash "d12d8aae218fcf0d" ;
     slkg:reviewedOn "2026-11-27"^^xsd:date ;
@@ -266,7 +266,7 @@ nl:05.13-88a5feb0 a slkg:NotebookExample ;
         "starlayer.shacl.validator.StarShaclProcessor.evaluate" .
 
 nl:07.02-252791c5 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/07.02-backend-graph-databases.ipynb" ;
+    slkg:notebookPath "docs/guides/07.02-where-the-data-lives.ipynb" ;
     slkg:cellId "252791c5" ;
     slkg:cellHash "7e8ddddc1017efad" ;
     slkg:reviewedOn "2026-11-04"^^xsd:date ;
@@ -283,7 +283,7 @@ nl:03.01-b337c254 a slkg:NotebookExample ;
     slkg:demonstratesIdentifier "starlayer.graph.core._Base.update" .
 
 nl:02.04-0e389edf a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "0e389edf" ;
     slkg:cellHash "9af321dacc0d6b07" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -292,7 +292,7 @@ nl:02.04-0e389edf a slkg:NotebookExample ;
         "starlayer.graph.terms.literal" .
 
 nl:02.04-6b0401b2 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "6b0401b2" ;
     slkg:cellHash "feabc4116b860293" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -301,7 +301,7 @@ nl:02.04-6b0401b2 a slkg:NotebookExample ;
         "starlayer.graph.terms.to_python" .
 
 nl:02.04-6b0401b3 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "6b0401b3" ;
     slkg:cellHash "840d012c25541bbf" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -310,7 +310,7 @@ nl:02.04-6b0401b3 a slkg:NotebookExample ;
         "starlayer.graph.terms.parse_term" .
 
 nl:02.04-b720f67c a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "b720f67c" ;
     slkg:cellHash "43f01db56bf23458" ;
     slkg:reviewedOn "2026-11-15"^^xsd:date ;
@@ -321,7 +321,7 @@ nl:02.04-b720f67c a slkg:NotebookExample ;
         "starlayer.graph.rdflist.set_list" .
 
 nl:02.04-a2e50006 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "a2e50006" ;
     slkg:cellHash "bae7dc46cc49ec48" ;
     slkg:reviewedOn "2026-11-15"^^xsd:date ;
@@ -330,7 +330,7 @@ nl:02.04-a2e50006 a slkg:NotebookExample ;
         "starlayer.graph.rdflist.transitive_objects" .
 
 nl:02.05-86299ef1 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.05-combining-comparing-graphs.ipynb" ;
+    slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "86299ef1" ;
     slkg:cellHash "d69f0e4fbbab132e" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -339,7 +339,7 @@ nl:02.05-86299ef1 a slkg:NotebookExample ;
         "starlayer.graph.delta.diff" .
 
 nl:02.04-33753b85 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "33753b85" ;
     slkg:cellHash "970a6a4b80143552" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -348,7 +348,7 @@ nl:02.04-33753b85 a slkg:NotebookExample ;
         "starlayer.graph.profile.profile" .
 
 nl:03.03-e79f89e7 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.03-preparing-extending-checking-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "e79f89e7" ;
     slkg:cellHash "00b567644004ad75" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -431,7 +431,7 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
         "starlayer.shacl.validator.StarShaclProcessor.target_nodes" .
 
 nl:02.04-a8ec380e a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "a8ec380e" ;
     slkg:cellHash "74386f6173c39054" ;
     slkg:reviewedOn "2026-11-15"^^xsd:date ;
@@ -441,7 +441,7 @@ nl:02.04-a8ec380e a slkg:NotebookExample ;
         "starlayer.graph.config.set_default_prefixes" .
 
 nl:02.04-a2e50007 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "a2e50007" ;
     slkg:cellHash "68712ece2858d9e3" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -451,7 +451,7 @@ nl:02.04-a2e50007 a slkg:NotebookExample ;
         "starlayer.graph.core._Base.used_prefixes" .
 
 nl:02.05-a2e5000d a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.05-combining-comparing-graphs.ipynb" ;
+    slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "a2e5000d" ;
     slkg:cellHash "069d2fd589aaff9b" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -460,7 +460,7 @@ nl:02.05-a2e5000d a slkg:NotebookExample ;
         "starlayer.graph.bnode_align.align_blank_nodes" .
 
 nl:02.04-a2e50011 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-graph-content.ipynb" ;
+    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "a2e50011" ;
     slkg:cellHash "b6b82c847c7e8ab3" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -469,7 +469,7 @@ nl:02.04-a2e50011 a slkg:NotebookExample ;
         "starlayer.graph.profile.GraphProfile.graphs" .
 
 nl:02.05-f1925477 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.05-combining-comparing-graphs.ipynb" ;
+    slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "f1925477" ;
     slkg:cellHash "957fd7e5c9f37dba" ;
     slkg:reviewedOn "2026-11-27"^^xsd:date ;
@@ -479,7 +479,7 @@ nl:02.05-f1925477 a slkg:NotebookExample ;
         "starlayer.graph.core._Base.resolve_imports" .
 
 nl:02.05-df2eca05 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.05-combining-comparing-graphs.ipynb" ;
+    slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "df2eca05" ;
     slkg:cellHash "37590ad3b474de84" ;
     slkg:reviewedOn "2026-11-16"^^xsd:date ;
@@ -489,7 +489,7 @@ nl:02.05-df2eca05 a slkg:NotebookExample ;
         "starlayer.graph.rewrite.de_skolemize" .
 
 nl:03.03-5da96c84 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.03-preparing-extending-checking-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "5da96c84" ;
     slkg:cellHash "dddec5e781eef493" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -498,7 +498,7 @@ nl:03.03-5da96c84 a slkg:NotebookExample ;
         "starlayer.sparql.check.check_query" .
 
 nl:03.03-a4b5c6d7 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.03-preparing-extending-checking-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "a4b5c6d7" ;
     slkg:cellHash "7acb4ba23862e196" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -563,7 +563,7 @@ nl:05.12-55975daa a slkg:NotebookExample ;
         "starlayer.shacl.ui.widget_selection.select_widgets" .
 
 nl:03.03-32f5f2c6 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.03-preparing-extending-checking-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "32f5f2c6" ;
     slkg:cellHash "f130ddaf93b3ca57" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -572,7 +572,7 @@ nl:03.03-32f5f2c6 a slkg:NotebookExample ;
         "starlayer.sparql.star_query.StarQuery" .
 
 nl:03.02-f6a58c6a a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/03.02-sparql-12-queries.ipynb" ;
+    slkg:notebookPath "docs/guides/03.02-sparql-1.2-in-queries.ipynb" ;
     slkg:cellId "f6a58c6a" ;
     slkg:cellHash "9d6d3961dcd66e53" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
@@ -581,7 +581,7 @@ nl:03.02-f6a58c6a a slkg:NotebookExample ;
         "starlayer.graph.execution.run.query" .
 
 nl:06.03-f58f1639 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/06.03-manchester-syntax-as-rdf.ipynb" ;
+    slkg:notebookPath "docs/guides/06.03-owl-manchester-syntax-as-rdf.ipynb" ;
     slkg:cellId "f58f1639" ;
     slkg:cellHash "6b382d8eec6027b7" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;
@@ -590,7 +590,7 @@ nl:06.03-f58f1639 a slkg:NotebookExample ;
         "starlayer.starontology.manchester.__init__.validate_manchester_tree" .
 
 nl:06.02-df2738a8 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/06.02-sparql-and-srl-as-rdf.ipynb" ;
+    slkg:notebookPath "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb" ;
     slkg:cellId "df2738a8" ;
     slkg:cellHash "368606a6e2a4540e" ;
     slkg:reviewedOn "2026-11-26"^^xsd:date ;

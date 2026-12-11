@@ -30,7 +30,7 @@ The second cell (right after the Guide Index link) is always:
 
 (`NN.NN` is the guide's number in the master index, as in `# 01.01 Getting Started`; no suffix such as "— User Guide") followed immediately, same cell, by a tagline of **1–3 sentences** stating:
 1. what capability/feature area this covers, and
-2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.11-shacl-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarLayerGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
+2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.11-shacl-shape-scoped-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarLayerGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
 
 No exceptions for the entry point: `01.01-getting-started.ipynb` takes the same title format and tagline as every other guide.
 
@@ -40,7 +40,7 @@ Always the **third** cell, immediately after the title — never preceded by a s
 
 > This guide assumes StarLayer has been pip installed — see [Getting Started](01.01-getting-started.ipynb) if not. Run cells from top to bottom; later sections may reuse variables from earlier ones.
 
-Append, don't replace, when a guide has a real extra prerequisite (a JVM, a running Oxigraph/Fuseki instance, an optional extra like `pyshacl`/`rdflib-sqlalchemy`) — state it plainly and say what happens if it's missing (`02.07-owl-dl-reasoning.ipynb`'s HermiT/Java note is the right length and specificity). State every real prerequisite here, not scattered across later sections (`06b`'s own `!pip install -q rdflib-sqlalchemy` buried mid-notebook is the anti-example).
+Append, don't replace, when a guide has a real extra prerequisite (a JVM, a running Oxigraph/Fuseki instance, an optional extra like `pyshacl`/`rdflib-sqlalchemy`) — state it plainly and say what happens if it's missing (`02.07-owl-2-dl-reasoning.ipynb`'s HermiT/Java note is the right length and specificity). State every real prerequisite here, not scattered across later sections (`06b`'s own `!pip install -q rdflib-sqlalchemy` buried mid-notebook is the anti-example).
 
 ## 4. Section numbering
 
@@ -54,7 +54,7 @@ Append, don't replace, when a guide has a real extra prerequisite (a JVM, a runn
 
 ## 5. Opening paragraph (per guide, not just the title tagline)
 
-One paragraph, not an essay, stating what's covered and why it matters (see §2) — then move into numbered sections. A reference-style table summarizing the whole topic (`02.06-graphs-inferencing.ipynb`'s entailment-regime table) is fine as part of the opening when the guide is genuinely reference-shaped, but state the orienting sentence first, table second — never the reverse.
+One paragraph, not an essay, stating what's covered and why it matters (see §2) — then move into numbered sections. A reference-style table summarizing the whole topic (`02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb`'s entailment-regime table) is fine as part of the opening when the guide is genuinely reference-shaped, but state the orienting sentence first, table second — never the reverse.
 
 ## 6. Closing: one section, only when there's something to say
 
@@ -91,7 +91,7 @@ All documentation is written in the impersonal third person: "`X` does `Y`," "Th
 
 ## 10. Cross-referencing
 
-- **Sibling guides**: always a real markdown link with descriptive text, `[Topic](NNx-filename.ipynb)`, optionally with a heading anchor (`02.06-graphs-inferencing.ipynb#2.4-Detecting-inconsistencies`) when pointing at one specific subsection rather than a whole guide.
+- **Sibling guides**: always a real markdown link with descriptive text, `[Topic](NNx-filename.ipynb)`, optionally with a heading anchor (`02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#2.4-Detecting-inconsistencies`) when pointing at one specific subsection rather than a whole guide.
 - **Deeper project docs** (`CLAUDE.md` files, the gap-matrix): also real markdown links from now on, not bare backtick-quoted paths — e.g. `[shacl12-gap-matrix.md](../../docs/design/shacl/shacl12-gap-matrix.md)`, not `` `docs/design/shacl/shacl12-gap-matrix.md` ``. A bare path isn't clickable in a rendered notebook; a link is, and costs nothing extra. This is a deliberate change from the currently-dominant-but-inconsistent practice, not a continuation of it.
 
 ## 11. No leftover authoring notes, ever
@@ -100,7 +100,7 @@ A guide is not done while it contains a scratch note, an open question to a futu
 
 ## 12. Scope and size
 
-No hard cap, but a guideline: if a guide grows past roughly 40–50 cells, it's probably covering more than one coherent topic and should split into a core guide plus one or more satellites, the same way `05.01-validating-with-shacl-1.2.ipynb` already spawned `04a`–`04f`. `05.06-shacl-node-expressions.ipynb` (93 cells, by far the largest guide — bigger than any "core" guide in the set) is the clearest current candidate; splitting it is a separate, deliberate task, not implied by adopting this style guide.
+No hard cap, but a guideline: if a guide grows past roughly 40–50 cells, it's probably covering more than one coherent topic and should split into a core guide plus one or more satellites, the same way `05.01-validating-with-shacl-1.2.ipynb` already spawned `04a`–`04f`. `05.06-shacl-1.2-node-expressions.ipynb` (93 cells, by far the largest guide — bigger than any "core" guide in the set) is the clearest current candidate; splitting it is a separate, deliberate task, not implied by adopting this style guide.
 
 ## 13. Template for a new guide
 

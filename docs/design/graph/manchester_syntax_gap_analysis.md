@@ -167,7 +167,7 @@ above, not a replacement for either: `manchester_to_tree()` gives you
 (`validate_manchester_tree()`) against SHACL shapes before decoding it back into
 runnable Manchester text (`tree_to_manchester()`) or straight to a
 compiled OWL graph (`tree_to_owl()`) - see the
-[Manchester Syntax guide](../../guides/02.08-manchester-syntax.ipynb)
+[Manchester Syntax guide](../../guides/02.08-owl-2-manchester-syntax.ipynb)
 for a full worked example. Tests:
 `packages/starlayer/tests/graph/unit/test_manchester_ast.py` (round-trip
 correctness, verified via `starlayer.graph.compare.isomorphic()` on both
