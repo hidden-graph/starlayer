@@ -63,3 +63,20 @@ def test_manchester_tree_graph_keyword():
     ):
         with pytest.raises(TypeError):
             call()
+
+
+@pytest.mark.parametrize("text", ["SELECT * WHERE { ?s ?p ?o }", "INSERT DATA { <http://e/a> <http://e/b> <http://e/c> }", SRL])
+def test_the_tree_graph_gets_the_prefixes_of_the_tree_vocabularies(text):
+    fresh, _ = sparql_to_tree(text)
+    given, _ = sparql_to_tree(text, tree_graph=StarLayerGraph())
+    for tree in (fresh, given):
+        assert tree.prefixes["sqe"].endswith("/query-edit#")
+        assert tree.prefixes["spexpr"].endswith("/sparql/expr#")
+        assert tree.prefixes["tree"].endswith("/ns/tree#")
+
+
+def test_a_prefix_the_graph_already_binds_is_left_alone():
+    target = StarLayerGraph()
+    target.bind("sqe", "http://example.org/mine#")
+    sparql_to_tree(SRL, tree_graph=target)
+    assert target.prefixes["sqe"] == "http://example.org/mine#"

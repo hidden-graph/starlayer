@@ -61,6 +61,9 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
             makes the tree findable by that identity later.
         base: The base IRI for relative IRIs in the text, whichever kind it is.
 
+    The graph the tree is written into gets the prefixes ``sqe``, ``spexpr`` and ``tree`` (one it already binds under those names is left
+    as it is), so that the tree prints with short names.
+
     Returns:
         A ``(tree_graph, root)`` tuple, the tree not checked against the shapes; with no ``tree_graph`` given, a ``StarLayerGraph``
         and a pyoxigraph ``root``.
@@ -99,7 +102,9 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
             except FormatError as error:
                 failures.append(error)
             else:
-                return _ruleset_to_tree(ruleset, tree_graph, root=root)
+                tree, root = _ruleset_to_tree(ruleset, tree_graph, root=root)
+                _bind_tree_prefixes(tree)
+                return tree, root
         if ast is None:
             raise max(failures, key=lambda e: (e.pos or 0, e is failures[0])) from None  # the grammar that read furthest; a tie is the query's
     triples, root = ast_to_triples(ast, root)
@@ -107,7 +112,17 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
 
     tree = StarLayerGraph(prefixes={}) if tree_graph is None else tree_graph
     tree.extend(triples)
+    _bind_tree_prefixes(tree)
     return tree, root
+
+
+def _bind_tree_prefixes(tree: Any) -> None:
+    """Bind ``sqe:``, ``spexpr:`` and ``tree:`` on the graph a tree was written into, so that it prints with short names. A prefix the
+    graph already has stays as it is."""
+    from .vocab import SPEXPR, SQE
+
+    for prefix, namespace in (("sqe", SQE), ("spexpr", SPEXPR), ("tree", "https://github.com/hidden-graph/starlayer/ns/tree#")):
+        tree.bind(prefix, namespace, override=False)
 
 
 def _roots(graph: Any) -> list[Any]:
