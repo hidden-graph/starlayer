@@ -168,8 +168,8 @@ nl:05.11-98caadf5 a slkg:NotebookExample ;
 nl:05.11-80d50838 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
     slkg:cellId "80d50838" ;
-    slkg:cellHash "ccfe1abab27f6972" ;
-    slkg:reviewedOn "2026-11-21"^^xsd:date ;
+    slkg:cellHash "62eb21e780ab2f03" ;
+    slkg:reviewedOn "2026-12-12"^^xsd:date ;
     rdfs:comment "Uses close_shape() to turn a production shape into a closed one, so an extraction can be checked as exactly right." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.close_shape" .
