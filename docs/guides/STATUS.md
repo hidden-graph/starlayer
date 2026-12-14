@@ -1,5 +1,51 @@
 # Guide status
 
+## Where the guides stand
+
+Every guide is **Signed Off**, **Good**, or in the table below with a summary of its problems.
+
+- **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
+- **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
+- **Not yet Good:** 29 guides, in the table below.
+
+**Signed Off (4 of 44):** 01.01, 02.01, 02.02, 02.03.
+
+**Good (11 of 44):** 02.06, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+
+### Guides not yet Good
+
+| Guide | Importance | Summary of problems |
+|---|---|---|
+| 02.04 Reading and building graph content | High | Unnumbered `###` headings; garbled `profile()` list (cell 25); thin setup cell; `value()` unexplained; `set_default_prefixes(None)` is process-wide. |
+| 02.05 Combining and comparing graphs | Medium | Later sections are thin (`min_overlap`, `max_changes`, `mode="in-place"`, `ignore_imports`); no failing-import example; `skolemize` prints no IRI. |
+| 02.07 OWL 2 DL reasoning | Medium | The install cell raises on purpose; unnumbered "Appendix" heading; RustDL shown with no HermiT comparison; no timings. |
+| 02.08 OWL 2 Manchester syntax | Medium | `set_default_prefixes` persists for the kernel; the OWL RL contrast is not shown; no list of constructs that do not round-trip. |
+| 03.02 SPARQL 1.2 in queries | High | In-cell labels "2.1", "3.1" do not match 03.02.x; unused `EX` and `RDF`; repeated closing sentences; pyoxigraph type names exposed. |
+| 03.03 Preparing, extending and checking queries | Medium | Generic tagline; the `check_query` warning prints an unexplained `sqe:where`; `StarQuery` does not take custom functions (not said); no link to 05.11 or 07.03. |
+| 03.04 SPARQL entailment | Medium | "DL reasoning guide" links to Appendix B2, not 02.07; cell 7 leaves a repr as output; `OWL-Direct` is never exercised; no limitations section. |
+| 04.03 SRL: more features | Medium | The `NOW()` section has no code; unused `isomorphic`; a comment points to a "safe" rule in 04.03.4 that is not there. |
+| 04.04 SRL vs. SPARQL | Medium | At the size limit (49 cells); unused import; the dataset claim and custom functions are not shown; `INSERT DATA` is in the summary only; the cleanup update is repeated three times. |
+| 05.01 Validating with SHACL 1.2 | High | Long opening before the first example; a markdown cell repeats output; unused `SH`; names rebound; `abort_on_first`, validating a Store and `result.to_json()` not shown. |
+| 05.04 The StarLayer SHACL engine | High | Unused imports; the fidelity warning suppressed in cell 11 is unexplained; the "Discussed in" references were not re-checked. |
+| 05.06 SHACL 1.2 node expressions | High | 75 cells with `####` headings; "in 2026 Alice is 36" depends on `sparql:now()`; unexplained fidelity warning (cell 42); no function summary table; 05.06.5.3 awaits review; one saved report output has older message wording. |
+| 05.08 SHACL inference rules | Medium | Unnumbered heading; plain-text guide references; a live timestamp (cell 57); the `rdf:reifies` the prose mentions is not visible in the output. |
+| 05.09 SHACL UI | Medium | The baseline catalog appears only in a comment; cells describe a scoring graph the code does not use; cell 21 contradicts the trace in cell 20; some reprs are typed, not run. |
+| 05.10 SHACL profiling | Medium | Fidelity warnings with local paths in saved output; cell 24 says no default scoring catalog ships; "profiling" and "profiles" both used; cell 16 depends on earlier state. |
+| 05.11 SHACL shape-scoped subgraph extraction | Medium | Abstract opening; a stray `False` (cell 13); a fidelity warning and a raw `<NamedNode>` list (cell 31). |
+| 05.12 Building on SHACL | Medium | `warnings.simplefilter("ignore")` hides all later warnings; `StarForm` save, changes, search and refresh not shown; the widget section is one call; `sh:Graph` probably means `sh:ShapesGraph`. |
+| 05.13 SHACL evaluate | Medium | `validate=`, `focus_nodes=`, `properties=`, `rules_entailment=` and `inference=` not shown; process-wide prefixes; a stale "05.10.2" comment; "Related guides" is not numbered. |
+| 06.01 StarLayer schemas and ontologies | Medium | Repeats 06.04; the opening promises text-to-object parsing the body does not cover; the Manchester bullet links 02.08, not 06.03; `skos_shacl` is loaded three times. |
+| 06.03 OWL Manchester syntax as RDF | Low | The round trip is not faithful to the prefixed text (not said); report shown differently from 06.02; the edit needs low-level `graph.add`; no `base=` or limitations note. |
+| 06.04 The SHACL library registry | Low | Out of date (5 prefix pairs against 18 registry entries); needs the network without saying so; overlaps 06.01; `local_loader` and custom entries not covered. |
+| 07.02 Where the data lives | Medium | Only the on-disk store runs; the endpoint mirror, `sync()`, `max_age=` and `pull=False` have nothing runnable; the `SERVICE` cell only says "skipping"; byte figures unsourced. |
+| 07.03 Graph comparison and canonical hashing | Medium | Heavy introduction; `rdfc_native` not used; `hash_algorithm=`, `sha384`, datasets and triple terms not shown; a hard-coded hash. |
+| Appendix A Public resources | Low | Lists almost none of the bundled `shacl12-*` files; omits `query-library.generated.md`; says "a work in progress". |
+| Appendix B1 Named, shared parts in sqe: syntax trees | Low | Unfenced Turtle snippet starting with a stray `[`; prints the whole private tree; sharing in SRL rule sets and updates not said. |
+| Appendix B2 A complex DL reasoning example | Low | Hardware-dependent timings stated as fact; "unchanged from before"; sections numbered `1.x`. |
+| Appendix C OWL 2 Manchester syntax reference | Medium | Constructs not covered (`Ontology:`, `Import:`, `inverse`, ...); unexplained fidelity warning (cell 37); `PositiveInt` defined as `>= 0`; no limits note. |
+| Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
+| Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
+
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
 
 How this was made: seven read-only reviewers read all 44 notebooks cell by cell (grouped by chapter), with their printed outputs, and checked every imported name, keyword argument and link against the library and the files. All 44 notebooks were executed with `pytest tests/notebooks/test_guide_notebooks.py --notebooks` (44 passed). The run does not check that printed output matches the prose. "Last changed" is the last commit that changed the file's content, not counting file renames and link rewrites. Update the table and the narrative when you review a guide again.
@@ -18,7 +64,7 @@ Do this after a batch of guide edits, or when the library changes in a way that 
    - gaps in the topic, and what [STYLE_GUIDE.md](STYLE_GUIDE.md) requires;
    - the known-gaps list in `docs/working/notes-on-guides.md`, which should be reconciled (drop items that are done).
    Tell them which recent API or spec changes to look for (the last review named the widget-selection renames and the error scheme).
-4. **Update the file.** Set the "Reviewed" date at the top; update each row of the table (last changed, last reviewed, runs clean, status) and each narrative; rewrite the priority list. Rank it by importance times how much is wrong, not by how bad a notebook is alone: a widely read guide with a small fault outranks a niche guide in poor shape. Failing notebooks and wrong statements rank above style drift.
+4. **Update the file.** Keep "Where the guides stand" at the top current: a guide is Good when a review finds nothing to fix, and Signed Off only when the maintainer says so; every other guide has a row in "Guides not yet Good" with a summary of its problems. Set the "Reviewed" date at the top; update each row of the table (last changed, last reviewed, runs clean, status) and each narrative; rewrite the priority list. Rank it by importance times how much is wrong, not by how bad a notebook is alone: a widely read guide with a small fault outranks a niche guide in poor shape. Failing notebooks and wrong statements rank above style drift.
 5. **Do not edit guides in the same step.** Fixes go through `docs/guides-staging/stage` (`scripts/guide_staging.py`) with approval per batch, as for any guide edit. After fixing a guide, re-run step 1 for it and change its row.
 6. **Check** `pytest tests/repo/test_guide_staging.py tests/repo/test_hunt_docs_notebooks.py tests/kg/unit/test_notebook_links.py` still passes, since they read this folder. Add a new guide to the table when it is added to [README.md](README.md).
 
@@ -31,16 +77,15 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 1 | 05.09 SHACL UI | Medium | The baseline default catalog is explained only in a comment (cell 59); the `build_form` docstring still says `None` means no catalog. Cells 50 to 54 say they reuse the scoring graph from 05.09.3.3 but build another; cell 21 says a matcher rejects a widget everywhere except Bob's bio while the trace in cell 20 shows it matched on Alice's birthday; the reprs of `WidgetTrace`, `Candidate` and `Condition` are typed as Markdown and the real class is `WidgetTraceCandidate`; the custom widget namespace differs between cells 33 and 47. |
 | 2 | 07.02 Where the data lives | Medium | Only the on-disk store runs. The endpoint mirror, `sync()`, `max_age=`, `pull=False` and `path=` with `endpoint=` have nothing runnable, and the `SERVICE` cell saves only "skipping". The byte-per-triple figures are unsourced. |
 | 3 | 06.01 and 06.04 | Medium / Low | They duplicate each other (list, load, validate, `derive_conforms_to`). 06.04 lists 5 prefix pairs plus `shacl_shacl` while the registry has 18 entries, needs the network for cell 17 without saying so, and calls `spexpr_owl` a vocabulary where the registry says `syntax-tree-graph`. 06.01 promises text-to-object parsing it does not cover, and its Manchester bullet links 02.08, not 06.03. |
-| 4 | 03.01 SPARQL | High | Typos are fixed. The "Bindings" printout is the raw pyoxigraph repr; `base=`, `FROM` / `GRAPH` / default-union querying, `SERVICE`, `LOAD` / `CLEAR` / `DROP`, `imports_loader` and `ignore_imports` are not covered; cell 11 re-creates `g_team` against the "run top to bottom" rule. |
-| 5 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
-| 6 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
-| 7 | 02.02, 02.03, 02.04, 02.05 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. 02.04: unnumbered `###` headings, a garbled `profile()` list, a setup cell that defines too little. 02.05: `min_overlap` and `max_changes` are not named, no failing-import example, `skolemize` shows no IRI. |
-| 8 | 02.07 and 02.08 | Medium | 02.07: the install cell raises on purpose, which breaks "Run all"; RustDL is shown with no HermiT comparison; an unnumbered "Appendix" heading. 02.08: `set_default_prefixes` persists for the kernel and the text does not say so; the OWL RL contrast is not shown. |
-| 9 | 03.02, 03.03, 03.04 | High / Medium | 03.02: in-cell labels "2.1", "3.1" do not match 03.02.x; the last two sentences repeat. 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
-| 10 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
-| 11 | Appendix D and the library | Medium | Not covered: `to_dict()` / `to_json()` on errors, a cascade that includes `ShapeError` and `EndpointError`, and seven undemonstrated `ExecutionError` kinds. |
-| 12 | Appendix B1, C, A | Low / Medium | B1: the Turtle snippet in cell 7 is unfenced and starts with a stray `[`, and the whole private tree is printed. C: an unexplained `StarLayerFidelityWarning` in the output of cell 37; `PositiveInt` is defined as `>= 0`; no limits note. A: lists none of the bundled `shacl12-*` files except `shacl12-shacl.ttl`, and says it is "a work in progress". |
-| 13 | README and STYLE_GUIDE | Medium | README: "Last reviewed 2026-11-17", the Appendix A and D descriptions, the "How to run" claim. STYLE_GUIDE: names guides that no longer exist (`04a` to `04f`, `06b`), says "21 notebooks", and has no appendix numbering or template. |
+| 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
+| 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
+| 6 | 02.02, 02.03, 02.04, 02.05 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. 02.04: unnumbered `###` headings, a garbled `profile()` list, a setup cell that defines too little. 02.05: `min_overlap` and `max_changes` are not named, no failing-import example, `skolemize` shows no IRI. |
+| 7 | 02.07 and 02.08 | Medium | 02.07: the install cell raises on purpose, which breaks "Run all"; RustDL is shown with no HermiT comparison; an unnumbered "Appendix" heading. 02.08: `set_default_prefixes` persists for the kernel and the text does not say so; the OWL RL contrast is not shown. |
+| 8 | 03.02, 03.03, 03.04 | High / Medium | 03.02: in-cell labels "2.1", "3.1" do not match 03.02.x; the last two sentences repeat. 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
+| 9 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
+| 10 | Appendix D and the library | Medium | Not covered: `to_dict()` / `to_json()` on errors, a cascade that includes `ShapeError` and `EndpointError`, and seven undemonstrated `ExecutionError` kinds. |
+| 11 | Appendix B1, C, A | Low / Medium | B1: the Turtle snippet in cell 7 is unfenced and starts with a stray `[`, and the whole private tree is printed. C: an unexplained `StarLayerFidelityWarning` in the output of cell 37; `PositiveInt` is defined as `>= 0`; no limits note. A: lists none of the bundled `shacl12-*` files except `shacl12-shacl.ttl`, and says it is "a work in progress". |
+| 12 | README and STYLE_GUIDE | Medium | README: "Last reviewed 2026-11-17", the Appendix A and D descriptions, the "How to run" claim. STYLE_GUIDE: names guides that no longer exist (`04a` to `04f`, `06b`), says "21 notebooks", and has no appendix numbering or template. |
 
 Cross-cutting:
 - Every import, keyword argument and link in the 44 notebooks resolves. No notebook uses `pretty=`, a removed format alias or `srl:`. No notebook has a leftover `CLAUDE:` or TODO note or an empty cell.
@@ -60,16 +105,16 @@ Cross-cutting:
 
 | Guide | Last changed | Last reviewed | Runs clean | Status |
 |---|---|---|---|---|
-| 01.01 Getting started | 2026-12-11 | 2026-12-11 | yes | Minor issues |
-| 02.01 Graphs | 2026-12-12 | 2026-12-12 | yes | Minor issues |
-| 02.02 Working with datasets | 2026-12-11 | 2026-12-11 | yes | Minor issues |
-| 02.03 The Oxigraph-backed graph | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 01.01 Getting started | 2026-12-13 | 2026-12-13 | yes | Signed Off |
+| 02.01 Graphs | 2026-12-13 | 2026-12-13 | yes | Signed Off |
+| 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
+| 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.04 Reading and building graph content | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.05 Combining and comparing graphs | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-11 | 2026-12-11 | yes | Good |
 | 02.07 OWL 2 DL reasoning | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.08 OWL 2 Manchester syntax | 2026-12-11 | 2026-12-11 | yes | Minor issues |
-| 03.01 SPARQL | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 03.01 SPARQL | 2026-12-13 | 2026-12-13 | yes | Good |
 | 03.02 SPARQL 1.2 in queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.03 Preparing, extending and checking queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.04 SPARQL entailment | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -77,12 +122,12 @@ Cross-cutting:
 | 04.02 SRL: how a rule set runs | 2026-12-11 | 2026-12-11 | yes | Good |
 | 04.03 SRL: more features | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 04.04 SRL vs. SPARQL | 2026-12-11 | 2026-12-11 | yes | Minor issues |
-| 05.01 Validating with SHACL 1.2 | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 05.01 Validating with SHACL 1.2 | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.02 SHACL 1.2 constraints | 2026-12-11 | 2026-12-11 | yes | Good |
 | 05.03 SHACL 1.2 targets, severity and values | 2026-12-11 | 2026-12-11 | yes | Good |
 | 05.04 The StarLayer SHACL engine | 2026-12-12 | 2026-12-12 | yes | Minor issues |
 | 05.05 SHACL shapes as classes | 2026-12-11 | 2026-12-11 | yes | Good |
-| 05.06 SHACL 1.2 node expressions | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 05.06 SHACL 1.2 node expressions | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.07 SHACL and SPARQL | 2026-12-12 | 2026-12-12 | yes | Good |
 | 05.08 SHACL inference rules | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 05.09 SHACL UI | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -103,21 +148,21 @@ Cross-cutting:
 | Appendix B2 A complex DL reasoning example | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix C OWL 2 Manchester syntax reference | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix D How StarLayer classifies errors | 2026-12-11 | 2026-12-11 | yes | Minor issues |
-| Appendix E Objects as dicts, JSON and tables | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| Appendix E Objects as dicts, JSON and tables | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 
 ## Narrative status
 
 ### 01 Getting started
 
-**01.01 Getting started** (High, minor issues). Install, build, query and validate all run and the text matches the output. The tagline says what the library is, not one concrete capability it unlocks; the "How to run" cell is not the standard sentence and does not mention Python 3.10 or a JVM; the install cell raises on purpose, so a run-all on a fresh machine reports a failure; `update()`, `infer()` and the `sqe:` route are not mentioned.
+**01.01 Getting started** (High, signed off 2026-12-13). Install, build, query and validate all run and the text matches the output. Reviewed with the maintainer: the opening now says what the library does (manage RDF 1.2 graphs, query them with SPARQL 1.2, validate them with SHACL 1.2); the install cell prints a restart message instead of raising an error, so a run-all completes; `to_csv()` is mentioned for results and reports. The guide deliberately stays at build, query and validate: `update()`, `infer()` and the `sqe:` route are covered in later guides.
 
 ### 02 Graphs
 
-**02.01 Graphs** (High, minor issues). A well-ordered tour of triple terms, reifiers, annotations and Turtle 1.2 syntax with current APIs; the flat form shows the `rdf:reifies` triple where the examples say "canonical form". The reifier example is built three times (cells 5 to 7), the nested example in cell 20 is hard to follow, and `rdf_version="1.1"` is not covered.
+**02.01 Graphs** (High, signed off 2026-12-13). A well-ordered tour of triple terms, reifiers, annotations and Turtle 1.2 syntax with current APIs. Reviewed with the maintainer: a reifier is shown in three labelled, self-contained ways (02.01.1.1 to 02.01.1.3), the methods example builds its own graph, the nested example explains that the inner `<< >>` stands for its reifier and prints the flat form, and 02.01.1.6 points to 07.01.3 for `rdf_version="1.1"`. The imports are in the first cell. The unused `@prefix rdf:` lines in 02.01.2.3 and 02.01.2.6 were left, since removing them changes the printed Turtle.
 
-**02.02 Working with datasets** (Medium, minor issues). Correct and compact. The bold "3.1" and "3.2" in cell 12 contradict the headings. Missing: parsing TriG or N-Quads into a `StarLayerDataset`, graph removal, querying across graphs and default versus union semantics, `from_rdflib`, quad iteration. Unused imports in cell 3.
+**02.02 Working with datasets** (Medium, signed off 2026-12-13). Correct and compact. Reviewed with the maintainer: the opening says what a dataset is for (facts and provenance in separate graphs, written together as TriG or N-Quads); the bold "3.1" and "3.2" now carry the section numbers 02.02.3.1 and 02.02.3.2; the imports are in the first cell; and a new section 02.02.4 shows parsing TriG into a dataset, `quads()`, `default_union` against `GRAPH ?g` queries, and `remove_graph()`, with a pointer to 02.03.2 for `from_rdflib`. Not covered: iterating the graphs of a dataset beyond `graph_names()`.
 
-**02.03 The Oxigraph-backed graph** (Medium, minor issues). A method table for `.ox`, two loading routes and a working rdflib round trip. Cell 8 depends on names from 02.03.1; nothing links to 07.02 for on-disk, read-only or remote stores; the RDF 1.1 encoding shown in cell 8 is not linked to `parse(rdf_version="1.1")`; the parked 02.03 file points at a section that no longer exists.
+**02.03 The Oxigraph-backed graph** (Medium, signed off 2026-12-13). A method table for `.ox`, two loading routes and a working rdflib round trip. Reviewed with the maintainer: the rdflib example (cell 8) imports its own names; a paragraph points to 07.02 for on-disk, read-only and remote stores; the RDF 1.1 encoding sentence in 02.03.2 now names `parse(..., rdf_version="1.1")` and points to 07.01.3; the stale sentence in the parked 02.03 file is fixed. The opening was left as it was.
 
 **02.04 Reading and building graph content** (High, minor issues). Thorough and accurate on terms, lists, walks, prefixes and `profile()`. Unnumbered `###` headings (cells 13, 15, 23), a garbled `profile()` list (cell 25), a setup cell that defines only `EXL`, `NamedNode` and `literal` while later cells use more, `value()` used but never explained, and `set_default_prefixes(None)` in cell 22 is process-wide.
 
@@ -131,7 +176,7 @@ Cross-cutting:
 
 ### 03 SPARQL
 
-**03.01 SPARQL** (High, minor issues). SELECT, ASK, CONSTRUCT, DESCRIBE, prefixes, result serialization and updates, with accurate output. The "Bindings" printout is the raw pyoxigraph repr; `base=`, `FROM` / `GRAPH`, `SERVICE`, `LOAD` / `CLEAR` / `DROP`, `imports_loader` and `ignore_imports` are not covered; cell 11 re-creates `g_team`; `result.triples` is mentioned and not shown.
+**03.01 SPARQL** (High, good). Follows the maintainer's review copy: SELECT, ASK, CONSTRUCT and DESCRIBE results (a `to_table()` and a `serialize(format="json")` example, bindings as plain values, the result graph carrying the graph's prefixes), prefixes with `initNs` and `PREFIX` lines, writing results (`to_json()`, `to_table()` and `to_csv()` with a pointer to Appendix E; `serialize()` as csv, tsv, xml and json; RDF formats pointed to 07.01), SPARQL Update on a graph and on a dataset. Cross-references to 01.01, 02.02, 03.02, 03.03 and 07.01 are named. The CONSTRUCT N-Triples and Turtle-with-prefixes examples that were in 03.01.4 are not in the review copy. Not covered: `base=`, `FROM` / `GRAPH` in queries, `SERVICE`, `LOAD` / `CLEAR` / `DROP`, `imports_loader` and `ignore_imports`.
 
 **03.02 SPARQL 1.2 in queries** (High, minor issues). Triple functions, annotation and reifier syntax, language and direction functions and `VERSION`, all against one shared graph with matching output. In-cell labels "2.1", "3.1", "4.2", "5.1" do not match 03.02.x; `EX` and `RDF` are unused; the last two sentences repeat; a leading `print()` and the type name `Triple` expose pyoxigraph.
 
@@ -161,9 +206,9 @@ Cross-cutting:
 
 **05.05 SHACL shapes as classes** (Medium, good). Three focused sections with runnable examples whose output matches. The "closed shape that is not a class must target via `sh:targetClass`" rule in cell 8 has no example.
 
-**05.06 SHACL 1.2 node expressions** (High, minor issues). A complete, progressive tour of use sites, the `shnex:` vocabulary, `sparql:` built-ins and custom functions, with output that matches each description. 73 cells; `####` headings in cells 25, 27 and 53 to 61; "in 2026 Alice is 36" depends on `sparql:now()`; cell 42 shows an unexplained `StarLayerFidelityWarning`; no summary table of all functions.
+**05.06 SHACL 1.2 node expressions** (High, minor issues). A complete, progressive tour of use sites, the `shnex:` vocabulary, `sparql:` built-ins and custom functions, with output that matches each description. 75 cells (05.06.5.3, function bodies written in SPARQL, was added from 05.07 and is awaiting review); `####` headings in cells 25, 27 and 53 to 61; "in 2026 Alice is 36" depends on `sparql:now()`; cell 42 shows an unexplained `StarLayerFidelityWarning`; no summary table of all functions.
 
-**05.07 SHACL and SPARQL** (Medium, good). Follows the order of SHACL 1.2 SPARQL-Related Features (19 November 2026): prefix declarations, `sh:sparql` constraints (result mapping and message placeholders, `$PATH`, severity and deactivation, RDF 1.2 in queries, the pre-binding restrictions), result annotations, constraint components (ASK and SELECT validators, optional parameters, validator selection, `meta_validate()` checks), and SPARQL node expressions and functions. Every example prints a table, and all of them run. SPARQL node expressions are covered only by a pointer to 05.06; `sh:labelTemplate` is described and not shown in a report; the default variable name of `sh:annotationVarName` and the `sh:annotationValue` fallback are not implemented ([issue 217](https://github.com/hidden-graph/starlayer/issues/217)).
+**05.07 SHACL and SPARQL** (Medium, good). Done for now. It follows the maintainer's review copy: `sh:sparql` constraints (a whole-graph example, result mapping, message placeholders, `$PATH`, severity and deactivation, checks on the graph as a whole, the pre-binding restrictions), result annotations (default variable name and `sh:annotationValue` fallback implemented; `to_table()` shows them as columns), `?failure`, prefixes for query text (several declaring nodes are one set, a conflict is an error), constraint components (ASK validators, optional parameters, validator selection), and SPARQL node expressions and functions (calling a function from a query only; how function bodies are written is in 05.06.5.3). There is no helper: each example builds its own graphs and declares the data graph it uses. Every example prints a table, and all of them run. There is no Known limitations section and no `meta_validate()` section. Open: the sentence after the first example (05.07.1) still has stray backticks from the maintainer's edit in progress; the review copy still has the old 6.3 section and one open suggestion (the setup cell).
 
 **05.08 SHACL inference rules** (Medium, minor issues). Complete and accurate, with one runnable example per concept and an error table. The heading in cell 5 is unnumbered; references to 02.06, 02.07, 04.01 and Getting Started are plain text; cell 57 prints a live timestamp; the prose says the rule adds `rdf:reifies` but the grouped output does not show it; the library's own message ends "raise max_iterations=".
 
@@ -209,7 +254,7 @@ Cross-cutting:
 
 **Appendix D How StarLayer classifies errors** (Medium, minor issues). Explains `StarLayerError`, `FormatError`, `ShapeError`, `ExecutionError` and `EndpointError` with `KINDS`, `reraise_unless` and an `except` cascade; outputs match. `to_dict()` and `to_json()` on errors are not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds are only listed; the setup has two helpers before the first idea.
 
-**Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()` and `to_table()`; the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
+**Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()`, `to_table()` and `to_csv()` (the cells of `to_table()` as CSV text, for a spreadsheet; E.3); the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
 
 ## Next steps
 
