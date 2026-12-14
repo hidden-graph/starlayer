@@ -358,11 +358,13 @@ class _Base:
                 seen.add(key)
             yield key
 
-    def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[ox.Quad]:
-        """Quads matching ``(s, p, o)`` or ``(s, p, o, graph)``; ``None`` is a wildcard. On a ``StarLayerGraph`` the graph is fixed."""
+    def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[tuple[Any, Any, Any, Any]]:
+        """Quads matching ``(s, p, o)`` or ``(s, p, o, graph)``, as the 4-tuples ``add``, ``remove`` and ``in`` take back; ``None`` is a
+        wildcard. On a ``StarLayerGraph`` the graph is fixed. The fourth item is an ``ox.DefaultGraph`` for the default graph, so a
+        quad is never a ``pyoxigraph.Quad`` (and a triple term, only ever an object, stays a ``pyoxigraph.Triple``)."""
         s, p, o = pattern[:3]
         g = terms.graph_name(pattern[3]) if len(pattern) > 3 and pattern[3] is not None else ...
-        return self._quads_in(s, p, o, g)
+        return ((q.subject, q.predicate, q.object, q.graph_name) for q in self._quads_in(s, p, o, g))
 
     def _quads_in(self, s: Any, p: Any, o: Any, g: Any) -> Iterator[ox.Quad]:
         return self._quads(s, p, o, ... if g is ... else g)
@@ -1293,11 +1295,11 @@ class StarLayerDataset(_Base):
     def _quads_in(self, s: Any, p: Any, o: Any, g: Any) -> Iterator[ox.Quad]:
         return self._quads(s, p, o, None if g is ... else g)
 
-    def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[ox.Quad]:
-        """Quads matching ``(s, p, o[, graph])``; graph ``None`` is any graph (the default graph included)."""
+    def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[tuple[Any, Any, Any, Any]]:
+        """Quads matching ``(s, p, o[, graph])`` as ``(s, p, o, graph)`` 4-tuples; graph ``None`` is any graph (the default graph included)."""
         s, p, o = pattern[:3]
         g = terms.graph_name(pattern[3]) if len(pattern) > 3 and pattern[3] is not None else None
-        return self._quads(s, p, o, g)
+        return ((q.subject, q.predicate, q.object, q.graph_name) for q in self._quads(s, p, o, g))
 
     def _serial_items(self, fmt: ox.RdfFormat) -> Iterable[Any]:
         if fmt in formats.QUAD_FORMATS:

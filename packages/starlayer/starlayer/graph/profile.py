@@ -105,7 +105,7 @@ class GraphProfile:
 def _union(dataset: Any) -> Any:
     seen: set = set()
     for q in dataset.quads():
-        key = (q.subject, q.predicate, q.object)
+        key = q[:3]
         if key not in seen:
             seen.add(key)
             yield key

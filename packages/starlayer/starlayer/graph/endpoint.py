@@ -101,25 +101,25 @@ class Endpoint:
 
     @contextlib.contextmanager
     def stream(self, text: str) -> Iterator[Any]:
-        """Run a query and yield its result as it arrives: ``QuerySolutions`` or ``QueryBoolean``, or an iterator of ``Triple``. The
+        """Run a query and yield its result as it arrives: ``QuerySolutions`` or ``QueryBoolean``, or an iterator of ``(s, p, o)`` tuples. The
         result must be consumed inside the block."""
         with self._open(self.query_url, "application/sparql-query", _ACCEPT, text) as (mime, stream):
             if mime == _RESULTS:
                 yield ox.parse_query_results(stream, ox.QueryResultsFormat.JSON)
             elif mime in _RDF_FORMATS:
-                yield (ox.Triple(q.subject, q.predicate, q.object) for q in ox.parse(stream, _RDF_FORMATS[mime]))
+                yield ((q.subject, q.predicate, q.object) for q in ox.parse(stream, _RDF_FORMATS[mime]))
             else:
                 raise EndpointError(f"{self.query_url} answered with the unsupported content type {mime!r}", kind="content-type", context=self.query_url)
 
     def query(self, text: str) -> Any:
-        """Run a query: ``QuerySolutions`` for SELECT, ``QueryBoolean`` for ASK, a list of ``Triple`` for CONSTRUCT / DESCRIBE (the
+        """Run a query: ``QuerySolutions`` for SELECT, ``QueryBoolean`` for ASK, a list of ``(s, p, o)`` tuples for CONSTRUCT / DESCRIBE (the
         whole answer is read; ``stream()`` is for a large one)."""
         mime, body = self._post(self.query_url, "application/sparql-query", _ACCEPT, text)
         if mime == _RESULTS:
             return ox.parse_query_results(io.BytesIO(body), ox.QueryResultsFormat.JSON)
         if mime not in _RDF_FORMATS:
             raise EndpointError(f"{self.query_url} answered with the unsupported content type {mime!r}", kind="content-type", context=self.query_url)
-        return [ox.Triple(q.subject, q.predicate, q.object) for q in ox.parse(io.BytesIO(body), _RDF_FORMATS[mime])]
+        return [(q.subject, q.predicate, q.object) for q in ox.parse(io.BytesIO(body), _RDF_FORMATS[mime])]
 
     def ask(self, text: str) -> bool:
         """Run an ASK query and return its boolean answer."""
@@ -131,7 +131,7 @@ class Endpoint:
             raise EndpointError("this endpoint has no update URL (it is read-only)", kind="read-only", context=self.query_url)
         self._post(self.update_url, "application/sparql-update", "*/*", text)
 
-    def pull(self, graph: Any = None) -> list[ox.Triple]:
+    def pull(self, graph: Any = None) -> list[tuple[Any, Any, Any]]:
         """Every triple of one graph of the endpoint (``None`` / ``DefaultGraph``: the default graph), read whole."""
         where = "?s ?p ?o" if _is_default(graph) else f"GRAPH {_term(graph)} {{ ?s ?p ?o }}"
         return self.query(f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ {where} }}")
@@ -146,7 +146,7 @@ class Endpoint:
         name = ox.DefaultGraph() if _is_default(graph) else graph
         where = "?s ?p ?o" if _is_default(graph) else f"GRAPH {_term(graph)} {{ ?s ?p ?o }}"
         with self.stream(f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ {where} }}") as triples:
-            yield (ox.Quad(t.subject, t.predicate, t.object, name) for t in triples)
+            yield (ox.Quad(s, p, o, name) for s, p, o in triples)
 
 
 def _is_default(graph: Any) -> bool:

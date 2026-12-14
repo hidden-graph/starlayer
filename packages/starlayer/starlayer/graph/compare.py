@@ -30,7 +30,7 @@ def as_quads(graph: Any) -> list:
     from starlayer.graph.core import StarLayerDataset
 
     if isinstance(graph, StarLayerDataset):
-        return list(graph.quads())
+        return [ox.Quad(*q) for q in graph.quads()]
     return [ox.Quad(s, p, o, ox.DefaultGraph()) for s, p, o in graph]
 
 

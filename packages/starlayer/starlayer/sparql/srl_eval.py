@@ -797,8 +797,8 @@ def _default_quads(graph):
     time of copying them as tuples)."""
     default = ox.DefaultGraph()
     if graph._pattern_graph() == default:
-        return graph.quads()
-    return (ox.Quad(q.subject, q.predicate, q.object) for q in graph.quads())
+        return graph._quads(None, None, None)
+    return (ox.Quad(q.subject, q.predicate, q.object) for q in graph._quads(None, None, None))
 
 
 def _evaluate_ruleset(base_graph, ruleset: srl_ast.RuleSet):
