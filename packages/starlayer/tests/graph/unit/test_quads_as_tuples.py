@@ -82,3 +82,13 @@ def test_ox_quad_and_triple_are_still_accepted_as_input() -> None:
     assert (A, P, B, G) in ds and ox.Quad(A, P, B, G) in ds
     ds.remove((A, P, B, G))
     assert list(ds.quads()) == []
+
+
+def test_quad_and_default_graph_are_exported_with_the_other_pyoxigraph_classes():
+    import pyoxigraph
+
+    from starlayer import graph
+
+    assert graph.Quad is pyoxigraph.Quad
+    assert graph.DefaultGraph is pyoxigraph.DefaultGraph
+    assert {"Quad", "DefaultGraph"} <= set(graph.__all__)
