@@ -32,12 +32,14 @@ def _properties(shapes, value) -> list[URIRef]:
 def _clash_message(ctx, props, focus, others, shared) -> str:
     """``ex:c4 has the same values as ex:c3 for ex:notation "456", ex:inScheme (none)``; several clashing nodes are listed in
     sorted order, the values of a property likewise."""
+    from starlayer.shacl.engine.components.registry import words
     from starlayer.shacl.engine.text import plain_term
 
-    data = lambda term: plain_term(ctx.data, term)  # noqa: E731
+    wd = words(ctx)
+    data = wd.data
     names = sorted(data(o) for o in others)
     parts = [
-        f"{plain_term(ctx.shapes, p)} {' '.join(sorted(map(data, vals))) if vals else '(none)'}"  # str-ok: text
+        f"{plain_term(wd.shapes_graph, p)} {' '.join(sorted(map(data, vals))) if vals else '(none)'}"  # str-ok: text
         for p, vals in zip(props, shared)
     ]
     noun = "value" if len(props) == 1 and len(shared[0]) == 1 else "values"

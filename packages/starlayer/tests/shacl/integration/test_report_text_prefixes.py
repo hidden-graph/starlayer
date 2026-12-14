@@ -100,11 +100,11 @@ def test_same_prefix_name_with_nothing_to_borrow_keeps_the_full_iri():
 
 def test_report_graph_is_unchanged_by_the_text_abbreviation():
     result = validate(_data({}, ox.NamedNode(_EX + "alice")), _shapes())
-    # the graph's message is still written with the prefixes of the one graph each term comes from: the data graph binds none
-    # for alice, so it keeps the full IRI, though the text of the same run shows ``ex:alice``
-    assert _message_values(result) == ['"Value <http://example.org/alice> should have the datatype xsd:integer"']
+    # the graph's message holds whole IRIs whatever prefixes the graphs bind, though the text of the same run shows ``ex:alice``
+    whole = ['"Value <http://example.org/alice> should have the datatype <http://www.w3.org/2001/XMLSchema#integer>"']
+    assert _message_values(result) == whole
     with_prefix = validate(_data({"ex": _EX}, ox.NamedNode(_EX + "alice")), _shapes())
-    assert _message_values(with_prefix) == ['"Value ex:alice should have the datatype xsd:integer"']
+    assert _message_values(with_prefix) == whole
     focus = sorted(str(o) for _s, _p, o in result.report_graph.triples((None, ox.NamedNode(_SH + "focusNode"), None)))
     assert focus == [f"<{_EX}alice>"]
     # the text of the same run is abbreviated; the graph's triples are not

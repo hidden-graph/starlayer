@@ -143,6 +143,9 @@ def graph_blank_labels(graph: Any) -> BlankLabels | None:
     return keep() if callable(keep) else None
 
 
+_IRI_IN_TEXT = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]*://[^\s<>\"{}|\\^`]+)>|(?<![\w<])([A-Za-z][A-Za-z0-9+.-]*://[^\s<>\"{}|\\^`]+)")
+
+
 class JsonTerms:
     """Terms as values for JSON: an IRI abbreviated by the bound prefixes (``<iri>`` when none fits), a literal as its lexical form (or,
     with ``typed``, a dict with ``value`` and its ``datatype``, ``language`` and ``direction``), a blank node as ``_:label``, a triple term
@@ -172,6 +175,28 @@ class JsonTerms:
     def mapping(self) -> dict[str, str]:
         """The prefixes written so far, with the namespace each stands for, in prefix order."""
         return dict(sorted(self.used.items()))
+
+    def text(self, text: str) -> str:
+        """``text`` with each whole IRI in it that a bound prefix fits written as a prefixed name (``http://example.org/bob`` as ``ex:bob``); an
+        IRI no prefix fits, and any punctuation after one, stay as written. Nothing changes when ``full`` is set."""
+        if self.full or not self.prefixes:
+            return text
+
+        def swap(found: re.Match[str]) -> str:
+            if found.group(1) is not None:  # an IRI in angle brackets ends where they do
+                name = self._iri(ox.NamedNode(found.group(1)))
+                return found.group(0) if name.startswith("<") else name
+            iri, tail = found.group(2), ""
+            while iri:
+                name = self._iri(ox.NamedNode(iri))
+                if not name.startswith("<"):
+                    return name + tail
+                iri, tail = iri[:-1], iri[-1] + tail
+                if tail[0] not in ".,;:!?)]'":
+                    break
+            return found.group(0)
+
+        return _IRI_IN_TEXT.sub(swap, text)
 
     def _iri(self, term: ox.NamedNode) -> str:
         if self.full:

@@ -2237,7 +2237,7 @@ def test_a_shape_reference_to_a_literal_is_left_alone_when_the_engine_never_chec
 def test_the_message_of_a_literal_shape_reference_names_the_predicate() -> None:
     shapes = Graph()
     shapes.parse(data=_ENGINE_PREFIXES + "ex:S a sh:NodeShape ; sh:not 7 .", format="turtle")
-    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match=r"shacl#not refers to a shape, an IRI or a blank node, but 7 is a literal"):
+    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match=r"sh:not refers to a shape, an IRI or a blank node, but 7 is a literal"):
         meta_validate(shapes)
 
 

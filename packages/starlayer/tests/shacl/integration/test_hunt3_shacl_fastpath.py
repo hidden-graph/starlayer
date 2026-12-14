@@ -211,7 +211,7 @@ class TestNodeKindMessage:
     def test_node_shape_violation_has_a_message(self) -> None:
         result = validate(g("ex:n ex:p 'lit' ."), g("ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:nodeKind sh:Literal ."))
         assert [m.value for m in result.report_graph.objects(None, SH.resultMessage)] == [
-            "Value ex:n should be a literal"
+            "Value <http://e/n> should be a literal"
         ]
 
 

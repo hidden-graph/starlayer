@@ -57,7 +57,7 @@ def test_results_with_different_values_are_worded_apart() -> None:
     outcome, shapes, data = run()
     memo = MessageMemo()
     said = {m.value for r in outcome.results if r.component.value.endswith("DatatypeConstraintComponent") for m in memo(r, shapes, data)}
-    assert said == {'Value "x0" should have the datatype xsd:integer', 'Value "x1" should have the datatype xsd:integer'}
+    assert said == {'Value "x0" should have the datatype <http://www.w3.org/2001/XMLSchema#integer>', 'Value "x1" should have the datatype <http://www.w3.org/2001/XMLSchema#integer>'}
 
 
 def test_a_sparql_constraint_message_is_kept_for_each_focus_node() -> None:

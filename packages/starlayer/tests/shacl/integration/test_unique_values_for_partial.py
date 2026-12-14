@@ -1,4 +1,5 @@
 from starlayer.graph import StarLayerGraph
+from starlayer.graph.qnames import JsonTerms
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -56,6 +57,9 @@ def test_node_outside_the_targets_is_not_a_clash() -> None:
     assert _violating_focus(LIST_SHAPE, data) == set()
 
 
+SHORT = JsonTerms({"ex": "http://example.org/"})
+
+
 def _messages(shapes: str, data: str) -> dict:
     """focus node -> (sh:resultMessage texts, sh:value objects) of its result."""
     sg, dg = StarLayerGraph(), StarLayerGraph()
@@ -65,7 +69,7 @@ def _messages(shapes: str, data: str) -> dict:
     out = {}
     for res, _, focus in report.triples((None, SH.focusNode, None)):
         out[focus] = (
-            sorted(m.value for m in report.objects(res, SH.resultMessage)),
+            sorted(SHORT.text(m.value) for m in report.objects(res, SH.resultMessage)),
             list(report.objects(res, SH.value)),
         )
     return out

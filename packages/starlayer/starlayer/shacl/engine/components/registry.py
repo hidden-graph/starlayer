@@ -66,7 +66,7 @@ def words(ctx: Any):
     if found is None:
         from starlayer.shacl.engine.text import Words
 
-        found = ctx.cache[_WORDS] = Words(ctx.data, ctx.shapes)  # (it holds only the two graphs: one for the run)
+        found = ctx.cache[_WORDS] = Words(ctx.data, ctx.shapes, full=True)  # (it holds only the two graphs: one for the run)
     return found
 
 

@@ -62,13 +62,9 @@ def prefixes_of(graph: Any, holder: Term) -> dict[str, str]:
     explicit = list(graph.objects(holder, SH.prefixes))
     if explicit:
         return _declarations(graph, _import_closure(graph, explicit))
-    # no sh:prefixes: the declarations of the sh:ShapesGraph-like nodes win; an owl:Ontology declare only adds
-    # prefixes they do not already bind (the W3C prefixes-002 case has a distractor with the same prefix).
-    primary = [s for t in _PREFIX_HOLDER_TYPES[1:] for s in graph.subjects(RDF.type, t)]
-    decls = _declarations(graph, primary)
-    for p, ns in _declarations(graph, list(graph.subjects(RDF.type, OWL.Ontology))).items():
-        decls.setdefault(p, ns)
-    return decls
+    # no sh:prefixes: the declarations of every instance of owl:Ontology, sh:DataGraph, sh:ShapesGraph and sh:RulesGraph, as one set (SHACL 1.2
+    # SPARQL-Related Features, section 2); a prefix with two namespaces is an error, whichever of the nodes declare them
+    return _declarations(graph, [s for t in _PREFIX_HOLDER_TYPES for s in graph.subjects(RDF.type, t)])
 
 
 def prefixes_for(plan: Plan, holder: Term) -> dict[str, str]:
@@ -675,24 +671,30 @@ def violations_from_solutions(
     return out
 
 
+def _local_name(prop: Term) -> str:
+    """The local name of an IRI: what follows its last ``#`` or ``/``."""
+    iri = prop.value if isinstance(prop, URIRef) else ""
+    return iri[max(iri.rfind("#"), iri.rfind("/")) + 1 :]
+
+
 def result_annotations(graph: Any, source: Term, row: Mapping[str, Term]) -> tuple[tuple[Term, Term], ...]:
     """``sh:resultAnnotation`` of a ``sh:sparql`` constraint or a SELECT validator (SHACL 1.2 SPARQL-Related Features):
-    each annotation has one ``sh:annotationProperty`` and either ``sh:annotationVarName`` (the variable's value in the
-    solution row; no triple if it is unbound) or ``sh:annotationValue`` (every value). Entries without exactly one
-    property are ignored, as the old validator does."""
+    each annotation has one ``sh:annotationProperty``. Its value is the solution row's binding of the variable named by
+    ``sh:annotationVarName`` (by default the local name of the property); where that variable is unbound, every
+    ``sh:annotationValue`` is used instead. Entries without exactly one property are ignored, as the old validator does."""
     out: list[tuple[Term, Term]] = []
     for ann in graph.objects(source, SH.resultAnnotation):
         props = list(graph.objects(ann, SH.annotationProperty))
         if len(props) != 1:
             continue
         names = list(graph.objects(ann, SH.annotationVarName))
-        if names:
-            value = row.get(text_of(names[0]))
-            if value is not None:
-                out.append((props[0], value))
-            continue
-        for value in graph.objects(ann, SH.annotationValue):
+        name = text_of(names[0]) if names else _local_name(props[0])
+        value = row.get(name)
+        if value is not None:
             out.append((props[0], value))
+            continue
+        for fixed in graph.objects(ann, SH.annotationValue):
+            out.append((props[0], fixed))
     return tuple(out)
 
 

@@ -92,12 +92,26 @@ class MetaResult:
                              report_text=self.report_text, report_graph=self.report_graph, scope=self.scope)
 
 
-def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str]) -> tuple[str, ...]:
+def _bound(graph: Any) -> dict[str, str]:
+    """The prefixes ``graph`` binds (none when it binds none)."""
+    try:
+        return dict(graph.namespaces())
+    except (AttributeError, TypeError):
+        return {}
+
+
+def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str], meta_prefixes: dict[str, str] | None = None) -> tuple[str, ...]:
+    """One line per result. A whole IRI in a message is written as a prefixed name, with the prefixes of the shapes graph first and then
+    those of the meta-shapes (``shsh:``)."""
+    from starlayer.graph.qnames import JsonTerms
+
+    taken = set(prefixes.values())
+    terms = JsonTerms({**{k: v for k, v in (meta_prefixes or {}).items() if k not in prefixes and v not in taken}, **prefixes})
     out = []
     for r in results:
         sev = iri_text(r.severity).rsplit("#", 1)[-1]
         component = iri_text(r.component).rsplit("#", 1)[-1].removesuffix("ConstraintComponent")
-        msg = "; ".join(text(m) for m in r.messages) or "violates sh:" + component[:1].lower() + component[1:]
+        msg = terms.text("; ".join(text(m) for m in r.messages)) or "violates sh:" + component[:1].lower() + component[1:]
         where = describe(shapes_graph, r.focus, prefixes)
         prop = ", " + short(r.path, prefixes) if r.path is not None else ""
         out.append(("" if sev == "Violation" else sev + ": ") + where + prop + ": " + msg)
@@ -277,7 +291,7 @@ def meta_validate(
         report_graph=lambda: outcome.report_graph,  # (written when a caller reads it: a shapes graph that conforms never is)
         report_text=_report_text(outcome.conforms, outcome.results),
         results=outcome.results,
-        problems=_problems(shapes_graph, outcome.results, prefixes),
+        problems=_problems(shapes_graph, outcome.results, prefixes, _bound(meta) if outcome.results else None),
         scope=scope,
         diagnostics=lambda: getattr(outcome, "diagnostics", None),
     )

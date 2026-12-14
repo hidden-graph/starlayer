@@ -115,15 +115,27 @@ def test_sparql_tz(lexical, expected):
     assert not run(shapes.replace(f'"{expected}" )', '"nope" )')).conforms
 
 
-def test_prefixes_shapes_graph_declare_beats_ontology_distractor():
+def test_prefixes_one_prefix_with_two_namespaces_on_a_shapes_graph_and_an_ontology_is_ill_formed():
+    """Without sh:prefixes the declarations of every ontology and shapes graph node are one set (SPARQL-Related Features, section 2): one prefix
+    with two namespaces is an ill-formed shapes graph, not a win for the sh:ShapesGraph."""
     shapes = """
-    ex:Distractor a owl:Ontology ; sh:declare [ sh:prefix "t" ; sh:namespace "http://wrong.example/"^^xsd:anyURI ] .
+    ex:Other a owl:Ontology ; sh:declare [ sh:prefix "t" ; sh:namespace "http://wrong.example/"^^xsd:anyURI ] .
     ex:G a sh:ShapesGraph ; sh:declare [ sh:prefix "t" ; sh:namespace "http://right.example/"^^xsd:anyURI ] .
     ex:S a sh:NodeShape ; sh:targetNode ex:a ;
       sh:sparql [ sh:select "SELECT $this ?value WHERE { $this <http://example.com/p> ?value . FILTER (?value = t:Bad) }" ] .
     """
-    out = run(shapes, "ex:a ex:p <http://right.example/Bad> .")
-    assert [r.focus for r in out.results] == [EX.a]
+    with pytest.raises(ShapeError, match="prefix 't' is declared with two different namespaces"):
+        run(shapes, "ex:a ex:p <http://right.example/Bad> .")
+
+
+def test_prefixes_a_node_that_is_not_an_ontology_or_shapes_graph_is_not_read():
+    shapes = """
+    ex:Plain sh:declare [ sh:prefix "t" ; sh:namespace "http://wrong.example/"^^xsd:anyURI ] .
+    ex:G a sh:ShapesGraph ; sh:declare [ sh:prefix "t" ; sh:namespace "http://right.example/"^^xsd:anyURI ] .
+    ex:S a sh:NodeShape ; sh:targetNode ex:a ;
+      sh:sparql [ sh:select "SELECT $this ?value WHERE { $this <http://example.com/p> ?value . FILTER (?value = t:Bad) }" ] .
+    """
+    assert [r.focus for r in run(shapes, "ex:a ex:p <http://right.example/Bad> .").results] == [EX.a]
 
 
 def test_a_node_shape_with_sh_path_is_an_ill_formed_shapes_graph():
@@ -132,14 +144,14 @@ def test_a_node_shape_with_sh_path_is_an_ill_formed_shapes_graph():
         run("ex:S a sh:NodeShape ; sh:path ex:p ; sh:minCount 1 ; sh:targetNode ex:a .", "ex:a ex:p 1 .")
 
 
-def test_result_messages_use_prefixed_names_and_the_generic_wording():
+def test_result_messages_use_whole_iris_and_the_generic_wording():
     """Found by running the graph workbench on the engine: the report graph carries a default message that names the path."""
     result = run(
         "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:minCount 1 ; sh:datatype xsd:integer ] .",
         'ex:a ex:q 1 . ex:b ex:p "x" .',
     )
     messages = {text(m) for m in result.report_graph.objects(None, SH.resultMessage)}
-    assert "Needs at least 1 value for ex:p" in messages, messages
+    assert "Needs at least 1 value for <http://example.com/p>" in messages, messages
 
 
 def test_a_function_called_from_sparql_may_have_any_node_expression_as_its_body():

@@ -41,9 +41,10 @@ class _View:
     ``fallback``: the first graph that binds a namespace for an IRI names it (a prefix name is only ever used for the
     namespace the graph that supplies it binds it to). Everything else is the primary graph's."""
 
-    def __init__(self, primary: Any, fallback: Any) -> None:
+    def __init__(self, primary: Any, fallback: Any, full: bool = False) -> None:
         self.primary = primary
         self.fallback = fallback
+        self.full = full  # IRIs are written whole, as ``<iri>``, whatever the graphs bind
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.primary, name)
@@ -54,6 +55,8 @@ def _n3(graph: Any, term: Any) -> str:
     from starlayer.graph import qnames
 
     out = T.n3(term)
+    if getattr(graph, "full", False):
+        return out
     while graph is not None:
         view = graph if isinstance(graph, _View) else None
         own = view.primary if view is not None else graph
@@ -215,10 +218,14 @@ class Words:
     then of the shapes graph, a shapes term the other way round, and never a blank-node label (a list reads ``( a b )``,
     another blank node of the data ``a blank node``, one of the shapes ``[ p o ]``)."""
 
-    def __init__(self, data: Any, shapes: Any, *, fallback: bool = True) -> None:
-        """``fallback=False``: a term of one graph uses only that graph's prefixes (the report graph's own messages)."""
+    def __init__(self, data: Any, shapes: Any, *, fallback: bool = True, full: bool = False) -> None:
+        """``fallback=False``: a term of one graph uses only that graph's prefixes (the report graph's own messages). ``full``: every IRI is
+        written whole as ``<iri>`` (a result message is stored data and carries no prefix map; ``ValidationReport.to_table()`` abbreviates)."""
         self.data_graph = data if isinstance(data, _View) else _View(data, shapes if fallback else None)
         self.shapes_graph = shapes if isinstance(shapes, _View) else _View(shapes, data if fallback else None)
+        if full:
+            self.data_graph = _View(self.data_graph.primary, self.data_graph.fallback, True)
+            self.shapes_graph = _View(self.shapes_graph.primary, self.shapes_graph.fallback, True)
 
     def data(self, node: Any) -> str:
         """A data term (a value, a focus node, a member of a list)."""
@@ -282,7 +289,7 @@ def generic_message(r: Result, shapes: Any, data: Any) -> str | None:
     fields (component, path, value) and the shape's parameter value, so it names the path, the offending value and the
     expected value or limit; ``None`` where the component's own message is kept. Conventions: ``shacl/CLAUDE.md``."""
     name = _component_name(r.component)
-    words = Words(data, shapes, fallback=isinstance(data, _View))
+    words = Words(data, shapes, fallback=isinstance(data, _View), full=True)
     shapes, data = words.shapes_graph, words.data_graph
     sn, dn = words.shape, words.data
     path = r.path.node if r.path is not None and r.path.node is not None else None
@@ -441,6 +448,24 @@ class MessageMemo:
         return found
 
 
+def _abbreviated(text: str, *graphs: Any) -> str:
+    """``text`` with each whole IRI in it written as a prefixed name where the first of ``graphs`` (each a ``_View``, then its fallback) binds a
+    prefix for its namespace; a result message is stored with whole IRIs and read with these."""
+    from starlayer.graph.qnames import JsonTerms
+
+    merged: dict[str, str] = {}
+    taken: set[str] = set()
+    for graph in graphs:
+        while graph is not None:
+            own = graph.primary if isinstance(graph, _View) else graph
+            for prefix, namespace in _prefixes(own).items():
+                if prefix not in merged and namespace not in taken:
+                    merged[prefix] = namespace
+                    taken.add(namespace)
+            graph = graph.fallback if isinstance(graph, _View) else None
+    return JsonTerms(merged).text(text)
+
+
 def _message_text(m: Any) -> str:
     return T.text(m) if isinstance(m, (ox.NamedNode, ox.BlankNode, ox.Literal, ox.Triple)) else f"{m}"  # str-ok: a plain str
 
@@ -463,7 +488,9 @@ def _result_block(r: Result, shapes: Any, data: Any, memo: MessageMemo | None = 
         constraint_text = words(shapes, r.source_constraint)
         text += f"\tSource Constraint: {constraint_text}\n"
     for m in sorted(messages(r, shapes, data), key=_message_text):
-        text += f"\tMessage: {_message_text(m)}\n"  # str-ok: message text
+        text += f"\tMessage: {_abbreviated(_message_text(m), data, shapes)}\n"  # str-ok: message text
+    for line in sorted(f"{stringify_node(shapes, p)} {stringify_node(data, o)}" for p, o in r.annotations):
+        text += f"\tAnnotation: {line}\n"  # str-ok: annotation text
     for detail in r.details:  # sh:detail: the nested result, indented under the result it explains
         nested = _result_block(detail, shapes, data, memo)
         text += "\tDetail:\n" + "".join(f"\t\t{line}\n" for line in nested.splitlines())

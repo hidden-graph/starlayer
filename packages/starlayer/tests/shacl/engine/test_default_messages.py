@@ -7,10 +7,13 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from starlayer.graph import StarLayerGraph
+from starlayer.graph.qnames import JsonTerms
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.terms import SH
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . "
+
+SHORT = JsonTerms({"ex": "http://example.org/", "xsd": "http://www.w3.org/2001/XMLSchema#", "sh": "http://www.w3.org/ns/shacl#"})
 
 
 def g(ttl: str) -> StarLayerGraph:
@@ -24,7 +27,7 @@ def messages(data: str, constraint: str, node_level: bool = False) -> list[str]:
         f"ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:property [ sh:path ex:p ; {constraint} ] ."
     )
     report = validate(g(data), g(shape)).report_graph
-    return sorted(str(m.value) for m in report.objects(None, SH.resultMessage))
+    return sorted(SHORT.text(str(m.value)) for m in report.objects(None, SH.resultMessage))  # (a stored message holds whole IRIs)
 
 
 CASES = [
