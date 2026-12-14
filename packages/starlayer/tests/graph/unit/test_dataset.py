@@ -299,7 +299,7 @@ class TestQuads:
     def test_quads_include_both_graphs(self):
         ds = StarLayerDataset(default_union=False)
         ds.parse(data=TRIG_BASIC, format='trig')
-        graphs_seen = {q.graph_name.value for q in ds.quads()}
+        graphs_seen = {q[3].value for q in ds.quads()}
         assert G1.value in graphs_seen
         assert G2.value in graphs_seen
 
@@ -315,13 +315,13 @@ class TestQuads:
         assert matching[0][3] == G1
 
     def test_quads_graph_names_are_terms(self):
-        # The old class yielded the graph object as the fourth member; an StarLayerDataset yields pyoxigraph Quads whose
-        # graph_name is a term (use graph(name) for the view).
+        # The old class yielded the graph object as the fourth member; an StarLayerDataset yields (s, p, o, g) tuples whose
+        # g is a term (use graph(name) for the view).
         ds = StarLayerDataset(default_union=False)
         ds.parse(data=TRIG_BASIC, format='trig')
-        for q in ds.quads():
-            assert isinstance(q.graph_name, ox.NamedNode)
-            assert isinstance(ds.graph(q.graph_name), StarLayerGraph)
+        for *_spo, g in ds.quads():
+            assert isinstance(g, ox.NamedNode)
+            assert isinstance(ds.graph(g), StarLayerGraph)
 
     def test_quads_no_encoding_triples(self):
         ds = StarLayerDataset(default_union=False)
@@ -658,7 +658,7 @@ class TestSerialize:
 
         ds2 = StarLayerDataset(default_union=False)
         ds2.parse(data=out, format='trig')  # must not raise
-        literal_values = [q.object.value for q in ds2.quads()]
+        literal_values = [q[2].value for q in ds2.quads()]
         assert any('@prefix ex: <http://example.org/> . shown as plain prose' in v for v in literal_values)
 
 

@@ -74,7 +74,7 @@ class TestRoundTrip:
         c = clone(view)
         assert c.identifier == ox.NamedNode(EX + "g1")
         assert len(c) == len(view) == 2
-        assert {q.graph_name for q in c.quads()} == {ox.NamedNode(EX + "g1")}
+        assert {q[3] for q in c.quads()} == {ox.NamedNode(EX + "g1")}
 
     def test_copy_is_independent(self, clone):
         g = _graph()

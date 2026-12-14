@@ -144,7 +144,7 @@ def test_a_delta_refuses_a_dataset_and_works_on_one_graph_of_it():
         delta.apply(d1)
     with pytest.raises(TypeError):
         delta.applied_to(d1)
-    assert set(d1.quads()) == {ox.Quad(*t, EX.g)}  # nothing was changed
+    assert set(d1.quads()) == {(*t, EX.g)}  # nothing was changed
     # one graph of a dataset is a graph: the delta changes that graph and no other
     view = d1.graph(EX.g)
     delta.apply(view)

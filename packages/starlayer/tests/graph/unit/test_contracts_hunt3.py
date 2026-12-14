@@ -67,7 +67,7 @@ def test_deepcopy_of_dataset_keeps_triple_terms():
     dataset.add((A, B, term, URIRef("urn:g")))
     clone = copy.deepcopy(dataset)
     assert type(clone) is StarLayerDataset
-    assert [(q.subject, q.predicate, q.object) for q in clone.quads()] == [(A, B, term)]
+    assert [(q[0], q[1], q[2]) for q in clone.quads()] == [(A, B, term)]
 
 
 # --- illegal subject and predicate -----------------------------------------------------------------

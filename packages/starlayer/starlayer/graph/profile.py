@@ -7,6 +7,11 @@ it is not updated when the graph changes, so build another (the caller decides w
 all its graphs (a triple that several graphs hold counts once), whatever ``default_union`` is, and ``profile.graphs`` has the profile of each graph.
 
 ``graph.profile()`` is the same. Terms are pyoxigraph terms.
+
+``to_dict()`` / ``to_json()`` write all of it, so a profile can be read or sent without the graph: ``classes``, ``properties``, ``subjects``,
+then ``instances`` (class -> its nodes), ``types`` (typed node -> its classes) and ``class_properties`` (class -> its ``PropertyUse`` records), and
+for a dataset ``graphs`` (graph name -> the same keys). Every list and key order is sorted, because the profile's own order depends on how the store
+iterates. The profile keeps a copy of the prefixes of the graph it was made from (a snapshot, like the counts) and shares that graph's blank-node labels.
 """
 
 from __future__ import annotations
@@ -35,8 +40,10 @@ class GraphProfile:
     """The profile of a graph: ``classes``, ``properties``, ``subjects``, ``instances(cls)``, ``types_of(node)``, ``class_properties(cls)``,
     ``properties_of(nodes)`` and ``graphs``."""
 
-    def __init__(self, by_node: dict, types: dict, predicates: dict, graphs: dict | None = None) -> None:
+    def __init__(self, by_node: dict, types: dict, predicates: dict, graphs: dict | None = None, prefixes: dict | None = None, blanks: Any = None) -> None:
         """Built by ``profile()``; ``by_node`` maps node -> {property: [triples, datatypes, kinds]}."""
+        self._prefixes = prefixes
+        self._blanks = blanks
         self._graphs = graphs if graphs is not None else {}
         self._by_node = by_node
         self._types = types
@@ -47,13 +54,29 @@ class GraphProfile:
                 instances.setdefault(cls, []).append(node)
         self._instances = instances
 
+    def _show_prefixes(self) -> Any:
+        return self._prefixes
+
+    def _show_blanks(self) -> Any:
+        return self._blanks
+
     def _show(self, terms: Any) -> dict[str, Any]:
         from starlayer.graph.show import plain
 
-        out = {"classes": plain(self.classes, terms), "properties": plain(self.properties, terms), "subjects": plain(self.subjects, terms)}
+        def order(nodes: Any) -> list:
+            return sorted(nodes, key=_sort_key)
+
+        out = {
+            "classes": {plain(c, terms): n for c, n in ((c, self.classes[c]) for c in order(self.classes))},
+            "properties": {plain(p, terms): n for p, n in ((p, self._predicates[p]) for p in order(self._predicates))},
+            "subjects": [plain(s, terms) for s in order(self.subjects)],
+            "instances": {plain(c, terms): [plain(n, terms) for n in order(self._instances[c])] for c in order(self._instances)},
+            "types": {plain(n, terms): [plain(c, terms) for c in order(self._types[n])] for n in order(self._types) if self._types[n]},
+            "class_properties": {plain(c, terms): [plain(use, terms) for use in self.class_properties(c)] for c in order(self._instances)},
+        }
         others = {name: each for name, each in self._graphs.items() if each is not self}  # a graph's own profile lists itself
         if others:
-            out["graphs"] = {str(plain(name, terms)): plain(each, terms) for name, each in others.items()}
+            out["graphs"] = {str(plain(name, terms)): plain(each, terms) for name, each in sorted(others.items(), key=lambda kv: _sort_key(kv[0]))}
         return out
 
     @property
@@ -102,10 +125,14 @@ class GraphProfile:
         return self.properties_of(self._instances.get(cls, ()))
 
 
+def _sort_key(term: Any) -> str:
+    return str(term)
+
+
 def _union(dataset: Any) -> Any:
     seen: set = set()
     for q in dataset.quads():
-        key = (q.subject, q.predicate, q.object)
+        key = q[:3]
         if key not in seen:
             seen.add(key)
             yield key
@@ -128,7 +155,9 @@ def profile(graph: Any) -> GraphProfile:
         use[2].add(kind)
         if kind == "literal":
             use[1].add(o.datatype)
-    result = GraphProfile(by_node, types, predicates)
+    from starlayer.graph.qnames import graph_blank_labels
+
+    result = GraphProfile(by_node, types, predicates, prefixes=dict(getattr(graph, "prefixes", None) or {}), blanks=graph_blank_labels(graph))
     if isinstance(graph, StarLayerDataset):
         names = [ox.DefaultGraph(), *sorted(graph.ox.named_graphs(), key=str)]
         result._graphs = {name: profile(graph.graph(name)) for name in names}

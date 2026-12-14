@@ -84,6 +84,8 @@ def _as_quads(data) -> list[ox.Quad]:
     for item in data:
         if isinstance(item, ox.Triple):
             item = ox.Quad(item.subject, item.predicate, item.object, ox.DefaultGraph())
+        elif isinstance(item, tuple):  # an ``(s, p, o)`` or ``(s, p, o, g)`` statement, as ``quads()`` and ``triples()`` give
+            item = ox.Quad(*item) if len(item) == 4 else ox.Quad(*item, ox.DefaultGraph())
         out.append(item)
     return out
 

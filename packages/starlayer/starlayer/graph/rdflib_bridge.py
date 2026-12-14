@@ -166,7 +166,7 @@ def to_rdflib_rdf11(value: Any, *, bnode_prefix: str | None = None, direction_po
 
     if isinstance(value, ox.Store):
         value = StarLayerDataset(store=value)
-    quads = interop.to_rdf11(list(value.quads()), bnode_prefix=bnode_prefix, direction_policy=direction_policy)
+    quads = interop.to_rdf11([ox.Quad(*q) for q in value.quads()], bnode_prefix=bnode_prefix, direction_policy=direction_policy)
 
     def name(g: Any) -> Any:
         return None if isinstance(g, ox.DefaultGraph) else URIRef(g.value) if isinstance(g, ox.NamedNode) else BNode(g.value)

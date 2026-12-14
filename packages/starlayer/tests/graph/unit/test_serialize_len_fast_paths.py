@@ -26,7 +26,7 @@ def graph(count: int = 50) -> StarLayerGraph:
 
 def old_nt(g: StarLayerGraph) -> bytes:
     """What the writer produced before: a ``Triple`` made of each quad."""
-    return ox.serialize([ox.Triple(q.subject, q.predicate, q.object) for q in g.quads()], None, NT)
+    return ox.serialize([ox.Triple(q[0], q[1], q[2]) for q in g.quads()], None, NT)
 
 
 # ---- len

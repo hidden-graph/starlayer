@@ -118,7 +118,7 @@ class TestNamedViewAndQuadFormats:
         assert f'<{EX}mygraph> {{' in out
         from starlayer.graph import StarLayerDataset
         ds = StarLayerDataset().parse(data=out, format='trig')
-        assert [(q.subject.value, q.graph_name.value) for q in ds.quads()] == [(EX + 's', EX + 'mygraph')]
+        assert [(q[0].value, q[3].value) for q in ds.quads()] == [(EX + 's', EX + 'mygraph')]
 
     @pytest.mark.parametrize('fmt, data', [
         ('nquads', f'<{EX}s> <{EX}p> <{EX}o> <{EX}g1> .\n'),

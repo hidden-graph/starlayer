@@ -23,7 +23,7 @@ def test_iri_and_bnode_graph_names_with_the_same_text_are_two_graphs():
     d = StarLayerDataset()
     d.graph(ox.NamedNode("urn:abc")).add((E("a"), E("p"), E("1")))
     d.graph(ox.BlankNode("abc")).add((E("a"), E("p"), E("2")))
-    names = sorted((type(q.graph_name).__name__, q.object.value) for q in d.quads())
+    names = sorted((type(q[3]).__name__, q[2].value) for q in d.quads())
     assert names == [("BlankNode", "http://e/2"), ("NamedNode", "http://e/1")]
 
 
@@ -41,7 +41,7 @@ def test_quads_restore_a_triple_term():
     tt = TripleTerm(E("a"), E("p"), Literal("x"))
     d = StarLayerDataset()
     d.graph(E("g1")).add((E("s"), E("p"), tt))
-    assert [q.object for q in d.quads()] == [tt]
+    assert [q[2] for q in d.quads()] == [tt]
 
 
 @pytest.mark.parametrize("text, expected", [("1e-50f", "0"), ("0.1f", "0.1"), ("1.5f", "1.5"), ("16777217f", "16777216"), ("1e-5f", "1e-05")])

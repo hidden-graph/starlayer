@@ -108,7 +108,7 @@ def test_triples_patterns(g):
 
 def test_quads_on_graph_view_carry_the_graph_name(g):
     qs = list(g.quads((A, None, None)))
-    assert len(qs) == 3 and all(q.graph_name == ox.DefaultGraph() for q in qs)
+    assert len(qs) == 3 and all(q[3] == ox.DefaultGraph() for q in qs)
     assert list(g.quads((A, None, None, N(EX + "elsewhere")))) == []
 
 
@@ -194,7 +194,7 @@ def test_dataset_graph_management():
     assert gs[0].identifier == ox.DefaultGraph() and len(gs) == 3
     assert ds.has_graph(C) and not ds.has_graph(D) and ds.has_graph(None)
     assert len(ds) == 2  # union, as a set
-    assert {q.graph_name for q in ds.quads((None, None, None))} == {ox.DefaultGraph(), C}
+    assert {q[3] for q in ds.quads((None, None, None))} == {ox.DefaultGraph(), C}
     assert len(list(ds.quads((None, None, None, C)))) == 1
     ds.remove_graph(C)
     assert not ds.has_graph(C) and len(ds) == 1

@@ -177,7 +177,7 @@ def _kg():
     from starlayer.graph import StarLayerGraph
 
     graph = StarLayerGraph()
-    graph.extend((q.subject, q.predicate, q.object) for q in _dataset().quads((None, None, None, None)))
+    graph.extend(q[:3] for q in _dataset().quads((None, None, None, None)))
     return graph
 
 

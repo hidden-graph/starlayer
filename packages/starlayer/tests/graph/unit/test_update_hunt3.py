@@ -27,7 +27,7 @@ def _quads(ds):
     return sorted(
         (g.value.removeprefix("http://e/") if hasattr(g, "value") else DEFAULT,
          s.value.removeprefix("http://e/"), o.value.removeprefix("http://e/"))
-        for s, _p, o, g in ((q.subject, q.predicate, q.object, q.graph_name) for q in ds.quads((None, None, None, None)))
+        for s, _p, o, g in ((q[0], q[1], q[2], q[3]) for q in ds.quads((None, None, None, None)))
     )
 
 

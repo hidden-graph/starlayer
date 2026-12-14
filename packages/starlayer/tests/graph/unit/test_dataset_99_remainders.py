@@ -53,13 +53,13 @@ def test_a_label_in_one_turtle_document_is_one_blank_node():
 def test_a_label_is_one_blank_node_across_the_graph_blocks_of_one_trig_document():
     ds = StarLayerDataset()
     ds.parse(data=P + "GRAPH :g1 { _:b :p :o } GRAPH :g2 { _:b :q :r }", format="trig")
-    assert len({q.subject for q in ds.quads()}) == 1
+    assert len({q[0] for q in ds.quads()}) == 1
 
 
 def test_a_label_is_one_blank_node_in_one_n_quads_document():
     ds = StarLayerDataset()
     ds.parse(data="_:a <http://e/p> _:a .\n_:a <http://e/q> <http://e/r> .\n", format="nq")
-    assert len({n for q in ds.quads() for n in (q.subject, q.object) if isinstance(n, BNode)}) == 1
+    assert len({n for q in ds.quads() for n in (q[0], q[2]) if isinstance(n, BNode)}) == 1
 
 
 RDFXML = (
@@ -107,5 +107,5 @@ def test_triples_can_be_restricted_to_one_graph():
     assert set(ds.triples((None, None, None))) == {(E.a, E.p, E.b), (E.c, E.p, E.d)}
     # triples(context=) is not ported: a graph view, or a quad pattern with the graph name, restricts to one graph
     assert set(named.triples((None, None, None))) == {(E.c, E.p, E.d)}
-    assert {(q.subject, q.predicate, q.object) for q in ds.quads((None, None, None, E.g))} == {(E.c, E.p, E.d)}
+    assert {(q[0], q[1], q[2]) for q in ds.quads((None, None, None, E.g))} == {(E.c, E.p, E.d)}
     assert set(ds.default_graph.triples((None, None, None))) == {(E.a, E.p, E.b)}

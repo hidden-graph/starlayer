@@ -389,10 +389,10 @@ def _holders(dataset: Any, triple: _Triple, graph: Any, from_graphs: list[Any]) 
     """The quads of ``dataset`` for a triple a support query read from ``graph`` (``_DEFAULT_MARK``: the graph the query reads by default)."""
     s, p, o = triple
     if graph != _DEFAULT_MARK:
-        return list(dataset.quads((s, p, o, graph)))
+        return [ox.Quad(*q) for q in dataset.quads((s, p, o, graph))]
     if from_graphs:
-        return [q for name in from_graphs for q in dataset.quads((s, p, o, name))]
-    return list(dataset.quads((s, p, o, None if dataset.default_union else ox.DefaultGraph())))
+        return [ox.Quad(*q) for name in from_graphs for q in dataset.quads((s, p, o, name))]
+    return [ox.Quad(*q) for q in dataset.quads((s, p, o, None if dataset.default_union else ox.DefaultGraph()))]
 
 
 def _without_labelled_blank_nodes(query: str) -> str:
@@ -663,7 +663,7 @@ def _pattern_quads(dataset: Any, ast: Node, bindings: Mapping[str, Any]) -> set[
         else:
             scope = graph
         for spo in _spo_patterns(pattern, bindings):
-            reads.update(q for q in dataset.quads((*spo, scope)) if not (named_only and q.graph_name == ox.DefaultGraph()))
+            reads.update(ox.Quad(*q) for q in dataset.quads((*spo, scope)) if not (named_only and q[3] == ox.DefaultGraph()))
     return reads
 
 
