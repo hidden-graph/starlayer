@@ -399,17 +399,25 @@ class RulePlan:
     def _show_prefixes(self) -> Any:
         return self._prefixes or None
 
+    def to_csv(self, prefixes: Any = False) -> str:
+        """The cells of ``to_table()`` as CSV text; the ``depends on`` cell holds the rules and their edge labels, as in the table."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._table_rows(prefixes, "a CSV"))
+
     def to_table(self, prefixes: Any = False) -> str:
         """The plan as aligned text for reading: one line for each rule, in the order they run: its stratum, whether it runs ``once`` or is ``repeat``ed to a fixpoint,
         the rule (its IRI, else ``R1``, ``R2``, ... by position) and the rules it depends on, each with its edge label (``open`` or ``closed``). IRIs are written with
         the prefixes of the rule set's text; ``prefixes="full"`` writes them whole."""
-        from starlayer.graph.qnames import JsonTerms, prefixes_option
         from starlayer.graph.show import table_text
 
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
-        terms = JsonTerms(self._prefixes or None, full=full)
+        return table_text(*self._table_rows(prefixes, "a table"))
+
+    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+        from starlayer.graph.qnames import JsonTerms
+        from starlayer.graph.show import tabular_full
+
+        terms = JsonTerms(self._prefixes or None, full=tabular_full(prefixes, what))
         every = {r.index: r for stratum in self.strata for r in (*stratum.run_once, *stratum.general)}
 
         def label(rule: PlanRule) -> str:
@@ -421,7 +429,7 @@ class RulePlan:
                 for rule in rules:
                     needs = ", ".join(f"{label(every[e.target])} ({e.label})" for e in sorted(self.edges, key=lambda e: (e.source, e.target)) if e.source == rule.index)
                     rows.append([str(stratum.number), kind, label(rule), needs])
-        return table_text(["stratum", "runs", "rule", "depends on"], rows)
+        return ["stratum", "runs", "rule", "depends on"], rows
 
 
 @showable

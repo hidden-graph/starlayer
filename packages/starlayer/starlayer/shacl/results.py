@@ -15,6 +15,7 @@ from starlayer.shacl.report_results import (
     ReportResult,
     deduplicate,
     report_results,
+    results_csv,
     results_table,
     severity_name,
     severity_rank,
@@ -145,15 +146,22 @@ class ValidationReport:
         ``typed=True`` and ``prefixes="full"`` together write what ``to_dict`` returns (see ``ReportResult.to_json``)."""
         return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, prefixes: Any = False, annotations: bool = True) -> str:
         """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
-        severe first (a blank cell where a result has no path or value). IRIs are abbreviated with the prefixes of the report graph;
-        ``prefixes="full"`` writes them whole."""
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
-        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=full, blanks=graph_blank_labels(self.report_graph))
-        return results_table(self.results, terms)
+        severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
+        (``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole."""
+        return self._write(results_table, prefixes, "a table", annotations)
+
+    def to_csv(self, prefixes: Any = False, annotations: bool = True) -> str:
+        """The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
+        IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out."""
+        return self._write(results_csv, prefixes, "a CSV", annotations)
+
+    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool) -> str:
+        from starlayer.graph.show import tabular_full
+
+        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=tabular_full(prefixes, what), blanks=graph_blank_labels(self.report_graph))
+        return write(self.results, terms, annotations=annotations)
 
     def for_node(self, node: Any) -> tuple[ReportResult, ...]:
         """The results whose focus node is ``node``."""

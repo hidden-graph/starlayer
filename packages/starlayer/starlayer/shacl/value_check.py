@@ -10,6 +10,7 @@ from starlayer.graph.qnames import JsonTerms, prefixes_option
 from starlayer.shacl.report_results import (
     ReportResult,
     results_blanks,
+    results_csv,
     results_prefixes,
     results_table,
 )
@@ -43,10 +44,16 @@ class ValueCheck:
     def to_table(self, prefixes: Any = False) -> str:
         """The results as aligned text for reading, with the columns of ``ValidationReport.to_table()``; a check that conforms has only the header. IRIs are abbreviated with the
         prefixes of the report graph; ``prefixes="full"`` writes them whole."""
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
-        return results_table(self.results, JsonTerms(results_prefixes(self.results), full=full, blanks=results_blanks(self.results)))
+        return self._write(results_table, prefixes, "a table")
+
+    def to_csv(self, prefixes: Any = False) -> str:
+        """The cells of ``to_table()`` as CSV text; a check that conforms has only the header line."""
+        return self._write(results_csv, prefixes, "a CSV")
+
+    def _write(self, write: Any, prefixes: Any, what: str) -> str:
+        from starlayer.graph.show import tabular_full
+
+        return write(self.results, JsonTerms(results_prefixes(self.results), full=tabular_full(prefixes, what), blanks=results_blanks(self.results)))
 
     def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
         """The check as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix

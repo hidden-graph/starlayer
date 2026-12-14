@@ -89,6 +89,26 @@ def table_text(header: list[str], body: list[list[str]]) -> str:
     return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip() for row in lines)
 
 
+def csv_text(header: list[str], body: list[list[str]]) -> str:
+    """The ``header`` and the ``body`` as CSV text: one line for each row, a cell holding a comma, a quote or a line break quoted, every line ended by a line break."""
+    import csv
+    import io
+
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(body)
+    return out.getvalue()
+
+
+def tabular_full(prefixes: Any, what: str = "a table") -> bool:
+    """Whether ``prefixes`` asks for whole IRIs in a table or CSV (``"full"``); the prefix map itself (``True``) has no place in either."""
+    full, with_map = prefixes_option(prefixes)
+    if with_map:
+        raise ValueError(f"{what} has no place for the prefix map: use prefixes=False or 'full'")
+    return full
+
+
 def showable(cls: Any) -> Any:
     """Class decorator for a class that cannot take ``Showable`` as a base (a ``NamedTuple``): it gets the same ``to_dict()`` and ``to_json()``."""
     cls._showable = True

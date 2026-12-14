@@ -733,17 +733,26 @@ class WidgetSelection(dict):
         self._by_shape: dict[Any, Any] = {}
         self._text: Any = None  # how the result writes terms when it prints itself (the shapes graph's prefixes)
 
+    def to_csv(self, prefixes: Any = False) -> str:
+        """The cells of ``to_table()`` as CSV text (``(any value)`` is the marker for the widget that does not depend on a value, not a value; ``to_json()`` keeps
+        ``default_widget`` and ``value_widgets`` apart)."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._table_rows(prefixes, "a CSV"))
+
     def to_table(self, prefixes: Any = False) -> str:
         """The widgets as aligned text for reading: one line for each field and value, ``(any value)`` for the widget that does not depend on a value
         and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole.
         A ``per="shape"`` result is not rows of this kind (``ValueError``)."""
-        from starlayer.graph.qnames import prefixes_option
         from starlayer.graph.show import table_text
+
+        return table_text(*self._table_rows(prefixes, "a table"))
+
+    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+        from starlayer.graph.show import tabular_full
         from starlayer.shacl.shown import whole
 
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        full = tabular_full(prefixes, what)
         name = (lambda term: "None" if term is None else whole(term)) if full else _Namer(self._text)
 
         def shown(term: Any) -> str:
@@ -756,7 +765,7 @@ class WidgetSelection(dict):
             if entry.value_dependence != "differs":
                 rows.append([entry.path, "(any value)", name(entry.default_widget)])
             rows += [[entry.path, shown(value), name(widget)] for value, widget in entry.value_widgets.items()]
-        return table_text(["path", "value", "widget"], rows)
+        return ["path", "value", "widget"], rows
 
     def _index(self) -> dict[Any, Any]:
         """``{property shape or path term: key}`` for every field, to find a field by a shape or a path term as well as by its key."""
@@ -1095,19 +1104,26 @@ class WidgetTrace:
     def selected(self) -> Any | None:
         return next((c.widget for c in self.candidates if c.outcome == "selected"), None)
 
+    def to_csv(self, prefixes: Any = False) -> str:
+        """The cells of ``to_table()`` as CSV text."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._table_rows(prefixes, "a CSV"))
+
     def to_table(self, prefixes: Any = False) -> str:
         """The candidates as aligned text for reading, in the order selection tried them: the widget, its score (``pinned`` for a pin) and what happened to it.
         IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole."""
-        from starlayer.graph.qnames import prefixes_option
         from starlayer.graph.show import table_text
+
+        return table_text(*self._table_rows(prefixes, "a table"))
+
+    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+        from starlayer.graph.show import tabular_full
         from starlayer.shacl.shown import whole
 
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
-        name = whole if full else _Namer(self._text)
+        name = whole if tabular_full(prefixes, what) else _Namer(self._text)
         rows = [[name(c.widget), "pinned" if c.pinned else "" if c.score is None else f"{c.score:g}", c.outcome] for c in self.candidates]
-        return table_text(["widget", "score", "outcome"], rows)
+        return ["widget", "score", "outcome"], rows
 
 
 def explain_widgets(

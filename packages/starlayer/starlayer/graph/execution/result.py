@@ -175,6 +175,18 @@ def _query_type(text: str, raw: Any) -> str:
     return "DESCRIBE" if m and m.group(1).upper() == "DESCRIBE" else "CONSTRUCT"
 
 
+_PREFIX_LINE = re.compile(r"\bPREFIX\s+([^\s:<>]*):\s*<([^<>\s]*)>", re.IGNORECASE)
+
+
+def _query_prefixes(prefixes: Any, text: str) -> dict[str, str]:
+    """The prefixes a query ran with: those it was given (the graph's and ``initNs``), then the absolute ``PREFIX`` lines of its text."""
+    out = {str(k): str(v) for k, v in (prefixes or {}).items()}
+    for name, namespace in _PREFIX_LINE.findall(text or ""):
+        if ":" in namespace:
+            out[name] = namespace
+    return out
+
+
 class Result:
     """A pyoxigraph query result read like an rdflib one: rows, bindings, triples or a boolean, by query form."""
     def __init__(self, raw: Any, text: str = "", prefixes: Any = None, blanks: Any = None) -> None:
@@ -185,6 +197,7 @@ class Result:
             prefixes: the prefixes of the queried graph, which ``to_dict`` abbreviates IRIs with.
         """
         self.raw = raw
+        self._text = text
         self._prefixes = prefixes
         self._blanks = blanks
         self.type = _query_type(text, raw)
@@ -225,11 +238,12 @@ class Result:
 
     @property
     def graph(self) -> Any:
-        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarLayerGraph``, built once."""
+        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarLayerGraph``, built once. It carries the prefixes the query ran with (the
+        queried graph's, ``initNs`` and the ``PREFIX`` lines of the query text), so Turtle abbreviates with them."""
         if self._graph is None:
             from starlayer.graph.core import StarLayerGraph
 
-            g = StarLayerGraph()
+            g = StarLayerGraph(prefixes=_query_prefixes(self._prefixes, self._text) or None)
             g.extend(self.triples)
             self._graph = g
         return self._graph
@@ -262,28 +276,35 @@ class Result:
         full, with_map = prefixes_option(prefixes)
         return json.dumps(self._dict(with_map, typed, full), indent=indent, ensure_ascii=False)
 
+    def _table_cells(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+        """The header and the rows that ``to_table()`` and ``to_csv()`` write: the SELECT variables and rows, ``subject``, ``predicate`` and ``object`` for a
+        CONSTRUCT or DESCRIBE, ``boolean`` for ASK."""
+        from starlayer.graph.qnames import JsonTerms
+        from starlayer.graph.show import tabular_full
+
+        terms = JsonTerms(self._prefixes, full=tabular_full(prefixes, what), blanks=self._blanks)
+        if self.type == "ASK":
+            return ["boolean"], [["true" if self.askAnswer else "false"]]
+        if self.type == "SELECT":
+            return [v.value for v in self.vars], [["" if v is None else terms(v) for v in row] for row in self._read_rows()]
+        return ["subject", "predicate", "object"], [[terms(t) for t in triple] for triple in self.triples]
+
     def to_table(self, prefixes: Any = False) -> str:
         """The result as aligned text for reading: a header, a rule and one line for each SELECT row (an unbound variable is blank), the
         subject, predicate and object of each CONSTRUCT or DESCRIBE triple, or ``true`` or ``false`` for ASK. IRIs are abbreviated with the
         prefixes of the queried graph; ``prefixes="full"`` writes them whole."""
-        from starlayer.graph.qnames import JsonTerms, prefixes_option
+        from starlayer.graph.show import table_text
 
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
-        terms = JsonTerms(self._prefixes, full=full, blanks=self._blanks)
-        if self.type == "ASK":
-            return "true" if self.askAnswer else "false"
-        if self.type == "SELECT":
-            header = [v.value for v in self.vars]
-            body = [["" if v is None else terms(v) for v in row] for row in self._read_rows()]
-        else:
-            header = ["subject", "predicate", "object"]
-            body = [[terms(t) for t in triple] for triple in self.triples]
-        body = [[cell.replace("\n", "\\n") for cell in row] for row in body]
-        widths = [max(len(cell) for cell in column) for column in zip(header, *body, strict=False)]
-        lines = [header, ["-" * w for w in widths], *body]
-        return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip() for row in lines)
+        header, body = self._table_cells(prefixes, "a table")
+        return body[0][0] if self.type == "ASK" else table_text(header, body)
+
+    def to_csv(self, prefixes: Any = False) -> str:
+        """The cells of ``to_table()`` as CSV text: a header line and one line for each SELECT row or CONSTRUCT or DESCRIBE triple, or a ``boolean`` column holding
+        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph; ``prefixes="full"`` writes them whole.
+        ``serialize(format="csv")`` writes the standard SPARQL results CSV instead (whole IRIs)."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._table_cells(prefixes, "a CSV"))
 
     # ---- writing ------------------------------------------------------------------------------------------------
     def serialize(self, destination: Any = None, format: Any = None, **options: Any) -> str | None:  # noqa: A002

@@ -157,3 +157,32 @@ def test_a_widget_selection_and_a_trace_are_tables():
     assert rows[0] == ["widget", "score", "outcome"] and rows[2] == ["shui:DatePickerEditor", "2", "selected"]
     with pytest.raises(ValueError, match="no place for the prefix map"):
         trace.to_table(prefixes=True)
+
+
+def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv():
+    import csv
+    import io
+
+    from starlayer.shacl import explain_widgets
+
+    shapes = g("@prefix shui: <http://www.w3.org/ns/shacl-ui/> . ex:P a sh:NodeShape ; sh:property [ sh:path ex:birthday ; sh:datatype xsd:date ] .")
+    selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    rows = list(csv.reader(io.StringIO(selection.to_csv())))
+    assert rows[0] == ["path", "value", "widget"] and rows[1] == ["ex:birthday", "(any value)", "shui:DatePickerEditor"]
+    assert "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_csv(prefixes="full")
+    trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    assert list(csv.reader(io.StringIO(trace.to_csv())))[:2] == [["widget", "score", "outcome"], ["shui:DatePickerEditor", "2", "selected"]]
+    with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
+        trace.to_csv(prefixes=True)
+
+
+def test_a_result_writes_the_cells_of_its_table_as_csv():
+    graph = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+    graph.parse(data='@prefix ex: <http://example.org/> . ex:a ex:name "a, \\"b\\"" ; ex:n 1 .', format="turtle")
+    found = graph.query("SELECT ?s ?n WHERE { ?s ex:name ?n }")
+    assert found.to_csv() == 's,n\nex:a,"a, ""b"""\n'
+    assert found.to_csv(prefixes="full") == 's,n\nhttp://example.org/a,"a, ""b"""\n'
+    assert graph.query("ASK { ?s ex:n 1 }").to_csv() == "boolean\ntrue\n"
+    assert graph.query("CONSTRUCT { ?s ex:q ?o } WHERE { ?s ex:n ?o }").to_csv() == "subject,predicate,object\nex:a,ex:q,1\n"
+    with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
+        found.to_csv(prefixes=True)

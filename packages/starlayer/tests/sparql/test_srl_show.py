@@ -27,6 +27,17 @@ def test_a_plan_is_a_table_with_one_line_for_each_rule_and_what_it_depends_on():
     assert "http://example.org/R3" in plan.to_table(prefixes="full")
 
 
+def test_a_plan_writes_the_cells_of_its_table_as_csv():
+    plan = srl.parse_ruleset(RULES).plan()
+    assert plan.to_csv().splitlines() == [
+        "stratum,runs,rule,depends on",
+        "0,repeat,ex:R1,",
+        "0,repeat,ex:R3,ex:R1 (open)",
+        "1,repeat,R2,ex:R3 (closed)",
+    ]
+    assert "http://example.org/R3" in plan.to_csv(prefixes="full")
+
+
 def test_a_plan_and_a_rule_set_are_dict_and_json():
     ruleset = srl.parse_ruleset(RULES)
     plan = ruleset.plan()

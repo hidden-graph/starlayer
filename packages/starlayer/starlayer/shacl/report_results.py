@@ -236,23 +236,43 @@ class ReportDiff:
         prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
         return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, prefixes: Any = False, annotations: bool = True) -> str:
         """The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
         ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole."""
-        full, with_map = prefixes_option(prefixes)
-        if with_map:
-            raise ValueError("a table has no place for the prefix map: use prefixes=False or 'full'")
+        return self._write(results_table, prefixes, "a table", annotations)
+
+    def to_csv(self, prefixes: Any = False, annotations: bool = True) -> str:
+        """The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationReport.to_csv()``."""
+        return self._write(results_csv, prefixes, "a CSV", annotations)
+
+    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool) -> str:
+        from starlayer.graph.show import tabular_full
+
         every = self.added + self.fixed + self.unchanged
-        terms = JsonTerms(results_prefixes(every), full=full, blanks=results_blanks(every))
+        terms = JsonTerms(results_prefixes(every), full=tabular_full(prefixes, what), blanks=results_blanks(every))
         changes = ["added"] * len(self.added) + ["fixed"] * len(self.fixed) + ["unchanged"] * len(self.unchanged)
-        return results_table(every, terms, ("change", changes))
+        return write(every, terms, ("change", changes), annotations)
 
 
-def results_table(results: Any, terms: JsonTerms, lead: Any = None) -> str:
-    """``results`` as aligned text, one line each: severity, focus node, path, value, constraint component and message (a blank cell where a result has no path or value;
-    several messages are joined by ``;``). ``lead`` is an optional ``(heading, text for each result)`` column written first."""
+def results_table(results: Any, terms: JsonTerms, lead: Any = None, annotations: bool = True) -> str:
+    """``results`` as aligned text (``results_rows`` says what the cells are)."""
     from starlayer.graph.show import table_text
 
+    return table_text(*results_rows(results, terms, lead, annotations))
+
+
+def results_csv(results: Any, terms: JsonTerms, lead: Any = None, annotations: bool = True) -> str:
+    """The cells of ``results_table`` as CSV text."""
+    from starlayer.graph.show import csv_text
+
+    return csv_text(*results_rows(results, terms, lead, annotations))
+
+
+def results_rows(results: Any, terms: JsonTerms, lead: Any = None, annotations: bool = True) -> tuple[list[str], list[list[str]]]:
+    """The header and the rows of ``results``, one row each: severity, focus node, path, value, constraint component and message (a blank cell where a result has no path or value;
+    several messages are joined by ``;``). ``lead`` is an optional ``(heading, text for each result)`` column written first. Each property a result carries as
+    an annotation (``sh:resultAnnotation``) has a column after ``message``, headed by the property and blank for a result without it, several values joined by
+    ``;``; ``annotations=False`` leaves them out."""
     header = ["severity", "focus", "path", "value", "component", "message"]
     body = [
         [
@@ -261,14 +281,19 @@ def results_table(results: Any, terms: JsonTerms, lead: Any = None) -> str:
             "" if r.path is None else terms(r.path),
             terms(r.value) if r.has_value else "",
             terms(r.component),
-            "; ".join(getattr(m, "value", str(m)) for m in r.messages),
+            terms.text("; ".join(getattr(m, "value", str(m)) for m in r.messages)),
         ]
         for r in results
     ]
+    if annotations:
+        properties = sorted({p for r in results for p, _o in r.annotations}, key=lambda p: terms(p))
+        header += [terms(p) for p in properties]
+        for row, r in zip(body, results, strict=True):
+            row += ["; ".join(terms(o) for q, o in r.annotations if q == p) for p in properties]
     if lead is not None:
         header = [lead[0], *header]
         body = [[text, *row] for text, row in zip(lead[1], body, strict=True)]
-    return table_text(header, body)
+    return header, body
 
 
 def results_blanks(results: Any) -> Any:
