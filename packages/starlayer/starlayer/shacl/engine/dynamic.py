@@ -6,7 +6,9 @@ took: one ``type(...) is Dynamic`` test per constraint and focus node, no evalua
 expression is evaluated, with an empty scope, against the data graph; the computed values replace it in a ``Resolved`` copy that the component reads
 as it reads any parameters, and the component's own parameter check (``ComponentSpec.check``) runs on that copy.
 
-Parameters in ``SCALAR`` take exactly one computed node (none or several is an ``ExecutionError`` kind ``"expression"``).
+Parameters in ``SCALAR`` take exactly one computed node (none or several is an ``ExecutionError`` kind ``"expression"``). Parameters in ``LISTED`` take a list,
+and the output nodes of the expression are its members, in order (none is the empty list): the component gets them as a ``ComputedList`` where it would get
+the head of an ``rdf:List``.
 """
 
 from __future__ import annotations
@@ -36,6 +38,15 @@ SCALAR = frozenset(
 )
 
 
+LISTED = frozenset({SH.languageIn})
+
+
+class ComputedList(tuple):
+    """The members a node expression computed for a list parameter, standing where the head of its ``rdf:List`` would (hashable, so a per-value cache keys on it)."""
+
+    __slots__ = ()
+
+
 class Resolved(dict):
     """The parameters of a constraint at one focus node, with each node expression replaced by the nodes it computed."""
 
@@ -55,6 +66,11 @@ class Dynamic(dict):
         """The parameters at ``focus``. A computed value is checked as the parameter's own syntax rules check a written one."""
         out, computed = Resolved(), []
         for pred, values in self.items():
+            if pred in LISTED:
+                members = [ComputedList(evaluate_expression(ctx, v, focus)) if is_expression_value(ctx.shapes, v) else v for v in values]
+                out[pred] = tuple(members)
+                computed.extend((pred, (m,)) for m in members if type(m) is ComputedList)
+                continue
             if pred not in SCALAR:
                 out[pred] = values
                 continue
@@ -81,7 +97,7 @@ class Dynamic(dict):
 
 def mark(shapes: Any, present: dict) -> dict:
     """``present`` as a ``Dynamic`` when a value of a scalar parameter is a node expression, else unchanged."""
-    for pred in present.keys() & SCALAR:
+    for pred in present.keys() & (SCALAR | LISTED):
         for value in present[pred]:
             if is_expression_value(shapes, value):
                 return Dynamic(present)

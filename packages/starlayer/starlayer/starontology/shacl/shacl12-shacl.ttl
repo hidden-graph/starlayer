@@ -722,14 +722,6 @@ shsh:ShapeShape a sh:NodeShape ;
         sh:path sh:maxListLength
     ], [
         sh:maxCount 1 ;
-        sh:memberShape [
-            a sh:NodeShape ;
-            sh:datatype xsd:string
-        ] ;
-        sh:minListLength 1 ;
-        sh:path sh:languageIn
-    ], [
-        sh:maxCount 1 ;
         sh:node shsh:ShapeShape ;
         sh:path sh:qualifiedValueShape
     ], [
@@ -862,6 +854,15 @@ shsh:ShapeShape a sh:NodeShape ;
         sh:maxCount 1 ;
         sh:minInclusive 0 ;
         sh:path sh:qualifiedMinCount
+    ], [
+        sh:deactivated true ;
+        sh:maxCount 1 ;
+        sh:memberShape [
+            a sh:NodeShape ;
+            sh:datatype xsd:string
+        ] ;
+        sh:minListLength 1 ;
+        sh:path sh:languageIn
     ], [
         sh:deactivated true ;
         sh:maxCount 1 ;
@@ -1461,11 +1462,16 @@ stsh:IgnoredPropertiesLanguageInMinListLengthShapes a sh:NodeShape ;
     rdfs:comment "Mirrors the official SHACL 1.2 WG draft's own minListLength additions to shsh:ShapeShape for these two predicates - an empty sh:ignoredProperties or sh:languageIn list is rejected outright (Violation, unlike the Warning-level sh:in/sh:xone checks above, matching the official draft's own severity choice for these two - no explicit sh:severity override there either). Purely additive: pySHACL's own bundled base graph already correctly checks list-of-IRI/list-of-string membership for both, unmodified and untouched here - only the missing minimum-length check is added."@en ;
     rdfs:label "sh:ignoredProperties / sh:languageIn minimum list length"@en ;
     sh:property [
-        sh:minListLength 1 ;
-        sh:path sh:ignoredProperties
+        sh:or (
+            [
+                sh:minListLength 1
+            ]
+            stsh:ExpressionValueShape
+        ) ;
+        sh:path sh:languageIn
     ], [
         sh:minListLength 1 ;
-        sh:path sh:languageIn
+        sh:path sh:ignoredProperties
     ] ;
     sh:targetSubjectsOf sh:ignoredProperties, sh:languageIn .
 
@@ -2672,6 +2678,19 @@ stsh:ShapeShapeOverrides a sh:NodeShape ;
         sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ;
         sh:path sh:minCount
     ], [
+        sh:maxCount 1 ;
+        sh:or (
+            [
+                sh:memberShape [
+                    a sh:NodeShape ;
+                    sh:datatype xsd:string
+                ] ;
+                sh:minListLength 1
+            ]
+            stsh:ExpressionValueShape
+        ) ;
+        sh:path sh:languageIn
+    ], [
         sh:node stsh:IRIOrPathShape ;
         sh:path sh:lessThan
     ], [
@@ -2725,6 +2744,7 @@ stsh:ShapeShapeOverrides a sh:NodeShape ;
     sh:targetSubjectsOf sh:disjoint,
         sh:equals,
         sh:flags,
+        sh:languageIn,
         sh:lessThan,
         sh:lessThanOrEquals,
         sh:maxCount,

@@ -167,7 +167,7 @@ AGREE = [
     # (the Working Group's shsh:inSubjectsShape is deactivated by the build, so sh:in may be a node expression; stsh:InXoneSatisfiabilityShapes replaces it)
     (STSH.InIsListShape, SH["in"], "list", "isList"),
     (STSH.InXoneSatisfiabilityShapes, SH["in"], "list", "isList"),
-    (SHSH.ShapeShape, SH.languageIn, "list", "isList"),
+    (STSH.ShapeShapeOverrides, SH.languageIn, "list", "isList"),  # (the Working Group's own rule is off: a node expression may stand there, Dynamic SHACL)
     (STSH.IgnoredPropertiesLanguageInMinListLengthShapes, SH.languageIn, "list", "isList"),
     (SHSH.ShapeShape, SH.ignoredProperties, "list", "isList"),
     (STSH.IgnoredPropertiesLanguageInMinListLengthShapes, SH.ignoredProperties, "list", "isList"),

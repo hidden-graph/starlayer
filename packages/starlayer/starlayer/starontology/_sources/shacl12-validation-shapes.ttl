@@ -134,7 +134,7 @@ stsh:ShapeShapeOverrides
 	a sh:NodeShape ;
 	rdfs:label "SHACL 1.2 replacement rules for widened parameters the Working Group file still rejects"@en ;
 	sh:targetSubjectsOf sh:nodeKind, sh:equals, sh:disjoint, sh:lessThan, sh:lessThanOrEquals, sh:targetNode,
-		sh:minCount, sh:maxCount, sh:minLength, sh:maxLength, sh:minExclusive, sh:minInclusive, sh:maxExclusive, sh:maxInclusive, sh:pattern, sh:flags ;
+		sh:minCount, sh:maxCount, sh:minLength, sh:maxLength, sh:minExclusive, sh:minInclusive, sh:maxExclusive, sh:maxInclusive, sh:pattern, sh:flags, sh:languageIn ;
 
 	# Dynamic SHACL (Node Expressions 8): each of these takes what the Working Group's rule asks for, or a node expression that computes it at each focus node
 	# (the computed value is checked when it is computed). One value, as before.
@@ -148,6 +148,7 @@ stsh:ShapeShapeOverrides
 	sh:property [ sh:path sh:maxInclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
 	sh:property [ sh:path sh:pattern ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
 	sh:property [ sh:path sh:flags ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:languageIn ; sh:maxCount 1 ; sh:or ( [ sh:minListLength 1 ; sh:memberShape [ sh:datatype xsd:string ] ] stsh:ExpressionValueShape ) ] ;     # a list parameter: the expression's output nodes are the members
 
 	sh:property [
 		sh:path sh:targetNode ;
@@ -486,7 +487,7 @@ stsh:IgnoredPropertiesLanguageInMinListLengthShapes
 	] ;
 	sh:property [
 		sh:path sh:languageIn ;
-		sh:minListLength 1 ;                     # languageIn-minListLength
+		sh:or ( [ sh:minListLength 1 ] stsh:ExpressionValueShape ) ;     # languageIn-minListLength (an expression has no list to measure)
 	] .
 
 # The shape for an unknown term in the SHACL namespace (stsh:UnknownShaclTermShape) is not in this file: scripts/build_meta_shapes.py writes it from the vocabulary.

@@ -15,7 +15,8 @@ Nothing here is a vocabulary of its own. What counts as describing a list:
 ``sh:or`` and ``sh:xone`` with at least one alternative that requires a list and one that does not (or that is itself either) give
 "single-or-list". ``sh:xone`` counts like ``sh:or`` because the question is which kinds of value are allowed; the one case where they differ
 is a value that fits two alternatives (``rdf:nil`` is both an IRI and the empty list), which ``sh:xone`` rejects when validating. The shape's own ``sh:path`` is the field, not evidence: ``sh:in`` as a path says nothing, while a ``sh:in`` list in
-a shape is a parameter of that shape. A shape reached again through itself, and a deactivated one, add nothing.
+a shape is a parameter of that shape. A shape reached again through itself, and a deactivated one, add nothing. An alternative that is
+``stsh:ExpressionValueShape`` ("or a node expression that computes it", Dynamic SHACL) is left out: the expression is not a kind of value to hold.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ SINGLE, LIST, EITHER = "single", "list", "single-or-list"
 _NONE = "none"  # a shape that says nothing about lists: "single" at the top, "not a list" as an alternative
 
 _SHSH_LIST_SHAPE = NamedNode("http://www.w3.org/ns/shacl-shacl#ListShape")
+_EXPRESSION_VALUE_SHAPE = NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#ExpressionValueShape")  # "or a node expression" (Dynamic SHACL): not a kind of value of the field
 _LIST_PARAMETERS = (SH.minListLength, SH.maxListLength, SH.memberShape)
 
 
@@ -100,7 +102,7 @@ class _Reader:
             parts += [self.form(m, stack) for m in members]
         for name in (SH["or"], SH.xone):
             for members in self._lists(params.get(name, ())):
-                parts.append(_choice([self.form(m, stack) for m in members]))
+                parts.append(_choice([self.form(m, stack) for m in members if m != _EXPRESSION_VALUE_SHAPE]))
         if LIST in parts:
             return LIST
         return EITHER if EITHER in parts else _NONE

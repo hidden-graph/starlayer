@@ -133,3 +133,60 @@ def test_the_computed_pattern_is_compiled_for_each_value_not_kept_for_the_shape(
     data = graph('ex:P ex:limit "^a" . ex:Q ex:limit "^z" . ex:a a ex:Person ; ex:country ex:P ; ex:v "abc" . ex:b a ex:Person ; ex:country ex:Q ; ex:v "abc" .')
     report = validate(data, shape(f"sh:pattern {COMPUTED}"))
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in report.results) == ["b>"]
+
+
+# ---- stage 2: a list parameter, whose members are the output nodes of the expression ------------------------------------------------
+
+
+LANGS = 'ex:X ex:langs "en", "fr" . ex:Y ex:langs "de" . ex:Z ex:langs "en-US" .'
+LANGUAGE_ROWS = (
+    'ex:a a ex:Person ; ex:country ex:X ; ex:v "hi"@en .\n'
+    'ex:b a ex:Person ; ex:country ex:X ; ex:v "salut"@fr .\n'
+    'ex:c a ex:Person ; ex:country ex:Y ; ex:v "hi"@en .\n'
+    'ex:d a ex:Person ; ex:country ex:Y ; ex:v "hallo"@de .\n'
+    'ex:e a ex:Person ; ex:country ex:X ; ex:v "plain" .\n'
+    'ex:f a ex:Person ; ex:country ex:Z ; ex:v "hello"@en-GB .\n'
+    'ex:g a ex:Person ; ex:country ex:Z ; ex:v "hello"@en-US .'
+)
+
+
+def test_a_computed_language_list_gives_the_results_of_its_static_twin():
+    data = graph(LANGS + LANGUAGE_ROWS)
+    computed = validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+    expected = []
+    for country, written in (("X", '( "en" "fr" )'), ("Y", '( "de" )'), ("Z", '( "en-US" )')):
+        own = graph("\n".join(line for line in LANGUAGE_ROWS.split("\n") if f"ex:country ex:{country}" in line))
+        expected += outcome(validate(own, shape(f"sh:languageIn {written}")))
+    assert outcome(computed) == sorted(expected)
+    assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["c>", "e>", "f>"]
+    assert any('language tag in "de"' in str(r.messages) for r in computed.results), "the message lists the computed ranges"
+
+
+def test_a_computed_language_list_may_be_empty_so_every_value_fails():
+    data = graph('ex:a a ex:Person ; ex:country ex:X ; ex:v "hi"@en .')
+    report = validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+    assert [str(r.focus).rsplit("/", 1)[-1] for r in report.results] == ["a>"]
+
+
+def test_a_computed_language_member_must_be_a_string():
+    data = graph('ex:X ex:langs 5 . ex:a a ex:Person ; ex:country ex:X ; ex:v "hi"@en .')
+    with pytest.raises(ShapeError, match="string literal") as info:
+        validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+    assert info.value.kind == "compile"
+
+
+def test_the_computed_shapes_pass_the_meta_check():
+    data = graph(LANGS + LANGUAGE_ROWS)
+    body = "sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ] ; sh:minCount [ shnex:pathValues ( ex:country ex:count ) ]"
+    data.parse(data=PREFIXES + "ex:X ex:count 1 . ex:Y ex:count 1 . ex:Z ex:count 1 .", format="turtle")
+    assert validate(data, shape(body), meta_shacl=True) is not None
+
+
+def test_sh_in_computed_at_each_focus_node_gives_the_results_of_its_static_twin():
+    data = graph('ex:X ex:code 1, 2 . ex:Y ex:code 3 . ex:a a ex:Person ; ex:country ex:X ; ex:v 1, 3 . ex:b a ex:Person ; ex:country ex:Y ; ex:v 3, 1 .')
+    computed = validate(data, shape("sh:in [ shnex:pathValues ( ex:country ex:code ) ]"))
+    expected = []
+    for country, written, person in (("X", "( 1 2 )", "a"), ("Y", "( 3 )", "b")):
+        own = graph(f"ex:{person} a ex:Person ; ex:country ex:{country} ; ex:v " + ("1, 3" if person == "a" else "3, 1") + " .")
+        expected += outcome(validate(own, shape(f"sh:in {written}")))
+    assert outcome(computed) == sorted(expected)

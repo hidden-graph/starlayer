@@ -16,6 +16,7 @@ from typing import Any
 from starlayer.errors import ShapeError
 from starlayer.shacl.engine import xsd_values as xv
 from starlayer.shacl.engine.components.registry import Violation, component, words
+from starlayer.shacl.engine.dynamic import ComputedList
 from starlayer.shacl.engine.executor import Result
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import RDF, XSD, BlankNode, Literal, NamedNode
@@ -85,6 +86,8 @@ def _members_or_none(graph: Any, head: Any) -> list[Any] | None:
 
 
 def _list_items(graph: Any, head: Any, what: str) -> list[Any]:
+    if type(head) is ComputedList:  # the members a node expression computed (Dynamic SHACL)
+        return list(head)
     items = _members_or_none(graph, head)
     if items is None:
         raise ShapeError(f"{what}: {term_text(head)!r} is not a well-formed rdf:List", kind="compile")
