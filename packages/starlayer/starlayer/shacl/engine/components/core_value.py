@@ -60,8 +60,17 @@ def rdf_list(graph: Any, head: Any) -> list[Any] | None:
     return members
 
 
+class ComputedList(tuple):
+    """The members a node expression computed for a list parameter, standing where the head of its ``rdf:List`` would (hashable, so a per-value cache keys on it).
+    Dynamic SHACL, ``engine/dynamic.py``."""
+
+    __slots__ = ()
+
+
 def alternatives(graph: Any, term: Any, what: str) -> list[Any]:
-    """A parameter value that is either a single term or an rdf:list of terms (a union, SHACL 1.2)."""
+    """A parameter value that is either a single term or an rdf:list of terms (a union, SHACL 1.2), or the members a node expression computed (Dynamic SHACL)."""
+    if type(term) is ComputedList:
+        return list(term)
     if isinstance(term, BlankNode) and (term, RDF.first, None) in graph:
         members = rdf_list(graph, term)
         if not members:

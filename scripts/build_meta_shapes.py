@@ -80,6 +80,8 @@ RELAXED_PATHS: tuple[URIRef, ...] = (
     SH.pattern,
     SH.flags,
     SH.languageIn,  # a list parameter: the output nodes of the expression are its members
+    SH["class"],
+    SH.datatype,
 )
 
 

@@ -43,6 +43,8 @@ STILL_TOO_STRICT = {
     "maxExclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxExclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "maxInclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxInclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "pattern": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "class": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:class [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "datatype": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:datatype [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "languageIn": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:languageIn [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "flags": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern \"a\" ; sh:flags [ shnex:pathValues ( ex:a ex:b ) ] ] .",
 }
@@ -102,7 +104,7 @@ def test_sh_in_may_be_a_node_expression_but_a_plain_value_is_still_refused(wg_al
     assert not _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in [ ex:nothing 1 ] ] .", assembled)
 
 
-@pytest.mark.parametrize("parameter", ["minCount", "maxCount", "minLength", "maxLength", "minInclusive", "pattern", "languageIn"])
+@pytest.mark.parametrize("parameter", ["minCount", "maxCount", "minLength", "maxLength", "minInclusive", "pattern", "languageIn", "class", "datatype", "nodeKind"])
 def test_a_scalar_parameter_may_be_a_node_expression_but_a_plain_wrong_value_is_still_refused(parameter, assembled) -> None:
     """Dynamic SHACL keeps the written value's rules: the wrong kind of plain value, two values and a blank node that is no expression are refused."""
     refused = {
@@ -112,6 +114,9 @@ def test_a_scalar_parameter_may_be_a_node_expression_but_a_plain_wrong_value_is_
         "maxLength": ["ex:a", "-1", "1, 2", "[ ex:nothing 1 ]"],
         "minInclusive": ["ex:a", "1, 2", "[ ex:nothing 1 ]"],
         "pattern": ["1", "\"a\", \"b\"", "[ ex:nothing 1 ]"],
+        "class": ['"x"', "[ ex:nothing 1 ]", "( 1 )"],
+        "datatype": ['"x"', "[ ex:nothing 1 ]", "ex:a, ex:b"],
+        "nodeKind": ["ex:Thing", "[ ex:nothing 1 ]", "( ex:Thing )"],
         "languageIn": ["\"en\"", "()", "( 1 )", "[ ex:nothing 1 ]", "( \"en\" ), ( \"fr\" )"],
     }[parameter]
     for value in refused:

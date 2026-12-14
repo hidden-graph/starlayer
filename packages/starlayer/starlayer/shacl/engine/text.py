@@ -245,8 +245,9 @@ class Words:
         """What one parameter value of sh:class, sh:datatype or sh:nodeKind asks of a value, as the tail of ``Value x should ...``;
         a list is a union (``one of``)."""
         shapes = self.shapes_graph
-        is_list = isinstance(term, ox.BlankNode) and (term, RDF.first, None) in shapes.primary
-        members = _list_items(shapes, term) if is_list else [term]
+        computed = type(term) is computed_list_type()
+        is_list = computed or (isinstance(term, ox.BlankNode) and (term, RDF.first, None) in shapes.primary)
+        members = list(term) if computed else _list_items(shapes, term) if is_list else [term]
         if component == "NodeKindConstraintComponent":
             def kind(k: Any) -> str:
                 phrase = _NODE_KINDS.get(T.iri_text(k).rsplit("#", 1)[-1]) if isinstance(k, ox.NamedNode) else None

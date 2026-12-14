@@ -190,3 +190,92 @@ def test_sh_in_computed_at_each_focus_node_gives_the_results_of_its_static_twin(
         own = graph(f"ex:{person} a ex:Person ; ex:country ex:{country} ; ex:v " + ("1, 3" if person == "a" else "3, 1") + " .")
         expected += outcome(validate(own, shape(f"sh:in {written}")))
     assert outcome(computed) == sorted(expected)
+
+
+# ---- stage 3: sh:class, sh:datatype and sh:nodeKind; the output nodes are the alternatives (a union, as a list of them is) ----------
+
+
+def test_a_computed_class_is_a_union_of_the_classes_it_computes():
+    data = graph(
+        """
+        ex:A ex:accepts ex:Animal . ex:B ex:accepts ex:Animal, ex:Thing .
+        ex:dog a ex:Animal . ex:rock a ex:Thing . ex:car a ex:Machine .
+        ex:a a ex:Person ; ex:country ex:A ; ex:v ex:dog, ex:rock .
+        ex:b a ex:Person ; ex:country ex:B ; ex:v ex:dog, ex:rock .
+        ex:c a ex:Person ; ex:country ex:B ; ex:v ex:car .
+        """
+    )
+    computed = validate(data, shape("sh:class [ shnex:pathValues ( ex:country ex:accepts ) ]"))
+    # a union per focus node: A accepts animals only, B animals or things
+    assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["a>", "c>"]
+    assert any("be an instance of one of" in str(r.messages) for r in computed.results), "the message lists the computed classes"
+
+
+def test_a_computed_datatype_gives_the_results_of_its_static_twin():
+    # (a list of datatypes is a union, so is the output of the expression)
+    data = graph(
+        """
+        ex:A ex:type xsd:integer . ex:B ex:type xsd:string, xsd:integer .
+        ex:a a ex:Person ; ex:country ex:A ; ex:v 1 .
+        ex:b a ex:Person ; ex:country ex:A ; ex:v "x" .
+        ex:c a ex:Person ; ex:country ex:B ; ex:v "x" .
+        ex:d a ex:Person ; ex:country ex:B ; ex:v 2.5 .
+        """
+    )
+    computed = validate(data, shape("sh:datatype [ shnex:pathValues ( ex:country ex:type ) ]"))
+    expected = []
+    for person, written in (("a", "xsd:integer"), ("b", "xsd:integer"), ("c", "( xsd:string xsd:integer )"), ("d", "( xsd:string xsd:integer )")):
+        own = graph(
+            {
+                "a": "ex:a a ex:Person ; ex:v 1 .",
+                "b": "ex:b a ex:Person ; ex:v \"x\" .",
+                "c": "ex:c a ex:Person ; ex:v \"x\" .",
+                "d": "ex:d a ex:Person ; ex:v 2.5 .",
+            }[person]
+        )
+        expected += outcome(validate(own, shape(f"sh:datatype {written}")))
+    assert outcome(computed) == sorted(expected)
+    assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["b>", "d>"]
+
+
+def test_a_computed_node_kind_gives_the_results_of_its_static_twin():
+    data = graph(
+        """
+        ex:A ex:kind sh:IRI . ex:B ex:kind sh:Literal, sh:BlankNode .
+        ex:a a ex:Person ; ex:country ex:A ; ex:v ex:x .
+        ex:b a ex:Person ; ex:country ex:A ; ex:v "text" .
+        ex:c a ex:Person ; ex:country ex:B ; ex:v "text" .
+        ex:d a ex:Person ; ex:country ex:B ; ex:v ex:x .
+        """
+    )
+    report = validate(data, shape("sh:nodeKind [ shnex:pathValues ( ex:country ex:kind ) ]"))
+    assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in report.results) == ["b>", "d>"]
+    assert any("be" in str(r.messages) and "IRI" in str(r.messages) for r in report.results)
+
+
+@pytest.mark.parametrize(
+    ("parameter", "setup", "reason"),
+    [
+        ("sh:class", "ex:X ex:t 5 .", "IRIs or blank nodes"),
+        ("sh:datatype", "ex:X ex:t 5 .", "IRI or a list of IRIs"),
+        ("sh:nodeKind", "ex:X ex:t ex:NotAKind .", "node kinds"),
+    ],
+)
+def test_a_computed_class_datatype_or_node_kind_is_checked_as_a_written_one_is(parameter, setup, reason):
+    data = graph(setup + " ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
+    with pytest.raises(ShapeError, match=reason) as info:
+        validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"))
+    assert info.value.kind == "compile"
+
+
+def test_nothing_computed_for_a_value_type_parameter_accepts_no_value():
+    data = graph("ex:X ex:t ex:T . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
+    for parameter in ("sh:class", "sh:datatype"):
+        report = validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:nothing ) ]"))
+        assert [str(r.focus).rsplit("/", 1)[-1] for r in report.results] == ["a>"], parameter
+
+
+@pytest.mark.parametrize(("parameter", "member"), [("sh:class", "ex:T"), ("sh:datatype", "xsd:integer"), ("sh:nodeKind", "sh:IRI")])
+def test_the_value_type_parameters_pass_the_meta_check_when_computed(parameter, member):
+    data = graph(f"ex:X ex:t {member} . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
+    assert validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"), meta_shacl=True).conforms is not None

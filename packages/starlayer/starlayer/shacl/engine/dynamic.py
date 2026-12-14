@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from starlayer.errors import ExecutionError
-from starlayer.shacl.engine.components.core_value import is_expression_value
+from starlayer.shacl.engine.components.core_value import ComputedList, is_expression_value
 from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import text
@@ -38,13 +38,7 @@ SCALAR = frozenset(
 )
 
 
-LISTED = frozenset({SH.languageIn})
-
-
-class ComputedList(tuple):
-    """The members a node expression computed for a list parameter, standing where the head of its ``rdf:List`` would (hashable, so a per-value cache keys on it)."""
-
-    __slots__ = ()
+LISTED = frozenset({SH.languageIn, SH["class"], SH.datatype, SH.nodeKind})
 
 
 class Resolved(dict):
