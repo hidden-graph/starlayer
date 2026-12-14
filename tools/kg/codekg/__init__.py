@@ -132,9 +132,9 @@ def get_codekg_dataset(include_curated: bool = False, include_tests: bool = True
 
     dataset = StarLayerDataset()
     if CODEKG_TRIG_PATH.exists():
-        dataset.parse(str(CODEKG_TRIG_PATH), format="trig12")
+        dataset.parse(str(CODEKG_TRIG_PATH), format="trig")
     if include_tests and TESTSKG_TRIG_PATH.exists():
-        dataset.parse(str(TESTSKG_TRIG_PATH), format="trig12")
+        dataset.parse(str(TESTSKG_TRIG_PATH), format="trig")
     if include_curated:
         curated = dataset.graph(CURATED_GRAPH_IRI)
         for path in sorted(CURATED_DIR.glob("*.ttl")):

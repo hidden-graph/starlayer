@@ -63,7 +63,7 @@ def refresh(target_paths: list[Path], repo_root: Path, *, trig_path: Path | None
     stamp.write_stamp(ds, repo_root, len(target_paths))
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    ds.serialize(destination=str(path), format="trig12")
+    ds.serialize(destination=str(path), format="trig")
     if len(tests_ds.graph_names()) > 0:
-        tests_ds.serialize(destination=str(tests_trig_path), format="trig12")
+        tests_ds.serialize(destination=str(tests_trig_path), format="trig")
     return ds, tests_ds
