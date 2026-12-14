@@ -110,7 +110,7 @@ def graph_name(endpoint):
 
 
 def _remote(endpoint, name) -> set:
-    return {(t.subject, t.predicate, t.object) for t in endpoint.pull(name)}
+    return set(endpoint.pull(name))
 
 
 def _seed(endpoint, name, *triples) -> None:
@@ -126,7 +126,27 @@ def test_the_client_returns_pyoxigraph_results(endpoint, graph_name) -> None:
     assert isinstance(solutions, ox.QuerySolutions) and len(list(solutions)) == 2
     assert endpoint.ask(f"ASK {{ {graph} {{ <{EX}a> <{EX}v> 1 }} }}") is True
     triples = endpoint.query(f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ {graph} {{ ?s ?p ?o }} }}")
-    assert len(triples) == 2 and all(isinstance(t, ox.Triple) for t in triples)
+    assert len(triples) == 2 and all(type(t) is tuple and len(t) == 3 for t in triples)
+
+
+def test_pull_construct_and_describe_give_3_tuples(endpoint, graph_name) -> None:
+    _seed(endpoint, graph_name, (EX + "a", EX + "v", f"<{EX}b>"))
+    want = {(_n("a"), _n("v"), _n("b"))}
+    pulled = endpoint.pull(graph_name)
+    assert isinstance(pulled, list) and set(pulled) == want and all(type(t) is tuple for t in pulled)
+    graph = f"GRAPH <{graph_name.value}>"
+    assert set(endpoint.query(f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ {graph} {{ ?s ?p ?o }} }}")) == want
+    described = endpoint.query(f"DESCRIBE <{EX}a>")  # an endpoint may describe from any graph, so only the shape is checked
+    assert all(type(t) is tuple and len(t) == 3 for t in described)
+    with endpoint.stream(f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ {graph} {{ ?s ?p ?o }} }}") as rows:
+        assert set(rows) == want
+
+
+def test_a_triple_term_stays_a_triple_inside_the_3_tuple(endpoint, graph_name) -> None:
+    _seed(endpoint, graph_name, (EX + "a", EX + "claim", f"<<( <{EX}s> <{EX}p> <{EX}o> )>>"))
+    ((s, p, o),) = endpoint.pull(graph_name)
+    assert (s, p) == (_n("a"), _n("claim"))
+    assert type(o) is ox.Triple and o == ox.Triple(_n("s"), _n("p"), _n("o"))
 
 
 def test_a_bad_query_is_an_endpoint_error_with_the_status(endpoint) -> None:

@@ -215,7 +215,7 @@ def _rows(source, query: str) -> list[str]:
 
 
 def _graphs_of(dataset, subject: str) -> set[str]:
-    return {str(q.graph_name) for q in dataset.quads((ox.NamedNode(f"http://e/{subject}"), None, None, None))}
+    return {str(q[3]) for q in dataset.quads((ox.NamedNode(f"http://e/{subject}"), None, None, None))}
 
 
 def test_a_dataset_gives_a_dataset_of_quads_with_the_same_default_union() -> None:
@@ -239,7 +239,7 @@ def test_a_dataset_that_is_not_the_union_reads_its_default_graph_only() -> None:
     source = _dataset(False)
     query = PROLOGUE + "SELECT ?s WHERE { ?s :p ?o }"
     result = source.relevant_subgraph(query)
-    assert {str(q.graph_name) for q in result.quads()} == {"DEFAULT"}
+    assert {str(q[3]) for q in result.quads()} == {"DEFAULT"}
     assert _rows(result, query) == _rows(source, query) and len(_rows(result, query)) == 2  # :a and :b, not g1 or g2
 
 
@@ -258,7 +258,7 @@ def _graphs_dataset():
 
 
 def _quads(result) -> set[tuple[str, str, str, str]]:
-    return {(q.subject.value, q.predicate.value.split("/")[-1], str(q.object.value), str(q.graph_name)) for q in result.quads()}
+    return {(q[0].value, q[1].value.split("/")[-1], str(q[2].value), str(q[3])) for q in result.quads()}
 
 
 def test_a_graph_block_keeps_the_quads_of_the_graph_it_names_that_the_answer_needs() -> None:

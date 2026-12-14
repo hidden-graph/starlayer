@@ -41,7 +41,7 @@ def _e(name: str) -> ox.NamedNode:
 
 
 def _quads(ds: StarLayerDataset) -> set[tuple[str, str, str, str]]:
-    return {(q.subject.value, q.predicate.value, q.object.value, q.graph_name.value) for q in ds.quads()}
+    return {(q[0].value, q[1].value, q[2].value, q[3].value) for q in ds.quads()}
 
 
 def _values(g) -> set[str]:
@@ -294,7 +294,7 @@ def test_dataset_trig_keeps_a_control_character_in_a_literal() -> None:
     ds = StarLayerDataset()
     ds.graph(_e("g")).add((_e("s"), _e("p"), Literal("a\x0cb c")))
     back = StarLayerDataset().parse(data=ds.serialize(format="trig"), format="trig")
-    assert {q.object.value for q in back.quads()} == {"a\x0cb c"}
+    assert {q[2].value for q in back.quads()} == {"a\x0cb c"}
 
 
 

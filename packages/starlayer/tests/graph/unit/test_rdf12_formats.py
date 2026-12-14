@@ -205,7 +205,7 @@ class TestNQ12:
             g.parse(data=nq, format='nq')
         assert len(g) == 0
         ds = StarLayerDataset().parse(data=nq, format='nq')
-        assert {q.graph_name.value for q in ds.quads()} == {EX + 'graph1'}
+        assert {q[3].value for q in ds.quads()} == {EX + 'graph1'}
 
     def test_parse_multiple_distinct_graphs_into_a_dataset_keeps_them_apart(self):
         nq = (
@@ -215,7 +215,7 @@ class TestNQ12:
         with pytest.raises(ValueError, match='named graphs'):
             StarLayerGraph().parse(data=nq, format='nq')
         ds = StarLayerDataset().parse(data=nq, format='nq')
-        assert {(q.subject.value, q.graph_name.value) for q in ds.quads()} == {(EX + 's', EX + 'graph1'), (EX + 'a', EX + 'graph2')}
+        assert {(q[0].value, q[3].value) for q in ds.quads()} == {(EX + 's', EX + 'graph1'), (EX + 'a', EX + 'graph2')}
 
     def test_parse_triple_term_in_nquads(self):
         nq = (

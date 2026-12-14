@@ -184,7 +184,7 @@ def test_the_dataset_method_agrees_with_rdflib_on_a_dataset_it_did_not_build() -
 )
 def test_trig_prefix_declarations_work_with_or_without_a_space_before_the_iri(declaration) -> None:
     d = _dataset(f"{declaration}\nGRAPH <http://graphs/one> {{ ex:a ex:p 1 }}")
-    assert {q.subject.value for q in d.quads()} == {"http://e/a"}
+    assert {q[0].value for q in d.quads()} == {"http://e/a"}
 
 
 # --- #63 a reduced copy behaves like its source: the same union setting, and a named graph keeps its name

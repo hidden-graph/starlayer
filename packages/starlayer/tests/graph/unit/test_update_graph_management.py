@@ -14,7 +14,7 @@ SETUP = f"INSERT DATA {{ <{E}a> <{E}p> <{E}b> . GRAPH <{E}g> {{ <{E}z> <{E}p> <{
 def _state(ds):
     return {
         (g.value if hasattr(g, "value") else None, s.value.removeprefix(E))  # the default graph has no IRI
-        for s, _p, _o, g in ((q.subject, q.predicate, q.object, q.graph_name) for q in ds.quads((None, None, None, None)))
+        for s, _p, _o, g in ((q[0], q[1], q[2], q[3]) for q in ds.quads((None, None, None, None)))
     }
 
 

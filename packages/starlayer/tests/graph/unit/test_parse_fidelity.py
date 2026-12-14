@@ -44,7 +44,7 @@ def test_graph_parse_keeps_lexical_forms(fmt, data):
 @pytest.mark.parametrize("fmt, data", [("turtle", TTL), ("ttl", TTL), ("nt", NT), ("xml", XML), ("trig", TRIG), ("trig", TRIG), ("nquads", NQ), ("nq", NQ)])
 def test_dataset_parse_keeps_lexical_forms(fmt, data):
     ds = StarLayerDataset().parse(data=data, format=fmt)
-    assert _forms((q.subject, q.predicate, q.object) for q in ds.quads((None, None, None, None))) == WANTED
+    assert _forms((q[0], q[1], q[2]) for q in ds.quads((None, None, None, None))) == WANTED
 
 
 def test_a_file_with_a_known_extension_is_parsed_faithfully_without_a_format(tmp_path):
