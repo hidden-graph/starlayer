@@ -58,27 +58,30 @@ def _record(items: Any, terms: JsonTerms) -> dict[str, Any]:
     return {name: v for name, v in out.items() if v is not _OMIT}
 
 
-def show_dict(obj: Any, prefixes: Any, typed: bool, base: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """``obj`` as plain Python values, with the prefix map added when ``prefixes`` is ``True``."""
+def show_dict(obj: Any, prefixes: Any, typed: bool, base: Mapping[str, str] | None = None, blanks: Any = None) -> dict[str, Any]:
+    """``obj`` as plain Python values, with the prefix map added when ``prefixes`` is ``True``; ``blanks`` is the ``BlankLabels`` of the graph the object was read from."""
     full, with_map = prefixes_option(prefixes)
-    terms = JsonTerms(DEFAULT_PREFIXES if base is None else base, typed, full)
+    terms = JsonTerms(DEFAULT_PREFIXES if base is None else base, typed, full, blanks)
     out = plain(obj, terms)
     return {"prefixes": terms.mapping(), **out} if with_map else out
 
 
 class Showable:
-    """Gives an object ``to_dict()`` and ``to_json()``: the public fields of a dataclass (or what ``_show(terms)`` returns), with the default prefixes unless ``_show_prefixes()`` says otherwise."""
+    """Gives an object ``to_dict()`` and ``to_json()``: the public fields of a dataclass (or what ``_show(terms)`` returns), with the default prefixes unless ``_show_prefixes()`` says otherwise and fresh blank-node labels unless ``_show_blanks()`` gives the graph's."""
 
     def _show_prefixes(self) -> Mapping[str, str] | None:
         return None
 
+    def _show_blanks(self) -> Any:
+        return None
+
     def to_dict(self) -> dict[str, Any]:
         """The whole object as plain Python values, with whole IRIs and each literal as a dict with its datatype or language. ``to_json(typed=True, prefixes="full")`` writes the same."""
-        return show_dict(self, "full", True, self._show_prefixes())
+        return show_dict(self, "full", True, self._show_prefixes(), self._show_blanks())
 
     def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
         """The object as JSON text for reading: IRIs abbreviated with the prefixes in use, literals as text. ``prefixes=True`` adds the prefix map; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
-        return json.dumps(show_dict(self, prefixes, typed, self._show_prefixes()), indent=indent, ensure_ascii=False)
+        return json.dumps(show_dict(self, prefixes, typed, self._show_prefixes(), self._show_blanks()), indent=indent, ensure_ascii=False)
 
 
 def table_text(header: list[str], body: list[list[str]]) -> str:
@@ -94,6 +97,8 @@ def showable(cls: Any) -> Any:
     cls._showable = True
     if "_show_prefixes" not in cls.__dict__:
         cls._show_prefixes = Showable._show_prefixes
+    if "_show_blanks" not in cls.__dict__:
+        cls._show_blanks = Showable._show_blanks
     cls.to_dict = Showable.to_dict
     cls.to_json = Showable.to_json
     return cls
