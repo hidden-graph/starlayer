@@ -279,3 +279,109 @@ def test_nothing_computed_for_a_value_type_parameter_accepts_no_value():
 def test_the_value_type_parameters_pass_the_meta_check_when_computed(parameter, member):
     data = graph(f"ex:X ex:t {member} . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
     assert validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"), meta_shacl=True).conforms is not None
+
+
+# ---- forms: a computed count or sh:in is evaluated at the node and unknown without one -------------------------------------------------
+
+
+def _form(shapes_ttl: str, data_ttl: str, node: str | None):
+    from starlayer.graph.rdflib_bridge import foreign_to_engine
+    from starlayer.shacl import build_form
+    from rdflib import URIRef
+
+    form = build_form(node_shape=foreign_to_engine(URIRef("http://example.org/PS")), shapes_graph=graph(shapes_ttl), data_graph=graph(data_ttl))
+    if node is not None:
+        form = form.load_data(foreign_to_engine(URIRef(node)))
+    return form
+
+
+FORM_SHAPES = (
+    "ex:PS a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:v ; "
+    "sh:minCount [ shnex:pathValues ( ex:country ex:least ) ] ; sh:maxCount [ shnex:pathValues ( ex:country ex:most ) ] ; "
+    "sh:in [ shnex:pathValues ( ex:country ex:allowed ) ] ] ."
+)
+FORM_DATA = "ex:X ex:least 2 ; ex:most 4 ; ex:allowed ex:p, ex:q . ex:Y ex:least 0 ; ex:most 1 ; ex:allowed ex:r . ex:a a ex:Person ; ex:country ex:X . ex:b a ex:Person ; ex:country ex:Y ."
+
+
+def test_a_form_without_a_node_does_not_know_a_computed_count_and_says_so():
+    (field,) = _form(FORM_SHAPES, FORM_DATA, None).fields
+    assert (field.min_count, field.max_count, field.required, field.choices) == (None, None, False, None)
+    assert field.computed == ("sh:in", "sh:maxCount", "sh:minCount")
+
+
+def test_a_form_at_a_node_evaluates_the_computed_counts_and_choices_there():
+    for node, least, most, allowed in (("http://example.org/a", 2, 4, {"p", "q"}), ("http://example.org/b", 0, 1, {"r"})):
+        (field,) = _form(FORM_SHAPES, FORM_DATA, node).fields
+        assert (field.min_count, field.max_count, field.required) == (least, most, bool(least))
+        assert {str(c.term.value).rsplit("/", 1)[-1] for c in field.choices} == allowed
+        assert field.computed == ("sh:in", "sh:maxCount", "sh:minCount")
+
+
+def test_a_form_of_a_shape_with_no_expression_says_nothing_computed():
+    (field,) = _form("ex:PS a sh:NodeShape ; sh:property [ sh:path ex:v ; sh:minCount 1 ] .", "ex:a a ex:Person .", None).fields
+    assert field.computed == () and field.min_count == 1
+
+
+# ---- extract_subgraph: the triples a computed parameter's expression reads are in the fragment -----------------------------------------
+
+
+def test_the_fragment_keeps_what_a_computed_parameter_reads():
+    from starlayer.shacl import extract_subgraph
+    from starlayer.graph.rdflib_bridge import foreign_to_engine
+    from rdflib import URIRef
+
+    data = graph("ex:X ex:minAge 18 . ex:X ex:note \"unrelated\" . ex:a a ex:Person ; ex:country ex:X ; ex:v 20 ; ex:other 1 .")
+    shapes = shape("sh:minInclusive [ shnex:pathValues ( ex:country ex:minAge ) ]")
+    fragment = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=foreign_to_engine(URIRef("http://example.org/S")), focus_node=foreign_to_engine(URIRef("http://example.org/a")))
+    triples = {(str(s.value).rsplit("/", 1)[-1], str(p.value).rsplit("/", 1)[-1]) for s, p, _o in fragment.triples((None, None, None))}
+    assert ("a", "country") in triples and ("X", "minAge") in triples and ("a", "v") in triples, triples
+    assert ("X", "note") not in triples and ("a", "other") not in triples, "only what the check read"
+
+
+# ---- an expression that is constant is computed once ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("expression", "constant"),
+    [
+        ("[ shnex:sum ( 1 2 ) ]", True),
+        ("[ shnex:sum ( [ shnex:sum ( 1 2 ) ] 3 ) ]", True),
+        ("[ shnex:pathValues ( ex:country ex:limit ) ]", False),
+        ("[ shnex:sum ( [ shnex:pathValues ( ex:country ex:limit ) ] 1 ) ]", False),
+        ("[ shnex:focusNode ex:x ; shnex:pathValues ex:limit ]", False),
+        ("[ shnex:count [ shnex:instancesOf ex:Thing ] ]", False),
+        ('[ <http://www.w3.org/ns/sparql#rand> () ]', False),
+        ("[ shnex:var \"x\" ]", False),
+    ],
+)
+def test_which_expressions_are_found_constant(expression, constant):
+    from starlayer.shacl.engine.dynamic import is_constant
+    from starlayer.shacl.engine.plan import SH
+
+    shapes = shape(f"sh:maxCount {expression}")
+    engine = engine_view(shapes, "shapes graph")
+    (value,) = [o for _s, p, o in engine.triples((None, None, None)) if p == SH.maxCount]
+    assert is_constant(engine, value) is constant
+
+
+def test_a_constant_expression_is_evaluated_once_and_gives_the_results_of_its_static_twin(monkeypatch):
+    from starlayer.shacl.engine import dynamic
+
+    data = people(ROWS, {"X": "1", "Y": "1"})
+    calls = []
+    real = dynamic.evaluate_expression
+    monkeypatch.setattr(dynamic, "evaluate_expression", lambda *a, **k: calls.append(1) or real(*a, **k))
+    report = validate(data, shape("sh:maxCount [ shnex:sum ( 0 1 ) ]"))
+    assert outcome(report) == outcome(validate(data, shape("sh:maxCount 1")))
+    assert len(calls) == 1, "once for the run, not once for each focus node"
+
+
+def test_an_expression_that_reads_the_data_is_evaluated_at_each_focus_node(monkeypatch):
+    from starlayer.shacl.engine import dynamic
+
+    data = people(ROWS, {"X": "1", "Y": "1"})
+    calls = []
+    real = dynamic.evaluate_expression
+    monkeypatch.setattr(dynamic, "evaluate_expression", lambda *a, **k: calls.append(1) or real(*a, **k))
+    validate(data, shape(f"sh:maxCount {COMPUTED}"))
+    assert len(calls) == 5, "the five people"
