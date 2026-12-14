@@ -33,6 +33,17 @@ STILL_TOO_STRICT = {
     "lessThan": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:lessThan ( ex:a ex:b ) ] .",
     "lessThanOrEquals": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:lessThanOrEquals ( ex:a ex:b ) ] .",
     "targetNode": "ex:S a sh:NodeShape ; sh:targetNode [ shnex:instancesOf ex:T ] .",
+    # Dynamic SHACL (Node Expressions 8): a scalar parameter computed by a node expression
+    "minCount": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "maxCount": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxCount [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "minLength": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minLength [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "maxLength": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxLength [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "minExclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minExclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "minInclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minInclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "maxExclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxExclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "maxInclusive": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:maxInclusive [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "pattern": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    "flags": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern \"a\" ; sh:flags [ shnex:pathValues ( ex:a ex:b ) ] ] .",
 }
 # ... and ones the Working Group has already fixed, which its file must keep accepting.
 FIXED_UPSTREAM = {
@@ -88,6 +99,21 @@ def test_sh_in_may_be_a_node_expression_but_a_plain_value_is_still_refused(wg_al
     assert _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ( ex:a ex:b ) ] .", assembled)
     assert not _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ex:a ] .", assembled)
     assert not _conforms("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in [ ex:nothing 1 ] ] .", assembled)
+
+
+@pytest.mark.parametrize("parameter", ["minCount", "maxCount", "minLength", "maxLength", "minInclusive", "pattern"])
+def test_a_scalar_parameter_may_be_a_node_expression_but_a_plain_wrong_value_is_still_refused(parameter, assembled) -> None:
+    """Dynamic SHACL keeps the written value's rules: the wrong kind of plain value, two values and a blank node that is no expression are refused."""
+    refused = {
+        "minCount": ['"x"', "-1", "1, 2", "[ ex:nothing 1 ]"],
+        "maxCount": ['"x"', "-1", "1, 2", "[ ex:nothing 1 ]"],
+        "minLength": ["ex:a", "-1", "1, 2", "[ ex:nothing 1 ]"],
+        "maxLength": ["ex:a", "-1", "1, 2", "[ ex:nothing 1 ]"],
+        "minInclusive": ["ex:a", "1, 2", "[ ex:nothing 1 ]"],
+        "pattern": ["1", "\"a\", \"b\"", "[ ex:nothing 1 ]"],
+    }[parameter]
+    for value in refused:
+        assert not _conforms(f"ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:{parameter} {value} ] .", assembled), value
 
 
 @pytest.mark.parametrize("name", sorted(FIXED_UPSTREAM))

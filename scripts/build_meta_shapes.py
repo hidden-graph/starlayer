@@ -68,6 +68,17 @@ RELAXED_PATHS: tuple[URIRef, ...] = (
     SH.lessThan,
     SH.lessThanOrEquals,
     SH.targetNode,  # sh:nodeKind sh:IRIOrLiteral rejects a node expression (GitHub issue #66)
+    # Dynamic SHACL (Node Expressions 8): a scalar parameter may be a node expression, which is neither the integer, the literal nor the string the Working Group's rule asks for
+    SH.minCount,
+    SH.maxCount,
+    SH.minLength,
+    SH.maxLength,
+    SH.minExclusive,
+    SH.minInclusive,
+    SH.maxExclusive,
+    SH.maxInclusive,
+    SH.pattern,
+    SH.flags,
 )
 
 

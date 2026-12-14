@@ -11,6 +11,7 @@ from typing import Any
 
 from starlayer.errors import ExecutionError, ShapeError, reraise_unless
 from starlayer.shacl.engine.deactivation import any_true, deactivated_at
+from starlayer.shacl.engine.dynamic import Dynamic, mark
 from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.naming import add_where
 from starlayer.shacl.engine.paths import eval_path
@@ -35,6 +36,7 @@ class Result:
     source_constraint: Term = None
     annotations: tuple[tuple[Any, Any], ...] = ()  # (property, value) pairs: sh:resultAnnotation
     details: tuple[Result, ...] = ()  # nested results reported as sh:detail (SHACL 1.2 Core 6.9.2.6); never block conformance
+    computed: tuple = ()  # ((parameter, values), ...): the parameters a node expression computed for this result (Dynamic SHACL); the wording reads them, not the shapes graph
 
 
 @dataclass
@@ -259,14 +261,14 @@ def constraints_of(plan: Any, shape: Shape) -> list:
             triples = [(p, v) for p, vs in present.items() for v in vs]
             if any(_deactivated(shape, p, v) for p, v in triples):
                 continue
-            out.append((spec, present, *_effective(spec, shape, triples)))
+            out.append((spec, mark(plan.shapes_graph, present), *_effective(spec, shape, triples)))
             continue
         (pred,) = spec.predicates
         groups: dict = {}
         for v in present[pred]:
             if not _deactivated(shape, pred, v):
                 groups.setdefault(_effective(spec, shape, [(pred, v)]), []).append(v)
-        out.extend((spec, {pred: tuple(vs)}, *eff) for eff, vs in groups.items())
+        out.extend((spec, mark(plan.shapes_graph, {pred: tuple(vs)}), *eff) for eff, vs in groups.items())
     return out
 
 
@@ -370,6 +372,10 @@ def _validate_shape_at(ctx: Context, shape: Shape, focus: Term) -> list[Result]:
     for spec, present, severity, messages, exprs in _shape_components(ctx, shape):
         if exprs and any_true(ctx, exprs, focus):
             continue
+        computed = ()
+        if type(present) is Dynamic:
+            present = present.resolve(ctx, spec, shape, focus)
+            computed = present.computed
         for v in spec.fn(ctx, shape, present, focus, tuple(values)) or ():
             out.append(
                 Result(
@@ -385,6 +391,7 @@ def _validate_shape_at(ctx: Context, shape: Shape, focus: Term) -> list[Result]:
                     source_constraint=v.source_constraint,
                     annotations=v.annotations,
                     details=_restated(v.details, shape, severity, messages),
+                    computed=computed,
                 )
             )
         if out and ctx.abort_on_first:

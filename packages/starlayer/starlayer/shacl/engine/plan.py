@@ -129,6 +129,7 @@ class Plan:
         ``true``, and a constraint or ``sh:property`` link deactivated that way, are not checked or followed, as validation
         never reaches them. What stays evaluation-time: node expressions, SPARQL text, target expressions, and parameter
         errors of components that have no ``check`` (SPARQL-based components' validators). Returns ``self``."""
+        from starlayer.shacl.engine.dynamic import Dynamic
         from starlayer.shacl.engine.executor import constraints_of
 
         queue = list(self.all_shape_nodes())
@@ -146,7 +147,7 @@ class Plan:
                 if not (link and link["deactivated"]):
                     queue.append(ps)
             for spec, present, _sev, _msgs, _exprs in constraints_of(self, shape):
-                if spec.check is not None:
+                if spec.check is not None and type(present) is not Dynamic:  # (a computed parameter is checked when it is computed)
                     try:
                         queue.extend(spec.check(self.shapes_graph, shape, present) or ())
                     except ShapeError as error:

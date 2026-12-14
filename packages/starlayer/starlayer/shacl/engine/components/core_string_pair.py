@@ -247,7 +247,7 @@ def _check_pattern(shapes, shape, params) -> None:
 @component(SH.PatternConstraintComponent, SH.pattern, SH.flags, check=_check_pattern)
 def pattern(ctx, shape, params, focus, values) -> Iterator[Violation]:
     """sh:pattern with sh:flags: each value node's lexical form must match the XPath regular expression somewhere."""
-    key = ("regexes", shape.node)
+    key = ("regexes", shape.node) if type(params) is dict else ("regexes", shape.node, tuple(params[SH.pattern]), tuple(params.get(SH.flags, ())))  # (a computed pattern is a different key)
     regexes = ctx.cache.get(key)
     if regexes is None:  # (compiled once per shape per run; a bad flag or expression raises every time, as it only is kept when it compiled)
         regexes = ctx.cache[key] = _regexes(shape, params)

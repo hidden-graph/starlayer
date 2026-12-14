@@ -103,6 +103,19 @@ stsh:TargetNodeValueShape
 		]
 	) .
 
+stsh:NonNegativeIntegerShape
+	a sh:NodeShape ;
+	rdfs:label "A non-negative integer"@en ;
+	sh:datatype xsd:integer ;
+	sh:minInclusive 0 .
+
+stsh:ExpressionValueShape
+	a sh:NodeShape ;
+	rdfs:label "A node expression standing where a parameter value goes (Dynamic SHACL)"@en ;
+	rdfs:comment "Node Expressions 8: a blank node that is a well-formed node expression. The parameter's own syntax rules are checked on the value it computes."@en ;
+	sh:nodeKind sh:BlankNode ;
+	sh:node stsh:NodeExpressionShape .
+
 stsh:ShapeReferenceShape
 	a sh:NodeShape ;
 	rdfs:label "Well-formed shape reference"@en ;
@@ -120,7 +133,21 @@ stsh:ShapeReferenceShape
 stsh:ShapeShapeOverrides
 	a sh:NodeShape ;
 	rdfs:label "SHACL 1.2 replacement rules for widened parameters the Working Group file still rejects"@en ;
-	sh:targetSubjectsOf sh:nodeKind, sh:equals, sh:disjoint, sh:lessThan, sh:lessThanOrEquals, sh:targetNode ;
+	sh:targetSubjectsOf sh:nodeKind, sh:equals, sh:disjoint, sh:lessThan, sh:lessThanOrEquals, sh:targetNode,
+		sh:minCount, sh:maxCount, sh:minLength, sh:maxLength, sh:minExclusive, sh:minInclusive, sh:maxExclusive, sh:maxInclusive, sh:pattern, sh:flags ;
+
+	# Dynamic SHACL (Node Expressions 8): each of these takes what the Working Group's rule asks for, or a node expression that computes it at each focus node
+	# (the computed value is checked when it is computed). One value, as before.
+	sh:property [ sh:path sh:minCount ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxCount ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minLength ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxLength ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minExclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minInclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxExclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxInclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:pattern ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:flags ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
 
 	sh:property [
 		sh:path sh:targetNode ;

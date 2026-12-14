@@ -148,6 +148,9 @@ def _blank(graph: Any, node: ox.BlankNode, depth: int) -> str:
 
 
 def _params(shapes: Any, r: Result, predicate: Any) -> list[Any]:
+    for computed, values in r.computed:  # a parameter a node expression computed for this result (Dynamic SHACL)
+        if computed == predicate:
+            return list(values)
     return list(shapes.objects(r.shape, predicate))
 
 
@@ -423,7 +426,7 @@ class MessageMemo:
             return result_messages(r, shapes, data)
         key = (
             r.shape, r.component, r.path.node if r.path is not None else None, r.has_value, r.value if r.has_value else None,
-            r.source_constraint, r.messages, r.messages_stated, r.focus if r.component == SH.SPARQLConstraintComponent else None,
+            r.source_constraint, r.messages, r.messages_stated, r.computed, r.focus if r.component == SH.SPARQLConstraintComponent else None,
         )
         try:
             found = self._messages.get(key)
