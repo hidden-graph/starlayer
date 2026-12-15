@@ -830,7 +830,7 @@ class _Base:
         the store is copied, the entailed triples are added to the copy and the query runs on the copy (this graph is never
         modified). The copy is kept on the store (``graph/entailment/cache.py``: shared by every wrapper of it, and by SHACL
         validation, whose ``inference=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
-        RDFS are the rewrite and never make or read one), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
+        RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
         says when it is made again: ``"onChange"`` (default) after a write made through this package since it was made
         (``as_store()`` counts; a write on a raw store reference kept from before is not seen, call ``union.touch()`` after it),
         ``"always"`` on every call (and then keeps none, dropping what was kept), ``"never"`` only when none is kept (it
