@@ -233,22 +233,28 @@ def _run_rustdl_subprocess(owl_path: str, result_path: str, queue) -> None:
     worth investigating on its own terms regardless of exact type.
     """
     import pickle
+    import warnings
 
     import rustdl
 
-    if not rustdl.is_consistent(owl_path):
-        queue.put(('inconsistent', None))
-        return
+    # RustDL 0.5 and later warn on every call that its verdict is not proven complete (TrustedConsistencyWarning, WitnessPruneWarning, ...).
+    # The guides and this module's docstring already say so, and a warning from the child process would only add noise to each infer().
+    with warnings.catch_warnings():
+        warnings.filterwarnings('ignore', module=r'rustdl(\.|$)')
 
-    result = {
-        'subclass': rustdl.materialize_inferred_subclass_axioms(owl_path),
-        'class_assertions': rustdl.materialize_inferred_class_assertions(owl_path),
-        'property_assertions': rustdl.materialize_inferred_property_assertions(owl_path),
-        'data_property_assertions': rustdl.materialize_inferred_data_property_assertions(owl_path),
-    }
-    with open(result_path, 'wb') as f:
-        pickle.dump(result, f)
-    queue.put(('ok', None))
+        if not rustdl.is_consistent(owl_path):
+            queue.put(('inconsistent', None))
+            return
+
+        result = {
+            'subclass': rustdl.materialize_inferred_subclass_axioms(owl_path),
+            'class_assertions': rustdl.materialize_inferred_class_assertions(owl_path),
+            'property_assertions': rustdl.materialize_inferred_property_assertions(owl_path),
+            'data_property_assertions': rustdl.materialize_inferred_data_property_assertions(owl_path),
+        }
+        with open(result_path, 'wb') as f:
+            pickle.dump(result, f)
+        queue.put(('ok', None))
 
 
 def classify_owl_dl_rustdl(graph, timeout: float | None = _timeout.DEFAULT_TIMEOUT_SECONDS):

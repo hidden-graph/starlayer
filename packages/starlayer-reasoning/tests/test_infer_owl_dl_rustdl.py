@@ -294,3 +294,38 @@ def test_an_inconsistent_status_from_the_rustdl_child_becomes_an_execution_error
     g.add((EX.alice, RDF.type, EX.Person))
     with raises_kind("inconsistent"):
         owl_dl_rustdl.classify_owl_dl_rustdl(g)
+
+
+def test_rustdl_warnings_about_completeness_do_not_reach_the_caller(monkeypatch, tmp_path):
+    """RustDL 0.5+ warns on each call that its verdict is not proven complete; the wrapper keeps those out of infer()'s output."""
+    import sys
+    import types
+    import warnings
+
+    from starlayer_reasoning import owl_dl_rustdl
+
+    def warn(*_args):
+        warnings.warn_explicit("not proven complete", UserWarning, filename="rustdl/__init__.py", lineno=1, module="rustdl")
+        return []
+
+    fake = types.SimpleNamespace(
+        is_consistent=lambda path: warn() == [] or True,
+        materialize_inferred_subclass_axioms=warn,
+        materialize_inferred_class_assertions=warn,
+        materialize_inferred_property_assertions=warn,
+        materialize_inferred_data_property_assertions=warn,
+    )
+    monkeypatch.setitem(sys.modules, "rustdl", fake)
+
+    class Queue:
+        items: list = []
+
+        def put(self, item):
+            self.items.append(item)
+
+    queue = Queue()
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        owl_dl_rustdl._run_rustdl_subprocess(str(tmp_path / "in.owl"), str(tmp_path / "out.pkl"), queue)
+    assert queue.items == [("ok", None)]
+    assert [str(w.message) for w in seen] == []
