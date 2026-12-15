@@ -857,20 +857,10 @@ stsh:SelectValidatorForm a sh:NodeShape ;
     stsh:formFields ( rdf:type sh:select sh:prefixes sh:resultAnnotation rdfs:label rdfs:comment sh:message ) ;
     stsh:formRequired ( sh:select ) .
 
-# Functions: a function with a return type and parameters; a SPARQL function, whose body is a query.
+# Functions: a function with a return type and parameters.
 stsh:FunctionForm a sh:NodeShape ;
     stsh:formFor sh:Function ;
     stsh:formFields ( rdf:type sh:parameter sh:returnType rdfs:label rdfs:comment ) .
-
-stsh:SPARQLFunctionForm a sh:NodeShape ;
-    stsh:formFor sh:SPARQLFunction ;
-    stsh:formFields ( rdf:type sh:select sh:ask sh:prefixes sh:parameter sh:returnType rdfs:label rdfs:comment ) .
-
-# A SPARQL target, the value of sh:target.
-stsh:SPARQLTargetForm a sh:NodeShape ;
-    stsh:formFor sh:SPARQLTarget ;
-    stsh:formFields ( rdf:type sh:select sh:prefixes rdfs:label rdfs:comment ) ;
-    stsh:formRequired ( sh:select ) .
 
 # A widget score of SHACL UI (a scoring catalog entry).
 stsh:WidgetScoreForm a sh:NodeShape ;
