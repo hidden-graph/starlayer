@@ -1,7 +1,6 @@
 """``sh:deactivated`` as a node expression (GitHub issues #197, #199): the shapes about shapes accept one boolean or one node
-expression on a shape and on a constraint (the reifier of one constraint triple), the engine evaluates it at each focus node
-for both, and a malformed value is still refused. A rule's ``sh:deactivated`` stays an ``xsd:boolean``: the rule engine reads
-only the literal, so the meta-shapes do not accept an expression there."""
+expression on a shape, on a constraint (the reifier of one constraint triple) and on a rule, the engine evaluates it at each
+focus node for all three, and a malformed value is still refused."""
 
 import pytest
 
@@ -65,8 +64,16 @@ def test_rule_accepts_a_boolean(value):
     assert _conforms(_rule(value))
 
 
-@pytest.mark.parametrize("value", [EXPR, '"maybe"', "( true )"])
-def test_rule_refuses_an_expression_and_a_malformed_value(value):
+@pytest.mark.parametrize("value", [EXPR, "true", "false"])
+def test_rule_accepts_a_boolean_or_an_expression(value):
+    assert _conforms(_rule(value))
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["( true false )", '"maybe"', "ex:notAnExpression", '"maybe"^^<http://www.w3.org/2001/XMLSchema#boolean>', f"true, {EXPR}", "[ shnex:bogus 1 ]"],
+)
+def test_rule_still_refuses_a_malformed_value(value):
     assert not _conforms(_rule(value))
 
 
@@ -91,12 +98,12 @@ def test_engine_evaluates_an_expression_on_a_constraint_per_focus_node():
     assert _violations(shapes) == {"http://example.org/x"}
 
 
-def test_engine_ignores_an_expression_on_a_rule():
-    """Not accepted by the meta-shapes for this reason (issue #199): the rule fires although the expression is true for ex:y."""
+def test_engine_evaluates_an_expression_on_a_rule_per_focus_node():
+    """Issue #199: the rule is off for ex:y (archived) and fires for ex:x."""
     shapes = (
         "ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:rule ex:R . "
-        "ex:R a sh:TripleRule ; sh:subject ex:fired ; sh:predicate ex:seen ; sh:object ex:yes ; sh:deactivated " + EXPR + " ."
+        "ex:R a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:seen ; sh:object ex:yes ; sh:deactivated " + EXPR + " ."
     )
     result = StarShaclProcessor(shacl_graph=_graph(shapes)).apply_rules(data_graph=_graph(DATA), meta_shacl=False)
     inferred = {str(subject).strip("<>") for subject in result.inferred_graph.subjects()}
-    assert "http://example.org/fired" in inferred  # fires although the expression is true for ex:y
+    assert inferred == {"http://example.org/x"}
