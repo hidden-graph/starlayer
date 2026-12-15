@@ -630,7 +630,7 @@ def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, 
 
 def _choice_for_path(
     property_shapes: tuple, *, shapes_graph: Any, scoring_graph: Any, role: str, batch: _ConformanceBatch | None,
-    implemented: frozenset | None = None,
+    implemented: frozenset | None = None, data: Any | None = None,
 ) -> WidgetChoice:
     """The :class:`WidgetChoice` of the field the ``property_shapes`` (one path) make up: the first pin, then the scores of every shape pooled."""
 
@@ -673,7 +673,7 @@ def _choice_for_path(
     return WidgetChoice(
         property_shapes=property_shapes,
         candidates=tuple(candidates),
-        path=_prefixed(shapes_graph, property_shapes[0]),
+        path=_prefixed(shapes_graph, property_shapes[0], data),
         _shapes_graph=shapes_graph,
         _scoring_graph=scoring_graph,
         _role=role,
@@ -688,10 +688,10 @@ def _values_of(property_shapes: tuple, focus_node: Any, data_graph: Any, shapes_
     return values
 
 
-def _prefixed(shapes_graph: Any, prop: Any) -> str:
-    """``prop``'s path as the shapes graph writes it (``""`` for a shape with no ``sh:path``)."""
+def _prefixed(shapes_graph: Any, prop: Any, data: Any | None = None) -> str:
+    """``prop``'s path as the shapes graph writes it, with the data graph's prefixes for a namespace it has none for (``""`` for a shape with no ``sh:path``)."""
     node = path_of(shapes_graph, prop)
-    return "" if node is None else prefixed_path(shapes_graph, node)
+    return "" if node is None else prefixed_path(shapes_graph, node, data)
 
 
 def _value_nodes(property_shape: Any, focus_node: Any, data_graph: Any, shapes_graph: Any) -> list[Any]:
@@ -845,17 +845,17 @@ def _unimplemented_widgets(
     return tuple(sorted(scored, key=lambda w: w.value)), pinned
 
 
-def _has_path(shapes: Any, shape: Any, path: Any) -> bool:
+def _has_path(shapes: Any, shape: Any, path: Any, data: Any | None = None) -> bool:
     """Whether ``shape``'s ``sh:path`` is ``path``: a result key (canonical text), a field's ``path`` text, a ``sh:path`` term, or a predicate IRI."""
     if isinstance(path, str):
         node = path_of(shapes, shape)
         if node is None:
             return False
-        return path in path_forms(shapes, node) or node == _iri_or_none(path) or path_key(shapes, shape) == path_from_text(shapes, path)
+        return path in path_forms(shapes, node, data) or node == _iri_or_none(path) or path_key(shapes, shape) == path_from_text(shapes, path)
     return path_of(shapes, shape) == _term_in(path)
 
 
-def _fields_scope(shapes: Any, node_shape: Any, property_shape: Any | None, path: Any | None) -> list[Any]:
+def _fields_scope(shapes: Any, node_shape: Any, property_shape: Any | None, path: Any | None, data: Any | None = None) -> list[Any]:
     """The property shapes of ``node_shape`` a call is about: all of them, or the ones of one path named by ``path`` and/or ``property_shape``. A
     ``property_shape`` that is not a ``sh:property`` of the node shape, a ``path`` that is not its path, and a ``path`` no shape has are ``ValueError``."""
     properties = list(shapes.objects(node_shape, SH.property))
@@ -863,12 +863,12 @@ def _fields_scope(shapes: Any, node_shape: Any, property_shape: Any | None, path
         shape = _term_in(property_shape)
         if shape not in properties:
             raise ValueError(f"property_shape {shape!r} is not a sh:property of node_shape {node_shape!r}")
-        if path is not None and not _has_path(shapes, shape, path):
+        if path is not None and not _has_path(shapes, shape, path, data):
             raise ValueError(f"path {path!r} is not the sh:path of property_shape {shape!r}")
         key = path_key(shapes, shape)
         return [p for p in properties if path_key(shapes, p) == key]
     if path is not None:
-        found = [p for p in properties if _has_path(shapes, p, path)]
+        found = [p for p in properties if _has_path(shapes, p, path, data)]
         if not found:
             raise ValueError(f"node_shape {node_shape!r} has no property shape with the path {path!r}")
         return found
@@ -984,7 +984,8 @@ def select_widgets(
         with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports)  # raises when the data graph's imports are not resolved
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
-    properties = _fields_scope(shapes, b.shape, property_shape, path)
+    data_view = _as_ox_graph(data_graph) if data_graph is not None else None  # (its prefixes name the paths the shapes graph has none for)
+    properties = _fields_scope(shapes, b.shape, property_shape, path, data_view)
     batch = _ConformanceBatch(properties, base_graph=shapes, shapes_graph=scoring)
     available = _implemented_in(implemented)
     value = _term_in(value_node)
@@ -1004,11 +1005,11 @@ def select_widgets(
         nodes: list[Any] = []
         if per == "shape":
             result[b.out(key)] = b.choice_out(
-                _choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available)
+                _choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available, data=data_view)
             )
         else:
             widgets = WidgetField(
-                property_shapes=tuple(b.out(p) for p in props), path=_prefixed(shapes, props[0]),
+                property_shapes=tuple(b.out(p) for p in props), path=_prefixed(shapes, props[0], data_view),
                 default_widget=b.out(_select(props, None, None, shapes, scoring, role, batch, available)),
             )
             choice = _choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available)
@@ -1156,7 +1157,7 @@ def explain_widgets(
     shapes, scoring = b.shapes_graph, b.scoring_graph
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
-    shape_list = tuple(sorted(_fields_scope(shapes, b.shape, property_shape, path), key=lambda p: _shape_order(shapes, p)))
+    shape_list = tuple(sorted(_fields_scope(shapes, b.shape, property_shape, path, _as_ox_graph(data_graph) if data_graph is not None else None), key=lambda p: _shape_order(shapes, p)))
     available = _implemented_in(implemented)
     only = None if widget is None else (ox.NamedNode(widget) if isinstance(widget, str) else _term_in(widget))
 
