@@ -2336,12 +2336,17 @@ stsh:ResultAnnotationShape a sh:NodeShape ;
     ] .
 
 stsh:RuleDeactivatedShape a sh:NodeShape ;
-    rdfs:comment "SHACL 1.2 Inference Rules 3.4 and Appendix A (deactivated-maxCount, deactivated-in): at most one value, the boolean true or false."@en ;
+    rdfs:comment "SHACL 1.2 Inference Rules 3.4 and Appendix A (deactivated-maxCount, deactivated-in): at most one value, the boolean true or false; StarLayer also accepts a node expression, as for a shape (GitHub issue #199: the draft says only booleans, this is a deliberate extension)."@en ;
     rdfs:label "Well-formed sh:deactivated on a rule"@en ;
     sh:property [
-        sh:datatype xsd:boolean ;
         sh:maxCount 1 ;
-        sh:message "A rule has at most one sh:deactivated, an xsd:boolean."@en ;
+        sh:message "A rule has at most one sh:deactivated, an xsd:boolean or a node expression."@en ;
+        sh:or (
+            [
+                sh:datatype xsd:boolean
+            ]
+            stsh:ExpressionValueShape
+        ) ;
         sh:path sh:deactivated
     ] ;
     sh:targetClass sh:SPARQLRule, sh:SPARQLRuleTemplate, sh:TripleRule ;
