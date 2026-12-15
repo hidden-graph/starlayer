@@ -6,9 +6,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 25 guides, in the table below.
+- **Not yet Good:** 24 guides, in the table below.
 
-**Signed Off (9 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06, 02.07, 02.08, 03.01.
+**Signed Off (10 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06, 02.07, 02.08, 03.01, 03.02.
 
 **Good (10 of 44):** 02.05, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
@@ -16,7 +16,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 | Guide | Importance | Summary of problems |
 |---|---|---|
-| 03.02 SPARQL 1.2 in queries | High | In-cell labels "2.1", "3.1" do not match 03.02.x; unused `EX` and `RDF`; repeated closing sentences; pyoxigraph type names exposed. |
 | 03.03 Preparing, extending and checking queries | Medium | Generic tagline; the `check_query` warning prints an unexplained `sqe:where`; `StarQuery` does not take custom functions (not said); no link to 05.11 or 07.03. |
 | 03.04 SPARQL entailment | Medium | "DL reasoning guide" links to Appendix B2, not 02.07; cell 7 leaves a repr as output; `OWL-Direct` is never exercised; no limitations section. |
 | 04.03 SRL: more features | Medium | The `NOW()` section has no code; unused `isomorphic`; a comment points to a "safe" rule in 04.03.4 that is not there. |
@@ -76,7 +75,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
 | 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
 | 6 | 02.02, 02.03 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. |
-| 8 | 03.02, 03.03, 03.04 | High / Medium | 03.02: in-cell labels "2.1", "3.1" do not match 03.02.x; the last two sentences repeat. 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
+| 8 | 03.03, 03.04 | High / Medium | 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
 | 9 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
 | 10 | Appendix D and the library | Medium | Not covered: `to_dict()` / `to_json()` on errors, a cascade that includes `ShapeError` and `EndpointError`, and seven undemonstrated `ExecutionError` kinds. |
 | 11 | Appendix B1, C, A | Low / Medium | B1: the Turtle snippet in cell 7 is unfenced and starts with a stray `[`, and the whole private tree is printed. C: an unexplained `StarLayerFidelityWarning` in the output of cell 37; `PositiveInt` is defined as `>= 0`; no limits note. A: lists none of the bundled `shacl12-*` files except `shacl12-shacl.ttl`, and says it is "a work in progress". |
@@ -110,7 +109,7 @@ Cross-cutting:
 | 02.07 OWL 2 DL reasoning | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 02.08 OWL 2 Manchester syntax | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 03.01 SPARQL | 2026-12-15 | 2026-12-15 | yes | Signed Off |
-| 03.02 SPARQL 1.2 in queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 03.02 SPARQL 1.2 in queries | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 03.03 Preparing, extending and checking queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.04 SPARQL entailment | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 04.01 SRL (SPARQL Rules) | 2026-12-11 | 2026-12-11 | yes | Good |
@@ -173,7 +172,7 @@ Cross-cutting:
 
 **03.01 SPARQL** (High, signed off 2026-12-15). Running a query (SELECT rows and bindings, ASK, CONSTRUCT; relative IRIs with `base=` or a `BASE` line), prefixes with `initNs` and `PREFIX` lines, writing results (`to_json()`, `to_table()` and `to_csv()` with a pointer to Appendix E; `serialize()` as csv, tsv, xml and json), DESCRIBE and CONSTRUCT (templates, the short form, RDF formats pointed to 07.01), SPARQL 1.2 Update (`INSERT DATA`, `INSERT ... WHERE`, `DELETE WHERE`), datasets (`GRAPH`, `FROM`, `FROM NAMED`, `default_union=False`, updating a dataset and one named graph, `CLEAR` and `DROP`), and data from other sources (`SERVICE` on the Wikidata endpoint and `LOAD` of the RDF Schema vocabulary). Cross-references are links. The `SERVICE` and `LOAD` examples need network access and print a message when there is none. Not covered: `imports_loader`, `ignore_imports` and `ont_graph` with `query(entailment=)` (02.06.6 and 03.04).
 
-**03.02 SPARQL 1.2 in queries** (High, minor issues). Triple functions, annotation and reifier syntax, language and direction functions and `VERSION`, all against one shared graph with matching output. In-cell labels "2.1", "3.1", "4.2", "5.1" do not match 03.02.x; `EX` and `RDF` are unused; the last two sentences repeat; a leading `print()` and the type name `Triple` expose pyoxigraph.
+**03.02 SPARQL 1.2 in queries** (High, signed off 2026-12-15). Opens with what triple terms and reifiers are, with a pointer to 02.01. Triple functions (`isTRIPLE`, `TRIPLE`, `SUBJECT`, `PREDICATE`, `OBJECT`), triple-term and annotation syntax (`<<( )>>`, `{| |}`, `~`, `<< >>`), language and direction functions and the `VERSION` directive, all against one shared graph, each example introduced by a sentence and printed as a table. The cell labels no longer carry numbers, the unused `EX` and `RDF` are gone, the `VERSION` sentences are merged, and the `STRLANGDIR()` result is a table that keeps the language and direction (`to_table()` and `to_csv()` now write a language-tagged literal as `"hi"@en--ltr`, and `skip_language=True` hides it). `ADJUST()` and `LATERAL` run on Oxigraph but come from the SPARQL Enhancement Proposals SEP-0002 and SEP-0006, not from the SPARQL 1.2 draft, so they are not covered.
 
 **03.03 Preparing, extending and checking queries** (Medium, minor issues). `relevant_subgraph`, `StarQuery`, custom functions and aggregates, and `check_query`, each shown working. The tagline is generic; the `check_query` warning prints an unexplained `sqe:where` pattern; `StarQuery` does not accept custom functions and the guide does not say so; no link to 05.11 or 07.03; no `ASK` or `CONSTRUCT` example for `relevant_subgraph`.
 
