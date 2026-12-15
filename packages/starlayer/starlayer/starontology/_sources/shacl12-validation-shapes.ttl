@@ -103,6 +103,20 @@ stsh:TargetNodeValueShape
 		]
 	) .
 
+stsh:NonNegativeIntegerShape
+	a sh:NodeShape ;
+	rdfs:label "A non-negative integer"@en ;
+	sh:datatype xsd:integer ;
+	sh:minInclusive 0 .
+
+stsh:ExpressionValueShape
+	a sh:NodeShape ;
+	rdfs:label "A node expression standing where a parameter value goes (Dynamic SHACL)"@en ;
+	rdfs:comment "Node Expressions 8: a blank node that is a well-formed node expression. The parameter's own syntax rules are checked on the value it computes."@en ;
+	sh:nodeKind sh:BlankNode ;
+	sh:property [ sh:path rdf:first ; sh:maxCount 0 ] ;     # a list is a list of values here (the engine reads a blank node with rdf:first as one), not an expression
+	sh:node stsh:NodeExpressionShape .
+
 stsh:ShapeReferenceShape
 	a sh:NodeShape ;
 	rdfs:label "Well-formed shape reference"@en ;
@@ -120,7 +134,24 @@ stsh:ShapeReferenceShape
 stsh:ShapeShapeOverrides
 	a sh:NodeShape ;
 	rdfs:label "SHACL 1.2 replacement rules for widened parameters the Working Group file still rejects"@en ;
-	sh:targetSubjectsOf sh:nodeKind, sh:equals, sh:disjoint, sh:lessThan, sh:lessThanOrEquals, sh:targetNode ;
+	sh:targetSubjectsOf sh:nodeKind, sh:equals, sh:disjoint, sh:lessThan, sh:lessThanOrEquals, sh:targetNode,
+		sh:minCount, sh:maxCount, sh:minLength, sh:maxLength, sh:minExclusive, sh:minInclusive, sh:maxExclusive, sh:maxInclusive, sh:pattern, sh:flags, sh:languageIn, sh:class, sh:datatype ;
+
+	# Dynamic SHACL (Node Expressions 8): each of these takes what the Working Group's rule asks for, or a node expression that computes it at each focus node
+	# (the computed value is checked when it is computed). One value, as before.
+	sh:property [ sh:path sh:minCount ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxCount ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minLength ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxLength ; sh:maxCount 1 ; sh:or ( stsh:NonNegativeIntegerShape stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minExclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:minInclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxExclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:maxInclusive ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:Literal ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:pattern ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:flags ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
+	sh:property [ sh:path sh:class ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:memberShape [ sh:nodeKind sh:IRI ] ] stsh:ExpressionValueShape ) ] ;     # class-nodeKind, or a node expression whose output nodes are the classes
+	sh:property [ sh:path sh:datatype ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:memberShape [ sh:nodeKind sh:IRI ] ] stsh:ExpressionValueShape ) ] ;     # datatype-nodeKind and datatype-maxCount, or a node expression
+	sh:property [ sh:path sh:languageIn ; sh:maxCount 1 ; sh:or ( [ sh:minListLength 1 ; sh:memberShape [ sh:datatype xsd:string ] ] stsh:ExpressionValueShape ) ] ;     # a list parameter: the expression's output nodes are the members
 
 	sh:property [
 		sh:path sh:targetNode ;
@@ -140,6 +171,7 @@ stsh:ShapeShapeOverrides
 				] ;
 			  ]
 			]
+			stsh:ExpressionValueShape
 		) ;                                     # nodeKind-in, replaces the Working Group's single-value-only rule
 		sh:maxCount 1 ;                         # nodeKind-maxCount, as in the Working Group's rule
 	] ;
@@ -459,7 +491,7 @@ stsh:IgnoredPropertiesLanguageInMinListLengthShapes
 	] ;
 	sh:property [
 		sh:path sh:languageIn ;
-		sh:minListLength 1 ;                     # languageIn-minListLength
+		sh:or ( [ sh:minListLength 1 ] stsh:ExpressionValueShape ) ;     # languageIn-minListLength (an expression has no list to measure)
 	] .
 
 # The shape for an unknown term in the SHACL namespace (stsh:UnknownShaclTermShape) is not in this file: scripts/build_meta_shapes.py writes it from the vocabulary.

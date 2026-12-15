@@ -37,7 +37,7 @@ from starlayer.shacl import save as _save
 from starlayer.shacl import search as _search
 from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.candidates import ordered
-from starlayer.shacl.engine.components.core_value import rdf_list
+from starlayer.shacl.engine.components.core_value import is_expression_value, rdf_list
 from starlayer.shacl.engine.deactivation import deactivated_at
 from starlayer.shacl.engine.executor import Context, _deactivated
 from starlayer.shacl.engine.paths import canonical_path_text, eval_path, parse_path
@@ -175,6 +175,7 @@ class FormField(WidgetField):
     required: bool = False
     min_count: int | None = None
     max_count: int | None = None
+    computed: tuple[str, ...] = ()
     editable: bool = False
     candidates: Candidates | None = None
     candidate_labels: dict = field(default_factory=dict)
@@ -326,6 +327,8 @@ def _find_field(fields: tuple, shapes: Any, path: Any) -> Any | None:
 def _ints(shape: Any, predicate: Any) -> list[int]:
     found = []
     for value in shape.params.get(predicate, ()):
+        if not isinstance(value, Literal):
+            continue  # (a node expression computes it: FormBuilder.computed_ints)
         try:
             found.append(int(value.value))
         except (AttributeError, ValueError):
@@ -698,13 +701,62 @@ class _Builder:
         return ()
 
     def in_members(self, props: list[Any]) -> tuple | None:
-        """The members of the ``sh:in`` list of the first property shape that has one, in list order (not yet checked); None when no shape has a list."""
+        """The members of the ``sh:in`` list of the first property shape that has one, in list order (not yet checked); None when no shape has a list.
+        An ``sh:in`` that is a node expression (Dynamic SHACL) gives its output nodes at the node, and None in the template, where there is no node."""
         for prop in props:
             for head in sorted(self.shapes.objects(prop, SH["in"]), key=_key):
+                if is_expression_value(self.shapes, head):
+                    computed = self._evaluated(head)
+                    if computed is not None:
+                        return tuple(computed)
+                    continue
                 members = rdf_list(self.shapes, head) if not isinstance(head, Literal) else None
                 if members is not None:
                     return tuple(members)
         return None
+
+    def _evaluated(self, expression: Any) -> list | None:
+        """The output nodes of a node expression at the node; None in the template, or when it cannot be evaluated (the field then does not know the value)."""
+        if self.node is None:
+            return None
+        from starlayer.errors import ExecutionError, reraise_unless
+        from starlayer.shacl.engine import expressions
+
+        try:
+            return list(expressions.evaluate_expression(self.ctx, expression, self.node, {}))
+        except ExecutionError as error:
+            reraise_unless(error, "expression")
+            return None
+
+    def computed_parameters(self, props: list[Any]) -> tuple[str, ...]:
+        """The parameters of a field's shapes that a node expression computes (Dynamic SHACL), as prefixed names, sorted: what the field cannot tell without a node
+        (``min_count`` is None for ``sh:minCount`` then) or when the expression cannot be evaluated."""
+        found = {
+            prefixed_path(self.shapes, predicate)
+            for prop in props
+            for predicate in (SH.minCount, SH.maxCount, SH["in"])
+            for value in self.shapes.objects(prop, predicate)
+            if is_expression_value(self.shapes, value)
+        }
+        return tuple(sorted(found))
+
+    def computed_ints(self, props: list[Any], predicate: Any) -> list[int]:
+        """The non-negative integers the expressions of ``predicate`` (``sh:minCount`` or ``sh:maxCount``) compute at the node; none in the template, and
+        an expression that gives anything but one integer is left out."""
+        found: list[int] = []
+        for prop in props:
+            for value in sorted(self.shapes.objects(prop, predicate), key=_key):
+                if not is_expression_value(self.shapes, value):
+                    continue
+                nodes = self._evaluated(value)
+                if nodes is not None and len(nodes) == 1 and isinstance(nodes[0], Literal):
+                    try:
+                        count = int(nodes[0].value)
+                    except ValueError:
+                        continue
+                    if count >= 0:
+                        found.append(count)
+        return found
 
     def passes(self, props: list[Any], value: Any) -> bool:
         """Whether ``value`` would be accepted for the field by the value constraints of each of its property shapes (``check_value``, with a count such as ``sh:minCount 2`` not held
@@ -984,6 +1036,31 @@ class StarFormDataField:
     def value_widgets(self) -> dict:
         """``WidgetField.value_widgets``: the widget of each value that differs from the field's default (empty when none does)."""
         return dict(self._field.value_widgets) if self._field is not None else {}
+
+    @property
+    def min_count(self) -> int | None:
+        """``FormField.min_count`` at this node: a ``sh:minCount`` that a node expression computes (Dynamic SHACL) is evaluated here."""
+        return self._field.min_count if self._field is not None else None
+
+    @property
+    def max_count(self) -> int | None:
+        """``FormField.max_count`` at this node (a computed ``sh:maxCount`` is evaluated here)."""
+        return self._field.max_count if self._field is not None else None
+
+    @property
+    def required(self) -> bool:
+        """``FormField.required`` at this node: ``min_count`` above 0."""
+        return self._field.required if self._field is not None else False
+
+    @property
+    def choices(self) -> tuple[FormChoice, ...] | None:
+        """``FormField.choices`` at this node: the members of ``sh:in``, an ``sh:in`` that is a node expression (Dynamic SHACL) evaluated here; None when there are none."""
+        return self._field.choices if self._field is not None else None
+
+    @property
+    def computed(self) -> tuple[str, ...]:
+        """The parameters (``sh:minCount``, ``sh:maxCount``, ``sh:in``) that a node expression computes for this field, as prefixed names."""
+        return self._field.computed if self._field is not None else ()
 
     # -- editing (the front end changes the working copy; nothing reaches the data graph until ``StarForm.save()``)
     def _check_editable(self) -> None:
@@ -1551,6 +1628,7 @@ def _field_dict(words: Any, f: FormField) -> dict[str, Any]:
         "group": words.shape(f.group) if f.group is not None else None,
         "min_count": f.min_count,
         "max_count": f.max_count,
+        "computed": list(f.computed),
         "alerts": [_alert_dict(words, a) for a in f.alerts],
         "read_only": f.read_only,
         "choices": [{"value": _term_text(words, c.term), "label": _literal_text(c.label)} for c in f.choices] if f.choices is not None else None,
@@ -1660,6 +1738,11 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         simple = _simple_predicate(shape.path) is not None
         form = _adapter_value_form(plan, props[0])
         min_count, max_count = _counts(props, plan)
+        computed_mins, computed_maxs = builder.computed_ints(props, SH.minCount), builder.computed_ints(props, SH.maxCount)
+        if computed_mins:
+            min_count = max([*computed_mins, *([] if min_count is None else [min_count])])
+        if computed_maxs:
+            max_count = min([*computed_maxs, *([] if max_count is None else [max_count])])
         group = builder.first_term(props, SH.group)
         if group is not None and builder.group_hidden(group):
             group = None  # a hidden group is not in the form: a field of it that says shui:hidden false is shown, with no group
@@ -1712,6 +1795,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
                 required=bool(min_count),
                 min_count=min_count,
                 max_count=max_count,
+                computed=builder.computed_parameters(props),
                 editable=editable,
                 candidates=candidates,
                 candidate_labels={term: label_of(term, props) for term in candidates.values} if candidates is not None else {},

@@ -150,7 +150,17 @@ def _blank(graph: Any, node: ox.BlankNode, depth: int) -> str:
     return "[ {} ]".format(" ; ".join(f"{p} {o}" for p, o in sorted(rendered.items())))  # str-ok: rendered text
 
 
+def computed_list_type() -> type:
+    """``dynamic.ComputedList``, imported late (``dynamic`` needs the components, which need this module)."""
+    from starlayer.shacl.engine.dynamic import ComputedList
+
+    return ComputedList
+
+
 def _params(shapes: Any, r: Result, predicate: Any) -> list[Any]:
+    for computed, values in r.computed:  # a parameter a node expression computed for this result (Dynamic SHACL)
+        if computed == predicate:
+            return list(values)
     return list(shapes.objects(r.shape, predicate))
 
 
@@ -242,8 +252,9 @@ class Words:
         """What one parameter value of sh:class, sh:datatype or sh:nodeKind asks of a value, as the tail of ``Value x should ...``;
         a list is a union (``one of``)."""
         shapes = self.shapes_graph
-        is_list = isinstance(term, ox.BlankNode) and (term, RDF.first, None) in shapes.primary
-        members = _list_items(shapes, term) if is_list else [term]
+        computed = type(term) is computed_list_type()
+        is_list = computed or (isinstance(term, ox.BlankNode) and (term, RDF.first, None) in shapes.primary)
+        members = list(term) if computed else _list_items(shapes, term) if is_list else [term]
         if component == "NodeKindConstraintComponent":
             def kind(k: Any) -> str:
                 phrase = _NODE_KINDS.get(T.iri_text(k).rsplit("#", 1)[-1]) if isinstance(k, ox.NamedNode) else None
@@ -323,7 +334,7 @@ def generic_message(r: Result, shapes: Any, data: Any) -> str | None:
         with_flags = f" (flags {flags.value})" if isinstance(flags, ox.Literal) and flags.value else ""
         return f"{subject} should match the pattern '{v.value}'{with_flags}"  # str-ok: text
     if name == "LanguageInConstraintComponent" and (heads := _params(shapes, r, SH.languageIn)):
-        return f"{subject} should have a language tag in {', '.join(sn(i) for i in _list_items(shapes, heads[0]))}"  # str-ok: text
+        return f"{subject} should have a language tag in {', '.join(sn(i) for i in (list(heads[0]) if type(heads[0]) is computed_list_type() else _list_items(shapes, heads[0])))}"  # str-ok: text
     if name == "SingleLineConstraintComponent":
         return f"{subject} should not contain a line break"  # str-ok: text
     if name in _PAIR_WORDS:
@@ -430,7 +441,7 @@ class MessageMemo:
             return result_messages(r, shapes, data)
         key = (
             r.shape, r.component, r.path.node if r.path is not None else None, r.has_value, r.value if r.has_value else None,
-            r.source_constraint, r.messages, r.messages_stated, r.focus if r.component == SH.SPARQLConstraintComponent else None,
+            r.source_constraint, r.messages, r.messages_stated, r.computed, r.focus if r.component == SH.SPARQLConstraintComponent else None,
         )
         try:
             found = self._messages.get(key)

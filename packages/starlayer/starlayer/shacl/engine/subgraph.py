@@ -28,6 +28,8 @@ from starlayer.shacl.engine import (
     components,  # noqa: F401  (registers the constraint components)
 )
 from starlayer.shacl.engine.components.core_shape_based import _boolean, _siblings
+from starlayer.shacl.engine.components.core_value import is_expression_value
+from starlayer.shacl.engine.dynamic import LISTED, SCALAR
 from starlayer.shacl.engine.entailment import resolve_data_view
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.expressions import evaluate_expression
@@ -200,14 +202,32 @@ class _Extractor:
     def conforms(self, shape_node: Term, node: Term) -> bool:
         return self.ctx.conforms(shape_node, node)
 
-    def _class_values(self, shape: Shape) -> list[Term]:
+    def _class_values(self, shape: Shape, focus: Term) -> list[Term]:
         classes: list[Term] = []
         for value in _values(shape, SH["class"]):
             if value == RDF.nil or (value, RDF.first, None) in self.shapes:
                 classes.extend(_items(self.shapes, value))
+            elif is_expression_value(self.shapes, value):
+                classes.extend(evaluate_expression(self._record_ctx, value, focus))  # Dynamic SHACL: the classes the expression computes at the focus node
             else:
                 classes.append(value)
         return classes
+
+    def _dynamic_triples(self, shape: Shape, focus: Term) -> set[_Triple]:
+        """The triples the node expressions of the computed parameters of ``shape`` (Dynamic SHACL, ``engine/dynamic.py``, and ``sh:in``) read at ``focus``: the
+        fragment must keep them, or what a computed count, bound or list says would change. Evaluated as the constraint does; a failure raises, as ``validate()`` does."""
+        found = [
+            expression
+            for predicate in (*SCALAR, *LISTED, SH["in"])
+            for expression in _values(shape, predicate)
+            if is_expression_value(self.shapes, expression)
+        ]
+        if not found:
+            return set()
+        with self._recorder.recording() as reads:
+            for expression in found:
+                evaluate_expression(self._record_ctx, expression, focus)
+        return set(reads)
 
     def _sole_qualified(self, shape: Shape) -> bool:
         preds = {p for p, _ in self.shapes.predicate_objects(shape.node)}
@@ -337,12 +357,13 @@ class _Extractor:
             value_nodes = frozenset({focus})
 
         triples |= self._sparql_triples(shape, focus, value_nodes)
+        triples |= self._dynamic_triples(shape, focus)
         triples |= self._expression_triples(shape, focus, value_nodes, visiting, full_trace)
 
         # sh:equals / sh:disjoint / sh:lessThan(OrEquals) read their second path from the focus on a node shape too
         triples |= self._second_path_triples(shape, focus)
 
-        for cls in self._class_values(shape):
+        for cls in self._class_values(shape, focus):
             for v in value_nodes:
                 triples |= _type_paths(data, v, None if full_trace else cls)
 

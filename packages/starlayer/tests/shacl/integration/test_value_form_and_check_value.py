@@ -167,7 +167,7 @@ AGREE = [
     # (the Working Group's shsh:inSubjectsShape is deactivated by the build, so sh:in may be a node expression; stsh:InXoneSatisfiabilityShapes replaces it)
     (STSH.InIsListShape, SH["in"], "list", "isList"),
     (STSH.InXoneSatisfiabilityShapes, SH["in"], "list", "isList"),
-    (SHSH.ShapeShape, SH.languageIn, "list", "isList"),
+    (STSH.ShapeShapeOverrides, SH.languageIn, "list", "isList"),  # (the Working Group's own rule is off: a node expression may stand there, Dynamic SHACL)
     (STSH.IgnoredPropertiesLanguageInMinListLengthShapes, SH.languageIn, "list", "isList"),
     (SHSH.ShapeShape, SH.ignoredProperties, "list", "isList"),
     (STSH.IgnoredPropertiesLanguageInMinListLengthShapes, SH.ignoredProperties, "list", "isList"),
@@ -344,7 +344,9 @@ def test_what_is_checked_is_the_property_shape_only_not_the_text_checks_of_the_m
     field = _field(meta, SHSH.ShapeShape, SH.pattern)
     data = g("ex:S sh:pattern \"(\" .")
     assert check_value(meta, field, EX.S, literal("(", XSD.string), data).conforms
-    assert not check_value(meta, field, EX.S, literal("5", XSD.integer), data).conforms
+    # (the Working Group's rule for sh:pattern is deactivated, because a node expression may stand there: Dynamic SHACL; a rule that is still on shows the property shape is what is checked)
+    single_line = _field(meta, SHSH.ShapeShape, SH.singleLine)
+    assert not check_value(meta, single_line, EX.S, literal("5", XSD.integer), g("ex:S sh:singleLine 5 .")).conforms
 
 
 def test_an_rdflib_graph_or_term_is_refused_by_check_value():
