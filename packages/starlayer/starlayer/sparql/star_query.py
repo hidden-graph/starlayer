@@ -33,7 +33,7 @@ from starlayer.graph.show import plain, showable
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions", "on_inconsistent"})
 
 
 @showable
@@ -59,6 +59,7 @@ class StarQuery:
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
         graph: Any | None = None,
+        on_inconsistent: str = "raise",
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -95,6 +96,9 @@ class StarQuery:
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed.
+            on_inconsistent: ``"raise"`` or ``"report"``, passed through to
+                ``StarLayerGraph.query()`` - what the OWL regimes do when
+                they find the data inconsistent.
         """
         self._text = text
         self._base = base
@@ -114,6 +118,7 @@ class StarQuery:
         self.graph = graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
+        self.on_inconsistent = on_inconsistent
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
@@ -137,6 +142,7 @@ class StarQuery:
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
             "entailment": plain(self.entailment, terms),
             "recompute": self.recompute,
+            "on_inconsistent": self.on_inconsistent,
             "engine": self.engine,
             "timeout": None if self.timeout is _TIMEOUT_NOT_BOUND else self.timeout,
             "custom_functions": functions(self.custom_functions),
@@ -158,7 +164,7 @@ class StarQuery:
                 ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
                 ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
-                ``custom_aggregate_functions``, overriding the bound
+                ``custom_aggregate_functions``/``on_inconsistent``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
 
@@ -171,6 +177,7 @@ class StarQuery:
             entailment=self.entailment,
             recompute=self.recompute,
             engine=self.engine,
+            on_inconsistent=self.on_inconsistent,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
@@ -199,6 +206,7 @@ class StarQuery:
             entailment=kwargs["entailment"],
             recompute=kwargs["recompute"],
             engine=kwargs["engine"],
+            on_inconsistent=kwargs["on_inconsistent"],
             timeout=kwargs.get("timeout"),
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
