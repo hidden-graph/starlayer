@@ -229,10 +229,12 @@ class TestQueryShapes:
         res = self._g().query(_PREFIXES + "SELECT * WHERE { ?s ex:name ?n . ?s a ?c }", entailment=ENTAILMENT.RDFS)
         assert [v.value for v in res.vars] == ["s", "n", "c"]
 
-    def test_select_star_without_variables_raises(self):
+    def test_select_star_without_variables_raises_from_the_rewrite_and_uses_the_copy_in_query(self):
+        text = _PREFIXES + "SELECT * WHERE { ex:a a ex:D }"
         with pytest.raises(ExecutionError) as caught:
-            self._g().query(_PREFIXES + "SELECT * WHERE { ex:a a ex:D }", entailment=ENTAILMENT.RDFS)
+            rewrite_for_entailment(text, ENTAILMENT.RDFS)
         assert caught.value.kind == "unsupported"
+        assert len(list(self._g().query(text, entailment=ENTAILMENT.RDFS))) == 1
 
     def test_ask(self):
         g = self._g()

@@ -27,13 +27,18 @@ a property is a subproperty of itself (rdfs6), a container membership property i
 a datatype a subclass of ``rdfs:Literal`` (rdfs13). Left out, as in ``infer()``: rdfD1, the axiomatic triples (including the
 ``rdf:_n`` container membership properties) and the RDF 1.2 triple-term rules rdfs14 and rdfs14a. Two limits: a term nested more
 than one level inside triple terms is not typed ``rdfs:Resource``, and asserted ``rdfs:subClassOf`` triples that start at ``rdfs:Resource``,
-``rdfs:Literal`` or ``rdfs:member`` are not chained onto the facts above. A property path in the query, a ``SERVICE`` body and a
-triple term inside a pattern are not widened.
+``rdfs:Literal`` or ``rdfs:member`` are not chained onto the facts above. Not widened, so the rewrite is not exact for them: a property
+path in the query, a triple term inside a pattern and a ``SERVICE`` body (the remote endpoint applies its own regime, and nothing
+local can widen it). :func:`rewrite_is_exact` tells which queries those are; ``StarLayerGraph.query`` answers the first two (and a
+``SELECT *`` / ``DESCRIBE *`` with no variable, below) on the kept entailed copy instead of the rewrite, and leaves ``SERVICE`` as it is.
 
 What changes in the query text besides the patterns: blank nodes in the WHERE clause become variables (a label cannot be
 written in two groups, and in a pattern it is a variable anyway), ``SELECT *`` and ``DESCRIBE *`` become explicit lists of the
 variables the original query had (the rewrite adds variables of its own), and ``CONSTRUCT WHERE`` gets its template written out.
-What cannot be rewritten exactly raises :class:`~starlayer.errors.ExecutionError` of kind ``"unsupported"``; nothing is ever sent unrewritten.
+What cannot be rewritten exactly (``SELECT *`` or ``DESCRIBE *`` with no variable in the pattern) raises
+:class:`~starlayer.errors.ExecutionError` of kind ``"unsupported"`` from :func:`rewrite_for_entailment`; nothing is ever sent unrewritten.
+A property path or a triple term that :func:`rewrite_for_entailment` leaves as written is not an error there: the caller asks
+:func:`rewrite_is_exact` first.
 
 Rows are a bag, as in the rdflib version: a fact derivable in two ways (an asserted type and a domain) is one row per way.
 """
@@ -60,7 +65,7 @@ from ._memtree import TreeIndex
 
 BNode, Literal, URIRef, Variable = ox.BlankNode, ox.Literal, ox.NamedNode, ox.Variable
 
-__all__ = ["RDF_REGIME", "RDFS_REGIME", "rewrite_for_entailment"]
+__all__ = ["RDF_REGIME", "RDFS_REGIME", "rewrite_for_entailment", "rewrite_is_exact"]
 
 RDF_REGIME = "http://www.w3.org/ns/entailment/RDF"
 RDFS_REGIME = "http://www.w3.org/ns/entailment/RDFS"
@@ -133,6 +138,57 @@ def rewrite_for_entailment(text: str, regime: Any, *, prefixes: Any = None, base
         )
     pfx = tuple(sorted((str(k), str(getattr(v, "value", v))) for k, v in (prefixes.items() if hasattr(prefixes, "items") else prefixes or ())))
     return _rewrite_cached(text, iri, pfx, base)
+
+
+def rewrite_is_exact(text: str, regime: Any, *, prefixes: Any = None, base: str | None = None) -> bool:
+    """Whether :func:`rewrite_for_entailment` gives the exact answers of ``regime`` for this query, so no entailed copy is needed.
+
+    False for a property path (under RDF only one that can reach ``rdf:type``: a step ``rdf:type`` or a negated property set, the
+    only way a path meets the one thing RDF entails), under RDFS a triple term inside a pattern, and for ``SELECT *`` /
+    ``DESCRIBE *`` with no variable (the rewrite raises ``"unsupported"``, or any other ``"unsupported"`` it finds). A ``SERVICE``
+    body is not looked at: it is not widened either way. Text that does not parse, or nests too deeply, is not judged here
+    (True), so the caller's own run reports the error as it always did.
+    """
+    iri = regime_iri(regime)
+    pfx = tuple(sorted((str(k), str(getattr(v, "value", v))) for k, v in (prefixes.items() if hasattr(prefixes, "items") else prefixes or ())))
+    try:
+        tree = parse_sparql("".join(f"PREFIX {k}: <{v}>\n" for k, v in pfx) + text, base)
+        if tree.kind in _QUERY_KINDS and _beyond_the_rewrite(tree, iri == RDFS_REGIME):
+            return False
+        _rewrite_cached(text, iri, pfx, base)
+    except ExecutionError as e:
+        return e.kind != "unsupported"
+    except (FormatError, RecursionError):
+        return True
+    return True
+
+
+def _beyond_the_rewrite(x: Any, rdfs: bool) -> bool:
+    """A triple pattern the rewrite leaves as written although the regime could entail an answer for it (``SERVICE`` bodies and CONSTRUCT templates are not patterns of this graph)."""
+    if isinstance(x, Node):
+        if x.kind == "Service":
+            return False
+        if x.kind == "TriplePattern":
+            p = x.f["p"]
+            if isinstance(p, Node):
+                return rdfs or _reaches_type(p)
+            return rdfs and any(_has_triple_term(x.f[k]) for k in ("s", "o"))
+        return any(_beyond_the_rewrite(v, rdfs) for k, v in x.f.items() if k != "template")
+    if isinstance(x, (list, tuple)):
+        return any(_beyond_the_rewrite(v, rdfs) for v in x)
+    return False
+
+
+def _reaches_type(path: Any) -> bool:
+    if path == _TYPE:
+        return True
+    if isinstance(path, Node):
+        return path.kind == "PathNegatedPropertySet" or any(_reaches_type(v) for v in path.f.values())
+    return isinstance(path, (list, tuple)) and any(_reaches_type(v) for v in path)
+
+
+def _has_triple_term(t: Any) -> bool:
+    return isinstance(t, Node) and t.kind == "TripleTerm"
 
 
 @functools.lru_cache(maxsize=256)

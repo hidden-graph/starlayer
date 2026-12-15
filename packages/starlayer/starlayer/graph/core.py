@@ -830,7 +830,9 @@ class _Base:
         the store is copied, the entailed triples are added to the copy and the query runs on the copy (this graph is never
         modified). The copy is kept on the store (``graph/entailment/cache.py``: shared by every wrapper of it, and by SHACL
         validation, whose ``inference=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
-        RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
+        RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``, or for a query the rewrite cannot
+        answer exactly: a property path (under RDF, one that can reach ``rdf:type``), under RDFS a triple term inside a pattern, and
+        ``SELECT *`` / ``DESCRIBE *`` with no variable; a ``SERVICE`` body is never widened), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
         says when it is made again: ``"onChange"`` (default) after a write made through this package since it was made
         (``as_store()`` counts; a write on a raw store reference kept from before is not seen, call ``union.touch()`` after it),
         ``"always"`` on every call (and then keeps none, dropping what was kept), ``"never"`` only when none is kept (it
@@ -849,7 +851,7 @@ class _Base:
         ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: the reasoner reads it with the graph and
         its imports, and it is not in the query's data. A graph given as ``ont_graph`` is watched by ``recompute="onChange"``; an iterable
         is part of the cache key. RDF and RDFS are the rewrite, which reads only the graph it queries, so a graph with imports or an
-        ``ont_graph`` is queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``recompute`` as above).
+        ``ont_graph`` and a query the rewrite cannot answer exactly (above) are queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``recompute`` as above).
 
         An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
         reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
@@ -871,8 +873,14 @@ class _Base:
                 raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit timeout= otherwise.")
         if regime is not None:
             imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
-        # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this graph
-        if regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME) or (regime is not None and (imported or ont_graph is not None)):
+        # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this
+        # graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
+        copy_needed = regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME) or (regime is not None and (imported or ont_graph is not None))
+        if regime is not None and not copy_needed and isinstance(text, str):
+            from starlayer.sparql.sqe.entailment import rewrite_is_exact
+
+            copy_needed = not rewrite_is_exact(text, regime, prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
+        if copy_needed:
             if recompute not in ("always", "never", "onChange"):
                 raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
             from starlayer.graph.entailment import cache
