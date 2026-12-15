@@ -160,7 +160,7 @@ class ExecutionError(StarLayerError):
         "constraint-query": "sh:sparql constraint query that reported ?failure true",
         "internal": "Bug in StarLayer (it asked itself for something it cannot do); report it (report_url)",
         "timeout": "OWL-DL reasoning that exceeded its time budget",
-        "inconsistent": "Data found logically inconsistent by the OWL-DL reasoner",
+        "inconsistent": "Data found logically inconsistent by an OWL reasoner",
         "inference": "Reasoner that could not run or died (Java missing or broken, or the subprocess exited without a result)",
         "query": "SPARQL engine failure on a query or update whose text parsed",
         "import": "Unresolved owl:imports or SRL IMPORTS",
