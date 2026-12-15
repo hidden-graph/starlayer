@@ -46,8 +46,6 @@ FORMS = {
     "AskValidatorForm": SH.SPARQLAskValidator,
     "SelectValidatorForm": SH.SPARQLSelectValidator,
     "FunctionForm": SH.Function,
-    "SPARQLFunctionForm": SH.SPARQLFunction,
-    "SPARQLTargetForm": SH.SPARQLTarget,
     "WidgetScoreForm": SHUI.WidgetScore,
     "ResultAnnotationForm": SH.ResultAnnotation,
     "RuleSetForm": SH.RuleSet,
@@ -133,8 +131,6 @@ def test_a_required_field_has_min_count_one_and_an_optional_one_has_none(ui) -> 
     assert (fields(ui, "PrefixDeclarationForm")[SH.namespace], SH.minCount, lit(1)) in ui
     assert (fields(ui, "SPARQLRuleForm")[SH.construct], SH.minCount, lit(1)) in ui
     assert (fields(ui, "WidgetScoreForm")[SHUI.widget], SH.minCount, lit(1)) in ui
-    # sh:select is required of a constraint and a validator but not of a SPARQL function, which may use sh:ask instead
-    assert not list(ui.objects(fields(ui, "SPARQLFunctionForm")[SH.select], SH.minCount))
     # a triple rule's subject, predicate and object are all optional: an absent one is the focus node (Inference Rules 11.2)
     for predicate in (SH.subject, SH.predicate, SH.object):
         assert not list(ui.objects(fields(ui, "TripleRuleForm")[predicate], SH.minCount)), predicate
@@ -147,7 +143,6 @@ def test_the_kind_specific_definition_fields_are_there(ui) -> None:
     assert {SH.returnType, SH.parameter} <= set(fields(ui, "FunctionForm"))
     assert {SH.layer, SH.runOnce, SH.expectedPredicate, SH.condition} <= set(fields(ui, "TripleRuleForm"))
     assert {SHUI.widget, SHUI.score, SHUI.shapesGraphShape, SHUI.dataGraphShape} == set(fields(ui, "WidgetScoreForm")) - {RDF.type, RDFS.label, RDFS.comment}
-    assert {SH.prefixes, SH.select} <= set(fields(ui, "SPARQLTargetForm"))
     assert {RDFS.member, OWL.imports, SH.entailment, SH.declare} <= set(fields(ui, "ShapesGraphForm"))
 
 
@@ -282,7 +277,7 @@ def test_sh_declare_is_a_field_of_a_shapes_graph_form_and_a_prefix_declaration_h
     declare = fields(ui, "ShapesGraphForm")[SH.declare]
     assert one(ui, declare, SH.nodeKind) == SH.BlankNodeOrIRI, "a prefix declaration is a node with fields of its own"
     assert {SH.prefix, SH.namespace} <= set(fields(ui, "PrefixDeclarationForm"))
-    assert {SH.prefixes} <= set(fields(ui, "SPARQLConstraintForm")) & set(fields(ui, "SPARQLRuleForm")) & set(fields(ui, "SPARQLTargetForm"))
+    assert {SH.prefixes} <= set(fields(ui, "SPARQLConstraintForm")) & set(fields(ui, "SPARQLRuleForm"))
 
 
 @pytest.mark.parametrize("holder", ["ex:SG a sh:ShapesGraph", "<http://example.com/ns#> a owl:Ontology", "ex:Holder a rdfs:Resource", "ex:Bare ex:p 1"])
@@ -428,3 +423,10 @@ def test_optional_is_for_the_parameters_of_a_constraint_component_and_key_parame
     assert list(ui.objects(form[SH.optional], STSH.formHeldBy)) == [SH.ConstraintComponent]
     assert list(ui.objects(form[SH.keyParameter], STSH.formHeldBy)) == [SH.NamedParameterExpressionFunction]
     assert not list(ui.objects(form[SH.path], STSH.formHeldBy)), "the rest are for every parameter"
+
+
+def test_no_form_for_the_sparql_function_and_target_that_shacl_12_dropped(ui) -> None:
+    """GitHub issue #209: the meta-shapes reject both kinds, so the companion graph must not offer to create them."""
+    assert not {STSH.SPARQLFunctionForm, STSH.SPARQLTargetForm} & set(ui.subjects(RDF.type, SH.NodeShape))
+    assert not {SH.SPARQLFunction, SH.SPARQLTarget} & set(ui.objects(None, STSH.formFor))
+    assert (None, STSH.formFor, SH.SPARQLConstraint) in ui, "a form for a kind SHACL 1.2 keeps is still there"
