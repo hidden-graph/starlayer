@@ -47,6 +47,8 @@ STILL_TOO_STRICT = {
     "datatype": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:datatype [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "languageIn": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:languageIn [ shnex:pathValues ( ex:a ex:b ) ] ] .",
     "flags": "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern \"a\" ; sh:flags [ shnex:pathValues ( ex:a ex:b ) ] ] .",
+    # SHACL 1.2 Core: sh:deactivated is a node expression (GitHub issue #197)
+    "deactivated": "ex:S a sh:NodeShape ; sh:deactivated [ shnex:pathValues ex:archived ] .",
 }
 # ... and ones the Working Group has already fixed, which its file must keep accepting.
 FIXED_UPSTREAM = {
