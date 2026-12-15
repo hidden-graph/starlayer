@@ -6,17 +6,16 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 28 guides, in the table below.
+- **Not yet Good:** 27 guides, in the table below.
 
 **Signed Off (5 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04.
 
-**Good (11 of 44):** 02.06, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (12 of 44):** 02.05, 02.06, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
 | Guide | Importance | Summary of problems |
 |---|---|---|
-| 02.05 Combining and comparing graphs | Medium | Later sections are thin (`min_overlap`, `max_changes`, `mode="in-place"`, `ignore_imports`); no failing-import example; `skolemize` prints no IRI. |
 | 02.07 OWL 2 DL reasoning | Medium | The install cell raises on purpose; unnumbered "Appendix" heading; RustDL shown with no HermiT comparison; no timings. |
 | 02.08 OWL 2 Manchester syntax | Medium | `set_default_prefixes` persists for the kernel; the OWL RL contrast is not shown; no list of constructs that do not round-trip. |
 | 03.02 SPARQL 1.2 in queries | High | In-cell labels "2.1", "3.1" do not match 03.02.x; unused `EX` and `RDF`; repeated closing sentences; pyoxigraph type names exposed. |
@@ -78,7 +77,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 3 | 06.01 and 06.04 | Medium / Low | They duplicate each other (list, load, validate, `derive_conforms_to`). 06.04 lists 5 prefix pairs plus `shacl_shacl` while the registry has 18 entries, needs the network for cell 17 without saying so, and calls `spexpr_owl` a vocabulary where the registry says `syntax-tree-graph`. 06.01 promises text-to-object parsing it does not cover, and its Manchester bullet links 02.08, not 06.03. |
 | 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
 | 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
-| 6 | 02.02, 02.03, 02.04, 02.05 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. 02.05: `min_overlap` and `max_changes` are not named, no failing-import example, `skolemize` shows no IRI. |
+| 6 | 02.02, 02.03 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. |
 | 7 | 02.07 and 02.08 | Medium | 02.07: the install cell raises on purpose, which breaks "Run all"; RustDL is shown with no HermiT comparison; an unnumbered "Appendix" heading. 02.08: `set_default_prefixes` persists for the kernel and the text does not say so; the OWL RL contrast is not shown. |
 | 8 | 03.02, 03.03, 03.04 | High / Medium | 03.02: in-cell labels "2.1", "3.1" do not match 03.02.x; the last two sentences repeat. 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
 | 9 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
@@ -109,7 +108,7 @@ Cross-cutting:
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.04 Reading and building graph content | 2026-12-13 | 2026-12-13 | yes | Signed Off |
-| 02.05 Combining and comparing graphs | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 02.05 Combining and comparing graphs | 2026-12-15 | 2026-12-15 | yes | Good |
 | 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-11 | 2026-12-11 | yes | Good |
 | 02.07 OWL 2 DL reasoning | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.08 OWL 2 Manchester syntax | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -165,7 +164,7 @@ Cross-cutting:
 
 **02.04 Reading and building graph content** (High, signed off 2026-12-13). Terms, triples and quads, Turtle text, lists, `set`/`value`/`add` writes, transitive walks, prefixes and `profile()`, reviewed with the maintainer. Sections are numbered 02.04.x; the imports and `Quad` are in the first cell; each section builds the graph it uses; the `profile()` and dataset profile print `to_json()`; `quads()` shows 4-tuples; `set_default_prefixes` puts the process default back. It needs the `to-json-completeness` work, which is merged.
 
-**02.05 Combining and comparing graphs** (Medium, minor issues). The set operators, `diff` and `GraphDelta` and `align_blank_nodes` are correct. Later sections are thin: `min_overlap` and `max_changes` are not named, there is no failing-import example although cell 10 describes one, `mode="in-place"` and `ignore_imports=True` are not shown, and `skolemize` prints no IRI.
+**02.05 Combining and comparing graphs** (Medium, good). Reviewed with the maintainer, not yet signed off. Set operators with the in-place forms listed; `diff` and `GraphDelta` described as wrappers over the set operations, with `undo()` (new) and `to_json()`; blank-node matching with the three pair kinds (`exact`, `approximate`, `unmatched`), `min_overlap`, `max_changes` and a second example; skolemizing with a required `authority`; `owl:imports` moved last, with `mode="in-place"`, the failing import and `ignore_imports`. Notes: the skolem IRIs in the output carry random labels, so they differ on each run; the opening has no concrete example sentence (suggested, not accepted).
 
 **02.06 Inferencing using RDF, RDFS and OWL 2 RL** (High, good). The central reasoning guide, with before and after output per regime, delta and in-place modes and a regime table. The RDFS table says "full RDFS data ruleset" while 02.06.2.2 lists four rules; cell 21 cites "(4.1)" and "(4.2)" instead of full section numbers; there is no limitations section.
 
