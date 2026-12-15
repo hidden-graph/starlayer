@@ -550,6 +550,21 @@ _RULES_DEFAULTS = (
 _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIMIT_DEFAULTS
 
 
+# The processor options that ``validate(include_used_configuration=True)`` also records, under these ``slopt:`` names. A test
+# checks every name here against what a run records, so the two views cannot drift apart. The rest of the recorded names are
+# per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of the settings below are not recorded.
+SLOPT_NAMES = {
+    "inference": "inference",
+    "ignore_imports": "ignoreImports",
+    "meta_shacl": "metaShacl",
+    "subclass_of_in_shapes_graph": "subclassOfInShapesGraph",
+    "engine": "engine",
+    "timeout": "timeout",
+    "recompute": "recompute",
+    "meta_shapes_extra": "metaShapesExtra",
+    "imports_loader": "shapesGraphLoader",
+}
+
 _SETTINGS_OPTIONS = (
     "allow_warnings",
     "allow_infos",
@@ -712,7 +727,7 @@ class StarShaclProcessor:
             **{name: plain(value, terms) for name, value in options.items()},
         }
         out["meta_shapes_extra"] = None if self.meta_shapes_extra is None else len(self.meta_shapes_extra)
-        out["imports_loader"] = None if self.imports_loader is None else getattr(self.imports_loader, "__name__", "set")
+        out["imports_loader"] = None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", "set")
         return out
 
     def _check_shapes_graph(self) -> None:

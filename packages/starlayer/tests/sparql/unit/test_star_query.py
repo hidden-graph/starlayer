@@ -176,6 +176,54 @@ class TestBoundGraph:
         assert self._subjects(q) == {EX.a.value, EX.b.value}
 
 
+class TestToDictAndToJson:
+    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "recompute", "engine", "timeout",
+            "custom_functions", "custom_aggregate_functions", "graph"}
+
+    def test_every_option_appears_and_unset_ones_are_null(self):
+        shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
+        assert set(shown) == self.KEYS
+        assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
+        assert {k: v for k, v in shown.items() if k not in ("text", "recompute", "engine")} == dict.fromkeys(self.KEYS - {"text", "recompute", "engine"})
+        assert shown["recompute"] == "onChange" and shown["engine"] == "hermit"
+
+    def test_functions_entailment_namespaces_and_a_bound_graph(self):
+        import json
+
+        def shout(term):
+            return term
+
+        g = _graph("@prefix ex: <http://example.org/> . ex:a ex:p ex:b . ex:c ex:p ex:d .")
+        q = StarQuery(
+            "SELECT * WHERE { ?s ?p ?o }",
+            initNs={"ex": "http://example.org/"},
+            entailment=ENTAILMENT.RDFS,
+            custom_functions={"urn:fn:shout": shout, "urn:fn:lam": lambda t: t},
+            custom_aggregate_functions={"urn:fn:join": TestCustomFunctions._Join},
+            graph=g,
+            timeout=5,
+        )
+        shown = q.to_dict()
+        assert shown["initNs"] == {"ex": "http://example.org/"}
+        assert shown["entailment"] == "http://www.w3.org/ns/entailment/RDFS"
+        assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
+        assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
+        assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
+        assert shown["graph"] == {"type": "StarLayerGraph", "triples": 2} and shown["timeout"] == 5
+        assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
+
+    def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):
+        import json
+
+        from starlayer.graph import StarLayerDataset
+
+        d = StarLayerDataset(default_union=True)
+        d.parse(data="<urn:a> <urn:p> <urn:b> .", format="turtle")
+        q = StarQuery("SELECT * WHERE { ?s ?p ?o }", graph=d)
+        assert q.to_dict()["graph"] == {"type": "StarLayerDataset", "quads": 1}
+        assert json.loads(q.to_json())["graph"] == q.to_dict()["graph"]
+
+
 class TestCustomFunctions:
     SHOUT = "urn:fn:shout"
     JOIN = "urn:fn:join"

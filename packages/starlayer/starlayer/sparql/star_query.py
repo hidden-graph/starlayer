@@ -25,6 +25,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from starlayer.graph.show import plain, showable
+
 # Sentinel for "no timeout= override bound" - lets run() omit the kwarg
 # entirely and fall through to StarLayerGraph.query()'s own real default,
 # rather than this module hardcoding (and risking drifting out of sync
@@ -34,10 +36,13 @@ _TIMEOUT_NOT_BOUND = object()
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions"})
 
 
+@showable
 class StarQuery:
     """A SPARQL query, prepared once, bound with the options
     ``StarLayerGraph.query()`` otherwise takes per call - run it against as
     many graphs as you like via :meth:`run`.
+
+    ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
     """
 
     def __init__(
@@ -109,6 +114,35 @@ class StarQuery:
         self.graph = graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
+        ``None`` so the defaults are visible, a function is shown by its name and a bound graph by its size, never its content."""
+
+        def functions(bound: Any) -> Any:
+            if bound is None:
+                return None
+            return {str(getattr(k, "value", k)): getattr(f, "__qualname__", type(f).__name__) for k, f in bound.items()}
+
+        def graph_size(bound: Any) -> Any:
+            if bound is None:
+                return None
+            kind = type(bound).__name__
+            return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
+
+        return {
+            "text": self._text,
+            "base": self._base,
+            "initNs": None if self.initNs is None else {k: str(getattr(v, "value", v)) for k, v in self.initNs.items()},
+            "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
+            "entailment": plain(self.entailment, terms),
+            "recompute": self.recompute,
+            "engine": self.engine,
+            "timeout": None if self.timeout is _TIMEOUT_NOT_BOUND else self.timeout,
+            "custom_functions": functions(self.custom_functions),
+            "custom_aggregate_functions": functions(self.custom_aggregate_functions),
+            "graph": graph_size(self.graph),
+        }
 
     def run(self, graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
