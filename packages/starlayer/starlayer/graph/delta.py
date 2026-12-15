@@ -70,6 +70,10 @@ class GraphDelta:
         graph.extend(self.added)
         return graph
 
+    def undo(self, graph: Any) -> Any:
+        """Add ``removed`` back to ``graph`` and remove ``added``, in place; returns ``graph``. It is ``inverse().apply(graph)``, so it is an exact undo only if ``graph`` has not changed since the delta was applied."""
+        return self.inverse().apply(graph)
+
     def applied_to(self, graph: Any) -> Any:
         """A copy of ``graph`` with the delta applied, to look at the result without changing ``graph``."""
         _refuse_a_dataset(graph)

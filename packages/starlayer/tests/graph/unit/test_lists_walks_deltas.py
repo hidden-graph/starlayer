@@ -113,6 +113,8 @@ def test_a_delta_turns_one_graph_into_another_and_back():
     assert set(preview.triples()) == set(new.triples()) and len(old) == 2 and set(old.triples()) != set(new.triples())
     assert set(delta.apply(old).triples()) == set(new.triples())
     assert set(delta.inverse().apply(old).triples()) == {(EX.a, EX.p, EX.b), (EX.a, EX.q, EX.b)}
+    delta.apply(old)
+    assert delta.undo(old) is old and set(old.triples()) == {(EX.a, EX.p, EX.b), (EX.a, EX.q, EX.b)}
 
 
 def test_deltas_compose_to_their_net_effect():
