@@ -1,6 +1,6 @@
 """Tests for starlayer.sparql.validate_sparql_tree - structural SHACL shapes over
 the srl: vocabulary. Valid srl: graphs (built via the real
-parse_ruleset/_ruleset_to_tree pipeline, not hand-typed) conform; deliberately
+StarRuleSet/_ruleset_to_tree pipeline, not hand-typed) conform; deliberately
 malformed graphs fail with a specific, expected violation - see
 packages/shacl/CLAUDE.md's testing-discipline note on verifying coverage
 adversarially, not just by existence.
@@ -14,7 +14,7 @@ from starlayer.graph.ordinals import ORD as TREE_ORD
 from starlayer.graph.ordinals import _integer as ordinal
 from starlayer.graph.ordinals import write_ordered
 from starlayer.sparql import validate_sparql_tree
-from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree
+from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree
 from tests.support.terms import RDF, NamedNode, Namespace, lit
 
 SRL = Namespace("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")
@@ -35,7 +35,7 @@ DATA { :db :hasVulnerability :vuln1 . }
 
 
 def test_worked_example_conforms():
-    rs = parse_ruleset(WORKED_EXAMPLE_RULES)
+    rs = StarRuleSet(WORKED_EXAMPLE_RULES)
     g, _root = _ruleset_to_tree(rs)
     outcome = validate_sparql_tree(g)
     conforms = outcome.conforms
@@ -48,7 +48,7 @@ def test_assignment_and_filter_roundtrip_conforms():
     PREFIX : <http://example.org/>
     RULE { ?x :flag true } WHERE GROUND { ?x :severity ?s . SET (?y := ?s + 1) . FILTER(?y >= 9.0) }
     """
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     g, _root = _ruleset_to_tree(rs)
     outcome = validate_sparql_tree(g)
     conforms = outcome.conforms
@@ -130,14 +130,14 @@ def test_the_shapes_reject_an_aggregate_in_set():
     """The shapes alone state it (``sqe:AggregateInExpressionShape``); the run-time check in Python does not take part in ``validate_sparql_tree``."""
     from starlayer.sparql import srl
 
-    report = validate_sparql_tree(srl._ruleset_to_tree(srl.parse_ruleset(_AGGREGATE_IN_SET))[0])
+    report = validate_sparql_tree(srl._ruleset_to_tree(srl.StarRuleSet(_AGGREGATE_IN_SET))[0])
     assert not report.conforms and "AggregateInExpressionShape" in report.report_text
 
 
 def test_a_rule_set_that_breaks_the_conditions_loads_and_validate_reports_it():
     from starlayer.sparql import srl
 
-    ruleset = srl.parse_ruleset(_AGGREGATE_IN_SET)
+    ruleset = srl.StarRuleSet(_AGGREGATE_IN_SET)
     assert len(ruleset.rules) == 1
     report = validate_sparql_tree(srl._ruleset_to_tree(ruleset)[0])
     assert not report.conforms and "cannot contain an aggregate" in report.report_text
@@ -146,7 +146,7 @@ def test_a_rule_set_that_breaks_the_conditions_loads_and_validate_reports_it():
 def test_a_valid_rule_set_passes_the_shape_check():
     from starlayer.sparql import srl
 
-    ruleset = srl.parse_ruleset(
+    ruleset = srl.StarRuleSet(
         "PREFIX : <http://example.org/>\nRULE { ?x :b ?y } WHERE { ?x :a ?y . NOT { ?x :c ?y } }"
     )
     assert len(ruleset.rules) == 1
@@ -178,7 +178,7 @@ def test_validating_a_rule_set_does_not_validate_the_shapes_file_against_the_met
             monkeypatch.setattr(meta_shapes, name, lambda *a, _n=name, **k: called.append(_n))
 
     text = "PREFIX : <http://e/>\nRULE { ?x :p ?y } WHERE { ?x :q ?y }"
-    parse_ruleset(text)
+    StarRuleSet(text)
     graph, _root = sparql_to_tree(text)
     assert validate_sparql_tree(graph).conforms
     assert called == []
@@ -205,7 +205,7 @@ class TestALiteralIsNotASubject:
         ],
     )
     def test_a_constant_literal_subject_loads_and_validate_rejects_it(self, rule):
-        ruleset = srl.parse_ruleset(self.H + rule)
+        ruleset = srl.StarRuleSet(self.H + rule)
         report = validate_sparql_tree(srl._ruleset_to_tree(ruleset)[0])
         assert not report.conforms and "literal cannot be the subject" in report.report_text
 
@@ -219,4 +219,4 @@ class TestALiteralIsNotASubject:
         ],
     )
     def test_variables_iris_blank_nodes_and_literal_objects_are_valid(self, rule):
-        assert srl.parse_ruleset(self.H + rule).rules
+        assert srl.StarRuleSet(self.H + rule).rules

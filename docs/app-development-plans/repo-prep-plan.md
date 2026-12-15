@@ -94,10 +94,10 @@ These are the default assumptions we start from, written into AGENTS.md as "Defa
 - `examples/README.md` index + small apps, each with a pytest in `tests/examples/` so they cannot rot:
   1. **`graph_workbench` – flagship: a generic graph viewer/editor driven by SHACL shapes. Both an example and a shipped tool.** Given a data graph + shapes graph (+ optional `shui:` annotations), it: lists node-shape targets/instances, renders a form per node using `select_widgets` (`shacl/ui/widget_selection.py`), edits values, validates live via `StarShaclProcessor.validate`, shows violations inline, and saves back to Turtle/TriG/store (rdf-1.2/Oxigraph or Fuseki backend). Also a read-only graph/neighbourhood view (`shacl.extract_subgraph`). Packaged as a runnable module (`python -m starlayer_workbench` or `examples/graph_workbench/`); shipped as a separate optional extra (`starlayer[workbench]`) so the core stays UI-free. Pending UI-tech choice (see open questions): default is a small local web app (Python server + minimal JS, no build step) so agents can drive/test it headlessly. It self-describes via the KG: its own shapes/widgets are curated nodes. Use it to browse the code KG itself (dogfooding: KG shapes -> forms).
   2. `sparql12_service` – load Turtle 1.2 with triple terms into a `StarLayerGraph` (rdf-1.1 encoding by default, Oxigraph if installed), run SPARQL 1.2 queries, entailment option.
-  3. `rules_and_entailment` – SRL ruleset (`parse_ruleset`) + OWL RL inference.
+  3. `rules_and_entailment` – SRL ruleset (`StarRuleSet`) + OWL RL inference.
 - `examples/app-template/`: minimal project skeleton (pyproject, shapes/, app.py, tests/) that an agent can copy to start a new app.
 - Each example gets curated-KG nodes linking to the capabilities it demonstrates.
-- Promote qualified-only features users need (`select_widget(s)`, `parse_ruleset`) in the guides and AGENTS.md; do not change `__all__` without a separate decision.
+- Promote qualified-only features users need (`select_widget(s)`, `StarRuleSet`) in the guides and AGENTS.md; do not change `__all__` without a separate decision.
 
 ### 6. Fix stale docs and add guards
 Repairs (all found in survey):

@@ -6,7 +6,7 @@
 source subpackage's own export; nothing is redefined, wrapped, or copied.
 
 For anything not re-exported here, import from the owning subpackage directly (e.g. ``starlayer.graph.TripleTerm``,
-``starlayer.sparql.srl.parse_ruleset`` (then ``RuleSet.infer()``/``.query()``), ``starlayer.shacl.apply_rules``).
+``starlayer.sparql.StarRuleSet``, ``starlayer.shacl.apply_rules``).
 """
 
 from .graph import StarLayerDataset, StarLayerGraph

@@ -1,0 +1,216 @@
+"""``StarRuleSet`` - the one way into SRL rules: the text is parsed when the object is made and the options of a run (inference,
+imports loader, ignore_imports, graph) are bound once, as ``StarQuery`` binds a query's, and overridden for one call by a keyword."""
+
+from __future__ import annotations
+
+import json
+
+import pyoxigraph as ox
+import pytest
+from starlayer.errors import ExecutionError, FormatError
+from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.sparql import StarRuleSet, srl
+
+EX = "http://example.org/"
+P = f"PREFIX ex: <{EX}>\n"
+ANC = P + "RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }"
+SEEN = P + "RULE { ?x ex:seen true } WHERE { ?x a ex:Animal }"
+LIB = EX + "lib.srl"
+LIB_TEXT = P + "RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }"
+WITH_IMPORT = f"IMPORTS <{LIB}>\n" + P + "RULE { ?x ex:known ?y } WHERE { ?x ex:anc ?y }"
+
+
+def _graph(data: str = "ex:a ex:parent ex:b .") -> StarLayerGraph:
+    g = StarLayerGraph()
+    g.parse(data=f"@prefix ex: <{EX}> . " + data, format="turtle")
+    return g
+
+
+def _animals() -> StarLayerGraph:
+    return _graph("@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Dog rdfs:subClassOf ex:Animal . ex:rex a ex:Dog .")
+
+
+def _loader(iri):
+    return {LIB: LIB_TEXT}[iri]
+
+
+def _count(rows) -> int:
+    return len(list(rows))
+
+
+class TestConstruction:
+    def test_the_text_is_parsed_when_the_object_is_made(self):
+        rules = StarRuleSet(ANC)
+        assert len(rules.rules) == 1 and rules.is_resolved
+
+    def test_a_syntax_error_raises_at_construction(self):
+        with pytest.raises(FormatError) as raised:
+            StarRuleSet("RULE { ?x")
+        assert raised.value.kind == "srl"
+
+    def test_the_section_4_2_conditions_are_not_checked_when_it_is_made(self):
+        unbound_head = StarRuleSet(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }")  # ?z is never bound: loads, running refuses
+        with pytest.raises(FormatError):
+            unbound_head.infer(_graph())
+
+    def test_the_old_class_name_is_gone(self):  # the old constructor function is guarded in tests/repo/test_function_names.py
+        assert not hasattr(srl, "RuleSet")
+        assert srl.StarRuleSet is StarRuleSet
+
+    def test_the_imports_are_resolved_at_construction_when_a_loader_is_bound(self):
+        calls = []
+
+        def loader(iri):
+            calls.append(iri)
+            return _loader(iri)
+
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader)
+        assert rules.is_resolved and len(rules.rules) == 2 and calls == [LIB]
+        rules.infer(_graph())
+        assert calls == [LIB]  # run time reads nothing again
+
+    def test_imports_stay_unresolved_without_a_loader_and_running_refuses_them(self):
+        rules = StarRuleSet(WITH_IMPORT)
+        assert not rules.is_resolved
+        with pytest.raises(ExecutionError) as raised:
+            rules.infer(_graph())
+        assert raised.value.kind == "import"
+
+    def test_ignore_imports_at_construction_resolves_nothing_even_with_a_loader(self):
+        def loader(iri):
+            raise AssertionError("must not be read")
+
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader, ignore_imports=True)
+        assert not rules.is_resolved
+        assert rules.infer(_graph()) is not None  # and every run leaves the imports out too
+
+
+class TestBoundOptionsAreUsed:
+    def test_inference_bound_at_construction_is_applied_by_infer_query_and_materialize(self):
+        plain = StarRuleSet(SEEN)
+        bound = StarRuleSet(SEEN, inference=ENTAILMENT.RDFS)
+        base = _animals()
+        assert len(plain.infer(base)) == 0 and len(bound.infer(base)) == 1
+        assert plain.query("ex:rex ex:seen ?v", base) == [] and len(bound.query("ex:rex ex:seen ?v", base)) == 1
+        assert not plain.materialize(base).query("ex:rex ex:seen ?v") and bound.materialize(base).query("ex:rex ex:seen ?v")
+
+    def test_a_bound_loader_is_the_default_when_the_imports_were_left_unresolved(self):
+        # ignore_imports=True kept them out of the construction-time resolution; a call that turns it off uses the bound loader
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=_loader, ignore_imports=True)
+        assert len(rules.infer(_graph())) == 0  # the bound ignore_imports: the document's own rule alone, which needs ex:anc
+        assert len(rules.infer(_graph(), ignore_imports=False)) == 2  # the bound loader resolves them for this call
+        assert len(rules.query("?x ex:known ?y", _graph(), ignore_imports=False)) == 1
+        assert len(rules.plan(ignore_imports=False).strata) >= 1
+
+    def test_a_bound_ignore_imports_applies_to_every_method(self):
+        rules = StarRuleSet(WITH_IMPORT, ignore_imports=True)
+        assert len(rules.infer(_graph())) == 0
+        assert rules.query("?x ex:known ?y", _graph()) == []
+        assert len(rules.materialize(_graph()).inferred) == 0
+        assert len(rules.plan().strata) == 1
+
+
+class TestOverridesWinForOneCall:
+    def test_a_call_inference_wins_and_leaves_the_bound_value(self):
+        rules = StarRuleSet(SEEN)
+        base = _animals()
+        assert len(rules.infer(base)) == 0
+        assert len(rules.infer(base, inference=ENTAILMENT.RDFS)) == 1
+        assert rules.inference is None
+        assert len(rules.query("ex:rex ex:seen ?v", base, inference=ENTAILMENT.RDFS)) == 1
+        assert rules.materialize(base, inference=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
+        assert len(rules.infer(base)) == 0
+
+    def test_inference_none_switches_a_bound_inference_off_for_one_call(self):
+        rules = StarRuleSet(SEEN, inference=ENTAILMENT.RDFS)
+        base = _animals()
+        assert len(rules.infer(base)) == 1
+        assert len(rules.infer(base, inference=None)) == 0
+        assert rules.query("ex:rex ex:seen ?v", base, inference=None) == []
+        assert not rules.materialize(base, inference=None).query("ex:rex ex:seen ?v")
+        assert rules.inference == ENTAILMENT.RDFS and len(rules.infer(base)) == 1  # bound again on the next call
+
+    def test_a_call_loader_wins_over_the_bound_one(self):
+        def refusing(iri):
+            return None
+
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=refusing, ignore_imports=True)
+        with pytest.raises(ExecutionError):
+            rules.infer(_graph(), imports_loader=refusing, ignore_imports=False)
+        assert len(rules.infer(_graph(), imports_loader=_loader, ignore_imports=False)) == 2
+        assert rules.imports_loader is refusing and rules.ignore_imports is True
+
+    def test_an_unknown_keyword_is_a_type_error(self):
+        rules = StarRuleSet(ANC)
+        for call in (
+            lambda: rules.infer(_graph(), bogus=1),
+            lambda: rules.query("?x ex:anc ?y", _graph(), bogus=1),
+            lambda: rules.materialize(_graph(), bogus=1),
+            lambda: rules.plan(bogus=1),
+        ):
+            with pytest.raises(TypeError):
+                call()
+
+
+class TestBoundGraph:
+    def test_a_bound_graph_is_used_when_a_call_gives_none(self):
+        rules = StarRuleSet(ANC, graph=_graph())
+        assert len(rules.infer()) == 1
+        assert len(rules.query("?x ex:anc ?y")) == 1
+        assert rules.materialize().query("?x ex:anc ?y")
+
+    def test_a_call_graph_overrides_the_bound_one_for_that_call_only(self):
+        bound = _graph("ex:a ex:parent ex:b .")
+        other = _graph("ex:c ex:parent ex:d . ex:e ex:parent ex:f .")
+        rules = StarRuleSet(ANC, graph=bound)
+        assert len(rules.infer(other)) == 2
+        assert len(rules.query("?x ex:anc ?y", other)) == 2
+        assert len(rules.infer()) == 1 and rules.graph is bound
+
+    def test_the_bound_graph_is_held_by_reference(self):
+        graph = _graph("ex:a ex:parent ex:b .")
+        rules = StarRuleSet(ANC, graph=graph)
+        assert len(rules.infer()) == 1
+        graph.parse(data=f"@prefix ex: <{EX}> . ex:b ex:parent ex:c .", format="turtle")
+        assert len(rules.infer()) == 2
+
+    def test_no_graph_anywhere_is_a_type_error(self):
+        rules = StarRuleSet(ANC)
+        for call in (lambda: rules.infer(), lambda: rules.query("?x ex:anc ?y"), lambda: rules.materialize()):
+            with pytest.raises(TypeError, match="needs a graph"):
+                call()
+
+
+class TestQueryArgumentOrder:
+    def test_the_goal_comes_first_and_the_graph_second(self):
+        rules = StarRuleSet(ANC)
+        rows = rules.query("?x ex:anc ex:b", _graph())
+        assert [row[ox.Variable("x")] for row in rows] == [ox.NamedNode(EX + "a")]
+
+    def test_the_old_order_is_not_understood(self):
+        rules = StarRuleSet(ANC)
+        with pytest.raises(Exception):
+            rules.query(_graph(), "?x ex:anc ex:b")
+
+
+class TestShow:
+    def test_to_dict_and_to_json_show_the_options_as_bound(self):
+        rules = StarRuleSet(ANC, inference=ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True, graph=_graph())
+        shown = rules.to_dict()
+        assert shown["inference"] == str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)
+        assert shown["imports_loader"] == "_loader"
+        assert shown["ignore_imports"] is True
+        assert shown["graph"]["triples"] == 1
+        assert json.loads(rules.to_json()) == shown
+
+    def test_unset_options_are_null_and_what_was_shown_before_is_still_shown(self):
+        shown = StarRuleSet(ANC).to_dict()
+        assert shown["inference"] is None and shown["imports_loader"] is None and shown["graph"] is None
+        assert shown["ignore_imports"] is False
+        assert {"imports", "rules", "data"} <= set(shown)
+        assert shown["rules"][0]["text"].startswith("RULE")
+
+    def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
+        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, inference=ENTAILMENT.RDFS, graph=_graph()))
+        decoded = srl._tree_to_ruleset(graph, root)
+        assert decoded.inference is None and decoded.graph is None and decoded == StarRuleSet(ANC)

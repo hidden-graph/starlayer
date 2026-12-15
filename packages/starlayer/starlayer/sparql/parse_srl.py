@@ -5,7 +5,7 @@ SRL (SPARQL Rules) text -> the ``_srl_ast`` tree, on the same tokenizer and prod
 addition), ``Constraint`` and ``Expression``, so :class:`_SrlParser` subclasses the query parser and adds only what is
 new in the SRL grammar (``RULE``, ``DATA``, ``WHERE [GROUND]``, ``NOT [GROUND]``, ``SET(?v := expr)``, ``GROUP [BY] { } [ ... ]``, ``IMPORTS``).
 
-``parse_srl(text, base)`` returns a ``RuleSet`` of pyoxigraph terms whose expressions are the parser's own ``Node`` trees,
+``parse_srl(text, base)`` returns a ``StarRuleSet`` of pyoxigraph terms whose expressions are the parser's own ``Node`` trees,
 the form the SRL evaluator and the ``sqe:`` rule-set tree encoder consume.
 
 Static checks that belong to the rule set (a variable bound, ``SET`` not reusing a variable) stay in
@@ -279,7 +279,7 @@ class _SrlParser(_Parser):
         body = self._body()
         return srl_ast._Rule(head=head, body=body, evalground=not ground, id=rule_id)
 
-    def parse_ruleset(self) -> srl_ast.RuleSet:
+    def parse_rules(self) -> srl_ast.StarRuleSet:
         imports: list[ox.NamedNode] = []
         rules: list[srl_ast._Rule] = []
         data_blocks: list[srl_ast._Data] = []
@@ -295,13 +295,13 @@ class _SrlParser(_Parser):
                 data_blocks.append(srl_ast._Data(triples=_triples(self._block(False))))
             else:
                 self.err("expected a rule, a DATA block, or a prologue declaration")
-        ruleset = srl_ast.RuleSet(rules=rules, data=data_blocks, imports=imports)
+        ruleset = srl_ast.StarRuleSet._of(rules, data_blocks, imports)
         ruleset.prefixes.update(self.prefixes)
         return ruleset
 
 
-def parse_srl(text: str, base: str | None = None) -> srl_ast.RuleSet:
-    """SRL rule-set text as a ``RuleSet`` (no well-formedness or shape check: see ``srl.parse_ruleset``).
+def parse_srl(text: str, base: str | None = None) -> srl_ast.StarRuleSet:
+    """SRL rule-set text as a ``StarRuleSet`` (no well-formedness or shape check: see ``StarRuleSet``).
 
     Raises:
         FormatError: (kind "srl") For a syntax error, an undeclared prefix, or a property path SRL does not allow.
@@ -309,7 +309,7 @@ def parse_srl(text: str, base: str | None = None) -> srl_ast.RuleSet:
     from .parse_sparql import _syntax_error
 
     try:
-        return _SrlParser(text, base).parse_ruleset()
+        return _SrlParser(text, base).parse_rules()
     except FormatError as exc:
         if exc.kind == "srl":
             raise

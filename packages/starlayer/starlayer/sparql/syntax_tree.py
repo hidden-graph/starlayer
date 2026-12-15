@@ -7,8 +7,8 @@ Three public functions work on any of the three kinds of text, and find the kind
 - :func:`tree_to_sparql` writes a tree back as text, by the class of its root.
 - :func:`validate_sparql_tree` checks a tree against the shapes of its vocabulary and the checks the shapes cannot state.
 
-A rule set is also reachable as a ``RuleSet`` object (``srl.parse_ruleset``, ``srl.ruleset_to_text``), which running it needs; those stay in ``srl.py``. To run a rule set that
-is held as a tree, write the tree as text with :func:`tree_to_sparql` and parse the text with ``srl.parse_ruleset``.
+A rule set is also reachable as a ``StarRuleSet`` object (``srl.StarRuleSet``, ``srl.ruleset_to_text``), which running it needs; those stay in ``srl.py``. To run a rule set that
+is held as a tree, write the tree as text with :func:`tree_to_sparql` and parse the text with ``srl.StarRuleSet``.
 """
 
 from __future__ import annotations

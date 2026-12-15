@@ -1,7 +1,7 @@
 """Rules with nothing to repeat (the run-once rules, and the general rules of a stratum that no rule of the stratum feeds) are
 evaluated in the store as well (``srl_eval._derive_once``): a rule with an assignment or a blank node in its head, and a rule
 that can write its new triples straight into the evaluation graph (``_StorePlan.direct``). Each way must give what the
-element-by-element evaluation gives; ``RuleSet.query`` reads the evaluation graph itself, so it must give the answer of
+element-by-element evaluation gives; ``StarRuleSet.query`` reads the evaluation graph itself, so it must give the answer of
 ``infer`` followed by a match over the base graph and the inferred triples."""
 
 import random
@@ -71,7 +71,7 @@ def _graph(seed: int, nodes: int = 6, edges: int = 9) -> StarLayerGraph:
 
 @pytest.mark.parametrize("name", RULE_SETS)
 def test_the_store_gives_what_the_element_by_element_evaluation_gives(name, monkeypatch):
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(12):
         graph = _graph(seed)
         in_store = ruleset.infer(graph)
@@ -83,7 +83,7 @@ def test_the_store_gives_what_the_element_by_element_evaluation_gives(name, monk
 
 @pytest.mark.parametrize("name", RULE_SETS)
 def test_writing_straight_into_the_graph_and_going_through_the_candidates_agree(name, monkeypatch):
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(12):
         graph = _graph(seed)
         direct = ruleset.infer(graph)
@@ -97,7 +97,7 @@ def test_writing_straight_into_the_graph_and_going_through_the_candidates_agree(
 @pytest.mark.parametrize("name", RULE_SETS)
 def test_the_candidates_are_kept_either_way(name, threshold, monkeypatch):
     """With no rule writing straight into the graph, the candidates are kept either one by one in Python or by a MINUS update."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(6):
         graph = _graph(seed)
         with monkeypatch.context() as m:
@@ -118,13 +118,13 @@ def test_these_rules_never_leave_the_store(name, monkeypatch):
         raise AssertionError("the rule was evaluated element by element")
 
     monkeypatch.setattr(srl_eval, "_eval_rule", refuse)
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     assert len(ruleset.infer(_graph(2))) > 0
 
 
 def test_which_rules_can_write_straight_into_the_graph():
     def direct(rule_text):
-        (rule,) = srl.parse_ruleset(PRELUDE + rule_text).rules
+        (rule,) = srl.StarRuleSet(PRELUDE + rule_text).rules
         return srl_eval._store_plan(rule).direct()
 
     assert "MINUS" in direct("RULE { ?a :q ?b } WHERE { ?a :p ?b }")
@@ -136,13 +136,13 @@ def test_which_rules_can_write_straight_into_the_graph():
 
 
 def test_a_blank_node_inside_a_triple_term_is_left_to_the_element_by_element_evaluation():
-    (rule,) = srl.parse_ruleset(PRELUDE + RULE_SETS["a blank node inside a triple term of the head"]).rules
+    (rule,) = srl.StarRuleSet(PRELUDE + RULE_SETS["a blank node inside a triple term of the head"]).rules
     assert srl_eval._store_plan(rule) is None
 
 
 def test_the_size_of_the_evaluation_graph_is_right_after_every_way_of_adding_to_it():
     """The size chooses between Python and MINUS for a round, so a stale one would only make a round slower: check it directly."""
-    ruleset = srl.parse_ruleset(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :edge ?b }\nRULE { ?a :r ?b } WHERE { ?a :edge ?b . SET (?z := 1) }")
+    ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :edge ?b }\nRULE { ?a :r ?b } WHERE { ?a :edge ?b . SET (?z := 1) }")
     graph = _graph(4)
     evaluation = srl_eval._Evaluation(graph, [])
     assert evaluation.size == len(graph)
@@ -153,7 +153,7 @@ def test_the_size_of_the_evaluation_graph_is_right_after_every_way_of_adding_to_
 
 
 def test_a_blank_node_is_new_for_each_solution_and_shared_within_one():
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["a blank node in the head, shared by the head's triples"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["a blank node in the head, shared by the head's triples"])
     g = StarLayerGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :edge :b , :c . :b :edge :c .", format="turtle")
     inferred = ruleset.infer(g)
@@ -164,21 +164,21 @@ def test_a_blank_node_is_new_for_each_solution_and_shared_within_one():
 
 
 def test_now_is_one_instant_for_every_solution():
-    ruleset = srl.parse_ruleset(PRELUDE + "RULE { ?a :at ?t } WHERE { ?a :val ?v . SET (?t := NOW()) }")
+    ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :at ?t } WHERE { ?a :val ?v . SET (?t := NOW()) }")
     inferred = ruleset.infer(_graph(1, nodes=12))
     assert len(inferred) > 4
     assert len({o for _s, _p, o in inferred}) == 1
 
 
 def test_an_expression_that_is_new_each_time_is_new_for_each_solution():
-    ruleset = srl.parse_ruleset(PRELUDE + "RULE { ?a :id ?u } WHERE { ?a :val ?v . SET (?u := STRUUID()) }")
+    ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :id ?u } WHERE { ?a :val ?v . SET (?u := STRUUID()) }")
     inferred = ruleset.infer(_graph(1, nodes=12))
     assert len(inferred) > 4
     assert len({o for _s, _p, o in inferred}) == len(inferred)
 
 
 def test_what_the_base_graph_has_is_not_inferred_by_a_direct_insert():
-    ruleset = srl.parse_ruleset(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :p ?b }")
+    ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :p ?b }")
     g = StarLayerGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b , :c . :a :q :b .", format="turtle")
     inferred = ruleset.infer(g)
@@ -186,7 +186,7 @@ def test_what_the_base_graph_has_is_not_inferred_by_a_direct_insert():
 
 
 def test_the_rule_sets_own_data_is_inferred_only_when_the_graph_lacks_it():
-    ruleset = srl.parse_ruleset(PRELUDE + "DATA { :a :p :b . :a :p :new }\nRULE { ?a :q ?b } WHERE { ?a :p ?b }")
+    ruleset = srl.StarRuleSet(PRELUDE + "DATA { :a :p :b . :a :p :new }\nRULE { ?a :q ?b } WHERE { ?a :p ?b }")
     g = StarLayerGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b .", format="turtle")
     local = lambda triples: {tuple(term.value.removeprefix(EX) for term in t) for t in triples}  # noqa: E731
@@ -195,12 +195,12 @@ def test_the_rule_sets_own_data_is_inferred_only_when_the_graph_lacks_it():
 
 @pytest.mark.parametrize("name", list(RULE_SETS))
 def test_query_reads_the_evaluation_graph_and_agrees_with_infer(name):
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
-    goal = srl.parse_ruleset(PRELUDE + "RULE { ?s :goal ?o } WHERE { ?s ?p ?o }").rules[0].body[0]
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
+    goal = srl.StarRuleSet(PRELUDE + "RULE { ?s :goal ?o } WHERE { ?s ?p ?o }").rules[0].body[0]
     for seed in range(4):
         graph = _graph(seed)
         before = set(graph)
-        rows = ruleset.query(graph, goal)
+        rows = ruleset.query(goal, graph)
         inferred = ruleset.infer(graph)
         both = set(graph) | set(inferred)
         # blank nodes differ between two runs, so compare the rows without them
@@ -212,7 +212,7 @@ def test_query_reads_the_evaluation_graph_and_agrees_with_infer(name):
 
 
 def test_the_inferred_graph_has_nothing_but_the_inferred_triples():
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["two strata, the second a single pass"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["two strata, the second a single pass"])
     inferred = ruleset.infer(_graph(3))
     assert not list(inferred.store.named_graphs())
     base = _graph(3)

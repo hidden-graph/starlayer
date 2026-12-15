@@ -359,7 +359,7 @@ SRL_CODE = """
 
 def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     out = ok(SRL_CODE + """
-    rules = srl.parse_ruleset(RULES)  # parses
+    rules = srl.StarRuleSet(RULES)  # parses
     g = StarLayerGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :b :parent :c . :a :age 20 . :c :banned 1 . :c :age 5 }')
     inferred = rules.infer(g)
@@ -369,7 +369,7 @@ def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     assert ("http://e/a", anc, "http://e/c") in rows
     assert any(p == "http://e/adult" for _, p, _ in rows) and any(p == "http://e/next" for _, p, _ in rows)
     assert not any(s == "http://e/c" and p == "http://e/safe" for s, p, _ in rows)
-    found = rules.query(g, srl.TriplePattern(__import__("pyoxigraph").Variable("x"), __import__("pyoxigraph").NamedNode(anc), __import__("pyoxigraph").NamedNode("http://e/c")))
+    found = rules.query(srl.TriplePattern(__import__("pyoxigraph").Variable("x"), __import__("pyoxigraph").NamedNode(anc), __import__("pyoxigraph").NamedNode("http://e/c")), g)
     assert len(found) == 2
     assert rules.plan().strata
     tree, root = srl._ruleset_to_tree(rules)
@@ -389,7 +389,7 @@ def test_srl_errors_work_without_rdflib():
         from starlayer.sparql import srl
         for bad in ("RULE { ?x", "RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y } FILTER"):
             try:
-                srl.parse_ruleset(bad)
+                srl.StarRuleSet(bad)
             except FormatError:
                 print("rejected")
     """)
@@ -399,10 +399,10 @@ def test_srl_errors_work_without_rdflib():
 def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     code = SRL_CODE + """
     import sys
-    rules = srl.parse_ruleset(RULES)
+    rules = srl.StarRuleSet(RULES)
     g = StarLayerGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :a :age 20 }')
-    rules.infer(g); rules.query(g, rules.rules[0].head[0])
+    rules.infer(g); rules.query(rules.rules[0].head[0], g)
     tree, root = srl._ruleset_to_tree(rules); validate_sparql_tree(tree); srl._tree_to_ruleset(tree, root)
     from starlayer.shacl.meta_shapes import sparql_query_problems
     shapes = StarLayerGraph()
@@ -426,7 +426,7 @@ def test_srl_on_a_graph_that_is_not_a_starlayer_graph_is_a_type_error():
         class Foreign:  # not an Oxigraph graph
             def __iter__(self):
                 return iter(())
-        srl.parse_ruleset("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").infer(Foreign())
+        srl.StarRuleSet("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").infer(Foreign())
     """)
     assert result.returncode != 0
     assert "must be a StarLayerGraph" in result.stderr

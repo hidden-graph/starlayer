@@ -6,7 +6,7 @@ import warnings
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import StarLayerGraph as Graph
-from starlayer.sparql.srl import parse_ruleset
+from starlayer.sparql.srl import StarRuleSet
 from tests.support.terms import NamedNode, lit
 
 warnings.simplefilter("ignore")
@@ -38,7 +38,7 @@ def _with_timeout(seconds, fn):
 
 
 def test_head_blank_node_inside_a_triple_term_makes_the_rule_run_once():
-    rules = parse_ruleset(PREFIX + "RULE { :a :p <<( :a :q [] )>> } WHERE { :a :q ?y }")
+    rules = StarRuleSet(PREFIX + "RULE { :a :p <<( :a :q [] )>> } WHERE { :a :q ?y }")
     inferred = _with_timeout(60, lambda: rules.infer(_graph(":a :q :b .")))
     assert len(inferred) == 1
 
@@ -51,11 +51,11 @@ def test_head_blank_node_inside_a_triple_term_makes_the_rule_run_once():
     ],
 )
 def test_head_instance_that_is_not_a_valid_triple_is_skipped(rule):
-    assert len(parse_ruleset(PREFIX + rule).infer(_graph(":b :n 1 ."))) == 0
+    assert len(StarRuleSet(PREFIX + rule).infer(_graph(":b :n 1 ."))) == 0
 
 
 def test_valid_head_instances_are_still_inferred():
-    inferred = parse_ruleset(PREFIX + "RULE { ?x :m ?v } WHERE { ?x :n ?v }").infer(_graph(":b :n 1 ."))
+    inferred = StarRuleSet(PREFIX + "RULE { ?x :m ?v } WHERE { ?x :n ?v }").infer(_graph(":b :n 1 ."))
     assert set(inferred) == {(NamedNode(E + "b"), NamedNode(E + "m"), lit(1))}
 
 
@@ -65,7 +65,7 @@ def test_valid_head_instances_are_still_inferred():
 )
 def test_exists_is_rejected_when_the_rule_set_is_parsed(body):
     with pytest.raises(FormatError):
-        parse_ruleset(PREFIX + f"RULE {{ ?x :q ?y }} WHERE {{ ?x :p ?y {body} }}")
+        StarRuleSet(PREFIX + f"RULE {{ ?x :q ?y }} WHERE {{ ?x :p ?y {body} }}")
 
 
 def test_schema_validates_the_base_graph_plus_the_inferred_triples():
@@ -75,5 +75,5 @@ def test_schema_validates_the_base_graph_plus_the_inferred_triples():
         :S a sh:NodeShape ; sh:targetNode :a ; sh:property [ sh:path :p ; sh:minCount 1 ] .""",
         format="turtle",
     )
-    rules = parse_ruleset(PREFIX + "RULE { ?x :q 1 } WHERE { ?x :p ?y }")
+    rules = StarRuleSet(PREFIX + "RULE { ?x :q 1 } WHERE { ?x :p ?y }")
     assert rules.infer(_graph(":a :p 1 ."), schema=shapes).validation.conforms is True

@@ -144,7 +144,7 @@ def _merge_label(old: str, new: str) -> str:
     return "closed"
 
 
-def _build_dependency_graph(ruleset: srl_ast.RuleSet) -> list[_DependencyEdge]:
+def _build_dependency_graph(ruleset: srl_ast.StarRuleSet) -> list[_DependencyEdge]:
     """§4.3.2's ``buildDependencyGraph`` algorithm, translated directly."""
     edge_labels: dict[tuple[int, int], str] = {}
     id_to_rule: dict[int, srl_ast._Rule] = {id(r): r for r in ruleset.rules}
@@ -198,7 +198,7 @@ def _build_dependency_graph(ruleset: srl_ast.RuleSet) -> list[_DependencyEdge]:
 # ---------------------------------------------------------------------------
 
 
-def _stratify(ruleset: srl_ast.RuleSet) -> list[tuple[list[srl_ast._Rule], list[srl_ast._Rule]]]:
+def _stratify(ruleset: srl_ast.StarRuleSet) -> list[tuple[list[srl_ast._Rule], list[srl_ast._Rule]]]:
     """§4.4.2's ``stratification`` algorithm, translated directly.
 
     Args:
@@ -801,7 +801,7 @@ def _default_quads(graph):
     return (ox.Quad(q.subject, q.predicate, q.object) for q in graph._quads(None, None, None))
 
 
-def _evaluate_ruleset(base_graph, ruleset: srl_ast.RuleSet):
+def _evaluate_ruleset(base_graph, ruleset: srl_ast.StarRuleSet):
     """§6.5's rule-set evaluation algorithm, translated directly -
     including its one easy-to-miss subtlety, confirmed against the raw
     spec text (not just the informal prose): every ``evalRule`` call's own
@@ -828,7 +828,7 @@ def _evaluate_ruleset(base_graph, ruleset: srl_ast.RuleSet):
     return _evaluate(base_graph, ruleset).inferred_graph()
 
 
-def _evaluate(base_graph, ruleset: srl_ast.RuleSet) -> _Evaluation:
+def _evaluate(base_graph, ruleset: srl_ast.StarRuleSet) -> _Evaluation:
     """The rule set run to its end, as the :class:`_Evaluation` that holds the evaluation graph (the base graph and the rule
     set's own data, with everything the rules derived) and, apart, the derived triples."""
     token = _NOW.set(_NOW.get() or datetime.datetime.now(datetime.timezone.utc))
@@ -840,7 +840,7 @@ def _evaluate(base_graph, ruleset: srl_ast.RuleSet) -> _Evaluation:
         _NOW.reset(token)
 
 
-def _evaluate_ruleset_at_one_instant(base_graph, ruleset: srl_ast.RuleSet) -> _Evaluation:
+def _evaluate_ruleset_at_one_instant(base_graph, ruleset: srl_ast.StarRuleSet) -> _Evaluation:
     from starlayer.shacl.engine.graphs import new_graph
 
     base_graph = flatten_dataset(base_graph)
@@ -1269,12 +1269,12 @@ def _run_to_fixpoint(rules: list[srl_ast._Rule], evaluation: _Evaluation) -> Non
         evaluation.clear_scratch()
 
 
-def _srl_infer(base_graph, ruleset: srl_ast.RuleSet):
+def _srl_infer(base_graph, ruleset: srl_ast.StarRuleSet):
     """§4.1's top-level ``Infer`` operation - apply full rule-set
     evaluation, producing the inference graph. Alias for
     :func:`_evaluate_ruleset` under the spec's own operation name.
 
-    Private: the one real public API is ``RuleSet.infer()``/``.query()``
+    Private: the one real public API is ``StarRuleSet.infer()``/``.query()``
     (``_srl_ast.py``), which delegate to this function and ``_srl_query``
     below respectively. Kept as a separate function from
     ``_evaluate_ruleset`` only to carry the spec's own ``Infer`` name for
@@ -1290,7 +1290,7 @@ def _srl_infer(base_graph, ruleset: srl_ast.RuleSet):
     return _evaluate_ruleset(base_graph, ruleset)
 
 
-def _rules_for_goal(ruleset: srl_ast.RuleSet, goal_pattern: srl_ast.TriplePattern) -> srl_ast.RuleSet:
+def _rules_for_goal(ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePattern) -> srl_ast.StarRuleSet:
     """The part of ``ruleset`` that can change the answer to ``goal_pattern``: the rules with a head template the goal can match,
     and every rule those depend on, followed on (§4.1 allows an implementation to evaluate only what a query needs).
 
@@ -1311,7 +1311,7 @@ def _rules_for_goal(ruleset: srl_ast.RuleSet, goal_pattern: srl_ast.TriplePatter
                 queue.append(dependency)
     if len(needed) == len(by_id):
         return ruleset
-    return dataclasses.replace(ruleset, rules=[r for r in ruleset.rules if id(r) in needed])
+    return ruleset._copy(rules=[r for r in ruleset.rules if id(r) in needed])
 
 
 def _match_goal(combined, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
@@ -1322,13 +1322,13 @@ def _match_goal(combined, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
     return [{v: m[v] for v in goal_vars if v in m} for m in _match([goal_pattern], combined)]
 
 
-def _srl_query(base_graph, ruleset: srl_ast.RuleSet, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
+def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
     """§4.1's top-level ``Query`` operation: the rules the goal depends on (:func:`_rules_for_goal`) are run on the base graph and
     the goal pattern is matched against the base graph and what they derived, the same answer as ``infer`` and a match of the goal
     against base ∪ GI (the spec's stated equivalence) from less work.
 
-    Private: the one real public API is ``RuleSet.infer()``/``.query()`` (``_srl_ast.py``); this function is the plumbing
-    ``RuleSet.query()`` delegates to.
+    Private: the one real public API is ``StarRuleSet.infer()``/``.query()`` (``_srl_ast.py``); this function is the plumbing
+    ``StarRuleSet.query()`` delegates to.
 
     Args:
         base_graph: The graph to run the rule set against.
@@ -1353,7 +1353,7 @@ class Materialization:
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.RuleSet, base_graph, *, inference=None, imports_loader=None, ignore_imports=False):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, inference=None, imports_loader=None, ignore_imports=False):
         self.ruleset = ruleset
         self._source = base_graph
         self._inference = inference
@@ -1396,14 +1396,14 @@ class Materialization:
 
     @property
     def inferred(self):
-        """The derived triples as a graph (never a triple the base graph has), with the prefixes ``RuleSet.infer`` gives."""
+        """The derived triples as a graph (never a triple the base graph has), with the prefixes ``StarRuleSet.infer`` gives."""
         evaluation = self._open()
         if self._inferred is None:
             self._inferred = self.ruleset._with_own_prefixes(self.ruleset._with_prefixes_of(evaluation.inferred_graph(), self._source))
         return self._inferred
 
     def query(self, goal_pattern: str) -> list[dict]:
-        """The solutions of ``goal_pattern`` (one triple pattern in SPARQL syntax, as for ``RuleSet.query``) on the base graph and
+        """The solutions of ``goal_pattern`` (one triple pattern in SPARQL syntax, as for ``StarRuleSet.query``) on the base graph and
         the kept triples, without running a rule."""
         goal = self.ruleset._goal_pattern(goal_pattern, self._source)
         return _match_goal(self._open().ge, goal)

@@ -7,7 +7,7 @@ import warnings
 from pathlib import Path
 
 from starlayer.sparql import validate_sparql_tree
-from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree, _tree_to_ruleset
+from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree, _tree_to_ruleset
 from starlayer.sparql.vocab import SQE  # noqa: F401 - the package is importable
 
 PACKAGE = Path(__file__).resolve().parents[3] / "starlayer"
@@ -18,7 +18,7 @@ TEXT = "PREFIX : <http://e/> RULE { ?x :q ?y } WHERE GROUND { ?x :p ?y NOT GROUN
 def _tree():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return _ruleset_to_tree(parse_ruleset(TEXT))
+        return _ruleset_to_tree(StarRuleSet(TEXT))
 
 
 def test_the_tree_writes_the_flags_as_ruleEvalground_and_negationEvalground():

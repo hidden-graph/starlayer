@@ -10,7 +10,7 @@ import random
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree
+from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree
 from starlayer.sparql.srl_semantic_checks import _check_ruleset
 from tests.sparql.srl_conformance.corpus import PRELUDE
 from tests.sparql.srl_conformance.test_sr_negative import WELL_FORMEDNESS
@@ -30,7 +30,7 @@ def _shapes(ruleset) -> set[tuple[str, str | None]]:
 
 def _assert_agree(text: str) -> set:
     try:
-        ruleset = parse_ruleset(text)
+        ruleset = StarRuleSet(text)
     except FormatError:
         return set()  # not in the grammar: neither check sees it
     python, shapes = _python(ruleset), _shapes(ruleset)

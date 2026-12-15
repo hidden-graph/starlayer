@@ -4,7 +4,7 @@ variable must be bound - as a function over the decoded ``srl_ast`` tree.
 
 This is the check that *runs* a rule set: running or planning one (``_require_well_formed``) raises a ``FormatError`` (kind
 ``"srl"``) for a breach - without that, a rule set violating the "SET(...) must not reuse an already-bound variable" condition
-would evaluate with zero error, just silently rebinding the variable to the wrong value. ``parse_ruleset()`` does not run it (a
+would evaluate with zero error, just silently rebinding the variable to the wrong value. ``StarRuleSet()`` does not run it (a
 rule set with a problem still loads, so it can be fixed).
 
 The same conditions are also SHACL shapes in ``starontology/sqe/sqe_shapes.ttl`` (``sqe:UnboundHeadVariableShape`` and the
@@ -263,7 +263,7 @@ def _check_rule(rule: srl_ast._Rule) -> list[_SRLWellFormednessIssue]:
     return issues
 
 
-def _check_ruleset(ruleset: srl_ast.RuleSet) -> list[_SRLWellFormednessIssue]:
+def _check_ruleset(ruleset: srl_ast.StarRuleSet) -> list[_SRLWellFormednessIssue]:
     """§4.2: ``ruleset`` is well-formed iff every rule in it is - the
     per-rule issues found, flattened across all rules (empty list means
     the whole rule set is well-formed)."""
@@ -291,7 +291,7 @@ def _problem_text(issues: list[_SRLWellFormednessIssue]) -> str:
     return "SRL: rule set is not well-formed per §4.2: " + "; ".join(_describe(i) for i in issues)
 
 
-def _require_well_formed(ruleset: srl_ast.RuleSet) -> None:
+def _require_well_formed(ruleset: srl_ast.StarRuleSet) -> None:
     """Raise a ``FormatError`` (kind ``"srl"``) if ``ruleset`` breaks a §4.2 condition: a rule set that loads is not run."""
     issues = _check_ruleset(ruleset)
     if issues:

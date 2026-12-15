@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 from rdflib import Graph
 from starlayer.errors import ExecutionError
-from starlayer.sparql.srl import parse_ruleset
+from starlayer.sparql.srl import StarRuleSet
 
 pytestmark = pytest.mark.srl_stratification
 
@@ -22,7 +22,7 @@ PREFIX = "PREFIX : <http://example.org/>\n"
 
 
 def _ruleset(*rules: str):
-    return parse_ruleset(PREFIX + "\n".join(rules))
+    return StarRuleSet(PREFIX + "\n".join(rules))
 
 
 def _strata(plan):

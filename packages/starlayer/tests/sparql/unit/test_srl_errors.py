@@ -6,7 +6,7 @@ import pytest
 from starlayer.errors import ExecutionError, FormatError, StarLayerError
 from starlayer.graph import StarLayerGraph, ordinals
 from starlayer.sparql import srl, validate_sparql_tree
-from starlayer.sparql.srl import parse_ruleset, resolve_imports
+from starlayer.sparql.srl import StarRuleSet, resolve_imports
 from starlayer.sparql.vocab import SQE as _SQE
 
 P = "PREFIX : <http://e/>\n"
@@ -23,7 +23,7 @@ def test_no_srl_error_class_is_left():
 
 
 def test_a_tree_with_an_unknown_body_element_is_a_format_error_of_kind_srl():
-    rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
+    rs = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     g, root = srl._ruleset_to_tree(rs)
     rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
     element = ordinals.ordered_items(g, rule, _SQE["body"])[0]
@@ -40,8 +40,8 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 
     from starlayer.sparql import srl_eval
 
-    parsed = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
-    bad = dataclasses.replace(parsed, rules=[dataclasses.replace(parsed.rules[0], body=[object()])])
+    parsed = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
+    bad = parsed._copy(rules=[dataclasses.replace(parsed.rules[0], body=[object()])])
     for call in (lambda: srl._ruleset_to_tree(bad), lambda: srl.ruleset_to_text(bad), lambda: bad.plan(), lambda: bad.infer(StarLayerGraph()),
                  lambda: srl_eval._eval_rule_elements(bad.rules[0].body, [{}], StarLayerGraph(), StarLayerGraph())):
         with pytest.raises(FormatError) as caught:
@@ -50,7 +50,7 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 
 
 def test_a_tree_with_a_tied_ordinal_is_a_format_error_of_kind_rdf():
-    rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?y :q ?x }")
+    rs = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y . ?y :q ?x }")
     g, root = srl._ruleset_to_tree(rs)
     rule = ordinals.ordered_items(g, root, _SQE["rules"])[0]
     first, second = ordinals.ordered_items(g, rule, _SQE["body"])[:2]
@@ -67,25 +67,25 @@ def test_an_import_the_loader_cannot_read_is_an_execution_error_of_kind_import()
         raise OSError("no such file")
 
     with pytest.raises(ExecutionError, match="no such file") as caught:
-        resolve_imports(parse_ruleset(P + f"IMPORTS <{LIB}>"), broken)
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), broken)
     assert caught.value.kind == "import" and LIB in caught.value.context
     assert isinstance(caught.value.__cause__, OSError) and [i.value for i in caught.value.unresolved] == [LIB]
 
 
 def test_an_import_the_loader_has_no_rule_set_for_is_an_execution_error_of_kind_import():
     with pytest.raises(ExecutionError) as caught:
-        resolve_imports(parse_ruleset(P + f"IMPORTS <{LIB}>"), lambda iri: None)
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), lambda iri: None)
     assert caught.value.kind == "import" and LIB in caught.value.context and [i.value for i in caught.value.unresolved] == [LIB]
 
 
 def test_an_import_that_is_not_a_rule_set_is_a_format_error_of_kind_srl():
     with pytest.raises(FormatError, match="not a valid rule set") as caught:
-        resolve_imports(parse_ruleset(P + f"IMPORTS <{LIB}>"), lambda iri: "RULE { this is not srl")
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), lambda iri: "RULE { this is not srl")
     assert caught.value.kind == "srl" and LIB in caught.value.context
 
 
 def test_an_import_left_unresolved_when_the_rules_run_is_an_execution_error_of_kind_import():
-    rs = parse_ruleset(P + f"IMPORTS <{LIB}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y }}")
+    rs = StarRuleSet(P + f"IMPORTS <{LIB}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y }}")
     with pytest.raises(ExecutionError) as caught:
         rs.infer(StarLayerGraph())
     assert caught.value.kind == "import" and LIB in caught.value.context and LIB in str(caught.value)
@@ -93,7 +93,7 @@ def test_an_import_left_unresolved_when_the_rules_run_is_an_execution_error_of_k
 
 
 def test_a_rule_set_that_cannot_be_ordered_is_an_execution_error_of_kind_rule():
-    rs = parse_ruleset(CYCLE)
+    rs = StarRuleSet(CYCLE)
     with pytest.raises(ExecutionError) as caught:
         rs.infer(StarLayerGraph())
     assert caught.value.kind == "rule" and caught.value.context == "stratification"
@@ -103,25 +103,25 @@ def test_a_rule_set_that_cannot_be_ordered_is_an_execution_error_of_kind_rule():
 
 
 def test_validate_sparql_tree_reports_the_unorderable_rule_set_instead_of_raising():
-    tree, _root = srl._ruleset_to_tree(parse_ruleset(CYCLE))
+    tree, _root = srl._ruleset_to_tree(StarRuleSet(CYCLE))
     assert not validate_sparql_tree(tree).conforms
 
 
 def test_a_rule_that_breaks_the_well_formedness_conditions_is_a_format_error_of_kind_srl_when_run():
-    rs = parse_ruleset(P + "RULE { ?x :p ?unbound } WHERE { ?x :q ?y }")
+    rs = StarRuleSet(P + "RULE { ?x :p ?unbound } WHERE { ?x :q ?y }")
     with pytest.raises(FormatError) as caught:
         rs.infer(StarLayerGraph())
     assert caught.value.kind == "srl"
 
 
 def test_a_data_block_with_a_literal_subject_is_a_format_error_of_kind_srl_when_run():
-    rs = parse_ruleset(P + 'DATA { "a" :p :b }')
+    rs = StarRuleSet(P + 'DATA { "a" :p :b }')
     with pytest.raises(FormatError) as caught:
         rs.infer(StarLayerGraph())
     assert caught.value.kind == "srl" and caught.value.context == "DATA"
 
 
 def test_a_bad_argument_is_a_plain_type_error():
-    rs = parse_ruleset(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
+    rs = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     with pytest.raises(TypeError):
         rs.infer("not a graph")

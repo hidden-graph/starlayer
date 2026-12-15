@@ -37,10 +37,10 @@ def test_ruleset_parse_and_infer_on_a_graph_without_literals_do_not_warn():
         """
         import warnings
         from starlayer import StarLayerGraph
-        from starlayer.sparql.srl import parse_ruleset
+        from starlayer.sparql.srl import StarRuleSet
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            rs = parse_ruleset("PREFIX ex: <http://e/> RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
+            rs = StarRuleSet("PREFIX ex: <http://e/> RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
             g = StarLayerGraph()
             g.parse(data="@prefix ex: <http://e/> . ex:a ex:parent ex:b .", format="turtle")
             rs.infer(g)

@@ -212,7 +212,7 @@ cur:cap-srl-2 a slkg:Capability ;
     slkg:appRole "infer", "ui-generate" ;
     slkg:implementsSpecification tr:sparql12-rl ;
     rdfs:comment "Parse rule sets and represent them as RDF graphs that convert back to the same rule set (the srl namespace), with SHACL shapes that validate them." ;
-    slkg:implementedByIdentifier "starlayer.sparql.srl.parse_ruleset" .
+    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet" .
 
 cur:cap-srl-3 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-srl ;
@@ -221,7 +221,7 @@ cur:cap-srl-3 a slkg:Capability ;
     slkg:appRole "infer", "validate" ;
     rdfs:comment "Rule sets are checked against those shapes as they are parsed, so a malformed rule set is rejected up front." ;
     slkg:implementedByIdentifier 
-        "starlayer.sparql.srl.parse_ruleset",
+        "starlayer.sparql._srl_ast.StarRuleSet",
         "starlayer.sparql.srl_semantic_checks" .
 
 cur:cap-srl-4 a slkg:Capability ;
@@ -231,7 +231,7 @@ cur:cap-srl-4 a slkg:Capability ;
     slkg:appRole "infer" ;
     slkg:implementsSpecification tr:sparql12-rl ;
     rdfs:comment "Rule bodies and heads can use RDF 1.2 triple terms, reified triples and annotations; bodies can use the / and ^ property paths." ;
-    slkg:implementedByIdentifier "starlayer.sparql.srl.parse_ruleset" .
+    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet" .
 
 cur:cap-srl-5 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-srl ;
@@ -250,9 +250,9 @@ cur:cap-srl-6 a slkg:Capability ;
     slkg:implementsSpecification tr:sparql12-rl ;
     rdfs:comment "Stratified evaluation: infer new triples, query the result, and show the order in which rules run." ;
     slkg:implementedByIdentifier 
-        "starlayer.sparql._srl_ast.RuleSet.infer",
-        "starlayer.sparql._srl_ast.RuleSet.query",
-        "starlayer.sparql._srl_ast.RuleSet.plan",
+        "starlayer.sparql._srl_ast.StarRuleSet.infer",
+        "starlayer.sparql._srl_ast.StarRuleSet.query",
+        "starlayer.sparql._srl_ast.StarRuleSet.plan",
         "starlayer.sparql.srl_eval" .
 
 cur:cap-srl-7 a slkg:Capability ;
@@ -261,7 +261,7 @@ cur:cap-srl-7 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "infer", "validate" ;
     rdfs:comment "Optional entailment and SHACL validation of the result." ;
-    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.RuleSet.infer" .
+    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet.infer" .
 
 cur:cap-srl-8 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-srl ;
@@ -270,7 +270,7 @@ cur:cap-srl-8 a slkg:Capability ;
     slkg:appRole "infer" ;
     slkg:implementsSpecification tr:sparql12-rl ;
     rdfs:comment "Verified against the specification's own worked example." ;
-    slkg:implementedByIdentifier "starlayer.sparql.srl.parse_ruleset" .
+    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet" .
 
 cur:cap-srl-9 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-srl ;

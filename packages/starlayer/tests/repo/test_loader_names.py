@@ -60,5 +60,5 @@ def test_the_loader_parameter_is_imports_loader(function):
 
 
 def test_srl_resolve_imports_takes_imports_loader_by_keyword():
-    ruleset = srl.parse_ruleset("PREFIX : <http://e/>\nRULE { ?x :a ?y } WHERE { ?x :b ?y }")
+    ruleset = srl.StarRuleSet("PREFIX : <http://e/>\nRULE { ?x :a ?y } WHERE { ?x :b ?y }")
     assert srl.resolve_imports(ruleset, imports_loader=lambda iri: None) is not None
