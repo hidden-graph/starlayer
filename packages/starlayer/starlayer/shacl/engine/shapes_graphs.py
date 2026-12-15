@@ -173,21 +173,35 @@ def rule_dependencies(graph: Any, starting_points: Any) -> set:
                 found.add(extra)
                 pending.append(extra)
 
+    def description(node: Any) -> list:
+        """The node and the blank nodes it is described through (an inline rule, its lists), each once."""
+        described: list = []
+        done: set = set()
+        queue = [node]
+        while queue:
+            current = queue.pop()
+            if current in done:
+                continue
+            done.add(current)
+            described.append(current)
+            queue.extend(obj for obj in graph.objects(current, None) if isinstance(obj, BlankNode))
+        return described
+
     while pending:
-        node = pending.pop()
-        for condition in graph.objects(node, SH.condition):
-            if (condition, RDF.first, None) in graph or condition == RDF.nil:
-                for member in _items(graph, condition):
-                    take(member)
-        for predicate in (SH.prefixes, SH.declare, OWL.imports):
-            for value in graph.objects(node, predicate):
-                take(value)
-        for kind in graph.objects(node, RDF.type):
-            if isinstance(kind, NamedNode) and not kind.value.startswith(str(SH)):
-                take(kind)
-        if (node, RDF.type, SH.SPARQLRuleTemplate) in graph:
-            for parent in graph.objects(node, RDFS.subClassOf):
-                take(parent)
+        for node in description(pending.pop()):
+            for condition in graph.objects(node, SH.condition):
+                if (condition, RDF.first, None) in graph or condition == RDF.nil:
+                    for member in _items(graph, condition):
+                        take(member)
+            for predicate in (SH.prefixes, SH.declare, OWL.imports):
+                for value in graph.objects(node, predicate):
+                    take(value)
+            for kind in graph.objects(node, RDF.type):
+                if isinstance(kind, NamedNode) and not kind.value.startswith(str(SH)):
+                    take(kind)
+            if (node, RDF.type, SH.SPARQLRuleTemplate) in graph:
+                for parent in graph.objects(node, RDFS.subClassOf):
+                    take(parent)
     return found - start
 
 

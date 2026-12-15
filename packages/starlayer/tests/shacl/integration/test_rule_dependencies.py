@@ -59,3 +59,24 @@ def test_starting_points_are_not_part_of_the_result_and_a_cycle_ends():
     g.parse(data="@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:RegShape sh:node ex:Registered .", format="turtle")
     found = rule_dependencies(g, [EX.Registered, EX.RegShape])
     assert EX.Registered not in found and EX.RegShape not in found
+
+
+INLINE = """
+@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+ex:G a sh:ShapesGraph ; sh:declare ex:P .
+ex:P a sh:PrefixDeclaration ; sh:prefix "ex" ; sh:namespace "http://example.org/"^^xsd:anyURI .
+ex:S a sh:NodeShape ; sh:targetClass ex:C ;
+  sh:rule [ a sh:SPARQLRule ; sh:prefixes ex:G ; sh:condition ( ex:Cond ) ; sh:construct "CONSTRUCT { $this ex:seen true } WHERE { $this a ex:C }" ] .
+ex:Cond a sh:NodeShape ; sh:property ex:CondProp .
+ex:CondProp sh:path ex:x ; sh:minCount 1 .
+ex:S2 a sh:NodeShape ; sh:targetClass ex:C ; sh:rule ex:R .
+ex:R a sh:SPARQLRule ; sh:prefixes ex:G ; sh:condition ( ex:Cond ) ; sh:construct "CONSTRUCT { $this ex:seen true } WHERE { $this a ex:C }" .
+"""
+
+
+def test_a_blank_node_rule_is_followed_like_a_named_one():
+    g = StarLayerGraph()
+    g.parse(data=INLINE, format="turtle")
+    wanted = {EX.G, EX.P, EX.Cond, EX.CondProp}
+    assert wanted <= rule_dependencies(g, [EX.S])
+    assert wanted | {EX.R} == rule_dependencies(g, [EX.S2])
