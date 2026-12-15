@@ -15,7 +15,7 @@ sqe:AskQueryShape a sh:NodeShape ;
     ] ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's own sqe:where pattern." ;
+        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's WHERE clause." ;
         sh:select """
             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX tree: <https://github.com/hidden-graph/starlayer/ns/tree#>
@@ -103,7 +103,7 @@ sqe:ConstructQueryShape a sh:NodeShape ;
     ] ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "Template variable {?var} is never bound anywhere in this query's own sqe:where pattern." ;
+        sh:message "Template variable {?var} is never bound anywhere in this query's WHERE clause." ;
         sh:select """
             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX tree: <https://github.com/hidden-graph/starlayer/ns/tree#>
@@ -146,7 +146,7 @@ sqe:ConstructQueryShape a sh:NodeShape ;
         """
     ], [
         a sh:SPARQLConstraint ;
-        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's own sqe:where pattern." ;
+        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's WHERE clause." ;
         sh:select """
             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX tree: <https://github.com/hidden-graph/starlayer/ns/tree#>
@@ -269,7 +269,7 @@ sqe:SelectQueryShape a sh:NodeShape ;
     ] ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "Projected variable {?var} is never bound anywhere in this query's own sqe:where pattern." ;
+        sh:message "Projected variable {?var} is never bound anywhere in this query's WHERE clause." ;
         sh:select """
             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX tree: <https://github.com/hidden-graph/starlayer/ns/tree#>
@@ -311,7 +311,7 @@ sqe:SelectQueryShape a sh:NodeShape ;
         """
     ], [
         a sh:SPARQLConstraint ;
-        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's own sqe:where pattern." ;
+        sh:message "Variable {?var} is used inside an expression but is never bound anywhere in this query's WHERE clause." ;
         sh:select """
             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX tree: <https://github.com/hidden-graph/starlayer/ns/tree#>
@@ -1100,7 +1100,7 @@ sqe:DescribeQueryShape a sh:NodeShape ;
         """
     ], [
         a sh:SPARQLConstraint ;
-        sh:message "DESCRIBE * needs a sqe:where pattern (it describes the variables of the pattern)." ;
+        sh:message "DESCRIBE * needs a WHERE clause (it describes the variables of the WHERE clause)." ;
         sh:select """
             PREFIX sqe: <https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#>
             SELECT $this
