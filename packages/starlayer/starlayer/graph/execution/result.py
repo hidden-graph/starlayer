@@ -276,35 +276,36 @@ class Result:
         full, with_map = prefixes_option(prefixes)
         return json.dumps(self._dict(with_map, typed, full), indent=indent, ensure_ascii=False)
 
-    def _table_cells(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+    def _table_cells(self, prefixes: Any, what: str, skip_language: bool = False) -> tuple[list[str], list[list[str]]]:
         """The header and the rows that ``to_table()`` and ``to_csv()`` write: the SELECT variables and rows, ``subject``, ``predicate`` and ``object`` for a
         CONSTRUCT or DESCRIBE, ``boolean`` for ASK."""
         from starlayer.graph.qnames import JsonTerms
         from starlayer.graph.show import tabular_full
 
-        terms = JsonTerms(self._prefixes, full=tabular_full(prefixes, what), blanks=self._blanks)
+        terms = JsonTerms(self._prefixes, full=tabular_full(prefixes, what), blanks=self._blanks, tagged=not skip_language)
         if self.type == "ASK":
             return ["boolean"], [["true" if self.askAnswer else "false"]]
         if self.type == "SELECT":
             return [v.value for v in self.vars], [["" if v is None else terms(v) for v in row] for row in self._read_rows()]
         return ["subject", "predicate", "object"], [[terms(t) for t in triple] for triple in self.triples]
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, prefixes: Any = False, skip_language: bool = False) -> str:
         """The result as aligned text for reading: a header, a rule and one line for each SELECT row (an unbound variable is blank), the
         subject, predicate and object of each CONSTRUCT or DESCRIBE triple, or ``true`` or ``false`` for ASK. IRIs are abbreviated with the
-        prefixes of the queried graph; ``prefixes="full"`` writes them whole."""
+        prefixes of the queried graph; ``prefixes="full"`` writes them whole. A language-tagged literal is written ``"text"@lang`` (with its
+        base direction, ``"text"@lang--dir``); ``skip_language=True`` writes its text alone."""
         from starlayer.graph.show import table_text
 
-        header, body = self._table_cells(prefixes, "a table")
+        header, body = self._table_cells(prefixes, "a table", skip_language)
         return body[0][0] if self.type == "ASK" else table_text(header, body)
 
-    def to_csv(self, prefixes: Any = False) -> str:
+    def to_csv(self, prefixes: Any = False, skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a header line and one line for each SELECT row or CONSTRUCT or DESCRIBE triple, or a ``boolean`` column holding
-        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph; ``prefixes="full"`` writes them whole.
-        ``serialize(format="csv")`` writes the standard SPARQL results CSV instead (whole IRIs)."""
+        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph; ``prefixes="full"`` writes them whole; a language-tagged
+        literal is written ``"text"@lang`` unless ``skip_language=True``. ``serialize(format="csv")`` writes the standard SPARQL results CSV instead (whole IRIs)."""
         from starlayer.graph.show import csv_text
 
-        return csv_text(*self._table_cells(prefixes, "a CSV"))
+        return csv_text(*self._table_cells(prefixes, "a CSV", skip_language))
 
     # ---- writing ------------------------------------------------------------------------------------------------
     def serialize(self, destination: Any = None, format: Any = None, **options: Any) -> str | None:  # noqa: A002

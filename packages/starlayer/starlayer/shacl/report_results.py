@@ -236,20 +236,20 @@ class ReportDiff:
         prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
         return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, prefixes: Any = False, annotations: bool = True) -> str:
+    def to_table(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
         """The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
-        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole."""
-        return self._write(results_table, prefixes, "a table", annotations)
+        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone."""
+        return self._write(results_table, prefixes, "a table", annotations, skip_language)
 
-    def to_csv(self, prefixes: Any = False, annotations: bool = True) -> str:
+    def to_csv(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationReport.to_csv()``."""
-        return self._write(results_csv, prefixes, "a CSV", annotations)
+        return self._write(results_csv, prefixes, "a CSV", annotations, skip_language)
 
-    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool) -> str:
+    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool, skip_language: bool = False) -> str:
         from starlayer.graph.show import tabular_full
 
         every = self.added + self.fixed + self.unchanged
-        terms = JsonTerms(results_prefixes(every), full=tabular_full(prefixes, what), blanks=results_blanks(every))
+        terms = JsonTerms(results_prefixes(every), full=tabular_full(prefixes, what), blanks=results_blanks(every), tagged=not skip_language)
         changes = ["added"] * len(self.added) + ["fixed"] * len(self.fixed) + ["unchanged"] * len(self.unchanged)
         return write(every, terms, ("change", changes), annotations)
 

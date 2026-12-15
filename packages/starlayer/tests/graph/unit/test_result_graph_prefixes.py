@@ -37,3 +37,13 @@ def test_the_result_graph_is_a_new_graph_and_does_not_change_the_queried_one():
     assert result.graph is not g
     assert g.prefixes == {"ex": EX}
     assert len(g) == 1
+
+
+def test_a_table_and_a_csv_write_a_language_tag_unless_skipped():
+    g = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+    g.parse(data='@prefix ex: <http://example.org/> . ex:a ex:v "hi"@en, "hej"@sv, "1", "مرحبا"@ar--rtl .', format="turtle")
+    result = g.query("SELECT ?v WHERE { ex:a ex:v ?v } ORDER BY STR(?v)")
+    assert result.to_table().splitlines()[2:] == ["1", '"hej"@sv', '"hi"@en', '"مرحبا"@ar--rtl']
+    assert result.to_csv().splitlines()[1:] == ["1", '"""hej""@sv"', '"""hi""@en"', '"""مرحبا""@ar--rtl"']
+    assert result.to_table(skip_language=True).splitlines()[2:] == ["1", "hej", "hi", "مرحبا"]
+    assert result.to_csv(skip_language=True).splitlines()[1:] == ["1", "hej", "hi", "مرحبا"]

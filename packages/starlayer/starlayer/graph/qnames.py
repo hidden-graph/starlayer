@@ -151,11 +151,14 @@ class JsonTerms:
     with ``typed``, a dict with ``value`` and its ``datatype``, ``language`` and ``direction``), a blank node as ``_:label``, a triple term
     in its N3 form. ``used`` collects the prefixes written, so the output can say what they stand for (``mapping()``)."""
 
-    def __init__(self, prefixes: dict[str, str] | None, typed: bool = False, full: bool = False, blanks: BlankLabels | None = None) -> None:
+    def __init__(self, prefixes: dict[str, str] | None, typed: bool = False, full: bool = False, blanks: BlankLabels | None = None,
+                 tagged: bool = False) -> None:
         """``prefixes`` is the prefix map of the graph the terms come from (``None`` for none). ``full`` writes every IRI whole, as its
-        text, and uses no prefix."""
+        text, and uses no prefix. ``tagged`` writes a language-tagged literal, when ``typed`` is not set, as ``"text"@lang`` (``"text"@lang--dir``
+        with a base direction) instead of its text alone, which is what a table or CSV shows."""
         self.prefixes = prefixes or {}
         self.typed = typed
+        self.tagged = tagged
         self.full = full
         self.blanks = blanks if blanks is not None else BlankLabels()
         self.used: dict[str, str] = {}
@@ -210,6 +213,9 @@ class JsonTerms:
 
     def _literal(self, term: ox.Literal) -> Any:
         if not self.typed:
+            if self.tagged and term.language:
+                direction = "" if term.direction is None else "--" + ("rtl" if term.direction == ox.BaseDirection.RTL else "ltr")
+                return f'"{term.value}"@{term.language}{direction}'
             return term.value
         out: dict[str, Any] = {"value": term.value}
         if term.language:

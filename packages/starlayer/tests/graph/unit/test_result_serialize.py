@@ -173,7 +173,9 @@ def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
 def test_a_select_result_is_an_aligned_table_with_blank_cells_for_unbound_variables():
     g = _people()
     table = g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name ?nick WHERE { ?who ex:name ?name . OPTIONAL { ?who ex:nick ?nick } }").to_table()
-    assert table.splitlines() == ["who       name   nick", "--------  -----  ----", "ex:alice  Alice"]
+    assert table.splitlines() == ["who       name        nick", "--------  ----------  ----", 'ex:alice  "Alice"@en']
+    assert g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name ?nick WHERE { ?who ex:name ?name . OPTIONAL { ?who ex:nick ?nick } }").to_table(skip_language=True).splitlines() == [
+        "who       name   nick", "--------  -----  ----", "ex:alice  Alice"]
 
 
 def test_an_ask_result_is_true_or_false_and_a_construct_result_is_a_table_of_triples():
@@ -195,5 +197,5 @@ def test_a_table_with_prefixes_full_writes_whole_iris_and_has_no_place_for_the_p
     result = g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name WHERE { ?who ex:name ?name }")
     with pytest.raises(ValueError, match="no place for the prefix map"):
         result.to_table(prefixes=True)
-    assert result.to_table(prefixes="full").splitlines() == ["who                       name", "------------------------  -----", "http://example.org/alice  Alice"]
-    assert result.to_table().splitlines()[-1] == "ex:alice  Alice"
+    assert result.to_table(prefixes="full", skip_language=True).splitlines() == ["who                       name", "------------------------  -----", "http://example.org/alice  Alice"]
+    assert result.to_table().splitlines()[-1] == 'ex:alice  "Alice"@en'

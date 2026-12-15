@@ -41,19 +41,19 @@ class ValueCheck:
         out = {"conforms": self.conforms, "results": [r._dict(terms) for r in self.results]}
         return {"prefixes": terms.mapping(), **out} if with_map else out
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, prefixes: Any = False, skip_language: bool = False) -> str:
         """The results as aligned text for reading, with the columns of ``ValidationReport.to_table()``; a check that conforms has only the header. IRIs are abbreviated with the
         prefixes of the report graph; ``prefixes="full"`` writes them whole."""
-        return self._write(results_table, prefixes, "a table")
+        return self._write(results_table, prefixes, "a table", skip_language)
 
-    def to_csv(self, prefixes: Any = False) -> str:
+    def to_csv(self, prefixes: Any = False, skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text; a check that conforms has only the header line."""
-        return self._write(results_csv, prefixes, "a CSV")
+        return self._write(results_csv, prefixes, "a CSV", skip_language)
 
-    def _write(self, write: Any, prefixes: Any, what: str) -> str:
+    def _write(self, write: Any, prefixes: Any, what: str, skip_language: bool = False) -> str:
         from starlayer.graph.show import tabular_full
 
-        return write(self.results, JsonTerms(results_prefixes(self.results), full=tabular_full(prefixes, what), blanks=results_blanks(self.results)))
+        return write(self.results, JsonTerms(results_prefixes(self.results), full=tabular_full(prefixes, what), blanks=results_blanks(self.results), tagged=not skip_language))
 
     def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
         """The check as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix
