@@ -105,7 +105,9 @@ def entailed_view(
     ont = engine_view(ont_graph, "ontology graph") if ont_graph is not None and hasattr(ont_graph, "triples") else None
     if ont is None and ont_graph is not None:  # an iterable of triples is accepted too
         ont = [tuple(to_engine(x) for x in t) for t in ont_graph]
-    return entailed_store_view(data_graph, regimes, engine=engine, timeout=timeout, ont_graph=ont, recompute=recompute)
+    # validation keeps what it did before the option: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
+    on_inconsistent = "raise" if _DIRECT in regimes else "report"
+    return entailed_store_view(data_graph, regimes, engine=engine, timeout=timeout, ont_graph=ont, recompute=recompute, on_inconsistent=on_inconsistent)
 
 
 def declared_regimes(shapes: Any) -> frozenset:

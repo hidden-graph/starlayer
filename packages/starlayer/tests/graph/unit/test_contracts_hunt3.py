@@ -193,6 +193,6 @@ def test_owl_rl_inconsistency_message_is_not_repeated_per_pass():
         "ex:Dog owl:disjointWith ex:Cat . ex:fido a ex:Dog, ex:Cat .",
         format="turtle",
     )
-    closed = graph.infer(entailment=ENTAILMENT["OWL-RDF-Based"])
+    closed = graph.infer(entailment=ENTAILMENT["OWL-RDF-Based"], on_inconsistent="report")
     messages = list(closed.triples((None, URIRef("http://www.daml.org/2002/03/agents/agent-ont#error"), None)))
     assert len(messages) == 1

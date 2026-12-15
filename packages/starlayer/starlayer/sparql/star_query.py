@@ -25,7 +25,7 @@ from typing import Any
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "on_inconsistent"})
 
 
 class StarQuery:
@@ -45,6 +45,7 @@ class StarQuery:
         recompute: str = "onChange",
         engine: str = "hermit",
         timeout: Any = _TIMEOUT_NOT_BOUND,
+        on_inconsistent: str = "raise",
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -69,6 +70,9 @@ class StarQuery:
                 unset by default (the sentinel below), in which case
                 ``StarLayerGraph.query()``'s own default is used instead of
                 this module duplicating that default's actual value.
+            on_inconsistent: ``"raise"`` or ``"report"``, passed through to
+                ``StarLayerGraph.query()`` - what the OWL regimes do when
+                they find the data inconsistent.
         """
         self._text = text
         self._base = base
@@ -82,6 +86,7 @@ class StarQuery:
         self.recompute = recompute
         self.engine = engine
         self.timeout = timeout
+        self.on_inconsistent = on_inconsistent
 
     def run(self, graph: Any, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
@@ -95,7 +100,7 @@ class StarQuery:
                 else ``StarLayerGraph.query()``'s own ``query_object``
                 parameter already accepts a prepared ``Query`` against).
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
-                ``recompute``/``engine``/``timeout``/``base``, overriding the bound
+                ``recompute``/``engine``/``timeout``/``base``/``on_inconsistent``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
 
@@ -108,6 +113,7 @@ class StarQuery:
             entailment=self.entailment,
             recompute=self.recompute,
             engine=self.engine,
+            on_inconsistent=self.on_inconsistent,
         )
         if self.timeout is not _TIMEOUT_NOT_BOUND:
             kwargs["timeout"] = self.timeout
@@ -131,4 +137,5 @@ class StarQuery:
             recompute=kwargs["recompute"],
             engine=kwargs["engine"],
             timeout=kwargs.get("timeout"),
+            on_inconsistent=kwargs["on_inconsistent"],
         )
