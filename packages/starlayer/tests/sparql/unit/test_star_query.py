@@ -124,6 +124,58 @@ class TestRunsAgainstAnOxGraph:
             StarQuery("SELECT ?s WHERE { ?s ?p ?o }", timeout=5).run(g)
 
 
+class TestBoundGraph:
+    Q = "SELECT ?s WHERE { ?s a ex:Employee }"
+
+    def _subjects(self, q, *a, **kw):
+        return {r.s.value for r in q.run(*a, **kw)}
+
+    def test_bound_graph_used_by_run(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, graph=g)) == {EX.a.value}
+
+    def test_run_other_overrides_for_one_call_only(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        other = _graph("@prefix ex: <http://example.org/> . ex:b a ex:Employee .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        assert self._subjects(q, other) == {EX.b.value}
+        assert self._subjects(q) == {EX.a.value}
+
+    def test_no_graph_anywhere_raises(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="needs a graph"):
+            StarQuery(self.Q, initNs={"ex": EX}).run()
+
+    def test_changes_between_runs_are_seen(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        assert self._subjects(q) == {EX.a.value}
+        g.parse(data="@prefix ex: <http://example.org/> . ex:b a ex:Employee .", format="turtle")
+        assert self._subjects(q) == {EX.a.value, EX.b.value}
+        g.remove((EX.a, None, None))
+        assert self._subjects(q) == {EX.b.value}
+
+    def test_changes_are_seen_with_rdfs_entailment(self):
+        g = _graph("@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Manager rdfs:subClassOf ex:Employee . ex:c a ex:Manager .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g, entailment=ENTAILMENT.RDFS)
+        assert self._subjects(q) == {EX.c.value}
+        g.parse(data="@prefix ex: <http://example.org/> . ex:d a ex:Manager .", format="turtle")
+        assert self._subjects(q) == {EX.c.value, EX.d.value}
+        g.remove((EX.c, None, None))
+        assert self._subjects(q) == {EX.d.value}
+
+    def test_a_dataset_changes_between_runs(self):
+        from starlayer.graph import StarLayerDataset
+
+        d = StarLayerDataset(default_union=True)
+        d.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=d)
+        assert self._subjects(q) == {EX.a.value}
+        d.parse(data="<http://example.org/b> a <http://example.org/Employee> .", format="turtle")
+        assert self._subjects(q) == {EX.a.value, EX.b.value}
+
+
 class TestCustomFunctions:
     SHOUT = "urn:fn:shout"
     JOIN = "urn:fn:join"

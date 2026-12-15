@@ -10,6 +10,8 @@ Deliberately does not validate a ``CONSTRUCT`` query's own result graph
 against a SHACL shape - considered and rejected as out of scope for this
 class.
 
+A graph can be bound too, held by reference, for one query run repeatedly against a graph that changes.
+
 Python functions named by IRI (``custom_functions``, ``custom_aggregate_functions``) are bound
 the same way; SPARQL allows extension functions named by an IRI, so the syntax check accepts a call such as
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
@@ -51,6 +53,7 @@ class StarQuery:
         timeout: Any = _TIMEOUT_NOT_BOUND,
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
+        graph: Any | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -83,6 +86,10 @@ class StarQuery:
                 ``StarLayerGraph.query()``. When given, the construction-time
                 syntax check is skipped, because StarLayer's parser does not
                 yet know a custom aggregate and rejects its GROUP BY use.
+            graph: A graph or dataset to run against when :meth:`run` is
+                given none. Held by reference, never copied, so one query
+                run again and again sees whatever the graph holds at each
+                run, including after triples are added or removed.
         """
         self._text = text
         self._base = base
@@ -99,10 +106,11 @@ class StarQuery:
         self.recompute = recompute
         self.engine = engine
         self.timeout = timeout
+        self.graph = graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
 
-    def run(self, graph: Any, **overrides: Any) -> Any:
+    def run(self, graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
 
         Any option bound at construction can be overridden for just this
@@ -110,9 +118,10 @@ class StarQuery:
         changed.
 
         Args:
-            graph: The graph to query (a ``StarLayerGraph``, or anything
-                else ``StarLayerGraph.query()``'s own ``query_object``
-                parameter already accepts a prepared ``Query`` against).
+            graph: The graph to query for this call only, the bound graph
+                being kept; omit it to use the graph bound at construction.
+                A ``StarLayerGraph``, a dataset or a bare store. A
+                ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
                 ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
                 ``custom_aggregate_functions``, overriding the bound
@@ -138,6 +147,10 @@ class StarQuery:
             raise TypeError(f"StarQuery.run() got unexpected option(s): {', '.join(unknown)}")
         kwargs.update(overrides)
 
+        if graph is None:
+            graph = self.graph
+        if graph is None:
+            raise TypeError("StarQuery.run() needs a graph: pass one, or bind graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
         graph = as_oxigraph(graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
