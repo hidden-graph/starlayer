@@ -340,6 +340,7 @@ def validate(
         plan = Plan(shapes_graph=shapes)
         if cache_key is not None:
             plan_cache[cache_key] = plan
+    plan.check_declared_parameters()  # (once per plan: an ill-formed parameter value of a declared component is a ShapeError, issue 194)
     results = run(
         plan,
         data_graph,
