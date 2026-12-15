@@ -6,9 +6,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 29 guides, in the table below.
+- **Not yet Good:** 28 guides, in the table below.
 
-**Signed Off (4 of 44):** 01.01, 02.01, 02.02, 02.03.
+**Signed Off (5 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04.
 
 **Good (11 of 44):** 02.06, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
@@ -16,7 +16,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 | Guide | Importance | Summary of problems |
 |---|---|---|
-| 02.04 Reading and building graph content | High | Unnumbered `###` headings; garbled `profile()` list (cell 25); thin setup cell; `value()` unexplained; `set_default_prefixes(None)` is process-wide. |
 | 02.05 Combining and comparing graphs | Medium | Later sections are thin (`min_overlap`, `max_changes`, `mode="in-place"`, `ignore_imports`); no failing-import example; `skolemize` prints no IRI. |
 | 02.07 OWL 2 DL reasoning | Medium | The install cell raises on purpose; unnumbered "Appendix" heading; RustDL shown with no HermiT comparison; no timings. |
 | 02.08 OWL 2 Manchester syntax | Medium | `set_default_prefixes` persists for the kernel; the OWL RL contrast is not shown; no list of constructs that do not round-trip. |
@@ -79,7 +78,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 3 | 06.01 and 06.04 | Medium / Low | They duplicate each other (list, load, validate, `derive_conforms_to`). 06.04 lists 5 prefix pairs plus `shacl_shacl` while the registry has 18 entries, needs the network for cell 17 without saying so, and calls `spexpr_owl` a vocabulary where the registry says `syntax-tree-graph`. 06.01 promises text-to-object parsing it does not cover, and its Manchester bullet links 02.08, not 06.03. |
 | 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
 | 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
-| 6 | 02.02, 02.03, 02.04, 02.05 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. 02.04: unnumbered `###` headings, a garbled `profile()` list, a setup cell that defines too little. 02.05: `min_overlap` and `max_changes` are not named, no failing-import example, `skolemize` shows no IRI. |
+| 6 | 02.02, 02.03, 02.04, 02.05 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. 02.05: `min_overlap` and `max_changes` are not named, no failing-import example, `skolemize` shows no IRI. |
 | 7 | 02.07 and 02.08 | Medium | 02.07: the install cell raises on purpose, which breaks "Run all"; RustDL is shown with no HermiT comparison; an unnumbered "Appendix" heading. 02.08: `set_default_prefixes` persists for the kernel and the text does not say so; the OWL RL contrast is not shown. |
 | 8 | 03.02, 03.03, 03.04 | High / Medium | 03.02: in-cell labels "2.1", "3.1" do not match 03.02.x; the last two sentences repeat. 03.03: the `check_query` warning names an unexplained `sqe:where` pattern, `StarQuery` does not accept custom functions (not said), no link to 05.11 or 07.03. 03.04: "DL reasoning guide" links to Appendix B2 instead of 02.07, and `OWL-Direct` is never exercised. |
 | 9 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
@@ -91,10 +90,10 @@ Cross-cutting:
 - Every import, keyword argument and link in the 44 notebooks resolves. No notebook uses `pretty=`, a removed format alias or `srl:`. No notebook has a leftover `CLAUDE:` or TODO note or an empty cell.
 - The grouped default and `format="flat"` are used consistently, and 07.01 covers the RDF 1.1 write and read. 02.01 and 02.03 do not mention `parse(..., rdf_version="1.1")`, and 01.01 does not mention the `sqe:` syntax-tree route.
 - Saved outputs in 05.10 (cells 6, 19 and 31) and Appendix C (cell 37) include `StarLayerFidelityWarning` text, some with local file paths, and nothing in the text explains them. 05.06 (cell 42) and 05.11 (cell 31) have the same.
-- Style drift: `####` headings in 05.06 and 05.08 (STYLE_GUIDE section 4), unnumbered `###` headings in 02.04, 05.08 and 02.07, and appendix sections numbered "1." instead of "A.1".
+- Style drift: `####` headings in 05.06 and 05.08 (STYLE_GUIDE section 4), unnumbered `###` headings in 05.08 and 02.07, and appendix sections numbered "1." instead of "A.1".
 - Many guides open with a list or a general statement rather than one concrete capability (STYLE_GUIDE section 2): 01.01, 02.01 to 02.05, 03.03, 03.04, 04.03, 05.01, 05.12, 06.01, Appendices A to C and E.
-- Setup cells repeat the `SH` / `set_default_prefixes` boilerplate. `set_default_prefixes` changes a process-wide setting in 02.04, 02.08, 05.13 and Appendix C without saying so.
-- Cells in several guides depend on variables from earlier cells (02.03, 02.04, 04.04, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
+- Setup cells repeat the `SH` / `set_default_prefixes` boilerplate. `set_default_prefixes` changes a process-wide setting in 02.08, 05.13 and Appendix C without saying so.
+- Cells in several guides depend on variables from earlier cells (02.03, 04.04, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
 - Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarLayerDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
 - `docs/working/notes-on-guides.md`: item 8 (complete the profiling section) is done and can be dropped; item 7 (introduce `StarLayerSchema` when SHACL starts) is not done and the term appears nowhere in the library or the guides; item 9 (inference on a backend) is open; item 11 (registry URLs) is open.
@@ -109,7 +108,7 @@ Cross-cutting:
 | 02.01 Graphs | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
-| 02.04 Reading and building graph content | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 02.04 Reading and building graph content | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.05 Combining and comparing graphs | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-11 | 2026-12-11 | yes | Good |
 | 02.07 OWL 2 DL reasoning | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -164,7 +163,7 @@ Cross-cutting:
 
 **02.03 The Oxigraph-backed graph** (Medium, signed off 2026-12-13). A method table for `.ox`, two loading routes and a working rdflib round trip. Reviewed with the maintainer: the rdflib example (cell 8) imports its own names; a paragraph points to 07.02 for on-disk, read-only and remote stores; the RDF 1.1 encoding sentence in 02.03.2 now names `parse(..., rdf_version="1.1")` and points to 07.01.3; the stale sentence in the parked 02.03 file is fixed. The opening was left as it was.
 
-**02.04 Reading and building graph content** (High, minor issues). Thorough and accurate on terms, lists, walks, prefixes and `profile()`. Unnumbered `###` headings (cells 13, 15, 23), a garbled `profile()` list (cell 25), a setup cell that defines only `EXL`, `NamedNode` and `literal` while later cells use more, `value()` used but never explained, and `set_default_prefixes(None)` in cell 22 is process-wide.
+**02.04 Reading and building graph content** (High, signed off 2026-12-13). Terms, triples and quads, Turtle text, lists, `set`/`value`/`add` writes, transitive walks, prefixes and `profile()`, reviewed with the maintainer. Sections are numbered 02.04.x; the imports and `Quad` are in the first cell; each section builds the graph it uses; the `profile()` and dataset profile print `to_json()`; `quads()` shows 4-tuples; `set_default_prefixes` puts the process default back. It needs the `to-json-completeness` work, which is merged.
 
 **02.05 Combining and comparing graphs** (Medium, minor issues). The set operators, `diff` and `GraphDelta` and `align_blank_nodes` are correct. Later sections are thin: `min_overlap` and `max_changes` are not named, there is no failing-import example although cell 10 describes one, `mode="in-place"` and `ignore_imports=True` are not shown, and `skolemize` prints no IRI.
 
