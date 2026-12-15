@@ -82,6 +82,7 @@ RELAXED_PATHS: tuple[URIRef, ...] = (
     SH.languageIn,  # a list parameter: the output nodes of the expression are its members
     SH["class"],
     SH.datatype,
+    SH.deactivated,  # SHACL 1.2 Core: a node expression, or the boolean literals
 )
 
 

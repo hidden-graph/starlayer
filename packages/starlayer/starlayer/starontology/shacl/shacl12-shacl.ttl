@@ -832,10 +832,6 @@ shsh:ShapeShape a sh:NodeShape ;
     ], [
         sh:datatype xsd:boolean ;
         sh:maxCount 1 ;
-        sh:path sh:deactivated
-    ], [
-        sh:datatype xsd:boolean ;
-        sh:maxCount 1 ;
         sh:path sh:uniqueMembers
     ], [
         sh:or (
@@ -850,6 +846,11 @@ shsh:ShapeShape a sh:NodeShape ;
     ], [
         sh:nodeKind sh:IRI ;
         sh:path sh:targetClass
+    ], [
+        sh:datatype xsd:boolean ;
+        sh:deactivated true ;
+        sh:maxCount 1 ;
+        sh:path sh:deactivated
     ], [
         sh:node shsh:NodeShapeShape ;
         sh:path sh:memberShape
@@ -2746,6 +2747,16 @@ stsh:ShapeShapeOverrides a sh:NodeShape ;
         ) ;
         sh:path sh:flags
     ], [
+        sh:maxCount 1 ;
+        sh:message "sh:deactivated is one xsd:boolean or one node expression."@en ;
+        sh:or (
+            [
+                sh:datatype xsd:boolean
+            ]
+            stsh:ExpressionValueShape
+        ) ;
+        sh:path sh:deactivated
+    ], [
         sh:node stsh:IRIOrPathShape ;
         sh:path sh:equals
     ], [
@@ -2779,6 +2790,7 @@ stsh:ShapeShapeOverrides a sh:NodeShape ;
     ] ;
     sh:targetSubjectsOf sh:class,
         sh:datatype,
+        sh:deactivated,
         sh:disjoint,
         sh:equals,
         sh:flags,
