@@ -78,7 +78,7 @@ def test_skolemize_replaces_blank_nodes_inside_triple_terms_consistently():
     g = StarLayerGraph()
     g.add((E("x"), E("s"), b))
     g.add((E("y"), E("s"), ox.Triple(E("q"), E("r"), b)))
-    sk = g.skolemize()
+    sk = g.skolemize(authority="http://example.org")
     (skolem,) = [o for _, _, o in sk.triples((E("x"), E("s"), None))]
     assert isinstance(skolem, ox.NamedNode)
     (tt,) = [o for _, _, o in sk.triples((E("y"), E("s"), None))]
@@ -89,7 +89,7 @@ def test_skolemize_replaces_blank_nodes_inside_triple_terms_consistently():
 def test_skolemize_triple_term_subject_position():
     g = StarLayerGraph()
     g.add((E("x"), E("s"), ox.Triple(BNode("x1"), E("b"), E("c"))))
-    (tt,) = [o for _, _, o in g.skolemize().triples((None, None, None))]
+    (tt,) = [o for _, _, o in g.skolemize(authority="http://example.org").triples((None, None, None))]
     assert isinstance(tt.subject, ox.NamedNode)
 
 
@@ -145,3 +145,14 @@ def test_infer_rdf_is_a_closure():
     f = g.infer(ENTAILMENT.RDF)
     assert (RDF.type, RDF.type, RDF.Property) in f
     assert set(f.infer(ENTAILMENT.RDF)) == set(f)
+
+
+def test_skolemize_needs_an_authority_and_uses_the_well_known_path():
+    g = StarLayerGraph()
+    g.add((E("x"), E("s"), BNode("x1")))
+    with pytest.raises(TypeError, match="authority"):
+        g.skolemize()
+    (o,) = [o for _, _, o in g.skolemize(authority="http://example.org").triples((None, None, None))]
+    assert o.value.startswith("http://example.org/.well-known/genid/")
+    (o,) = [o for _, _, o in g.skolemize(authority="http://example.org", basepath="/ids/").triples((None, None, None))]
+    assert o.value.startswith("http://example.org/ids/")

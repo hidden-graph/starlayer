@@ -1,8 +1,9 @@
 """``skolemize`` / ``de_skolemize`` (Oxigraph has none), ``cbd`` (concise bounded description) and ``empty_like``.
 
 Ported from rdflib's ``Graph.skolemize`` / ``de_skolemize`` / ``cbd`` as ``StarLayerGraph`` and ``StarLayerDataset`` use them.
-The skolem IRI is rdflib's: ``https://rdflib.github.io/.well-known/genid/rdflib/<bnode id>``, so output and input interoperate
-with the old class.
+``skolemize`` needs the caller's ``authority`` and makes ``<authority>/.well-known/genid/<bnode id>``. ``skolem_iri`` without arguments, which
+the endpoint writers use, makes rdflib's IRI, ``https://rdflib.github.io/.well-known/genid/rdflib/<bnode id>``, and ``de_skolemize`` restores
+that one's original id.
 """
 
 from __future__ import annotations
@@ -81,9 +82,15 @@ def _rewrite(g: Any, target: Any, fn: Callable[[Any], Any]) -> Any:
     return target
 
 
-def skolemize(g: Any, new_graph: Any = None, bnode: Any = None, authority: str | None = None, basepath: str | None = None) -> Any:
+def skolemize(g: Any, *, authority: str, new_graph: Any = None, bnode: Any = None, basepath: str = SKOLEM_GENID) -> Any:
     """Blank nodes of subjects and objects (inside triple terms too) as skolem IRIs, into ``new_graph`` (default a new
-    ``StarLayerGraph``). With ``bnode`` only that blank node is replaced."""
+    ``StarLayerGraph``). With ``bnode`` only that blank node is replaced.
+
+    Args:
+        authority: the web address of a domain the caller controls (``http://example.org``); there is no default, because a skolem
+            IRI must be in a namespace its minter owns.
+        basepath: the path before the blank node id, ``/.well-known/genid/`` (the path RDF 1.1 reserves for skolem IRIs) unless given.
+    """
     if new_graph is None:
         new_graph = _new_graph_like(g)
     else:

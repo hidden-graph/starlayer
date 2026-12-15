@@ -568,7 +568,7 @@ class TestSkolemizeDeskolemize:
         g = StarLayerGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('claim1'), ex('about'), tt))
-        result = g.skolemize()
+        result = g.skolemize(authority="http://example.org")
         assert isinstance(result, StarLayerGraph)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in result
 
@@ -584,7 +584,7 @@ class TestSkolemizeDeskolemize:
         ds = StarLayerDataset(default_union=False)
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         ds.add((ex('claim1'), ex('about'), tt))
-        result = ds.skolemize()
+        result = ds.skolemize(authority="http://example.org")
         assert isinstance(result, StarLayerGraph)
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in result
 
@@ -602,7 +602,7 @@ class TestSkolemizeDeskolemize:
         g = StarLayerGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         try:
-            g.skolemize(new_graph=Graph())
+            g.skolemize(authority="http://example.org", new_graph=Graph())
         except TypeError as e:
             assert "must be an StarLayerGraph" in str(e)
         else:
