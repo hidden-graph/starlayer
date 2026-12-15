@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 25 guides, in the table below.
 
-**Signed Off (8 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06, 02.07, 02.08.
+**Signed Off (9 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06, 02.07, 02.08, 03.01.
 
-**Good (11 of 44):** 02.05, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (10 of 44):** 02.05, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -109,7 +109,7 @@ Cross-cutting:
 | 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 02.07 OWL 2 DL reasoning | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 02.08 OWL 2 Manchester syntax | 2026-12-15 | 2026-12-15 | yes | Signed Off |
-| 03.01 SPARQL | 2026-12-13 | 2026-12-13 | yes | Good |
+| 03.01 SPARQL | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 03.02 SPARQL 1.2 in queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.03 Preparing, extending and checking queries | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.04 SPARQL entailment | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -171,7 +171,7 @@ Cross-cutting:
 
 ### 03 SPARQL
 
-**03.01 SPARQL** (High, good). Follows the maintainer's review copy: SELECT, ASK, CONSTRUCT and DESCRIBE results (a `to_table()` and a `serialize(format="json")` example, bindings as plain values, the result graph carrying the graph's prefixes), prefixes with `initNs` and `PREFIX` lines, writing results (`to_json()`, `to_table()` and `to_csv()` with a pointer to Appendix E; `serialize()` as csv, tsv, xml and json; RDF formats pointed to 07.01), SPARQL Update on a graph and on a dataset. Cross-references to 01.01, 02.02, 03.02, 03.03 and 07.01 are named. The CONSTRUCT N-Triples and Turtle-with-prefixes examples that were in 03.01.4 are not in the review copy. Not covered: `base=`, `FROM` / `GRAPH` in queries, `SERVICE`, `LOAD` / `CLEAR` / `DROP`, `imports_loader` and `ignore_imports`.
+**03.01 SPARQL** (High, signed off 2026-12-15). Running a query (SELECT rows and bindings, ASK, CONSTRUCT; relative IRIs with `base=` or a `BASE` line), prefixes with `initNs` and `PREFIX` lines, writing results (`to_json()`, `to_table()` and `to_csv()` with a pointer to Appendix E; `serialize()` as csv, tsv, xml and json), DESCRIBE and CONSTRUCT (templates, the short form, RDF formats pointed to 07.01), SPARQL 1.2 Update (`INSERT DATA`, `INSERT ... WHERE`, `DELETE WHERE`), datasets (`GRAPH`, `FROM`, `FROM NAMED`, `default_union=False`, updating a dataset and one named graph, `CLEAR` and `DROP`), and data from other sources (`SERVICE` on the Wikidata endpoint and `LOAD` of the RDF Schema vocabulary). Cross-references are links. The `SERVICE` and `LOAD` examples need network access and print a message when there is none. Not covered: `imports_loader`, `ignore_imports` and `ont_graph` with `query(entailment=)` (02.06.6 and 03.04).
 
 **03.02 SPARQL 1.2 in queries** (High, minor issues). Triple functions, annotation and reifier syntax, language and direction functions and `VERSION`, all against one shared graph with matching output. In-cell labels "2.1", "3.1", "4.2", "5.1" do not match 03.02.x; `EX` and `RDF` are unused; the last two sentences repeat; a leading `print()` and the type name `Triple` expose pyoxigraph.
 
