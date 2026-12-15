@@ -840,15 +840,16 @@ class _Base:
         A name that is not one of these four regimes (D-Entailment included) raises ``ExecutionError`` of kind ``"unsupported"``,
         and a value that is neither text nor an IRI a ``TypeError``.
 
-        With an OWL regime the graph's ``owl:imports`` count, as for ``infer()``: ``resolved_imports()`` of this graph (each import must be a
+        The graph's ``owl:imports`` count for every regime, as for ``infer()``: ``resolved_imports()`` of this graph (each import must be a
         subject of the graph, a built-in ontology or loaded by the graph's ``imports_loader``, or the call raises ``ExecutionError`` kind
         ``"import"``, ``error.unresolved`` lists the IRIs); the imported triples are read by the reasoner and are not in the query's data.
         ``imports_loader=`` / ``ignore_imports=`` override the graph's own settings for this call; ``ignore_imports=True`` loads and
-        checks nothing. RDF and RDFS, which are the rewrite, ignore all of it.
+        checks nothing.
 
-        ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: with an OWL regime the reasoner reads it
-        with the graph and its imports, and it is not in the query's data. With RDF or RDFS it raises ``ValueError`` (``infer()`` takes it
-        for every regime). A graph given as ``ont_graph`` is watched by ``recompute="onChange"``; an iterable is part of the cache key.
+        ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: the reasoner reads it with the graph and
+        its imports, and it is not in the query's data. A graph given as ``ont_graph`` is watched by ``recompute="onChange"``; an iterable
+        is part of the cache key. RDF and RDFS are the rewrite, which reads only the graph it queries, so a graph with imports or an
+        ``ont_graph`` is queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``recompute`` as above).
 
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
@@ -860,20 +861,19 @@ class _Base:
             error = ent.unsupported_regimes([regime])
             if error is not None:
                 raise error
-        if ont_graph is not None and regime not in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME):
-            raise ValueError("ont_graph= is only used with entailment=ENTAILMENT['OWL-RDF-Based'] or ENTAILMENT['OWL-Direct'] in query(): "
-                             "RDF and RDFS entailment rewrite the query and read only this graph (use infer(ont_graph=) to close a graph over an ontology).")
         if regime != ent.OWL_DIRECT_REGIME:
             if engine != "hermit":
                 raise ValueError(f"engine={engine!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit engine= otherwise.")
             if timeout is not None:
                 raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit timeout= otherwise.")
-        if regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME):
+        if regime is not None:
+            imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
+        # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this graph
+        if regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME) or (regime is not None and (imported or ont_graph is not None)):
             if recompute not in ("always", "never", "onChange"):
                 raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
             from starlayer.graph.entailment import cache
 
-            imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
             if ont_graph is None:
                 ontology = list(imported) if imported else None
             elif imported:

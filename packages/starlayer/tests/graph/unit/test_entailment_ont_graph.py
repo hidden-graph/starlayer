@@ -78,6 +78,16 @@ def test_query_sees_a_change_to_the_ontology_graph_with_recompute_on_change():
     assert data.query(ASK, entailment=ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology).askAnswer
 
 
-def test_query_refuses_an_ontology_graph_for_the_rewritten_regimes():
-    with pytest.raises(ValueError, match="ont_graph"):
-        graph(DATA).query(ASK, entailment=ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY))
+@pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS])
+def test_query_with_rdf_or_rdfs_reads_the_ontology_graph_through_the_closed_copy(regime):
+    data = graph(DATA)
+    assert not data.query(ASK, entailment=regime).askAnswer
+    answer = data.query(ASK, entailment=regime, ont_graph=graph(ONTOLOGY)).askAnswer
+    assert answer is (regime == ENTAILMENT.RDFS)
+    assert len(data) == 1
+
+
+def test_query_with_rdfs_reads_the_imported_ontology():
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
+    ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
+    assert data.query(ASK, entailment=ENTAILMENT.RDFS, imports_loader=lambda iri: ontology).askAnswer

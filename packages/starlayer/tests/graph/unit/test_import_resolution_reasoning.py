@@ -52,10 +52,23 @@ OWL_RL = ENTAILMENT["OWL-RDF-Based"]
 
 
 @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS])
-def test_rdf_and_rdfs_entailment_give_imports_no_meaning(regime):
+def test_rdf_and_rdfs_entailment_resolve_imports_too(regime):
     g = importing(n("a"))
     g.add((n("x"), n("p"), n("y")))
-    assert g.infer(regime) is not None  # no error: neither a loader nor ignore_imports needed
+    with pytest.raises(ExecutionError) as caught:
+        g.infer(regime)
+    assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
+    assert g.infer(regime, ignore_imports=True) is not None
+
+
+def test_rdfs_entailment_reads_the_imported_ontology_and_leaves_it_out_of_the_result():
+    sub = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+    g = importing(n("a"))
+    g.add((n("fido"), RDF_TYPE, n("Dog")))
+    loader = Loader({n("a"): ontology(n("a"), (n("Dog"), sub, n("Animal")))})
+    result = g.infer(ENTAILMENT.RDFS, imports_loader=loader)
+    assert (n("fido"), RDF_TYPE, n("Animal")) in result
+    assert (n("Dog"), sub, n("Animal")) not in result
 
 
 def test_infer_with_an_owl_regime_raises_for_an_unresolved_import_and_accepts_a_loader():
@@ -132,9 +145,9 @@ def test_a_changed_loader_is_a_different_entailed_copy():
     assert g.query(ask, entailment=OWL_RL).askAnswer is True  # the same store, other imported triples: not the kept copy
 
 
-def test_rdf_and_rdfs_never_ask_the_loader():
-    loader = Loader({})
+def test_rdf_and_rdfs_ask_the_loader_like_the_owl_regimes():
+    loader = Loader({n("a"): ontology(n("a"))})
     g = importing(n("a"), imports_loader=loader)
     g.infer(ENTAILMENT.RDFS)
     g.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS)
-    assert loader.calls == []
+    assert n("a") in loader.calls

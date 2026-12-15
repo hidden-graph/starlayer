@@ -167,11 +167,9 @@ def _rules_delta(g: Any, regimes: frozenset[str]) -> set[tuple[Any, Any, Any]]:
 
 
 def _with_imports(g: Any, regimes: frozenset[str], imports_loader: Any, ignore_imports: bool | None) -> Any:
-    """``g`` as the reasoner reads it: for the OWL regimes (``OWL-RDF-Based``, ``OWL-Direct``), ``g`` plus the triples of its ``owl:imports``
-    closure, resolved or raising (``g.resolved_imports()``, the graph's own loader and flag unless the call overrides them: ``ExecutionError``
-    kind ``"import"``); ``g`` itself for RDF and RDFS, which give ``owl:imports`` no meaning, and when nothing is imported."""
-    if not regimes & {OWL_RL_REGIME, OWL_DIRECT_REGIME}:
-        return g
+    """``g`` as the reasoner reads it: ``g`` plus the triples of its ``owl:imports`` closure, resolved or raising (``g.resolved_imports()``,
+    the graph's own loader and flag unless the call overrides them: ``ExecutionError`` kind ``"import"``), for every regime; ``g`` itself
+    when nothing is imported."""
     from starlayer.graph.imports import graph_imports
 
     imported = graph_imports(g, imports_loader, ignore_imports)
@@ -219,12 +217,12 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     "in-place" adds the new triples to ``g`` and returns it. ``entailment`` is a regime IRI (``NamedNode`` or ``str``) or an
     iterable of them. ``target_graph`` must be an ``StarLayerGraph`` / ``StarLayerDataset``.
 
-    For the OWL regimes (``OWL-RDF-Based``, ``OWL-Direct``) the ontology's ``owl:imports`` count: ``g.resolved_imports()``, each import must be
+    The graph's ``owl:imports`` count for every regime: ``g.resolved_imports()``, each import must be
     resolved or the call raises ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs), as for ``resolve_imports()``. An
     import is satisfied when its IRI is a subject of ``g``, a built-in ontology of the ``starontology`` registry, or loaded by the graph's
     ``imports_loader`` (nothing is fetched without one). ``imports_loader=`` (``loader(iri) -> graph | None``) and ``ignore_imports=``
     override the graph's own settings for this call. The imported triples are read by the reasoner and are not part of the result.
-    ``ignore_imports=True`` loads and checks nothing. RDF and RDFS entailment give ``owl:imports`` no meaning and ignore all of it.
+    ``ignore_imports=True`` loads and checks nothing.
 
     ``ont_graph`` is an ontology kept apart from the data: a ``StarLayerGraph`` or an iterable of triples that every regime reads with
     ``g`` and that is never part of the result, like an import. It is the same idea as the ``ont_graph=`` of SHACL validation.

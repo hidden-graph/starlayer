@@ -72,7 +72,7 @@ def infer_types(shapes_graph: Any) -> Any:
     entailed.extend(
         [
             (s, p, o)
-            for s, p, o in combined.infer(ENTAILMENT.RDFS, mode="delta").triples((None, None, None))
+            for s, p, o in combined.infer(ENTAILMENT.RDFS, mode="delta", ignore_imports=True).triples((None, None, None))
             if p == RDF.type and s in nodes and isinstance(o, ox.NamedNode) and o.value.startswith(_SH_NS)
         ]
     )
