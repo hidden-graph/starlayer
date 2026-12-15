@@ -1,6 +1,6 @@
 """Private module: not directly importable from outside this package.
-Only ``RuleSet`` and ``TriplePattern`` are re-exported from ``srl.py``
-(e.g. ``srl.RuleSet``), so there's one real path to those two, not two
+Only ``StarRuleSet`` and ``TriplePattern`` are re-exported from ``srl.py``
+(e.g. ``srl.StarRuleSet``), so there's one real path to those two, not two
 paths - everything else here (``_Rule``, ``_Data``, ``_FilterElement``,
 ``_AssignmentElement``, ``_NegationElement``) is private.
 
@@ -273,9 +273,9 @@ class _Rule:
     directly. No public function or method takes or returns a ``Rule``,
     and it has no public methods of its own (``_is_run_once`` below is
     private too) - the only way a caller would ever touch one is by
-    walking ``RuleSet.rules``, an inspection/editing concern this API
+    walking ``StarRuleSet.rules``, an inspection/editing concern this API
     doesn't cover yet. ``TriplePattern`` is the one type that passes this
-    test (it's ``RuleSet.query()``'s own ``goal_pattern`` parameter type,
+    test (it's ``StarRuleSet.query()``'s own ``goal`` parameter type,
     so a caller must be able to construct one) - nothing requires
     ``_Rule`` publicly."""
 
@@ -335,7 +335,7 @@ class PlanRule:
     """One rule as it appears in a :class:`RulePlan`.
 
     Attributes:
-        index: The rule's position in ``RuleSet.rules`` (0-based).
+        index: The rule's position in ``StarRuleSet.rules`` (0-based).
         id: The rule's IRI, or ``None`` if it has none.
         text: The rule rendered as SRL text (full IRIs, no prefixes).
     """
@@ -384,7 +384,7 @@ class PlanEdge:
 @showable
 @dataclass(frozen=True)
 class RulePlan:
-    """How a rule set will be evaluated, from :meth:`RuleSet.plan` -
+    """How a rule set will be evaluated, from :meth:`StarRuleSet.plan` -
     nothing is run to produce it.
 
     Attributes:
@@ -432,14 +432,23 @@ class RulePlan:
         return ["stratum", "runs", "rule", "depends on"], rows
 
 
+# Sentinel for "no override given on this call": ``None`` is a real value for ``inference=`` (it switches a bound regime off), so
+# an omitted keyword needs a marker of its own.
+_BOUND = object()
+
+
 @showable
-@dataclass
-class RuleSet:
+@dataclass(init=False)
+class StarRuleSet:
     """§4.1 "Rule set" - ``rules`` + ``data`` blocks + ``imports`` (IRIs of
-    other rule sets to inline, §4.5 "Processing Imports"). A "resolved rule
+    other rule sets to inline, §4.5 "Processing Imports"), made from SRL text and bound with the options that
+    :meth:`infer`, :meth:`query`, :meth:`materialize` and :meth:`plan` otherwise take on every call. A "resolved rule
     set" (§4.5) is one whose ``imports`` list is empty because every import
     has already been recursively inlined - not modeled as a separate type
-    here, just a ``RuleSet`` with ``imports == []``.
+    here, just a ``StarRuleSet`` with ``imports == []``.
+
+    The options are held beside the syntax tree and take no part in equality or in the RDF encoding of the tree
+    (``_ruleset_to_tree()``/``_tree_to_ruleset()``, ``srl.py``), so a rule set decoded from RDF carries none.
 
     Attributes:
         rules: The rule set's rules.
@@ -447,20 +456,115 @@ class RuleSet:
         imports: IRIs of other rule sets to inline.
     """
 
-    rules: list[_Rule] = field(default_factory=list)
-    data: list[_Data] = field(default_factory=list)
-    imports: list[ox.NamedNode] = field(default_factory=list)
-    prefixes: dict[str, str] = field(default_factory=dict, compare=False, repr=False)
+    rules: list[_Rule]
+    data: list[_Data]
+    imports: list[ox.NamedNode]
+    prefixes: dict[str, str] = field(compare=False, repr=False)
     """The ``PREFIX`` declarations of the text this rule set was parsed from (prefix -> namespace), empty for one built by hand.
     Informative only: names in the rules are already absolute IRIs, and it takes no part in equality. ``infer()`` on an
     Oxigraph graph gives these prefixes to the result."""
+
+    def __init__(
+        self,
+        text: str,
+        base: str | None = None,
+        *,
+        inference: Any | None = None,
+        imports_loader: Any | None = None,
+        ignore_imports: bool = False,
+        graph: Any | None = None,
+    ) -> None:
+        """Parse ``text`` as SRL and bind the options every run would otherwise be given.
+
+        Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
+        is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
+        reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :func:`~starlayer.sparql.validate_sparql_tree`
+        reports all three for the rule set's tree; running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2
+        condition raises a ``FormatError`` (kind ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``),
+        so it never evaluates to a wrong answer.
+
+        With ``imports_loader`` (as for :func:`~starlayer.sparql.srl.resolve_imports`) the ``IMPORTS`` are resolved here, while
+        the text is read, and the rule set is the resolved one (``is_resolved`` is true); ``base`` is then also the IRI the text
+        was read from, so a document that imports itself is not read again. The loader stays bound as the default for the runs.
+
+        Args:
+            text: The SRL rule-set text.
+            base: Base IRI for resolving relative IRIs, if any.
+            inference: An entailment regime IRI (or iterable of them) applied to the graph before each run, as for :meth:`infer`.
+            imports_loader: ``imports_loader(iri) -> str | StarRuleSet``, as for :func:`~starlayer.sparql.srl.resolve_imports`.
+                Without one, a rule set with ``IMPORTS`` is kept with them unresolved (reading text is not resolving it: running
+                it raises, and ``validate_sparql_tree`` reports them); with one, every import must be resolved or this raises.
+            ignore_imports: Resolve nothing here, even with a loader, and leave the ``IMPORTS`` out of every run.
+            graph: A graph to run against when a call is given none. Held by reference, never copied, so the same rule set
+                run again sees whatever the graph holds at each run.
+
+        Raises:
+            FormatError: (kind "srl") For text outside the SRL grammar, an undeclared prefix or a property path SRL does not allow.
+            ExecutionError: (kind ``"import"``) and FormatError (kind ``"srl"``): With ``imports_loader``, as for ``resolve_imports()``.
+        """
+        from .parse_srl import parse_srl
+
+        parsed = parse_srl(text, base)
+        if imports_loader is not None and parsed.imports:
+            from . import srl
+
+            parsed = srl._resolve_imports(parsed, imports_loader, location=base, check=False, ignore_imports=ignore_imports)
+        self.rules = parsed.rules
+        self.data = parsed.data
+        self.imports = parsed.imports
+        self.prefixes = parsed.prefixes
+        self.inference = inference
+        self.imports_loader = imports_loader
+        self.ignore_imports = ignore_imports
+        self.graph = graph
+
+    @classmethod
+    def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None) -> StarRuleSet:
+        """A rule set from its parts, with no option bound: what the parser, the decoder of the RDF tree and import resolution make."""
+        made = object.__new__(cls)
+        made.rules = list(rules)
+        made.data = list(data)
+        made.imports = list(imports)
+        made.prefixes = dict(prefixes or {})
+        made.inference = None
+        made.imports_loader = None
+        made.ignore_imports = False
+        made.graph = None
+        return made
+
+    def _copy(self, **changes: Any) -> StarRuleSet:
+        """A copy with the given parts replaced and the bound options kept."""
+        made = object.__new__(type(self))
+        made.__dict__.update(self.__dict__)
+        for name, value in changes.items():
+            setattr(made, name, value)
+        return made
 
     def _show_prefixes(self) -> Any:
         return self.prefixes or None
 
     def _show(self, terms: Any) -> dict[str, Any]:
-        """What ``to_dict()`` and ``to_json()`` write: the IRIs it imports, each rule as its position, IRI and SRL text, and the triples of its DATA blocks."""
+        """What ``to_dict()`` and ``to_json()`` write: the IRIs it imports, each rule as its position, IRI and SRL text, the triples of its DATA blocks and
+        the options as bound (``None`` when unset; a bound graph by its size, never its content)."""
         from . import srl
+
+        def iri_text(value: Any) -> str:
+            return str(getattr(value, "value", value))
+
+        def regime(bound: Any) -> Any:
+            if bound is None:
+                return None
+            if isinstance(bound, str) or hasattr(bound, "value"):
+                return iri_text(bound)
+            return sorted(iri_text(r) for r in bound)
+
+        def graph_size(bound: Any) -> Any:
+            if bound is None:
+                return None
+            kind = type(bound).__name__
+            if not hasattr(bound, "__len__"):
+                return {"type": kind}
+            return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
 
         return {
             "imports": [terms(i) for i in self.imports],
@@ -468,7 +572,22 @@ class RuleSet:
                 {"index": index, "id": None if rule.id is None else terms(rule.id), "text": srl._rule_text(rule, {})} for index, rule in enumerate(self.rules)
             ],
             "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
+            "inference": regime(self.inference),
+            "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
+            "ignore_imports": self.ignore_imports,
+            "graph": graph_size(self.graph),
         }
+
+    def _bound(self, given: Any, bound: Any) -> Any:
+        """The option for one call: what the call gave, else the bound value."""
+        return bound if given is _BOUND else given
+
+    def _graph_for(self, graph: Any, method: str) -> Any:
+        """The graph a call runs on: the one it was given, else the bound one; ``TypeError`` when there is neither."""
+        graph = self.graph if graph is None else graph
+        if graph is None:
+            raise TypeError(f"StarRuleSet.{method}() needs a graph: pass one, or bind graph= at construction")
+        return graph
 
     @property
     def is_resolved(self) -> bool:
@@ -476,23 +595,21 @@ class RuleSet:
         it was parsed covered only the rules in its own text, until :func:`~starlayer.sparql.srl.resolve_imports` resolves it."""
         return not self.imports
 
-    def _with_imports_resolved(self, imports_loader, ignore_imports: bool = False) -> RuleSet:
+    def _with_imports_resolved(self, imports_loader, ignore_imports: bool = False) -> StarRuleSet:
         """This rule set with its ``IMPORTS`` resolved by ``imports_loader`` (every one resolved or ``ExecutionError`` kind ``"import"``);
         with ``ignore_imports`` a copy without them (the rules of the document alone, nothing loaded or checked); ``self`` when there
         are none or no loader is given (``infer()`` then rejects the imports, as §4.5 requires of a processor that does not resolve them)."""
         if not self.imports:
             return self
         if ignore_imports:
-            import dataclasses
-
-            return dataclasses.replace(self, imports=[])
+            return self._copy(imports=[])
         if imports_loader is None:
             return self
         from . import srl
 
         return srl.resolve_imports(self, imports_loader)
 
-    def plan(self, *, imports_loader: Any | None = None, ignore_imports: bool = False) -> RulePlan:
+    def plan(self, *, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND) -> RulePlan:
         """Shows how this rule set would be evaluated, without running it:
         the strata in evaluation order and the rule dependency graph they
         were computed from (§4.3.2 and §4.4.2 of the spec). Rules are
@@ -504,8 +621,8 @@ class RuleSet:
 
         Args:
             imports_loader: Resolves ``IMPORTS`` first, as for :meth:`infer`; the plan
-                then covers the imported rules too.
-            ignore_imports: As for :meth:`infer`: plan the rules of the document alone.
+                then covers the imported rules too. Omitted, the bound one is used.
+            ignore_imports: As for :meth:`infer`: plan the rules of the document alone. Omitted, the bound value is used.
 
         Returns:
             The :class:`RulePlan`.
@@ -518,7 +635,7 @@ class RuleSet:
         """
         from . import srl, srl_eval
 
-        self = self._with_imports_resolved(imports_loader, ignore_imports)
+        self = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))
         if self.imports:
             raise srl.unresolved_imports_error(tuple(self.imports), "no imports_loader was given")
 
@@ -540,42 +657,39 @@ class RuleSet:
 
     def infer(
         self,
-        base_graph: Any,
+        graph: Any = None,
         *,
-        inference: Any | None = None,
+        inference: Any = _BOUND,
         schema: Any | None = None,
-        imports_loader: Any | None = None,
-        ignore_imports: bool = False,
+        imports_loader: Any = _BOUND,
+        ignore_imports: Any = _BOUND,
     ):
-        """Runs this rule set against ``base_graph`` to a fixpoint and
+        """Runs this rule set against ``graph`` to a fixpoint and
         returns the inferred-triples-only graph (§4.1's ``Infer``) - the
         one real way to run a rule set; ``srl_eval._srl_infer`` is private
         plumbing underneath this, not a second public path. Imported
         locally since ``srl_eval.py`` itself imports this module, so a
         top-level import here would be circular.
 
-        ``inference``/``schema`` are per-call, not bound on this dataclass
-        itself - ``RuleSet`` is also the value ``_ruleset_to_tree()``/
-        ``_tree_to_ruleset()`` round-trip to/from RDF (``srl.py``), and a
-        stored "bound schema"/"bound entailment regime" field would either
-        leak into that encoding or need excluding from it for no benefit
-        over a plain per-call argument. See
-        ``docs/design/sparql_srl_object_model_design.md`` for
-        the full design discussion.
+        ``schema`` is per-call only: it is not bound with the other options, because a bound shapes graph
+        would make a plain ``infer()`` return a validated result without the call asking for one. Every other keyword
+        defaults to the value bound at construction, and one given here replaces it for this call only. See
+        ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
 
         Args:
-            base_graph: The graph to run the rule set against.
+            graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
+                is neither).
             inference: An entailment regime IRI (or iterable of them, the
                 same ``ENTAILMENT.*`` vocabulary ``StarShaclProcessor``/
-                ``StarLayerGraph`` already use), applied to ``base_graph``
-                (via ``base_graph.infer(entailment=inference, mode="full")``)
+                ``StarLayerGraph`` already use), applied to ``graph``
+                (via ``graph.infer(entailment=inference, mode="full")``)
                 before the rule set runs against it - the same "entailment
                 feeds inference" relationship SHACL's own
-                ``sh:entailment``-before-rules already has. ``None``
-                (default) runs against ``base_graph`` unchanged.
-            imports_loader: ``imports_loader(iri) -> str | RuleSet``, used to read the
+                ``sh:entailment``-before-rules already has. ``None`` runs against ``graph`` unchanged. Omitted, the regime bound at construction is used, so ``None`` also
+                switches a bound regime off for one call.
+            imports_loader: ``imports_loader(iri) -> str | StarRuleSet``, used to read the
                 documents named by this rule set's ``IMPORTS`` (see
-                :func:`starlayer.sparql.srl.resolve_imports`). There is no default
+                :func:`starlayer.sparql.srl.resolve_imports`); ones already resolved when the rule set was made need none. There is no default
                 loader, because reading a document has security implications; without
                 one, a rule set that has imports is rejected with
                 an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved``
@@ -600,12 +714,15 @@ class RuleSet:
         """
         from . import srl_eval
 
-        original_graph = base_graph
+        original_graph = base_graph = self._graph_for(graph, "infer")
+        inference = self._bound(inference, self.inference)
         base_graph = srl_eval.flatten_dataset(base_graph)
         if inference is not None:
             base_graph = base_graph.infer(entailment=inference, mode="full")
 
-        inferred = srl_eval._srl_infer(base_graph, self._with_imports_resolved(imports_loader, ignore_imports))
+        inferred = srl_eval._srl_infer(
+            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))
+        )
 
         if schema is None:
             return self._with_own_prefixes(self._with_prefixes_of(inferred, original_graph))
@@ -649,43 +766,49 @@ class RuleSet:
             goal = goal_from_text(goal, prefixes)
         return check_goal_pattern(goal)
 
-    def materialize(self, base_graph: Any, *, inference: Any | None = None, imports_loader: Any | None = None, ignore_imports: bool = False):
-        """Runs this rule set on ``base_graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
+    def materialize(self, graph: Any = None, *, inference: Any = _BOUND, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND):
+        """Runs this rule set on ``graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
         Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
         (``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``infer()``. It does
-        not follow changes to ``base_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules again.
+        not follow changes to ``graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules again.
 
         Args:
-            base_graph: The graph to run the rule set against.
+            graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
             inference: As for :meth:`infer`.
             imports_loader: As for :meth:`infer`.
             ignore_imports: As for :meth:`infer`.
         """
         from . import srl_eval
 
-        return srl_eval.Materialization(self, base_graph, inference=inference, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        return srl_eval.Materialization(
+            self,
+            self._graph_for(graph, "materialize"),
+            inference=self._bound(inference, self.inference),
+            imports_loader=self._bound(imports_loader, self.imports_loader),
+            ignore_imports=self._bound(ignore_imports, self.ignore_imports),
+        )
 
     def query(
         self,
-        base_graph: Any,
-        goal_pattern: str,
+        goal: str,
+        graph: Any = None,
         *,
-        inference: Any | None = None,
-        imports_loader: Any | None = None,
-        ignore_imports: bool = False,
+        inference: Any = _BOUND,
+        imports_loader: Any = _BOUND,
+        ignore_imports: Any = _BOUND,
     ) -> list[dict]:
         """Runs :meth:`infer` then returns every match of
-        ``goal_pattern`` against ``base_graph`` union the inferred triples
+        ``goal`` against ``graph`` union the inferred triples
         (§4.1's ``Query``).
 
         Args:
-            base_graph: The graph to run the rule set against.
-            goal_pattern: One triple pattern in SPARQL syntax, such as ``"?who ex:ancestorOf ex:carol"``, to match against the union
-                of ``base_graph`` and the inferred triples. A prefix is the graph's own, else this rule set's. (A ``TriplePattern``
+            goal: One triple pattern in SPARQL syntax, such as ``"?who ex:ancestorOf ex:carol"``, to match against the union
+                of ``graph`` and the inferred triples. A prefix is the graph's own, else this rule set's. (A ``TriplePattern``
                 is accepted too.)
+            graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
             inference: Same meaning as :meth:`infer`'s own ``inference=`` -
-                applied to ``base_graph`` before the rule set runs. There
+                applied to ``graph`` before the rule set runs; omitted, the bound one. There
                 is no ``schema=`` here - this method returns rows, not a
                 graph, so there is nothing to validate.
             imports_loader: Same meaning as :meth:`infer`'s own ``imports_loader=``.
@@ -696,17 +819,21 @@ class RuleSet:
             results (``result.vars``), and the values pyoxigraph terms.
 
         Raises:
-            FormatError: (kind "srl") If ``goal_pattern`` text is not exactly one triple pattern, or uses an undeclared prefix.
+            FormatError: (kind "srl") If ``goal`` text is not exactly one triple pattern, or uses an undeclared prefix.
             TypeError: If a position of a ``TriplePattern`` goal is not an RDF term or variable (nothing is silently matched).
         """
         from . import srl_eval
 
-        goal_pattern = self._goal_pattern(goal_pattern, base_graph)
+        base_graph = self._graph_for(graph, "query")
+        inference = self._bound(inference, self.inference)
+        goal_pattern = self._goal_pattern(goal, base_graph)
         base_graph = srl_eval.flatten_dataset(base_graph)
         if inference is not None:
             base_graph = base_graph.infer(entailment=inference, mode="full")
 
-        rows = srl_eval._srl_query(base_graph, self._with_imports_resolved(imports_loader, ignore_imports), goal_pattern)
+        rows = srl_eval._srl_query(
+            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports)), goal_pattern
+        )
         import pyoxigraph as ox
 
         return [{ox.Variable(var.value): value for var, value in row.items()} for row in rows]

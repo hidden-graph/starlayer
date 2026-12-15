@@ -12,7 +12,7 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLayerGraph
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, _tree_to_ruleset
+from starlayer.sparql.srl import StarRuleSet, ruleset_to_text, _tree_to_ruleset
 
 P = "PREFIX : <http://e/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
 
@@ -24,7 +24,7 @@ def _graph(ttl: str = "") -> StarLayerGraph:
 
 
 def _infer(rules: str, ttl: str = "") -> set[tuple[str, str, str]]:
-    out = parse_ruleset(P + rules).infer(_graph(ttl))
+    out = StarRuleSet(P + rules).infer(_graph(ttl))
     return {(s.value.rsplit("/", 1)[-1], p.value.rsplit("/", 1)[-1], getattr(o, "value", str(o))) for s, p, o in out.triples((None, None, None))}
 
 
@@ -134,7 +134,7 @@ def test_two_group_elements_in_one_rule():
 # ---- run-once and stratification (4.1, 4.3, 4.4) -----------------------------------------------------------------------------
 
 def test_a_rule_with_a_group_element_is_run_once():
-    rule = parse_ruleset(P + "RULE { :s :n ?n } WHERE { GROUP { ?s :p ?o } [ ?n := COUNT(*) ] }").rules[0]
+    rule = StarRuleSet(P + "RULE { :s :n ?n } WHERE { GROUP { ?s :p ?o } [ ?n := COUNT(*) ] }").rules[0]
     assert rule._is_run_once
 
 
@@ -142,7 +142,7 @@ def test_the_group_rule_runs_after_the_rules_that_produce_what_its_pattern_match
     rules = """
         RULE { ?x :exposedTo ?v } WHERE { ?x :dependsOn ?y . ?y :exposedTo ?v }
         RULE { ?x :count ?n } WHERE { ?x rdf:type :Component . GROUP BY ?x { ?x :exposedTo ?v } [ ?n := COUNT(*) ] }"""
-    plan = parse_ruleset(P + rules).plan()
+    plan = StarRuleSet(P + rules).plan()
     labels = {(e.source, e.target): e.label for e in plan.edges}
     assert labels[(1, 0)] == "closed"
     assert [[r.index for r in s.run_once] + [r.index for r in s.general] for s in plan.strata] == [[0], [1]]
@@ -155,7 +155,7 @@ def test_the_group_rule_runs_after_the_rules_that_produce_what_its_pattern_match
 def test_a_rule_that_groups_over_its_own_output_is_a_stratification_error():
     rules = "RULE { ?x :n ?n } WHERE { ?x rdf:type :C . GROUP BY ?x { ?x :n ?m } [ ?n := COUNT(*) ] }"
     with pytest.raises(ExecutionError, match="stratification"):
-        parse_ruleset(P + rules).plan()
+        StarRuleSet(P + rules).plan()
 
 
 # ---- syntax (productions [22] to [29]) -------------------------------------------------------------------------------------
@@ -217,13 +217,13 @@ def test_the_grammar_rejects(text):
     ],
 )
 def test_the_well_formedness_conditions(rules, kind):
-    ruleset = parse_ruleset(P + rules)  # it loads; running it is where §4.2 is required
+    ruleset = StarRuleSet(P + rules)  # it loads; running it is where §4.2 is required
     with pytest.raises(FormatError, match=kind):
         ruleset.infer(StarLayerGraph())
 
 
 def test_a_key_bound_before_the_group_is_visible_in_its_pattern_filter():
-    parse_ruleset(P + "RULE { ?s :n ?n } WHERE { ?s :a ?x GROUP BY ?s { ?s :q ?v FILTER(?s != ?v) } [ ?n := COUNT(*) ] }")
+    StarRuleSet(P + "RULE { ?s :n ?n } WHERE { ?s :a ?x GROUP BY ?s { ?s :q ?v FILTER(?s != ?v) } [ ?n := COUNT(*) ] }")
 
 
 # ---- the srl: tree ------------------------------------------------------------------------------------------------------------
@@ -241,8 +241,8 @@ def test_a_group_survives_text_to_tree_and_back(rules):
     graph, root = sparql_to_tree(P + rules)
     assert validate_sparql_tree(graph).conforms
     text = tree_to_sparql(graph, root)
-    assert ruleset_to_text(parse_ruleset(text)) == text
-    assert _tree_to_ruleset(graph, root).rules == parse_ruleset(P + rules).rules
+    assert ruleset_to_text(StarRuleSet(text)) == text
+    assert _tree_to_ruleset(graph, root).rules == StarRuleSet(P + rules).rules
 
 
 def test_a_group_with_a_malformed_aggregation_does_not_validate():
@@ -259,5 +259,5 @@ def test_a_group_with_a_malformed_aggregation_does_not_validate():
 
 def test_a_malformed_rule_set_text_is_an_srl_error():
     with pytest.raises(FormatError) as caught:
-        parse_ruleset(P + "RULE { :s :p :o } WHERE { GROUP { ?s :p ?o } [ ?n := AVG(?o) ] }")
+        StarRuleSet(P + "RULE { :s :p :o } WHERE { GROUP { ?s :p ?o } [ ?n := AVG(?o) ] }")
     assert caught.value.kind == "srl" and caught.value.line == 2

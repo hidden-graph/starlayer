@@ -6,13 +6,13 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.sparql._oxterms import RDF, XSD
-from starlayer.sparql.srl import parse_ruleset
+from starlayer.sparql.srl import StarRuleSet
 
 PRE = "PREFIX : <http://e/>\n"
 
 
 def _objects(text: str):
-    rs = parse_ruleset(PRE + text)
+    rs = StarRuleSet(PRE + text)
     return [t.object for t in rs.data[0].triples]
 
 
@@ -42,7 +42,7 @@ def test_unicode_escapes():
 
 
 def test_local_name_escapes():
-    rs = parse_ruleset(PRE + r"DATA { :a\-b :c\.d :e%20f }")
+    rs = StarRuleSet(PRE + r"DATA { :a\-b :c\.d :e%20f }")
     (t,) = rs.data[0].triples
     assert (t.subject, t.predicate, t.object) == (
         ox.NamedNode("http://e/a-b"),
@@ -52,7 +52,7 @@ def test_local_name_escapes():
 
 
 def test_bare_tilde_in_a_reified_triple_names_a_fresh_reifier():
-    rs = parse_ruleset(PRE + "RULE { ?x :p ?y } WHERE { << ?x :q ?y ~ >> :source ?s }")
+    rs = StarRuleSet(PRE + "RULE { ?x :p ?y } WHERE { << ?x :q ?y ~ >> :source ?s }")
     triples = rs.rules[0].body
     reifies = [t for t in triples if t.predicate == RDF.reifies]
     assert len(reifies) == 1
@@ -62,7 +62,7 @@ def test_bare_tilde_in_a_reified_triple_names_a_fresh_reifier():
 def test_evaluation_compares_values_not_lexical_forms():
     from starlayer.graph import StarLayerGraph as Graph
 
-    rs = parse_ruleset(
+    rs = StarRuleSet(
         PRE + "RULE { ?s :neg true } WHERE { ?s :v ?n FILTER(?n < 0 && ?n = -0.5) }\nDATA { :a :v -.5 . :b :v .5 }",
     )
     out = rs.infer(Graph())

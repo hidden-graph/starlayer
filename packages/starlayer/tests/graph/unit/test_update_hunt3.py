@@ -190,7 +190,7 @@ _RACE = textwrap.dedent(
         g.update("DELETE { ?s <urn:p> ?o } INSERT { ?s <urn:q> ?o } WHERE { ?s <urn:p> ?o FILTER(?o > 0) OPTIONAL { ?s <urn:r> ?x } }")
 
     def rules(i):
-        srl.parse_ruleset("PREFIX : <http://e/> RULE { ?s :q ?o } WHERE { ?s :p ?o }")
+        srl.StarRuleSet("PREFIX : <http://e/> RULE { ?s :q ?o } WHERE { ?s :p ?o }")
 
     fn = {"update": update, "srl": rules}[sys.argv[1]]
     with cf.ThreadPoolExecutor(16) as pool:

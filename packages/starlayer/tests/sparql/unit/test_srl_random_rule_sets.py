@@ -96,7 +96,7 @@ def test_the_fast_paths_give_what_the_plain_evaluation_gives(seed, monkeypatch):
     rng = random.Random(seed)
     try:
         text = "PREFIX : <http://e/>\n" + "\n".join(_rule(rng) for _ in range(rng.choice([1, 2, 2, 3])))
-        ruleset = srl.parse_ruleset(text)
+        ruleset = srl.StarRuleSet(text)
         ruleset.plan()
     except Exception:  # noqa: BLE001  (not a well-formed or stratifiable rule set: nothing to compare)
         pytest.skip("not a valid rule set")
@@ -121,7 +121,7 @@ def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
     rng = random.Random(seed)
     try:
         text = "PREFIX : <http://e/>\n" + "\n".join(_rule(rng) for _ in range(rng.choice([2, 3, 4, 5])))
-        ruleset = srl.parse_ruleset(text)
+        ruleset = srl.StarRuleSet(text)
         ruleset.plan()
     except Exception:  # noqa: BLE001  (not a well-formed or stratifiable rule set: nothing to compare)
         pytest.skip("not a valid rule set")
@@ -135,4 +135,4 @@ def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
     goals = [f"?s :{p} ?o" for p in (*PREDICATES, "h")] + [f":{NODES[0]} :{PREDICATES[0]} ?o", "?s ?p :n1"]
     for goal in goals:
         expected = _normal(srl_eval._match_goal(everything, goal_from_text(goal, {"": EX})))
-        assert _normal(ruleset.query(graph, goal)) == expected, f"{text}\n{goal}"
+        assert _normal(ruleset.query(goal, graph)) == expected, f"{text}\n{goal}"

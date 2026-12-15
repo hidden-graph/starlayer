@@ -1,4 +1,4 @@
-"""Tests for starlayer.sparql.srl.parse_ruleset - SRL text
+"""Tests for starlayer.sparql._srl_ast.StarRuleSet - SRL text
 syntax parsing (WD-sparql12-rl-20260919 §7.6 grammar), Phase 1 of the SRL
 implementation plan (see docs/working/archive/functionality-overview.md).
 
@@ -25,7 +25,7 @@ from starlayer.sparql._srl_ast import (
 )
 from starlayer.sparql.srl import (
     TriplePattern,
-    parse_ruleset,
+    StarRuleSet,
 )
 
 BNode, Literal, URIRef, Variable = ox.BlankNode, ox.Literal, ox.NamedNode, ox.Variable
@@ -55,7 +55,7 @@ WORKED_EXAMPLE_RULES = WORKED_EXAMPLE_PREFIXES + "\n".join([R1, R2, R3, R4, R5])
 
 
 def test_r1_simple_rule():
-    rs = parse_ruleset(WORKED_EXAMPLE_PREFIXES + R1)
+    rs = StarRuleSet(WORKED_EXAMPLE_PREFIXES + R1)
     assert len(rs.rules) == 1
     (rule,) = rs.rules
     assert rule.id is None
@@ -65,7 +65,7 @@ def test_r1_simple_rule():
 
 
 def test_r2_recursive_rule_two_body_triples():
-    rs = parse_ruleset(WORKED_EXAMPLE_PREFIXES + R2)
+    rs = StarRuleSet(WORKED_EXAMPLE_PREFIXES + R2)
     (rule,) = rs.rules
     assert rule.body == [
         TriplePattern(Variable("x"), _p("dependsOn"), Variable("y")),
@@ -74,7 +74,7 @@ def test_r2_recursive_rule_two_body_triples():
 
 
 def test_r3_filter_element():
-    rs = parse_ruleset(WORKED_EXAMPLE_PREFIXES + R3)
+    rs = StarRuleSet(WORKED_EXAMPLE_PREFIXES + R3)
     (rule,) = rs.rules
     assert len(rule.body) == 3
     assert isinstance(rule.body[0], TriplePattern)
@@ -90,7 +90,7 @@ def test_r3_filter_element():
 
 
 def test_r4_negation_element_body_restricted_shape():
-    rs = parse_ruleset(WORKED_EXAMPLE_PREFIXES + R4)
+    rs = StarRuleSet(WORKED_EXAMPLE_PREFIXES + R4)
     (rule,) = rs.rules
     assert rule.head == [TriplePattern(Variable("x"), _p("status"), _p("safeToDeploy"))]
     assert isinstance(rule.body[0], TriplePattern)
@@ -101,7 +101,7 @@ def test_r4_negation_element_body_restricted_shape():
 
 
 def test_r5_blank_node_head_and_semicolon_property_list():
-    rs = parse_ruleset(WORKED_EXAMPLE_PREFIXES + R5)
+    rs = StarRuleSet(WORKED_EXAMPLE_PREFIXES + R5)
     (rule,) = rs.rules
     assert len(rule.head) == 2
     t1, t2 = rule.head
@@ -114,7 +114,7 @@ def test_r5_blank_node_head_and_semicolon_property_list():
 
 
 def test_full_worked_example_parses_five_rules():
-    rs = parse_ruleset(WORKED_EXAMPLE_RULES)
+    rs = StarRuleSet(WORKED_EXAMPLE_RULES)
     assert len(rs.rules) == 5
     assert rs.data == []
     assert rs.imports == []
@@ -127,7 +127,7 @@ def test_data_block_ground_triples_only():
       :vuln1 :severity 9.1 .
     }
     """
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     assert len(rs.data) == 1
     (block,) = rs.data
     assert block.triples == [
@@ -138,13 +138,13 @@ def test_data_block_ground_triples_only():
 
 def test_imports_decl():
     text = f"IMPORTS <{EX}other-ruleset>\n" + WORKED_EXAMPLE_PREFIXES + R1
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     assert rs.imports == [URIRef(EX + "other-ruleset")]
 
 
 def test_where_data_and_assignment_element():
     text = WORKED_EXAMPLE_PREFIXES + "RULE { ?x :flag true } WHERE GROUND { ?x :severity ?s . SET (?y := ?s + 1) . }"
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     (rule,) = rs.rules
     assert rule.evalground is False  # WHERE GROUND matches the base graph only
     assert isinstance(rule.body[0], TriplePattern)
@@ -155,7 +155,7 @@ def test_where_data_and_assignment_element():
 
 def test_rule_with_explicit_id():
     text = WORKED_EXAMPLE_PREFIXES + f"RULE <{EX}r1> {{ ?x :p ?y }} WHERE {{ ?x :q ?y . }}"
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     (rule,) = rs.rules
     assert rule.id == _p("r1")
 
@@ -166,18 +166,18 @@ def test_negation_rejects_nested_negation():
     by the grammar itself, not just documented."""
     text = WORKED_EXAMPLE_PREFIXES + "RULE { ?x :p ?y } WHERE { ?x :q ?y . NOT { NOT { ?x :r ?y } } }"
     with pytest.raises(FormatError):
-        parse_ruleset(text)
+        StarRuleSet(text)
 
 
 def test_negation_rejects_nested_assignment():
     text = WORKED_EXAMPLE_PREFIXES + "RULE { ?x :p ?y } WHERE { ?x :q ?y . NOT { SET (?z := 1) } }"
     with pytest.raises(FormatError):
-        parse_ruleset(text)
+        StarRuleSet(text)
 
 
 def test_malformed_text_raises_srl_parse_error():
     with pytest.raises(FormatError):
-        parse_ruleset("this is not SRL text at all")
+        StarRuleSet("this is not SRL text at all")
 
 
 def test_comments_are_ignored():
@@ -187,5 +187,5 @@ def test_comments_are_ignored():
     RULE {{ ?x :p ?y }} # trailing comment
     WHERE {{ ?x :q ?y . }} # another
     """
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     assert len(rs.rules) == 1

@@ -17,13 +17,13 @@ xfail in `known_failures.py` that flips to a failing XPASS the moment it is fixe
 | `test_sr_spec_examples.py` | the draft's 13 code examples parse, plan (stratify), round-trip and keep their meaning | the draft |
 | `test_sr_builtins.py` | 70 SPARQL functions: those in SRL's `BuiltInCall` parse and encode; those that are not are rejected | the draft's `BuiltInCall` production |
 | `test_sr_negative.py` | ill-formed SRL is refused: grammar errors, SPARQL-only constructs, section 4.2 well-formedness, non-stratifiable sets | the draft |
-| `test_sr_evaluator.py` | `RuleSet.infer()` equals an independent evaluator written from the draft's section 6.4/6.5 pseudocode: hand-derived known answers, plus Hypothesis-generated rule sets and graphs | the draft's pseudocode |
+| `test_sr_evaluator.py` | `StarRuleSet.infer()` equals an independent evaluator written from the draft's section 6.4/6.5 pseudocode: hand-derived known answers, plus Hypothesis-generated rule sets and graphs | the draft's pseudocode |
 | `test_sr_architecture.py` | SRL does not depend on `salg:`: published shapes, trees, validation graphs and `srl.py` are salg-free, and the published `.ttl` files validate SRL trees in a process that never imports starlayer | the architecture rule |
 | `tools/mutation_scan.py` | (tool, not a test) damages `srl:` trees and checks whether the shapes reject them | mutation |
 
 Marker: `srl_conformance`. **Opt-in**: left out of an ordinary run, including a bare `pytest`. Run it with
 `pytest --srl-conformance`, `STARLAYER_SRL_CONFORMANCE=1 pytest`, or `pytest -m srl_conformance` (the same
-mechanism as the Manchester suite; see `tests/conftest.py`). It takes about 10 minutes: each `parse_ruleset` runs
+mechanism as the Manchester suite; see `tests/conftest.py`). It takes about 10 minutes: each `StarRuleSet` runs
 SHACL validation by default, about 140 ms, and parses are cached across tests.
 
 ## Where there is no oracle
@@ -102,7 +102,7 @@ over integers, `DATA` blocks, `WHERE GROUND` / `NOT GROUND`, recursion and strat
 blank nodes in heads (run-once rules), triple terms, aggregation (undecided in the draft), imports.
 
 The oracle is grounded without the implementation: it reproduces the draft's worked example (section 6.6) and the
-`G0`-only rule for `WHERE GROUND`. Against `RuleSet.infer()`: **no disagreement in 3,000 unseeded generated cases**
+`G0`-only rule for `WHERE GROUND`. Against `StarRuleSet.infer()`: **no disagreement in 3,000 unseeded generated cases**
 (recursive chains, mutual recursion, negation, `NOT GROUND`, `SET`, `DATA` blocks), nor in four hand-derived known
 answers (transitive closure, `WHERE GROUND`, `NOT` against `NOT GROUND`, `DATA` blocks). So the stratifier and
 evaluator are consistent with the draft's pseudocode on this subset.
@@ -145,14 +145,14 @@ New findings from the wiring:
 | Code | Finding |
 |---|---|
 | V2 | A zero-argument function call (`FILTER :f()`) failed `spexpr:_FunctionExprBodyShape` (requires an argument list and `distinct`). Closed 2026-11-11: the parser now always sets `distinct` and an empty argument list on function nodes. |
-| V3 | An aggregate inside `SET` is no longer rejected by the shapes (the shared spexpr shapes accept aggregates); `parse_ruleset` still rejects it in Python. Needs a constraint in `srl_shapes.ttl` (strict xfail in `tests/sparql/unit/test_srl_shapes.py`). |
+| V3 | An aggregate inside `SET` is no longer rejected by the shapes (the shared spexpr shapes accept aggregates); `StarRuleSet` still rejects it in Python. Needs a constraint in `srl_shapes.ttl` (strict xfail in `tests/sparql/unit/test_srl_shapes.py`). |
 
 G1 (2026-11-11): the draft of 2026-11-09 added `GROUP [BY] { } [ ... ]` (productions [22] to [29]); `parse_srl`, the well-formedness checks, the evaluator,
 the dependency graph, the `srl:` tree and shapes, and the corpus (`body-group-*`) now cover it. The 16 positive and 10 negative `GROUP` syntax tests of the
 W3C suite pass (`tests/shacl/w3c_shacl12/test_w3c_sparql_rl.py`).
 
 Later the same day: L1 (a `.` is now required between triple groups), L2 (the ten non-SRL functions are rejected),
-V1 (`SRLParseError` for an undeclared prefix), P2b (unicode escapes: `parse_ruleset` now runs rdflib's
+V1 (`SRLParseError` for an undeclared prefix), P2b (unicode escapes: `StarRuleSet` now runs rdflib's
 `expandUnicodeEscapes` like `parseQuery` does), tabs inside string literals (pyparsing expanded them) and P1 (bare
 `~`, in `_grammar12.py`). P2 (`\'`), P3 (negative decimals) and P4 (`PN_LOCAL_ESC`) are **rdflib defects** that fail
 in plain `prepareQuery` too; they are patched in `_grammar12._fix_rdflib_lexical_gaps`, which changes parsing for all

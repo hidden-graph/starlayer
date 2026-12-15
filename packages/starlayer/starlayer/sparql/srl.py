@@ -5,7 +5,7 @@ SRL (SPARQL Rules; spec `WD-sparql12-rl-20260919 <https://www.w3.org/TR/sparql12
 expressions. This module provides SRL text, its tree-RDF encoding (``sqe:RuleSet``; the ordered children of a node, such as a rule's body
 or a rule set's rules, are written with the shared ``tree:`` vocabulary: ``tree:ord`` on each child, ``tree:Item`` for a variable or
 an IRI, no ``rdf:List``; the argument lists inside an expression are ordinals too, written by the shared ``spexpr:`` encoder),
-and SHACL validation of that encoding: parsing SRL text to a ``RuleSet``
+and SHACL validation of that encoding: parsing SRL text to a ``StarRuleSet``
 syntax tree and back, encoding/decoding that syntax tree to/from RDF, and
 validating an ``sqe:RuleSet``-encoded ruleset against SHACL shapes.
 
@@ -22,22 +22,22 @@ directly below, not reimplemented - moving this module out of
 An expression (``sqe:expr``, the ``SET`` and ``FILTER`` operand) is written by the ``spexpr:`` encoder it shares with ``sqe:``
 (``parse_sparql._Encoder``), so the argument and operand lists of an expression (``spexpr:args``, ``other``, ``op``) are ordinals too.
 
-Two public entry points on the ``RuleSet`` object (text<->RuleSet); the tree is reached as text, through ``starlayer.sparql.sparql_to_tree``
+Two public entry points on the ``StarRuleSet`` object (text<->StarRuleSet); the tree is reached as text, through ``starlayer.sparql.sparql_to_tree``
 and ``tree_to_sparql``, and to run a rule set from a tree, render the tree to text and parse the text (the tree functions below are
 private steps of those two, not an API):
 
-- ``parse_ruleset(text, base=None, *, imports_loader=None) -> RuleSet`` - SRL text
-  straight to a real ``RuleSet`` object, skipping RDF entirely in the result
-  (any text the grammar accepts gives a rule set; ``validate_sparql_tree`` reports its problems). Kept as its own
-  entry point (``sparql_to_tree`` reads SRL text as a tree) because ``RuleSet`` is independently useful - ``RuleSet.infer()``/
+- ``StarRuleSet(text, base=None, *, inference=None, imports_loader=None, ignore_imports=False, graph=None)`` - SRL text
+  straight to a real ``StarRuleSet`` object, skipping RDF entirely in the result, with the options of a run bound once
+  (any text the grammar accepts gives a rule set; ``validate_sparql_tree`` reports its problems). It is the only way into the
+  rule set from text and stays apart from ``sparql_to_tree`` (which reads SRL text as a tree) because ``StarRuleSet`` is independently useful - ``infer()``/
   ``.query()`` run it directly, with no RDF involved at all. This is
   the one real asymmetry with Manchester: ``manch:``'s ``Document`` object
   never existed before its own syntax-tree-as-RDF module invented it purely
-  as a decode artifact; SRL's ``RuleSet`` already existed independently.
+  as a decode artifact; SRL's ``StarRuleSet`` already existed independently.
 - ``ruleset_to_text(ruleset, namespace_manager=None) -> str`` - the
-  inverse of ``parse_ruleset``, working on the syntax tree directly.
-- Private: ``_ruleset_to_tree(ruleset, graph=None, *, root=None) -> (graph, root)`` writes a ``RuleSet`` as ``sqe:RuleSet`` tree-RDF (what
-  ``sparql_to_tree`` calls), and ``_tree_to_ruleset(graph, root) -> RuleSet`` decodes one (what ``tree_to_sparql`` calls to write the text, and
+  inverse of constructing a ``StarRuleSet``, working on the syntax tree directly.
+- Private: ``_ruleset_to_tree(ruleset, graph=None, *, root=None) -> (graph, root)`` writes a ``StarRuleSet`` as ``sqe:RuleSet`` tree-RDF (what
+  ``sparql_to_tree`` calls), and ``_tree_to_ruleset(graph, root) -> StarRuleSet`` decodes one (what ``tree_to_sparql`` calls to write the text, and
   what the ordering check of ``validate_sparql_tree`` reads).
 
 The functions that read SRL text as a tree, write a tree as text and validate it are the ones that cover SPARQL and Update too
@@ -51,30 +51,30 @@ Deliberately outside this module's scope, unchanged, living in their own
 sibling files:
 
 - ``_srl_ast.py`` (private) - the
-  ``RuleSet``/``_Rule``/``_Data``/``TriplePattern``/``_FilterElement``/
+  ``StarRuleSet``/``_Rule``/``_Data``/``TriplePattern``/``_FilterElement``/
   ``_AssignmentElement``/``_NegationElement`` dataclasses themselves. Stays
   a separate *file* (not folded in here) because it's already a clean,
   independently-useful module consumed by ``srl_eval.py``/
   ``srl_semantic_checks.py`` too, neither of which needs anything else
   this module provides - but it's no longer directly importable from
-  outside the package. Only ``RuleSet``/``TriplePattern`` are re-exported
-  from here (``srl.RuleSet``, etc.) - one real path to those two, not two -
+  outside the package. Only ``StarRuleSet``/``TriplePattern`` are re-exported
+  from here (``srl.StarRuleSet``, etc.) - one real path to those two, not two -
   same "no two paths to the same graphs" reasoning ``validate_sparql_tree()``'s
   own docstring note above already applies to ``ontology_graph()``/
   ``shapes_graph()``. The rest (``_Rule``/``_Data``/``_FilterElement``/
   ``_AssignmentElement``/``_NegationElement``) are private: no public
   function or method requires any of them directly (``TriplePattern`` is
-  still re-exported, but ``RuleSet.query()`` takes its goal as SPARQL text, so a caller does not need it) - the only way a caller would touch one is by walking
-  ``RuleSet.rules``/``Rule.head``/``Rule.body``, an inspection/editing
+  still re-exported, but ``StarRuleSet.query()`` takes its goal as SPARQL text, so a caller does not need it) - the only way a caller would touch one is by walking
+  ``StarRuleSet.rules``/``Rule.head``/``Rule.body``, an inspection/editing
   concern this API doesn't cover yet.
-- ``srl_eval.py`` (``RuleSet.infer()``/``.query()``, implemented as thin
+- ``srl_eval.py`` (``StarRuleSet.infer()``/``.query()``, implemented as thin
   delegates to this module's private ``_srl_infer``/``_srl_query``) -
-  *running* a ``RuleSet`` against a base graph is a separate concern from
+  *running* a ``StarRuleSet`` against a base graph is a separate concern from
   the tree pipeline above, not a missing or oddly-shaped seventh step:
   unlike Manchester's `tree_to_owl()` (a pure function of the
   tree alone, translating between two independently-meaningful RDF forms),
   SRL has only one RDF form (`sqe:RuleSet`) - decoding already produces the
-  runnable `RuleSet`, and running it inherently needs a second input (the
+  runnable `StarRuleSet`, and running it inherently needs a second input (the
   base graph) that has nothing to do with this module's own encode/decode/
   validation concerns.
 - ``srl_semantic_checks.py`` - the §4.2 well-formedness checks (an unbound head/filter/assignment variable, a ``SET(...)``
@@ -100,7 +100,7 @@ from ._srl_ast import (  # noqa: F401 - re-exported, see module docstring
     PlanRule,
     PlanStratum,
     RulePlan,
-    RuleSet,
+    StarRuleSet,
     TriplePattern,
 )
 from .parse_sparql import Node, _Encoder, _Sink
@@ -148,47 +148,7 @@ _GROUP_AGGREGATIONS = _V.GROUP_AGGREGATIONS
 _AGGREGATE_FUNCTIONS = ("COUNT", "MIN", "MAX", "SUM")
 
 
-def parse_ruleset(text: str, base: str | None = None, *, imports_loader: Any | None = None, ignore_imports: bool = False) -> srl_ast.RuleSet:
-    """Parse SRL rule-set text into a real ``RuleSet``, with no RDF
-    involved at all.
-
-    The text is read by StarLayer's own SPARQL 1.2 parser (``parse_srl``), with prefixed and relative names resolved
-    against the text's own ``PREFIX`` / ``BASE`` declarations.
-
-    Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
-    is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
-    reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :func:`validate_sparql_tree` reports all three
-    for the rule set's tree (``_ruleset_to_tree``); running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2 condition raises a ``FormatError`` (kind
-    ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``), so it never evaluates to a wrong answer.
-
-    With ``imports_loader`` (as for :func:`resolve_imports`) the ``IMPORTS`` are resolved while the
-    text is parsed, and the result is the resolved rule set (``is_resolved`` is true). ``base`` is then also the IRI the
-    text was read from, so a document that imports itself is not read again.
-
-    Args:
-        text: The SRL rule-set text to parse.
-        base: Base IRI for resolving relative IRIs, if any.
-        imports_loader: ``imports_loader(iri) -> str | RuleSet``, as for :func:`resolve_imports`. Without
-            one, a rule set with ``IMPORTS`` is returned with them unresolved (parsing text is not resolving it: running it raises, and
-            ``validate_sparql_tree`` reports them); with one, every import must be resolved or this raises.
-        ignore_imports: Resolve nothing, even with a loader: the rule set is returned as parsed.
-
-    Returns:
-        The parsed ``RuleSet``.
-
-    Raises:
-        FormatError: (kind "srl") For text outside the SRL grammar, an undeclared prefix or a property path SRL does not allow.
-        ExecutionError: (kind ``"import"``) and FormatError (kind ``"srl"``): With ``imports_loader``, as for :func:`resolve_imports`.
-    """
-    from .parse_srl import parse_srl
-
-    ruleset = parse_srl(text, base)
-    if imports_loader is not None and ruleset.imports:
-        return _resolve_imports(ruleset, imports_loader, location=base, check=False, ignore_imports=ignore_imports)
-    return ruleset
-
-
-def _check_stratification(ruleset: srl_ast.RuleSet) -> None:
+def _check_stratification(ruleset: srl_ast.StarRuleSet) -> None:
     """Raise an ``ExecutionError`` (kind ``"rule"``) if the rules of ``ruleset`` cannot be ordered."""
     from .srl_eval import _stratify
 
@@ -196,20 +156,20 @@ def _check_stratification(ruleset: srl_ast.RuleSet) -> None:
 
 
 # ---------------------------------------------------------------------------
-# RuleSet -> sqe:RuleSet tree-RDF. Every term/expression leaf is written as the sqe: / spexpr: encoder writes it
+# StarRuleSet -> sqe:RuleSet tree-RDF. Every term/expression leaf is written as the sqe: / spexpr: encoder writes it
 # (``parse_sparql._Encoder``); this only has bespoke logic for the rule-set container shapes.
 # ---------------------------------------------------------------------------
 
 
-def _ruleset_to_tree(ruleset: srl_ast.RuleSet, graph: Any = None, *, root: Any = None) -> tuple[Any, Any]:
+def _ruleset_to_tree(ruleset: srl_ast.StarRuleSet, graph: Any = None, *, root: Any = None) -> tuple[Any, Any]:
     """Encode ``ruleset`` as ``sqe:RuleSet`` tree-RDF.
 
-    Useful on its own (not just inside ``sparql_to_tree``) for a ``RuleSet`` built or edited programmatically - rules
+    Useful on its own (not just inside ``sparql_to_tree``) for a ``StarRuleSet`` built or edited programmatically - rules
     combined, a filter rewritten - that now needs to go back into RDF, e.g. for storage or SHACL validation, without
     round-tripping through text.
 
     Args:
-        ruleset: The RuleSet to encode.
+        ruleset: The StarRuleSet to encode.
         graph: The ``StarLayerGraph`` to add the encoding to; a fresh one if not given.
         root: The node to use as the rule set's root (an IRI or blank node), a fresh blank node when not given.
 
@@ -239,7 +199,7 @@ class _Writer:
             return _T.boolean(value)
         return self.enc.term(value)
 
-    def ruleset(self, ruleset: srl_ast.RuleSet, root=None):
+    def ruleset(self, ruleset: srl_ast.StarRuleSet, root=None):
         g = self.g
         root = ox.BlankNode() if root is None else root
         g.add((root, RDF.type, _RULE_SET))
@@ -311,7 +271,7 @@ class _Writer:
 
 
 # ---------------------------------------------------------------------------
-# sqe:RuleSet tree-RDF -> RuleSet - the inverse, same "bespoke containers, delegate leaves" split.
+# sqe:RuleSet tree-RDF -> StarRuleSet - the inverse, same "bespoke containers, delegate leaves" split.
 # ---------------------------------------------------------------------------
 
 def _tree_error(message: str) -> FormatError:
@@ -442,10 +402,10 @@ def _decode_data(node, graph) -> srl_ast._Data:
     return srl_ast._Data(triples=[_decode_triple(n, graph) for n in _children(graph, node, _TRIPLES)])
 
 
-def _tree_to_ruleset(graph: Any, root) -> srl_ast.RuleSet:
+def _tree_to_ruleset(graph: Any, root) -> srl_ast.StarRuleSet:
     """Decode the ``sqe:RuleSet`` node ``root`` in ``graph`` (as returned by
     ``sparql_to_tree``/``_ruleset_to_tree``, or an LLM-authored ``sqe:`` rule-set graph
-    not yet decoded) back into a real ``srl_ast.RuleSet``.
+    not yet decoded) back into a real ``srl_ast.StarRuleSet``.
 
     Raises:
         FormatError: (kind ``"srl"``) A part of the tree is missing or is not what the rule set needs (a damaged or hand-edited tree).
@@ -467,14 +427,14 @@ def _tree_to_ruleset(graph: Any, root) -> srl_ast.RuleSet:
         # a damaged tree (a missing part, a triple term that is not one) is the one error
         # a caller reading hand-edited trees catches
         raise _tree_error(f"srl: the tree cannot be read as a rule set: {exc}") from exc
-    return srl_ast.RuleSet(rules=rules, data=data, imports=imports)
+    return srl_ast.StarRuleSet._of(rules, data, imports)
 
 
 # ---------------------------------------------------------------------------
-# RuleSet -> SRL text - the inverse of parse_ruleset, working directly on the dataclass tree, no RDF involved.
+# StarRuleSet -> SRL text - the inverse of StarRuleSet, working directly on the dataclass tree, no RDF involved.
 # ---------------------------------------------------------------------------
 
-def ruleset_to_text(ruleset: srl_ast.RuleSet, namespace_manager: Any = None) -> str:
+def ruleset_to_text(ruleset: srl_ast.StarRuleSet, namespace_manager: Any = None) -> str:
     """Render ``ruleset`` back into SRL text - ``IMPORTS``/``DATA`` blocks
     first, then each ``RULE``, in the order they appear on the dataclass
     tree.
@@ -484,7 +444,7 @@ def ruleset_to_text(ruleset: srl_ast.RuleSet, namespace_manager: Any = None) -> 
     during parsing and never stored.
 
     Args:
-        ruleset: The RuleSet to render.
+        ruleset: The StarRuleSet to render.
         namespace_manager: If given (a prefix -> namespace ``dict`` or a ``StarLayerGraph`` (its ``prefixes``)), render prefixed names instead of full
             ``<...>`` IRIs wherever a match exists - purely cosmetic, the
             resulting text still parses identically either way.
@@ -591,7 +551,7 @@ def _rename_blank_nodes(term, mapping: dict):
     return term
 
 
-def resolve_imports(ruleset: srl_ast.RuleSet, imports_loader=None, *, location: str | None = None, ignore_imports: bool = False) -> srl_ast.RuleSet:
+def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, location: str | None = None, ignore_imports: bool = False) -> srl_ast.StarRuleSet:
     """Return the *resolved* rule set (§4.5): ``ruleset`` with every ``IMPORTS``
     document read, recursively, and its rules and ``DATA`` merged in. The result
     has no imports left. ``ruleset`` itself is not changed.
@@ -609,16 +569,16 @@ def resolve_imports(ruleset: srl_ast.RuleSet, imports_loader=None, *, location: 
 
     Args:
         ruleset: The rule set whose imports are resolved.
-        imports_loader: ``imports_loader(iri) -> str | RuleSet | None``: given an import IRI (a string),
+        imports_loader: ``imports_loader(iri) -> str | StarRuleSet | None``: given an import IRI (a string),
             returns the document's SRL text (parsed with ``base=iri``) or an already
-            parsed ``RuleSet``; ``None`` says it has none (the import is then unresolved). It may raise to say the document cannot be
+            parsed ``StarRuleSet``; ``None`` says it has none (the import is then unresolved). It may raise to say the document cannot be
             read (wrapped, see below).
         location: The IRI ``ruleset`` was read from, if any. It counts as already
             imported, so a document that imports itself is not read again.
         ignore_imports: Load nothing and check nothing: ``ruleset`` is returned as it is, imports and all.
 
     Returns:
-        A new ``RuleSet`` with ``imports == []`` (``ruleset`` itself with ``ignore_imports=True``).
+        A new ``StarRuleSet`` with ``imports == []`` (``ruleset`` itself with ``ignore_imports=True``).
 
     Raises:
         ExecutionError: (kind ``"import"``) If an import is not resolved (no loader, or it returned ``None``; the IRIs are
@@ -629,14 +589,14 @@ def resolve_imports(ruleset: srl_ast.RuleSet, imports_loader=None, *, location: 
     return _resolve_imports(ruleset, imports_loader, location=location, check=True, ignore_imports=ignore_imports)
 
 
-def _resolve_imports(ruleset: srl_ast.RuleSet, imports_loader, *, location: str | None, check: bool, ignore_imports: bool = False) -> srl_ast.RuleSet:
-    """``resolve_imports``; ``check=False`` leaves the stratification of the combined rule set unchecked (``parse_ruleset`` does not check it)."""
+def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: str | None, check: bool, ignore_imports: bool = False) -> srl_ast.StarRuleSet:
+    """``resolve_imports``; ``check=False`` leaves the stratification of the combined rule set unchecked (``StarRuleSet`` does not check it)."""
     if ignore_imports or not ruleset.imports:
         return ruleset
     visited: set[str] = {str(location)} if location else set()
     unresolved: list = []
 
-    def _merge(rs: srl_ast.RuleSet, renamed: bool) -> tuple[list, list]:
+    def _merge(rs: srl_ast.StarRuleSet, renamed: bool) -> tuple[list, list]:
         rules = list(rs.rules)
         if renamed:
             mapping: dict = {}
@@ -673,7 +633,7 @@ def _resolve_imports(ruleset: srl_ast.RuleSet, imports_loader, *, location: str 
                 continue
             if isinstance(loaded, str):
                 try:
-                    loaded = parse_ruleset(loaded, base=_T.iri_text(import_iri))
+                    loaded = srl_ast.StarRuleSet(loaded, base=_T.iri_text(import_iri))
                 except FormatError as exc:
                     message = f"SRL: the import <{import_iri}> is not a valid rule set: {exc}"
                     raise FormatError(message, kind="srl", why=message, context=f"IMPORTS <{import_iri}>") from exc
@@ -685,7 +645,7 @@ def _resolve_imports(ruleset: srl_ast.RuleSet, imports_loader, *, location: str 
     rules, data = _merge(ruleset, renamed=False)
     if unresolved:
         raise unresolved_imports_error(tuple(unresolved), "no imports_loader was given" if imports_loader is None else "imports_loader returned no rule set for it")
-    resolved = srl_ast.RuleSet(rules=rules, data=data, imports=[], prefixes=dict(ruleset.prefixes))
+    resolved = ruleset._copy(rules=rules, data=data, imports=[], prefixes=dict(ruleset.prefixes))
     if check:
         _check_stratification(resolved)  # now the whole rule set: an import can add a dependency the text alone does not have
     return resolved
@@ -695,7 +655,7 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
     """The ``ExecutionError`` (kind ``"import"``, ``unresolved`` the IRIs) for ``IMPORTS`` of a rule set that are not resolved."""
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
-        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass imports_loader= (to parse_ruleset(), "
+        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass imports_loader= (to StarRuleSet(), "
         "resolve_imports(), infer(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
         "resolve them once with srl.resolve_imports(), or pass ignore_imports=True to run the rules of the document alone.",
         kind="import", context=f"IMPORTS {names}", unresolved=iris,
@@ -733,7 +693,7 @@ def _rule_set_problems(tree_graph: Any) -> list[tuple[Any, str]]:
 
 
 def __getattr__(name: str) -> Any:
-    """``srl.Materialization``, the result of ``RuleSet.materialize()``; ``srl_eval`` imports this module, so it is reached lazily."""
+    """``srl.Materialization``, the result of ``StarRuleSet.materialize()``; ``srl_eval`` imports this module, so it is reached lazily."""
     if name == "Materialization":
         from .srl_eval import Materialization
 

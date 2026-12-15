@@ -62,7 +62,7 @@ through an intermediate ``Document`` namedtuple-of-namedtuples; ``tree_to_manche
 still composes them internally; since there's exactly one way into this
 module (``manchester_to_tree``) and one way out (``tree_to_manchester``/``tree_to_owl``),
 there's no legitimate public use for a bare ``Document`` object in between -
-unlike SRL's ``RuleSet`` (see ``starlayer.sparql.srl``'s own docstring),
+unlike SRL's ``StarRuleSet`` (see ``starlayer.sparql.srl``'s own docstring),
 which is a real, independently-useful object other code consumes directly,
 ``Document`` only ever existed as a decode artifact of this module's own
 text renderer.

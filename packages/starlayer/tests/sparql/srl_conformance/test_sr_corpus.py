@@ -2,7 +2,7 @@
 
 Five independent properties per case, each its own test so a failure names the broken layer:
 
-- ``parses``    ``parse_ruleset`` accepts it (including the section 4.2 well-formedness check and the
+- ``parses``    ``StarRuleSet`` accepts it (including the section 4.2 well-formedness check and the
                 ``srl:`` shapes, which ``validate=True`` runs).
 - ``fixpoint``  rendering to text and re-parsing reaches a fixpoint: the text re-parses, renders to the same
                 text, and the tree is the same on the next pass. (Not "same tree as the source": equivalent
@@ -26,7 +26,7 @@ from .helpers import (
     canonical_blank_nodes,
     expression_results,
     isomorphic,
-    parse_ruleset,
+    StarRuleSet,
     parsed,
     ruleset_to_text,
     _ruleset_to_tree,
@@ -39,7 +39,7 @@ def _srl_tree(text):
     """The ``srl:`` tree of ``text`` through ``sparql_to_tree``, which reads text with no rule, ``DATA`` or ``IMPORTS`` (nothing, or
     a prologue only) as an empty update request; those go through the rule-set API."""
     if not re.match(r"(?is)\A(?:\s+|#[^\n]*|PREFIX\s+\S*\s*<[^>]*>|BASE\s*<[^>]*>|VERSION\s+\S+)*(RULE|DATA|IMPORTS)\b", text):
-        return _ruleset_to_tree(parse_ruleset(text))
+        return _ruleset_to_tree(StarRuleSet(text))
     return sparql_to_tree(text)
 
 
@@ -61,10 +61,10 @@ def test_parses(case, request):
 def test_text_reaches_a_fixpoint(case, request):
     _expect(case, "fixpoint", request)
     text1 = ruleset_to_text(parsed(case.text))
-    second = parse_ruleset(text1)
+    second = StarRuleSet(text1)
     text2 = ruleset_to_text(second)
     assert text1 == text2, f"second render differs:\n{text1}\n----\n{text2}"
-    assert isomorphic(tree_of(second), tree_of(parse_ruleset(text2)))
+    assert isomorphic(tree_of(second), tree_of(StarRuleSet(text2)))
 
 
 @pytest.mark.srl_conformance
@@ -72,7 +72,7 @@ def test_text_reaches_a_fixpoint(case, request):
 def test_text_round_trip_preserves_meaning(case, request):
     _expect(case, "meaning", request)
     original = parsed(case.text)
-    rendered = parse_ruleset(ruleset_to_text(original))
+    rendered = StarRuleSet(ruleset_to_text(original))
     assert expression_results(original) == expression_results(rendered)
 
 

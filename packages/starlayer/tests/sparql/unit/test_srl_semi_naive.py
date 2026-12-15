@@ -76,7 +76,7 @@ def _inferred(ruleset, graph) -> set:
 
 @pytest.mark.parametrize("name", RULE_SETS)
 def test_each_round_from_the_new_triples_gives_what_full_rounds_give(name, monkeypatch):
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(25):
         graph = _graph(seed)
         fast = _inferred(ruleset, graph)
@@ -88,7 +88,7 @@ def test_each_round_from_the_new_triples_gives_what_full_rounds_give(name, monke
 
 def test_the_comparison_notices_a_missed_derivation(monkeypatch):
     """Mutation check: a round that ignores the delta (here, one that derives nothing after the first round) must not pass."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["mutual recursion"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["mutual recursion"])
     graph = _graph(3)
     real = srl_eval._StorePlan.update
 
@@ -105,7 +105,7 @@ def test_the_comparison_notices_a_missed_derivation(monkeypatch):
 def test_the_rounds_give_what_full_rounds_give_when_no_closure_is_recognised(name, monkeypatch):
     """A closure of the shapes ``_closure_of`` knows is computed by one update, so the rounds would not run for those rule sets
     above: switch the recognition off and compare the rounds as well."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(25):
         graph = _graph(seed)
         with monkeypatch.context() as m:
@@ -120,7 +120,7 @@ def test_the_rounds_give_what_full_rounds_give_when_no_closure_is_recognised(nam
 @pytest.mark.parametrize("name", RULE_SETS)
 def test_the_element_by_element_path_gives_the_same(name, monkeypatch):
     """Every rule the store takes can also be evaluated element by element (the path for what the store cannot take)."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(10):
         graph = _graph(seed)
         in_store = _inferred(ruleset, graph)
@@ -135,7 +135,7 @@ def test_the_element_by_element_path_gives_the_same(name, monkeypatch):
 def test_both_ways_of_finding_the_new_triples_agree(name, threshold, monkeypatch):
     """A round keeps the candidates the graph does not have either one by one in Python or by a MINUS update, by size; each must
     give the answer of the loop that re-evaluates every rule in full."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS[name])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(10):
         graph = _graph(seed)
         monkeypatch.setattr(srl_eval, "_MINUS_FROM", threshold)
@@ -148,7 +148,7 @@ def test_both_ways_of_finding_the_new_triples_agree(name, threshold, monkeypatch
 
 def _rule(rule_text: str, filter_first: bool = False):
     """The one rule of ``rule_text``; with ``filter_first`` its last body element moves to second place (a rule written that way is not well-formed, §4.2)."""
-    ruleset = srl.parse_ruleset(PRELUDE + rule_text)
+    ruleset = srl.StarRuleSet(PRELUDE + rule_text)
     (rule,) = ruleset.rules
     if filter_first:
         rule.body.insert(1, rule.body.pop())
@@ -188,7 +188,7 @@ def test_a_filter_before_its_variable_is_bound_keeps_the_in_order_meaning(monkey
 
 
 def test_the_delta_graph_is_gone_afterwards():
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["transitive closure"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["transitive closure"])
     graph = _graph(1)
     ge_stores = []
     real = srl_eval._run_to_fixpoint
@@ -212,7 +212,7 @@ def test_a_long_chain_is_not_cubic():
     take under a second. The bound is loose; it exists to catch a return to full rounds."""
     import time
 
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["transitive closure"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["transitive closure"])
     g = StarLayerGraph()
     g.extend((ox.NamedNode(f"{EX}n{i}"), ox.NamedNode(EX + "edge"), ox.NamedNode(f"{EX}n{i + 1}")) for i in range(120))
     start = time.perf_counter()
@@ -222,7 +222,7 @@ def test_a_long_chain_is_not_cubic():
 
 
 def _closure(rules_text: str):
-    ruleset = srl.parse_ruleset(PRELUDE + rules_text)
+    ruleset = srl.StarRuleSet(PRELUDE + rules_text)
     heads = [head for rule in ruleset.rules for head in rule.head]
     positions = {id(rule): srl_eval._delta_positions(rule, heads) for rule in ruleset.rules}
     found = srl_eval._closure_of(ruleset.rules, positions)
@@ -267,7 +267,7 @@ def test_the_rules_that_are_not_such_closures(rules):
 
 def test_a_long_closure_is_computed_by_the_store_in_one_update():
     """The closure of a chain of 300 takes one update, not 300 rounds: the delta graph is never written."""
-    ruleset = srl.parse_ruleset(PRELUDE + RULE_SETS["transitive closure"])
+    ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["transitive closure"])
     g = StarLayerGraph()
     g.extend((ox.NamedNode(f"{EX}n{i}"), ox.NamedNode(EX + "edge"), ox.NamedNode(f"{EX}n{i + 1}")) for i in range(300))
     real = srl_eval._Evaluation.commit

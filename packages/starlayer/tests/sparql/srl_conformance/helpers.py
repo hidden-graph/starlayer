@@ -14,18 +14,18 @@ from starlayer.sparql._srl_ast import (
     _FilterElement,
     _NegationElement,
 )
-from starlayer.sparql.srl import parse_ruleset, ruleset_to_text, _ruleset_to_tree
+from starlayer.sparql.srl import StarRuleSet, ruleset_to_text, _ruleset_to_tree
 from starlayer.sparql.srl_eval import _eval_expr
 
-__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "parse_ruleset", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
+__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "StarRuleSet", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
            "sparql_to_tree", "tree_to_sparql", "validate_sparql_tree", "tree_of", "as_stored"]
 
 
 @functools.cache
 def parsed(text: str):
-    """``parse_ruleset(text)`` (with its section 4.2 check and shape validation), cached: the same text is
+    """``StarRuleSet(text)`` (with its section 4.2 check and shape validation), cached: the same text is
     parsed by several tests and validation costs ~140 ms."""
-    return parse_ruleset(text)
+    return StarRuleSet(text)
 
 
 _BNODE_LABEL = re.compile(r"_:[0-9a-f]{28,32}")
@@ -120,13 +120,11 @@ def _stored(value):
 def as_stored(ruleset):
     """``ruleset`` with every literal in the form the store keeps it. A rule set read back from its ``srl:`` tree (a
     ``StarLayerGraph``) has the literals this way, so that is what to compare a tree round trip with."""
-    from dataclasses import replace
-
     from starlayer.sparql._srl_ast import _Data, _Rule
 
     rules = [_Rule(head=_stored(r.head), body=_stored(r.body), evalground=r.evalground, id=r.id) for r in ruleset.rules]
     data = [_Data(triples=_stored(d.triples)) for d in ruleset.data]
-    return replace(ruleset, rules=rules, data=data)
+    return ruleset._copy(rules=rules, data=data)
 
 
 def assert_rejected(text: str) -> None:
@@ -137,7 +135,7 @@ def assert_rejected(text: str) -> None:
     from starlayer.graph import StarLayerGraph
 
     try:
-        ruleset = parse_ruleset(text)
+        ruleset = StarRuleSet(text)
     except FormatError as caught:
         assert caught.kind == "srl"
         return

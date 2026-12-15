@@ -101,8 +101,8 @@ def test_a_stubbed_engine_is_called_without_the_plan_cache():
 
 def test_the_sqe_and_srl_checks_reuse_their_plans(built):
     sparql_to_tree(QUERY)
-    srl.parse_ruleset(RULES)
+    srl.StarRuleSet(RULES)
     built.clear()
     sparql_to_tree(QUERY)
-    srl.parse_ruleset(RULES)
+    srl.StarRuleSet(RULES)
     assert len(built) < 10, f"{len(built)} shapes built on the second round"

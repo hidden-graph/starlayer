@@ -14,7 +14,7 @@ Every document in the repository, by what you want to do. Files marked *generate
 
 ## How it is designed, and how closely it follows the specs
 - Graph: [docs/design/graph/](design/graph/README.md) (the RDF 1.2 and SPARQL 1.2 gap analyses, Manchester syntax, the Interoperability analysis, testing strategy).
-- SPARQL and SRL: [docs/design/sparql/](design/sparql/README.md); [design of `StarQuery` and the SRL `RuleSet` enhancements](design/sparql_srl_object_model_design.md).
+- SPARQL and SRL: [docs/design/sparql/](design/sparql/README.md); [design of `StarQuery` and the SRL `StarRuleSet` enhancements](design/sparql_srl_object_model_design.md).
 - SHACL: [docs/design/shacl/](design/shacl/README.md) (the SHACL 1.2 gap matrix, compatibility, releasing, W3C test-suite issues).
 - [Open items and deferred follow-ups](design/future_enhancements.md). Some entries are stale; check before relying on one.
 

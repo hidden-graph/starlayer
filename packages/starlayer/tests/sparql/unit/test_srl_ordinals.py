@@ -64,12 +64,12 @@ def test_an_empty_sequence_is_no_triples_and_round_trips():
     g, root = _tree(text)
     assert not list(g.objects(root, _SQE["imports"])) and not list(g.objects(root, _SQE["data"]))
     assert srl._tree_to_ruleset(g, root).rules[0].body == []
-    assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.parse_ruleset(text))
+    assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.StarRuleSet(text))
 
 
 def test_the_round_trip_text_is_unchanged():
     g, root = _tree()
-    assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.parse_ruleset(TEXT))
+    assert tree_to_sparql(g, root) == srl.ruleset_to_text(srl.StarRuleSet(TEXT))
 
 
 def test_edit_a_rule_body_with_the_ordinal_helpers_and_decode():

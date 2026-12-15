@@ -38,6 +38,7 @@ REMOVED = (
     "manchester_tree_to_owl",
     "manchester_validate",
     "sparql_update_to_tree",
+    "parse_ruleset",
 )
 _PATTERN = re.compile(r"\b(" + "|".join(REMOVED) + r")\b")
 

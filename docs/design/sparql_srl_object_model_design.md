@@ -1,4 +1,4 @@
-# Design: a SPARQL "prepared query" object, and SRL `RuleSet` enhancements
+# Design: a SPARQL "prepared query" object, and SRL `StarRuleSet` enhancements
 
 *Status: implemented 2026-10-14 - see `starlayer/sparql/CLAUDE.md`'s own same-day entry for what shipped and the real `StarLayerGraph.query()` bug found along the way. This document is kept as the design record; the "open questions" below are resolved as noted.*
 
@@ -14,7 +14,7 @@ The user's own framing for (1): a class whose "primary purpose is to hold a quer
 | | Decided | Resolution |
 |---|---|---|
 | SPARQL class | Rich binding (query + every per-call option `StarLayerGraph.query()` takes). No SHACL-validation of a `CONSTRUCT` result at this class's level - "probably too much." | Named `StarQuery`. |
-| SRL `RuleSet` | Gains an entailment regime and a schema/shape to validate the inferred result against; the schema argument accepts either a `StarShaclProcessor` instance or a bare shapes graph. `starlayer.sparql` → `starlayer.shacl` dependency accepted. | Lives directly on `infer()` (conditional return: bare graph when `schema` is omitted, `RulesResult` when given) rather than a separate `infer_and_validate()` method. |
+| SRL `StarRuleSet` | Gains an entailment regime and a schema/shape to validate the inferred result against; the schema argument accepts either a `StarShaclProcessor` instance or a bare shapes graph. `starlayer.sparql` → `starlayer.shacl` dependency accepted. | Lives directly on `infer()` (conditional return: bare graph when `schema` is omitted, `RulesResult` when given) rather than a separate `infer_and_validate()` method. |
 
 A real, previously-unknown bug was found while implementing the SPARQL class - `StarLayerGraph.query()`'s `entailment=ENTAILMENT.RDF`/`RDFS` silently has no effect when `query_object` is an already-prepared `Query` rather than text. See `starlayer/sparql/CLAUDE.md`'s same-day entry for the full account and how `StarQuery` works around it.
 
@@ -22,12 +22,12 @@ A real, previously-unknown bug was found while implementing the SPARQL class - `
 
 - `starlayer.sparql.parse12.prepare_query_12(text, base=None, initNs=None) -> Query` (`parse12.py:118`) already returns a real, executable rdflib `Query` object.
 - `StarLayerGraph.query()` (`starlayer_graph.py:1994`) already accepts either raw query text or an already-prepared `Query` object as `query_object`, plus `processor=`, `result=`, `initNs=`, `initBindings=`, `use_store_provided=`, `entailment=`, `infer=`, `engine=`, `timeout=`. The new class's whole job is binding this method's own options once, not re-implementing query execution.
-- `srl.RuleSet` (`_srl_ast.py:211`) already has exactly the "point it at different graphs, get graphs/rows back" shape:
+- `srl.StarRuleSet` (`_srl_ast.py:211`) already has exactly the "point it at different graphs, get graphs/rows back" shape:
   ```python
   def infer(self, base_graph: Graph) -> Graph: ...        # _srl_ast.py:228
   def query(self, base_graph: Graph, goal_pattern: TriplePattern) -> list[dict]: ...  # _srl_ast.py:246
   ```
-  `RuleSet` is a plain (non-frozen) `@dataclass` with three fields: `rules`, `data`, `imports`. It is also the value `_ruleset_to_tree()`/`_tree_to_ruleset()` round-trip to/from RDF (`srl.py`). That dual role is the one real technical constraint shaping Part 2 below.
+  `StarRuleSet` is a plain (non-frozen) `@dataclass` with three fields: `rules`, `data`, `imports`. It is also the value `_ruleset_to_tree()`/`_tree_to_ruleset()` round-trip to/from RDF (`srl.py`). That dual role is the one real technical constraint shaping Part 2 below.
 - `starlayer.shacl.RulesResult` (`results.py:29`) is already exactly the shape `(inferred_graph, validation: ValidationReport)` that "feed it a shape and validate the result" needs - reusing it directly avoids inventing a parallel result type for the identical concept.
 - `starlayer.shacl.StarShaclProcessor(shacl_graph=None, ont_graph=None, *, data_graph=None, inference=None, adapter=None, validate_fn=None)` - the binding-pattern precedent both designs below are modeled on: bind the "thing to interpret" plus cross-cutting config once at construction, then call processing methods repeatedly against different data without re-passing the same arguments.
 
@@ -83,9 +83,11 @@ This mirrors `StarShaclProcessor`'s own "bind once, call repeatedly, override pe
 
 **Naming - resolved**: `StarQuery` (direct analogy to the user's own "StarGraph"/"StarSchema" shorthand), confirmed directly rather than put through the same multi-day deliberation `StarShaclProcessor` itself got.
 
-## Part 2: SRL `RuleSet` enhancements
+## Part 2: SRL `StarRuleSet` enhancements
 
-Two new **per-call** keyword-only parameters on `.infer()` (and `inference=` on `.query()` too) - **not new stored fields on the `RuleSet` dataclass itself**. This is the one real technical constraint, not a style preference: `RuleSet` is also the value `_ruleset_to_tree()` serializes to RDF - a stored "bound schema"/"bound entailment regime" field would either leak into that encoding or need special-casing to exclude it, for no benefit over a per-call parameter. Keeping `RuleSet` exactly as clean an AST value as it is today was the deciding factor.
+**Superseded 2026-12-15 for the options:** `StarRuleSet` is now made from text, `StarRuleSet(text, base=None, *, inference=None, imports_loader=None, ignore_imports=False, graph=None)`, and binds `inference`, `imports_loader`, `ignore_imports` and `graph` the way `StarQuery` binds its options; a call can still override each. They are held beside the syntax tree and are not in its RDF encoding, which settles the constraint below. `schema=` stays per call. `query()` takes the goal first: `query(goal, graph=None, ...)`.
+
+Two new **per-call** keyword-only parameters on `.infer()` (and `inference=` on `.query()` too) - **not new stored fields on the `StarRuleSet` dataclass itself**. This is the one real technical constraint, not a style preference: `StarRuleSet` is also the value `_ruleset_to_tree()` serializes to RDF - a stored "bound schema"/"bound entailment regime" field would either leak into that encoding or need special-casing to exclude it, for no benefit over a per-call parameter. Keeping `StarRuleSet` exactly as clean an AST value as it is today was the deciding factor.
 
 ```python
 def infer(
@@ -134,8 +136,8 @@ result2 = ruleset.infer(base, schema=shapes_graph)
 | Capability | Binds/added | Cost | Precedent mirrored |
 |---|---|---|---|
 | `StarQuery` (or final name) | query text (prepared once), `entailment`, `initNs`, `initBindings`, `infer`, `engine`, `timeout` | One new class, no new dependency (`starlayer.sparql` already depends on nothing new - `prepare_query_12`/`StarLayerGraph.query()` are both already in-package or already-depended-on) | `StarShaclProcessor`'s own constructor-binding shape |
-| `RuleSet.infer(inference=...)` | an entailment regime, applied to `base_graph` before inference | None - pure addition, optional parameter, `None` default preserves today's behavior exactly | SHACL's own `sh:entailment`-before-rules precedent |
-| `RuleSet.infer(schema=...)` | a `StarShaclProcessor` or bare shapes graph, used to validate the inferred result | New `starlayer.sparql → starlayer.shacl` dependency; conditional return shape (flagged above) | `RulesResult`'s own existing `(inferred_graph, validation)` shape, reused verbatim |
+| `StarRuleSet.infer(inference=...)` | an entailment regime, applied to `base_graph` before inference | None - pure addition, optional parameter, `None` default preserves today's behavior exactly | SHACL's own `sh:entailment`-before-rules precedent |
+| `StarRuleSet.infer(schema=...)` | a `StarShaclProcessor` or bare shapes graph, used to validate the inferred result | New `starlayer.sparql → starlayer.shacl` dependency; conditional return shape (flagged above) | `RulesResult`'s own existing `(inferred_graph, validation)` shape, reused verbatim |
 
 ## Next step
 

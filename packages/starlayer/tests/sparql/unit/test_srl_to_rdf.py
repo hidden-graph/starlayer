@@ -1,6 +1,6 @@
 """Round-trip tests for starlayer.sparql.srl's _ruleset_to_tree/_tree_to_ruleset -
 Phase 2 of the SRL implementation plan (see docs/working/archive/functionality-overview.md):
-SRL text -> srl_ast (via parse_ruleset) -> srl: RDF -> srl_ast again,
+SRL text -> srl_ast (via StarRuleSet) -> srl: RDF -> srl_ast again,
 compared by value.
 
 Each case parses real SRL text (reusing test_srl_grammar.py's own worked-
@@ -9,7 +9,7 @@ directly, so this also exercises the grammar and the encoder/decoder
 together as a real pipeline, not just the encoder in isolation.
 """
 
-from starlayer.sparql.srl import parse_ruleset, _ruleset_to_tree, _tree_to_ruleset
+from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree, _tree_to_ruleset
 
 # The spec's own §6.6 worked example (R1-R5) - duplicated from
 # test_srl_grammar.py rather than cross-imported, matching this project's
@@ -29,7 +29,7 @@ WHERE { ?x :status :criticallyExposed . }
 
 
 def _roundtrip(text):
-    rs = parse_ruleset(text)
+    rs = StarRuleSet(text)
     graph, root = _ruleset_to_tree(rs)
     rs2 = _tree_to_ruleset(graph, root)
     return rs, rs2, graph
@@ -93,7 +93,7 @@ def test_root_typed_as_ruleset():
     from starlayer.sparql._oxterms import RDF
     from starlayer.sparql.vocab import SQE
 
-    rs = parse_ruleset("PREFIX : <http://example.org/>\nRULE { ?x :p ?y } WHERE { ?x :q ?y . }")
+    rs = StarRuleSet("PREFIX : <http://example.org/>\nRULE { ?x :p ?y } WHERE { ?x :q ?y . }")
     graph, root = _ruleset_to_tree(rs)
     assert (root, RDF.type, SQE.RuleSet) in graph
 

@@ -9,7 +9,7 @@ from starlayer.errors import FormatError
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_engine
 from starlayer.sparql import srl, validate_sparql_tree
-from starlayer.sparql.srl import parse_ruleset
+from starlayer.sparql.srl import StarRuleSet
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -36,12 +36,12 @@ def _base():
 
 
 def _inferred(rule_text):
-    return {tuple(from_engine(x) for x in t) for t in parse_ruleset(P + rule_text).infer(_base())}
+    return {tuple(from_engine(x) for x in t) for t in StarRuleSet(P + rule_text).infer(_base())}
 
 
 def test_a_sequence_path_is_expanded_into_two_triple_patterns_joined_by_a_blank_node():
     body = (
-        parse_ruleset(
+        StarRuleSet(
             P + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
         )
         .rules[0]
@@ -56,7 +56,7 @@ def test_a_sequence_path_is_expanded_into_two_triple_patterns_joined_by_a_blank_
 
 def test_an_inverse_path_swaps_subject_and_object():
     body = (
-        parse_ruleset(P + "RULE { ?v ex:r ?x } WHERE { ?v ^ex:hasVulnerability ?x }")
+        StarRuleSet(P + "RULE { ?v ex:r ?x } WHERE { ?v ^ex:hasVulnerability ?x }")
         .rules[0]
         .body
     )
@@ -117,16 +117,16 @@ def test_a_path_inside_not():
 )
 def test_any_other_path_operator_is_rejected_with_a_clear_message(path):
     with pytest.raises(FormatError, match="only the / and \\^ operators"):
-        parse_ruleset(P + f"RULE {{ ?x ex:r ?v }} WHERE {{ ?x {path} ?v }}")
+        StarRuleSet(P + f"RULE {{ ?x ex:r ?v }} WHERE {{ ?x {path} ?v }}")
 
 
 def test_a_path_is_not_allowed_in_a_rule_head():
     with pytest.raises(FormatError):
-        parse_ruleset(P + "RULE { ?x ex:a/ex:b ?v } WHERE { ?x ex:dependsOn ?v }")
+        StarRuleSet(P + "RULE { ?x ex:a/ex:b ?v } WHERE { ?x ex:dependsOn ?v }")
 
 
 def test_a_rule_using_a_path_depends_on_the_rule_that_produces_its_predicates():
-    plan = parse_ruleset(
+    plan = StarRuleSet(
         P
         + "RULE { ?x ex:hasVulnerability ?v } WHERE { ?x ex:inherits ?y . ?y ex:hasVulnerability ?v }\n"
         + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
@@ -135,11 +135,11 @@ def test_a_rule_using_a_path_depends_on_the_rule_that_produces_its_predicates():
 
 
 def test_a_path_rule_set_round_trips_through_text_and_rdf_in_its_expanded_form():
-    rules = parse_ruleset(
+    rules = StarRuleSet(
         P + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
     )
     text = srl.ruleset_to_text(rules)
-    assert srl.ruleset_to_text(parse_ruleset(text)) == text
+    assert srl.ruleset_to_text(StarRuleSet(text)) == text
     graph, root = srl._ruleset_to_tree(rules)
     assert validate_sparql_tree(graph).conforms is True
     assert srl.ruleset_to_text(srl._tree_to_ruleset(graph, root)) == text

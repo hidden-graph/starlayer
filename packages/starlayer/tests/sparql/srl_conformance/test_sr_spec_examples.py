@@ -11,7 +11,7 @@ from .helpers import (
     as_stored,
     canonical_blank_nodes,
     expression_results,
-    parse_ruleset,
+    StarRuleSet,
     ruleset_to_text,
 )
 from .known_failures import SPEC_EXAMPLE_FAILURES
@@ -28,7 +28,7 @@ def test_all_examples_were_extracted():
 @pytest.mark.srl_conformance
 @pytest.mark.parametrize("block", BLOCKS, ids=lambda b: f"block-{b}")
 def test_example_parses_and_plans(block):
-    ruleset = parse_ruleset(TEXT[block])
+    ruleset = StarRuleSet(TEXT[block])
     ruleset.plan()
 
 
@@ -37,9 +37,9 @@ def test_example_parses_and_plans(block):
 def test_example_round_trips_and_keeps_its_meaning(block, request):
     if block in SPEC_EXAMPLE_FAILURES:
         request.applymarker(pytest.mark.xfail(reason=SPEC_EXAMPLE_FAILURES[block], strict=True))
-    original = parse_ruleset(TEXT[block])
+    original = StarRuleSet(TEXT[block])
     text = ruleset_to_text(original)
-    again = parse_ruleset(text)
+    again = StarRuleSet(text)
     assert ruleset_to_text(again) == text
     assert expression_results(original) == expression_results(again)
     graph, root = sparql_to_tree(TEXT[block])
