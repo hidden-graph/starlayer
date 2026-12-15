@@ -25,6 +25,8 @@ from starlayer.shacl.form import (
     StarForm,
     StarFormData,
     StarFormDataField,
+    node_label,
+    node_labels,
 )
 from starlayer.shacl.meta_shapes import MetaScope, meta_scope, meta_validate
 from starlayer.shacl.node_expression_api import (
@@ -139,6 +141,8 @@ __all__ = [
     "SearchResult",
     "SearchValue",
     "StarForm",
+    "node_label",
+    "node_labels",
     "StarFormData",
     "StarFormDataField",
     "FormGroup",

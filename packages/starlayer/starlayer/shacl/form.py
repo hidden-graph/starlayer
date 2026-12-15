@@ -312,10 +312,10 @@ class FormTemplate:
         return tuple(out)
 
 
-def _find_field(fields: tuple, shapes: Any, path: Any) -> Any | None:
+def _find_field(fields: tuple, shapes: Any, path: Any, data: Any | None = None) -> Any | None:
     """The field for ``path`` among ``fields``: a ``sh:path`` term or predicate IRI, a field's ``path`` text, its canonical key, or the same path in SPARQL."""
     if isinstance(path, str):
-        return next((f for f in fields if path == f.path or (shapes is not None and f.path_term is not None and path in path_forms(shapes, f.path_term))), None)
+        return next((f for f in fields if path == f.path or (shapes is not None and f.path_term is not None and path in path_forms(shapes, f.path_term, data))), None)
     path = to_engine(path)
     return next((f for f in fields if f.path_term == path), None)
 
@@ -958,6 +958,74 @@ def _validate_settings(default_order: Any, default_namespace: Any, time_zone: An
         problem = check(value) if isinstance(value, str) else "it is not text"
         if problem is not None:
             raise ValueError(f"{name} {value!r}: {problem}")
+
+
+def node_labels(
+    shapes_graph: Any,
+    nodes: Any,
+    data_graph: Any | None = None,
+    *,
+    languages: Any = None,
+    label_preference: Any = None,
+    subclass_of_in_shapes_graph: bool = False,
+) -> dict[Any, Any]:
+    """The label of each of ``nodes`` as ``{node: Literal}``, by the SHACL UI Value Node Label rules the forms use for the value of a field: a literal is itself;
+    else the values of the path of a ``shui:LabelRole`` property shape of a node shape that targets the node (a computed ``sh:values`` too); else the label properties
+    (``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shapes_graph``; else the local name of an IRI; a blank node is its contents as
+    Turtle writes them. ONE literal each, in the language chosen as ``build_form`` chooses it (``languages=`` and ``label_preference=`` mean what they mean there, and
+    the ``shui:Configuration`` of the shapes graph is read the same way). It is for the nodes a list, a tree or a picker names with no form open for them;
+    the node a form is about and the values of its fields are labelled by the form (``StarFormData.label``, ``FormValue.label``). A node may be given as an
+    engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind). Nothing is validated and nothing is written."""
+    from starlayer.graph import StarLayerGraph
+    from starlayer.shacl import _adapter
+
+    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
+    shapes_g = engine_view(shapes_g, "shapes graph")
+    data = engine_view(_data, "data graph") if data_graph is not None else None
+    labels = Labels(shapes_g, data, languages, label_preference)
+    lazy: dict[str, Any] = {}
+
+    def context() -> Context:
+        if "ctx" not in lazy:
+            lazy["plan"] = Plan(shapes_graph=shapes_g)
+            lazy["ctx"] = Context(data=data if data is not None else StarLayerGraph(), plan=lazy["plan"], subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+        return lazy["ctx"]
+
+    def compute(prop: Any, node: Any) -> list:
+        from starlayer.errors import ExecutionError, reraise_unless
+        from starlayer.shacl.engine import expressions
+
+        found: list = []
+        ctx = context()
+        for expr in lazy["plan"].shape(prop).values:
+            try:
+                found.extend(expressions.evaluate_expression(ctx, expr, node, {}))
+            except ExecutionError as error:
+                reraise_unless(error, "expression")
+        return found
+
+    labels.compute = compute
+    out: dict[Any, Any] = {}
+    for given in nodes:
+        term = _as_term(given, shapes_g, data)
+        if isinstance(term, Literal) or not labels.roles_used:
+            out[given] = labels.value_label(term)
+            continue
+        try:
+            from starlayer.shacl.engine import api
+
+            applicable = sorted(
+                set(api.target_shapes(data if data is not None else shapes_g, shapes_g, term, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)), key=_key
+            )
+        except Exception:  # noqa: BLE001  (shapes that cannot be found for a node only cost it a label from a role)
+            applicable = []
+        out[given] = labels.value_label(term, applicable)
+    return out
+
+
+def node_label(shapes_graph: Any, node: Any, data_graph: Any | None = None, **options: Any) -> Any:
+    """The label of one node: ``node_labels(shapes_graph, [node], data_graph, **options)[node]``. Many nodes are cheaper through ``node_labels``."""
+    return node_labels(shapes_graph, [node], data_graph, **options)[node]
 
 
 def _as_term(value: Any, *graphs: Any) -> Any:
@@ -1780,7 +1848,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         fields.append(
             FormField(
                 property_shapes=tuple(props),
-                path=prefixed_path(shapes_g, path),
+                path=prefixed_path(shapes_g, path, builder.data),
                 multi=None if node is None else len(field_values) > 1,
                 default_widget=chosen.default_widget if chosen is not None else None,
                 value_dependence=chosen.value_dependence if chosen is not None else "none",

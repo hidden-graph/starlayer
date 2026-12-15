@@ -62,22 +62,23 @@ def path_key(shapes: Any, prop: Any) -> str | None:
         return n3(node)
 
 
-def prefixed_path(shapes: Any, node: Any) -> str:
-    """The path ``node`` (a ``sh:path`` term) as the shapes graph writes it in Turtle, with the prefixes of that graph: ``ex:email``,
-    ``( ex:address ex:city )``, ``[ sh:inversePath ex:knows ]``. An IRI the graph has no prefix for stays ``<iri>``."""
+def prefixed_path(shapes: Any, node: Any, data: Any | None = None) -> str:
+    """The path ``node`` (a ``sh:path`` term) as the shapes graph writes it in Turtle, with the prefixes of that graph, then those of the data graph
+    for a namespace the shapes graph has no prefix for: ``ex:email``, ``( ex:address ex:city )``, ``[ sh:inversePath ex:knows ]``. An IRI neither graph has
+    a prefix for stays ``<iri>``."""
     from starlayer.shacl.engine.paths import parse_path, path_turtle
     from starlayer.shacl.engine.text import Words
 
-    words = Words(shapes, shapes)
+    words = Words(data if data is not None else shapes, shapes)
     try:
         return path_turtle(parse_path(shapes, node), words.shape)
     except Exception:  # noqa: BLE001  (a rendering is never worth failing for)
         return words.shape(node)
 
 
-def path_forms(shapes: Any, node: Any) -> set[str]:
-    """Every text that names the path ``node``: the canonical key, the prefixed Turtle of :func:`prefixed_path`, and the two SPARQL writings
-    (full IRIs, prefixed), which a caller may give in place of Turtle."""
+def path_forms(shapes: Any, node: Any, data: Any | None = None) -> set[str]:
+    """Every text that names the path ``node``: the canonical key, the prefixed Turtle of :func:`prefixed_path` (with the prefixes of ``shapes`` alone,
+    and with those of ``data`` as well), and the two SPARQL writings (full IRIs, prefixed), which a caller may give in place of Turtle."""
     from starlayer.shacl.engine.paths import canonical_path_text, canonical_sparql_path_text, parse_path, path_text
     from starlayer.shacl.engine.text import Words
 
@@ -86,9 +87,10 @@ def path_forms(shapes: Any, node: Any) -> set[str]:
     except Exception:  # noqa: BLE001
         return {n3(node)}
     words = Words(shapes, shapes)
-    return {
-        canonical_path_text(path), prefixed_path(shapes, node), canonical_sparql_path_text(path), path_text(path, words.shape),
-    }
+    found = {canonical_path_text(path), prefixed_path(shapes, node), canonical_sparql_path_text(path), path_text(path, words.shape)}
+    if data is not None:
+        found |= {prefixed_path(shapes, node, data), path_text(path, Words(data, shapes).shape)}
+    return found
 
 
 def path_from_text(shapes: Any, given: str) -> str | None:
