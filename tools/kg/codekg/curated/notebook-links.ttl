@@ -347,14 +347,23 @@ nl:02.04-33753b85 a slkg:NotebookExample ;
     slkg:demonstratesIdentifier
         "starlayer.graph.profile.profile" .
 
+nl:03.03-n303c001 a slkg:NotebookExample ;
+    slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
+    slkg:cellId "n303c001" ;
+    slkg:cellHash "59f1ec8896826937" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    rdfs:comment "Passes a Python function to query() as custom_functions, called in a SELECT, a BIND and a FILTER." ;
+    slkg:demonstratesIdentifier
+        "starlayer.graph.core._Base.query" .
+
 nl:03.03-e79f89e7 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "e79f89e7" ;
-    slkg:cellHash "00b567644004ad75" ;
-    slkg:reviewedOn "2026-12-09"^^xsd:date ;
-    rdfs:comment "Passes a Python function and a Python aggregate to query() as custom_functions and custom_aggregate_functions." ;
+    slkg:cellHash "e6e2d3cbe5e22eda" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    rdfs:comment "Binds a Python aggregate class on a StarQuery as custom_aggregate_functions and runs it with GROUP BY." ;
     slkg:demonstratesIdentifier
-        "starlayer.graph.core._Base.query" .
+        "starlayer.sparql.star_query.StarQuery" .
 
 nl:03.01-4a5c50bb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
@@ -500,8 +509,8 @@ nl:03.03-5da96c84 a slkg:NotebookExample ;
 nl:03.03-a4b5c6d7 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "a4b5c6d7" ;
-    slkg:cellHash "b54155f0b2d2dc7d" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "23afa9e9f6f08555" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
     rdfs:comment "Takes the triples that the answer to a SELECT query depends on with a graph's relevant_subgraph method, and the quads with a dataset's." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.relevant.relevant_subgraph" .
