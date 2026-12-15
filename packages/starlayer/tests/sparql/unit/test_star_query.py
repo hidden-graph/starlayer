@@ -178,14 +178,14 @@ class TestBoundGraph:
 
 class TestToDictAndToJson:
     KEYS = {"text", "base", "initNs", "initBindings", "entailment", "recompute", "engine", "timeout",
-            "custom_functions", "custom_aggregate_functions", "graph", "on_inconsistent"}
+            "custom_functions", "custom_aggregate_functions", "graph"}
 
     def test_every_option_appears_and_unset_ones_are_null(self):
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
         assert set(shown) == self.KEYS
         assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
-        assert {k: v for k, v in shown.items() if k not in ("text", "recompute", "engine", "on_inconsistent")} == dict.fromkeys(self.KEYS - {"text", "recompute", "engine", "on_inconsistent"})
-        assert shown["recompute"] == "onChange" and shown["engine"] == "hermit" and shown["on_inconsistent"] == "raise"
+        assert {k: v for k, v in shown.items() if k not in ("text", "recompute", "engine")} == dict.fromkeys(self.KEYS - {"text", "recompute", "engine"})
+        assert shown["recompute"] == "onChange" and shown["engine"] == "hermit"
 
     def test_functions_entailment_namespaces_and_a_bound_graph(self):
         import json

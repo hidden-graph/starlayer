@@ -820,8 +820,7 @@ class _Base:
               base: str | None = None, *, entailment: Any = None, recompute: str = "onChange", engine: str = "hermit",
               timeout: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None, imports_loader: Callable[[Any], Any] | None = None,
-              ignore_imports: bool | None = None, ont_graph: Any = None,
-              on_inconsistent: str = "raise") -> Result:
+              ignore_imports: bool | None = None, ont_graph: Any = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``initNs`` overrides the graph's prefixes for this call; ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarLayerGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
@@ -852,17 +851,14 @@ class _Base:
         is part of the cache key. RDF and RDFS are the rewrite, which reads only the graph it queries, so a graph with imports or an
         ``ont_graph`` is queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``recompute`` as above).
 
-        ``on_inconsistent`` (``"raise"`` default, or ``"report"``) is what an OWL regime does when it finds the data inconsistent, as for
-        ``infer()``: ``"raise"`` raises ``ExecutionError`` of kind ``"inconsistent"`` (also when the kept copy was made by a ``"report"``
-        call: the copy does not depend on it), ``"report"`` runs the query on the copy, which holds the ``err:ErrorMessage`` node (owlrl's, or
-        the one ``OWL-Direct`` adds, with no other entailed triple). RDF and RDFS ignore it. Any other value is a ``ValueError``.
+        An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
+        reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
 
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
         objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
         from starlayer.graph.entailment import infer as ent
 
-        ent.check_on_inconsistent(on_inconsistent)
         regime = None if entailment is None else ent.regime_name(entailment)
         if regime is not None:
             error = ent.unsupported_regimes([regime])
@@ -887,8 +883,7 @@ class _Base:
                 ontology = list(imported) + ent._ontology_triples(ont_graph)
             else:
                 ontology = ont_graph  # a graph is kept as one, so a change to it is seen by recompute="onChange"
-            copy = cache.entailed_store_view(self, [regime], engine=engine, timeout=timeout, recompute=recompute, ont_graph=ontology,
-                                              on_inconsistent=on_inconsistent)
+            copy = cache.entailed_store_view(self, [regime], engine=engine, timeout=timeout, recompute=recompute, ont_graph=ontology)
             return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
         return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,

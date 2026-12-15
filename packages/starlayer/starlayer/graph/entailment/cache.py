@@ -9,8 +9,8 @@ it; a write on a raw ``pyoxigraph.Store`` reference does not, and needs ``union.
 
 An entry is keyed by what the wrapper reads (a graph, or a dataset and whether its default graph is the union), the set of regimes,
 the engine (``OWL-Direct`` only; the timeout is not part of the key), and the ontology graph the closure also read (``ont_graph``:
-SHACL only). ``on_inconsistent`` is not part of the key: a copy is always made as for ``"report"`` (an inconsistent closure holds its
-``err:ErrorMessage`` node), the entry keeps the reasoner's texts, and each call that asks for ``"raise"`` raises them again. A larger regime set is never used for a smaller one. At most ``MAX_ENTRIES`` entries are kept per store, the least
+SHACL only). A copy is always made as if inconsistency were only reported (an inconsistent closure holds its
+``err:ErrorMessage`` node) and the entry keeps the reasoner's texts, so a call that raises on inconsistency raises them again from a kept copy. A larger regime set is never used for a smaller one. At most ``MAX_ENTRIES`` entries are kept per store, the least
 recently used one is dropped first.
 
 The copy is a ``StarLayerGraph`` / ``StarLayerDataset`` of its own store, so it is read-only for the callers: nothing may write to it.
@@ -39,7 +39,7 @@ class _Entry:
 
     def __init__(self, copy: Any, stamp: Any, ont_stamp: Any, ont_hold: Any, errors: tuple[str, ...] = ()) -> None:
         self.copy = copy
-        self.errors = errors  # the inconsistency texts the closure found (what ``on_inconsistent="raise"`` raises); empty when consistent
+        self.errors = errors  # the inconsistency texts the closure found (what a raising call raises); empty when consistent
         self.stamp = stamp
         self.ont_stamp = ont_stamp
         self.ont_hold = ont_hold  # the ontology's StoreVersion: held so that its ``id`` in the key is not reused
@@ -117,7 +117,7 @@ def entailed_store_view(
     timeout: Any = None,
     ont_graph: Any = None,
     recompute: str = "onChange",
-    on_inconsistent: str = "raise",
+    _report_inconsistent: bool = False,
 ) -> Any:
     """``graph`` and what ``regimes`` entail, as a copy of its store: a ``StarLayerGraph`` (or a dataset, of the same ``default_union``)
     over a new in-memory store that holds every graph of the store plus the entailed triples, in the graph this wrapper reads. Neither
@@ -127,14 +127,13 @@ def entailed_store_view(
     triples) is visible to the reasoner only: the copy holds the data and the entailed triples, not the ontology's. ``recompute``
     says when the copy is made again, as for ``query()``: ``"onChange"`` after a write to the store (or to the ontology graph's), ``"never"``
     only when none is kept, ``"always"`` every time, keeping none. ``engine`` and ``timeout`` are for ``OWL-Direct`` (the timeout
-    defaults to ``infer.DEFAULT_TIMEOUT``). ``on_inconsistent`` is as for ``infer()``: ``"raise"`` raises ``ExecutionError`` of kind
-    ``"inconsistent"`` when the closure found the data inconsistent (also for a copy kept by an earlier ``"report"`` call), ``"report"``
-    returns the copy, which then holds the error node."""
+    defaults to ``infer.DEFAULT_TIMEOUT``). An inconsistent closure raises ``ExecutionError`` of kind ``"inconsistent"`` (also from a kept copy),
+    unless ``_report_inconsistent`` is true: private to the package, used by SHACL validation, which keeps the copy with its
+    ``err:ErrorMessage`` node (OWL-RL error triples are data to it)."""
     from starlayer.graph.entailment import infer as ent
 
     if recompute not in RECOMPUTE:
         raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
-    ent.check_on_inconsistent(on_inconsistent)
     names = frozenset(ent._regime_iri(r) for r in regimes)
     direct = ent.OWL_DIRECT_REGIME in names
     key = (_view_key(graph), names, engine if direct else None)
@@ -149,7 +148,7 @@ def entailed_store_view(
         if hit is not None and recompute != "always" and (recompute == "never" or (hit.stamp == stamp and hit.ont_stamp == ont_stamp)):
             cache.entries.move_to_end(key)
             _share_prefixes(hit.copy, graph)
-            if on_inconsistent == "raise" and hit.errors:
+            if hit.errors and not _report_inconsistent:
                 ent.raise_inconsistent(list(hit.errors), names, engine)
             return hit.copy
         errors: list[str] = []
@@ -163,7 +162,7 @@ def entailed_store_view(
             cache.entries.move_to_end(key)
             while len(cache.entries) > MAX_ENTRIES:
                 cache.entries.popitem(last=False)
-        if on_inconsistent == "raise" and errors:
+        if errors and not _report_inconsistent:
             ent.raise_inconsistent(errors, names, engine)
         return copy
 

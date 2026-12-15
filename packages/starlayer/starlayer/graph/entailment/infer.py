@@ -29,7 +29,6 @@ from starlayer.graph.entailment import (
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
 
 VALID_INFER_RETURN_MODES = frozenset({"full", "delta", "in-place"})
-ON_INCONSISTENT = ("raise", "report")
 #: where owlrl's error nodes live, and the one ``OWL-Direct`` adds in its place when it reports an inconsistency
 ERR_NS = "http://www.daml.org/2002/03/agents/agent-ont#"
 _ERR_MESSAGE = ox.NamedNode(ERR_NS + "ErrorMessage")
@@ -56,11 +55,6 @@ def _regime_items(entailment: Any) -> Iterable[Any]:
         raise TypeError(f"entailment is a regime IRI (text or NamedNode) or an iterable of them, not {type(entailment).__name__}: {entailment!r}") from None
 
 
-def check_on_inconsistent(on_inconsistent: Any) -> None:
-    if on_inconsistent not in ON_INCONSISTENT:
-        raise ValueError(f"on_inconsistent must be one of ['raise', 'report'], got {on_inconsistent!r}")
-
-
 def inconsistency_messages(delta: Iterable[tuple[Any, Any, Any]]) -> list[str]:
     """The ``err:error`` texts of the ``err:ErrorMessage`` nodes in ``delta`` (sorted); empty when the closure found no inconsistency."""
     triples = list(delta)
@@ -69,7 +63,7 @@ def inconsistency_messages(delta: Iterable[tuple[Any, Any, Any]]) -> list[str]:
 
 
 def raise_inconsistent(messages: list[str], regimes: frozenset[str], engine: str) -> None:
-    """``ExecutionError`` of kind ``"inconsistent"`` for ``on_inconsistent="raise"``, whichever regime found it; the reasoner's texts are in the message."""
+    """``ExecutionError`` of kind ``"inconsistent"`` for an inconsistent closure, whichever regime found it; the reasoner's texts are in the message."""
     from starlayer.errors import ExecutionError
 
     named = "OWL-Direct" if OWL_DIRECT_REGIME in regimes else "OWL-RDF-Based"
@@ -249,16 +243,14 @@ def _with_ontology(g: Any, ont_graph: Any) -> Any:
     return combined
 
 
-def _check_delta(delta: Iterable[tuple[Any, Any, Any]], on_inconsistent: str, regimes: frozenset[str], engine: str) -> None:
-    if on_inconsistent == "raise":
-        messages = inconsistency_messages(delta)
-        if messages:
-            raise_inconsistent(messages, regimes, engine)
+def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str], engine: str) -> None:
+    messages = inconsistency_messages(delta)
+    if messages:
+        raise_inconsistent(messages, regimes, engine)
 
 
 def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None, engine: str = "hermit",
-          timeout: Any = DEFAULT_TIMEOUT, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None,
-          on_inconsistent: str = "raise") -> Any:
+          timeout: Any = DEFAULT_TIMEOUT, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None) -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarLayerGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
@@ -275,13 +267,9 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     ``ont_graph`` is an ontology kept apart from the data: a ``StarLayerGraph`` or an iterable of triples that every regime reads with
     ``g`` and that is never part of the result, like an import. It is the same idea as the ``ont_graph=`` of SHACL validation.
 
-    ``on_inconsistent`` is what happens when an OWL regime finds the data inconsistent. ``"raise"`` (default): ``ExecutionError`` of kind
-    ``"inconsistent"``, its message holding the reasoner's texts (owlrl's ``err:error`` literals), and nothing is returned or added to ``g``.
-    ``"report"``: the call returns, with the error as data: owlrl's ``err:ErrorMessage`` nodes are among the entailed triples, and
-    ``OWL-Direct`` gives one ``err:ErrorMessage`` node and no other entailed triple, because a reasoner cannot say what follows from a
-    contradiction (the result is the asserted triples plus that node). RDF and RDFS never find an inconsistency and ignore it.
+    An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, its message holding the reasoner's
+    texts (owlrl's ``err:error`` literals); nothing is returned or added to ``g``. RDF and RDFS never find an inconsistency.
     """
-    check_on_inconsistent(on_inconsistent)
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
     regimes = frozenset({_regime_iri(entailment)}) if isinstance(entailment, (str, ox.NamedNode)) else frozenset(_regime_iri(e) for e in _regime_items(entailment))
@@ -303,7 +291,7 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
         if target_graph is not None:
             raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
         delta = _delta_for(reasoned, regimes, engine, timeout)
-        _check_delta(delta, on_inconsistent, regimes, engine)
+        _check_delta(delta, regimes, engine)
         g.extend(delta)
         return g
     if target_graph is None:
@@ -311,6 +299,6 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
         raise TypeError(f"infer() target_graph must be an StarLayerGraph or StarLayerDataset, not {type(target_graph).__name__}.")
     delta = _delta_for(reasoned, regimes, engine, timeout)
-    _check_delta(delta, on_inconsistent, regimes, engine)
+    _check_delta(delta, regimes, engine)
     target_graph.extend(list(g.triples()) + list(delta) if mode == "full" else delta)
     return target_graph
