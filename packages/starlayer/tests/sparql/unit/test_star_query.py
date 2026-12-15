@@ -124,6 +124,52 @@ class TestRunsAgainstAnOxGraph:
             StarQuery("SELECT ?s WHERE { ?s ?p ?o }", timeout=5).run(g)
 
 
+class TestOntologyOptions:
+    Q = "SELECT ?s WHERE { ?s a ex:Employee }"
+    ONT = "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Manager rdfs:subClassOf ex:Employee ."
+    DATA = "@prefix ex: <http://example.org/> . ex:alice a ex:Manager ."
+
+    def _subjects(self, q, *a, **kw):
+        return {r.s.value for r in q.run(*a, **kw)}
+
+    def test_ont_graph_bound_once_is_read_by_every_run(self):
+        ont, data = _graph(self.ONT), _graph(self.DATA)
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, ont_graph=ont)
+        assert self._subjects(q, data) == {EX.alice.value}
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS), data) == set()
+
+    def test_ont_graph_override_in_run(self):
+        ont, data = _graph(self.ONT), _graph(self.DATA)
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS)
+        assert self._subjects(q, data, ont_graph=ont) == {EX.alice.value}
+        assert self._subjects(q, data) == set()
+
+    def test_imports_loader_resolves_an_import(self):
+        org = _graph(self.ONT + " <http://example.org/org> a <http://www.w3.org/2002/07/owl#Ontology> .")
+        data = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
+        seen = []
+
+        def loader(iri):
+            seen.append(iri.value)
+            return org
+
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, imports_loader=loader)
+        assert self._subjects(q, data) == {EX.alice.value}
+        assert seen == ["http://example.org/org"]
+
+    def test_ignore_imports_skips_the_loader(self):
+        import pytest
+
+        from starlayer.errors import ExecutionError
+
+        data = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS)
+        with pytest.raises(ExecutionError) as caught:
+            q.run(data)
+        assert caught.value.kind == "import"
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, ignore_imports=True), data) == set()
+
+
 class TestBoundGraph:
     Q = "SELECT ?s WHERE { ?s a ex:Employee }"
 
@@ -178,7 +224,7 @@ class TestBoundGraph:
 
 class TestToDictAndToJson:
     KEYS = {"text", "base", "initNs", "initBindings", "entailment", "recompute", "engine", "timeout",
-            "custom_functions", "custom_aggregate_functions", "graph"}
+            "custom_functions", "custom_aggregate_functions", "graph", "ont_graph", "imports_loader", "ignore_imports"}
 
     def test_every_option_appears_and_unset_ones_are_null(self):
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()

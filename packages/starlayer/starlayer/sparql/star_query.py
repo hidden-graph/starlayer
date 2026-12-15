@@ -33,7 +33,7 @@ from starlayer.graph.show import plain, showable
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions", "ont_graph", "imports_loader", "ignore_imports"})
 
 
 @showable
@@ -59,6 +59,9 @@ class StarQuery:
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
         graph: Any | None = None,
+        ont_graph: Any | None = None,
+        imports_loader: Any | None = None,
+        ignore_imports: bool | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -95,6 +98,12 @@ class StarQuery:
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed.
+            ont_graph: An ontology kept apart from the data, as for
+                ``StarLayerGraph.query()``. Held by reference like ``graph``.
+            imports_loader: The function that returns the graph for an
+                ``owl:imports`` IRI, as for ``StarLayerGraph.query()``.
+            ignore_imports: ``True`` to load and check no imports; unset
+                leaves the queried graph's own setting.
         """
         self._text = text
         self._base = base
@@ -114,6 +123,9 @@ class StarQuery:
         self.graph = graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
+        self.ont_graph = ont_graph
+        self.imports_loader = imports_loader
+        self.ignore_imports = ignore_imports
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
@@ -128,6 +140,8 @@ class StarQuery:
             if bound is None:
                 return None
             kind = type(bound).__name__
+            if not hasattr(bound, "__len__"):
+                return {"type": kind}
             return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
 
         return {
@@ -142,6 +156,9 @@ class StarQuery:
             "custom_functions": functions(self.custom_functions),
             "custom_aggregate_functions": functions(self.custom_aggregate_functions),
             "graph": graph_size(self.graph),
+            "ont_graph": graph_size(self.ont_graph),
+            "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
+            "ignore_imports": self.ignore_imports,
         }
 
     def run(self, graph: Any = None, **overrides: Any) -> Any:
@@ -158,7 +175,7 @@ class StarQuery:
                 ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
                 ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
-                ``custom_aggregate_functions``, overriding the bound
+                ``custom_aggregate_functions``/``ont_graph``/``imports_loader``/``ignore_imports``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
 
@@ -173,6 +190,9 @@ class StarQuery:
             engine=self.engine,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
+            ont_graph=self.ont_graph,
+            imports_loader=self.imports_loader,
+            ignore_imports=self.ignore_imports,
         )
         if self.timeout is not _TIMEOUT_NOT_BOUND:
             kwargs["timeout"] = self.timeout
@@ -202,4 +222,7 @@ class StarQuery:
             timeout=kwargs.get("timeout"),
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
+            ont_graph=kwargs["ont_graph"],
+            imports_loader=kwargs["imports_loader"],
+            ignore_imports=kwargs["ignore_imports"],
         )
