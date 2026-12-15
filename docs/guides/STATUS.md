@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 27 guides, in the table below.
 
-**Signed Off (5 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04.
+**Signed Off (6 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06.
 
-**Good (12 of 44):** 02.05, 02.06, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (11 of 44):** 02.05, 03.01, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -96,7 +96,7 @@ Cross-cutting:
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
 - Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarLayerDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
 - `docs/working/notes-on-guides.md`: item 8 (complete the profiling section) is done and can be dropped; item 7 (introduce `StarLayerSchema` when SHACL starts) is not done and the term appears nowhere in the library or the guides; item 9 (inference on a backend) is open; item 11 (registry URLs) is open.
-- Statements found in the review that are not checked against the library or the spec: 02.06 (the RDFS table says "full RDFS data ruleset" while 02.06.2.2 lists a subset); 02.07 ("OWL 2 RL cannot reason by cases"); 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.04 (`sh:maxCount` "recomputed" against "never stricter"); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
+- Statements found in the review that are not checked against the library or the spec: 02.07 ("OWL 2 RL cannot reason by cases"); 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.04 (`sh:maxCount` "recomputed" against "never stricter"); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
 - Spelling and wording were last proofread across all notebooks, the README and the STYLE_GUIDE on 2026-12-11.
 
 ## Guides and review dates
@@ -109,7 +109,7 @@ Cross-cutting:
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.04 Reading and building graph content | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.05 Combining and comparing graphs | 2026-12-15 | 2026-12-15 | yes | Good |
-| 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-11 | 2026-12-11 | yes | Good |
+| 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 02.07 OWL 2 DL reasoning | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 02.08 OWL 2 Manchester syntax | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 03.01 SPARQL | 2026-12-13 | 2026-12-13 | yes | Good |
@@ -166,7 +166,7 @@ Cross-cutting:
 
 **02.05 Combining and comparing graphs** (Medium, good). Reviewed with the maintainer, not yet signed off. Set operators with the in-place forms listed; `diff` and `GraphDelta` described as wrappers over the set operations, with `undo()` (new) and `to_json()`; blank-node matching with the three pair kinds (`exact`, `approximate`, `unmatched`), `min_overlap`, `max_changes` and a second example; skolemizing with a required `authority`; `owl:imports` moved last, with `mode="in-place"`, the failing import and `ignore_imports`. Notes: the skolem IRIs in the output carry random labels, so they differ on each run; the opening has no concrete example sentence (suggested, not accepted).
 
-**02.06 Inferencing using RDF, RDFS and OWL 2 RL** (High, good). The central reasoning guide, with before and after output per regime, delta and in-place modes and a regime table. The RDFS table says "full RDFS data ruleset" while 02.06.2.2 lists four rules; cell 21 cites "(4.1)" and "(4.2)" instead of full section numbers; there is no limitations section.
+**02.06 Inferencing using RDF, RDFS and OWL 2 RL** (High, signed off 2026-12-15). The central reasoning guide, with before and after output per regime, delta and in-place modes and a regime table. Reviewed with the maintainer: an install cell for StarLayer and starlayer-reasoning in the style of Getting Started; `to_table()` queries in place of the full after-graph for the `equivalentClass`, property-characteristics and `sameAs` examples and for alice's types in RDFS; `infer(mode="in-place")` shown returning the graph; the delta example says why 11 of the 15 new triples are hidden; the regime table says "RDFS data rules" and the mode list gives full section numbers; references to 02.07, 03.04, 05.08, 04.01 and 04.02 are links. There is no limitations section (it was drafted and removed at the maintainer's request).
 
 **02.07 OWL 2 DL reasoning** (Medium, minor issues). Disjunction, inconsistency and unsatisfiable classes, each contrasted with RL. The install cell raises on purpose and breaks "Run all"; an unnumbered "Appendix" heading duplicates the link in cell 13; RustDL is shown with no HermiT comparison; "far more time than OWL 2 RL" has no numbers.
 
