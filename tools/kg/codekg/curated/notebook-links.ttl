@@ -87,17 +87,17 @@ nl:03.02-2e4d34f3 a slkg:NotebookExample ;
 nl:04.01-7790f87d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "7790f87d" ;
-    slkg:cellHash "df0be795383955e4" ;
-    slkg:reviewedOn "2026-11-18"^^xsd:date ;
-    rdfs:comment "Writes a small SRL rule set and parses it with StarRuleSet()." ;
+    slkg:cellHash "f9bd8ee9e55f5f7f" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    rdfs:comment "Writes a small SRL rule set and builds it with StarRuleSet(), which parses the text." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet" .
 
 nl:04.01-4d30d29d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "4d30d29d" ;
-    slkg:cellHash "a3f9a91f91d99d28" ;
-    slkg:reviewedOn "2026-11-18"^^xsd:date ;
+    slkg:cellHash "6a11d8253d44e6ef" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
     rdfs:comment "Runs a rule set over a graph with infer() and prints the new triples it returns." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet.infer" .
@@ -241,8 +241,8 @@ nl:02.08-92f83318 a slkg:NotebookExample ;
 nl:04.01-c0a10008 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "c0a10008" ;
-    slkg:cellHash "6a5e8200b8887846" ;
-    slkg:reviewedOn "2026-11-18"^^xsd:date ;
+    slkg:cellHash "10ef35e9bdf2b111" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
     rdfs:comment "Asks a goal pattern of a rule set with query() and gets back only the matching bindings." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet.query" .
@@ -250,8 +250,8 @@ nl:04.01-c0a10008 a slkg:NotebookExample ;
 nl:04.02-c0a10006 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;
     slkg:cellId "c0a10006" ;
-    slkg:cellHash "d12d8aae218fcf0d" ;
-    slkg:reviewedOn "2026-11-27"^^xsd:date ;
+    slkg:cellHash "3926e414aa84b4e0" ;
+    slkg:reviewedOn "2026-12-15"^^xsd:date ;
     rdfs:comment "Shows the ExecutionError (kind rule, context stratification) that plan() raises for rule sets with no valid evaluation order." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet.plan" .
