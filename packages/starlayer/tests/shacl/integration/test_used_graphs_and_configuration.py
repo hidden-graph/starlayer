@@ -37,6 +37,27 @@ def _activity(g):
     return found[0]
 
 
+def test_the_processor_settings_use_the_names_a_run_records():
+    """``to_dict()`` of a processor and ``sh:usedConfiguration`` of a run name the shared options alike (``SLOPT_NAMES``)."""
+    import json
+
+    from starlayer.graph import ENTAILMENT
+    from starlayer.shacl.engine.api import _owl_direct_options
+    from starlayer.shacl.engine.report import _OPTION
+    from starlayer.shacl.validator import SLOPT_NAMES
+
+    processor = StarShaclProcessor(
+        _shapes(), inference=ENTAILMENT.RDFS, ignore_imports=True, meta_shacl=True,
+        subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()], imports_loader=lambda iri: None,
+    )
+    report = processor.validate(_valid_data(), include_used_configuration=True)
+    recorded = {str(p.value)[len(_OPTION):] for _s, p, _o in report.report_graph if str(p.value).startswith(_OPTION)}
+    owl_direct = set(_owl_direct_options([ENTAILMENT["OWL-Direct"]], 1, 2, 3))
+    assert owl_direct == {"engine", "timeout", "recompute"}
+    assert set(SLOPT_NAMES.values()) - owl_direct <= recorded
+    assert set(SLOPT_NAMES) <= set(json.loads(processor.to_json()))
+
+
 def _valid_data() -> StarLayerGraph:
     data = StarLayerGraph()
     data.add((EX.alice, EX.age, lit(30)))

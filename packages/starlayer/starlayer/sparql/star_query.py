@@ -10,6 +10,12 @@ Deliberately does not validate a ``CONSTRUCT`` query's own result graph
 against a SHACL shape - considered and rejected as out of scope for this
 class.
 
+A graph can be bound too, held by reference, for one query run repeatedly against a graph that changes.
+
+Python functions named by IRI (``custom_functions``, ``custom_aggregate_functions``) are bound
+the same way; SPARQL allows extension functions named by an IRI, so the syntax check accepts a call such as
+``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
+
 Oxigraph runs the query text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
 entailment regimes rewrite the text on each run, inside ``StarLayerGraph.query()``.
 """
@@ -19,19 +25,24 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from starlayer.graph.show import plain, showable
+
 # Sentinel for "no timeout= override bound" - lets run() omit the kwarg
 # entirely and fall through to StarLayerGraph.query()'s own real default,
 # rather than this module hardcoding (and risking drifting out of sync
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions"})
 
 
+@showable
 class StarQuery:
     """A SPARQL query, prepared once, bound with the options
     ``StarLayerGraph.query()`` otherwise takes per call - run it against as
     many graphs as you like via :meth:`run`.
+
+    ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
     """
 
     def __init__(
@@ -45,6 +56,9 @@ class StarQuery:
         recompute: str = "onChange",
         engine: str = "hermit",
         timeout: Any = _TIMEOUT_NOT_BOUND,
+        custom_functions: Mapping[Any, Any] | None = None,
+        custom_aggregate_functions: Mapping[Any, Any] | None = None,
+        graph: Any | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -69,21 +83,68 @@ class StarQuery:
                 unset by default (the sentinel below), in which case
                 ``StarLayerGraph.query()``'s own default is used instead of
                 this module duplicating that default's actual value.
+            custom_functions: Python functions for function IRIs used in
+                the query, bound once. Not needed to construct: an IRI with
+                no function bound fails only when the query runs.
+            custom_aggregate_functions: Python aggregate classes for
+                function IRIs used in the query, bound once; as for
+                ``StarLayerGraph.query()``. When given, the construction-time
+                syntax check is skipped, because StarLayer's parser does not
+                yet know a custom aggregate and rejects its GROUP BY use.
+            graph: A graph or dataset to run against when :meth:`run` is
+                given none. Held by reference, never copied, so one query
+                run again and again sees whatever the graph holds at each
+                run, including after triples are added or removed.
         """
         self._text = text
         self._base = base
         from .parse_sparql import parse_sparql
 
-        # StarLayer's own parser checks the syntax, so a bad query raises here
-        parse_sparql(text, base, {k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+        # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
+        # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
+        # Oxigraph then rejects a bad query when it runs.
+        if not custom_aggregate_functions:
+            parse_sparql(text, base, {k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
         self.recompute = recompute
         self.engine = engine
         self.timeout = timeout
+        self.graph = graph
+        self.custom_functions = custom_functions
+        self.custom_aggregate_functions = custom_aggregate_functions
 
-    def run(self, graph: Any, **overrides: Any) -> Any:
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
+        ``None`` so the defaults are visible, a function is shown by its name and a bound graph by its size, never its content."""
+
+        def functions(bound: Any) -> Any:
+            if bound is None:
+                return None
+            return {str(getattr(k, "value", k)): getattr(f, "__qualname__", type(f).__name__) for k, f in bound.items()}
+
+        def graph_size(bound: Any) -> Any:
+            if bound is None:
+                return None
+            kind = type(bound).__name__
+            return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
+
+        return {
+            "text": self._text,
+            "base": self._base,
+            "initNs": None if self.initNs is None else {k: str(getattr(v, "value", v)) for k, v in self.initNs.items()},
+            "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
+            "entailment": plain(self.entailment, terms),
+            "recompute": self.recompute,
+            "engine": self.engine,
+            "timeout": None if self.timeout is _TIMEOUT_NOT_BOUND else self.timeout,
+            "custom_functions": functions(self.custom_functions),
+            "custom_aggregate_functions": functions(self.custom_aggregate_functions),
+            "graph": graph_size(self.graph),
+        }
+
+    def run(self, graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
 
         Any option bound at construction can be overridden for just this
@@ -91,11 +152,13 @@ class StarQuery:
         changed.
 
         Args:
-            graph: The graph to query (a ``StarLayerGraph``, or anything
-                else ``StarLayerGraph.query()``'s own ``query_object``
-                parameter already accepts a prepared ``Query`` against).
+            graph: The graph to query for this call only, the bound graph
+                being kept; omit it to use the graph bound at construction.
+                A ``StarLayerGraph``, a dataset or a bare store. A
+                ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
-                ``recompute``/``engine``/``timeout``/``base``, overriding the bound
+                ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
+                ``custom_aggregate_functions``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
 
@@ -108,6 +171,8 @@ class StarQuery:
             entailment=self.entailment,
             recompute=self.recompute,
             engine=self.engine,
+            custom_functions=self.custom_functions,
+            custom_aggregate_functions=self.custom_aggregate_functions,
         )
         if self.timeout is not _TIMEOUT_NOT_BOUND:
             kwargs["timeout"] = self.timeout
@@ -116,6 +181,10 @@ class StarQuery:
             raise TypeError(f"StarQuery.run() got unexpected option(s): {', '.join(unknown)}")
         kwargs.update(overrides)
 
+        if graph is None:
+            graph = self.graph
+        if graph is None:
+            raise TypeError("StarQuery.run() needs a graph: pass one, or bind graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
         graph = as_oxigraph(graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
@@ -131,4 +200,6 @@ class StarQuery:
             recompute=kwargs["recompute"],
             engine=kwargs["engine"],
             timeout=kwargs.get("timeout"),
+            custom_functions=kwargs["custom_functions"],
+            custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )

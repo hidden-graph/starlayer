@@ -186,3 +186,18 @@ def test_a_result_writes_the_cells_of_its_table_as_csv():
     assert graph.query("CONSTRUCT { ?s ex:q ?o } WHERE { ?s ex:n ?o }").to_csv() == "subject,predicate,object\nex:a,ex:q,1\n"
     with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
         found.to_csv(prefixes=True)
+
+
+def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
+    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl.validator import SLOPT_NAMES
+
+    def loader(iri):
+        return None
+
+    whole = agrees(StarShaclProcessor())
+    assert set(SLOPT_NAMES) <= set(whole) and whole["imports_loader"] is None and whole["implemented"] == "every widget"
+    assert all(whole[name] is None for name in ("inference", "engine", "timeout", "recompute", "meta_shacl", "meta_shapes_extra"))
+    assert whole["graphs"] == {"shacl_graph": None, "ont_graph": None, "data_graph": None, "scoring_graph": None}
+    loaded = agrees(StarShaclProcessor(imports_loader=loader, timeout=3, implemented=None))
+    assert loaded["imports_loader"].endswith("<locals>.loader") and loaded["timeout"] == 3 and loaded["implemented"] is None

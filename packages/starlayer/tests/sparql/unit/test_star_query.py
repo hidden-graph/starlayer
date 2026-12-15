@@ -122,3 +122,172 @@ class TestRunsAgainstAnOxGraph:
         g = self._ox("@prefix ex: <http://example.org/> . ex:alice ex:worksFor ex:Acme .")
         with pytest.raises(ValueError, match="only meaningful"):
             StarQuery("SELECT ?s WHERE { ?s ?p ?o }", timeout=5).run(g)
+
+
+class TestBoundGraph:
+    Q = "SELECT ?s WHERE { ?s a ex:Employee }"
+
+    def _subjects(self, q, *a, **kw):
+        return {r.s.value for r in q.run(*a, **kw)}
+
+    def test_bound_graph_used_by_run(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, graph=g)) == {EX.a.value}
+
+    def test_run_other_overrides_for_one_call_only(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        other = _graph("@prefix ex: <http://example.org/> . ex:b a ex:Employee .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        assert self._subjects(q, other) == {EX.b.value}
+        assert self._subjects(q) == {EX.a.value}
+
+    def test_no_graph_anywhere_raises(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="needs a graph"):
+            StarQuery(self.Q, initNs={"ex": EX}).run()
+
+    def test_changes_between_runs_are_seen(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        assert self._subjects(q) == {EX.a.value}
+        g.parse(data="@prefix ex: <http://example.org/> . ex:b a ex:Employee .", format="turtle")
+        assert self._subjects(q) == {EX.a.value, EX.b.value}
+        g.remove((EX.a, None, None))
+        assert self._subjects(q) == {EX.b.value}
+
+    def test_changes_are_seen_with_rdfs_entailment(self):
+        g = _graph("@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Manager rdfs:subClassOf ex:Employee . ex:c a ex:Manager .")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g, entailment=ENTAILMENT.RDFS)
+        assert self._subjects(q) == {EX.c.value}
+        g.parse(data="@prefix ex: <http://example.org/> . ex:d a ex:Manager .", format="turtle")
+        assert self._subjects(q) == {EX.c.value, EX.d.value}
+        g.remove((EX.c, None, None))
+        assert self._subjects(q) == {EX.d.value}
+
+    def test_a_dataset_changes_between_runs(self):
+        from starlayer.graph import StarLayerDataset
+
+        d = StarLayerDataset(default_union=True)
+        d.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
+        q = StarQuery(self.Q, initNs={"ex": EX}, graph=d)
+        assert self._subjects(q) == {EX.a.value}
+        d.parse(data="<http://example.org/b> a <http://example.org/Employee> .", format="turtle")
+        assert self._subjects(q) == {EX.a.value, EX.b.value}
+
+
+class TestToDictAndToJson:
+    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "recompute", "engine", "timeout",
+            "custom_functions", "custom_aggregate_functions", "graph"}
+
+    def test_every_option_appears_and_unset_ones_are_null(self):
+        shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
+        assert set(shown) == self.KEYS
+        assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
+        assert {k: v for k, v in shown.items() if k not in ("text", "recompute", "engine")} == dict.fromkeys(self.KEYS - {"text", "recompute", "engine"})
+        assert shown["recompute"] == "onChange" and shown["engine"] == "hermit"
+
+    def test_functions_entailment_namespaces_and_a_bound_graph(self):
+        import json
+
+        def shout(term):
+            return term
+
+        g = _graph("@prefix ex: <http://example.org/> . ex:a ex:p ex:b . ex:c ex:p ex:d .")
+        q = StarQuery(
+            "SELECT * WHERE { ?s ?p ?o }",
+            initNs={"ex": "http://example.org/"},
+            entailment=ENTAILMENT.RDFS,
+            custom_functions={"urn:fn:shout": shout, "urn:fn:lam": lambda t: t},
+            custom_aggregate_functions={"urn:fn:join": TestCustomFunctions._Join},
+            graph=g,
+            timeout=5,
+        )
+        shown = q.to_dict()
+        assert shown["initNs"] == {"ex": "http://example.org/"}
+        assert shown["entailment"] == "http://www.w3.org/ns/entailment/RDFS"
+        assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
+        assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
+        assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
+        assert shown["graph"] == {"type": "StarLayerGraph", "triples": 2} and shown["timeout"] == 5
+        assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
+
+    def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):
+        import json
+
+        from starlayer.graph import StarLayerDataset
+
+        d = StarLayerDataset(default_union=True)
+        d.parse(data="<urn:a> <urn:p> <urn:b> .", format="turtle")
+        q = StarQuery("SELECT * WHERE { ?s ?p ?o }", graph=d)
+        assert q.to_dict()["graph"] == {"type": "StarLayerDataset", "quads": 1}
+        assert json.loads(q.to_json())["graph"] == q.to_dict()["graph"]
+
+
+class TestCustomFunctions:
+    SHOUT = "urn:fn:shout"
+    JOIN = "urn:fn:join"
+    DATA = '<urn:a> <urn:p> "x", "y" . <urn:b> <urn:p> "z" .'
+
+    @staticmethod
+    def _shout(term):
+        import pyoxigraph as ox
+
+        return ox.Literal(term.value.upper())
+
+    @staticmethod
+    def _other(term):
+        import pyoxigraph as ox
+
+        return ox.Literal(term.value + "!")
+
+    class _Join:
+        def __init__(self):
+            self.parts = []
+
+        def accumulate(self, term):
+            self.parts.append(term.value)
+
+        def finish(self):
+            import pyoxigraph as ox
+
+            return ox.Literal("|".join(sorted(self.parts)))
+
+    def _q(self, **kw):
+        return StarQuery(f"SELECT ?n (<{self.SHOUT}>(?n) AS ?u) WHERE {{ <urn:a> <urn:p> ?n }}", **kw)
+
+    def test_function_bound_at_construction(self):
+        rows = self._q(custom_functions={self.SHOUT: self._shout}).run(_graph(self.DATA))
+        assert sorted(r.u.value for r in rows) == ["X", "Y"]
+
+    def test_same_query_against_two_graphs(self):
+        q = self._q(custom_functions={self.SHOUT: self._shout})
+        g2 = _graph('<urn:a> <urn:p> "q" .')
+        assert sorted(r.u.value for r in q.run(_graph(self.DATA))) == ["X", "Y"]
+        assert [r.u.value for r in q.run(g2)] == ["Q"]
+
+    def test_override_in_run_keeps_the_bound_value(self):
+        q = self._q(custom_functions={self.SHOUT: self._shout})
+        g = _graph(self.DATA)
+        assert sorted(r.u.value for r in q.run(g, custom_functions={self.SHOUT: self._other})) == ["x!", "y!"]
+        assert sorted(r.u.value for r in q.run(g)) == ["X", "Y"]
+
+    def test_aggregate_bound_at_construction(self):
+        q = StarQuery(
+            f"SELECT ?s (<{self.JOIN}>(?o) AS ?all) WHERE {{ ?s <urn:p> ?o }} GROUP BY ?s",
+            custom_aggregate_functions={self.JOIN: self._Join},
+        )
+        assert {r.s.value: r.all.value for r in q.run(_graph(self.DATA))} == {"urn:a": "x|y", "urn:b": "z"}
+
+    def test_unbound_function_iri_raises_query_error(self):
+        from tests.support.errors import raises_kind
+
+        q = self._q()  # constructs fine
+        with raises_kind("query", match="not supported"):
+            q.run(_graph(self.DATA))
+
+    def test_unknown_run_option_still_raises_type_error(self):
+        import pytest
+
+        with pytest.raises(TypeError):
+            self._q().run(_graph(self.DATA), custom_function={})
