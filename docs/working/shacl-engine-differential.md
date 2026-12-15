@@ -228,3 +228,7 @@ Every remaining difference is in a category already decided above; nothing new a
 - report-structure artifacts (3 SalG, 3 nested SHACL-SHACL): result sets agree, the blank-node focus description differs.
 The skipped 25 have no native equivalent or no need: validate_fn 16, inplace 7 (supported, not comparable by the harness),
 iterate_rules 3, decode_report=False 4, rdfs_subclass_reasoning_includes_shapes_graph 2.
+
+## Deliberate extension: `sh:deactivated` as a node expression on a rule (2026-12-15, GitHub issue #199)
+
+The Inference Rules draft says the values of a rule's `sh:deactivated` are the `xsd:boolean` literals. StarLayer also accepts one node expression, evaluated as for a shape (per focus node for a rule on a shape, once for a global rule, the rule is off when the output is exactly `true`). A processor that reads only literals ignores such a rule's expression and runs the rule, so the two differ on a shapes graph that uses it.

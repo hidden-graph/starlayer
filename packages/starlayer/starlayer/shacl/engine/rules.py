@@ -259,6 +259,7 @@ class Rule:
     shapes: tuple[Term, ...]  # shapes that link the rule with sh:rule (empty: a global rule)
     conditions: tuple[Term, ...]
     expected_predicates: tuple[Term, ...]
+    deactivated_exprs: tuple[Term, ...] = ()  # sh:deactivated values that are node expressions: evaluated per focus node (once for a global rule), see ``_active_runs``
 
 
 @dataclass
@@ -355,6 +356,19 @@ def entailment_selection(shapes: Any) -> tuple[bool, list[Term]]:
     return bool(wants_all or sets), ([] if wants_all else sets)
 
 
+def _rule_off(graph: Any, node: Term) -> bool:
+    """Whether the rule's ``sh:deactivated`` is the literal ``true`` (the rule then does not run at all). A value that is not a literal is a node
+    expression (``_deactivated_exprs``), decided when the rule runs. More than one value is a ``ShapeError``."""
+    values = list(graph.objects(node, SH.deactivated))
+    if len(values) > 1:
+        raise ShapeError(f"{node!r}: more than one {text(SH.deactivated)}", kind="compile")
+    return bool(values) and isinstance(values[0], Literal) and is_true(values[0])
+
+
+def _deactivated_exprs(graph: Any, node: Term) -> tuple[Term, ...]:
+    return tuple(v for v in graph.objects(node, SH.deactivated) if not isinstance(v, Literal))
+
+
 def read_rule(graph: Any, node: Term) -> Rule:
     """Read the rule at ``node`` from the shapes graph.
 
@@ -384,6 +398,7 @@ def read_rule(graph: Any, node: Term) -> Rule:
         shapes=tuple(dict.fromkeys(graph.subjects(SH.rule, node))),
         conditions=tuple(graph.objects(node, SH.condition)),
         expected_predicates=tuple(graph.objects(node, SH.expectedPredicate)),
+        deactivated_exprs=_deactivated_exprs(graph, node),
     )
 
 
@@ -483,8 +498,23 @@ class _Run:
         query that can read anything); and whether it gives other answers to the same data. A rule that is not a SPARQL rule is volatile: it is always run."""
         found = self._reads.get(rule.node)
         if found is None:
-            found = self._reads[rule.node] = self._compute_reads(rule)
+            found = self._reads[rule.node] = self._with_deactivation_reads(rule, self._compute_reads(rule))
         return found
+
+    def _with_deactivation_reads(self, rule: Rule, found: tuple[frozenset | None, bool]) -> tuple[frozenset | None, bool]:
+        """``found`` plus what the rule's ``sh:deactivated`` expressions read; volatile when that cannot be told (the rule is then always run)."""
+        if not rule.deactivated_exprs:
+            return found
+        from starlayer.shacl.engine.expressions import expression_reads
+
+        reads, volatile = found
+        try:
+            extra = [expression_reads(self.shapes, expr) for expr in rule.deactivated_exprs]
+        except Exception:  # noqa: BLE001  (an expression that is wrong is run, and fails, as it would)
+            return None, True
+        if volatile or any(e is None for e in extra):
+            return None, True
+        return (None if reads is None else frozenset(reads.union(*extra))), False
 
     def _compute_reads(self, rule: Rule) -> tuple[frozenset | None, bool]:
         if SH.TripleRule in rule.types:
@@ -567,8 +597,8 @@ class _Run:
         """For a SPARQL rule that ran before, the queries that give what it gives from the triples added since (``delta.py``) with, for each, the focus nodes it
         is about when that can be told (``None``: all of them), or ``None`` when it has to run whole: it has not run, its query is not monotone, a predicate
         it reads changed in a way a variant cannot take (a path, a pattern it has none for, the focus nodes' own inputs, a blank node), or this is switched off."""
-        if not self.semi_naive or not self.skip_unchanged or since is None or rule.run_once or SH.TripleRule in rule.types:
-            return None
+        if not self.semi_naive or not self.skip_unchanged or since is None or rule.run_once or SH.TripleRule in rule.types or rule.deactivated_exprs:
+            return None  # (a rule with a deactivation expression runs whole: what it reads for that is not in the query's patterns)
         reads, volatile = self._reads_of(rule)
         targets = self._target_reads_of(rule)
         if volatile or reads is None or targets is None:
@@ -663,6 +693,11 @@ class _Run:
     # -- executing one rule: returns the triples it infers (not yet filtered against the view)
     def execute(self, ctx: Context, rule: Rule, since: int | None = None) -> list[Triple]:
         focus = self._foci(ctx, rule)
+        if rule.deactivated_exprs:
+            if rule.shapes:
+                focus = [f for f in focus if not self._off_at(ctx, rule, f)]
+            elif self._off_at(ctx, rule, None):
+                return []
         if rule.run_once:
             if rule.shapes:
                 focus = [f for f in focus if (rule.node, f) not in self.done_once]
@@ -684,6 +719,20 @@ class _Run:
                 for text, nodes in variants:  # (what the triples added since give, for the focus nodes they are about)
                     out.extend(self._run_sparql(rule, runs if nodes is None else [f for f in runs if f in nodes], text))
         return [t for t in out if _well_formed(t)]
+
+    def _off_at(self, ctx: Context, rule: Rule, focus: Term | None) -> bool:
+        """Whether the rule is deactivated at ``focus`` (``None`` for a global rule): one of its ``sh:deactivated`` expressions outputs exactly the node
+        ``true``, as for a shape. An expression that cannot be evaluated fails the rule (``ExecutionError`` kind ``"expression"``)."""
+        from starlayer.shacl.engine.terms import TRUE
+
+        evaluate = _evaluator()
+        for expr in rule.deactivated_exprs:
+            try:
+                if list(evaluate(ctx, expr, focus, None)) == [TRUE]:
+                    return True
+            except (ShapeError, ExecutionError) as exc:
+                raise _prefixed(exc, f"{rule.node!r}: sh:deactivated expression failed: ", _rule_context(rule))
+        return False
 
     def _run_sparql(self, rule: Rule, runs: list[Term | None], text: str | None) -> list[Triple]:
         """The triples of a SPARQL rule's query ``text`` (its own when ``None``) for these focus nodes: the IRI ones in one run, the rest one by one."""
@@ -1005,7 +1054,7 @@ def apply_rules(
     failures: list[Exception] = []
     try:
         nodes = all_rule_nodes(shapes) if rule_sets is None else rule_set_members(shapes, rule_sets)
-        rules = [r for n in nodes if not _boolean(shapes, n, SH.deactivated) for r in [read_rule(shapes, n)]]
+        rules = [r for n in nodes if not _rule_off(shapes, n) for r in [read_rule(shapes, n)]]
         for layer in sorted({r.layer for r in rules}):
             in_layer = [r for r in rules if r.layer == layer]
             once = [r for r in in_layer if r.run_once]

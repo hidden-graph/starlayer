@@ -151,7 +151,7 @@ stsh:ShapeShapeOverrides
 	sh:property [ sh:path sh:pattern ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
 	sh:property [ sh:path sh:flags ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] stsh:ExpressionValueShape ) ] ;
 	# SHACL 1.2 Core, "Deactivating Shapes and Constraints": sh:deactivated is a node expression whose only output node is true or false; the literals are the constant expressions.
-	# The engine evaluates an expression at each focus node (a rule's sh:deactivated is still read as a boolean only: stsh:RuleDeactivatedShape). A list is not an expression.
+	# The engine evaluates an expression at each focus node (a rule's sh:deactivated is the same, stsh:RuleDeactivatedShape). A list is not an expression.
 	sh:property [ sh:path sh:deactivated ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:boolean ] stsh:ExpressionValueShape ) ; sh:message "sh:deactivated is one xsd:boolean or one node expression."@en ] ;
 	sh:property [ sh:path sh:class ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:memberShape [ sh:nodeKind sh:IRI ] ] stsh:ExpressionValueShape ) ] ;     # class-nodeKind, or a node expression whose output nodes are the classes
 	sh:property [ sh:path sh:datatype ; sh:maxCount 1 ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:memberShape [ sh:nodeKind sh:IRI ] ] stsh:ExpressionValueShape ) ] ;     # datatype-nodeKind and datatype-maxCount, or a node expression
@@ -1059,10 +1059,10 @@ stsh:RuleSubjectShape
 stsh:RuleDeactivatedShape
 	a sh:NodeShape ;
 	rdfs:label "Well-formed sh:deactivated on a rule"@en ;
-	rdfs:comment "SHACL 1.2 Inference Rules 3.4 and Appendix A (deactivated-maxCount, deactivated-in): at most one value, the boolean true or false."@en ;
+	rdfs:comment "SHACL 1.2 Inference Rules 3.4 and Appendix A (deactivated-maxCount, deactivated-in): at most one value, the boolean true or false; StarLayer also accepts a node expression, as for a shape (GitHub issue #199: the draft says only booleans, this is a deliberate extension)."@en ;
 	sh:targetClass sh:TripleRule, sh:SPARQLRule, sh:SPARQLRuleTemplate ;
 	sh:targetObjectsOf sh:rule, sh:hasRule ;
-	sh:property [ sh:path sh:deactivated ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "A rule has at most one sh:deactivated, an xsd:boolean."@en ] .
+	sh:property [ sh:path sh:deactivated ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:boolean ] stsh:ExpressionValueShape ) ; sh:message "A rule has at most one sh:deactivated, an xsd:boolean or a node expression."@en ] .
 
 stsh:RuleProcessorShape
 	a sh:NodeShape ;
