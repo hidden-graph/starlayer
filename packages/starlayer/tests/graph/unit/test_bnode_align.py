@@ -76,10 +76,10 @@ def test_the_pairs_say_how_each_blank_node_was_paired():
     assert unmatched.partner is None and unmatched.score is None
 
 
-def test_identical_siblings_are_ambiguous_and_either_pairing_gives_the_same_result():
+def test_identical_siblings_are_exact_and_either_pairing_gives_the_same_result():
     old, new = graph(TWINS), graph(TWINS)
     alignment = align_blank_nodes(new, to=old)
-    assert [p.kind for p in alignment.pairs] == ["ambiguous", "ambiguous"]
+    assert [p.kind for p in alignment.pairs] == ["exact", "exact"]
     assert not diff(old, alignment.graph)
 
 

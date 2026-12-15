@@ -8,8 +8,8 @@ of one document, or two versions of a graph, share no blank node. ``align_blank_
 How two blank nodes are paired, in this order:
 
 1. **Exact.** The same content and the same context: both nodes have the same edges to the same IRIs and literals, in and out, and to blank
-   nodes that have the same property in turn (colour refinement over both graphs together). A pair is ``"ambiguous"`` when several nodes
-   share that description (identical siblings): they are interchangeable, so any pairing gives the same result. A change to one node changes
+   nodes that have the same property in turn (colour refinement over both graphs together). Several nodes can share
+   that description (identical siblings): they are interchangeable, so any pairing gives the same result. A change to one node changes
    the whole description of everything connected to it, so the nodes that are left are then paired when they are the only ones with the
    same neighbourhood out to ``r`` edges, for ``r`` from the widest down to 1; these pairs are reported as ``"approximate"``.
 2. **Approximate.** What is left is paired when it overlaps: the shared edges as a fraction of the edges of the node that has more of them
@@ -42,7 +42,7 @@ __all__ = ["Alignment", "BlankNodePair", "align_blank_nodes"]
 @dataclass(frozen=True)
 class BlankNodePair:
     """A blank node of the graph, the blank node of the reference it was paired with (``None`` when ``kind`` is ``"unmatched"``), how it was paired
-    (``"exact"``, ``"ambiguous"``, ``"approximate"`` or ``"unmatched"``) and, for a pair made by overlap, its overlap score and the number of edges of
+    (``"exact"``, ``"approximate"`` or ``"unmatched"``) and, for a pair made by overlap, its overlap score and the number of edges of
     the larger node that the other lacks (``changes``)."""
 
     node: ox.BlankNode
@@ -62,7 +62,7 @@ class Alignment:
     pairs: list[BlankNodePair] = field(default_factory=list)
 
     def of_kind(self, kind: str) -> list[BlankNodePair]:
-        """The pairs of one kind: ``"exact"``, ``"ambiguous"``, ``"approximate"`` or ``"unmatched"``."""
+        """The pairs of one kind: ``"exact"``, ``"approximate"`` or ``"unmatched"``."""
         return [p for p in self.pairs if p.kind == kind]
 
 
@@ -145,7 +145,7 @@ def _match(old: list[tuple[Any, Any, Any]], new: list[tuple[Any, Any, Any]], min
             unique = len(olds) == 1 and len(news) == 1
             if r < len(rounds) - 1 and not unique:
                 continue
-            kind = "exact" if r == len(rounds) - 1 and unique else ("ambiguous" if r == len(rounds) - 1 else "approximate")
+            kind = "exact" if r == len(rounds) - 1 else "approximate"
             for o, n in zip(olds, news, strict=False):
                 result[n] = BlankNodePair(n, o, kind, None if kind != "approximate" else round(float(r) / (len(rounds) - 1), 3))
                 to_old[(1, n)] = o
