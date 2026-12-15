@@ -122,3 +122,72 @@ class TestRunsAgainstAnOxGraph:
         g = self._ox("@prefix ex: <http://example.org/> . ex:alice ex:worksFor ex:Acme .")
         with pytest.raises(ValueError, match="only meaningful"):
             StarQuery("SELECT ?s WHERE { ?s ?p ?o }", timeout=5).run(g)
+
+
+class TestCustomFunctions:
+    SHOUT = "urn:fn:shout"
+    JOIN = "urn:fn:join"
+    DATA = '<urn:a> <urn:p> "x", "y" . <urn:b> <urn:p> "z" .'
+
+    @staticmethod
+    def _shout(term):
+        import pyoxigraph as ox
+
+        return ox.Literal(term.value.upper())
+
+    @staticmethod
+    def _other(term):
+        import pyoxigraph as ox
+
+        return ox.Literal(term.value + "!")
+
+    class _Join:
+        def __init__(self):
+            self.parts = []
+
+        def accumulate(self, term):
+            self.parts.append(term.value)
+
+        def finish(self):
+            import pyoxigraph as ox
+
+            return ox.Literal("|".join(sorted(self.parts)))
+
+    def _q(self, **kw):
+        return StarQuery(f"SELECT ?n (<{self.SHOUT}>(?n) AS ?u) WHERE {{ <urn:a> <urn:p> ?n }}", **kw)
+
+    def test_function_bound_at_construction(self):
+        rows = self._q(custom_functions={self.SHOUT: self._shout}).run(_graph(self.DATA))
+        assert sorted(r.u.value for r in rows) == ["X", "Y"]
+
+    def test_same_query_against_two_graphs(self):
+        q = self._q(custom_functions={self.SHOUT: self._shout})
+        g2 = _graph('<urn:a> <urn:p> "q" .')
+        assert sorted(r.u.value for r in q.run(_graph(self.DATA))) == ["X", "Y"]
+        assert [r.u.value for r in q.run(g2)] == ["Q"]
+
+    def test_override_in_run_keeps_the_bound_value(self):
+        q = self._q(custom_functions={self.SHOUT: self._shout})
+        g = _graph(self.DATA)
+        assert sorted(r.u.value for r in q.run(g, custom_functions={self.SHOUT: self._other})) == ["x!", "y!"]
+        assert sorted(r.u.value for r in q.run(g)) == ["X", "Y"]
+
+    def test_aggregate_bound_at_construction(self):
+        q = StarQuery(
+            f"SELECT ?s (<{self.JOIN}>(?o) AS ?all) WHERE {{ ?s <urn:p> ?o }} GROUP BY ?s",
+            custom_aggregate_functions={self.JOIN: self._Join},
+        )
+        assert {r.s.value: r.all.value for r in q.run(_graph(self.DATA))} == {"urn:a": "x|y", "urn:b": "z"}
+
+    def test_unbound_function_iri_raises_query_error(self):
+        from tests.support.errors import raises_kind
+
+        q = self._q()  # constructs fine
+        with raises_kind("query", match="not supported"):
+            q.run(_graph(self.DATA))
+
+    def test_unknown_run_option_still_raises_type_error(self):
+        import pytest
+
+        with pytest.raises(TypeError):
+            self._q().run(_graph(self.DATA), custom_function={})

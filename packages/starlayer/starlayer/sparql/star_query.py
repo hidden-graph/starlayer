@@ -10,6 +10,10 @@ Deliberately does not validate a ``CONSTRUCT`` query's own result graph
 against a SHACL shape - considered and rejected as out of scope for this
 class.
 
+Python functions named by IRI (``custom_functions``, ``custom_aggregate_functions``) are bound
+the same way; SPARQL allows extension functions named by an IRI, so the syntax check accepts a call such as
+``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
+
 Oxigraph runs the query text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
 entailment regimes rewrite the text on each run, inside ``StarLayerGraph.query()``.
 """
@@ -25,7 +29,7 @@ from typing import Any
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions"})
 
 
 class StarQuery:
@@ -45,6 +49,8 @@ class StarQuery:
         recompute: str = "onChange",
         engine: str = "hermit",
         timeout: Any = _TIMEOUT_NOT_BOUND,
+        custom_functions: Mapping[Any, Any] | None = None,
+        custom_aggregate_functions: Mapping[Any, Any] | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -69,19 +75,32 @@ class StarQuery:
                 unset by default (the sentinel below), in which case
                 ``StarLayerGraph.query()``'s own default is used instead of
                 this module duplicating that default's actual value.
+            custom_functions: Python functions for function IRIs used in
+                the query, bound once. Not needed to construct: an IRI with
+                no function bound fails only when the query runs.
+            custom_aggregate_functions: Python aggregate classes for
+                function IRIs used in the query, bound once; as for
+                ``StarLayerGraph.query()``. When given, the construction-time
+                syntax check is skipped, because StarLayer's parser does not
+                yet know a custom aggregate and rejects its GROUP BY use.
         """
         self._text = text
         self._base = base
         from .parse_sparql import parse_sparql
 
-        # StarLayer's own parser checks the syntax, so a bad query raises here
-        parse_sparql(text, base, {k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+        # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
+        # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
+        # Oxigraph then rejects a bad query when it runs.
+        if not custom_aggregate_functions:
+            parse_sparql(text, base, {k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
         self.recompute = recompute
         self.engine = engine
         self.timeout = timeout
+        self.custom_functions = custom_functions
+        self.custom_aggregate_functions = custom_aggregate_functions
 
     def run(self, graph: Any, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
@@ -95,7 +114,8 @@ class StarQuery:
                 else ``StarLayerGraph.query()``'s own ``query_object``
                 parameter already accepts a prepared ``Query`` against).
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
-                ``recompute``/``engine``/``timeout``/``base``, overriding the bound
+                ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
+                ``custom_aggregate_functions``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
 
@@ -108,6 +128,8 @@ class StarQuery:
             entailment=self.entailment,
             recompute=self.recompute,
             engine=self.engine,
+            custom_functions=self.custom_functions,
+            custom_aggregate_functions=self.custom_aggregate_functions,
         )
         if self.timeout is not _TIMEOUT_NOT_BOUND:
             kwargs["timeout"] = self.timeout
@@ -131,4 +153,6 @@ class StarQuery:
             recompute=kwargs["recompute"],
             engine=kwargs["engine"],
             timeout=kwargs.get("timeout"),
+            custom_functions=kwargs["custom_functions"],
+            custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )
