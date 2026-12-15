@@ -221,3 +221,47 @@ def declared_components(plan: Plan) -> list[ComponentSpec]:
         required = tuple(p for p, _n, opt in params if not opt)
         specs.append(ComponentSpec(comp, preds, _make_fn(comp, params), required, _make_queries(comp, params), prefetch=_make_prefetch(comp, params)))
     return specs
+
+
+_NOT_A_CONSTRAINT = frozenset({SH.path, SH.optional, SH.keyParameter, SH.name, SH.description, SH.order, SH.group, RDF.type})
+
+
+def check_parameter_values(plan: Plan, used: dict) -> None:
+    """Refuse a shape that gives a declared component a parameter value the component's own parameter declaration forbids.
+
+    SPARQL Extensions 4.2.1: a shape that does not conform with the constraints declared for the parameters is ill-formed, and an
+    implementation MAY use them to keep the component from running with an invalid value; StarLayer does (decision 2026-12-15, issue 194):
+    a ``ShapeError`` kind ``"compile"`` naming the component, the parameter, the value and the constraint it breaks. ``used`` maps a shape
+    node to the declared components it gives parameters of (``Plan.compile`` collects it). Nothing runs for a graph whose used components
+    declare no constraint on any parameter. A value that is a node expression (Dynamic SHACL) is computed per focus node and is not refused here,
+    and the built-in components are not declared ones and are not in ``used``. The shapes are the same ones ``meta_shapes.parameter_value_shapes`` builds,
+    validated here only for the shapes in ``used``."""
+    from starlayer.shacl.engine.api import validate
+    from starlayer.shacl.engine.components.core_value import is_expression_value
+    from starlayer.shacl.engine.naming import describe
+    from starlayer.shacl.engine.terms import text
+    from starlayer.shacl.meta_shapes import parameter_value_shapes
+
+    graph = plan.shapes_graph
+    comps = set().union(*used.values())
+    owner: dict = {}  # parameter node -> (component, predicate)
+    for comp in comps:
+        for param in graph.objects(comp, SH.parameter):
+            for path in graph.objects(param, SH.path):
+                if isinstance(path, URIRef):
+                    owner[param] = (comp, path)
+    if not any(p not in _NOT_A_CONSTRAINT for param in owner for p in graph.predicates(param)):
+        return
+    outcome = validate(graph, parameter_value_shapes(graph), focus_filter=frozenset(used), rules=False, meta_shacl=False, ignore_imports=True)
+    for r in outcome.results:
+        found = owner.get(r.shape)
+        if found is None or r.focus not in used or found[0] not in used[r.focus]:
+            continue
+        if r.has_value and is_expression_value(graph, r.value):
+            continue
+        comp, pred = found
+        detail = "; ".join(text(m) for m in r.messages) or "breaks sh:" + text(r.component).rsplit("#", 1)[-1].removesuffix("ConstraintComponent").lower()
+        value = f" {text(r.value)}" if r.has_value else ""
+        error = ShapeError(f"{describe(graph, r.focus)}: the value{value} of {describe(graph, pred)} breaks the constraint declared for that parameter of {describe(graph, comp)} ({detail})", kind="compile")
+        error.located = True  # type: ignore[attr-defined]
+        raise error

@@ -88,6 +88,7 @@ class Plan:
     shapes_graph: Any
     _cache: dict[Term, Shape] = field(default_factory=dict)
     _components: list | None = None
+    _parameters_checked: bool = False  # ``check_declared_parameters`` has run
     sparql_cache: dict = field(default_factory=dict)  # prefix declarations and checked queries, keyed by their inputs
 
     def __post_init__(self) -> None:
@@ -134,6 +135,8 @@ class Plan:
 
         queue = list(self.all_shape_nodes())
         seen: set = set()
+        used: dict = {}  # shape node -> the declared components it gives parameters of
+        declared = self._declared_iris()
         while queue:
             node = queue.pop()
             if node in seen:
@@ -147,12 +150,54 @@ class Plan:
                 if not (link and link["deactivated"]):
                     queue.append(ps)
             for spec, present, _sev, _msgs, _exprs in constraints_of(self, shape):
+                if spec.iri in declared:
+                    used.setdefault(node, set()).add(spec.iri)
                 if spec.check is not None and type(present) is not Dynamic:  # (a computed parameter is checked when it is computed)
                     try:
                         queue.extend(spec.check(self.shapes_graph, shape, present) or ())
                     except ShapeError as error:
                         raise add_where(error, self.shapes_graph, node) from None
+        self.check_declared_parameters(used)
         return self
+
+    def _declared_iris(self) -> frozenset:
+        """The IRIs of the SPARQL-based components the shapes graph declares (the built-in ones are not)."""
+        from starlayer.shacl.engine.components.registry import REGISTRY
+
+        return frozenset(spec.iri for spec in self.components() if spec.iri not in REGISTRY)
+
+    def check_declared_parameters(self, used: dict | None = None) -> None:
+        """Once per plan: refuse a shape whose parameter values break the constraints a declared component states for them (``ShapeError`` kind
+        ``"compile"``, SPARQL Extensions 4.2.1, issue 194; ``sparql_components.check_parameter_values``). ``compile`` passes the shapes it found using
+        a declared component; a plan that is run without it (the module functions) looks through the declared shapes and their ``sh:property`` shapes. Costs
+        nothing when the shapes graph declares no component."""
+        if self._parameters_checked:
+            return
+        declared = self._declared_iris()
+        if not declared:
+            self._parameters_checked = True
+            return
+        if used is None:
+            from starlayer.shacl.engine.executor import constraints_of
+
+            used, queue, seen = {}, list(self.all_shape_nodes()), set()
+            while queue:
+                node = queue.pop()
+                if node in seen:
+                    continue
+                seen.add(node)
+                shape = self.shape(node)
+                if shape.deactivated:
+                    continue
+                queue.extend(shape.property_shapes)
+                for spec, *_rest in constraints_of(self, shape):
+                    if spec.iri in declared:
+                        used.setdefault(node, set()).add(spec.iri)
+        if used:
+            from starlayer.shacl.engine.components.sparql_components import check_parameter_values
+
+            check_parameter_values(self, used)
+        self._parameters_checked = True
 
     def all_shape_nodes(self) -> list[Term]:
         """The shape nodes the shapes graph declares, by shape type or by having a target, without duplicates."""
