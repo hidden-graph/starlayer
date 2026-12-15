@@ -16,11 +16,6 @@ import pyoxigraph as ox
 
 from starlayer.graph.show import showable
 from starlayer.shacl.engine.naming import short
-from starlayer.shacl.engine.shapes_graphs import (
-    _NODE_EXPRESSION_SHAPE_REFERENCES,
-    _SHAPE_LIST_REFERENCES,
-    _SHAPE_REFERENCES,
-)
 from starlayer.shacl.engine.terms import OWL, RDF, RDFS, SH, text, to_engine
 
 
@@ -67,8 +62,6 @@ FULL_CHECK_TRIGGERS = _FullCheckTriggers(
 
 # a node that is the value of one of these is a validator, a parameter or a prefix declaration of somebody else
 _INCOMING_MARKS = (SH.validator, SH.nodeValidator, SH.propertyValidator, SH.parameter, SH.declare)
-_REFERENCE_PREDICATES = frozenset({SH[name] for name in _SHAPE_REFERENCES} | {SH[name] for name in _SHAPE_LIST_REFERENCES}
-                                  | set(_NODE_EXPRESSION_SHAPE_REFERENCES))
 
 
 def _is_node(term: Any) -> bool:
@@ -126,16 +119,27 @@ def _owners(graph: Any, node: Any, out: set) -> None:
                 pending.append(holder)
 
 
-def _referrers(graph: Any, node: Any, out: set) -> None:
-    """The shapes that refer to ``node`` through one of the reference predicates of ``referenced_shapes`` (the same set, read in
-    reverse: ``referenced_shapes`` goes from a shape to what it refers to, this from a shape to what refers to it), a list member
-    through the holder of its list."""
-    for predicate in _REFERENCE_PREDICATES:
-        for holder in graph.subjects(predicate, node):
-            if _is_node(holder):
-                out.add(holder)
+def _holders(graph: Any, node: Any, out: set) -> None:
+    """The nodes a result at ``node`` can be reached through, one step up: whatever holds it as a value by any predicate (a shape
+    through ``sh:property``, a rule set through ``sh:hasRule``, the holder of a list through ``sh:or``), and for a list member the
+    cells of its list up to the node that holds the list. The meta-shapes check a value from the node that holds it and report the
+    nested result at the value, so a change at ``node`` can change what is reported at its holders. A node the graph says nothing
+    about (a path predicate, a class or datatype IRI) has no result of its own, so the many shapes that name it are not dependents."""
+    if not (isinstance(node, ox.BlankNode) or next(iter(graph.triples((node, None, None))), None) is not None):
+        return
+    for holder in set(graph.subjects(None, node)):
+        if _is_node(holder):
+            out.add(holder)
+            if isinstance(holder, ox.BlankNode):
+                _owners(graph, holder, out)
+    _list_holders(graph, node, out)
+
+
+def _list_holders(graph: Any, node: Any, out: set) -> None:
+    """The cells and the holder of the lists ``node`` is a member of: a member that is not a valid shape is reported at the list, and a
+    shape is a member (of ``sh:and``, ``sh:or``, ``sh:xone``) however many steps below the edit, so this one is followed up the graph."""
     for cell in graph.subjects(RDF.first, node):
-        _owners(graph, cell, out)  # the head's holder is the shape with the sh:and / sh:or / sh:xone; the cells in between are blank
+        _owners(graph, cell, out)
 
 
 def _node_terms(triples: Iterable[tuple]) -> list:
@@ -209,10 +213,21 @@ def compute_scope(
         found: set = set()
         for node in [*changed_and_new, *given_only]:
             if _is_node(node):
-                _referrers(graph, node, found)
+                _holders(graph, node, found)
                 if isinstance(node, ox.BlankNode):
                     _owners(graph, node, found)
-        dependents = sorted((n for n in found if n not in covered and not _is_list_cell(graph, n)), key=text)
+        # a shape that is a member of a list is a member of it whatever was edited below it: a defect found in one of the shapes
+        # that were reached is reported again at every list that has it as a member, and so on up through the lists
+        pending = [n for n in found if _is_node(n)]
+        seen = set(pending) | set(changed_and_new) | set(given_only)
+        while pending:
+            step: set = set()
+            for node in pending:
+                _list_holders(graph, node, step)
+            pending = [n for n in step if n not in seen]
+            seen.update(pending)
+            found |= step
+        dependents = sorted((n for n in found if n not in covered), key=text)
         covered.update(dict.fromkeys(dependents))
     parts = []
     if changed:

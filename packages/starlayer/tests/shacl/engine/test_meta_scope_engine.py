@@ -266,8 +266,10 @@ ex:Unrelated a sh:NodeShape .
 """)
     edit = {"add": [(iri("Referenced"), to_engine(SH.name), lit("n"))]}
     with_deps = meta_scope(g, **edit)
-    assert set(with_deps.nodes) == {iri("Referenced"), iri("Ref"), iri("Both")}
-    assert with_deps.reasons == ("checked 3 nodes: 1 changed, 2 dependents",)
+    named = {n for n in with_deps.nodes if isinstance(n, ox.NamedNode)}
+    assert named == {iri("Referenced"), iri("Ref"), iri("Both")}
+    assert len(with_deps.nodes) == 5  # and the two cells of the list that holds it twice: a result at a list is reported at its cell
+    assert with_deps.reasons == ("checked 5 nodes: 1 changed, 4 dependents",)
     without = meta_scope(g, with_dependents=False, **edit)
     assert without.nodes == (iri("Referenced"),)
 
