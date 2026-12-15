@@ -184,8 +184,35 @@ def _with_imports(g: Any, regimes: frozenset[str], imports_loader: Any, ignore_i
     return combined
 
 
+def _ontology_triples(ont_graph: Any) -> list:
+    """The triples of ``ont_graph``: a ``StarLayerGraph`` (a dataset reads as its default graph) or any iterable of triples."""
+    if ont_graph is None:
+        return []
+    if hasattr(ont_graph, "triples"):
+        return list(ont_graph.triples())
+    try:
+        triples = list(ont_graph)
+    except TypeError:
+        raise TypeError(f"ont_graph must be a StarLayerGraph or an iterable of triples, not {type(ont_graph).__name__}.") from None
+    for triple in triples:
+        if not (isinstance(triple, tuple) and len(triple) == 3):
+            raise TypeError(f"ont_graph must hold (subject, predicate, object) triples, got {triple!r}.")
+    return triples
+
+
+def _with_ontology(g: Any, ont_graph: Any) -> Any:
+    """``g`` plus the triples of ``ont_graph`` as the reasoner reads them; ``g`` itself without an ontology."""
+    if ont_graph is None:
+        return g
+    from starlayer.graph import core
+
+    combined = core.StarLayerGraph()
+    combined.extend(list(g.triples()) + _ontology_triples(ont_graph))
+    return combined
+
+
 def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None, engine: str = "hermit",
-          timeout: Any = DEFAULT_TIMEOUT, imports_loader: Any = None, ignore_imports: bool | None = None) -> Any:
+          timeout: Any = DEFAULT_TIMEOUT, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None) -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarLayerGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
@@ -198,6 +225,9 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     ``imports_loader`` (nothing is fetched without one). ``imports_loader=`` (``loader(iri) -> graph | None``) and ``ignore_imports=``
     override the graph's own settings for this call. The imported triples are read by the reasoner and are not part of the result.
     ``ignore_imports=True`` loads and checks nothing. RDF and RDFS entailment give ``owl:imports`` no meaning and ignore all of it.
+
+    ``ont_graph`` is an ontology kept apart from the data: a ``StarLayerGraph`` or an iterable of triples that every regime reads with
+    ``g`` and that is never part of the result, like an import. It is the same idea as the ``ont_graph=`` of SHACL validation.
     """
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
@@ -215,7 +245,7 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     if not direct and timeout != DEFAULT_TIMEOUT:
         raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={sorted(regimes)!r}) - omit timeout= for owlrl-backed regimes.")
 
-    reasoned = _with_imports(g, regimes, imports_loader, ignore_imports)
+    reasoned = _with_ontology(_with_imports(g, regimes, imports_loader, ignore_imports), ont_graph)
     if mode == "in-place":
         if target_graph is not None:
             raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")

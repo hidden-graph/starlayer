@@ -820,7 +820,7 @@ class _Base:
               base: str | None = None, *, entailment: Any = None, recompute: str = "onChange", engine: str = "hermit",
               timeout: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None, imports_loader: Callable[[Any], Any] | None = None,
-              ignore_imports: bool | None = None) -> Result:
+              ignore_imports: bool | None = None, ont_graph: Any = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``initNs`` overrides the graph's prefixes for this call; ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarLayerGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
@@ -846,6 +846,10 @@ class _Base:
         ``imports_loader=`` / ``ignore_imports=`` override the graph's own settings for this call; ``ignore_imports=True`` loads and
         checks nothing. RDF and RDFS, which are the rewrite, ignore all of it.
 
+        ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: with an OWL regime the reasoner reads it
+        with the graph and its imports, and it is not in the query's data. With RDF or RDFS it raises ``ValueError`` (``infer()`` takes it
+        for every regime). A graph given as ``ont_graph`` is watched by ``recompute="onChange"``; an iterable is part of the cache key.
+
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
         objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
@@ -856,6 +860,9 @@ class _Base:
             error = ent.unsupported_regimes([regime])
             if error is not None:
                 raise error
+        if ont_graph is not None and regime not in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME):
+            raise ValueError("ont_graph= is only used with entailment=ENTAILMENT['OWL-RDF-Based'] or ENTAILMENT['OWL-Direct'] in query(): "
+                             "RDF and RDFS entailment rewrite the query and read only this graph (use infer(ont_graph=) to close a graph over an ontology).")
         if regime != ent.OWL_DIRECT_REGIME:
             if engine != "hermit":
                 raise ValueError(f"engine={engine!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit engine= otherwise.")
@@ -867,8 +874,13 @@ class _Base:
             from starlayer.graph.entailment import cache
 
             imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
-            copy = cache.entailed_store_view(self, [regime], engine=engine, timeout=timeout, recompute=recompute,
-                                             ont_graph=list(imported) if imported else None)
+            if ont_graph is None:
+                ontology = list(imported) if imported else None
+            elif imported:
+                ontology = list(imported) + ent._ontology_triples(ont_graph)
+            else:
+                ontology = ont_graph  # a graph is kept as one, so a change to it is seen by recompute="onChange"
+            copy = cache.entailed_store_view(self, [regime], engine=engine, timeout=timeout, recompute=recompute, ont_graph=ontology)
             return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
         return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,
