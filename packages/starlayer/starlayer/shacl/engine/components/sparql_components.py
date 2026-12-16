@@ -3,7 +3,8 @@
 ``declared_components(plan)`` reads every ``sh:ConstraintComponent`` (including instances of its ``rdfs:subClassOf``
 subclasses) that has ``sh:parameter`` declarations and returns one ``ComponentSpec`` per component, to be added to the
 plan's registry. A shape uses a component when it has a value for each non-optional parameter (the parameter's
-``sh:path`` is the predicate). Multiple values of a parameter give one evaluation per combination.
+``sh:path`` is the predicate). A component with one parameter gets one constraint per value, all of which apply (Core 2.1.1); a component that
+declares more than one parameter, optional ones too, refuses a shape with more than one value for any of them (``check_parameter_counts``).
 
 Validator choice: node shapes use ``sh:nodeValidator`` else ``sh:validator``; property shapes use
 ``sh:propertyValidator`` else ``sh:validator``; no validator means the constraint is ignored. An ASK validator runs once
@@ -224,6 +225,28 @@ def declared_components(plan: Plan) -> list[ComponentSpec]:
 
 
 _NOT_A_CONSTRAINT = frozenset({SH.path, SH.optional, SH.keyParameter, SH.name, SH.description, SH.order, SH.group, RDF.type})
+
+
+def check_parameter_counts(plan: Plan, used: dict) -> None:
+    """Refuse a shape with several values for a parameter of a component that declares more than one parameter (issue 174).
+
+    SHACL Core 2.1.1 (3.1.1 in the 1.2 draft): a component with one parameter gets one constraint per value, all of which apply (the evaluation
+    here does that); "Shapes that have more than one value for any of the parameters of such components [that declare more than one parameter]
+    are ill-formed". Optional parameters count as declared ones (``sh:pattern`` with its optional ``sh:flags``): a ``ShapeError`` kind ``"compile"``
+    naming the shape, the component and the parameter. ``used`` is the one ``check_parameter_values`` takes."""
+    from starlayer.shacl.engine.naming import describe
+
+    graph = plan.shapes_graph
+    for node, comps in used.items():
+        for comp in comps:
+            params = _parameters(graph, comp)
+            if len(params) < 2:
+                continue
+            for pred, _name, _opt in params:
+                if len(set(graph.objects(node, pred))) > 1:
+                    error = ShapeError(f"{describe(graph, node)}: more than one value of {describe(graph, pred)}, a parameter of {describe(graph, comp)}, which declares {len(params)} parameters (SHACL Core 2.1.1: such a shape is ill-formed)", kind="compile")
+                    error.located = True  # type: ignore[attr-defined]
+                    raise error
 
 
 def check_parameter_values(plan: Plan, used: dict) -> None:

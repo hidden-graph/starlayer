@@ -168,7 +168,8 @@ class Plan:
 
     def check_declared_parameters(self, used: dict | None = None) -> None:
         """Once per plan: refuse a shape whose parameter values break the constraints a declared component states for them (``ShapeError`` kind
-        ``"compile"``, SPARQL Extensions 4.2.1, issue 194; ``sparql_components.check_parameter_values``). ``compile`` passes the shapes it found using
+        ``"compile"``, SPARQL Extensions 4.2.1, issue 194; ``sparql_components.check_parameter_values``), and one with several values for a parameter of a component
+        that declares more than one parameter (Core 2.1.1, issue 174; ``check_parameter_counts``). ``compile`` passes the shapes it found using
         a declared component; a plan that is run without it (the module functions) looks through the declared shapes and their ``sh:property`` shapes. Costs
         nothing when the shapes graph declares no component."""
         if self._parameters_checked:
@@ -194,8 +195,9 @@ class Plan:
                     if spec.iri in declared:
                         used.setdefault(node, set()).add(spec.iri)
         if used:
-            from starlayer.shacl.engine.components.sparql_components import check_parameter_values
+            from starlayer.shacl.engine.components.sparql_components import check_parameter_counts, check_parameter_values
 
+            check_parameter_counts(self, used)
             check_parameter_values(self, used)
         self._parameters_checked = True
 
