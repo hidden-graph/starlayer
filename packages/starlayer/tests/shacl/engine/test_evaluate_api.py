@@ -8,13 +8,13 @@ from pyoxigraph import Literal
 from pyoxigraph import NamedNode as URIRef
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl import evaluate as old_evaluate
 from starlayer.shacl import validate as old_validate
 from starlayer.shacl.engine import evaluate as new_evaluate
 from starlayer.shacl.engine import validate, validate_each
 from tests.support.datasets import dataset_of, name_of
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PFX = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "

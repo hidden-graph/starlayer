@@ -1,8 +1,8 @@
 from starlayer.graph import StarLayerDataset
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace, lit
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 

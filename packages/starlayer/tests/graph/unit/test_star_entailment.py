@@ -10,7 +10,7 @@ import shutil
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
-from starlayer.graph.entailment import cache, closure, star_entailment
+from starlayer.graph.entailment import cache, star_entailment
 from starlayer.graph.entailment.star_entailment import resolve
 from tests.support.errors import raises_kind
 
@@ -79,21 +79,21 @@ class TestConstruction:
         assert StarEntailment(RDFS.value).regimes == StarEntailment(RDFS).regimes == StarEntailment([RDFS]).regimes
         assert StarEntailment([RDFS, RL]).regimes == frozenset({RDFS.value, RL.value})
 
-    def test_bad_regime_raises_what_normalise_raises(self):
+    def test_bad_regime_raises_what_the_shorthand_raises(self):
         with pytest.raises(TypeError, match="named by text or an IRI"):
             StarEntailment(5)
         with raises_kind("unsupported", "did you mean") as info:
             StarEntailment("http://www.w3.org/ns/entailment/rdfs")
         with raises_kind("unsupported") as expected:
-            closure.normalise("http://www.w3.org/ns/entailment/rdfs", caller="shacl")
+            star_entailment.resolve("http://www.w3.org/ns/entailment/rdfs")
         assert str(info.value) == str(expected.value)
         with raises_kind("unsupported", "not implemented"):
             StarEntailment(ENTAILMENT.D)
 
-    def test_bad_cache_and_engine_have_normalises_text(self):
+    def test_bad_cache_and_engine_have_the_documented_text(self):
         with pytest.raises(ValueError) as info:
             StarEntailment(RDFS, cache="sometimes")
-        assert str(info.value) == closure._cache_message("sometimes")
+        assert str(info.value) == star_entailment._cache_message("sometimes")
         with pytest.raises(ValueError, match="Unsupported engine 'x'"):
             StarEntailment(DIRECT, engine="x")
 
@@ -543,3 +543,24 @@ class TestImports:
         ontology.add((n("Dog"), SUB, n("Animal")))
         data.clear_imports_cache()
         assert has_animal(e.view(data)) and len(builds) == 2
+
+
+class TestPickling:
+    def test_an_object_pickles_by_its_settings_without_its_copies(self, builds):
+        import pickle
+
+        e, g = StarEntailment(RL, cache="no-refresh"), graph()
+        e.view(g)
+        loaded = pickle.loads(pickle.dumps(e))
+        assert loaded == e and loaded is not e and not loaded._kept
+
+    def test_a_shared_default_loads_as_the_default_and_a_snapshot_stays_read_only(self):
+        import pickle
+
+        default = star_entailment.resolve(RDFS)
+        assert pickle.loads(pickle.dumps(default)) is default
+        snapshot = StarEntailment(RDFS).with_extra_regimes(RL)
+        loaded = pickle.loads(pickle.dumps(snapshot))
+        assert loaded == snapshot
+        with pytest.raises(TypeError):
+            loaded.cache = "drop"

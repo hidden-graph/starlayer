@@ -7,11 +7,11 @@ from pyoxigraph import Literal
 from pyoxigraph import NamedNode as URIRef
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import validate as old_validate
 from starlayer.shacl.engine.api import validate as new_validate
 from starlayer.shacl.engine.terms import RDF, SH, XSD
 from tests.support.errors import raises_kind
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
 EX = "http://example.org/"

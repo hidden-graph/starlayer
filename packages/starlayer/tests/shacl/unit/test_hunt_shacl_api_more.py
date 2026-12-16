@@ -6,8 +6,8 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph.core import StarLayerGraph
-from starlayer.shacl import validate
 from starlayer.graph.entailment.star_entailment import StarEntailment
+from starlayer.shacl import validate
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 

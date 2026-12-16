@@ -9,10 +9,10 @@ running the rule set raises a `FormatError` (kind "srl") from the Python check (
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import RDF, StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree
 from tests.support.srl_wellformedness import findings
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PREFIX = "PREFIX : <http://example.org/>\n"
 

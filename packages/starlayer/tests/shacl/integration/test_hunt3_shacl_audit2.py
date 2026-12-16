@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, apply_rules, validate
 from tests.support.terms import NamedNode, Namespace
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 pytestmark = pytest.mark.shacl
 

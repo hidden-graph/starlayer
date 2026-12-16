@@ -5,8 +5,8 @@ travel together through every call that applies a regime, and the copy a regime 
 the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
 graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
 
-Stage 1 of ``docs/working/star-entailment-object-design-2026-12-16.md``: the class sits beside the store-level cache of
-``cache.py`` (which it reuses for the build, the keys and the entry) and no caller uses it yet.
+``cache.py`` holds what the object builds its copies from (the build, the keys, the entry); every caller of ``query()``, ``infer()``,
+``StarQuery``, SHACL and ``StarRuleSet`` takes the object, and the checks of its settings live here.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
-from starlayer.graph.entailment import OWL_DIRECT_REGIME, closure
+from starlayer.graph.entailment import OWL_DIRECT_REGIME, regime_name, unsupported_regimes
 from starlayer.graph.entailment import cache as _cache
 from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
@@ -25,18 +25,55 @@ from starlayer.graph.show import Showable
 #: the names of the settings, in the order ``to_dict()`` lists them
 SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
 _ENGINES = ("hermit", "rustdl")
+#: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
+CACHE_MODES = ("auto", "no-refresh", "drop")
+
+
+def _regimes_of(value: Any) -> frozenset[str]:
+    """The set of regime IRIs ``value`` names (``None``: none); a regime that is not supported raises what ``unsupported_regimes`` says."""
+    if value is None:
+        regimes: frozenset[str] = frozenset()
+    else:
+        items = [value] if isinstance(value, str) or not hasattr(value, "__iter__") else value
+        regimes = frozenset(regime_name(item) for item in items)
+    error = unsupported_regimes(regimes)
+    if error is not None:
+        raise error
+    return regimes
+
+
+def _cache_message(cache: Any) -> str:
+    return f"cache must be one of {sorted(CACHE_MODES)}, got {cache!r}"
+
+
+def _check_combination(regimes: frozenset[str], engine: Any, timeout: Any, cache: Any) -> None:
+    """The rules that need more than one setting: ``cache`` is a known mode, and with a regime set ``engine`` and ``timeout`` only go with
+    OWL-Direct (``timeout=None`` is unset). With no regime nothing else is checked."""
+    if cache not in CACHE_MODES:
+        raise ValueError(_cache_message(cache))
+    if not regimes:
+        return
+    if OWL_DIRECT_REGIME in regimes:
+        if engine not in _ENGINES:
+            raise ValueError(f"Unsupported engine {engine!r}; expected one of {list(_ENGINES)}")
+        return
+    got = sorted(regimes)
+    if engine != "hermit":
+        raise ValueError(f"engine={engine!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit engine= otherwise.")
+    if timeout is not None:
+        raise ValueError(f"timeout={timeout!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit timeout= otherwise.")
 
 
 def _check_value(name: str, value: Any) -> Any:
     """The setting ``name`` checked on its own (what fields can be checked without the others) and returned in its stored form."""
     if name == "regimes":
-        return closure.normalise(value, caller="shacl").entailment
+        return _regimes_of(value)
     if name == "engine":
         if value not in _ENGINES:
             raise ValueError(f"Unsupported engine {value!r}; expected one of {list(_ENGINES)!r}")
     elif name == "cache":
-        if value not in closure.CACHE_MODES:
-            raise ValueError(closure._cache_message(value))
+        if value not in CACHE_MODES:
+            raise ValueError(_cache_message(value))
     elif name == "timeout":
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
             raise TypeError(f"timeout must be a number of seconds or None, not {type(value).__name__}: {value!r}")
@@ -83,7 +120,7 @@ class StarEntailment(Showable):
         self._init(values)
 
     def _init(self, values: dict[str, Any], *, frozen: str | None = None, owner: StarEntailment | None = None) -> None:
-        closure.normalise(values["regimes"], engine=values["engine"], timeout=values["timeout"], cache=values["cache"], caller="shacl")
+        _check_combination(values["regimes"], values["engine"], values["timeout"], values["cache"])
         object.__setattr__(self, "_values", values)
         object.__setattr__(self, "_frozen", frozen)
         object.__setattr__(self, "_owner", owner)
@@ -137,12 +174,12 @@ class StarEntailment(Showable):
         if not regimes:
             return graph
         v = self._values
-        closure.normalise(regimes, engine=v["engine"], timeout=v["timeout"], cache=v["cache"], caller="shacl")
+        _check_combination(regimes, v["engine"], v["timeout"], v["cache"])
         from starlayer.graph.entailment import infer as ent
         from starlayer.graph.imports import reasoner_imports
 
         data_imported, ont_imported = reasoner_imports(graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"])
-        ontology = closure.ontology_for(v["ont_graph"], data_imported | ont_imported)
+        ontology = _cache.ontology_for(v["ont_graph"], data_imported | ont_imported)
         engine, mode = v["engine"], v["cache"]
         timeout = ent.DEFAULT_TIMEOUT if v["timeout"] is None else v["timeout"]
         direct = OWL_DIRECT_REGIME in regimes
@@ -185,6 +222,14 @@ class StarEntailment(Showable):
                 ent.raise_inconsistent(errors, regimes, engine)
             return copy
 
+    def __reduce__(self) -> Any:
+        """Pickled by its settings alone: the kept copies, the lock and the weak maps are not carried, so the loaded object starts with none.
+        A shared default loads as that default again; a ``with_extra_regimes`` snapshot loads read-only, on its own."""
+        regimes = self.regimes
+        if _defaults.get(regimes) is self:
+            return (resolve, (sorted(regimes),))
+        return (_rebuild, (dict(self._values), self._frozen))
+
     # --- derived objects and copies --------------------------------------------------------------------------------------------
 
     def copy(self, **changes: Any) -> StarEntailment:
@@ -214,7 +259,7 @@ class StarEntailment(Showable):
             raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
         values = {**self._values, **changes}
         if extra:
-            values["regimes"] = values["regimes"] | closure.normalise(extra, caller="shacl").entailment
+            values["regimes"] = values["regimes"] | _regimes_of(extra)
         root = self._root()
         derived = object.__new__(StarEntailment)
         derived._init(
@@ -270,10 +315,10 @@ _defaults_lock = threading.Lock()
 def resolve(value: Any) -> StarEntailment:
     """The object an ``entailment=`` value stands for: a ``StarEntailment`` as it is, ``None`` or a regime (text or IRI) or an iterable of
     them as the read-only default object of that regime set, made once per process so every caller that names the same regimes shares its
-    copies. A bad regime raises what ``closure.normalise`` raises."""
+    copies. A bad regime raises what ``unsupported_regimes`` raises."""
     if isinstance(value, StarEntailment):
         return value
-    regimes = closure.normalise(value, caller="shacl").entailment
+    regimes = _regimes_of(value)
     with _defaults_lock:
         found = _defaults.get(regimes)
         if found is None:
@@ -285,6 +330,13 @@ def resolve(value: Any) -> StarEntailment:
             )
             _defaults[regimes] = found
         return found
+
+
+def _rebuild(values: dict[str, Any], frozen: str | None) -> StarEntailment:
+    """What unpickling a ``StarEntailment`` calls: an object with these settings and no copies."""
+    made = object.__new__(StarEntailment)
+    made._init(values, frozen=frozen)
+    return made
 
 
 def clear_in(graph: Any) -> None:

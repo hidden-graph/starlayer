@@ -5,11 +5,11 @@ data validation), so the processor and ``meta_validate()`` give one answer. The 
 
 from __future__ import annotations
 
-from starlayer.errors import reraise_unless
 import pytest
+from starlayer.errors import reraise_unless
 from starlayer.graph import StarLayerGraph as Graph
-from starlayer.shacl import ShapeError, StarShaclProcessor, meta_validate, validate
 from starlayer.graph.entailment.star_entailment import StarEntailment
+from starlayer.shacl import ShapeError, StarShaclProcessor, meta_validate, validate
 
 SH_RESULT_SEVERITY = "http://www.w3.org/ns/shacl#resultSeverity"
 PRE = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "

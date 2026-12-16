@@ -2,11 +2,11 @@
 private layer ``shacl_shacl_starlayer``, kept out of ``shacl_shacl`` so that stays standard SHACL and SPARQL."""
 
 import pyoxigraph as ox
-from starlayer.errors import reraise_unless
 import pytest
 from starlayer import starontology
-from starlayer.errors import ShapeError
+from starlayer.errors import ShapeError, reraise_unless
 from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ExecutionError, ShapeError, StarShaclProcessor
 from starlayer.shacl.engine.api import validate as engine_validate
 from starlayer.shacl.engine.builtin_functions import (
@@ -17,7 +17,6 @@ from starlayer.shacl.engine.builtin_functions import (
     TIME_ZONE_PROBLEM,
 )
 from starlayer.shacl.meta_shapes import meta_validate, sparql_query_problems
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 SH = "http://www.w3.org/ns/shacl#"
 STSH = "https://github.com/hidden-graph/starlayer/ns/shacl#"

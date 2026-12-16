@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
 from tests.support.terms import Namespace
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 PFX = (

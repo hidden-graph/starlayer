@@ -1,25 +1,20 @@
-"""The entailed copy of a store, kept once per store and shared by SPARQL query-time entailment and SHACL validation.
+"""What ``StarEntailment`` builds its entailed copies from: the build, the entry that records a copy, the keys, and the fingerprint.
 
-Both ask :func:`entailed_store_view` for a copy of the store with the triples a regime entails added; whichever asks first builds
-it, the other finds it. The cache is a dict on the store's ``StoreVersion`` (``execution/union.py``: one object for every wrapper
-of a store, held by each wrapper), so a second wrapper of the same store, or a new wrapper made for one call, uses the same entries.
-
-Invalidation is by the write count of the store (``StoreVersion.stamp()``), nothing else: a write made through this package moves
-it; a write on a raw ``pyoxigraph.Store`` reference does not, and needs ``union.touch()`` (``as_store()`` does it first).
+A kept copy belongs to a ``StarEntailment`` object (``star_entailment.py``), not to the store: ``clear`` asks every object that holds
+copies of a store to let go. Staleness is judged by the write count of the store (``StoreVersion.stamp()``): a write made through
+this package moves it; a write on a raw ``pyoxigraph.Store`` reference does not, and needs ``union.touch()`` (``as_store()`` does it first).
 
 An entry is keyed by what the wrapper reads (a graph, or a dataset and whether its default graph is the union), the set of regimes,
-the engine (``OWL-Direct`` only; the timeout is not part of the key), and the ontology graph the closure also read (``ont_graph``:
-SHACL only). A copy is always made as if inconsistency were only reported (an inconsistent closure holds its
-``err:ErrorMessage`` node) and the entry keeps the reasoner's texts, so a call that raises on inconsistency raises them again from a kept copy. A larger regime set is never used for a smaller one. At most ``MAX_ENTRIES`` entries are kept per store, the least
-recently used one is dropped first.
+the engine (``OWL-Direct`` only; the timeout is not part of the key), and the ontology graph the closure also read. A copy is always made as
+if inconsistency were only reported (an inconsistent closure holds its ``err:ErrorMessage`` node) and the entry keeps the reasoner's
+texts, so a call that raises on inconsistency raises them again from a kept copy. A larger regime set is never used for a smaller one. At
+most ``MAX_ENTRIES`` entries are kept per object and store, the least recently used one is dropped first.
 
 The copy is a ``StarLayerGraph`` / ``StarLayerDataset`` of its own store, so it is read-only for the callers: nothing may write to it.
 """
 
 from __future__ import annotations
 
-import threading
-from collections import OrderedDict
 from collections.abc import Iterable
 from typing import Any
 
@@ -44,34 +39,8 @@ class _Entry:
         self.ont_hold = ont_hold  # the ontology's StoreVersion: held so that its ``id`` in the key is not reused
 
 
-class EntailmentCache:
-    """The entries of one store (``StoreVersion.entailed``)."""
-
-    __slots__ = ("entries", "lock")
-
-    def __init__(self) -> None:
-        self.entries: OrderedDict[tuple, _Entry] = OrderedDict()
-        self.lock = threading.RLock()
-
-    def clear(self) -> None:
-        with self.lock:
-            self.entries.clear()
-
-
-def cache_of(store: Any) -> EntailmentCache:
-    """The cache of ``store`` (made on first use)."""
-    version = union.version_of(store)
-    with union._lock:
-        if version.entailed is None:
-            version.entailed = EntailmentCache()
-        return version.entailed
-
-
 def clear(graph: Any) -> None:
-    """Drop every entailed copy kept for the store of ``graph``, those of ``StarEntailment`` objects included."""
-    version = union.version_of(graph.store)
-    if version.entailed is not None:
-        version.entailed.clear()
+    """Drop the entailed copies of every ``StarEntailment`` object that holds any for the store of ``graph`` (the shared defaults included)."""
     from starlayer.graph.entailment import star_entailment
 
     star_entailment.clear_in(graph)
@@ -109,65 +78,6 @@ def _ont_identity(ont_graph: Any) -> tuple[tuple, Any, Any, Any]:
 
 def _ont_triples(ont_graph: Any, held: Any) -> list:
     return held if held is not None else list(ont_graph.triples((None, None, None)))
-
-
-def entailed_store_view(
-    graph: Any,
-    regimes: Iterable[Any],
-    *,
-    engine: str = "hermit",
-    timeout: Any = None,
-    ont_graph: Any = None,
-    cache: str = "auto",
-    _report_inconsistent: bool = False,
-) -> Any:
-    """``graph`` and what ``regimes`` entail, as a copy of its store: a ``StarLayerGraph`` (or a dataset, of the same ``default_union``)
-    over a new in-memory store that holds every graph of the store plus the entailed triples, in the graph this wrapper reads. Neither
-    ``graph`` nor ``ont_graph`` is changed, and the caller must not change the copy either: it is the one every later call gets.
-
-    ``regimes`` are regime IRIs (strings or ``NamedNode``), several are one combined run. ``ont_graph`` (a graph, or an iterable of
-    triples) is visible to the reasoner only: the copy holds the data and the entailed triples, not the ontology's. ``cache``
-    says when the copy is made again, as for ``query()``: ``"auto"`` after a write to the store (or to the ontology graph's), ``"no-refresh"``
-    only when none is kept, ``"drop"`` keeps none: a current kept copy is taken out of the cache as it is used, a missing or stale one is built and not kept. ``engine`` and ``timeout`` are for ``OWL-Direct`` (the timeout
-    defaults to ``infer.DEFAULT_TIMEOUT``). An inconsistent closure raises ``ExecutionError`` of kind ``"inconsistent"`` (also from a kept copy),
-    unless ``_report_inconsistent`` is true: private to the package, used by SHACL validation, which keeps the copy with its
-    ``err:ErrorMessage`` node (OWL-RL error triples are data to it)."""
-    from starlayer.graph.entailment import infer as ent
-
-    names = frozenset(ent._regime_iri(r) for r in regimes)
-    direct = ent.OWL_DIRECT_REGIME in names
-    key = (_view_key(graph), names, engine if direct else None)
-    ont_key, ont_stamp, ont_version, ont_held = _ont_identity(ont_graph)
-    key += ont_key
-    timeout = ent.DEFAULT_TIMEOUT if timeout is None else timeout
-    kept = cache_of(graph.store)
-    version = union.version_of(graph.store)
-    with kept.lock:
-        hit = kept.entries.get(key)
-        stamp = version.stamp()  # taken before the reasoner runs: a write that lands during it leaves the copy stale
-        if hit is not None and (cache == "no-refresh" or (hit.stamp == stamp and hit.ont_stamp == ont_stamp)):
-            if cache == "drop":
-                kept.entries.pop(key)
-            else:
-                kept.entries.move_to_end(key)
-            _share_prefixes(hit.copy, graph)
-            if hit.errors and not _report_inconsistent:
-                ent.raise_inconsistent(list(hit.errors), names, engine)
-            return hit.copy
-        errors: list[str] = []
-        copy = build_entailed_copy(
-            graph, names, engine=engine, timeout=timeout, ont=None if ont_graph is None else _ont_triples(ont_graph, ont_held), errors=errors
-        )
-        if cache == "drop":
-            kept.entries.pop(key, None)  # a stale kept copy goes too; this one lives for the one call
-        else:
-            kept.entries[key] = _Entry(copy, stamp, ont_stamp, ont_version, tuple(errors))
-            kept.entries.move_to_end(key)
-            while len(kept.entries) > MAX_ENTRIES:
-                kept.entries.popitem(last=False)
-        if errors and not _report_inconsistent:
-            ent.raise_inconsistent(errors, names, engine)
-        return copy
 
 
 def _share_prefixes(copy: Any, graph: Any) -> None:
@@ -213,4 +123,18 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
     return copy
 
 
-__all__ = ["MAX_ENTRIES", "EntailmentCache", "build_entailed_copy", "cache_of", "clear", "content_fingerprint", "entailed_store_view"]
+
+
+def ontology_for(ont_graph: Any, imported: Any) -> Any:
+    """What the reasoner reads besides the data: the triples the imports loaded, with ``ont_graph``'s own when there are both. ``ont_graph``
+    itself when there is nothing imported (a graph is kept as one, so ``cache="auto"`` sees a change to it); ``None`` when there is neither."""
+    from starlayer.graph.entailment import infer as ent
+
+    if ont_graph is None:
+        return list(imported) if imported else None
+    if imported:
+        return list(imported) + ent._ontology_triples(ont_graph)
+    return ont_graph
+
+
+__all__ = ["MAX_ENTRIES", "build_entailed_copy", "clear", "content_fingerprint", "ontology_for"]

@@ -198,7 +198,7 @@ class _Base:
         self._hold_version()
 
     def _hold_version(self) -> None:
-        """Keep the write count (and the entailed copies on it) of this store alive as long as this wrapper is (``union._versions`` holds it weakly)."""
+        """Keep the write count (and the registry of the ``StarEntailment`` objects that hold copies of it) of this store alive as long as this wrapper is (``union._versions`` holds it weakly)."""
         self._version = union.version_of(self.store)
 
     # ---- a graph held by an endpoint (``StarLayerGraph(endpoint=...)``) ---------------------------------------------
@@ -878,9 +878,9 @@ class _Base:
                          custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
 
     def clear_entailment_cache(self) -> Any:
-        """Drop the entailed copies kept for this graph's store (``graph/entailment/cache.py``), which hold the whole store in memory: the
-        ones query-time OWL entailment made and the ones SHACL validation with ``entailment=`` made, for every wrapper of the store (one
-        cache serves both). The next query or validation that needs one makes it again. Returns this object."""
+        """Drop the entailed copies that every ``StarEntailment`` object (the shared defaults included) holds for this graph's store, which hold
+        the whole store in memory, for every wrapper of the store. The next query, ``infer()`` or validation that needs one makes it again.
+        Returns this object."""
         from starlayer.graph.entailment import cache
 
         cache.clear(self)

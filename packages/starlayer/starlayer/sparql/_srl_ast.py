@@ -436,7 +436,7 @@ class RulePlan:
 # Sentinel for "no override given on this call": ``None`` is a real value for ``entailment=`` (it switches a bound regime off), so
 # an omitted keyword needs a marker of its own.
 _BOUND = object()
-#: the standard entailment options (``graph/entailment/closure.py``): bound on a rule set, each overridable per call
+#: the entailment bound on a rule set (a ``StarEntailment``), overridable per call
 
 
 @showable

@@ -8,6 +8,7 @@ from rdflib import Graph
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     RulesResult,
     StarShaclProcessor,
@@ -23,7 +24,6 @@ from starlayer.shacl._adapter import (
 )
 from starlayer.shacl.engine.terms import RDF, SH
 from starlayer.shacl.validation_modes import resolve_mode_options
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
 EX = "http://example.org/"

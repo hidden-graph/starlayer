@@ -10,9 +10,9 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarLayerDataset, StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import sparql_to_tree, tree_to_sparql
 from tests.support.datasets import dataset_of, name_of
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = "http://example.org/"
 SHAPES = """

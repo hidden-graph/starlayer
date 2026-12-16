@@ -1,9 +1,9 @@
 import pytest
 from starlayer.graph import StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import text
 from tests.support.terms import RDF, NamedNode, Namespace, lit
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")

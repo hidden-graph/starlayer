@@ -9,15 +9,14 @@ from rdflib.collection import Collection
 from starlayer import starontology
 from starlayer.graph import StarLayerGraph
 from starlayer.graph import StarLayerGraph as Graph
-from starlayer.shacl import ShapeError
-from starlayer.shacl import StarShaclProcessor
+from starlayer.graph.entailment.star_entailment import StarEntailment
+from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import meta_validate
 from starlayer.shacl.ui import widget_selection as uws
 from tests.support.terms import RDF, NamedNode, Namespace
-from ._widgets import select_widget, select_widgets, without_value
 
 from ._rdflib_view import rd
-from starlayer.graph.entailment.star_entailment import StarEntailment
+from ._widgets import select_widget, select_widgets, without_value
 
 
 def _onto(name):

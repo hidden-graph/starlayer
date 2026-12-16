@@ -5,16 +5,15 @@ from __future__ import annotations
 
 import inspect
 
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer.errors import ExecutionError
+from starlayer.errors import ExecutionError, reraise_unless
 from starlayer.graph import StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.shacl.integration._shape_loader import load_shape
 from tests.support.datasets import dataset_of
 from tests.support.errors import raises_kind
 from tests.support.terms import Namespace
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 PFX = (

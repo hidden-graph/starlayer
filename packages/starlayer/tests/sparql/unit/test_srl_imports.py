@@ -7,9 +7,9 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import srl
 from starlayer.sparql.srl import StarRuleSet, resolve_imports
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
