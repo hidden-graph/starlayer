@@ -1370,12 +1370,12 @@ class Materialization:
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None, imports_loader=None, ignore_imports=False):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None, ont_graph=None, engine="hermit", timeout=None, cache="auto",
+                 imports_loader=None, ignore_imports=None):
         self.ruleset = ruleset
         self._source = base_graph
-        self._entailment = entailment
-        self._imports_loader = imports_loader
-        self._ignore_imports = ignore_imports
+        self._options = dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache,
+                             imports_loader=imports_loader, ignore_imports=ignore_imports)
         self._evaluation: _Evaluation | None = None
         self._inferred = None
         self._watch = None
@@ -1385,17 +1385,21 @@ class Materialization:
     def refresh(self) -> None:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
-        rules = self.ruleset._with_imports_resolved(self._imports_loader, self._ignore_imports)  # before any reasoning
-        base = flatten_dataset(self._source)
-        if self._entailment is not None:
-            base = base.infer(entailment=self._entailment, mode="full")
+        rules, base = self.ruleset._prepare(self._source, self._options)  # the imports first, then the closed view as infer() reads it
         self._evaluation = _evaluate(base, rules)
         self._inferred = None
         self._stamp = stamp
 
     def _stamp_now(self):
-        """What identifies the state of the graph: the write count of its store (every graph and dataset on that store counts, and no
-        other store), or, for a source that is not on a store of its own, the count of every write made through StarLayer."""
+        """What identifies the state of the graph and of the ontology graph read with it: the write count of each one's store (every graph
+        and dataset on that store counts, and no other store), or, for a source that is not on a store of its own, the count of every write
+        made through StarLayer."""
+        from starlayer.graph.execution import union
+
+        ontology = getattr(self._options.get("ont_graph"), "store", None)
+        return (self._graph_stamp(), union.version_of(ontology).stamp() if isinstance(ontology, ox.Store) else None)
+
+    def _graph_stamp(self):
         from starlayer.graph.execution import union
 
         store = self._source if isinstance(self._source, ox.Store) else getattr(self._source, "store", None)
@@ -1407,8 +1411,8 @@ class Materialization:
 
     @property
     def stale(self) -> bool:
-        """True once something has been written to the store of the graph through StarLayer since the rules were run (a write to
-        another graph of that store counts, a write to another store does not). A write made on a raw store reference needs
+        """True once something has been written to the store of the graph, or of the ``ont_graph`` read with it, through StarLayer since
+        the rules were run (a write to another graph of that store counts, a write to another store does not). A write made on a raw store reference needs
         ``union.touch()`` to be seen."""
         return self._stamp != self._stamp_now()
 

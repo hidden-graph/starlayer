@@ -206,7 +206,8 @@ class TestShow:
     def test_unset_options_are_null_and_what_was_shown_before_is_still_shown(self):
         shown = StarRuleSet(ANC).to_dict()
         assert shown["entailment"] is None and shown["imports_loader"] is None and shown["graph"] is None
-        assert shown["ignore_imports"] is False
+        assert shown["ignore_imports"] is None
+        assert shown["ont_graph"] is None and shown["timeout"] is None and shown["engine"] == "hermit" and shown["cache"] == "auto"
         assert {"imports", "rules", "data"} <= set(shown)
         assert shown["rules"][0]["text"].startswith("RULE")
 
@@ -319,7 +320,7 @@ class TestText:
         rules = StarRuleSet(ANC)
         rules.text = SEEN
         assert "anc" not in rules.text
-        assert not [name for name, value in vars(rules).items() if isinstance(value, str)]
+        assert not [name for name, value in vars(rules).items() if isinstance(value, str) and name not in ("engine", "cache")]
 
     def test_the_base_of_the_constructor_is_used_for_new_text(self):
         relative = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"

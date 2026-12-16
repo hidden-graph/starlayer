@@ -864,7 +864,7 @@ class _Base:
         from dataclasses import replace
 
         from starlayer.graph.entailment import infer as ent
-        from starlayer.graph.entailment.closure import closed_view, normalise
+        from starlayer.graph.entailment.closure import closed_view, normalise, ontology_for
 
         options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="query")
         regime = None if entailment is None else ent.regime_name(entailment)
@@ -881,14 +881,7 @@ class _Base:
 
             copy_needed = not rewrite_is_exact(text, regime, prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
         if copy_needed:
-
-            if ont_graph is None:
-                ontology = list(imported) if imported else None
-            elif imported:
-                ontology = list(imported) + ent._ontology_triples(ont_graph)
-            else:
-                ontology = ont_graph  # a graph is kept as one, so a change to it is seen by cache="auto"
-            copy = closed_view(self, replace(options, ont_graph=ontology))
+            copy = closed_view(self, replace(options, ont_graph=ontology_for(ont_graph, imported)))
             return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
         return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,

@@ -435,6 +435,8 @@ class RulePlan:
 # Sentinel for "no override given on this call": ``None`` is a real value for ``entailment=`` (it switches a bound regime off), so
 # an omitted keyword needs a marker of its own.
 _BOUND = object()
+#: the standard entailment options (``graph/entailment/closure.py``): bound on a rule set, each overridable per call
+_STANDARD_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
 
 
 @showable
@@ -472,8 +474,12 @@ class StarRuleSet:
         base: str | None = None,
         *,
         entailment: Any | None = None,
+        ont_graph: Any | None = None,
+        engine: str = "hermit",
+        timeout: Any | None = None,
+        cache: str = "auto",
         imports_loader: Any | None = None,
-        ignore_imports: bool = False,
+        ignore_imports: bool | None = None,
         graph: Any | None = None,
     ) -> None:
         """Parse ``text`` as SRL and bind the options every run would otherwise be given.
@@ -493,11 +499,16 @@ class StarRuleSet:
             text: The SRL rule-set text.
             base: Base IRI for resolving relative IRIs, if any.
             entailment: An entailment regime IRI (or iterable of them) applied to the graph before each run, as for :meth:`infer`.
+            ont_graph: An ontology kept apart from the data, read by the reasoner only, as for :meth:`infer`.
+            engine: The OWL-Direct reasoner, as for :meth:`infer`.
+            timeout: The OWL-Direct time limit in seconds (``None``: the default), as for :meth:`infer`.
+            cache: When the closed copy of the graph is made again (``"auto"``, ``"no-refresh"``, ``"drop"``), as for :meth:`infer`.
             imports_loader: The one ``imports_loader`` (called with a ``NamedNode`` and, when it declares ``kind``, ``kind="rules"``; it returns
                 rule-set text or a ``StarRuleSet``), as for :func:`~starlayer.sparql.srl.resolve_imports`.
                 Without one, a rule set with ``IMPORTS`` is kept with them unresolved (reading text is not resolving it: running
                 it raises, and ``validate_sparql_tree`` reports them); with one, every import must be resolved or this raises.
-            ignore_imports: Resolve nothing here, even with a loader, and leave the ``IMPORTS`` out of every run.
+            ignore_imports: Resolve nothing here, even with a loader, and load or check no import in a run (``None``: the run's own default,
+                which for the graph's ``owl:imports`` is the graph's own setting).
             graph: A graph to run against when a call is given none. Held by reference, never copied, so the same rule set
                 run again sees whatever the graph holds at each run.
 
@@ -512,6 +523,10 @@ class StarRuleSet:
         self.imports = parsed.imports
         self.prefixes = parsed.prefixes
         self.entailment = entailment
+        self.ont_graph = ont_graph
+        self.engine = engine
+        self.timeout = timeout
+        self.cache = cache
         self.imports_loader = imports_loader
         self.ignore_imports = ignore_imports
         self.graph = graph
@@ -560,8 +575,12 @@ class StarRuleSet:
         made.prefixes = dict(prefixes or {})
         made.base = None
         made.entailment = None
+        made.ont_graph = None
+        made.engine = "hermit"
+        made.timeout = None
+        made.cache = "auto"
         made.imports_loader = None
-        made.ignore_imports = False
+        made.ignore_imports = None
         made.graph = None
         return made
 
@@ -606,6 +625,10 @@ class StarRuleSet:
             ],
             "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
             "entailment": regime(self.entailment),
+            "ont_graph": graph_size(self.ont_graph),
+            "engine": self.engine,
+            "timeout": self.timeout,
+            "cache": self.cache,
             "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
             "ignore_imports": self.ignore_imports,
             "graph": graph_size(self.graph),
@@ -628,17 +651,20 @@ class StarRuleSet:
         it was parsed covered only the rules in its own text, until :func:`~starlayer.sparql.srl.resolve_imports` resolves it."""
         return not self.imports
 
-    def _with_imports_resolved(self, imports_loader, ignore_imports: bool = False) -> StarRuleSet:
+    def _with_imports_resolved(self, imports_loader, ignore_imports: bool | None = False, *, collect: Any = None) -> StarRuleSet:
         """This rule set with its ``IMPORTS`` resolved by ``imports_loader`` (every one resolved or ``ExecutionError`` kind ``"import"``);
         with ``ignore_imports`` a copy without them (the rules of the document alone, nothing loaded or checked); ``self`` when there
         are none. Without a loader the imports cannot be resolved and the call raises the same error, so a run never starts on a rule set
-        that has imports left (§4.5)."""
+        that has imports left (§4.5). With ``collect`` (a ``starlayer.graph.imports.ImportProblems``) an unresolved import is gathered there and the
+        rule set as far as it was resolved is returned, so a run raises once for every kind of import."""
         if not self.imports:
             return self
         if ignore_imports:
             return self._copy(imports=[])
         from . import srl
 
+        if collect is not None:
+            return srl._resolve_imports(self, imports_loader, location=None, check=False, collect=collect)
         if imports_loader is None:
             raise srl.unresolved_imports_error(tuple(self.imports), "no imports_loader was given")
         return srl.resolve_imports(self, imports_loader)
@@ -687,14 +713,55 @@ class StarRuleSet:
             _prefixes=self.prefixes or None,
         )
 
+    def _effective(self, given: dict[str, Any]) -> dict[str, Any]:
+        """The seven standard options for one call: each the call's value, else the bound one (``_bound``)."""
+        return {name: self._bound(given.get(name, _BOUND), getattr(self, name)) for name in _STANDARD_OPTIONS}
+
+    def _prepare(self, graph: Any, options: dict[str, Any]) -> tuple[StarRuleSet, Any]:
+        """``(rules, base)`` for a run: this rule set with its ``IMPORTS`` resolved and the graph the rules are evaluated on, which is the graph's
+        closed read-only view (``closure.closed_view``, the copy kept per ``cache``) when ``options`` name a regime, else the graph as it is.
+
+        Every import is gathered first and one ``ExecutionError`` kind ``"import"`` lists the unresolved ones of all kinds before any reasoning:
+        the ``IMPORTS`` of this rule set, the ``owl:imports`` of ``graph`` and of ``ont_graph``. The loader is the call's, else this rule set's, else
+        the graph's; ``ignore_imports`` (``None``: the graph's own setting for its imports, false for the ``IMPORTS``) skips them all. What a
+        graph's imports load is read by the reasoner only, never part of the data the rules run on."""
+        from dataclasses import replace
+
+        from starlayer.graph.entailment.closure import closed_view, normalise, ontology_for
+        from starlayer.graph.imports import ImportProblems, graph_imports, ontology_imports
+
+        from . import srl_eval
+
+        entailment, ont_graph = options["entailment"], options["ont_graph"]
+        checked = normalise(
+            entailment, ont_graph=ont_graph, engine=options["engine"], timeout=options["timeout"], cache=options["cache"], caller="shacl"
+        )
+        loader = options["imports_loader"] or getattr(graph, "imports_loader", None)
+        ignore = options["ignore_imports"]
+        if ignore is None:
+            ignore = getattr(graph, "ignore_imports", False)
+        base = srl_eval.flatten_dataset(graph)
+        problems = ImportProblems()
+        rules = self._with_imports_resolved(loader, ignore, collect=problems)
+        data_imported = graph_imports(base, loader, ignore, collect=problems)
+        ont_imported = ontology_imports(ont_graph, loader, ignore, data_graph=graph, collect=problems)
+        problems.raise_if_any()
+        if checked.entailment:
+            base = closed_view(base, replace(checked, ont_graph=ontology_for(ont_graph, data_imported | ont_imported)))
+        return rules, base
+
     def infer(
         self,
         graph: Any = None,
         *,
         entailment: Any = _BOUND,
-        schema: Any | None = None,
+        ont_graph: Any = _BOUND,
+        engine: Any = _BOUND,
+        timeout: Any = _BOUND,
+        cache: Any = _BOUND,
         imports_loader: Any = _BOUND,
         ignore_imports: Any = _BOUND,
+        schema: Any | None = None,
     ):
         """Runs this rule set against ``graph`` to a fixpoint and
         returns the inferred-triples-only graph (§4.1's ``Infer``) - the
@@ -708,25 +775,37 @@ class StarRuleSet:
         defaults to the value bound at construction, and one given here replaces it for this call only. See
         ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
 
+        The data the rules run on is the closed view of ``graph`` that ``query()`` and SHACL validation also use: with a regime
+        the copy kept per store (``graph/entailment/closure.py``), so a second run on an unchanged graph does not close it again.
+
+        Imports are all or nothing and are read before anything runs: this rule set's ``IMPORTS``, the ``owl:imports`` of ``graph``
+        and of ``ont_graph`` (always, with or without a regime; the imported triples are for the reasoner and are not in the result) are
+        resolved by one ``imports_loader`` (the call's, else this rule set's, else the graph's), or one ``ExecutionError`` of kind
+        ``"import"`` lists every unresolved IRI.
+
         Args:
             graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
-            entailment: An entailment regime IRI (or iterable of them, the
-                same ``ENTAILMENT.*`` vocabulary ``StarShaclProcessor``/
-                ``StarLayerGraph`` already use), applied to ``graph``
-                (via ``graph.infer(entailment=entailment, mode="full")``)
-                before the rule set runs against it - the same "entailment
-                feeds inference" relationship SHACL's own
-                ``sh:entailment``-before-rules already has. ``None`` runs against ``graph`` unchanged. Omitted, the regime bound at construction is used, so ``None`` also
-                switches a bound regime off for one call.
+            entailment: An entailment regime IRI (or iterable of them, the same ``ENTAILMENT.*`` vocabulary
+                ``StarShaclProcessor``/``StarLayerGraph`` already use), applied to ``graph`` before the rule set runs against it - the
+                same "entailment feeds inference" relationship SHACL's own ``sh:entailment``-before-rules already has. ``None`` runs
+                against ``graph`` unchanged. Omitted, the regime bound at construction is used, so ``None`` also switches a bound
+                regime off for one call.
+            ont_graph: An ontology kept apart from the data (a graph or an iterable of triples) that the reasoner reads and the rules do
+                not, as for ``StarLayerGraph.query()``. Its own ``owl:imports`` are resolved too.
+            engine: ``"hermit"`` or ``"rustdl"``, for OWL-Direct only (a ``ValueError`` otherwise), as for ``query()``.
+            timeout: Seconds, for OWL-Direct only; ``None`` is the default (120).
+            cache: When the closed copy is made again, as for ``query()``: ``"auto"`` after a write, ``"no-refresh"`` only when none is
+                kept, ``"drop"`` keeps none. Only a run with a regime has a copy.
             imports_loader: The one ``imports_loader`` (a ``NamedNode``, and ``kind="rules"`` when it declares ``kind``; it returns rule-set
-                text or a ``StarRuleSet``), used to read the documents named by this rule set's ``IMPORTS`` (see
+                text or a ``StarRuleSet`` for an ``IMPORTS``, a graph for an ``owl:imports``; see
                 :func:`starlayer.sparql.srl.resolve_imports`); ones already resolved when the rule set was made need none. There is no default
                 loader, because reading a document has security implications; without
                 one, a rule set that has imports is rejected with
                 an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved``
                 lists the IRIs) or raises (wrapped).
-            ignore_imports: Load nothing, check nothing: run the rules of this document alone, its ``IMPORTS`` left out.
+            ignore_imports: Load nothing, check nothing: run the rules of this document alone, its ``IMPORTS`` left out and the
+                graph's ``owl:imports`` not read.
             schema: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
                 bare SHACL shapes graph, to validate the inferred result
                 against. A bare shapes graph is wrapped in a throwaway
@@ -746,12 +825,10 @@ class StarRuleSet:
         """
         from . import srl_eval
 
-        original_graph = base_graph = self._graph_for(graph, "infer")
-        entailment = self._bound(entailment, self.entailment)
-        rules = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))  # before any reasoning
-        base_graph = srl_eval.flatten_dataset(base_graph)
-        if entailment is not None:
-            base_graph = base_graph.infer(entailment=entailment, mode="full")
+        original_graph = self._graph_for(graph, "infer")
+        options = self._effective(dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache,
+                                       imports_loader=imports_loader, ignore_imports=ignore_imports))
+        rules, base_graph = self._prepare(original_graph, options)
 
         inferred = srl_eval._srl_infer(base_graph, rules)
 
@@ -800,28 +877,34 @@ class StarRuleSet:
         """The prefixes a goal is resolved with, and its answer is printed with: this rule set's, then the graph's over them."""
         return {**{str(k): str(v) for k, v in self.prefixes.items()}, **{str(k): str(v) for k, v in dict(getattr(graph, "prefixes", {})).items()}}
 
-    def materialize(self, graph: Any = None, *, entailment: Any = _BOUND, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND):
+    def materialize(
+        self,
+        graph: Any = None,
+        *,
+        entailment: Any = _BOUND,
+        ont_graph: Any = _BOUND,
+        engine: Any = _BOUND,
+        timeout: Any = _BOUND,
+        cache: Any = _BOUND,
+        imports_loader: Any = _BOUND,
+        ignore_imports: Any = _BOUND,
+    ):
         """Runs this rule set on ``graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
         Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
         (``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``infer()``. It does
-        not follow changes to ``graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules again.
+        not follow changes to ``graph`` or to ``ont_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules
+        again, on the same closed view of the graph that ``infer()`` uses.
 
         Args:
             graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            entailment: As for :meth:`infer`.
-            imports_loader: As for :meth:`infer`.
-            ignore_imports: As for :meth:`infer`.
+            entailment, ont_graph, engine, timeout, cache, imports_loader, ignore_imports: As for :meth:`infer`.
         """
         from . import srl_eval
 
-        return srl_eval.Materialization(
-            self,
-            self._graph_for(graph, "materialize"),
-            entailment=self._bound(entailment, self.entailment),
-            imports_loader=self._bound(imports_loader, self.imports_loader),
-            ignore_imports=self._bound(ignore_imports, self.ignore_imports),
-        )
+        options = self._effective(dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache,
+                                       imports_loader=imports_loader, ignore_imports=ignore_imports))
+        return srl_eval.Materialization(self, self._graph_for(graph, "materialize"), **options)
 
     def query(
         self,
@@ -829,6 +912,10 @@ class StarRuleSet:
         graph: Any = None,
         *,
         entailment: Any = _BOUND,
+        ont_graph: Any = _BOUND,
+        engine: Any = _BOUND,
+        timeout: Any = _BOUND,
+        cache: Any = _BOUND,
         imports_loader: Any = _BOUND,
         ignore_imports: Any = _BOUND,
     ) -> Any:
@@ -841,12 +928,8 @@ class StarRuleSet:
                 of ``graph`` and the inferred triples. A prefix is the graph's own, else this rule set's. (A ``TriplePattern``
                 is accepted too.)
             graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            entailment: Same meaning as :meth:`infer`'s own ``entailment=`` -
-                applied to ``graph`` before the rule set runs; omitted, the bound one. There
-                is no ``schema=`` here - this method returns rows, not a
-                graph, so there is nothing to validate.
-            imports_loader: Same meaning as :meth:`infer`'s own ``imports_loader=``.
-            ignore_imports: Same meaning as :meth:`infer`'s own ``ignore_imports=``.
+            entailment, ont_graph, engine, timeout, cache, imports_loader, ignore_imports: Same meaning as for :meth:`infer`; omitted, the
+                bound one. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
 
         Returns:
             The same kind of ``Result`` as ``StarLayerGraph.query()``. A goal with variables gives a SELECT result: one row per
@@ -860,13 +943,11 @@ class StarRuleSet:
         """
         from . import srl_eval
 
-        base_graph = self._graph_for(graph, "query")
-        entailment = self._bound(entailment, self.entailment)
-        goal_pattern = self._goal_pattern(goal, base_graph)
-        prefixes = self._goal_prefixes(base_graph)
-        rules = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))  # before any reasoning
-        base_graph = srl_eval.flatten_dataset(base_graph)
-        if entailment is not None:
-            base_graph = base_graph.infer(entailment=entailment, mode="full")
+        source = self._graph_for(graph, "query")
+        goal_pattern = self._goal_pattern(goal, source)
+        prefixes = self._goal_prefixes(source)
+        options = self._effective(dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache,
+                                       imports_loader=imports_loader, ignore_imports=ignore_imports))
+        rules, base_graph = self._prepare(source, options)
 
         return srl_eval._srl_query(base_graph, rules, goal_pattern, prefixes)

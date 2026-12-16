@@ -122,6 +122,9 @@ def extract_subgraph(
     include_targets: bool = True,
     imports_loader: Any | None = None,
     ignore_imports: bool | None = None,
+    engine: str = "hermit",
+    timeout: Any | None = None,
+    cache: str = "auto",
 ) -> Any:
     """Returns the subgraph covered by one shape+focus_node pair, or by
     every real entry point a whole shapes graph declares.
@@ -154,6 +157,7 @@ def extract_subgraph(
         focus_node: Restrict to this one focus node. Omit to discover
             every real target of each candidate shape (declared and implicit targets).
         entailment: An ``ENTAILMENT.*`` regime IRI, or an iterable of them.
+        engine, timeout, cache: As for ``validate()``: the OWL-Direct reasoner and its time limit, and when the kept entailed copy is made again.
         imports_loader, ignore_imports: The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()``
             (or ``ExecutionError`` kind ``"import"``): each graph's own ``imports_loader`` / ``ignore_imports``, which these override for the call.
         include_targets: Also return the triples that make each focus node a target of its shape
@@ -181,4 +185,7 @@ def extract_subgraph(
         include_targets=include_targets,
         imports_loader=imports_loader,
         ignore_imports=ignore_imports,
+        engine=engine,
+        timeout=timeout,
+        cache=cache,
     )

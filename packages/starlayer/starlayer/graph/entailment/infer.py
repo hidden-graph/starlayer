@@ -24,7 +24,6 @@ from starlayer.graph.entailment import (
     RDFS_REGIME,
     SUPPORTED_REGIMES,
     regime_name,
-    unsupported_regimes,
 )
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
 
@@ -235,7 +234,7 @@ def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str],
 
 
 def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None, engine: str = "hermit",
-          timeout: Any = DEFAULT_TIMEOUT, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None) -> Any:
+          timeout: Any = None, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None, cache: str = "auto") -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarLayerGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
@@ -251,24 +250,22 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     ``ont_graph`` is an ontology kept apart from the data: a ``StarLayerGraph`` or an iterable of triples that every regime reads with
     ``g`` and that is never part of the result, like an import. It is the same idea as the ``ont_graph=`` of SHACL validation.
 
+    ``engine``, ``timeout`` (``None``: 120 seconds for OWL-Direct, an error for any other value without it) and ``cache`` are the standard
+    entailment options (``graph/entailment/closure.py``). ``cache`` is accepted and has no effect here: ``infer()`` returns a new graph, never
+    keeps a closed copy, and does not read the one ``query()`` and SHACL keep (``"in-place"`` writes to ``g``, which would invalidate it). A set of
+    regimes is accepted except OWL-Direct with another (the SHACL engine combines those).
+
     An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, its message holding the reasoner's
     texts (owlrl's ``err:error`` literals); nothing is returned or added to ``g``. RDF and RDFS never find an inconsistency.
     """
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
-    regimes = frozenset({_regime_iri(entailment)}) if isinstance(entailment, (str, ox.NamedNode)) else frozenset(_regime_iri(e) for e in _regime_items(entailment))
-    if not regimes:
-        raise ValueError("entailment must name at least one entailment regime IRI.")
-    error = unsupported_regimes(regimes)
-    if error is not None:
-        raise error
-    if OWL_DIRECT_REGIME in regimes and len(regimes) > 1:
-        raise ValueError(f"Unsupported entailment regime combination {sorted(regimes)!r}: OWL-Direct cannot be combined with another regime in infer() (the SHACL engine combines them).")
-    direct = regimes == frozenset({OWL_DIRECT_REGIME})
-    if not direct and engine != "hermit":
-        raise ValueError(f"engine={engine!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={sorted(regimes)!r}) - omit engine= for owlrl-backed regimes.")
-    if not direct and timeout != DEFAULT_TIMEOUT:
-        raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={sorted(regimes)!r}) - omit timeout= for owlrl-backed regimes.")
+    from starlayer.graph.entailment.closure import normalise
+
+    options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="infer")
+    regimes = options.entailment
+    if OWL_DIRECT_REGIME in regimes and timeout is None:
+        timeout = DEFAULT_TIMEOUT
 
     from starlayer.graph.imports import reasoner_imports
 

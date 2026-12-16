@@ -239,7 +239,7 @@ cur:cap-srl-5 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "infer" ;
     slkg:implementsSpecification tr:sparql12-rl ;
-    rdfs:comment "IMPORTS of other rule sets, resolved through the one imports loader you supply (called with the IRI, and told kind=\"rules\" when it declares kind), together with every other kind of import of a call." ;
+    rdfs:comment "IMPORTS of other rule sets, resolved through the one imports loader you supply (called with the IRI, and told kind=\"rules\" when it declares kind), together with every other kind of import of a call (the data graph's and the ontology graph's owl:imports are read too, with the rule set's loader first)." ;
     slkg:implementedByIdentifier "starlayer.sparql.srl.resolve_imports" .
 
 cur:cap-srl-6 a slkg:Capability ;
@@ -260,7 +260,7 @@ cur:cap-srl-7 a slkg:Capability ;
     slkg:position 7 ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "infer", "validate" ;
-    rdfs:comment "Optional entailment and SHACL validation of the result." ;
+    rdfs:comment "Optional entailment of the data before the rules run (the same regimes, ontology graph, engine, timeout and kept closed copy as query() and SHACL validation, so a second run on an unchanged graph does not close it again), and optional SHACL validation of the result." ;
     slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet.infer" .
 
 cur:cap-srl-8 a slkg:Capability ;

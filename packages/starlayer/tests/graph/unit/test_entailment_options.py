@@ -64,8 +64,6 @@ CASES = [
 @pytest.mark.parametrize("caller", ["query", "infer", "shacl"])
 @pytest.mark.parametrize(("entailment", "kw"), CASES)
 def test_bad_options_give_the_error_of_the_existing_entry_point(caller, entailment, kw):
-    if caller == "infer" and "timeout" in kw:
-        pytest.skip("infer's unset timeout is its default value, covered below")
     real = _real(caller, entailment, **kw)
     assert real is not None, "the case must be an error today"
     assert _normalised(caller, entailment, **kw) == real
@@ -75,7 +73,7 @@ def test_bad_options_give_the_error_of_the_existing_entry_point(caller, entailme
     ("entailment", "kw"),
     [
         (ENTAILMENT.RDFS, {"timeout": 5.0}),
-        (ENTAILMENT.RDFS, {"timeout": None}),
+        (ENTAILMENT.RDFS, {"engine": "rustdl"}),
         ([], {}),
         (42, {}),
         ([DIRECT, ENTAILMENT.RDFS], {}),
@@ -85,13 +83,20 @@ def test_bad_options_give_the_error_of_the_existing_entry_point(caller, entailme
 def test_infer_only_errors(entailment, kw):
     real = _real("infer", entailment, **kw)
     assert real is not None
-    # infer's own default timeout is 120.0, the value it treats as unset; None is "set" there
-    assert _normalised("infer", entailment, **({"timeout": 120.0} | kw)) == real
+    assert _normalised("infer", entailment, **kw) == real
 
 
-def test_infer_default_timeout_and_a_valid_set_are_accepted():
-    options = normalise([ENTAILMENT.RDFS, OWL_RL], caller="infer", timeout=120.0)
+def test_infer_takes_timeout_none_as_unset_like_query_and_a_valid_set_is_accepted():
+    """Stage 4: ``infer()`` no longer treats 120.0 as "unset" (it was its default) - ``None`` is, as for ``query()`` and SHACL, and the
+    OWL-Direct default of 120 seconds is applied inside. A timeout given for a regime that has none is an error, 120.0 included."""
+    options = normalise([ENTAILMENT.RDFS, OWL_RL], caller="infer", timeout=None)
     assert options.entailment == frozenset({ENTAILMENT.RDFS.value, OWL_RL.value})
+    assert normalise(DIRECT, caller="infer", timeout=30).timeout == 30
+    for bad in (120.0, 5):
+        with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct"):
+            StarLayerGraph().infer(ENTAILMENT.RDFS, timeout=bad)
+    assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
+    assert StarLayerGraph().infer(ENTAILMENT.RDFS, cache="drop") is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
@@ -105,7 +110,7 @@ def test_query_takes_one_regime_a_set_is_a_type_error():
     assert _normalised("query", [ENTAILMENT.RDFS, OWL_RL]) == _real("query", [ENTAILMENT.RDFS, OWL_RL])
 
 
-@pytest.mark.parametrize("caller", ["query", "shacl"])
+@pytest.mark.parametrize("caller", ["query", "shacl", "infer"])
 def test_cache_value_check_is_the_one_every_entry_point_gives(caller):
     real = _real(caller, OWL_RL, cache="bogus")
     mine = _normalised(caller, OWL_RL, cache="bogus")
@@ -144,18 +149,26 @@ def _importing(imports_loader=None) -> StarLayerGraph:
 RULES = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:anc ?y }} WHERE {{ ?x ex:parent ?y }}"
 
 
-def test_srl_without_a_regime_ignores_the_data_graphs_owl_imports():
+def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_with_the_graphs_loader():
+    """Stage 1 pinned that a rule set with no regime ignored the data graph's imports. Since stage 4 it always reads them (all or nothing),
+    with the graph's own loader when the call and the rule set have none."""
     calls = []
 
     def graph_loader(iri):
         calls.append(iri)
 
-    inferred = StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None)
+    with pytest.raises(ExecutionError) as caught:
+        StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None)
+    assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
+    assert calls == [n("lib")]
+    inferred = StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None, ignore_imports=True)
     assert (n("a"), n("anc"), n("b")) in set(inferred.triples())
-    assert calls == []  # an unresolvable import raised nothing and the loader was never asked
+    assert calls == [n("lib")]  # ignore_imports=True asked nobody
 
 
-def test_srl_with_a_regime_reads_the_data_imports_through_infer_with_the_graphs_loader():
+def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs():
+    """Pinned at stage 1 as "with a regime, through ``graph.infer()`` with the graph's loader, the rule set's not consulted". Since stage 4 the
+    loader is the call's, else the rule set's, else the graph's, for the data graph's ``owl:imports`` as for the rule text's ``IMPORTS``."""
     graph_calls: list = []
     rule_set_calls: list = []
 
@@ -167,15 +180,19 @@ def test_srl_with_a_regime_reads_the_data_imports_through_infer_with_the_graphs_
 
     def rule_set_loader(iri):
         rule_set_calls.append(iri)
+        lib = StarLayerGraph()
+        lib.add((iri, RDF_TYPE, ONTOLOGY))
+        return lib
 
     rules = StarRuleSet(RULES, imports_loader=rule_set_loader)
     rules.infer(_importing(graph_loader), entailment=ENTAILMENT.RDFS)
-    assert graph_calls == [n("lib")] and rule_set_calls == []
-    # with no loader on the graph the import is unresolved, and the rule set's own loader is not consulted for it
+    assert rule_set_calls == [n("lib")] and graph_calls == []
+    StarRuleSet(RULES).infer(_importing(graph_loader), entailment=ENTAILMENT.RDFS)  # no loader of its own: the graph's
+    assert graph_calls == [n("lib")]
+    # with a loader on neither the import is unresolved
     with pytest.raises(ExecutionError) as caught:
-        rules.infer(_importing(), entailment=ENTAILMENT.RDFS)
+        StarRuleSet(RULES).infer(_importing(), entailment=ENTAILMENT.RDFS)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
-    assert rule_set_calls == []
 
 
 def _ont_with_unresolvable_import() -> StarLayerGraph:

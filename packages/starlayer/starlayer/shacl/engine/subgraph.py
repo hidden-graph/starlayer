@@ -482,6 +482,9 @@ def extract_subgraph(
     include_targets: bool = True,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
+    engine: str = "hermit",
+    timeout: Any = None,
+    cache: str = "auto",
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 
@@ -512,7 +515,7 @@ def extract_subgraph(
     shapes = shapes if shapes is not None else data_graph
     shape, focus_node = to_engine(shape), to_engine(focus_node)
     plan = Plan(shapes_graph=shapes)
-    view = resolve_data_view(data_graph, shapes, entailment=entailment, ont_graph=ont_graph)
+    view = resolve_data_view(data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache)
     ex = _Extractor(view, plan)
 
     if shape is not None:

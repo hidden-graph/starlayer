@@ -559,6 +559,9 @@ def extract_subgraph(
     include_targets: bool,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
+    engine: str = "hermit",
+    timeout: Any = None,
+    cache: str = "auto",
 ) -> Any:
     """``extract_subgraph()`` on the engine (an ``StarLayerGraph``)."""
     from starlayer.shacl.engine.subgraph import extract_subgraph as engine_extract
@@ -573,6 +576,9 @@ def extract_subgraph(
         include_targets=include_targets,
         imports_loader=imports_loader,
         ignore_imports=ignore_imports,
+        engine=engine,
+        timeout=timeout,
+        cache=cache,
     )
 
 

@@ -318,3 +318,78 @@ def test_the_cache_option_exists_where_a_kept_copy_is_made():
         parameters = inspect.signature(func).parameters
         assert "cache" in parameters, func
         assert "entailment" in parameters, func
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Every call that applies an entailment regime takes the same seven options under the same names (2026-12-16, stage 4 of
+# docs/working/entailment-and-imports-unification-design-2026-12-16.md); one that cannot use one accepts it and ignores it.
+
+STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+
+
+def _accepted_names(func):
+    """The keyword names ``func`` takes: its parameters, and for a ``**kwargs`` that is checked against a closed set (``validate``,
+    ``apply_rules``) the names of that set."""
+    import inspect
+
+    from starlayer.shacl import _adapter, validator
+
+    parameters = inspect.signature(func).parameters
+    names = set(parameters)
+    if any(p.kind is p.VAR_KEYWORD for p in parameters.values()):
+        rules = getattr(func, "__name__", "") == "apply_rules"
+        names |= set(_adapter.RULES_OPTIONS if rules else _adapter.VALIDATE_OPTIONS)
+        if not rules:
+            names |= set(inspect.signature(validator.validate).parameters)
+    return names
+
+
+def _applying_signatures():
+    import starlayer.shacl as shacl
+    from starlayer.graph import StarLayerGraph
+    from starlayer.graph.entailment import infer as infer_module
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    processor = shacl.StarShaclProcessor
+    functions = [getattr(shacl, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph")]
+    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets")]
+    rule_set = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize]
+    return [StarLayerGraph.query, infer_module.infer, StarQuery, processor, *functions, *methods, *rule_set]
+
+
+@pytest.mark.parametrize("func", _applying_signatures(), ids=lambda f: getattr(f, "__qualname__", repr(f)))
+def test_every_entailment_applying_signature_has_the_seven_standard_names(func):
+    missing = [name for name in STANDARD_ENTAILMENT_OPTIONS if name not in _accepted_names(func)]
+    assert not missing, f"{func.__qualname__} lacks {missing}"
+
+
+def test_no_other_public_callable_that_takes_entailment_lacks_the_seven_names():
+    """A new callable that takes ``entailment=`` must join ``_applying_signatures`` (or be a callable that only forwards ``**kwargs``)."""
+    import inspect
+
+    import starlayer.shacl as shacl
+
+    known = {id(f) for f in _applying_signatures()}
+    unlisted = []
+    for name in dir(shacl.StarShaclProcessor):
+        func = getattr(shacl.StarShaclProcessor, name)
+        if name.startswith("_") or not callable(func) or id(func) in known:
+            continue
+        if "entailment" in inspect.signature(func).parameters:
+            unlisted.append(name)
+    assert not unlisted, unlisted
+
+
+def test_infer_and_rule_set_timeout_none_and_no_recompute_or_inference_parameter_anywhere():
+    import inspect
+
+    offenders = []
+    for func in _applying_signatures():
+        names = set(inspect.signature(func).parameters)
+        offenders += [f"{func.__qualname__}:{bad}" for bad in ("recompute", "inference") if bad in names]
+    assert not offenders, offenders
+    from starlayer.graph.entailment import infer as infer_module
+    from starlayer.sparql import StarRuleSet
+
+    assert inspect.signature(infer_module.infer).parameters["timeout"].default is None
+    assert inspect.signature(StarRuleSet).parameters["timeout"].default is None

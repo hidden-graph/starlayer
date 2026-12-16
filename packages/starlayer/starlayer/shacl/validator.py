@@ -806,6 +806,10 @@ class StarShaclProcessor:
         """The ontology graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerDataset``)."""
         return self._bound("ont_graph")
 
+    def _ontology(self, given: Any) -> Any | None:
+        """The ontology graph of one call: the call's (``None`` for none), else the bound one (``<not set>``)."""
+        return self.ont_graph if given is _UNSET else given
+
     @ont_graph.setter
     def ont_graph(self, value: Any | None) -> None:
         """Rebind the ontology graph; conversion, and any failure, is deferred to the next read."""
@@ -864,6 +868,7 @@ class StarShaclProcessor:
         shape: Any,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
+        ont_graph: Any | None = _UNSET,
         entailment: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
@@ -874,8 +879,8 @@ class StarShaclProcessor:
         """The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
         ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``).
         ``entailment`` replaces the constructor's regime(s) for this call (``None``: no regime of its own; ``<not set>``: the
-        constructor's); the shapes graph's ``sh:entailment`` applies either way. ``engine``, ``timeout`` and ``cache`` default to
-        the constructor's values (see :func:`validate`)."""
+        constructor's); the shapes graph's ``sh:entailment`` applies either way. ``ont_graph``, ``engine``, ``timeout`` and ``cache`` default to
+        the constructor's values (see :func:`validate`; ``ont_graph=None`` means no ontology for this call)."""
         if entailment is _UNSET:
             entailment = self.entailment
         engine_options = self._entailment_options(engine, timeout, cache)
@@ -885,7 +890,7 @@ class StarShaclProcessor:
             data_graph=self._resolve_data_graph(data_graph),
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             shape=shape,
-            ont_graph=self.ont_graph,
+            ont_graph=self._ontology(ont_graph),
             entailment=entailment,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             **engine_options,
@@ -899,6 +904,7 @@ class StarShaclProcessor:
         data_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
+        ont_graph: Any | None = _UNSET,
         entailment: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
@@ -917,7 +923,7 @@ class StarShaclProcessor:
             data_graph=self._resolve_data_graph(data_graph),
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             node=node,
-            ont_graph=self.ont_graph,
+            ont_graph=self._ontology(ont_graph),
             entailment=entailment,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             **engine_options,
@@ -1066,13 +1072,14 @@ class StarShaclProcessor:
         include_used_configuration: bool = False,
         build: str | None = None,
         entailment: Any | None = _UNSET,
+        ont_graph: Any | None = _UNSET,
         **kwargs: Any,
     ) -> ValidationReport:
         """Validates ``data_graph`` (default: the bound data graph) against the bound shapes graph; see :func:`validate`.
 
         ``entailment`` (a regime IRI or an iterable of them) REPLACES the constructor's regime(s) for this call: ``None`` or an empty
         iterable means no regime of the call's own, ``<not set>`` means the constructor's. The shapes graph's ``sh:entailment``
-        applies in every case, in addition. ``shapes_graph_resource`` validates against a
+        applies in every case, in addition. ``ont_graph`` replaces the constructor's ontology graph for this call (``None``: none). ``shapes_graph_resource`` validates against a
         named ``sh:ShapesGraph`` module of the bound shapes graph. ``imports_loader``, ``ignore_imports`` and
         ``meta_shapes_extra`` default to the constructor's values (``<not set>``: the loader ``None``, ``None``, ``()`` when
         none was bound; ``None`` for the loader and the flag means each graph's own ``imports_loader`` / ``ignore_imports``); any value given
@@ -1090,7 +1097,7 @@ class StarShaclProcessor:
         return _adapter.validate(
             data_graph=data_graph,
             shacl_graph=self.shacl_graph,
-            ont_graph=self.ont_graph,
+            ont_graph=self._ontology(ont_graph),
             entailment=entailment,
             mode=mode,
             options=kwargs,
@@ -1123,6 +1130,7 @@ class StarShaclProcessor:
         rule_set: Any | None = None,
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
+        ont_graph: Any | None = _UNSET,
         **kwargs: Any,
     ) -> RulesResult:
         """Runs the rules of the bound shapes graph over ``data_graph`` (default: the bound one); see :func:`apply_rules`.
@@ -1137,7 +1145,7 @@ class StarShaclProcessor:
         return apply_rules(
             data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
-            self.ont_graph,
+            self._ontology(ont_graph),
             include_source_rule_provenance=include_source_rule_provenance,
             rule_set=rule_set,
             entailment=entailment,
@@ -1154,6 +1162,7 @@ class StarShaclProcessor:
         rules_entailment: bool = False,
         validate: bool = False,
         entailment: Any | None = _UNSET,
+        ont_graph: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
         cache: str | None = None,
@@ -1172,7 +1181,7 @@ class StarShaclProcessor:
         return _adapter.evaluate(
             data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
-            self.ont_graph,
+            self._ontology(ont_graph),
             entailment=entailment,
             focus_nodes=focus_nodes,
             properties=properties,
@@ -1197,6 +1206,10 @@ class StarShaclProcessor:
         per: str = "node",
         implemented: Any | None = _UNSET,
         entailment: Any | None = _UNSET,
+        ont_graph: Any | None = _UNSET,
+        engine: str | None = None,
+        timeout: float | None = None,
+        cache: str | None = None,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
     ) -> WidgetSelection:
@@ -1226,6 +1239,8 @@ class StarShaclProcessor:
             entailment: The entailment regime(s) the values are read under, as for :meth:`evaluate`: it replaces the constructor's for this call
                 (``None``: no regime of its own, not given: the constructor's), and the shapes graph's ``sh:entailment`` applies either way. It
                 matters only when a ``focus_node`` or ``value_node`` is given: the data graph is then the entailed one, so inferred values are values.
+            ont_graph, engine, timeout, cache: The ontology graph and the reasoner options of that entailed read, as for :meth:`evaluate` (the
+                constructor's values by default); they matter only with a ``focus_node`` or ``value_node``.
             imports_loader, ignore_imports: As for :meth:`validate` (the constructor's values by default).
 
         Returns:
@@ -1250,7 +1265,7 @@ class StarShaclProcessor:
             if entailment is _UNSET:
                 entailment = self.entailment
             data_graph = resolve_data_view(
-                data_graph, shapes_graph, entailment=entailment, ont_graph=self.ont_graph, **self._entailment_options(None, None, None)
+                data_graph, shapes_graph, entailment=entailment, ont_graph=self._ontology(ont_graph), **self._entailment_options(engine, timeout, cache)
             )
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
@@ -1278,12 +1293,17 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
         include_targets: bool = True,
+        ont_graph: Any | None = _UNSET,
+        engine: str | None = None,
+        timeout: float | None = None,
+        cache: str | None = None,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
     ) -> Any:
         """The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and
         ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``entailment`` replaces the constructor's regime(s) for this call
-        (``None``: no regime of its own; ``<not set>``: the constructor's)."""
+        (``None``: no regime of its own; ``<not set>``: the constructor's). ``ont_graph``, ``engine``, ``timeout`` and ``cache`` default to the
+        constructor's values."""
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
         if entailment is _UNSET:
@@ -1291,11 +1311,12 @@ class StarShaclProcessor:
         return extract_subgraph(
             self._resolve_data_graph(data_graph),
             self._resolve_shacl_graph(shapes_graph_resource),
-            self.ont_graph,
+            self._ontology(ont_graph),
             shape=shape,
             focus_node=focus_node,
             entailment=entailment,
             include_targets=include_targets,
+            **self._entailment_options(engine, timeout, cache),
             **self._imports_options(imports_loader, ignore_imports),
         )
 

@@ -1,8 +1,8 @@
 """The options every call that applies an entailment regime takes, checked in one place, and the closed view they ask for.
 
 ``query()``, ``infer()`` and the SHACL processor word some errors differently, so :func:`normalise` takes ``caller`` to give each its
-own text. ``query()``, ``StarQuery`` and the SHACL engine take the closed read-only view through :func:`closed_view`; ``infer()`` and
-``StarRuleSet`` do not call either yet. Private to the package: the public signatures stay plain keywords.
+own text. ``query()``, ``StarQuery``, the SHACL engine and ``StarRuleSet`` take the closed read-only view through :func:`closed_view`; ``infer()``
+checks its options with :func:`normalise` but returns a new graph, so it does not use the kept copy. Private to the package: the public signatures stay plain keywords.
 """
 
 from __future__ import annotations
@@ -52,9 +52,9 @@ def normalise(
     """Check the options and return them as :class:`EntailmentOptions`, raising what ``caller`` raises today for the same input.
 
     ``caller`` picks the rules and wording of the three that differ: ``"query"`` takes one regime (or ``None``) and ``timeout=None`` as unset,
-    ``"infer"`` takes a regime or an iterable (no combining OWL-Direct, at least one) and ``infer.DEFAULT_TIMEOUT`` as unset, ``"shacl"`` takes
-    ``None`` or an iterable and checks nothing when there is no regime. The ``cache`` message is the one text that is new: it names the
-    options that replace ``recompute``."""
+    ``"infer"`` takes a regime or an iterable (no combining OWL-Direct, at least one), ``"shacl"`` takes
+    ``None`` or an iterable and checks nothing when there is no regime. ``timeout=None`` is unset for every caller (OWL-Direct then runs for
+    ``infer.DEFAULT_TIMEOUT``). The ``cache`` message is the one text that is new: it names the options that replace ``recompute``."""
     from starlayer.graph.entailment import infer as ent
 
     if caller not in CALLERS:
@@ -82,15 +82,15 @@ def normalise(
         raise ValueError(
             f"Unsupported entailment regime combination {sorted(regimes)!r}: OWL-Direct cannot be combined with another regime in infer() (the SHACL engine combines them)."
         )
-    if caller == "shacl":
+    if caller == "query":
+        _check_engine_timeout(caller, regimes, direct, entailment, engine, timeout)
+        if cache not in CACHE_MODES:
+            raise ValueError(_cache_message(cache))
+    else:
         if cache not in CACHE_MODES:
             raise ValueError(_cache_message(cache))
         if regimes:
-            _check_engine_timeout(caller, regimes, direct, entailment, engine, timeout)
-    else:
-        _check_engine_timeout(caller, regimes, direct, entailment, engine, timeout)
-        if caller == "query" and cache not in CACHE_MODES:
-            raise ValueError(_cache_message(cache))
+            _check_engine_timeout("shacl", regimes, direct, entailment, engine, timeout)
     return EntailmentOptions(regimes, ont_graph, engine, timeout, cache, imports_loader, ignore_imports)
 
 
@@ -99,8 +99,6 @@ def _cache_message(cache: Any) -> str:
 
 
 def _check_engine_timeout(caller: str, regimes: frozenset[str], direct: bool, entailment: Any, engine: Any, timeout: Any) -> None:
-    from starlayer.graph.entailment import infer as ent
-
     if caller == "shacl":
         if direct:
             if engine not in ("hermit", "rustdl"):
@@ -111,15 +109,6 @@ def _check_engine_timeout(caller: str, regimes: frozenset[str], direct: bool, en
             raise ValueError(f"engine={engine!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit engine= otherwise.")
         if timeout is not None:
             raise ValueError(f"timeout={timeout!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit timeout= otherwise.")
-        return
-    if caller == "infer":
-        only_direct = regimes == frozenset({OWL_DIRECT_REGIME})
-        if not only_direct and engine != "hermit":
-            raise ValueError(f"engine={engine!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={sorted(regimes)!r}) - omit engine= for owlrl-backed regimes.")
-        if not only_direct and timeout != ent.DEFAULT_TIMEOUT:
-            raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={sorted(regimes)!r}) - omit timeout= for owlrl-backed regimes.")
-        if only_direct and engine not in ("hermit", "rustdl"):
-            raise ValueError(f"Unsupported engine {engine!r}; expected one of ['hermit', 'rustdl']")
         return
     if not direct:
         if engine != "hermit":
@@ -146,3 +135,15 @@ def closed_view(graph: Any, options: EntailmentOptions, *, _report_inconsistent:
         cache=options.cache,
         _report_inconsistent=_report_inconsistent,
     )
+
+
+def ontology_for(ont_graph: Any, imported: Any) -> Any:
+    """What the reasoner reads besides the data: the triples the imports loaded, with ``ont_graph``'s own when there are both. ``ont_graph``
+    itself when there is nothing imported (a graph is kept as one, so ``cache="auto"`` sees a change to it); ``None`` when there is neither."""
+    from starlayer.graph.entailment import infer as ent
+
+    if ont_graph is None:
+        return list(imported) if imported else None
+    if imported:
+        return list(imported) + ent._ontology_triples(ont_graph)
+    return ont_graph
