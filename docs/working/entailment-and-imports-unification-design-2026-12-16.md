@@ -270,3 +270,29 @@ Each stage ends green on its targeted tests; the full suite only on the user's w
 10. **Shared options object publicly?** Recommend plain keywords on every public signature (your preference), the frozen dataclass private. Cost: seven keywords repeated on about ten signatures; mitigated by the single `normalise()` and a `tests/repo` check that every public entailment-applying signature has the same seven names.
 11. **A write invalidates the whole copy** (no incremental closure). Not changed by this design; for an editor that writes often with OWL-Direct this stays the dominant cost. Recommend filing it as a separate issue, not part of this work.
 12. **Python was not run for this document.** The "(check)" items are read from code; stage 1 turns each into a test before anything changes. If one is wrong, sections (b) and (f.4/f.5) change, not the design.
+
+## Stage 1 findings (2026-12-16)
+
+Python was run this time. Code: `starlayer/graph/entailment/closure.py` (`EntailmentOptions`, `normalise`, nothing calls them yet); tests:
+`tests/graph/unit/test_entailment_options.py`. Decisions of the user after this document was written apply: `cache=` (`"auto"`, `"no-refresh"`,
+`"drop"`) replaces `refresh=`; one `imports_loader` with an optional `kind` keyword; SRL always reads the data graph's `owl:imports`.
+
+**The four checks, all as the document claimed (no correction to (b) or (f)).**
+1. SRL with `entailment=None` ignores the data graph's `owl:imports`: an unresolvable import raises nothing and the graph's loader is never called.
+2. SRL with a regime reads them through `graph.infer()` using the GRAPH's loader. The rule set's own loader is not called; with no loader on the
+   graph the call raises `ExecutionError` kind `"import"` naming the IRI.
+3. `query()` and `infer()` ignore the `owl:imports` of `ont_graph`: an ontology importing an unresolvable IRI raises nothing and the loader is never called.
+4. `recompute="always"` removes only its own key: other entries stay (the same copy object), nothing is kept for its own key, and a key that was
+   never kept stays absent.
+
+**Findings that shape stage 2 (the document did not say them).**
+- The three entry points word the same checks differently (the `engine`/`timeout` messages; `infer` says "omit engine= for owlrl-backed regimes", SHACL
+  "OWL-Direct entailment regime (got [...])", `query` shows the raw `entailment` value), so `normalise` takes `caller=` to reproduce each; stage 2 should
+  decide whether to unify the wording (a text change, not a behaviour change).
+- `infer()` treats its default `120.0` as "timeout unset" and rejects `None` for a non-Direct regime; `query()` and SHACL treat `None` as unset. Section f.6
+  (default `None` for `infer`) removes this difference.
+- `query()` checks `recompute` only when it takes the closed copy: with the RDF/RDFS rewrite a bad value is not noticed today. `normalise` checks `cache`
+  always, so routing `query()` through it makes that bad value an error on the rewrite path too (the only behaviour change in stage 2 of this kind).
+- SHACL checks engine, timeout and the cache value only when at least one regime is in effect; `normalise(caller="shacl")` does the same.
+- The `cache` error text is the one text that is new: `cache must be one of ['auto', 'drop', 'no-refresh'], got ...`.
+- `ENTAILMENT.*` values are `NamedNode`s; `EntailmentOptions.entailment` holds the IRIs as plain text.
