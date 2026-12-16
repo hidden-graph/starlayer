@@ -1338,6 +1338,64 @@ stsh:DeclareShapes
 		sh:nodeKind sh:BlankNodeOrIRI ;
 	] .
 
+# Two prefix declarations held by one node, with one prefix and different namespaces (SPARQL Extensions, section 2: "multiple different namespaces for the same value of sh:prefix" make
+# the shapes graph ill-formed). stsh:PrefixConflictShape above reads the declarations a query collects; this one reads the holder of sh:declare itself, so a holder nothing refers to yet is checked too.
+stsh:DeclareConflictShape
+	a sh:NodeShape ;
+	rdfs:label "A node declares one namespace for each prefix"@en ;
+	sh:targetSubjectsOf sh:declare ;
+	sh:severity sh:Violation ;
+	sh:sparql [
+		sh:message "The prefix {?prefix} is declared with two different namespaces ({?first} and {?second}) by this node (the shapes graph is ill-formed)."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?prefix ?first ?second
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:declare ?one , ?other .
+				?one sh:prefix ?prefix ; sh:namespace ?first .
+				?other sh:prefix ?prefix ; sh:namespace ?second .
+				FILTER (STR(?first) < STR(?second))
+			}
+		""" ;
+	] .
+
+# A declaration that cannot make a valid PREFIX line: each sh:prefix becomes the prefix of a generated PREFIX line and the engine fails the query it reaches when that line does not parse (SPARQL
+# Extensions, section 2). The prefix must match the SPARQL grammar's PN_PREFIX (or be empty) and the namespace must be an absolute IRI. A Warning: the Recommendation does not call the graph ill-formed.
+stsh:PrefixDeclarationLexicalShape
+	a sh:NodeShape ;
+	rdfs:label "A prefix declaration can make a valid PREFIX line"@en ;
+	sh:targetSubjectsOf sh:prefix, sh:namespace ;
+	sh:severity sh:Warning ;
+	sh:sparql [
+		sh:message "The prefix {?prefix} cannot be used in a SPARQL PREFIX line: it must be empty or start with a letter and continue with letters, digits, underscores, hyphens and dots (not ending in a dot)."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+			SELECT DISTINCT $this ?prefix
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:prefix ?prefix .
+				FILTER (isLiteral(?prefix) && datatype(?prefix) = xsd:string)
+				FILTER (!REGEX(STR(?prefix), '^([A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\U00010000-\U000EFFFF](([A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\U00010000-\U000EFFFF_0-9·̀-ͯ‿-⁀-.]*)[A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\U00010000-\U000EFFFF_0-9·̀-ͯ‿-⁀-])?)?$'))
+			}
+		""" ;
+	] ;
+	sh:sparql [
+		sh:message "The namespace {?namespace} is not an absolute IRI, so a query that uses this declaration fails."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+			SELECT DISTINCT $this ?namespace
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:namespace ?namespace .
+				FILTER (isLiteral(?namespace) && (datatype(?namespace) = xsd:anyURI || datatype(?namespace) = xsd:string))
+				FILTER (!REGEX(STR(?namespace), '^[A-Za-z][A-Za-z0-9+.-]*:[^ <>{}|^`]*$'))
+			}
+		""" ;
+	] .
+
 # Result annotations (SHACL 1.2 SPARQL Extensions, Section 5). A value of sh:resultAnnotation is an IRI or a blank node, with no required type; sh:annotationProperty has exactly
 # one value, an IRI; sh:annotationVarName at most one, an xsd:string; sh:annotationValue is any number of constants and is not restricted. The Working Group's file has no rule for any of
 # these. The annotations are "declared at the subject of the sh:select or sh:ask triple": a holder with neither is reported as a Warning, since the section calls the support optional.
@@ -1840,6 +1898,61 @@ stsh:NameAndDescriptionShape
 		sh:order 2 ;
 		sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] [ sh:datatype rdf:dirLangString ] ) ;
 		sh:message "sh:description must be an xsd:string or a language-tagged string"@en ;
+	] .
+
+# A range no value can satisfy: a minimum above its maximum. A count, a length or a list length that is higher than its own maximum, or an interval whose lower bound is above its upper bound (or
+# equal to it when either end is exclusive), fails every focus node, which is almost always a mistake. Core does not call it ill-formed, so it is a Warning. Only two literals that SPARQL can
+# compare are measured: a dynamic value (a node expression, Dynamic SHACL), a non-literal or two literals of types that do not compare (an xsd:integer with an xsd:date) are not reported.
+stsh:EmptyRangeShape
+	a sh:NodeShape ;
+	rdfs:label "A minimum is not above its maximum"@en ;
+	sh:targetSubjectsOf sh:minCount, sh:qualifiedMinCount, sh:minLength, sh:minListLength, sh:minInclusive, sh:minExclusive ;
+	sh:severity sh:Warning ;
+	sh:sparql [
+		sh:message "{?lowName} ({?low}) and {?highName} ({?high}) leave an empty range, so no value can conform."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?lowName ?highName ?low ?high
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				VALUES (?lowPath ?highPath ?lowName ?highName ?strict) {
+					(sh:minCount sh:maxCount 'sh:minCount' 'sh:maxCount' false)
+					(sh:qualifiedMinCount sh:qualifiedMaxCount 'sh:qualifiedMinCount' 'sh:qualifiedMaxCount' false)
+					(sh:minLength sh:maxLength 'sh:minLength' 'sh:maxLength' false)
+					(sh:minListLength sh:maxListLength 'sh:minListLength' 'sh:maxListLength' false)
+					(sh:minInclusive sh:maxInclusive 'sh:minInclusive' 'sh:maxInclusive' false)
+					(sh:minInclusive sh:maxExclusive 'sh:minInclusive' 'sh:maxExclusive' true)
+					(sh:minExclusive sh:maxInclusive 'sh:minExclusive' 'sh:maxInclusive' true)
+					(sh:minExclusive sh:maxExclusive 'sh:minExclusive' 'sh:maxExclusive' true)
+				}
+				$this ?lowPath ?low ; ?highPath ?high .
+				FILTER (isLiteral(?low) && isLiteral(?high))
+				FILTER (IF(?strict, ?low >= ?high, ?low > ?high))
+			}
+		""" ;
+	] .
+
+# SHACL 1.0, sections 2.1.5, 2.3.2.1 and 3.6.2.7: sh:name, sh:description and sh:message "should" have one value per language tag. An Info note, not a Warning: the shapes graph is valid
+# (a Warning would make a graph that follows the Recommendation's "must" rules invalid). Tags compare without case, as BCP 47 does; two untagged strings are not two values of one language
+# (the same reading as sh:uniqueLang, which looks only at non-empty tags). sh:resultMessage is a property of validation results, not of a shapes graph, so it is not read here.
+stsh:UniqueLanguageShape
+	a sh:NodeShape ;
+	rdfs:label "One sh:name, sh:description or sh:message per language"@en ;
+	sh:targetSubjectsOf sh:name, sh:description, sh:message ;
+	sh:severity sh:Info ;
+	sh:sparql [
+		sh:message "{?path} has two values in the language {?language}: SHACL says there should be one value per language."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?path ?language
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				VALUES ?path { sh:name sh:description sh:message }
+				$this ?path ?one , ?other .
+				FILTER (isLiteral(?one) && isLiteral(?other) && ?one != ?other && LANG(?one) != '' && LCASE(LANG(?one)) = LCASE(LANG(?other)))
+				BIND (LCASE(LANG(?one)) AS ?language)
+			}
+		""" ;
 	] .
 
 stsh:OrderShape
