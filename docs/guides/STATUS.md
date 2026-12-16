@@ -26,7 +26,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | 05.10 SHACL profiling | Medium | Fidelity warnings with local paths in saved output; cell 24 says no default scoring catalog ships; "profiling" and "profiles" both used; cell 16 depends on earlier state. |
 | 05.11 SHACL shape-scoped subgraph extraction | Medium | Abstract opening; a stray `False` (cell 13); a fidelity warning and a raw `<NamedNode>` list (cell 31). |
 | 05.12 Building on SHACL | Medium | `warnings.simplefilter("ignore")` hides all later warnings; `StarForm` save, changes, search and refresh not shown; the widget section is one call; `sh:Graph` probably means `sh:ShapesGraph`. |
-| 05.13 SHACL evaluate | Medium | `validate=`, `focus_nodes=`, `properties=`, `rules_entailment=` and `inference=` not shown; process-wide prefixes; a stale "05.10.2" comment; "Related guides" is not numbered. |
+| 05.13 SHACL evaluate | Medium | `validate=`, `focus_nodes=`, `properties=`, `rules_entailment=` and `entailment=` not shown; process-wide prefixes; a stale "05.10.2" comment; "Related guides" is not numbered. |
 | 06.01 StarLayer schemas and ontologies | Medium | Repeats 06.04; the opening promises text-to-object parsing the body does not cover; the Manchester bullet links 02.08, not 06.03; `skos_shacl` is loaded three times. |
 | 06.03 OWL Manchester syntax as RDF | Low | The round trip is not faithful to the prefixed text (not said); report shown differently from 06.02; the edit needs low-level `graph.add`; no `base=` or limitations note. |
 | 06.04 The SHACL library registry | Low | Out of date (5 prefix pairs against 18 registry entries); needs the network without saying so; overlaps 06.01; `local_loader` and custom entries not covered. |
@@ -211,7 +211,7 @@ Cross-cutting:
 
 **05.12 Building on SHACL** (Medium, minor issues). A current tour of the editor-facing helpers; every call is correct. `warnings.simplefilter("ignore")` in cell 3 hides all later warnings; `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; the opening is a list of questions; `sh:Graph` in cell 23's text probably means `sh:ShapesGraph`.
 
-**05.13 SHACL evaluate** (Medium, minor issues). Short and correct, with a concrete opening. `validate=True`, `focus_nodes=`, `properties=`, `rules_entailment=` and `inference=` are not shown; `set_default_prefixes()` is process-wide; a "see section 05.10.2" comment is stale; "Related guides" is a see-also list, not a numbered section.
+**05.13 SHACL evaluate** (Medium, minor issues). Short and correct, with a concrete opening. `validate=True`, `focus_nodes=`, `properties=`, `rules_entailment=` and `entailment=` are not shown; `set_default_prefixes()` is process-wide; a "see section 05.10.2" comment is stale; "Related guides" is a see-also list, not a numbered section.
 
 ### 06 Schemas and ontologies
 
