@@ -674,12 +674,11 @@ class _Writer:
                 again = True
         return again
 
-    def render(self, empty_graphs: Iterable[Any] = ()) -> tuple[str, bool]:
+    def render(self) -> tuple[str, bool]:
         self.noinline: set = set()
         self.nolist: set = set()
         self.nofold: set = set()
-        empty = {g for g in empty_graphs if g not in self.by_sg} if self.trig else set()
-        graphs = sorted([*self.by_sg, *empty], key=lambda g: (0,) if g == _DEFAULT else (1, *self.key(g)))
+        graphs = sorted(self.by_sg, key=lambda g: (0,) if g == _DEFAULT else (1, *self.key(g)))
         for _round in range(6):
             self._plan()
             self.names.reset()
@@ -688,10 +687,7 @@ class _Writer:
             self.printed: set = set()
             body: list[str] = []
             for g in graphs:
-                if g in empty:  # an empty named graph is still a graph: GRAPH <g> {}
-                    body.append(f"GRAPH {self.flat(g)} {{}}")
-                    body.append("")
-                elif g == _DEFAULT or not self.trig:
+                if g == _DEFAULT or not self.trig:
                     body.extend(self.statements(g, ""))
                 else:
                     inner = self.statements(g, _INDENT)
@@ -732,14 +728,6 @@ def _render(data: Any, *, prefixes: Mapping[str, Any] | None, base_iri: str | No
             gc.enable()
 
 
-def _empty_named_graphs(data: Any) -> list[Any]:
-    """The IRI-named graphs a store holds that have no triple (Oxigraph keeps them; a blank-node graph name is left out, #219)."""
-    store = data if isinstance(data, ox.Store) else getattr(data, "store", None)
-    if store is None or hasattr(data, "identifier") or not hasattr(store, "named_graphs"):
-        return []
-    return [g for g in store.named_graphs() if isinstance(g, ox.NamedNode)]
-
-
 def _render_inner(data: Any, prefixes: Mapping[str, Any] | None, base_iri: str | None, only_used: bool, width: int | None,
                   keep_bnode_labels: bool, graph: Any, trig: bool) -> str:
     quads, carried = _collect(data, graph)
@@ -751,7 +739,7 @@ def _render_inner(data: Any, prefixes: Mapping[str, Any] | None, base_iri: str |
             quads = [(_DEFAULT, *q[1:]) for q in quads]
     names = _Names(carried if prefixes is None else prefixes, base_iri)
     w = _Writer(quads, names, width=width, keep_labels=keep_bnode_labels, trig=trig)
-    body, _ = w.render(_empty_named_graphs(data) if trig else ())
+    body, _ = w.render()
     head = _header(w, only_used)
     text = "\n".join(head) + ("\n\n" if head else "") + body
     return text.rstrip("\n") + "\n" if text.strip() else ""
