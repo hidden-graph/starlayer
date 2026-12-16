@@ -58,6 +58,8 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 ### Added
 
+- **`StarEntailment`** (`starlayer.graph`; stage 1 of the star-entailment design, not yet taken by any `entailment=` keyword): one mutable settings object for an entailment regime (`regimes`, `ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `ignore_imports`) that also owns the entailed copies it makes. `view(graph)` returns the closed read-only copy (kept per graph store, weakly, so a graph that goes away frees its copy; `cache` is `"auto"`, `"no-refresh"` or `"drop"` as for `query()`), `clear()` discards the copies, `copy(**changes)` makes a new object, `with_extra_regimes()` a read-only derived one for a run, `to_dict()` / `to_json()` describe it (`regimes` always a sorted list). Every setting is checked on construction and assignment with the errors `closure.normalise` raises, and changing one clears the copies. Equal by value, unhashable.
+
 - `StarRuleSet.text`: the rules as SRL text (with `PREFIX` lines; no `BASE`, comments or layout), and assignable. Assigning parses the new text as the constructor does (same `base`, `imports_loader` and `ignore_imports`) and replaces rules, DATA blocks, imports and prefixes together; text that is rejected leaves the old rules in place, and the bound options and graph are untouched.
 - `sparql_to_tree()` reads SPARQL queries, updates and SRL rule sets.
 - `FormatError`, `ExecutionError` kinds `import`, `unsupported` and `limit`, and `reraise_unless()`.

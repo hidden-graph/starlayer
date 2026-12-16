@@ -17,6 +17,7 @@ from starlayer.graph.core import StarLayerDataset, StarLayerGraph, as_store
 from starlayer.graph.delta import GraphDelta, diff
 from starlayer.graph.endpoint import Endpoint, EndpointError
 from starlayer.graph.entailment import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.graph.execution.result import Result, Row
 from starlayer.graph.imports import can_resolve_import, unresolved_imports
 from starlayer.graph.namespaces import (
@@ -58,6 +59,7 @@ __all__ = [
     "RDFS",
     "Result",
     "Row",
+    "StarEntailment",
     "SCHEMA",
     "SKOS",
     "Triple",

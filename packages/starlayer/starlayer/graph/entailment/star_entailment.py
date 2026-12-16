@@ -1,0 +1,288 @@
+"""``StarEntailment``: the settings of an entailment regime in one object that also owns the entailed copies they make.
+
+The seven plain keywords (``entailment``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``)
+travel together through every call that applies a regime, and the copy a regime makes is kept per store, so lifetime is decided by
+the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
+graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
+
+Stage 1 of ``docs/working/star-entailment-object-design-2026-12-16.md``: the class sits beside the store-level cache of
+``cache.py`` (which it reuses for the build, the keys and the entry) and no caller uses it yet.
+"""
+
+from __future__ import annotations
+
+import threading
+import weakref
+from collections import OrderedDict
+from collections.abc import Callable
+from typing import Any
+
+from starlayer.graph.entailment import OWL_DIRECT_REGIME, closure
+from starlayer.graph.entailment import cache as _cache
+from starlayer.graph.execution import union
+from starlayer.graph.show import Showable
+
+#: the names of the settings, in the order ``to_dict()`` lists them
+SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+_ENGINES = ("hermit", "rustdl")
+
+
+def _check_value(name: str, value: Any) -> Any:
+    """The setting ``name`` checked on its own (what fields can be checked without the others) and returned in its stored form."""
+    if name == "regimes":
+        return closure.normalise(value, caller="shacl").entailment
+    if name == "engine":
+        if value not in _ENGINES:
+            raise ValueError(f"Unsupported engine {value!r}; expected one of {list(_ENGINES)!r}")
+    elif name == "cache":
+        if value not in closure.CACHE_MODES:
+            raise ValueError(closure._cache_message(value))
+    elif name == "timeout":
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise TypeError(f"timeout must be a number of seconds or None, not {type(value).__name__}: {value!r}")
+    elif name == "imports_loader":
+        if value is not None and not callable(value):
+            raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
+    elif name == "ignore_imports":
+        if value is not None and not isinstance(value, bool):
+            raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
+    return value
+
+
+class StarEntailment(Showable):
+    """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
+
+    Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
+    exception, since a kept copy does not depend on it. Equality compares the seven settings (a graph or a loader by identity), never the
+    copies, and the object is unhashable: equal objects do not share copies, so a value hash would mislead. Sharing is by identity: give
+    the one object to every caller that should share a closure.
+
+    A bare regime or iterable of regimes is the shorthand for an object with no other setting (``resolve``), and is read-only and shared
+    per process, so ``query()`` and ``validate()`` on one graph still find one copy. Cross-field rules (engine and timeout only with
+    OWL-Direct) are checked on construction as a whole and again when a view is made, not on each assignment, because assigning field
+    by field would make any order fail somewhere.
+
+    ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
+    read-only object whose copies live in the original's cache under their own key."""
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __init__(
+        self,
+        regimes: Any = None,
+        *,
+        ont_graph: Any = None,
+        engine: str = "hermit",
+        timeout: float | None = None,
+        cache: str = "auto",
+        imports_loader: Callable[..., Any] | None = None,
+        ignore_imports: bool | None = None,
+    ) -> None:
+        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        values = {name: _check_value(name, value) for name, value in given.items()}
+        self._init(values)
+
+    def _init(self, values: dict[str, Any], *, frozen: str | None = None, owner: StarEntailment | None = None) -> None:
+        closure.normalise(values["regimes"], engine=values["engine"], timeout=values["timeout"], cache=values["cache"], caller="shacl")
+        object.__setattr__(self, "_values", values)
+        object.__setattr__(self, "_frozen", frozen)
+        object.__setattr__(self, "_owner", owner)
+        object.__setattr__(self, "_lock", owner._lock if owner is not None else threading.RLock())
+        object.__setattr__(self, "_kept", None if owner is not None else weakref.WeakKeyDictionary())
+
+    def __getattr__(self, name: str) -> Any:
+        if name in SETTINGS:
+            return self._values[name]
+        raise AttributeError(name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name not in SETTINGS:
+            raise AttributeError(f"StarEntailment has no setting {name!r}; the settings are {list(SETTINGS)!r}")
+        if self._frozen is not None:
+            raise TypeError(self._frozen)
+        value = _check_value(name, value)
+        with self._lock:
+            self._values[name] = value
+            if name != "timeout":
+                self._clear_all()
+
+    # --- the copies ----------------------------------------------------------------------------------------------------------
+
+    def _root(self) -> StarEntailment:
+        return self._owner if self._owner is not None else self
+
+    def _clear_all(self) -> None:
+        root = self._root()
+        with root._lock:
+            root._kept.clear()
+
+    def clear(self, graph: Any = None) -> StarEntailment:
+        """Discard the copies this object holds for ``graph``'s store, or for every store when none is given; the object stays usable. On an
+        object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object."""
+        root = self._root()
+        with root._lock:
+            if graph is None:
+                root._kept.clear()
+            else:
+                root._kept.pop(union.version_of(graph.store), None)
+        return self
+
+    def view(self, graph: Any, *, _report_inconsistent: bool = False) -> Any:
+        """``graph`` itself when no regime is set, else the closed read-only copy of its store that this object keeps (made, found or
+        built for this call alone as ``cache`` says). Every import is resolved first, with this object's loader and flag only (a graph's
+        own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime that finds the data
+        inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless ``_report_inconsistent`` is true
+        (private: SHACL keeps the ``err:ErrorMessage`` node)."""
+        regimes = self.regimes
+        if not regimes:
+            return graph
+        v = self._values
+        closure.normalise(regimes, engine=v["engine"], timeout=v["timeout"], cache=v["cache"], caller="shacl")
+        from starlayer.graph.entailment import infer as ent
+        from starlayer.graph.imports import reasoner_imports
+
+        data_imported, ont_imported = reasoner_imports(graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"])
+        ontology = closure.ontology_for(v["ont_graph"], data_imported | ont_imported)
+        engine, mode = v["engine"], v["cache"]
+        timeout = ent.DEFAULT_TIMEOUT if v["timeout"] is None else v["timeout"]
+        direct = OWL_DIRECT_REGIME in regimes
+        key = (_cache._view_key(graph), regimes, engine if direct else None)
+        ont_key, ont_stamp, ont_version, ont_held = _cache._ont_identity(ontology)
+        key += ont_key
+        root = self._root()
+        version = union.version_of(graph.store)
+        with root._lock:
+            entries = root._kept.get(version)
+            if entries is None:
+                entries = root._kept[version] = OrderedDict()
+                with union._lock:
+                    if version.entailments is None:
+                        version.entailments = weakref.WeakValueDictionary()
+                    version.entailments[id(root)] = root
+            hit = entries.get(key)
+            stamp = version.stamp()  # taken before the reasoner runs: a write that lands during it leaves the copy stale
+            if hit is not None and (mode == "no-refresh" or (hit.stamp == stamp and hit.ont_stamp == ont_stamp)):
+                if mode == "drop":
+                    entries.pop(key)
+                else:
+                    entries.move_to_end(key)
+                _cache._share_prefixes(hit.copy, graph)
+                if hit.errors and not _report_inconsistent:
+                    ent.raise_inconsistent(list(hit.errors), regimes, engine)
+                return hit.copy
+            errors: list[str] = []
+            copy = _cache.build_entailed_copy(
+                graph, regimes, engine=engine, timeout=timeout, ont=None if ontology is None else _cache._ont_triples(ontology, ont_held), errors=errors
+            )
+            if mode == "drop":
+                entries.pop(key, None)  # a stale kept copy goes too; this one lives for the one call
+            else:
+                entries[key] = _cache._Entry(copy, stamp, ont_stamp, ont_version, tuple(errors))
+                entries.move_to_end(key)
+                while len(entries) > _cache.MAX_ENTRIES:
+                    entries.popitem(last=False)
+            if errors and not _report_inconsistent:
+                ent.raise_inconsistent(errors, regimes, engine)
+            return copy
+
+    # --- derived objects and copies --------------------------------------------------------------------------------------------
+
+    def copy(self, **changes: Any) -> StarEntailment:
+        """A new, writable object with the same settings but ``changes`` applied and no copies of its own (it never shares them)."""
+        unknown = sorted(set(changes) - set(SETTINGS))
+        if unknown:
+            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
+        return StarEntailment(**{**self._values, **changes})
+
+    __copy__ = copy
+
+    def __deepcopy__(self, memo: Any) -> StarEntailment:
+        return self.copy()
+
+    def with_extra_regimes(self, regimes: Any) -> StarEntailment:
+        """A read-only object with these regimes added to this one's, for one run that must not change the user's settings. Its settings are
+        a snapshot (a later change to this object does not reach it), and the copy it makes is held in this object's cache under its own
+        key (the regime set is part of the key), so it is found again, counted with this object's limit, and freed with it."""
+        extra = closure.normalise(regimes, caller="shacl").entailment
+        root = self._root()
+        derived = object.__new__(StarEntailment)
+        derived._init(
+            {**self._values, "regimes": self.regimes | extra},
+            frozen="this object was made by with_extra_regimes() for one run and is read-only; change the original or use copy()",
+            owner=root,
+        )
+        return derived
+
+    # --- description -------------------------------------------------------------------------------------------------------------
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        v = self._values
+        graph = v["ont_graph"]
+        if graph is None:
+            ont: Any = None
+        else:
+            kind = type(graph).__name__
+            ont = {"type": kind, "quads" if "Dataset" in kind else "triples": len(graph)} if hasattr(graph, "__len__") else {"type": kind}
+        loader = v["imports_loader"]
+        return {
+            "regimes": sorted(self.regimes),
+            "ont_graph": ont,
+            "engine": v["engine"],
+            "timeout": v["timeout"],
+            "cache": v["cache"],
+            "imports_loader": None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
+            "ignore_imports": v["ignore_imports"],
+        }
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, StarEntailment):
+            return NotImplemented
+        a, b = self._values, other._values
+        return (
+            a["regimes"] == b["regimes"]
+            and a["ont_graph"] is b["ont_graph"]
+            and a["imports_loader"] is b["imports_loader"]
+            and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports"))
+        )
+
+    def __repr__(self) -> str:
+        shown = [f"regimes={sorted(self.regimes)!r}"]
+        defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None}
+        shown += [f"{n}={self._values[n]!r}" for n, d in defaults.items() if self._values[n] != d]
+        return f"StarEntailment({', '.join(shown)})"
+
+
+_defaults: dict[frozenset[str], StarEntailment] = {}
+_defaults_lock = threading.Lock()
+
+
+def resolve(value: Any) -> StarEntailment:
+    """The object an ``entailment=`` value stands for: a ``StarEntailment`` as it is, ``None`` or a regime (text or IRI) or an iterable of
+    them as the read-only default object of that regime set, made once per process so every caller that names the same regimes shares its
+    copies. A bad regime raises what ``closure.normalise`` raises."""
+    if isinstance(value, StarEntailment):
+        return value
+    regimes = closure.normalise(value, caller="shacl").entailment
+    with _defaults_lock:
+        found = _defaults.get(regimes)
+        if found is None:
+            found = object.__new__(StarEntailment)
+            names = ", ".join(sorted(r.rsplit("/", 1)[-1] for r in regimes)) or "no regime"
+            found._init(
+                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
+                frozen=f"this is the shared default for {names}; make StarEntailment(...) to change settings",
+            )
+            _defaults[regimes] = found
+        return found
+
+
+def clear_in(graph: Any) -> None:
+    """Discard, for ``graph``'s store, the copies of every object that holds any (the interned defaults included)."""
+    version = union.version_of(graph.store)
+    holders = version.entailments
+    if holders is not None:
+        for entailment in list(holders.values()):
+            entailment.clear(graph)
+
+
+__all__ = ["SETTINGS", "StarEntailment", "clear_in", "resolve"]

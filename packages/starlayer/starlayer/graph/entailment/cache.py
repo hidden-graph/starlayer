@@ -68,10 +68,13 @@ def cache_of(store: Any) -> EntailmentCache:
 
 
 def clear(graph: Any) -> None:
-    """Drop every entailed copy kept for the store of ``graph``."""
+    """Drop every entailed copy kept for the store of ``graph``, those of ``StarEntailment`` objects included."""
     version = union.version_of(graph.store)
     if version.entailed is not None:
         version.entailed.clear()
+    from starlayer.graph.entailment import star_entailment
+
+    star_entailment.clear_in(graph)
 
 
 def _view_key(graph: Any) -> tuple:

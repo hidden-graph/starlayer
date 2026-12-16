@@ -1,0 +1,546 @@
+"""``StarEntailment`` (stage 1 of the star-entailment design): the settings object that owns the entailed copies, beside the old store cache."""
+
+from __future__ import annotations
+
+import copy as copy_module
+import gc
+import json
+import shutil
+
+import pyoxigraph as ox
+import pytest
+from starlayer.errors import ExecutionError
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph.entailment import cache, closure, star_entailment
+from starlayer.graph.entailment.star_entailment import resolve
+from tests.support.errors import raises_kind
+
+EX = "http://example.org/"
+RDFS = ENTAILMENT.RDFS
+RDF = ENTAILMENT.RDF
+RL = ENTAILMENT["OWL-RDF-Based"]
+DIRECT = ENTAILMENT["OWL-Direct"]
+TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+SUB = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+OWL = "http://www.w3.org/2002/07/owl#"
+IMPORTS = ox.NamedNode(OWL + "imports")
+ONTOLOGY = ox.NamedNode(OWL + "Ontology")
+
+try:
+    import owlready2  # noqa: F401
+    _OWLREADY2 = True
+except ImportError:
+    _OWLREADY2 = False
+hermit = pytest.mark.skipif(not _OWLREADY2 or shutil.which("java") is None, reason="HermiT needs owlready2 and java")
+
+
+def n(local: str) -> ox.NamedNode:
+    return ox.NamedNode(EX + local)
+
+
+def graph() -> StarLayerGraph:
+    g = StarLayerGraph()
+    g.add((n("Dog"), SUB, n("Animal")))
+    g.add((n("rex"), TYPE, n("Dog")))
+    return g
+
+
+def has_animal(view) -> bool:
+    return (n("rex"), TYPE, n("Animal")) in set(view.triples())
+
+
+@pytest.fixture
+def builds(monkeypatch) -> list:
+    out: list = []
+    real = cache.build_entailed_copy
+
+    def counting(*a, **kw):
+        out.append(1)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(cache, "build_entailed_copy", counting)
+    return out
+
+
+# ---- construction and bad settings ------------------------------------------------------------------------------------------
+
+class TestConstruction:
+    def test_defaults(self):
+        e = StarEntailment(RDFS)
+        assert e.regimes == frozenset({RDFS.value})
+        assert (e.ont_graph, e.engine, e.timeout, e.cache, e.imports_loader, e.ignore_imports) == (None, "hermit", None, "auto", None, None)
+
+    def test_no_regime_is_an_object_that_changes_nothing(self):
+        e = StarEntailment()
+        assert e.regimes == frozenset()
+        g = graph()
+        assert e.view(g) is g
+
+    def test_a_regime_may_be_text_an_iri_or_an_iterable(self):
+        assert StarEntailment(RDFS.value).regimes == StarEntailment(RDFS).regimes == StarEntailment([RDFS]).regimes
+        assert StarEntailment([RDFS, RL]).regimes == frozenset({RDFS.value, RL.value})
+
+    def test_bad_regime_raises_what_normalise_raises(self):
+        with pytest.raises(TypeError, match="named by text or an IRI"):
+            StarEntailment(5)
+        with raises_kind("unsupported", "did you mean") as info:
+            StarEntailment("http://www.w3.org/ns/entailment/rdfs")
+        with raises_kind("unsupported") as expected:
+            closure.normalise("http://www.w3.org/ns/entailment/rdfs", caller="shacl")
+        assert str(info.value) == str(expected.value)
+        with raises_kind("unsupported", "not implemented"):
+            StarEntailment(ENTAILMENT.D)
+
+    def test_bad_cache_and_engine_have_normalises_text(self):
+        with pytest.raises(ValueError) as info:
+            StarEntailment(RDFS, cache="sometimes")
+        assert str(info.value) == closure._cache_message("sometimes")
+        with pytest.raises(ValueError, match="Unsupported engine 'x'"):
+            StarEntailment(DIRECT, engine="x")
+
+    def test_engine_and_timeout_need_owl_direct(self):
+        with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
+            StarEntailment(RDFS, engine="rustdl")
+        with pytest.raises(ValueError, match="timeout=5 is only meaningful"):
+            StarEntailment(RDFS, timeout=5)
+        StarEntailment(DIRECT, engine="rustdl", timeout=5)
+
+    def test_other_types_are_checked(self):
+        with pytest.raises(TypeError, match="timeout"):
+            StarEntailment(DIRECT, timeout="soon")
+        with pytest.raises(TypeError, match="imports_loader"):
+            StarEntailment(RDFS, imports_loader="a path")
+        with pytest.raises(TypeError, match="ignore_imports"):
+            StarEntailment(RDFS, ignore_imports="yes")
+
+    def test_unknown_keyword_is_refused(self):
+        with pytest.raises(TypeError):
+            StarEntailment(RDFS, recompute=True)
+
+
+# ---- assignment ----------------------------------------------------------------------------------------------------------------
+
+class TestAssignment:
+    def test_each_setting_is_checked_on_assignment(self):
+        e = StarEntailment(RDFS)
+        with pytest.raises(ValueError):
+            e.cache = "never"
+        with pytest.raises(ValueError, match="Unsupported engine"):
+            e.engine = "pellet"
+        with pytest.raises(TypeError):
+            e.ignore_imports = 1
+        with raises_kind("unsupported"):
+            e.regimes = "http://example.org/not-a-regime"
+        with pytest.raises(AttributeError, match="no setting"):
+            e.flavour = 1
+        assert e.cache == "auto" and e.regimes == frozenset({RDFS.value})
+
+    def test_regimes_accepts_one_an_iterable_or_none(self):
+        e = StarEntailment(RDFS)
+        e.regimes = RL
+        assert e.regimes == frozenset({RL.value})
+        e.regimes = [RDFS, RL]
+        assert e.regimes == frozenset({RDFS.value, RL.value})
+        e.regimes = None
+        assert e.regimes == frozenset()
+
+    def test_the_cross_field_rule_is_checked_at_use_not_on_each_assignment(self):
+        e = StarEntailment(RDFS)
+        e.engine = "rustdl"  # fine in any order of assignment
+        with pytest.raises(ValueError, match="only meaningful"):
+            e.view(graph())
+        e.regimes = DIRECT
+        e.engine = "hermit"
+
+    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("ignore_imports", True), ("imports_loader", lambda iri: None)])
+    def test_changing_a_setting_clears_the_copies(self, builds, name, value):
+        e, g = StarEntailment(RDFS), graph()
+        e.view(g)
+        e.view(g)
+        assert len(builds) == 1
+        setattr(e, name, value)
+        e.view(g)
+        assert len(builds) == 2
+
+    def test_changing_regimes_or_engine_clears_the_copies(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        e.view(g)
+        e.regimes = [RDFS, RDF]
+        e.view(g)
+        assert len(builds) == 2
+
+    def test_the_timeout_does_not_clear(self):
+        e, g = StarEntailment(RDFS), graph()
+        e.view(g)
+        e.timeout = 30
+        assert e.timeout == 30 and len(e._kept) == 1
+
+
+# ---- shorthand and interning ----------------------------------------------------------------------------------------------
+
+class TestResolve:
+    def test_an_object_is_returned_as_it_is(self):
+        e = StarEntailment(RDFS)
+        assert resolve(e) is e
+
+    def test_the_same_regime_set_is_one_object(self):
+        assert resolve(RDFS) is resolve(RDFS.value) is resolve([RDFS]) is resolve({RDFS})
+        assert resolve([RDFS, RL]) is resolve([RL, RDFS])
+
+    def test_different_sets_differ(self):
+        assert resolve(RDFS) is not resolve(RL)
+        assert resolve(RDFS) is not resolve([RDFS, RL])
+
+    def test_none_is_the_object_with_no_regime(self):
+        assert resolve(None).regimes == frozenset()
+        assert resolve(None) is resolve(None)
+
+    def test_an_interned_default_is_read_only(self):
+        d = resolve(RDFS)
+        with pytest.raises(TypeError, match="shared default for RDFS; make StarEntailment"):
+            d.cache = "drop"
+        with pytest.raises(TypeError, match="shared default"):
+            d.regimes = RL
+        assert d.cache == "auto"
+
+    def test_a_default_equals_a_user_made_object_but_is_not_it(self):
+        assert resolve(RDFS) == StarEntailment(RDFS)
+        assert resolve(RDFS) is not StarEntailment(RDFS)
+
+    def test_bad_values_raise_what_normalise_raises(self):
+        with pytest.raises(TypeError, match="named by text or an IRI"):
+            resolve(3)
+        with pytest.raises(TypeError, match="named by text or an IRI"):
+            resolve([RDFS, 3])
+        with raises_kind("unsupported"):
+            resolve("http://example.org/nope")
+
+    def test_two_users_of_one_graph_share_one_copy(self, builds):
+        g = graph()
+        a = resolve(RDFS).view(g)
+        b = resolve([RDFS]).view(g)
+        assert a is b and len(builds) == 1
+
+    def test_clear_in_a_graph_drops_interned_copies(self, builds):
+        g = graph()
+        resolve(RDFS).view(g)
+        g.clear_entailment_cache()
+        resolve(RDFS).view(g)
+        assert len(builds) == 2
+
+
+# ---- equality, copy, description ------------------------------------------------------------------------------------------
+
+class TestValue:
+    def test_equal_by_value_and_unhashable(self):
+        assert StarEntailment(RDFS) == StarEntailment([RDFS.value])
+        assert StarEntailment(RDFS) != StarEntailment(RL)
+        assert StarEntailment(RDFS) != StarEntailment(RDFS, cache="drop")
+        assert StarEntailment(RDFS) != "x"
+        with pytest.raises(TypeError, match="unhashable"):
+            hash(StarEntailment(RDFS))
+        with pytest.raises(TypeError):
+            {StarEntailment(RDFS)}
+
+    def test_a_graph_and_a_loader_are_compared_by_identity(self):
+        a, b = graph(), graph()
+        assert StarEntailment(RDFS, ont_graph=a) == StarEntailment(RDFS, ont_graph=a)
+        assert StarEntailment(RDFS, ont_graph=a) != StarEntailment(RDFS, ont_graph=b)
+
+        def loader(iri):
+            return None
+
+        assert StarEntailment(RDFS, imports_loader=loader) == StarEntailment(RDFS, imports_loader=loader)
+        assert StarEntailment(RDFS, imports_loader=loader) != StarEntailment(RDFS, imports_loader=lambda i: None)
+
+    def test_equality_ignores_the_copies(self):
+        a, b = StarEntailment(RDFS), StarEntailment(RDFS)
+        a.view(graph())
+        assert a == b
+
+    def test_copy_changes_settings_and_shares_no_copies(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        first = e.view(g)
+        c = e.copy(cache="no-refresh")
+        assert c.cache == "no-refresh" and e.cache == "auto" and c.regimes == e.regimes
+        assert c.view(g) is not first and len(builds) == 2
+        assert copy_module.copy(e) == e and copy_module.deepcopy(e) == e
+        assert copy_module.copy(e).view(g) is not first
+        with pytest.raises(TypeError, match="no setting 'speed'"):
+            e.copy(speed=1)
+
+    def test_copy_of_a_default_is_writable(self):
+        c = resolve(RDFS).copy()
+        c.cache = "drop"
+        assert c.cache == "drop"
+
+    def test_to_dict_and_to_json_list_regimes_sorted_in_every_case(self):
+        def loader(iri):
+            return None
+
+        e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, ignore_imports=False)
+        expected = {
+            "regimes": sorted([RL.value, RDFS.value]),
+            "ont_graph": {"type": "StarLayerGraph", "triples": 2},
+            "engine": "hermit",
+            "timeout": None,
+            "cache": "auto",
+            "imports_loader": loader.__qualname__,
+            "ignore_imports": False,
+        }
+        assert e.to_dict() == expected
+        assert json.loads(e.to_json()) == expected
+        assert StarEntailment(RDFS).to_dict()["regimes"] == [RDFS.value]
+        assert StarEntailment().to_dict()["regimes"] == []
+        assert StarEntailment(RDFS).to_dict()["ont_graph"] is None
+
+    def test_repr_names_what_differs_from_the_defaults(self):
+        assert repr(StarEntailment(RDFS)) == f"StarEntailment(regimes=[{RDFS.value!r}])"
+        assert "cache='drop'" in repr(StarEntailment(RDFS, cache="drop"))
+
+
+# ---- the object-owned cache -----------------------------------------------------------------------------------------------
+
+class TestCache:
+    def test_the_view_has_the_entailed_triples_and_is_kept(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        v = e.view(g)
+        assert has_animal(v) and not has_animal(g)
+        assert e.view(g) is v and len(builds) == 1
+
+    def test_two_graphs_one_object(self, builds):
+        e, a, b = StarEntailment(RDFS), graph(), graph()
+        va, vb = e.view(a), e.view(b)
+        assert va is not vb and len(builds) == 2
+        assert e.view(a) is va and e.view(b) is vb and len(builds) == 2
+
+    def test_auto_rebuilds_after_a_write_and_no_refresh_does_not(self, builds):
+        auto, frozen, g = StarEntailment(RDFS), StarEntailment(RDFS, cache="no-refresh"), graph()
+        a1, f1 = auto.view(g), frozen.view(g)
+        g.add((n("tom"), TYPE, n("Dog")))
+        a2, f2 = auto.view(g), frozen.view(g)
+        assert a2 is not a1 and (n("tom"), TYPE, n("Animal")) in set(a2.triples())
+        assert f2 is f1 and (n("tom"), TYPE, n("Animal")) not in set(f2.triples())
+        assert len(builds) == 3
+
+    def test_no_refresh_builds_when_none_is_kept_and_clear_refreshes(self, builds):
+        e, g = StarEntailment(RDFS, cache="no-refresh"), graph()
+        e.view(g)
+        e.clear()
+        e.view(g)
+        assert len(builds) == 2
+
+    def test_drop_keeps_nothing(self, builds):
+        e, g = StarEntailment(RDFS, cache="drop"), graph()
+        a, b = e.view(g), e.view(g)
+        assert a is not b and len(builds) == 2 and has_animal(a)
+        assert not e._kept.get(star_entailment.union.version_of(g.store))
+
+    def test_a_graph_that_goes_away_frees_its_copy(self):
+        e = StarEntailment(RDFS)
+        g = graph()
+        view = e.view(g)
+        assert len(e._kept) == 1
+        del g, view
+        gc.collect()
+        assert len(e._kept) == 0
+
+    def test_clear_for_one_graph_leaves_the_others(self, builds):
+        e, a, b = StarEntailment(RDFS), graph(), graph()
+        va, vb = e.view(a), e.view(b)
+        e.clear(a)
+        assert e.view(b) is vb and e.view(a) is not va
+
+    def test_at_most_max_entries_per_store_least_recently_used_first(self, builds, monkeypatch):
+        monkeypatch.setattr(cache, "MAX_ENTRIES", 2)
+        ds = StarLayerDataset()
+        names = [n("g1"), n("g2"), n("g3")]
+        for name in names:
+            ds.add((n("Dog"), SUB, n("Animal"), name))
+        e = StarEntailment(RDFS)
+        views = [e.view(ds.graph(name)) for name in names]
+        assert len(e._kept[star_entailment.union.version_of(ds.store)]) == 2
+        assert e.view(ds.graph(names[2])) is views[2]  # the newest is kept
+        assert e.view(ds.graph(names[0])) is not views[0]  # the oldest went
+
+    def test_two_regime_sets_are_two_copies_side_by_side(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        v1 = e.view(g)
+        v2 = e.with_extra_regimes(RDF).view(g)
+        assert v1 is not v2 and len(builds) == 2
+        assert e.view(g) is v1 and e.with_extra_regimes(RDF).view(g) is v2 and len(builds) == 2
+
+    def test_a_view_of_a_dataset_and_of_a_graph_on_one_store_are_separate_keys_of_one_object(self, builds):
+        ds = StarLayerDataset()
+        ds.add((n("Dog"), SUB, n("Animal"), ox.DefaultGraph()))
+        ds.add((n("rex"), TYPE, n("Dog"), ox.DefaultGraph()))
+        e = StarEntailment(RDFS)
+        a, b = e.view(ds), e.view(ds.default_graph)
+        assert a is e.view(ds) and b is e.view(ds.default_graph)
+        assert has_animal(a) and has_animal(b)
+
+    def test_a_graph_and_a_dataset_on_one_store_share_the_store_entry_map(self, builds):
+        g = graph()
+        ds = StarLayerDataset(store=g.store)
+        e = StarEntailment(RDFS)
+        e.view(g)
+        e.view(ds)
+        assert len(e._kept) == 1  # one store, one entry map; the wrappers differ only in their key
+        assert len(builds) == 2
+        assert e.view(g) is e.view(g) and e.view(ds) is e.view(ds) and len(builds) == 2
+
+    def test_a_weak_default_is_found_through_the_graph_clear_method(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        v = e.view(g)
+        g.clear_entailment_cache()
+        assert e.view(g) is not v
+
+
+OWLRL_BAD = StarLayerGraph()
+OWLRL_BAD.parse(data="@prefix ex: <http://e/> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:Dog owl:disjointWith ex:Cat . ex:fido a ex:Dog, ex:Cat .", format="turtle")
+
+
+class TestInconsistent:
+    def test_the_error_is_kept_with_the_entry_and_raised_again(self, builds):
+        e = StarEntailment(RL)
+        with raises_kind("inconsistent") as first:
+            e.view(OWLRL_BAD)
+        assert len(builds) == 1
+        with raises_kind("inconsistent") as second:
+            e.view(OWLRL_BAD)
+        assert len(builds) == 1  # the kept entry, not a new run
+        assert str(first.value) == str(second.value)
+
+    def test_the_private_switch_returns_the_copy_with_its_error_node(self):
+        e = StarEntailment(RL)
+        view = e.view(OWLRL_BAD, _report_inconsistent=True)
+        assert len(view) > len(OWLRL_BAD)
+        with raises_kind("inconsistent"):
+            e.view(OWLRL_BAD)
+
+    @hermit
+    def test_owl_direct_builds_and_keeps_a_copy(self, builds):
+        e, g = StarEntailment(DIRECT, timeout=120), graph()
+        v = e.view(g)
+        assert has_animal(v) and e.view(g) is v and len(builds) == 1
+
+
+# ---- sharing ---------------------------------------------------------------------------------------------------------------
+
+class TestSharing:
+    def test_a_graph_and_a_dataset_hold_one_copy_for_one_view_key(self, builds):
+        ds = StarLayerDataset()
+        ds.add((n("Dog"), SUB, n("Animal"), ox.DefaultGraph()))
+        ds.add((n("rex"), TYPE, n("Dog"), ox.DefaultGraph()))
+        again = StarLayerDataset(store=ds.store)  # a second wrapper of one store
+        e = StarEntailment(RDFS)
+        assert e.view(ds) is e.view(again) and len(builds) == 1
+
+    def test_the_prefixes_of_the_last_caller_win(self):
+        e, g = StarEntailment(RDFS), graph()
+        g.prefixes["ex"] = EX
+        assert e.view(g).prefixes["ex"] == EX
+
+
+# ---- with_extra_regimes ---------------------------------------------------------------------------------------------------
+
+class TestWithExtraRegimes:
+    def test_the_original_is_unchanged_and_the_derived_differs(self):
+        e = StarEntailment(RDFS, cache="no-refresh")
+        d = e.with_extra_regimes([RL])
+        assert e.regimes == frozenset({RDFS.value})
+        assert d.regimes == frozenset({RDFS.value, RL.value})
+        assert d != e and d.cache == "no-refresh"
+
+    def test_the_derived_is_read_only_and_a_snapshot(self):
+        e = StarEntailment(RDFS)
+        d = e.with_extra_regimes(RDF)
+        with pytest.raises(TypeError, match="with_extra_regimes"):
+            d.cache = "drop"
+        e.cache = "drop"
+        assert d.cache == "auto"
+
+    def test_a_bad_extra_regime_raises_what_normalise_raises(self):
+        with raises_kind("unsupported"):
+            StarEntailment(RDFS).with_extra_regimes("http://example.org/nope")
+        with pytest.raises(TypeError, match="named by text or an IRI"):
+            StarEntailment(RDFS).with_extra_regimes(4)
+
+    def test_the_copy_is_kept_in_the_originals_cache_under_its_own_key(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        v = e.with_extra_regimes(RDF).view(g)
+        assert e.with_extra_regimes(RDF).view(g) is v and len(builds) == 1
+        assert len(e._kept[star_entailment.union.version_of(g.store)]) == 1
+        assert e.view(g) is not v and len(builds) == 2
+
+    def test_clearing_the_original_frees_the_derived_copy(self, builds):
+        e, g = StarEntailment(RDFS), graph()
+        v = e.with_extra_regimes(RDF).view(g)
+        e.clear()
+        assert e.with_extra_regimes(RDF).view(g) is not v
+
+    def test_the_derived_of_an_interned_default_leaves_it_untouched(self):
+        d = resolve(RDFS).with_extra_regimes(RDF)
+        assert resolve(RDFS).regimes == frozenset({RDFS.value}) and d.regimes != resolve(RDFS).regimes
+
+
+# ---- imports through the object's loader ------------------------------------------------------------------------------------
+
+def importing(root: str, *iris: ox.NamedNode) -> StarLayerGraph:
+    g = StarLayerGraph()
+    g.add((n(root), TYPE, ONTOLOGY))
+    for iri in iris:
+        g.add((n(root), IMPORTS, iri))
+    return g
+
+
+class TestImports:
+    def test_all_or_nothing_before_any_reasoning(self, builds):
+        data = importing("data", n("a"), n("b"))
+        e = StarEntailment(RDFS, imports_loader=lambda iri: None)
+        with raises_kind("import") as info:
+            e.view(data)
+        assert set(info.value.unresolved) == {n("a"), n("b")}
+        assert builds == []
+
+    def test_a_loader_on_the_object_resolves_and_is_read_by_the_reasoner(self, builds):
+        ontology = StarLayerGraph()
+        ontology.add((n("imp"), TYPE, ONTOLOGY))
+        ontology.add((n("Dog"), SUB, n("Animal")))
+        data = importing("data", n("imp"))
+        data.add((n("rex"), TYPE, n("Dog")))
+        e = StarEntailment(RDFS, imports_loader=lambda iri: ontology if iri == n("imp") else None)
+        v = e.view(data)
+        assert has_animal(v)
+        assert (n("Dog"), SUB, n("Animal")) not in set(v.triples())  # read by the reasoner, not added to the copy
+
+    def test_ignore_imports_loads_and_checks_nothing(self, builds):
+        data = importing("data", n("missing"))
+        assert StarEntailment(RDFS, ignore_imports=True).view(data) is not None
+        with raises_kind("import"):
+            StarEntailment(RDFS).view(data)
+
+    def test_the_object_has_no_loader_so_the_graphs_own_is_the_fallback(self):
+        ontology = StarLayerGraph()
+        ontology.add((n("imp"), TYPE, ONTOLOGY))
+        data = importing("data", n("imp"))
+        data.imports_loader = lambda iri: ontology
+        assert StarEntailment(RDFS).view(data) is not None
+
+    def test_the_object_exposes_the_two_import_settings(self):
+        def loader(iri):
+            return None
+
+        e = StarEntailment(RDFS, imports_loader=loader, ignore_imports=True)
+        assert e.imports_loader is loader and e.ignore_imports is True
+
+    def test_a_changed_import_is_a_new_copy(self, builds):
+        ontology = StarLayerGraph()
+        ontology.add((n("imp"), TYPE, ONTOLOGY))
+        data = importing("data", n("imp"))
+        data.add((n("rex"), TYPE, n("Dog")))
+        e = StarEntailment(RDFS, imports_loader=lambda iri: ontology)
+        e.view(data)
+        ontology.add((n("Dog"), SUB, n("Animal")))
+        data.clear_imports_cache()
+        assert has_animal(e.view(data)) and len(builds) == 2
