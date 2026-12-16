@@ -45,7 +45,6 @@ FORMS = {
     "ParameterForm": SH.Parameter,
     "AskValidatorForm": SH.SPARQLAskValidator,
     "SelectValidatorForm": SH.SPARQLSelectValidator,
-    "FunctionForm": SH.Function,
     "WidgetScoreForm": SHUI.WidgetScore,
     "ResultAnnotationForm": SH.ResultAnnotation,
     "RuleSetForm": SH.RuleSet,
@@ -140,7 +139,6 @@ def test_a_required_field_has_min_count_one_and_an_optional_one_has_none(ui) -> 
 def test_the_kind_specific_definition_fields_are_there(ui) -> None:
     assert {SH.parameter, SH.validator, SH.nodeValidator, SH.propertyValidator} <= set(fields(ui, "ConstraintComponentForm"))
     assert {SH.path, SH.optional, SH.keyParameter, SH.name, SH.order, SH.datatype} <= set(fields(ui, "ParameterForm"))
-    assert {SH.returnType, SH.parameter} <= set(fields(ui, "FunctionForm"))
     assert {SH.layer, SH.runOnce, SH.expectedPredicate, SH.condition} <= set(fields(ui, "TripleRuleForm"))
     assert {SHUI.widget, SHUI.score, SHUI.shapesGraphShape, SHUI.dataGraphShape} == set(fields(ui, "WidgetScoreForm")) - {RDF.type, RDFS.label, RDFS.comment}
     assert {RDFS.member, OWL.imports, SH.entailment, SH.declare} <= set(fields(ui, "ShapesGraphForm"))
@@ -427,6 +425,6 @@ def test_optional_is_for_the_parameters_of_a_constraint_component_and_key_parame
 
 def test_no_form_for_the_sparql_function_and_target_that_shacl_12_dropped(ui) -> None:
     """GitHub issue #209: the meta-shapes reject both kinds, so the companion graph must not offer to create them."""
-    assert not {STSH.SPARQLFunctionForm, STSH.SPARQLTargetForm} & set(ui.subjects(RDF.type, SH.NodeShape))
-    assert not {SH.SPARQLFunction, SH.SPARQLTarget} & set(ui.objects(None, STSH.formFor))
+    assert not {STSH.SPARQLFunctionForm, STSH.SPARQLTargetForm, STSH.FunctionForm} & set(ui.subjects(RDF.type, SH.NodeShape))
+    assert not {SH.SPARQLFunction, SH.SPARQLTarget, SH.Function} & set(ui.objects(None, STSH.formFor)), "GitHub issue #220: sh:Function is dropped too"
     assert (None, STSH.formFor, SH.SPARQLConstraint) in ui, "a form for a kind SHACL 1.2 keeps is still there"
