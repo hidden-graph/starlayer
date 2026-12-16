@@ -281,7 +281,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
         (ox.NamedNode(EX + "b"), ox.NamedNode(EX + "q"), ox.NamedNode(EX + "c")),
     }
     goal = srl.TriplePattern(subject=Variable("x"), predicate=NamedNode(EX + "q"), object=Variable("y"))
-    rows = ruleset.query(_ox(cls, BASE), goal)
+    rows = ruleset.query(goal, _ox(cls, BASE))
     assert len(rows) == 2
     assert all(isinstance(v, ox.NamedNode) for row in rows for v in row.values())
 
