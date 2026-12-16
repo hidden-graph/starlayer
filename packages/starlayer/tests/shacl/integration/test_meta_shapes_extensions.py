@@ -12,7 +12,6 @@ pySHACL's still-SHACL-1.0/1.1-era bundled meta-shapes, under starShacl's
 own default ``meta_shacl=True``.
 """
 
-from starlayer.errors import reraise_unless
 import pytest
 
 # The meta-shapes build is a build-time tool, not part of the library: it lives
@@ -23,7 +22,9 @@ from build_meta_shapes import (
     build_meta_shapes_graph,
     load_wg_shapes,
 )
+from starlayer.errors import reraise_unless
 from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import (
     load_meta_shapes_graph,
@@ -31,7 +32,6 @@ from starlayer.shacl.meta_shapes import (
     sparql_query_problems,
 )
 from tests.support.terms import NamedNode, Namespace, lit
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")

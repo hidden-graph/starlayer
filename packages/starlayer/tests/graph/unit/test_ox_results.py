@@ -11,8 +11,8 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarLayerDataset, StarLayerGraph
-from tests.support.datasets import dataset_of
 from starlayer.graph.entailment.star_entailment import StarEntailment
+from tests.support.datasets import dataset_of
 
 SHAPES = """
 @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .

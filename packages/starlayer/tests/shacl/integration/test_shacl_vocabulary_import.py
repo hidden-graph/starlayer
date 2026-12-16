@@ -6,8 +6,8 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarLayerGraph
-from starlayer.shacl import StarShaclProcessor
 from starlayer.graph.entailment.star_entailment import StarEntailment
+from starlayer.shacl import StarShaclProcessor
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 

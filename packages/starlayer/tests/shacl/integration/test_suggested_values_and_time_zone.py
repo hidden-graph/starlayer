@@ -4,10 +4,11 @@ and the checks on ``shui:timeZone`` (its form, in ``shacl_shacl_ui``, and whethe
 import zoneinfo
 
 import pyoxigraph as ox
-from starlayer.errors import reraise_unless
 import pytest
 from starlayer import starontology
+from starlayer.errors import reraise_unless
 from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, build_form
 from starlayer.shacl.engine.builtin_functions import (
     BUILTIN_FUNCTIONS,
@@ -15,7 +16,6 @@ from starlayer.shacl.engine.builtin_functions import (
 )
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.meta_shapes import meta_validate
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = NS("http://example.org/")
 SH = NS("http://www.w3.org/ns/shacl#")

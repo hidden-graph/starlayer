@@ -8,9 +8,9 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import GraphDelta, StarLayerGraph, align_blank_nodes
 from starlayer.graph.config import DEFAULT_PREFIXES, set_default_prefixes
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import build_form, candidate_values, select_widgets
 from starlayer.sparql import check_query
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = "http://example.org/"
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"

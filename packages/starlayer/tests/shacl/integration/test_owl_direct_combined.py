@@ -13,6 +13,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarLayerGraph
 from starlayer.graph.entailment import infer as infer_module
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     StarShaclProcessor,
     apply_rules,
@@ -20,7 +21,6 @@ from starlayer.shacl import (
     target_nodes,
     validate,
 )
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from tests.support.entailment import kept_copies
 
 try:

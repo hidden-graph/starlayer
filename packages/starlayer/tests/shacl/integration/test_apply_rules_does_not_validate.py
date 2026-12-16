@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarLayerGraph
-from starlayer.shacl import RulesResult, StarShaclProcessor, apply_rules, validate
 from starlayer.graph.entailment.star_entailment import StarEntailment
+from starlayer.shacl import RulesResult, StarShaclProcessor, apply_rules, validate
 
 PFX = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "

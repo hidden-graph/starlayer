@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     StarShaclProcessor,
     close_shape,
@@ -19,8 +20,8 @@ from starlayer.shacl import (
     validate,
 )
 from tests.support.terms import NamedNode, Namespace
+
 from ._widgets import without_value
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")

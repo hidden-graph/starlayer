@@ -13,13 +13,13 @@ to take effect - a real, not vacuous, exercise of this feature.
 """
 
 import pytest
+from starlayer.errors import ExecutionError
 from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
-from starlayer.errors import ExecutionError
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor, target_nodes
 from starlayer.shacl.engine.terms import to_engine
 from tests.support.terms import RDF, Namespace
-from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
