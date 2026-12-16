@@ -69,6 +69,11 @@ def violations(report) -> int:
     return len(list(report.report_graph.subjects(RDF_TYPE, N("http://www.w3.org/ns/shacl#ValidationResult"))))
 
 
+#: Stage 2 of the star-entailment design: ``query()`` keeps its copy in its ``StarEntailment`` object and SHACL still in the store-level cache, so the two
+#: routes do not share a copy until SHACL takes the object (stage 3), when these become real tests of one shared object again.
+NOT_SHARED_YET = pytest.mark.xfail(strict=True, reason="query() and SHACL keep separate copies until stage 3 of the star-entailment design")
+
+
 @pytest.fixture
 def closures(monkeypatch):
     """The regime sets the closure function ran for, in order."""
@@ -89,6 +94,7 @@ def entries(graph) -> dict:
 
 
 # ---- one copy for both ---------------------------------------------------------------------------------------------------------
+@NOT_SHARED_YET
 def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
     d, s = data(), shapes()
     assert len(list(d.query(QUERY, entailment=OWL_RL))) == 2
@@ -96,6 +102,7 @@ def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
+@NOT_SHARED_YET
 def test_shacl_then_a_sparql_owl_query_builds_one_copy(closures):
     d, s = data(), shapes()
     assert violations(validate(d, s, entailment=OWL_RL)) == 2
@@ -103,6 +110,7 @@ def test_shacl_then_a_sparql_owl_query_builds_one_copy(closures):
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
+@NOT_SHARED_YET
 def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_entailment(closures):
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
@@ -150,6 +158,7 @@ def test_the_stamp_does_not_move_across_validations_and_queries():
     assert union.version_of(d.store).stamp() == stamp
 
 
+@NOT_SHARED_YET
 def test_a_write_invalidates_both_routes(closures):
     d, s = data(), shapes()
     validate(d, s, entailment=OWL_RL)
@@ -317,6 +326,7 @@ def test_cache_reaches_evaluate_and_target_nodes(closures, entry):
 
 
 # ---- the ontology graph is part of the key ----------------------------------------------------------------------------------
+@NOT_SHARED_YET
 def test_the_ontology_graph_is_part_of_the_key_and_a_change_to_it_invalidates(closures):
     d, s = data(), shapes()
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
@@ -344,6 +354,7 @@ def test_a_dataset_that_is_not_a_union_is_wrapped_anew_per_call_and_still_hits(c
     assert len(closures) == 1
 
 
+@NOT_SHARED_YET
 def test_a_dataset_union_copy_is_the_one_sparql_uses(closures):
     ds = StarLayerDataset(default_union=True)
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
@@ -406,6 +417,7 @@ def test_an_unknown_engine_is_a_value_error_for_owl_direct():
         validate(data(), shapes(), entailment=DIRECT, engine="pellet")
 
 
+@NOT_SHARED_YET
 @direct_needs
 def test_owl_direct_through_shacl_and_the_copy_is_shared_with_sparql(closures):
     d, s = data(), shapes()

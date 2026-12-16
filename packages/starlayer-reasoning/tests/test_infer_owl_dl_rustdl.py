@@ -28,7 +28,7 @@ engine="hermit", not a bug to chase down here.
 
 import pytest
 from reasoning_kinds import raises_kind
-from starlayer.graph import RDF, Namespace, StarLayerGraph
+from starlayer.graph import RDF, Namespace, StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
 
 try:
@@ -70,19 +70,19 @@ class TestOwlDlRustdlDisjunctiveClassEntailment:
 
     def test_owl_dl_derives_the_disjunctive_entailment(self):
         g = self._disjunctive_graph()
-        closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
+        closed = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
         assert (EX.alice, RDF.type, EX.Woman) in closed
 
     def test_delta_contains_just_the_new_fact(self):
         g = self._disjunctive_graph()
-        delta = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", mode="delta")
+        delta = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"), mode="delta")
         assert (EX.alice, RDF.type, EX.Woman) in delta
         assert (EX.alice, RDF.type, EX.Person) not in delta
 
     def test_original_graph_untouched_by_mode_full(self):
         g = self._disjunctive_graph()
         before_count = len(g)
-        g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", mode="full")
+        g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"), mode="full")
         assert len(g) == before_count
 
 
@@ -98,7 +98,7 @@ class TestOwlDlRustdlSubClassClosure:
             ex:Employee rdfs:subClassOf ex:Person .
             ex:alice a ex:Manager .
         """, format="turtle")
-        closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
+        closed = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
         assert (EX.alice, RDF.type, EX.Employee) in closed
         assert (EX.alice, RDF.type, EX.Person) in closed
 
@@ -115,7 +115,7 @@ class TestOwlDlRustdlInconsistency:
             ex:bob a ex:Man, ex:Woman .
         """, format="turtle")
         with raises_kind('inconsistent'):
-            g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
+            g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
 
     def test_consistent_ontology_does_not_raise(self):
         g = StarLayerGraph()
@@ -126,7 +126,7 @@ class TestOwlDlRustdlInconsistency:
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man .
         """, format="turtle")
-        closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")  # should not raise
+        closed = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))  # should not raise
         assert (EX.bob, RDF.type, EX.Man) in closed
 
 
@@ -166,13 +166,13 @@ class TestOwlDlRustdlHangRisk:
     def test_hang_pattern_raises_unsupported_axiom_error_instead_of_hanging(self):
         g = self._hang_pattern_graph()
         with pytest.raises(rustdl.UnsupportedAxiomError):
-            g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
+            g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
 
     def test_hermit_does_not_raise_on_the_identical_ontology(self):
         """Confirms this is a RustDL-specific hang, not a general problem
         with the ontology itself - engine="hermit" handles it fine."""
         g = self._hang_pattern_graph()
-        g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="hermit")  # should not raise
+        g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="hermit"))  # should not raise
 
     def test_ordinary_ontology_is_unaffected_by_the_preflight_check(self):
         g = StarLayerGraph()
@@ -183,7 +183,7 @@ class TestOwlDlRustdlHangRisk:
             ex:Cat rdfs:subClassOf ex:Animal .
             ex:alice a ex:Cat .
         """, format="turtle")
-        closed = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")  # should not raise
+        closed = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))  # should not raise
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
 
@@ -198,7 +198,7 @@ class TestOwlDlRustdlModes:
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:alice a ex:Manager .
         """, format="turtle")
-        result = g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", mode="in-place")
+        result = g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"), mode="in-place")
         assert result is g
         assert (EX.alice, RDF.type, EX.Employee) in g
 
@@ -223,15 +223,15 @@ class TestOwlDlRustdlTimeout:
         return g
 
     def test_default_timeout_does_not_interfere_with_a_normal_call(self):
-        closed = self._simple_graph().infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl")
+        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         with raises_kind('timeout'):
-            self._simple_graph().infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=0.001)
+            self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=0.001))
 
     def test_timeout_none_disables_it(self):
-        closed = self._simple_graph().infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=None)
+        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=None))
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
     def test_hang_risk_preflight_check_still_fires_before_the_timeout(self):
@@ -241,7 +241,7 @@ class TestOwlDlRustdlTimeout:
         exists."""
         g = self._hang_pattern_graph()
         with pytest.raises(rustdl.UnsupportedAxiomError):
-            g.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=60)
+            g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=60))
 
     def _hang_pattern_graph(self):
         g = StarLayerGraph()

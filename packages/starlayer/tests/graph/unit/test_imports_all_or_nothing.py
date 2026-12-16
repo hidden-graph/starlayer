@@ -7,8 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
-from starlayer.graph import imports as imports_module
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
 from starlayer.graph.imports import ImportProblems, graph_imports
 from starlayer.shacl import StarShaclProcessor, validate
 from starlayer.sparql import srl
@@ -92,7 +91,7 @@ def test_infer_resolves_the_data_and_the_ontology_imports_together():
     data = importing("data", n("data-import"))
     ont = importing("ont", n("ont-import"))
     with pytest.raises(ExecutionError) as caught:
-        data.infer(ENTAILMENT.RDFS, ont_graph=ont)
+        data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
     assert caught.value.unresolved == (n("data-import"), n("ont-import"))
 
 
@@ -116,9 +115,9 @@ def test_resolution_happens_before_any_reasoning(monkeypatch):
     data = importing("data", n("data-import"))
     ont = importing("ont", n("ont-import"))
     with pytest.raises(ExecutionError):
-        data.infer(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont)
+        data.infer(entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
     with pytest.raises(ExecutionError):
-        data.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT["OWL-RDF-Based"], ont_graph=ont)
+        data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
     with pytest.raises(ExecutionError):
         validate(data, importing("shapes", n("shapes-import")), ont_graph=ont, entailment=ENTAILMENT["OWL-RDF-Based"])
     assert ran == {"delta": 0, "copies": 0}
@@ -148,8 +147,8 @@ def test_ignore_imports_skips_every_kind():
     ont = importing("ont", n("ont-import"))
     assert validate(data, shapes, ont_graph=ont, ignore_imports=True, imports_loader=loader).conforms
     assert StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, ignore_imports=True, imports_loader=loader).validate(data).conforms
-    data.infer(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader)
-    data.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader)
+    data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
+    data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     ruleset.infer(StarLayerGraph(), ignore_imports=True, imports_loader=loader)
     assert loader.calls == []
@@ -164,7 +163,7 @@ def test_a_one_argument_loader_works_and_receives_only_the_iri():
         seen.append(iri)
         return ontology(iri)
 
-    importing("root", n("a")).infer(ENTAILMENT.RDFS, imports_loader=loader)
+    importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
     assert seen == [n("a")]
     assert isinstance(seen[0], ox.NamedNode)
 
@@ -176,7 +175,7 @@ def test_a_loader_that_declares_kind_receives_graph_for_owl_imports():
         seen.append((iri, kind))
         return ontology(iri)
 
-    importing("root", n("a")).infer(ENTAILMENT.RDFS, imports_loader=loader)
+    importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
     validate(importing("d", n("b")), importing("s", n("c")), imports_loader=loader)
     assert sorted(seen, key=lambda t: t[0].value) == [(n("a"), "graph"), (n("b"), "graph"), (n("c"), "graph")]
 
@@ -188,7 +187,7 @@ def test_a_loader_with_var_keyword_receives_kind():
         seen.append(kw)
         return ontology(iri)
 
-    importing("root", n("a")).infer(ENTAILMENT.RDFS, imports_loader=loader)
+    importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
     assert seen == [{"kind": "graph"}]
 
 
@@ -198,7 +197,7 @@ def test_one_loader_serves_both_kinds_by_the_kind_it_is_told():
     def loader(iri, *, kind):
         return docs if kind == "rules" else ontology(iri)
 
-    importing("root", n("a")).infer(ENTAILMENT.RDFS, imports_loader=loader)
+    importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
     resolved = srl.resolve_imports(StarRuleSet(f"IMPORTS <{EX}r>\n"), loader)
     assert len(resolved.rules) == 1
 
@@ -208,7 +207,7 @@ def test_a_loader_that_returns_the_wrong_kind_gets_the_named_error():
         return "RULE { ?x ?p ?y } WHERE { ?x ?p ?y }"
 
     with pytest.raises(ExecutionError) as caught:
-        importing("root", n("a")).infer(ENTAILMENT.RDFS, imports_loader=returns_text)
+        importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=returns_text))
     assert caught.value.kind == "import"
     assert "expected a graph or None for a graph import" in str(caught.value)
 
@@ -229,17 +228,17 @@ def test_an_ont_graphs_imports_are_resolved_for_infer_and_query(regime):
     ont = importing("ont", n("schema"))
     data = StarLayerGraph()
     data.add((n("rex"), RDF_TYPE, n("Dog")))
-    inferred = data.infer(regime, ont_graph=ont, imports_loader=loader)
+    inferred = data.infer(entailment=StarEntailment(regime, ont_graph=ont, imports_loader=loader))
     assert (n("rex"), RDF_TYPE, n("Animal")) in inferred
     assert loader.calls == [n("schema")]
-    answer = data.query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}", entailment=regime, ont_graph=ont, imports_loader=loader)
+    answer = data.query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}", entailment=StarEntailment(regime, ont_graph=ont, imports_loader=loader))
     assert answer.askAnswer is True
 
 
 def test_an_ont_graphs_unresolved_import_is_an_error_for_infer_and_query():
     data = StarLayerGraph()
     ont = importing("ont", n("schema"))
-    for call in (lambda: data.infer(ENTAILMENT.RDFS, ont_graph=ont), lambda: data.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS, ont_graph=ont)):
+    for call in (lambda: data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)), lambda: data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))):
         with pytest.raises(ExecutionError) as caught:
             call()
         assert caught.value.unresolved == (n("schema"),)
@@ -248,7 +247,7 @@ def test_an_ont_graphs_unresolved_import_is_an_error_for_infer_and_query():
 def test_an_ont_graph_given_as_triples_has_its_imports_resolved_too():
     triples = [(n("ont"), IMPORTS, n("schema"))]
     with pytest.raises(ExecutionError) as caught:
-        StarLayerGraph().infer(ENTAILMENT.RDFS, ont_graph=triples)
+        StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=triples))
     assert caught.value.unresolved == (n("schema"),)
 
 
@@ -256,9 +255,9 @@ def test_the_ont_graph_uses_its_own_loader_then_the_data_graphs():
     schema = ontology(n("schema"))
     own, data_loader = Loader({n("schema"): schema}), Loader({n("schema"): schema})
     data = StarLayerGraph(imports_loader=data_loader)
-    data.infer(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema"), imports_loader=own))
+    data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema"), imports_loader=own)))
     assert own.calls == [n("schema")] and data_loader.calls == []
-    data.infer(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema")))
+    data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema"))))
     assert data_loader.calls == [n("schema")]
 
 
@@ -272,18 +271,18 @@ def _loaders():
 def test_the_call_beats_the_graph_for_a_graph_query():
     call, graph = _loaders()[:2]
     data = importing("root", n("schema"), imports_loader=graph)
-    data.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS, imports_loader=call)
+    data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=call))
     assert call.calls == [n("schema")] and graph.calls == []
 
 
 def test_a_star_query_loader_beats_the_graph_and_a_call_beats_the_star_query():
     call, bound, graph = _loaders()
     data = importing("root", n("schema"), imports_loader=graph)
-    query = StarQuery("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS, imports_loader=bound)
+    query = StarQuery("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=bound))
     query.run(data)
     assert bound.calls == [n("schema")] and graph.calls == []
     data2 = importing("root", n("schema"), imports_loader=graph)
-    query.run(data2, imports_loader=call)
+    query.run(data2, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=call))
     assert call.calls == [n("schema")] and graph.calls == []
 
 

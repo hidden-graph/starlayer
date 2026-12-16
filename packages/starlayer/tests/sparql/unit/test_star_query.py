@@ -3,7 +3,7 @@ once) plus StarLayerGraph.query()'s own per-call options, so the same
 query can run against several different graphs without repeating them.
 """
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.sparql import StarQuery
 from tests.support.terms import Namespace
@@ -121,7 +121,7 @@ class TestRunsAgainstAnOxGraph:
 
         g = self._ox("@prefix ex: <http://example.org/> . ex:alice ex:worksFor ex:Acme .")
         with pytest.raises(ValueError, match="only meaningful"):
-            StarQuery("SELECT ?s WHERE { ?s ?p ?o }", timeout=5).run(g)
+            StarQuery("SELECT ?s WHERE { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).run(g)
 
 
 class TestOntologyOptions:
@@ -134,14 +134,14 @@ class TestOntologyOptions:
 
     def test_ont_graph_bound_once_is_read_by_every_run(self):
         ont, data = _graph(self.ONT), _graph(self.DATA)
-        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, ont_graph=ont)
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert self._subjects(q, data) == {EX.alice.value}
         assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS), data) == set()
 
     def test_ont_graph_override_in_run(self):
         ont, data = _graph(self.ONT), _graph(self.DATA)
         q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS)
-        assert self._subjects(q, data, ont_graph=ont) == {EX.alice.value}
+        assert self._subjects(q, data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)) == {EX.alice.value}
         assert self._subjects(q, data) == set()
 
     def test_imports_loader_resolves_an_import(self):
@@ -153,13 +153,12 @@ class TestOntologyOptions:
             seen.append(iri.value)
             return org
 
-        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, imports_loader=loader)
+        q = StarQuery(self.Q, initNs={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
         assert self._subjects(q, data) == {EX.alice.value}
         assert seen == ["http://example.org/org"]
 
     def test_ignore_imports_skips_the_loader(self):
         import pytest
-
         from starlayer.errors import ExecutionError
 
         data = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
@@ -167,7 +166,7 @@ class TestOntologyOptions:
         with pytest.raises(ExecutionError) as caught:
             q.run(data)
         assert caught.value.kind == "import"
-        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS, ignore_imports=True), data) == set()
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)), data) == set()
 
 
 class TestBoundGraph:
@@ -223,15 +222,13 @@ class TestBoundGraph:
 
 
 class TestToDictAndToJson:
-    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "cache", "engine", "timeout",
-            "custom_functions", "custom_aggregate_functions", "graph", "ont_graph", "imports_loader", "ignore_imports"}
+    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "graph"}
 
     def test_every_option_appears_and_unset_ones_are_null(self):
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
         assert set(shown) == self.KEYS
         assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
-        assert {k: v for k, v in shown.items() if k not in ("text", "cache", "engine")} == dict.fromkeys(self.KEYS - {"text", "cache", "engine"})
-        assert shown["cache"] == "auto" and shown["engine"] == "hermit"
+        assert {k: v for k, v in shown.items() if k != "text"} == dict.fromkeys(self.KEYS - {"text"})
 
     def test_functions_entailment_namespaces_and_a_bound_graph(self):
         import json
@@ -243,19 +240,21 @@ class TestToDictAndToJson:
         q = StarQuery(
             "SELECT * WHERE { ?s ?p ?o }",
             initNs={"ex": "http://example.org/"},
-            entailment=ENTAILMENT.RDFS,
+            entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=5, imports_loader=shout),
             custom_functions={"urn:fn:shout": shout, "urn:fn:lam": lambda t: t},
             custom_aggregate_functions={"urn:fn:join": TestCustomFunctions._Join},
             graph=g,
-            timeout=5,
         )
         shown = q.to_dict()
         assert shown["initNs"] == {"ex": "http://example.org/"}
-        assert shown["entailment"] == "http://www.w3.org/ns/entailment/RDFS"
+        assert shown["entailment"] == q.entailment.to_dict()  # the object, nested: its settings are visible
+        assert shown["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
+        assert shown["entailment"]["timeout"] == 5 and shown["entailment"]["imports_loader"].endswith("shout")
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
-        assert shown["graph"] == {"type": "StarLayerGraph", "triples": 2} and shown["timeout"] == 5
+        assert shown["graph"] == {"type": "StarLayerGraph", "triples": 2}
+        assert StarQuery("ASK {}", entailment=[ENTAILMENT.RDFS]).to_dict()["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"]  # a shorthand lists its regimes
         assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
 
     def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):

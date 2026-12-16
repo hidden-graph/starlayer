@@ -1,0 +1,197 @@
+"""``query()``, ``infer()`` and ``StarQuery`` take their entailment settings as a ``StarEntailment`` (stage 2 of
+``docs/working/star-entailment-object-design-2026-12-16.md``): shorthand and object agree, one object is one kept copy across callers,
+a per-call object replaces the bound one as a whole, and the object's loader and cache setting are what the call uses."""
+
+from __future__ import annotations
+
+import pyoxigraph as ox
+import pytest
+from starlayer.errors import ExecutionError
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph.entailment import cache
+from starlayer.sparql import StarQuery
+
+EX = "http://example.org/"
+OWL = "http://www.w3.org/2002/07/owl#"
+TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+SUB = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+Q = "SELECT ?x WHERE { ?x a <http://example.org/Animal> }"
+RL = ENTAILMENT["OWL-RDF-Based"]
+
+
+def n(local: str) -> ox.NamedNode:
+    return ox.NamedNode(EX + local)
+
+
+def graph() -> StarLayerGraph:
+    g = StarLayerGraph()
+    g.add((n("Dog"), SUB, n("Animal")))
+    g.add((n("rex"), TYPE, n("Dog")))
+    return g
+
+
+def rows(result) -> set[str]:
+    return {r.x.value for r in result}
+
+
+@pytest.fixture
+def builds(monkeypatch) -> list:
+    out: list = []
+    real = cache.build_entailed_copy
+
+    def counting(*a, **kw):
+        out.append(1)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(cache, "build_entailed_copy", counting)
+    return out
+
+
+class TestShorthandAndObject:
+    @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS, RL])
+    def test_query_gives_the_same_answers(self, regime):
+        g = graph()
+        assert rows(g.query(Q, entailment=regime)) == rows(g.query(Q, entailment=StarEntailment(regime)))
+        assert rows(g.query(Q, entailment=[regime])) == rows(g.query(Q, entailment=StarEntailment([regime])))
+
+    @pytest.mark.parametrize("regime", [ENTAILMENT.RDFS, RL])
+    def test_infer_gives_the_same_triples(self, regime):
+        g = graph()
+        assert set(g.infer(regime).triples()) == set(g.infer(StarEntailment(regime)).triples())
+        assert set(g.infer([regime], mode="delta").triples()) == set(g.infer(StarEntailment([regime]), mode="delta").triples())
+
+    def test_the_shorthand_is_the_shared_default_object(self, builds):
+        g = graph()
+        list(g.query(Q, entailment=[RL]))
+        list(g.query(Q, entailment=RL))
+        assert len(builds) == 1  # one interned default for the regime set: one copy
+
+    def test_the_interned_rdfs_default_takes_the_copy_path_for_a_graph_with_imports(self, builds):
+        g = graph()
+        g.imports_loader = lambda iri: _ontology(iri)
+        g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
+        g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
+        assert rows(g.query(Q, entailment=ENTAILMENT.RDFS)) == {EX + "rex"}
+        assert len(builds) == 1  # a graph with imports to read is not the rewrite
+
+
+def _ontology(iri) -> StarLayerGraph:
+    lib = StarLayerGraph()
+    lib.add((iri, TYPE, ox.NamedNode(OWL + "Ontology")))
+    return lib
+
+
+class TestSharedCopies:
+    def test_query_then_star_query_with_one_object_share_one_copy(self, builds):
+        g = graph()
+        obj = StarEntailment(RL)
+        assert rows(g.query(Q, entailment=obj)) == {EX + "rex"}
+        assert rows(StarQuery(Q, entailment=obj).run(g)) == {EX + "rex"}
+        assert len(builds) == 1
+
+    def test_two_objects_hold_separate_copies(self, builds):
+        g = graph()
+        a, b = StarEntailment(RL), StarEntailment(RL)
+        g.query(Q, entailment=a)
+        g.query(Q, entailment=b)
+        g.query(Q, entailment=a)
+        assert len(builds) == 2
+        a.clear(g)
+        g.query(Q, entailment=b)  # b's copy is not a's to clear
+        assert len(builds) == 2
+
+    def test_infer_keeps_no_copy_and_reads_no_copy(self, builds):
+        g = graph()
+        obj = StarEntailment(RL)
+        g.infer(obj)
+        assert builds == [] and not obj._kept
+        g.query(Q, entailment=obj)
+        g.infer(obj)
+        assert len(builds) == 1
+
+
+class TestPerCallReplacement:
+    def test_a_run_object_replaces_the_bound_one_as_a_whole(self):
+        ont = StarLayerGraph()
+        ont.add((n("Dog"), SUB, n("Animal")))
+        data = StarLayerGraph()
+        data.add((n("rex"), TYPE, n("Dog")))
+        q = StarQuery(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+        assert rows(q.run(data)) == {EX + "rex"}
+        assert rows(q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == set()  # the bound ont_graph does not fall through
+        assert rows(q.run(data, entailment=ENTAILMENT.RDFS)) == set()
+        assert rows(q.run(data)) == {EX + "rex"}  # and the bound one is unchanged
+
+    def test_the_bound_loader_does_not_fall_through_either(self):
+        data = StarLayerGraph()
+        data.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
+        data.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
+        q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_ontology))
+        q.run(data)
+        with pytest.raises(ExecutionError) as caught:
+            q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+        assert caught.value.kind == "import"
+        data.imports_loader = _ontology  # the graph's own loader is the lowest level, as for every call
+        q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+
+
+class TestImports:
+    def _importing(self) -> StarLayerGraph:
+        g = graph()
+        g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
+        g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
+        return g
+
+    def test_an_object_with_a_loader_resolves_the_imports(self):
+        seen: list = []
+
+        def loader(iri):
+            seen.append(iri)
+            return _ontology(iri)
+
+        g = self._importing()
+        assert rows(g.query(Q, entailment=StarEntailment(RL, imports_loader=loader))) == {EX + "rex"}
+        assert seen == [n("lib")]
+        g.infer(StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
+
+    def test_an_object_without_one_raises_the_all_or_nothing_error(self):
+        g = self._importing()
+        for call in (
+            lambda: g.query(Q, entailment=ENTAILMENT.RDFS),
+            lambda: g.query(Q, entailment=StarEntailment(RL)),
+            lambda: g.infer(StarEntailment(ENTAILMENT.RDFS)),
+        ):
+            with pytest.raises(ExecutionError) as caught:
+                call()
+            assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
+
+    def test_ignore_imports_on_the_object_skips_them(self):
+        g = self._importing()
+        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True))) == {EX + "rex"}
+
+
+class TestCacheSetting:
+    def test_changing_the_setting_between_calls_takes_effect(self, builds):
+        g = graph()
+        obj = StarEntailment(RL)
+        g.query(Q, entailment=obj)
+        g.query(Q, entailment=obj)
+        assert len(builds) == 1
+        obj.cache = "drop"  # discards what was made under "auto", and keeps nothing from now on
+        g.query(Q, entailment=obj)
+        g.query(Q, entailment=obj)
+        assert len(builds) == 3 and not obj._kept.get(next(iter(obj._kept), None))
+        obj.cache = "no-refresh"
+        g.query(Q, entailment=obj)
+        g.add((n("tom"), TYPE, n("Dog")))
+        assert rows(g.query(Q, entailment=obj)) == {EX + "rex"}  # the kept copy is served though the data changed
+        assert len(builds) == 4
+        obj.cache = "auto"
+        assert rows(g.query(Q, entailment=obj)) == {EX + "rex", EX + "tom"}
+
+    def test_a_bad_value_is_refused_where_it_is_set(self):
+        with pytest.raises(ValueError, match="cache must be one of"):
+            StarEntailment(RL, cache="sometimes")
+        obj = StarEntailment(RL)
+        with pytest.raises(ValueError, match="cache must be one of"):
+            obj.cache = "sometimes"

@@ -1,4 +1,4 @@
-"""``closure.normalise``: the option checks of ``query()``, ``infer()`` and the SHACL processor in one place, with the error each gives today;
+"""``closure.normalise``: the option checks of the SHACL processor and (through ``StarEntailment``) ``query()`` and ``infer()`` in one place;
 and the behaviours of today that the entailment/imports unification design (docs/working, 2026-12-16) rests on, pinned before anything changes."""
 
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import cache
 from starlayer.graph.entailment.closure import EntailmentOptions, normalise
 from starlayer.shacl.engine.entailment import entailed_view
@@ -34,20 +34,20 @@ def _caught(call):
 
 
 def _real(caller: str, entailment, **kw):
-    """What the existing entry point gives for these options."""
+    """What the entry point gives for these options (``query()`` and ``infer()`` take them through a ``StarEntailment``)."""
     g = StarLayerGraph()
     if caller == "query":
-        return _caught(lambda: g.query("ASK {}", entailment=entailment, **kw))
+        return _caught(lambda: g.query("ASK {}", entailment=StarEntailment(entailment, **kw)))
     if caller == "infer":
-        return _caught(lambda: g.infer(entailment, **kw))
+        return _caught(lambda: g.infer(StarEntailment(entailment, **kw)))
     return _caught(lambda: entailed_view(g, entailment, **kw))
 
 
-def _normalised(caller: str, entailment, **kw):
-    return _caught(lambda: normalise(entailment, caller=caller, **kw))
+def _normalised(entailment, **kw):
+    return _caught(lambda: normalise(entailment, **kw))
 
 
-# ---- (a) every error text of today is given by normalise ----------------------------------------------------------------
+# ---- (a) every error text is given by normalise, for every entry point ----------------------------------------------------
 
 CASES = [
     ("rdfs", {}),  # not a registered regime name
@@ -63,40 +63,35 @@ CASES = [
 
 @pytest.mark.parametrize("caller", ["query", "infer", "shacl"])
 @pytest.mark.parametrize(("entailment", "kw"), CASES)
-def test_bad_options_give_the_error_of_the_existing_entry_point(caller, entailment, kw):
+def test_bad_options_give_the_one_error_of_normalise_on_every_entry_point(caller, entailment, kw):
     real = _real(caller, entailment, **kw)
-    assert real is not None, "the case must be an error today"
-    assert _normalised(caller, entailment, **kw) == real
+    assert real is not None, "the case must be an error"
+    assert _normalised(entailment, **kw) == real
 
 
 @pytest.mark.parametrize(
-    ("entailment", "kw"),
+    ("entailment", "message"),
     [
-        (ENTAILMENT.RDFS, {"timeout": 5.0}),
-        (ENTAILMENT.RDFS, {"engine": "rustdl"}),
-        ([], {}),
-        (42, {}),
-        ([DIRECT, ENTAILMENT.RDFS], {}),
-        (DIRECT, {"engine": "bogus"}),
+        ([], "at least one entailment regime"),
+        ([DIRECT, ENTAILMENT.RDFS], "OWL-Direct cannot be combined"),
     ],
 )
-def test_infer_only_errors(entailment, kw):
-    real = _real("infer", entailment, **kw)
-    assert real is not None
-    assert _normalised("infer", entailment, **kw) == real
+def test_infer_only_errors(entailment, message):
+    """``infer()`` returns one graph from one closure, so it still refuses what the object accepts (the SHACL engine combines them)."""
+    with pytest.raises(ValueError, match=message):
+        StarLayerGraph().infer(entailment)
 
 
-def test_infer_takes_timeout_none_as_unset_like_query_and_a_valid_set_is_accepted():
-    """Stage 4: ``infer()`` no longer treats 120.0 as "unset" (it was its default) - ``None`` is, as for ``query()`` and SHACL, and the
-    OWL-Direct default of 120 seconds is applied inside. A timeout given for a regime that has none is an error, 120.0 included."""
-    options = normalise([ENTAILMENT.RDFS, OWL_RL], caller="infer", timeout=None)
+def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
+    """``None`` is unset, and the OWL-Direct default of 120 seconds is applied inside. A timeout given for a regime that has none is an error, 120.0 included."""
+    options = normalise([ENTAILMENT.RDFS, OWL_RL], timeout=None)
     assert options.entailment == frozenset({ENTAILMENT.RDFS.value, OWL_RL.value})
-    assert normalise(DIRECT, caller="infer", timeout=30).timeout == 30
+    assert normalise(DIRECT, timeout=30).timeout == 30
     for bad in (120.0, 5):
         with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct"):
-            StarLayerGraph().infer(ENTAILMENT.RDFS, timeout=bad)
+            StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=bad))
     assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
-    assert StarLayerGraph().infer(ENTAILMENT.RDFS, cache="drop") is not None  # accepted; infer() keeps no copy, so it has no effect
+    assert StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, cache="drop")) is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
@@ -105,19 +100,23 @@ def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
     assert _real("shacl", None, engine="rustdl") is None
 
 
-def test_query_takes_one_regime_a_set_is_a_type_error():
-    assert _real("query", [ENTAILMENT.RDFS, OWL_RL]) is not None
-    assert _normalised("query", [ENTAILMENT.RDFS, OWL_RL]) == _real("query", [ENTAILMENT.RDFS, OWL_RL])
+def test_query_takes_a_set_of_regimes_through_the_object_and_the_shorthand():
+    """``query()`` refused a set with a ``TypeError`` before it took a ``StarEntailment`` (the object takes one, as SHACL does)."""
+    g = StarLayerGraph()
+    g.add((n("rex"), RDF_TYPE, n("Dog")))
+    both = [ENTAILMENT.RDFS, OWL_RL]
+    assert _real("query", both) is None
+    assert list(g.query("ASK {}", entailment=both)) == list(g.query("ASK {}", entailment=StarEntailment(both)))
 
 
 @pytest.mark.parametrize("caller", ["query", "shacl", "infer"])
 def test_cache_value_check_is_the_one_every_entry_point_gives(caller):
     real = _real(caller, OWL_RL, cache="bogus")
-    mine = _normalised(caller, OWL_RL, cache="bogus")
+    mine = _normalised(OWL_RL, cache="bogus")
     assert mine == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
     assert real == mine
     for good in ("auto", "no-refresh", "drop"):
-        assert normalise(OWL_RL, caller=caller, cache=good).cache == good
+        assert normalise(OWL_RL, cache=good).cache == good
 
 
 def test_defaults_and_the_frozen_bundle():
@@ -132,8 +131,9 @@ def test_defaults_and_the_frozen_bundle():
 
 
 def test_an_unknown_caller_is_refused():
-    with pytest.raises(ValueError, match="caller must be one of"):
-        normalise(caller="x")
+    for gone in ("x", "query", "infer"):  # the last two went with the keywords of query() and infer()
+        with pytest.raises(ValueError, match="caller must be one of"):
+            normalise(caller=gone)
 
 
 # ---- (b) the "(check)" claims of the design document, as today's behaviour ----------------------------------------------
@@ -215,13 +215,13 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     ont = _ont_with_unresolvable_import()
     with pytest.raises(ExecutionError) as caught:
-        g.infer(ENTAILMENT.RDFS, ont_graph=ont)
+        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
     assert caught.value.kind == "import" and caught.value.unresolved == (n("missing"),)
     for regime in (ENTAILMENT.RDFS, OWL_RL):
         with pytest.raises(ExecutionError):
-            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=regime, ont_graph=ont)
+            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=StarEntailment(regime, ont_graph=ont))
     assert set(calls) == {n("missing")}
-    inferred = g.infer(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True)
+    inferred = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True))
     assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
 
 
@@ -238,7 +238,7 @@ def test_cache_drop_removes_only_its_own_key_and_keeps_no_copy_for_it():
     assert [k[1] for k in entries] == [frozenset({ENTAILMENT.RDFS.value})] and entries[rdfs_key].copy is rdfs_copy
     cache.entailed_store_view(g, [ENTAILMENT.RDF], cache="drop")  # a key never kept stays absent
     assert len(entries) == 1
-    g.query("ASK {}", entailment=OWL_RL, cache="drop")
+    g.query("ASK {}", entailment=StarEntailment(OWL_RL, cache="drop"))
     assert len(entries) == 1
     g.clear_entailment_cache()
     assert len(entries) == 0

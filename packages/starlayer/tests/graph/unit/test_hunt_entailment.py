@@ -9,7 +9,7 @@ import warnings
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerDataset, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
 from starlayer_reasoning import _timeout
 from tests.support.errors import raises_kind
 
@@ -55,7 +55,7 @@ def _bnodes(g):
 def test_hermit_full_keeps_blank_nodes_and_triple_terms():  # bugs 1, 5, 6, 9
     g = _g(":A a owl:Class . :B a owl:Class . :A rdfs:subClassOf :B . _:anon a :A . :r <" + RDF + "reifies> <<( :s :p :o )>> .", "turtle")
     before = set(g.triples())
-    full = g.infer(DIRECT, mode="full", engine="hermit")
+    full = g.infer(mode="full", entailment=StarEntailment(DIRECT, engine="hermit"))
     new = set(full.triples()) - before
     assert not [t for t in new if "canon-tt" in str(t[1])]
     assert len(_bnodes(full)) == len(_bnodes(g))
@@ -69,7 +69,7 @@ def test_hermit_full_keeps_blank_nodes_and_triple_terms():  # bugs 1, 5, 6, 9
 def test_hermit_in_place_does_not_clone_blank_nodes():  # bug 5
     g = _g(":A a owl:Class . :q a owl:ObjectProperty . :x a :A ; :q _:n . _:n a :A .")
     n0 = len(_bnodes(g))
-    g.infer(DIRECT, mode="in-place", engine="hermit")
+    g.infer(mode="in-place", entailment=StarEntailment(DIRECT, engine="hermit"))
     assert len(_bnodes(g)) == n0
     assert len(list(g.triples((_N("x"), _N("q"), None)))) == 1
 
@@ -81,7 +81,7 @@ def test_hermit_in_place_adds_no_triple_term_fragment():  # bug 6
     g.add((_N("x"), ox.NamedNode(RDF + "type"), _N("A")))
     g.add((_N("r"), ox.NamedNode(RDF + "reifies"), ox.Triple(_N("x"), _N("q"), _N("y"))))
     n = len(g)
-    g.infer(DIRECT, mode="in-place", engine="hermit")
+    g.infer(mode="in-place", entailment=StarEntailment(DIRECT, engine="hermit"))
     assert not [t for t in g.triples() if "canon-tt" in t[1].value]
     assert len(_bnodes(g)) == 0
     assert len(g) >= n
@@ -98,7 +98,7 @@ def test_owlrl_delta_hides_the_triple_term_decomposition(regime):  # bugs 2, 7
 @hermit
 def test_hermit_derives_subproperty_and_inverse():  # bug 3
     g = _g(":q a owl:ObjectProperty . :r a owl:ObjectProperty . :p a owl:ObjectProperty . :x :r :y . :r rdfs:subPropertyOf :q . :p owl:inverseOf :r .")
-    full = set(g.infer(DIRECT, mode="full", engine="hermit").triples())
+    full = set(g.infer(mode="full", entailment=StarEntailment(DIRECT, engine="hermit")).triples())
     assert (_N("x"), _N("q"), _N("y")) in full
     assert (_N("y"), _N("p"), _N("x")) in full
 
@@ -106,13 +106,13 @@ def test_hermit_derives_subproperty_and_inverse():  # bug 3
 @pytest.mark.parametrize("engine", ENGINES)
 def test_equivalent_property_entails_the_other_assertion(engine):  # bug 12
     g = _g(":p a owl:ObjectProperty . :q a owl:ObjectProperty . :p owl:equivalentProperty :q . :a :p :b .")
-    assert (_N("a"), _N("q"), _N("b")) in set(g.infer(DIRECT, mode="delta", engine=engine).triples())
+    assert (_N("a"), _N("q"), _N("b")) in set(g.infer(mode="delta", entailment=StarEntailment(DIRECT, engine=engine)).triples())
 
 
 @pytest.mark.parametrize("engine", ENGINES)
 def test_subclass_chain_and_equivalence_are_closed(engine):  # bug 13
     g = _g(":A a owl:Class . :B a owl:Class . :C a owl:Class . :D a owl:Class . :A rdfs:subClassOf :B . :B rdfs:subClassOf :C . :C owl:equivalentClass :D .")
-    full = set(g.infer(DIRECT, mode="full", engine=engine).triples())
+    full = set(g.infer(mode="full", entailment=StarEntailment(DIRECT, engine=engine)).triples())
     sub = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
     assert (_N("A"), sub, _N("C")) in full
     assert (_N("C"), sub, _N("D")) in full
@@ -131,12 +131,12 @@ def test_owl_rl_query_sees_entailment_in_named_graph():  # bug 4
 def test_direct_delta_has_no_triple_the_graph_holds(engine):  # bug 8
     g = _g(':A a owl:Class . :p a owl:DatatypeProperty . :x a :A ; :p "plain" .')
     have = set(g.triples())
-    assert not [t for t in g.infer(DIRECT, mode="delta", engine=engine).triples() if t in have]
+    assert not [t for t in g.infer(mode="delta", entailment=StarEntailment(DIRECT, engine=engine)).triples() if t in have]
 
 
 @hermit
 def test_hermit_empty_graph_has_empty_delta():  # bug 9
-    assert len(StarLayerGraph().infer(DIRECT, mode="delta", engine="hermit")) == 0
+    assert len(StarLayerGraph().infer(mode="delta", entailment=StarEntailment(DIRECT, engine="hermit"))) == 0
 
 
 def _sleep_then_mark(marker, queue):
@@ -185,7 +185,7 @@ def test_native_is_not_promised_by_the_regime_docs():  # bug 11
 @rustdl_
 def test_rustdl_types_anonymous_individuals():  # bug 15
     g = _g(":A a owl:Class . :B a owl:Class . :A rdfs:subClassOf :B . _:i a :A .")
-    assert bool(g.query("ASK { ?x a <http://e/B> }", entailment=DIRECT, engine="rustdl"))
+    assert bool(g.query("ASK { ?x a <http://e/B> }", entailment=StarEntailment(DIRECT, engine="rustdl")))
 
 
 def test_entailment_copy_keeps_empty_named_graphs():  # bug 16

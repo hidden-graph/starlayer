@@ -213,9 +213,12 @@ class _Base:
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
-    def infer(self, entailment: Any = None, **kw: Any) -> Any:
+    def infer(self, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
+        """``starlayer.graph.entailment.infer.infer`` on this graph (RDFS when ``entailment`` is ``None``): the closure as a new graph, or
+        added to this one with ``mode="in-place"``. ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
+        iterable of regimes); every other setting is the object's."""
         from starlayer.graph.entailment import infer as m
-        return m.infer(self, m.ENTAILMENT.RDFS if entailment is None else entailment, **kw)
+        return m.infer(self, m.ENTAILMENT.RDFS if entailment is None else entailment, mode=mode, target_graph=target_graph)
 
     def owl_imports(self) -> tuple[Any, ...]:
         from starlayer.graph import imports
@@ -818,42 +821,30 @@ class _Base:
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-              base: str | None = None, *, entailment: Any = None, cache: str = "auto", engine: str = "hermit",
-              timeout: Any = None, custom_functions: Mapping[Any, Any] | None = None,
-              custom_aggregate_functions: Mapping[Any, Any] | None = None, imports_loader: Callable[[Any], Any] | None = None,
-              ignore_imports: bool | None = None, ont_graph: Any = None) -> Result:
+              base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
+              custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``initNs`` overrides the graph's prefixes for this call; ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarLayerGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
-        ``entailment`` is a regime IRI. ``ENTAILMENT.RDF`` / ``ENTAILMENT.RDFS``: the query is rewritten (see
-        ``sparql/sqe/entailment.py``), the data is not touched or copied. ``ENTAILMENT["OWL-RDF-Based"]`` / ``["OWL-Direct"]``:
-        the store is copied, the entailed triples are added to the copy and the query runs on the copy (this graph is never
-        modified). The copy is kept on the store (``graph/entailment/cache.py``: shared by every wrapper of it, and by SHACL
-        validation, whose ``entailment=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
-        RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``, or for a query the rewrite cannot
-        answer exactly: a property path (under RDF, one that can reach ``rdf:type``), under RDFS a triple term inside a pattern, and
-        ``SELECT *`` / ``DESCRIBE *`` with no variable; a ``SERVICE`` body is never widened), one per regime (and per engine for ``OWL-Direct``), and ``cache``
-        says when it is made again: ``"auto"`` (default) after a write made through this package since it was made
-        (``as_store()`` counts; a write on a raw store reference kept from before is not seen, call ``union.touch()`` after it),
-        ``"no-refresh"`` only when none is kept (it may then be out of date, data included), ``"drop"`` keeps none: a current kept
-        copy is used and removed from the cache, otherwise one is built for this call alone. A write to another store does not count.
-        A value that is none of these is a ``ValueError`` on every path, the rewrite included (which has no copy to cache).
-        ``clear_entailment_cache()`` drops the copies. ``engine`` /
-        ``timeout`` (``"hermit"`` / ``"rustdl"``, seconds) apply to ``OWL-Direct`` only and raise ``ValueError`` otherwise.
-        A name that is not one of these four regimes (D-Entailment included) raises ``ExecutionError`` of kind ``"unsupported"``,
-        and a value that is neither text nor an IRI a ``TypeError``.
+        ``entailment`` is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
+        IRI or an iterable of them (``star_entailment.resolve``, which gives every caller naming the same regimes one shared object, so they
+        share its kept copy). Every other setting (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``)
+        is reachable only through the object, and an object given here replaces the whole of what a ``StarQuery`` bound, with no
+        field-by-field fallthrough. The object's own docstring says what each setting does and which combinations it refuses.
 
-        The ``owl:imports`` of this graph and of ``ont_graph`` count for every regime, as for ``infer()``: ``resolved_imports()`` of this graph (each import must be a
-        subject of the graph, a built-in ontology or loaded by the graph's ``imports_loader``, or the call raises ``ExecutionError`` kind
-        ``"import"``, ``error.unresolved`` lists the IRIs); the imported triples are read by the reasoner and are not in the query's data.
-        ``imports_loader=`` / ``ignore_imports=`` override the graph's own settings for this call; ``ignore_imports=True`` loads and
-        checks nothing.
+        ``ENTAILMENT.RDF`` / ``ENTAILMENT.RDFS`` alone: the query is rewritten (see ``sparql/sqe/entailment.py``), the data is not touched or
+        copied. Any other regime, a set of regimes, an ``ont_graph``, imports to read, or a query the rewrite cannot answer exactly (a
+        property path, under RDF one that can reach ``rdf:type``; under RDFS a triple term inside a pattern; ``SELECT *`` / ``DESCRIBE *`` with
+        no variable; a ``SERVICE`` body is never widened) run on the closed read-only copy the object keeps (``StarEntailment.view``; this
+        graph is never modified). A name that is not one of the four regimes (D-Entailment included) raises ``ExecutionError`` of kind
+        ``"unsupported"``, and a value that is neither text nor an IRI a ``TypeError``. A set of regimes is accepted here, as by SHACL,
+        since the object takes one (it was a ``TypeError`` before ``StarEntailment``).
 
-        ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: the reasoner reads it with the graph and
-        its imports, and it is not in the query's data. A graph given as ``ont_graph`` is watched by ``cache="auto"``; an iterable
-        is part of the cache key. RDF and RDFS are the rewrite, which reads only the graph it queries, so a graph with imports or an
-        ``ont_graph`` and a query the rewrite cannot answer exactly (above) are queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``cache`` as above).
+        The ``owl:imports`` of this graph and of the object's ``ont_graph`` count for every regime, as for ``infer()``: each must be a
+        subject of the graph, a built-in ontology or loaded by the object's ``imports_loader`` (else this graph's own), or the call raises
+        ``ExecutionError`` kind ``"import"``, ``error.unresolved`` lists the IRIs; the imported triples are read by the reasoner and are not
+        in the query's data.
 
         An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
         reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
@@ -861,31 +852,29 @@ class _Base:
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
         objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
-        from dataclasses import replace
-
         from starlayer.graph.entailment import infer as ent
-        from starlayer.graph.entailment.closure import closed_view, normalise, ontology_for
+        from starlayer.graph.entailment import star_entailment
 
-        options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="query")
-        regime = None if entailment is None else ent.regime_name(entailment)
-        if regime is not None:
+        settings = star_entailment.resolve(entailment)
+        regimes = settings.regimes
+        copy_needed = False
+        if regimes:
             from starlayer.graph.imports import reasoner_imports
 
-            data_imported, ont_imported = reasoner_imports(self, ont_graph, imports_loader, ignore_imports)  # all of them, before any reasoning
-            imported = data_imported | ont_imported
-        # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this
-        # graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
-        copy_needed = regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME) or (regime is not None and (imported or ont_graph is not None))
-        if regime is not None and not copy_needed and isinstance(text, str):
-            from starlayer.sparql.sqe.entailment import rewrite_is_exact
+            data_imported, ont_imported = reasoner_imports(self, settings.ont_graph, settings.imports_loader, settings.ignore_imports)  # all of them, before any reasoning
+            # the OWL regimes and any set of regimes run on the closed copy; RDF and RDFS alone are the rewrite unless there is an ontology to
+            # read besides this graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
+            copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(data_imported or ont_imported) or settings.ont_graph is not None
+            if not copy_needed and isinstance(text, str):
+                from starlayer.sparql.sqe.entailment import rewrite_is_exact
 
-            copy_needed = not rewrite_is_exact(text, regime, prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
+                copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
         if copy_needed:
-            copy = closed_view(self, replace(options, ont_graph=ontology_for(ont_graph, imported)))
-            return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
-                              custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
+            return settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
+                                             custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
         return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,
-                         default_graph=self._query_default_graph(), union=self._union and not self._merged(), entailment=regime,
+                         default_graph=self._query_default_graph(), union=self._union and not self._merged(),
+                         entailment=next(iter(regimes)) if regimes else None,
                          custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
 
     def clear_entailment_cache(self) -> Any:

@@ -27,13 +27,7 @@ from typing import Any
 
 from starlayer.graph.show import plain, showable
 
-# Sentinel for "no timeout= override bound" - lets run() omit the kwarg
-# entirely and fall through to StarLayerGraph.query()'s own real default,
-# rather than this module hardcoding (and risking drifting out of sync
-# with) that default's actual numeric value.
-_TIMEOUT_NOT_BOUND = object()
-
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "cache", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions", "ont_graph", "imports_loader", "ignore_imports"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 
 
 @showable
@@ -53,15 +47,9 @@ class StarQuery:
         initNs: Mapping[str, Any] | None = None,
         initBindings: Mapping[str, Any] | None = None,
         entailment: Any | None = None,
-        cache: str = "auto",
-        engine: str = "hermit",
-        timeout: Any = _TIMEOUT_NOT_BOUND,
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
         graph: Any | None = None,
-        ont_graph: Any | None = None,
-        imports_loader: Any | None = None,
-        ignore_imports: bool | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarLayerGraph.query()`` option alongside it.
@@ -73,19 +61,10 @@ class StarQuery:
             initNs: Namespace bindings for the query - bound once here
                 rather than repeated on every :meth:`run` call.
             initBindings: Initial variable bindings, bound once.
-            entailment: The entailment regime to use on every :meth:`run`
-                call, unless overridden per call - see
-                ``StarLayerGraph.query()``'s own ``entailment=`` for the
-                full set of accepted values.
-            cache: Passed through to ``StarLayerGraph.query()`` - only
-                consulted for the two entailment regimes that cache a
-                delta (``OWL-RDF-Based``/``OWL-Direct``).
-            engine: Passed through to ``StarLayerGraph.query()`` - only
-                consulted for ``entailment=ENTAILMENT["OWL-Direct"]``.
-            timeout: Passed through to ``StarLayerGraph.query()``. Left
-                unset by default (the sentinel below), in which case
-                ``StarLayerGraph.query()``'s own default is used instead of
-                this module duplicating that default's actual value.
+            entailment: What to apply on every :meth:`run` call, unless overridden per call: a ``StarEntailment`` or the shorthand
+                for one (a regime or an iterable of regimes), as for ``StarLayerGraph.query()``. Every other entailment setting
+                (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``) lives on the object,
+                which is held by reference: changing it changes this query, and runs sharing it share its kept copy.
             custom_functions: Python functions for function IRIs used in
                 the query, bound once. Not needed to construct: an IRI with
                 no function bound fails only when the query runs.
@@ -98,13 +77,6 @@ class StarQuery:
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed.
-            ont_graph: An ontology kept apart from the data, as for
-                ``StarLayerGraph.query()``. Held by reference like ``graph``.
-            imports_loader: The one imports loader (the IRI as a ``NamedNode``, ``kind="graph"`` if it declares ``kind``; returns the
-                graph for an ``owl:imports`` IRI), as for ``StarLayerGraph.query()``. It is used for the queried graph and for
-                ``ont_graph`` unless a ``run()`` gives its own.
-            ignore_imports: ``True`` to load and check no imports; unset
-                leaves the queried graph's own setting.
         """
         self._text = text
         self._base = base
@@ -118,15 +90,9 @@ class StarQuery:
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
-        self.cache = cache
-        self.engine = engine
-        self.timeout = timeout
         self.graph = graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
-        self.ont_graph = ont_graph
-        self.imports_loader = imports_loader
-        self.ignore_imports = ignore_imports
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
@@ -150,17 +116,21 @@ class StarQuery:
             "base": self._base,
             "initNs": None if self.initNs is None else {k: str(getattr(v, "value", v)) for k, v in self.initNs.items()},
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
-            "entailment": plain(self.entailment, terms),
-            "cache": self.cache,
-            "engine": self.engine,
-            "timeout": None if self.timeout is _TIMEOUT_NOT_BOUND else self.timeout,
+            "entailment": self._entailment_shown(),
             "custom_functions": functions(self.custom_functions),
             "custom_aggregate_functions": functions(self.custom_aggregate_functions),
             "graph": graph_size(self.graph),
-            "ont_graph": graph_size(self.ont_graph),
-            "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
-            "ignore_imports": self.ignore_imports,
         }
+
+    def _entailment_shown(self) -> Any:
+        """A bound ``StarEntailment`` as its own ``to_dict()`` (nested, so its settings are visible), a shorthand as the sorted regime IRIs."""
+        from starlayer.graph.entailment.star_entailment import StarEntailment, resolve
+
+        if self.entailment is None:
+            return None
+        if isinstance(self.entailment, StarEntailment):
+            return self.entailment.to_dict()
+        return sorted(resolve(self.entailment).regimes)
 
     def run(self, graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.
@@ -174,11 +144,9 @@ class StarQuery:
                 being kept; omit it to use the graph bound at construction.
                 A ``StarLayerGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``initNs``/``initBindings``/``entailment``/
-                ``cache``/``engine``/``timeout``/``base``/``custom_functions``/
-                ``custom_aggregate_functions``/``ont_graph``/``imports_loader``/``ignore_imports``, overriding the bound
-                value (or ``StarLayerGraph.query()``'s own default) for this
-                call only. Any other name raises ``TypeError``.
+            **overrides: Any of ``initNs``/``initBindings``/``entailment``/``base``/``custom_functions``/
+                ``custom_aggregate_functions``, overriding the bound value (or ``StarLayerGraph.query()``'s own default) for this
+                call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
 
         Returns:
             Whatever ``graph.query()`` itself returns for this query.
@@ -187,16 +155,9 @@ class StarQuery:
             initNs=self.initNs,
             initBindings=self.initBindings,
             entailment=self.entailment,
-            cache=self.cache,
-            engine=self.engine,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
-            ont_graph=self.ont_graph,
-            imports_loader=self.imports_loader,
-            ignore_imports=self.ignore_imports,
         )
-        if self.timeout is not _TIMEOUT_NOT_BOUND:
-            kwargs["timeout"] = self.timeout
         unknown = sorted(set(overrides) - _OVERRIDABLE)
         if unknown:
             raise TypeError(f"StarQuery.run() got unexpected option(s): {', '.join(unknown)}")
@@ -209,21 +170,14 @@ class StarQuery:
         from starlayer.graph.inputs import as_oxigraph
 
         graph = as_oxigraph(graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
-        # The wrapper runs the query text on Oxigraph. RDF / RDFS entailment rewrites the text; the OWL regimes run on a temporary
-        # closure copy (see StarLayerGraph.query). timeout is only meaningful for OWL-Direct, as on StarLayerGraph.query(), which is
-        # where a misuse raises.
+        # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
+        # the entailment object keeps (see StarLayerGraph.query), where a misuse of its settings raises.
         return graph.query(
             self._text,
             initNs=kwargs["initNs"],
             initBindings=kwargs["initBindings"],
             base=kwargs.get("base", self._base),
             entailment=kwargs["entailment"],
-            cache=kwargs["cache"],
-            engine=kwargs["engine"],
-            timeout=kwargs.get("timeout"),
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
-            ont_graph=kwargs["ont_graph"],
-            imports_loader=kwargs["imports_loader"],
-            ignore_imports=kwargs["ignore_imports"],
         )

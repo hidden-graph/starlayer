@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -58,7 +58,7 @@ def test_rdf_and_rdfs_entailment_resolve_imports_too(regime):
     with pytest.raises(ExecutionError) as caught:
         g.infer(regime)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
-    assert g.infer(regime, ignore_imports=True) is not None
+    assert g.infer(entailment=StarEntailment(regime, ignore_imports=True)) is not None
 
 
 def test_rdfs_entailment_reads_the_imported_ontology_and_leaves_it_out_of_the_result():
@@ -66,7 +66,7 @@ def test_rdfs_entailment_reads_the_imported_ontology_and_leaves_it_out_of_the_re
     g = importing(n("a"))
     g.add((n("fido"), RDF_TYPE, n("Dog")))
     loader = Loader({n("a"): ontology(n("a"), (n("Dog"), sub, n("Animal")))})
-    result = g.infer(ENTAILMENT.RDFS, imports_loader=loader)
+    result = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
     assert (n("fido"), RDF_TYPE, n("Animal")) in result
     assert (n("Dog"), sub, n("Animal")) not in result
 
@@ -78,9 +78,9 @@ def test_infer_with_an_owl_regime_raises_for_an_unresolved_import_and_accepts_a_
     with pytest.raises(ExecutionError) as caught:
         g.infer(OWL_RL)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
-    assert g.infer(OWL_RL, ignore_imports=True) is not None
+    assert g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True)) is not None
     loader = Loader({n("a"): ontology(n("a"), (n("fido"), RDF_TYPE, n("Dog")))})
-    result = g.infer(OWL_RL, imports_loader=loader)
+    result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=loader))
     assert (n("fido"), RDF_TYPE, n("Animal")) in result  # the imported fact took part in the reasoning
     assert (n("fido"), RDF_TYPE, n("Dog")) not in result  # and is not part of the result
 
@@ -91,7 +91,7 @@ def test_query_with_an_owl_regime_raises_for_an_unresolved_import():
     with pytest.raises(ExecutionError) as caught:
         g.query("ASK { ?s ?p ?o }", entailment=OWL_RL)
     assert caught.value.kind == "import"
-    assert g.query("ASK { ?s ?p ?o }", entailment=OWL_RL, ignore_imports=True).askAnswer is True
+    assert g.query("ASK { ?s ?p ?o }", entailment=StarEntailment(OWL_RL, ignore_imports=True)).askAnswer is True
 
 
 # ---- the graph's own settings (maintainer decision 2026-11-26) --------------------------------------------------------------
@@ -120,12 +120,12 @@ def test_the_call_overrides_the_graph_setting():
     g, loader = _dog_world()
     g.imports_loader = loader
     other = Loader({n("a"): ontology(n("a"), (n("rex"), RDF_TYPE, n("Dog")))})
-    result = g.infer(OWL_RL, imports_loader=other)
+    result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=other))
     assert (n("rex"), RDF_TYPE, n("Animal")) in result and (n("fido"), RDF_TYPE, n("Animal")) not in result
-    assert g.infer(OWL_RL, ignore_imports=True) is not None  # beats the graph's loader
+    assert g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True)) is not None  # beats the graph's loader
     flagged, _ = _dog_world(ignore_imports=True)
     with pytest.raises(ExecutionError):
-        flagged.infer(OWL_RL, ignore_imports=False)  # and beats the graph's flag
+        flagged.infer(entailment=StarEntailment(OWL_RL, ignore_imports=False))  # and beats the graph's flag
 
 
 def test_a_graph_that_ignores_its_imports_skips_the_step():

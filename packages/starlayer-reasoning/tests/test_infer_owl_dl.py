@@ -27,7 +27,7 @@ import shutil
 
 import pytest
 from reasoning_kinds import raises_kind
-from starlayer.graph import RDF, Namespace, StarLayerGraph
+from starlayer.graph import RDF, Namespace, StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
 
 try:
@@ -192,15 +192,15 @@ class TestOwlDlTimeout:
         return g
 
     def test_default_timeout_does_not_interfere_with_a_normal_call(self):
-        closed = self._simple_graph().infer(entailment=ENTAILMENT['OWL-Direct'], engine="hermit")
+        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit"))
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         with raises_kind('timeout'):
-            self._simple_graph().infer(entailment=ENTAILMENT['OWL-Direct'], engine="hermit", timeout=0.001)
+            self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=0.001))
 
     def test_timeout_none_disables_it(self):
-        closed = self._simple_graph().infer(entailment=ENTAILMENT['OWL-Direct'], engine="hermit", timeout=None)
+        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=None))
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
 
@@ -208,8 +208,8 @@ def test_timeout_rejected_for_non_owl_dl_entailment():
     g = StarLayerGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    with pytest.raises(ValueError, match="only meaningful for entailment="):
-        g.infer(entailment=ENTAILMENT.RDFS, timeout=5)
+    with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
+        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5))
 
 
 def test_missing_owlready2_raises_actionable_error(monkeypatch):
@@ -233,15 +233,15 @@ def test_invalid_engine_raises_value_error():
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with pytest.raises(ValueError, match="Unsupported engine"):
-        g.infer(entailment=ENTAILMENT['OWL-Direct'], engine="not-a-real-engine")
+        g.infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="not-a-real-engine"))
 
 
 def test_engine_rejected_for_non_owl_dl_entailment():
     g = StarLayerGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    with pytest.raises(ValueError, match="only meaningful for entailment="):
-        g.infer(entailment=ENTAILMENT.RDFS, engine="rustdl")
+    with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
+        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, engine="rustdl"))
 
 
 @owl_dl_extra

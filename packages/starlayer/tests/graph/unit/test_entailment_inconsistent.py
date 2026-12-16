@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarEntailment, StarLayerDataset, StarLayerGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.star_query import StarQuery
 from tests.support.errors import raises_kind
@@ -103,7 +103,7 @@ class TestOwlRl:
 
     def test_cache_drop_raises(self):
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=RL, cache="drop"))
+            list(_g().query(_Q, entailment=StarEntailment(RL, cache="drop")))
 
     def test_a_dataset_raises(self):
         d = StarLayerDataset()
@@ -126,19 +126,19 @@ class TestOwlDirectHermit:
 
     def test_infer_and_query_raise(self):
         with raises_kind("inconsistent") as info:
-            _g().infer(entailment=DIRECT, engine=self.engine)
+            _g().infer(entailment=StarEntailment(DIRECT, engine=self.engine))
         assert "OWL-Direct" in str(info.value)
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=DIRECT, engine=self.engine))
+            list(_g().query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))
 
     def test_the_kept_copy_raises_again(self):
         g = _g()
         for _ in range(2):
             with raises_kind("inconsistent"):
-                list(g.query(_Q, entailment=DIRECT, engine=self.engine))
+                list(g.query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))
 
     def test_a_consistent_graph_works(self):
-        assert len(list(_g(_GOOD).query(_Q, entailment=DIRECT, engine=self.engine))) == 1
+        assert len(list(_g(_GOOD).query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))) == 1
 
 
 @rustdl_needed

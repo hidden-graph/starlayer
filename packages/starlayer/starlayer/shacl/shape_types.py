@@ -26,10 +26,13 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.graph.entailment.infer import ENTAILMENT
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.terms import RDF, RDFS, SH, engine_view
 
 _SH_NS = str(SH)
+#: the closure of the shapes graph read on its own: whatever it imports is not part of the shape types
+_RDFS_NO_IMPORTS = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)
 
 # Left out of the vocabulary: their domain is sh:Shape, which would make a property group a shape.
 _PREDICATES_WITHOUT_VOCABULARY_DOMAIN = (SH.name, SH.description, SH.order)
@@ -72,7 +75,7 @@ def infer_types(shapes_graph: Any) -> Any:
     entailed.extend(
         [
             (s, p, o)
-            for s, p, o in combined.infer(ENTAILMENT.RDFS, mode="delta", ignore_imports=True).triples((None, None, None))
+            for s, p, o in combined.infer(_RDFS_NO_IMPORTS, mode="delta").triples((None, None, None))
             if p == RDF.type and s in nodes and isinstance(o, ox.NamedNode) and o.value.startswith(_SH_NS)
         ]
     )

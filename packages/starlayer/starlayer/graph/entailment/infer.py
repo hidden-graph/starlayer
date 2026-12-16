@@ -15,14 +15,12 @@ import pyoxigraph as ox
 
 from starlayer.graph import terms
 from starlayer.graph.entailment import (
-    D_REGIME,
     ENTAILMENT,
     KNOWN_REGIMES,  # noqa: F401  (re-exported)
     OWL_DIRECT_REGIME,
     OWL_RL_REGIME,
     RDF_REGIME,
     RDFS_REGIME,
-    SUPPORTED_REGIMES,
     regime_name,
 )
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
@@ -44,14 +42,6 @@ _RDF_AXIOMATIC = tuple(ox.NamedNode(_RDF + n) for n in ("type", "subject", "pred
 
 def _regime_iri(x: Any) -> str:
     return regime_name(x)
-
-
-def _regime_items(entailment: Any) -> Iterable[Any]:
-    """The items of an iterable ``entailment``; anything that is not iterable is a ``TypeError``."""
-    try:
-        return list(entailment)
-    except TypeError:
-        raise TypeError(f"entailment is a regime IRI (text or NamedNode) or an iterable of them, not {type(entailment).__name__}: {entailment!r}") from None
 
 
 def inconsistency_messages(delta: Iterable[tuple[Any, Any, Any]]) -> list[str]:
@@ -233,43 +223,47 @@ def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str],
         raise_inconsistent(messages, regimes, engine)
 
 
-def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None, engine: str = "hermit",
-          timeout: Any = None, imports_loader: Any = None, ignore_imports: bool | None = None, ont_graph: Any = None, cache: str = "auto") -> Any:
+def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None) -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarLayerGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
-    "in-place" adds the new triples to ``g`` and returns it. ``entailment`` is a regime IRI (``NamedNode`` or ``str``) or an
-    iterable of them. ``target_graph`` must be an ``StarLayerGraph`` / ``StarLayerDataset``.
+    "in-place" adds the new triples to ``g`` and returns it. ``entailment`` is a ``StarEntailment`` or the shorthand for one with no other
+    setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an
+    ``StarLayerGraph`` / ``StarLayerDataset``.
 
-    The ``owl:imports`` of ``g`` and of ``ont_graph`` count for every regime: each must be resolved or the call raises ``ExecutionError``
-    kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved`` (``starlayer.graph.imports``). An import is satisfied
-    when its IRI is a subject of the graph, a built-in ontology of the ``starontology`` registry, or loaded by the loader (nothing is fetched
-    without one). ``imports_loader=`` and ``ignore_imports=`` override the graph's own settings for this call. The imported triples are read
-    by the reasoner and are not part of the result. ``ignore_imports=True`` loads and checks nothing.
+    Every other setting is the object's. The ``owl:imports`` of ``g`` and of its ``ont_graph`` count for every regime: each must be resolved
+    or the call raises ``ExecutionError`` kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved``
+    (``starlayer.graph.imports``). An import is satisfied when its IRI is a subject of the graph, a built-in ontology of the ``starontology``
+    registry, or loaded by the object's ``imports_loader`` (``g``'s own when it has none; nothing is fetched without one). The imported
+    triples are read by the reasoner and are not part of the result; ``ignore_imports=True`` loads and checks nothing. The ``ont_graph`` is
+    an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result, like an import.
 
-    ``ont_graph`` is an ontology kept apart from the data: a ``StarLayerGraph`` or an iterable of triples that every regime reads with
-    ``g`` and that is never part of the result, like an import. It is the same idea as the ``ont_graph=`` of SHACL validation.
-
-    ``engine``, ``timeout`` (``None``: 120 seconds for OWL-Direct, an error for any other value without it) and ``cache`` are the standard
-    entailment options (``graph/entailment/closure.py``). ``cache`` is accepted and has no effect here: ``infer()`` returns a new graph, never
-    keeps a closed copy, and does not read the one ``query()`` and SHACL keep (``"in-place"`` writes to ``g``, which would invalidate it). A set of
-    regimes is accepted except OWL-Direct with another (the SHACL engine combines those).
+    ``engine`` and ``timeout`` (``None``: 120 seconds for OWL-Direct) apply to OWL-Direct only. ``cache`` has no effect here: ``infer()``
+    returns a new graph, never keeps a closed copy, and does not read the one ``query()`` and SHACL keep (``"in-place"`` writes to ``g``,
+    which would invalidate it). A set of regimes is accepted except OWL-Direct with another (the SHACL engine combines those), and at
+    least one is needed.
 
     An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, its message holding the reasoner's
     texts (owlrl's ``err:error`` literals); nothing is returned or added to ``g``. RDF and RDFS never find an inconsistency.
     """
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
-    from starlayer.graph.entailment.closure import normalise
+    from starlayer.graph.entailment import star_entailment
 
-    options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="infer")
-    regimes = options.entailment
-    if OWL_DIRECT_REGIME in regimes and timeout is None:
-        timeout = DEFAULT_TIMEOUT
+    settings = star_entailment.resolve(entailment)
+    regimes = settings.regimes
+    if not regimes:
+        raise ValueError("entailment must name at least one entailment regime IRI.")
+    if OWL_DIRECT_REGIME in regimes and len(regimes) > 1:
+        raise ValueError(
+            f"Unsupported entailment regime combination {sorted(regimes)!r}: OWL-Direct cannot be combined with another regime in infer() (the SHACL engine combines them)."
+        )
+    engine, ont_graph = settings.engine, settings.ont_graph
+    timeout = DEFAULT_TIMEOUT if settings.timeout is None and OWL_DIRECT_REGIME in regimes else settings.timeout
 
     from starlayer.graph.imports import reasoner_imports
 
-    imported, ont_imported = reasoner_imports(g, ont_graph, imports_loader, ignore_imports)  # every import, before any reasoning
+    imported, ont_imported = reasoner_imports(g, ont_graph, settings.imports_loader, settings.ignore_imports)  # every import, before any reasoning
     reasoned = _reasoned(g, imported, ont_graph, ont_imported)
     if mode == "in-place":
         if target_graph is not None:

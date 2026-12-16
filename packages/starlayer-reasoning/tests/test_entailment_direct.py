@@ -18,7 +18,13 @@ import shutil
 import pyoxigraph as ox
 import pytest
 from reasoning_kinds import raises_kind
-from starlayer.graph import RDF, Namespace, StarLayerDataset, StarLayerGraph
+from starlayer.graph import (
+    RDF,
+    Namespace,
+    StarEntailment,
+    StarLayerDataset,
+    StarLayerGraph,
+)
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment import infer as ent
 from starlayer.graph.execution import union
@@ -87,18 +93,18 @@ class TestEntailmentDirect:
 
     def test_engine_kwarg_rejected_for_other_entailment(self):
         g = _disjunctive_graph()
-        with pytest.raises(ValueError, match="only meaningful for entailment="):
-            g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based'], engine="rustdl")
+        with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
+            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], engine="rustdl"))
 
     def test_timeout_kwarg_rejected_for_other_entailment(self):
         g = _disjunctive_graph()
-        with pytest.raises(ValueError, match="only meaningful for entailment="):
-            g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based'], timeout=5)
+        with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
+            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], timeout=5))
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         g = _disjunctive_graph()
         with raises_kind('timeout'):
-            list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], timeout=0.001))
+            list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], timeout=0.001)))
 
     def test_inconsistent_ontology_propagates(self):
         g = StarLayerGraph()
@@ -122,7 +128,7 @@ class TestEntailmentDirect:
 class TestEntailmentDirectRustdl:
     def test_engine_rustdl_selectable_via_query(self):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], engine="rustdl"))
+        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="rustdl")))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
 
@@ -134,20 +140,20 @@ class TestEntailmentDirectRecomputeArgumentWithHermit:
     @pytest.mark.parametrize("cache", ["drop", "no-refresh", "auto"])
     def test_every_documented_value_gives_the_same_answer(self, cache):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache=cache))
+        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache=cache)))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_a_mutation_is_seen_by_the_next_query(self):
         g = _disjunctive_graph()
-        list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="auto"))
+        list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")))
         g.add((EX.carol, RDF.type, EX.Person))
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="auto"))
+        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_an_unknown_value_is_rejected(self):
         g = _disjunctive_graph()
         with pytest.raises(ValueError, match="cache must be one of"):
-            g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="sometimes")
+            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="sometimes"))
 
 
 _ALICE, _WOMAN = ox.NamedNode(EX.alice.value), ox.NamedNode(EX.Woman.value)
@@ -188,32 +194,35 @@ class TestEntailedTriplesAreKept:  # the copy of the store with the entailed tri
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_changed_reasons_again_after_a_write(self, calls, regime):
         g = self._graph()
-        self._who(g, entailment=regime, cache="auto")
+        kept = StarEntailment(regime, cache="auto")
+        self._who(g, entailment=kept)
         g.add((EX.carol, RDF.type, EX.Person))
-        self._who(g, entailment=regime, cache="auto")
+        self._who(g, entailment=kept)
         assert len(calls) == 2
 
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_always_reasons_on_every_call(self, calls, regime):
         g = self._graph()
+        kept = StarEntailment(regime, cache="drop")
         for _ in range(3):
-            self._who(g, entailment=regime, cache="always")
+            self._who(g, entailment=kept)
         assert len(calls) == 3
 
     def test_never_reuses_the_kept_copy_data_included(self, calls):
         g = self._graph()
-        regime = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=regime, cache="never")
+        kept = StarEntailment(ENTAILMENT["OWL-Direct"], cache="no-refresh")
+        self._who(g, entailment=kept)
         g.add((EX.carol, RDF.type, EX.Woman))
-        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value]  # the copy as it was made, without carol
+        assert self._who(g, entailment=kept) == [EX.alice.value]  # the copy as it was made, without carol
         assert len(calls) == 1
 
     def test_each_engine_and_regime_has_its_own_kept_triples(self, calls):
         g = self._graph()
         direct = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=direct, engine="hermit")
-        self._who(g, entailment=direct, engine="rustdl")
-        self._who(g, entailment=direct, engine="hermit")
+        hermit, rustdl = StarEntailment(direct, engine="hermit"), StarEntailment(direct, engine="rustdl")
+        self._who(g, entailment=hermit)
+        self._who(g, entailment=rustdl)
+        self._who(g, entailment=hermit)
         self._who(g, entailment=ENTAILMENT["OWL-RDF-Based"])
         assert calls == [(direct.value, "hermit"), (direct.value, "rustdl"), (ENTAILMENT["OWL-RDF-Based"].value, "hermit")]
 
@@ -263,22 +272,23 @@ class TestClearEntailmentCache:
 
     def test_a_cleared_cache_reads_the_current_data_even_for_never(self, calls):
         g = self._graph()
-        regime = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=regime, cache="never")
+        kept = StarEntailment(ENTAILMENT["OWL-Direct"], cache="no-refresh")
+        self._who(g, entailment=kept)
         g.add((EX.carol, RDF.type, EX.Woman))
-        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value]
+        assert self._who(g, entailment=kept) == [EX.alice.value]
         g.clear_entailment_cache()
-        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value, EX.carol.value]
+        assert self._who(g, entailment=kept) == [EX.alice.value, EX.carol.value]
 
     def test_clearing_drops_every_regime_and_engine(self, calls):
         g = self._graph()
         direct = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=direct, engine="hermit")
-        self._who(g, entailment=direct, engine="rustdl")
-        self._who(g, entailment=ENTAILMENT["OWL-RDF-Based"])
-        assert len(union.version_of(g.store).entailed.entries) == 3
+        objects = [StarEntailment(direct, engine="hermit"), StarEntailment(direct, engine="rustdl"), StarEntailment(ENTAILMENT["OWL-RDF-Based"])]
+        for kept in objects:
+            self._who(g, entailment=kept)
+        version = union.version_of(g.store)
+        assert sum(len(kept._kept.get(version, ())) for kept in objects) == 3
         g.clear_entailment_cache()
-        assert not union.version_of(g.store).entailed.entries
+        assert sum(len(kept._kept.get(version, ())) for kept in objects) == 0
 
     def test_clearing_a_graph_with_nothing_kept_does_nothing(self, calls):
         g = self._graph()

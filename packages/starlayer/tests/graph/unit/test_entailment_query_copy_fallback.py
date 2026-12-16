@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import cache
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.sqe.entailment import rewrite_for_entailment, rewrite_is_exact
@@ -113,16 +113,18 @@ def test_the_copy_is_kept_and_rebuilt_after_a_write(monkeypatch):
     builds = _builds(monkeypatch)
     g = _graph()
     q = P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }"
-    g.query(q, entailment=ENTAILMENT.RDFS)
-    g.query(q, entailment=ENTAILMENT.RDFS)
+    rdfs = StarEntailment(ENTAILMENT.RDFS)
+    g.query(q, entailment=rdfs)
+    g.query(q, entailment=rdfs)
     assert len(builds) == 1
     g.update(P + "INSERT DATA { ex:frank a ex:Manager }")
-    assert (EX + "frank",) in _rows(g.query(q, entailment=ENTAILMENT.RDFS))
+    assert (EX + "frank",) in _rows(g.query(q, entailment=rdfs))
     assert len(builds) == 2
-    g.query(q, entailment=ENTAILMENT.RDFS, cache="drop")
-    assert len(builds) == 2  # the kept copy was current: used, and no longer kept
-    g.query(q, entailment=ENTAILMENT.RDFS, cache="drop")
+    rdfs.cache = "drop"  # the copies made under "auto" go with the change
+    g.query(q, entailment=rdfs)
     assert len(builds) == 3  # nothing kept: built for the call alone
+    g.query(q, entailment=rdfs)
+    assert len(builds) == 4
 
 
 def test_two_path_queries_share_one_copy(monkeypatch):
@@ -136,12 +138,12 @@ def test_two_path_queries_share_one_copy(monkeypatch):
 @pytest.mark.parametrize("kwargs", [{"engine": "rustdl"}, {"timeout": 5}])
 def test_engine_and_timeout_still_raise_value_error(kwargs):
     with pytest.raises(ValueError):
-        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS, **kwargs)
+        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=StarEntailment(ENTAILMENT.RDFS, **kwargs))
 
 
 def test_a_bad_cache_raises_for_a_path_query():
     with pytest.raises(ValueError):
-        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS, cache="sometimes")
+        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=StarEntailment(ENTAILMENT.RDFS, cache="sometimes"))
 
 
 def test_too_deep_a_query_is_still_a_limit_error():

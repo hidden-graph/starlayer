@@ -39,7 +39,7 @@ every test.
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
 from tests.support.terms import RDF, RDFS, Namespace
 
@@ -263,13 +263,13 @@ class TestEntailmentOwlRlCaching:
     def test_unsupported_infer_mode_raises(self):
         g = _graph()
         with pytest.raises(ValueError, match="bogus"):
-            g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"], cache="bogus")
+            g.query(_QUERY, entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus"))
 
     def test_a_bad_cache_raises_without_entailment_too(self):
         # the cache value is checked on every path, also when there is no regime and so no copy to keep
         g = _graph()
         with pytest.raises(ValueError, match="cache must be one of"):
-            list(g.query(_QUERY, cache="bogus"))
+            list(g.query(_QUERY, entailment=StarEntailment(cache="bogus")))
 
 
 class TestEntailmentOwlRlUnionDesign:

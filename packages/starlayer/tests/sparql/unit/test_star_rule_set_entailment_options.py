@@ -9,7 +9,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import cache
 from starlayer.graph.execution import union
 from starlayer.sparql import StarRuleSet
@@ -126,13 +126,17 @@ class TestTheKeptCopy:
         g.add((n("tom"), RDF_TYPE, n("Dog")))  # cache="auto": a write builds again
         assert len(rules.infer(g)) == 2 and len(builds) == 2
 
-    def test_the_copy_is_the_one_query_makes(self, builds):
+    def test_the_rule_set_keeps_its_own_copy_apart_from_the_one_query_keeps(self, builds):
+        # Until stage 4 of the star-entailment design the rule set keeps its copy in the store-level cache, and query() in its StarEntailment object,
+        # so the two no longer share one; a second run of either finds its own.
         pytest.importorskip("owlrl")
         g = _animals()
         g.query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}", entailment=OWL_RL)
         assert len(builds) == 1
         assert len(StarRuleSet(SEEN, entailment=OWL_RL).infer(g)) == 1
-        assert len(builds) == 1  # the rule set found the copy query() kept
+        assert len(builds) == 2
+        assert len(StarRuleSet(SEEN, entailment=OWL_RL).infer(g)) == 1
+        assert len(builds) == 2  # the rule set found the copy it kept
 
     def test_drop_keeps_no_copy_and_no_refresh_keeps_the_old_closure_after_a_write(self, builds):
         g = _animals()
@@ -256,7 +260,7 @@ class TestAgreesWithGraphInfer:
         data = StarLayerGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
-        expected = self._tags(data.infer(ENTAILMENT.RDFS, ont_graph=ont))
+        expected = self._tags(data.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)))
         derived = set(StarRuleSet(self.TAG, entailment=ENTAILMENT.RDFS, ont_graph=ont).infer(data).triples())
         assert (n("rex"), n("in"), n("Animal")) in derived and derived == expected
 
@@ -264,23 +268,23 @@ class TestAgreesWithGraphInfer:
 class TestInferTimeoutAndCache:
     def test_timeout_none_is_the_default_and_a_timeout_without_owl_direct_is_an_error(self):
         g = _animals()
-        assert len(g.infer(ENTAILMENT.RDFS, mode="delta", timeout=None)) > 0
+        assert len(g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=None), mode="delta")) > 0
         for bad in (5, 120.0):
             with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct entailment regime"):
-                g.infer(ENTAILMENT.RDFS, timeout=bad)
+                g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=bad))
 
     def test_a_bad_timeout_for_owl_direct_is_passed_to_the_reasoner(self):
         pytest.importorskip("starlayer_reasoning")
         with pytest.raises((ValueError, TypeError, ExecutionError)):
-            _animals().infer(DIRECT, timeout="soon")
+            _animals().infer(StarEntailment(DIRECT, timeout="soon"))
 
     def test_cache_is_accepted_and_changes_nothing_for_infer(self, builds):
         g = _animals()
         for mode in ("auto", "no-refresh", "drop"):
-            assert set(g.infer(ENTAILMENT.RDFS, cache=mode).triples()) == set(g.infer(ENTAILMENT.RDFS).triples())
+            assert set(g.infer(StarEntailment(ENTAILMENT.RDFS, cache=mode)).triples()) == set(g.infer(ENTAILMENT.RDFS).triples())
         assert builds == [] and _entries(g) == 0  # infer() keeps no closed copy and does not make one
         with pytest.raises(ValueError, match="cache must be one of"):
-            g.infer(ENTAILMENT.RDFS, cache="sometimes")
+            g.infer(StarEntailment(ENTAILMENT.RDFS, cache="sometimes"))
 
     def test_a_set_of_regimes_is_accepted_but_not_owl_direct_with_another(self):
         g = _animals()
