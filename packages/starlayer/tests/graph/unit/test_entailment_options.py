@@ -106,12 +106,11 @@ def test_query_takes_one_regime_a_set_is_a_type_error():
 
 
 @pytest.mark.parametrize("caller", ["query", "shacl"])
-def test_cache_value_check_replaces_the_recompute_check(caller):
-    # the one text that is new: the real check names recompute and its three values
-    real = _real(caller, OWL_RL, recompute="bogus")
-    assert real[0] is ValueError and "recompute must be one of ['always', 'never', 'onChange']" in real[1]
+def test_cache_value_check_is_the_one_every_entry_point_gives(caller):
+    real = _real(caller, OWL_RL, cache="bogus")
     mine = _normalised(caller, OWL_RL, cache="bogus")
     assert mine == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
+    assert real == mine
     for good in ("auto", "no-refresh", "drop"):
         assert normalise(OWL_RL, caller=caller, cache=good).cache == good
 
@@ -134,8 +133,8 @@ def test_an_unknown_caller_is_refused():
 
 # ---- (b) the "(check)" claims of the design document, as today's behaviour ----------------------------------------------
 
-def _importing(loader=None) -> StarLayerGraph:
-    g = StarLayerGraph(imports_loader=loader)
+def _importing(imports_loader=None) -> StarLayerGraph:
+    g = StarLayerGraph(imports_loader=imports_loader)
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     g.add((n("root"), IMPORTS, n("lib")))
     g.add((n("a"), n("parent"), n("b")))
@@ -200,7 +199,7 @@ def test_infer_and_query_ignore_the_owl_imports_of_ont_graph():
     assert calls == []  # the ontology's import was never looked at, so never asked of the loader
 
 
-def test_recompute_always_pops_only_its_own_key_and_keeps_no_copy_for_it():
+def test_cache_drop_removes_only_its_own_key_and_keeps_no_copy_for_it():
     g = StarLayerGraph()
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     entries = cache.cache_of(g.store).entries
@@ -209,11 +208,11 @@ def test_recompute_always_pops_only_its_own_key_and_keeps_no_copy_for_it():
     assert len(entries) == 2
     rdfs_key = next(k for k in entries if k[1] == frozenset({ENTAILMENT.RDFS.value}))
     rdfs_copy = entries[rdfs_key].copy
-    cache.entailed_store_view(g, [OWL_RL], recompute="always")  # its own key: the kept entry goes, nothing is put back
+    cache.entailed_store_view(g, [OWL_RL], cache="drop")  # its own key: the kept current copy is used and goes, nothing is put back
     assert [k[1] for k in entries] == [frozenset({ENTAILMENT.RDFS.value})] and entries[rdfs_key].copy is rdfs_copy
-    cache.entailed_store_view(g, [ENTAILMENT.RDF], recompute="always")  # a key never kept stays absent
+    cache.entailed_store_view(g, [ENTAILMENT.RDF], cache="drop")  # a key never kept stays absent
     assert len(entries) == 1
-    g.query("ASK {}", entailment=OWL_RL, recompute="always")
+    g.query("ASK {}", entailment=OWL_RL, cache="drop")
     assert len(entries) == 1
     g.clear_entailment_cache()
     assert len(entries) == 0

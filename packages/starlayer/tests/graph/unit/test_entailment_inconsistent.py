@@ -101,9 +101,9 @@ class TestOwlRl:
                 list(g.query(_Q, entailment=RL))
         assert len(builds) == 1
 
-    def test_recompute_always_raises(self):
+    def test_cache_drop_raises(self):
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=RL, recompute="always"))
+            list(_g().query(_Q, entailment=RL, cache="drop"))
 
     def test_a_dataset_raises(self):
         d = StarLayerDataset()

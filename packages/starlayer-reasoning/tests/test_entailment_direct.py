@@ -4,7 +4,7 @@ tests/unit/test_entailment_direct.py
 Coverage for StarLayerGraph.query(..., entailment=ENTAILMENT['OWL-Direct']) - the
 query-time counterpart to StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine=...):
 query() a throwaway copy of the store plus the entailed triples, which the graph keeps between calls
-(recompute= says when they are computed again), as for entailment=ENTAILMENT['OWL-RDF-Based'].
+(cache= says when they are computed again), as for entailment=ENTAILMENT['OWL-RDF-Based'].
 
 `owlready2`/`rustdl` are both optional extras of this package (`pip install
 starlayer-reasoning[hermit]`/`[rustdl]`) - the skip markers below are copied
@@ -129,25 +129,25 @@ class TestEntailmentDirectRustdl:
 @owl_dl_extra
 @java_required
 class TestEntailmentDirectRecomputeArgumentWithHermit:
-    """With the real reasoner: every ``recompute=`` value gives the right answer, and a write is seen."""
+    """With the real reasoner: every ``cache=`` value gives the right answer, and a write is seen."""
 
-    @pytest.mark.parametrize("recompute", ["always", "never", "onChange"])
-    def test_every_documented_value_gives_the_same_answer(self, recompute):
+    @pytest.mark.parametrize("cache", ["drop", "no-refresh", "auto"])
+    def test_every_documented_value_gives_the_same_answer(self, cache):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], recompute=recompute))
+        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache=cache))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_a_mutation_is_seen_by_the_next_query(self):
         g = _disjunctive_graph()
-        list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], recompute="onChange"))
+        list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="auto"))
         g.add((EX.carol, RDF.type, EX.Person))
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], recompute="onChange"))
+        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="auto"))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_an_unknown_value_is_rejected(self):
         g = _disjunctive_graph()
-        with pytest.raises(ValueError, match="recompute must be one of"):
-            g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], recompute="sometimes")
+        with pytest.raises(ValueError, match="cache must be one of"):
+            g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'], cache="sometimes")
 
 
 _ALICE, _WOMAN = ox.NamedNode(EX.alice.value), ox.NamedNode(EX.Woman.value)
@@ -188,24 +188,24 @@ class TestEntailedTriplesAreKept:  # the copy of the store with the entailed tri
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_changed_reasons_again_after_a_write(self, calls, regime):
         g = self._graph()
-        self._who(g, entailment=regime, recompute="onChange")
+        self._who(g, entailment=regime, cache="auto")
         g.add((EX.carol, RDF.type, EX.Person))
-        self._who(g, entailment=regime, recompute="onChange")
+        self._who(g, entailment=regime, cache="auto")
         assert len(calls) == 2
 
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_always_reasons_on_every_call(self, calls, regime):
         g = self._graph()
         for _ in range(3):
-            self._who(g, entailment=regime, recompute="always")
+            self._who(g, entailment=regime, cache="always")
         assert len(calls) == 3
 
     def test_never_reuses_the_kept_copy_data_included(self, calls):
         g = self._graph()
         regime = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=regime, recompute="never")
+        self._who(g, entailment=regime, cache="never")
         g.add((EX.carol, RDF.type, EX.Woman))
-        assert self._who(g, entailment=regime, recompute="never") == [EX.alice.value]  # the copy as it was made, without carol
+        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value]  # the copy as it was made, without carol
         assert len(calls) == 1
 
     def test_each_engine_and_regime_has_its_own_kept_triples(self, calls):
@@ -264,11 +264,11 @@ class TestClearEntailmentCache:
     def test_a_cleared_cache_reads_the_current_data_even_for_never(self, calls):
         g = self._graph()
         regime = ENTAILMENT["OWL-Direct"]
-        self._who(g, entailment=regime, recompute="never")
+        self._who(g, entailment=regime, cache="never")
         g.add((EX.carol, RDF.type, EX.Woman))
-        assert self._who(g, entailment=regime, recompute="never") == [EX.alice.value]
+        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value]
         g.clear_entailment_cache()
-        assert self._who(g, entailment=regime, recompute="never") == [EX.alice.value, EX.carol.value]
+        assert self._who(g, entailment=regime, cache="never") == [EX.alice.value, EX.carol.value]
 
     def test_clearing_drops_every_regime_and_engine(self, calls):
         g = self._graph()

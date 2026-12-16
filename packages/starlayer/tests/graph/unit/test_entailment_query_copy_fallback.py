@@ -119,8 +119,10 @@ def test_the_copy_is_kept_and_rebuilt_after_a_write(monkeypatch):
     g.update(P + "INSERT DATA { ex:frank a ex:Manager }")
     assert (EX + "frank",) in _rows(g.query(q, entailment=ENTAILMENT.RDFS))
     assert len(builds) == 2
-    g.query(q, entailment=ENTAILMENT.RDFS, recompute="always")
-    assert len(builds) == 3
+    g.query(q, entailment=ENTAILMENT.RDFS, cache="drop")
+    assert len(builds) == 2  # the kept copy was current: used, and no longer kept
+    g.query(q, entailment=ENTAILMENT.RDFS, cache="drop")
+    assert len(builds) == 3  # nothing kept: built for the call alone
 
 
 def test_two_path_queries_share_one_copy(monkeypatch):
@@ -137,9 +139,9 @@ def test_engine_and_timeout_still_raise_value_error(kwargs):
         _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS, **kwargs)
 
 
-def test_a_bad_recompute_raises_for_a_path_query():
+def test_a_bad_cache_raises_for_a_path_query():
     with pytest.raises(ValueError):
-        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS, recompute="sometimes")
+        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS, cache="sometimes")
 
 
 def test_too_deep_a_query_is_still_a_limit_error():

@@ -145,14 +145,14 @@ def _recorded_regimes(entailment: Any) -> Any:
         return None
 
 
-def _owl_direct_options(entailment: Any, engine: Any, timeout: Any, recompute: Any) -> dict[str, Any]:
-    """The OWL-Direct settings (``engine``, ``timeout``, ``recompute``) when that regime is in effect: they change what is derived, and
+def _owl_direct_options(entailment: Any, engine: Any, timeout: Any, cache: Any) -> dict[str, Any]:
+    """The OWL-Direct settings (``engine``, ``timeout``, ``cache``) when that regime is in effect: they change what is derived, and
     do nothing for any other regime."""
     regimes = _recorded_regimes(entailment)
     regimes = [regimes] if isinstance(regimes, (str, ox.NamedNode)) else regimes or []
     if not any(text(r) == OWL_DIRECT_REGIME for r in regimes):
         return {}
-    return {"engine": engine, "timeout": timeout, "recompute": recompute}
+    return {"engine": engine, "timeout": timeout, "cache": cache}
 
 
 def _iri_or_none(value: Any) -> Any:
@@ -190,7 +190,7 @@ def validate(
     entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     ont_graph: Any = None,
     data_graph_iri: Any = None,
     shapes_graph_iri: Any = None,
@@ -221,8 +221,8 @@ def validate(
 
     ``entailment`` (a W3C entailment regime IRI such as ``ENTAILMENT.RDFS``, or an iterable of them; not a name like ``"rdfs"``) and ``sh:entailment`` declared in the shapes
     graph run the entailment closure first (see ``entailment.py``); ``ont_graph`` supplies axioms visible to entailment
-    only. The entailed copy is the one ``query(entailment=...)`` keeps for the store (shared; ``recompute`` is as for ``query()``:
-    ``"onChange"``, ``"never"``, ``"always"``). ``engine`` / ``timeout`` are for the ``OWL-Direct`` regime and raise ``ValueError``
+    only. The entailed copy is the one ``query(entailment=...)`` keeps for the store (shared; ``cache`` is as for ``query()``:
+    ``"auto"``, ``"no-refresh"``, ``"drop"``). ``engine`` / ``timeout`` are for the ``OWL-Direct`` regime and raise ``ValueError``
     for another; an ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. Neither modifies ``data_graph`` unless ``inplace=True``, which then adds the inferred and entailed triples to it
     (returned as ``Outcome.data_graph``).
 
@@ -321,7 +321,7 @@ def validate(
         shapes = data_graph
     conformance_disallows = to_engine(conformance_disallows)
     data_graph = resolve_data_view(
-        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache
     )
     rule_result = None
     if rules is not False:
@@ -371,7 +371,7 @@ def validate(
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
             "ignoreImports": ignoring(ignore_imports, data_graph, shapes_graph, ont_graph_original),
             "metaShacl": bool(meta_shacl),
-            **_owl_direct_options(entailment, engine, timeout, recompute),
+            **_owl_direct_options(entailment, engine, timeout, cache),
             **(configuration_extra or {}),
         },
         "specification_graph": specification_graph,
@@ -457,7 +457,7 @@ def target_nodes(
     entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
@@ -476,7 +476,7 @@ def target_nodes(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(
-        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache
     )
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
@@ -492,7 +492,7 @@ def target_shapes(
     entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
@@ -508,7 +508,7 @@ def target_shapes(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(
-        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache
     )
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)

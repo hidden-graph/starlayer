@@ -817,7 +817,7 @@ class _Base:
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-              base: str | None = None, *, entailment: Any = None, recompute: str = "onChange", engine: str = "hermit",
+              base: str | None = None, *, entailment: Any = None, cache: str = "auto", engine: str = "hermit",
               timeout: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None, imports_loader: Callable[[Any], Any] | None = None,
               ignore_imports: bool | None = None, ont_graph: Any = None) -> Result:
@@ -832,11 +832,12 @@ class _Base:
         validation, whose ``entailment=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
         RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``, or for a query the rewrite cannot
         answer exactly: a property path (under RDF, one that can reach ``rdf:type``), under RDFS a triple term inside a pattern, and
-        ``SELECT *`` / ``DESCRIBE *`` with no variable; a ``SERVICE`` body is never widened), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
-        says when it is made again: ``"onChange"`` (default) after a write made through this package since it was made
+        ``SELECT *`` / ``DESCRIBE *`` with no variable; a ``SERVICE`` body is never widened), one per regime (and per engine for ``OWL-Direct``), and ``cache``
+        says when it is made again: ``"auto"`` (default) after a write made through this package since it was made
         (``as_store()`` counts; a write on a raw store reference kept from before is not seen, call ``union.touch()`` after it),
-        ``"always"`` on every call (and then keeps none, dropping what was kept), ``"never"`` only when none is kept (it
-        may then be out of date, data included). A write to another store does not count.
+        ``"no-refresh"`` only when none is kept (it may then be out of date, data included), ``"drop"`` keeps none: a current kept
+        copy is used and removed from the cache, otherwise one is built for this call alone. A write to another store does not count.
+        A value that is none of these is a ``ValueError`` on every path, the rewrite included (which has no copy to cache).
         ``clear_entailment_cache()`` drops the copies. ``engine`` /
         ``timeout`` (``"hermit"`` / ``"rustdl"``, seconds) apply to ``OWL-Direct`` only and raise ``ValueError`` otherwise.
         A name that is not one of these four regimes (D-Entailment included) raises ``ExecutionError`` of kind ``"unsupported"``,
@@ -849,9 +850,9 @@ class _Base:
         checks nothing.
 
         ``ont_graph`` (a graph, or an iterable of triples) is an ontology kept apart from the data: the reasoner reads it with the graph and
-        its imports, and it is not in the query's data. A graph given as ``ont_graph`` is watched by ``recompute="onChange"``; an iterable
+        its imports, and it is not in the query's data. A graph given as ``ont_graph`` is watched by ``cache="auto"``; an iterable
         is part of the cache key. RDF and RDFS are the rewrite, which reads only the graph it queries, so a graph with imports or an
-        ``ont_graph`` and a query the rewrite cannot answer exactly (above) are queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``recompute`` as above).
+        ``ont_graph`` and a query the rewrite cannot answer exactly (above) are queried through the closed copy instead, as the OWL regimes are (one copy per regime, ``cache`` as above).
 
         An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
         reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
@@ -859,18 +860,13 @@ class _Base:
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
         objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
-        from starlayer.graph.entailment import infer as ent
+        from dataclasses import replace
 
+        from starlayer.graph.entailment import infer as ent
+        from starlayer.graph.entailment.closure import closed_view, normalise
+
+        options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="query")
         regime = None if entailment is None else ent.regime_name(entailment)
-        if regime is not None:
-            error = ent.unsupported_regimes([regime])
-            if error is not None:
-                raise error
-        if regime != ent.OWL_DIRECT_REGIME:
-            if engine != "hermit":
-                raise ValueError(f"engine={engine!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit engine= otherwise.")
-            if timeout is not None:
-                raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit timeout= otherwise.")
         if regime is not None:
             imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
         # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this
@@ -881,17 +877,14 @@ class _Base:
 
             copy_needed = not rewrite_is_exact(text, regime, prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
         if copy_needed:
-            if recompute not in ("always", "never", "onChange"):
-                raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
-            from starlayer.graph.entailment import cache
 
             if ont_graph is None:
                 ontology = list(imported) if imported else None
             elif imported:
                 ontology = list(imported) + ent._ontology_triples(ont_graph)
             else:
-                ontology = ont_graph  # a graph is kept as one, so a change to it is seen by recompute="onChange"
-            copy = cache.entailed_store_view(self, [regime], engine=engine, timeout=timeout, recompute=recompute, ont_graph=ontology)
+                ontology = ont_graph  # a graph is kept as one, so a change to it is seen by cache="auto"
+            copy = closed_view(self, replace(options, ont_graph=ontology))
             return copy.query(text, initNs=initNs, initBindings=initBindings, base=base,
                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
         return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,

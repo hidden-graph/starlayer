@@ -29,7 +29,6 @@ from starlayer.graph.execution import union
 
 #: entailed copies kept per store
 MAX_ENTRIES = 4
-RECOMPUTE = ("onChange", "never", "always")
 
 
 class _Entry:
@@ -116,7 +115,7 @@ def entailed_store_view(
     engine: str = "hermit",
     timeout: Any = None,
     ont_graph: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     _report_inconsistent: bool = False,
 ) -> Any:
     """``graph`` and what ``regimes`` entail, as a copy of its store: a ``StarLayerGraph`` (or a dataset, of the same ``default_union``)
@@ -124,29 +123,30 @@ def entailed_store_view(
     ``graph`` nor ``ont_graph`` is changed, and the caller must not change the copy either: it is the one every later call gets.
 
     ``regimes`` are regime IRIs (strings or ``NamedNode``), several are one combined run. ``ont_graph`` (a graph, or an iterable of
-    triples) is visible to the reasoner only: the copy holds the data and the entailed triples, not the ontology's. ``recompute``
-    says when the copy is made again, as for ``query()``: ``"onChange"`` after a write to the store (or to the ontology graph's), ``"never"``
-    only when none is kept, ``"always"`` every time, keeping none. ``engine`` and ``timeout`` are for ``OWL-Direct`` (the timeout
+    triples) is visible to the reasoner only: the copy holds the data and the entailed triples, not the ontology's. ``cache``
+    says when the copy is made again, as for ``query()``: ``"auto"`` after a write to the store (or to the ontology graph's), ``"no-refresh"``
+    only when none is kept, ``"drop"`` keeps none: a current kept copy is taken out of the cache as it is used, a missing or stale one is built and not kept. ``engine`` and ``timeout`` are for ``OWL-Direct`` (the timeout
     defaults to ``infer.DEFAULT_TIMEOUT``). An inconsistent closure raises ``ExecutionError`` of kind ``"inconsistent"`` (also from a kept copy),
     unless ``_report_inconsistent`` is true: private to the package, used by SHACL validation, which keeps the copy with its
     ``err:ErrorMessage`` node (OWL-RL error triples are data to it)."""
     from starlayer.graph.entailment import infer as ent
 
-    if recompute not in RECOMPUTE:
-        raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
     names = frozenset(ent._regime_iri(r) for r in regimes)
     direct = ent.OWL_DIRECT_REGIME in names
     key = (_view_key(graph), names, engine if direct else None)
     ont_key, ont_stamp, ont_version, ont_held = _ont_identity(ont_graph)
     key += ont_key
     timeout = ent.DEFAULT_TIMEOUT if timeout is None else timeout
-    cache = cache_of(graph.store)
+    kept = cache_of(graph.store)
     version = union.version_of(graph.store)
-    with cache.lock:
-        hit = cache.entries.get(key)
+    with kept.lock:
+        hit = kept.entries.get(key)
         stamp = version.stamp()  # taken before the reasoner runs: a write that lands during it leaves the copy stale
-        if hit is not None and recompute != "always" and (recompute == "never" or (hit.stamp == stamp and hit.ont_stamp == ont_stamp)):
-            cache.entries.move_to_end(key)
+        if hit is not None and (cache == "no-refresh" or (hit.stamp == stamp and hit.ont_stamp == ont_stamp)):
+            if cache == "drop":
+                kept.entries.pop(key)
+            else:
+                kept.entries.move_to_end(key)
             _share_prefixes(hit.copy, graph)
             if hit.errors and not _report_inconsistent:
                 ent.raise_inconsistent(list(hit.errors), names, engine)
@@ -155,13 +155,13 @@ def entailed_store_view(
         copy = build_entailed_copy(
             graph, names, engine=engine, timeout=timeout, ont=None if ont_graph is None else _ont_triples(ont_graph, ont_held), errors=errors
         )
-        if recompute == "always":
-            cache.entries.pop(key, None)  # "always" keeps nothing: what was kept is dropped and this copy lives for the one call
+        if cache == "drop":
+            kept.entries.pop(key, None)  # a stale kept copy goes too; this one lives for the one call
         else:
-            cache.entries[key] = _Entry(copy, stamp, ont_stamp, ont_version, tuple(errors))
-            cache.entries.move_to_end(key)
-            while len(cache.entries) > MAX_ENTRIES:
-                cache.entries.popitem(last=False)
+            kept.entries[key] = _Entry(copy, stamp, ont_stamp, ont_version, tuple(errors))
+            kept.entries.move_to_end(key)
+            while len(kept.entries) > MAX_ENTRIES:
+                kept.entries.popitem(last=False)
         if errors and not _report_inconsistent:
             ent.raise_inconsistent(errors, names, engine)
         return copy

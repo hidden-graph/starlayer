@@ -47,7 +47,7 @@ VALIDATE_OPTIONS = frozenset(
         "entailment",
         "engine",
         "timeout",
-        "recompute",
+        "cache",
         "subclass_of_in_shapes_graph",
     }
 )
@@ -95,7 +95,7 @@ def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
     out["abort_on_first"] = bool(options.get("abort_on_first") or options.get("abort_on_error"))
     if options.get("subclass_of_in_shapes_graph"):
         out["subclass_of_in_shapes_graph"] = True
-    for name in ("engine", "timeout", "recompute"):  # entailment: the engine's own defaults apply when not given
+    for name in ("engine", "timeout", "cache"):  # entailment: the engine's own defaults apply when not given
         if options.get(name) is not None:
             out[name] = options[name]
     meta = options.get("meta_shacl")
@@ -402,7 +402,7 @@ RULES_OPTIONS = frozenset(
         "entailment",
         "engine",
         "timeout",
-        "recompute",
+        "cache",
         "subclass_of_in_shapes_graph",
         "meta_shacl",
         "meta_shapes_extra",
@@ -478,7 +478,7 @@ def apply_rules(
         ont_graph=ont,
         engine=options.get("engine") or "hermit",
         timeout=options.get("timeout"),
-        recompute=options.get("recompute") or "onChange",
+        cache=options.get("cache") or "auto",
     )
     result = rules.apply_rules(
         base,
@@ -523,7 +523,7 @@ def evaluate(
     validate: bool = False,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> Any:
@@ -538,7 +538,7 @@ def evaluate(
         entailment=entailment,
         engine=engine,
         timeout=timeout,
-        recompute=recompute,
+        cache=cache,
         focus_nodes=focus_nodes,
         properties=properties,
         rules_entailment=rules_entailment,
@@ -586,7 +586,7 @@ def target_nodes(
     subclass_of_in_shapes_graph: bool = False,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> tuple[Any, ...]:
@@ -603,7 +603,7 @@ def target_nodes(
             entailment=entailment,
             engine=engine,
             timeout=timeout,
-            recompute=recompute,
+            cache=cache,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             imports_loader=imports_loader,
             ignore_imports=ignore_imports,
@@ -621,7 +621,7 @@ def target_shapes(
     subclass_of_in_shapes_graph: bool = False,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
 ) -> tuple[Any, ...]:
@@ -638,7 +638,7 @@ def target_shapes(
             entailment=entailment,
             engine=engine,
             timeout=timeout,
-            recompute=recompute,
+            cache=cache,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             imports_loader=imports_loader,
             ignore_imports=ignore_imports,

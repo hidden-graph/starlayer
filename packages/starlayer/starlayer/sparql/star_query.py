@@ -33,7 +33,7 @@ from starlayer.graph.show import plain, showable
 # with) that default's actual numeric value.
 _TIMEOUT_NOT_BOUND = object()
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "recompute", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions", "ont_graph", "imports_loader", "ignore_imports"})
+_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "cache", "engine", "timeout", "base", "custom_functions", "custom_aggregate_functions", "ont_graph", "imports_loader", "ignore_imports"})
 
 
 @showable
@@ -53,7 +53,7 @@ class StarQuery:
         initNs: Mapping[str, Any] | None = None,
         initBindings: Mapping[str, Any] | None = None,
         entailment: Any | None = None,
-        recompute: str = "onChange",
+        cache: str = "auto",
         engine: str = "hermit",
         timeout: Any = _TIMEOUT_NOT_BOUND,
         custom_functions: Mapping[Any, Any] | None = None,
@@ -77,7 +77,7 @@ class StarQuery:
                 call, unless overridden per call - see
                 ``StarLayerGraph.query()``'s own ``entailment=`` for the
                 full set of accepted values.
-            recompute: Passed through to ``StarLayerGraph.query()`` - only
+            cache: Passed through to ``StarLayerGraph.query()`` - only
                 consulted for the two entailment regimes that cache a
                 delta (``OWL-RDF-Based``/``OWL-Direct``).
             engine: Passed through to ``StarLayerGraph.query()`` - only
@@ -117,7 +117,7 @@ class StarQuery:
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
-        self.recompute = recompute
+        self.cache = cache
         self.engine = engine
         self.timeout = timeout
         self.graph = graph
@@ -150,7 +150,7 @@ class StarQuery:
             "initNs": None if self.initNs is None else {k: str(getattr(v, "value", v)) for k, v in self.initNs.items()},
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
             "entailment": plain(self.entailment, terms),
-            "recompute": self.recompute,
+            "cache": self.cache,
             "engine": self.engine,
             "timeout": None if self.timeout is _TIMEOUT_NOT_BOUND else self.timeout,
             "custom_functions": functions(self.custom_functions),
@@ -174,7 +174,7 @@ class StarQuery:
                 A ``StarLayerGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/
-                ``recompute``/``engine``/``timeout``/``base``/``custom_functions``/
+                ``cache``/``engine``/``timeout``/``base``/``custom_functions``/
                 ``custom_aggregate_functions``/``ont_graph``/``imports_loader``/``ignore_imports``, overriding the bound
                 value (or ``StarLayerGraph.query()``'s own default) for this
                 call only. Any other name raises ``TypeError``.
@@ -186,7 +186,7 @@ class StarQuery:
             initNs=self.initNs,
             initBindings=self.initBindings,
             entailment=self.entailment,
-            recompute=self.recompute,
+            cache=self.cache,
             engine=self.engine,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
@@ -217,7 +217,7 @@ class StarQuery:
             initBindings=kwargs["initBindings"],
             base=kwargs.get("base", self._base),
             entailment=kwargs["entailment"],
-            recompute=kwargs["recompute"],
+            cache=kwargs["cache"],
             engine=kwargs["engine"],
             timeout=kwargs.get("timeout"),
             custom_functions=kwargs["custom_functions"],
