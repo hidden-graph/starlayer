@@ -98,26 +98,39 @@ def test_a_field_path_text_still_finds_the_field_and_the_widgets_of_select_widge
     assert [f.path for f in select_widgets(node_shape=node_shape, shapes_graph=FORM_SHAPES, role="editor").values()] == ["<http://example.org/name>"]
 
 
-# ---- a shape named by the label role of the companion graph (GitHub issue #12) ----------------------------------------------------------
+# ---- a shape is named by the shapes graph's shui:Configuration, not by roles of the companion graph (GitHub issue #12) -------------------
 
 
-SHAPE_NODES = graph(
-    """ex:Person a sh:NodeShape ; sh:name "Person" . ex:Thing a sh:NodeShape ; rdfs:label "Thing" . ex:Nameless a sh:NodeShape .
-    ex:Both a sh:NodeShape ; sh:name "Name wins" ; rdfs:label "Label loses" ."""
+SHAPE_NODES = (
+    """ex:Both a sh:NodeShape ; sh:name "Name wins" ; rdfs:label "Label wins" . ex:OnlyLabel a sh:NodeShape ; rdfs:label "Only label" .
+    ex:OnlyName a sh:NodeShape ; sh:name "Only name" . ex:Neither a sh:NodeShape ."""
 )
-SHAPE_KEYS = [EX + "Person", EX + "Thing", EX + "Nameless", EX + "Both"]
+SHAPE_KEYS = [EX + "Both", EX + "OnlyLabel", EX + "OnlyName", EX + "Neither"]
 
 
-def test_a_shape_is_named_by_its_sh_name_else_its_rdfs_label_through_the_role_of_the_companion_graph():
+def _named(extra: str = "", companion: bool = False) -> list[str]:
     from starlayer import starontology
 
-    merged = SHAPE_NODES + starontology.get_ontology_graph("shacl_shacl_ui")
-    found = node_labels(merged, SHAPE_KEYS, merged)
-    assert [text(found[key]) for key in SHAPE_KEYS] == ["Person", "Thing", "nameless", "Name wins"], "no configuration and no label_preference: the role decides"
-    without = node_labels(SHAPE_NODES, SHAPE_KEYS, SHAPE_NODES)
-    assert text(without[EX + "Person"]) == "person" and text(without[EX + "Both"]) == "Label loses", "without the companion graph a value is named by rdfs:label alone"
+    shapes = graph(SHAPE_NODES + extra)
+    if companion:
+        shapes = shapes + starontology.get_ontology_graph("shacl_shacl_ui")
+    found = node_labels(shapes, SHAPE_KEYS, shapes)
+    return [text(found[key]) for key in SHAPE_KEYS]
 
 
-def test_the_label_preference_names_a_shape_with_no_role_at_all():
-    found = node_labels(SHAPE_NODES, SHAPE_KEYS, SHAPE_NODES, label_preference=[SH.name, "http://www.w3.org/2000/01/rdf-schema#label"])
-    assert [text(found[key]) for key in SHAPE_KEYS] == ["Person", "Thing", "nameless", "Name wins"]
+def test_the_configuration_of_the_shapes_graph_decides_between_sh_name_and_rdfs_label():
+    name_first = "ex:C a shui:Configuration ; shui:labelPreference ( sh:name rdfs:label ) ."
+    label_first = "ex:C a shui:Configuration ; shui:labelPreference ( rdfs:label sh:name ) ."
+    assert _named(name_first) == ["Name wins", "Only label", "Only name", "neither"]
+    assert _named(label_first) == ["Label wins", "Only label", "Only name", "neither"]
+
+
+def test_with_the_companion_graph_and_no_configuration_the_draft_default_applies():
+    """The companion graph adds no precedence: rdfs:label, then the local name; a shape with only sh:name shows its local name."""
+    assert _named(companion=True) == ["Label wins", "Only label", "only name", "neither"]
+    assert _named(companion=False) == _named(companion=True)
+
+
+def test_the_companion_graph_does_not_override_a_configuration():
+    name_first = "ex:C a shui:Configuration ; shui:labelPreference ( sh:name rdfs:label ) ."
+    assert _named(name_first, companion=True) == ["Name wins", "Only label", "Only name", "neither"]
