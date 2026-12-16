@@ -164,13 +164,14 @@ def test_the_forms_change_nothing_about_what_validates(ui, shacl_shacl) -> None:
 
 def test_uncommon_predicates_are_marked_secondary_on_the_node_shape_form_only(ui) -> None:
     """stsh:nodePrimary false in the overlay (a predicate allowed on a node shape but not commonly expected) becomes
-    stsh:secondary true on that field of the node shape form; the property shape form has no such mark."""
+    stsh:secondary true on that field of the node shape form; the property shape form has no such mark, apart from the
+    stsh:offModel predicates (rdfs:label, rdfs:comment: GitHub issue #191), which every form marks."""
     node_fields, prop_fields = fields_of(ui, STSH.NodeShapeForm), fields_of(ui, STSH.PropertyShapeForm)
     flagged = {p for p in node_fields if (p, STSH.nodePrimary, lit(False)) in ui}
-    assert len(flagged) == 23 and sh("datatype") in flagged and sh("pattern") in flagged
-    assert {p for p, f in node_fields.items() if (f, STSH.secondary, lit(True)) in ui} == flagged
-    assert not list(ui.triples((None, STSH.secondary, None)) ) or all(f in node_fields.values() for f, _, _ in ui.triples((None, STSH.secondary, None)))
-    assert not any((f, STSH.secondary, None) in ui for f in prop_fields.values())
+    off_model = {p for p in node_fields if (p, STSH.offModel, lit(True)) in ui}
+    assert len(flagged) == 23 and sh("datatype") in flagged and sh("pattern") in flagged and len(off_model) == 2
+    assert {p for p, f in node_fields.items() if (f, STSH.secondary, lit(True)) in ui} == flagged | off_model
+    assert {p for p, f in prop_fields.items() if (f, STSH.secondary, None) in ui} == off_model
 
 
 # --------------------------------------------------------------------------- honesty: the forms cannot make an invalid shapes graph
