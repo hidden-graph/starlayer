@@ -434,10 +434,56 @@ def apply_rules(
     options: dict[str, Any],
 ) -> Any:
     """``apply_rules()`` on the engine: a ``RulesResult``."""
+    from starlayer.shacl.engine.graphs import new_graph
+    from starlayer.shacl.results import RulesResult
+
+    result, data = _run_rules(
+        data_graph=data_graph,
+        shacl_graph=shacl_graph,
+        include_source_rule_provenance=include_source_rule_provenance,
+        all_source_rules=False,
+        rule_set=rule_set,
+        options=options,
+    )
+    inferred = new_graph(data)
+    inferred.extend(list(result.inferred))
+    # SHACL 1.2 Inference Rules 9: _:r rdf:reifies <<( s p o )>> ; sh:sourceRule <rule>. One reifier for each rule, layer, order and pass,
+    # reifying every triple that rule added in that pass; the layer, order and pass are StarLayer's own addition.
+    reifiers: dict[tuple, ox.BlankNode] = {}
+    for triple, rule_node, layer, order, pass_number in result.source_rules:
+        key = (rule_node, layer, order, pass_number)
+        if key not in reifiers:
+            reifier = reifiers[key] = ox.BlankNode()
+            inferred.add((reifier, SH.sourceRule, rule_node))
+            inferred.add((reifier, _STSH_LAYER, _number_literal(layer)))
+            inferred.add((reifier, _STSH_ORDER, _number_literal(order)))
+            inferred.add((reifier, _STSH_PASS, _number_literal(pass_number)))
+        inferred.add((reifiers[key], _RDF_REIFIES, ox.Triple(*triple)))
+    return RulesResult(inferred_graph=inferred)
+
+
+def rules_with_all_sources(*, data_graph: Any, shacl_graph: Any, options: dict[str, Any]) -> Any:
+    """The engine's ``RuleResult`` of the rules of ``shacl_graph`` over ``data_graph``, its ``source_rules`` holding EVERY rule whose output
+    contains each inferred triple (``apply_rules()`` records only the rule that added it). Internal: ``shape_types.explain_types``."""
+    result, _data = _run_rules(
+        data_graph=data_graph, shacl_graph=shacl_graph, include_source_rule_provenance=False, all_source_rules=True, rule_set=None, options=options
+    )
+    return result
+
+
+def _run_rules(
+    *,
+    data_graph: Any,
+    shacl_graph: Any,
+    include_source_rule_provenance: bool,
+    all_source_rules: bool,
+    rule_set: Any,
+    options: dict[str, Any],
+) -> tuple[Any, Any]:
+    """The engine's result and the normalised data graph."""
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine import rules
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
-    from starlayer.shacl.results import RulesResult
 
     reject_options_for_rules(options)
     rule_limits = {name: options[name] for name in ("max_iterations", "max_triples") if name in options}
@@ -458,26 +504,11 @@ def apply_rules(
         shapes,
         rule_sets=_rule_set_iris(rule_set),
         source_rules=bool(include_source_rule_provenance),
+        all_source_rules=all_source_rules,
         subclass_of_in_shapes_graph=bool(options.get("subclass_of_in_shapes_graph")),
         **rule_limits,
     )
-    from starlayer.shacl.engine.graphs import new_graph
-
-    inferred = new_graph(data)
-    inferred.extend(list(result.inferred))
-    # SHACL 1.2 Inference Rules 9: _:r rdf:reifies <<( s p o )>> ; sh:sourceRule <rule>. One reifier for each rule, layer, order and pass,
-    # reifying every triple that rule added in that pass; the layer, order and pass are StarLayer's own addition.
-    reifiers: dict[tuple, ox.BlankNode] = {}
-    for triple, rule_node, layer, order, pass_number in result.source_rules:
-        key = (rule_node, layer, order, pass_number)
-        if key not in reifiers:
-            reifier = reifiers[key] = ox.BlankNode()
-            inferred.add((reifier, SH.sourceRule, rule_node))
-            inferred.add((reifier, _STSH_LAYER, _number_literal(layer)))
-            inferred.add((reifier, _STSH_ORDER, _number_literal(order)))
-            inferred.add((reifier, _STSH_PASS, _number_literal(pass_number)))
-        inferred.add((reifiers[key], _RDF_REIFIES, ox.Triple(*triple)))
-    return RulesResult(inferred_graph=inferred)
+    return result, data
 
 
 # ---------------------------------------------------------------------------------------------------------------------

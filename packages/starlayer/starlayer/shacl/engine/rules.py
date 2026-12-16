@@ -468,6 +468,7 @@ class _Run:
         self.derived: set[Triple] = set()  # sh:defaultValue / sh:values triples of the current layer
         self.iterations = 0
         self.source_rules: list[tuple[Triple, Term, float, float, int]] | None = None  # set to a list to record which rule added each triple
+        self.all_source_rules = False  # with ``source_rules``: record every rule that produces a triple, not only the one that added it
         self.added: set[Triple] = set()  # the triples the last ``add_inferred`` added
 
     def run_group(self, ctx: Context, group: list[Rule]) -> list[tuple[Rule, list[Triple]]]:
@@ -488,7 +489,10 @@ class _Run:
         produced = self.run_group(ctx, group)
         changed = self.add_inferred([t for _rule, triples in produced for t in triples])
         if self.source_rules is not None:
-            self.source_rules.extend((t, rule.node, layer, rule.order, pass_number) for rule, triples in produced for t in triples if t in self.added)
+            if self.all_source_rules:  # every rule whose output contains the triple, even one already in the data or added by another rule
+                self.source_rules.extend((t, rule.node, layer, rule.order, pass_number) for rule, triples in produced for t in triples)
+            else:
+                self.source_rules.extend((t, rule.node, layer, rule.order, pass_number) for rule, triples in produced for t in triples if t in self.added)
         return changed
 
     # -- skipping a rule whose inputs did not change
@@ -1031,6 +1035,7 @@ def apply_rules(
     max_triples: int | None = DEFAULT_MAX_TRIPLES,
     raise_on_failure: bool = True,
     source_rules: bool = False,
+    all_source_rules: bool = False,
     subclass_of_in_shapes_graph: bool = False,
 ) -> RuleResult:
     """Run the rules of ``shapes_graph`` (default: ``data_graph`` itself) over ``data_graph``.
@@ -1049,8 +1054,9 @@ def apply_rules(
     view = new_overlay(data_graph)
     plan = Plan(shapes_graph=shapes)
     run = _Run(view, plan, max_iterations, max_triples)
-    if source_rules:
+    if source_rules or all_source_rules:
         run.source_rules = []
+        run.all_source_rules = all_source_rules
     failures: list[Exception] = []
     try:
         nodes = all_rule_nodes(shapes) if rule_sets is None else rule_set_members(shapes, rule_sets)
@@ -1086,7 +1092,10 @@ def apply_rules(
             raise _renamed(exc, message, context)  # same class and kind: ShapeError for a wrong rules graph, an ExecutionError when running failed
         failures.append(_renamed(exc, message, context))  # the error itself, with its kind and context
     kept = set(view.inferred)  # temporary triples are gone: a rule's record follows its triple
-    recorded = tuple(dict.fromkeys(r for r in (run.source_rules or ()) if r[0] in kept))
+    if all_source_rules:  # a triple a rule produced that the data already holds is recorded too
+        recorded = tuple(dict.fromkeys(r for r in (run.source_rules or ()) if r[0] in kept or r[0] in data_graph))
+    else:
+        recorded = tuple(dict.fromkeys(r for r in (run.source_rules or ()) if r[0] in kept))
     return RuleResult(
         inferred=frozenset(view.inferred),
         view=view,

@@ -17,6 +17,7 @@ from starlayer.shacl import (
     check_value,
     diff_reports,
     evaluate_expression,
+    explain_types,
     infer_types,
     is_inverse,
     node_expression_functions,
@@ -77,6 +78,13 @@ def test_infer_types_and_paths_and_members_are_public():
     assert (EX.P, RDF.type, SH.PropertyShape) in infer_types(g)
     assert path_values(g, EX.a, EX.p) == frozenset({to_engine(lit(1))})
     assert is_inverse(g, EX.p) is False
+
+
+def test_explain_types_is_public_and_agrees_with_infer_types():
+    g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p .")
+    found = explain_types(g)
+    assert set(found.graph.triples((None, None, None))) == set(infer_types(g).triples((None, None, None)))
+    assert {r.kind for r in found.reasons[(EX.P, RDF.type, SH.PropertyShape)]} >= {"rule", "range"}
 
 
 def test_candidate_values_is_public_and_returns_candidates():
