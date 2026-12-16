@@ -10,6 +10,7 @@ import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import ENTAILMENT, StarLayerGraph
 from starlayer.sparql import StarRuleSet, srl
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -64,7 +65,7 @@ class TestConstruction:
             calls.append(iri.value)
             return _loader(iri)
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader)
+        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=loader))
         assert rules.is_resolved and len(rules.rules) == 2 and calls == [LIB]
         rules.infer(_graph())
         assert calls == [LIB]  # run time reads nothing again
@@ -80,7 +81,7 @@ class TestConstruction:
         def loader(iri):
             raise AssertionError("must not be read")
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader, ignore_imports=True)
+        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=loader, ignore_imports=True))
         assert not rules.is_resolved
         assert rules.infer(_graph()) is not None  # and every run leaves the imports out too
 
@@ -94,16 +95,20 @@ class TestBoundOptionsAreUsed:
         assert len(plain.query("ex:rex ex:seen ?v", base)) == 0 and len(bound.query("ex:rex ex:seen ?v", base)) == 1
         assert not plain.materialize(base).query("ex:rex ex:seen ?v") and bound.materialize(base).query("ex:rex ex:seen ?v")
 
-    def test_a_bound_loader_is_the_default_when_the_imports_were_left_unresolved(self):
-        # ignore_imports=True kept them out of the construction-time resolution; a call that turns it off uses the bound loader
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=_loader, ignore_imports=True)
+    def test_a_call_object_that_turns_ignore_imports_off_brings_its_own_loader(self):
+        # ignore_imports=True kept them out of the construction-time resolution; a call's object replaces the bound one as a whole,
+        # so the loader that resolves them for the call is the call object's
+        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=_loader, ignore_imports=True))
         assert len(rules.infer(_graph())) == 0  # the bound ignore_imports: the document's own rule alone, which needs ex:anc
-        assert len(rules.infer(_graph(), ignore_imports=False)) == 2  # the bound loader resolves them for this call
-        assert len(rules.query("?x ex:known ?y", _graph(), ignore_imports=False)) == 1
-        assert len(rules.plan(ignore_imports=False).strata) >= 1
+        on = StarEntailment(imports_loader=_loader, ignore_imports=False)
+        assert len(rules.infer(_graph(), entailment=on)) == 2
+        assert len(rules.query("?x ex:known ?y", _graph(), entailment=on)) == 1
+        assert len(rules.plan(entailment=on).strata) >= 1
+        with pytest.raises(ExecutionError):  # no loader on the call's object: the bound loader is not borrowed
+            rules.infer(_graph(), entailment=StarEntailment(ignore_imports=False))
 
     def test_a_bound_ignore_imports_applies_to_every_method(self):
-        rules = StarRuleSet(WITH_IMPORT, ignore_imports=True)
+        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ignore_imports=True))
         assert len(rules.infer(_graph())) == 0
         assert len(rules.query("?x ex:known ?y", _graph())) == 0
         assert len(rules.materialize(_graph()).inferred) == 0
@@ -116,7 +121,7 @@ class TestOverridesWinForOneCall:
         base = _animals()
         assert len(rules.infer(base)) == 0
         assert len(rules.infer(base, entailment=ENTAILMENT.RDFS)) == 1
-        assert rules.entailment is None
+        assert rules.entailment.regimes == frozenset()
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)) == 1
         assert rules.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
         assert len(rules.infer(base)) == 0
@@ -128,17 +133,18 @@ class TestOverridesWinForOneCall:
         assert len(rules.infer(base, entailment=None)) == 0
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=None)) == 0
         assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
-        assert rules.entailment == ENTAILMENT.RDFS and len(rules.infer(base)) == 1  # bound again on the next call
+        assert rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
+        assert len(rules.infer(base)) == 1  # bound again on the next call
 
     def test_a_call_loader_wins_over_the_bound_one(self):
         def refusing(iri):
             return None
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=refusing, ignore_imports=True)
+        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=refusing, ignore_imports=True))
         with pytest.raises(ExecutionError):
-            rules.infer(_graph(), imports_loader=refusing, ignore_imports=False)
-        assert len(rules.infer(_graph(), imports_loader=_loader, ignore_imports=False)) == 2
-        assert rules.imports_loader is refusing and rules.ignore_imports is True
+            rules.infer(_graph(), entailment=StarEntailment(imports_loader=refusing, ignore_imports=False))
+        assert len(rules.infer(_graph(), entailment=StarEntailment(imports_loader=_loader, ignore_imports=False))) == 2
+        assert rules.entailment.imports_loader is refusing and rules.entailment.ignore_imports is True
 
     def test_an_unknown_keyword_is_a_type_error(self):
         rules = StarRuleSet(ANC)
@@ -195,26 +201,27 @@ class TestQueryArgumentOrder:
 
 class TestShow:
     def test_to_dict_and_to_json_show_the_options_as_bound(self):
-        rules = StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True, graph=_graph())
+        rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True), graph=_graph())
         shown = rules.to_dict()
-        assert shown["entailment"] == str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)
-        assert shown["imports_loader"] == "_loader"
-        assert shown["ignore_imports"] is True
+        assert shown["entailment"]["regimes"] == [str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)]
+        assert shown["entailment"]["imports_loader"] == "_loader"
+        assert shown["entailment"]["ignore_imports"] is True
         assert shown["graph"]["triples"] == 1
         assert json.loads(rules.to_json()) == shown
 
     def test_unset_options_are_null_and_what_was_shown_before_is_still_shown(self):
         shown = StarRuleSet(ANC).to_dict()
-        assert shown["entailment"] is None and shown["imports_loader"] is None and shown["graph"] is None
-        assert shown["ignore_imports"] is None
-        assert shown["ont_graph"] is None and shown["timeout"] is None and shown["engine"] == "hermit" and shown["cache"] == "auto"
+        assert shown["graph"] is None
+        assert shown["entailment"] == {
+            "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
+        }
         assert {"imports", "rules", "data"} <= set(shown)
         assert shown["rules"][0]["text"].startswith("RULE")
 
     def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
         graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, graph=_graph()))
         decoded = srl._tree_to_ruleset(graph, root)
-        assert decoded.entailment is None and decoded.graph is None and decoded == StarRuleSet(ANC)
+        assert decoded.entailment.regimes == frozenset() and decoded.graph is None and decoded == StarRuleSet(ANC)
 
 
 class TestDatasetInput:
@@ -285,9 +292,9 @@ class TestText:
 
     def test_the_bound_options_are_untouched(self):
         graph = _graph()
-        rules = StarRuleSet(ANC, imports_loader=_loader, graph=graph, entailment=ENTAILMENT.RDFS)
+        rules = StarRuleSet(ANC, graph=graph, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader))
         rules.text = SEEN
-        assert rules.graph is graph and rules.imports_loader is _loader and rules.entailment == ENTAILMENT.RDFS
+        assert rules.graph is graph and rules.entailment.imports_loader is _loader and rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
 
     def test_a_syntax_error_leaves_the_old_rules(self):
         rules = StarRuleSet(ANC)
@@ -298,7 +305,7 @@ class TestText:
         assert rules.rules == before_rules and _predicates(rules) == before and rules.prefixes == {"ex": EX}
 
     def test_an_import_error_from_the_loader_leaves_the_old_rules(self):
-        rules = StarRuleSet(ANC, imports_loader=lambda iri: None)
+        rules = StarRuleSet(ANC, entailment=StarEntailment(imports_loader=lambda iri: None))
         before_rules, before = list(rules.rules), _predicates(rules)
         with pytest.raises(ExecutionError) as raised:
             rules.text = WITH_IMPORT
@@ -306,13 +313,13 @@ class TestText:
         assert rules.rules == before_rules and _predicates(rules) == before and rules.imports == []
 
     def test_imports_in_the_new_text_are_resolved_with_the_bound_loader(self):
-        rules = StarRuleSet(SEEN, imports_loader=_loader)
+        rules = StarRuleSet(SEEN, entailment=StarEntailment(imports_loader=_loader))
         rules.text = WITH_IMPORT
         assert rules.is_resolved and len(rules.rules) == 2
         assert EX + "known" in _predicates(rules)
 
     def test_ignore_imports_bound_skips_them(self):
-        rules = StarRuleSet(SEEN, imports_loader=_loader, ignore_imports=True)
+        rules = StarRuleSet(SEEN, entailment=StarEntailment(imports_loader=_loader, ignore_imports=True))
         rules.text = WITH_IMPORT
         assert rules.imports == [ox.NamedNode(LIB)] and len(rules.rules) == 1
 

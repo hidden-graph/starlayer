@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import StarLayerGraph
@@ -307,23 +308,22 @@ def test_no_public_entailment_applying_callable_has_a_parameter_called_recompute
     assert not offenders, offenders
 
 
-def test_the_cache_option_exists_where_a_kept_copy_is_made():
+def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
     import inspect
 
-    import starlayer.shacl as shacl
+    from starlayer.graph import StarEntailment
 
-    # query() and StarQuery keep the cache setting on their StarEntailment (stage 2); SHACL keeps the plain keyword until stage 3
-    for func in (shacl.StarShaclProcessor, shacl.StarShaclProcessor.evaluate, shacl.evaluate):
-        parameters = inspect.signature(func).parameters
-        assert "cache" in parameters, func
-        assert "entailment" in parameters, func
+    assert "cache" in inspect.signature(StarEntailment).parameters
+    for func in _applying_signatures():
+        assert "cache" not in _accepted_names(func), func
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Every call that applies an entailment regime takes the same seven options under the same names (2026-12-16, stage 4 of
-# docs/working/entailment-and-imports-unification-design-2026-12-16.md); one that cannot use one accepts it and ignores it.
+# Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the six
+# settings it carries (stages 2 and 3 of docs/working/star-entailment-object-design-2026-12-16.md; no aliases).
 
 STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+REMOVED_SETTINGS = STANDARD_ENTAILMENT_OPTIONS[1:]
 
 
 def _accepted_names(func):
@@ -343,39 +343,30 @@ def _accepted_names(func):
     return names
 
 
-def _object_signatures():
-    """The callables that take their entailment settings as one ``StarEntailment`` (stage 2 of docs/working/star-entailment-object-design-2026-12-16.md)."""
+def _applying_signatures():
+    """The callables that apply a regime, or read the imports settings the same object carries: ``query()``, ``infer()``, ``StarQuery``, the SHACL
+    functions and processor methods, and ``StarRuleSet`` with its methods."""
+    import starlayer.shacl as shacl
     from starlayer.graph import StarLayerGraph
     from starlayer.graph.entailment import infer as infer_module
-    from starlayer.sparql import StarQuery
+    from starlayer.sparql import StarQuery, StarRuleSet
 
-    return [StarLayerGraph.query, StarLayerGraph.infer, infer_module.infer, StarQuery]
-
-
-def _applying_signatures():
-    """The callables that still take the seven plain keywords: SHACL and ``StarRuleSet`` until their own stages."""
-    import starlayer.shacl as shacl
-    from starlayer.sparql import StarRuleSet
-
+    graph_side = [StarLayerGraph.query, StarLayerGraph.infer, infer_module.infer, StarQuery]
     processor = shacl.StarShaclProcessor
-    functions = [getattr(shacl, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph")]
-    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets")]
-    rule_set = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize]
-    return [processor, *functions, *methods, *rule_set]
+    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape")
+    functions = [getattr(shacl, name) for name in names]
+    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape")]
+    rule_set = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan]
+    return [*graph_side, processor, *functions, *methods, *rule_set]
 
 
 @pytest.mark.parametrize("func", _applying_signatures(), ids=lambda f: getattr(f, "__qualname__", repr(f)))
-def test_every_entailment_applying_signature_has_the_seven_standard_names(func):
-    missing = [name for name in STANDARD_ENTAILMENT_OPTIONS if name not in _accepted_names(func)]
-    assert not missing, f"{func.__qualname__} lacks {missing}"
-
-
-@pytest.mark.parametrize("func", _object_signatures(), ids=lambda f: getattr(f, "__qualname__", repr(f)))
-def test_query_infer_and_star_query_take_entailment_and_none_of_the_six_settings(func):
-    names = set(_accepted_names(func))
+def test_every_entailment_applying_signature_takes_entailment_and_none_of_the_six_settings(func):
+    names = _accepted_names(func)
     assert "entailment" in names, func.__qualname__
-    present = [n for n in STANDARD_ENTAILMENT_OPTIONS[1:] if n in names]
+    present = [n for n in REMOVED_SETTINGS if n in names]
     assert not present, f"{func.__qualname__} still takes {present}"
+    assert not {"recompute", "inference"} & names, func.__qualname__
 
 
 def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_query():
@@ -395,7 +386,58 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
             StarQuery("ASK { ?s ?p ?o }").run(g, **{name: value})
 
 
-def test_no_other_public_callable_that_takes_entailment_lacks_the_seven_names():
+def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functions_and_the_rule_set():
+    from starlayer.graph import StarLayerDataset, StarLayerGraph
+    from starlayer.shacl import StarShaclProcessor, apply_rules, evaluate, extract_subgraph, target_nodes, target_shapes, validate, validate_each
+    from starlayer.sparql import StarRuleSet
+
+    shapes, data = StarLayerGraph(), StarLayerGraph()
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True}
+    processor = StarShaclProcessor(shapes)
+    rules = StarRuleSet(RULES)
+    ds = StarLayerDataset()
+    ds.default_graph.add((ox.NamedNode("urn:a"), ox.NamedNode("urn:p"), ox.NamedNode("urn:b")))  # an empty dataset has no graph to hand the keywords to
+    for name, value in values.items():
+        kw = {name: value}
+        with pytest.raises(TypeError, match=name):
+            StarShaclProcessor(shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            validate(data, shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            validate_each(ds, shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            apply_rules(data, shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            evaluate(data, shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            extract_subgraph(data, shapes, **kw)
+        with pytest.raises(TypeError, match=name):
+            target_nodes(data_graph=data, shacl_graph=shapes, shape=None, **kw)
+        with pytest.raises(TypeError, match=name):
+            target_shapes(data_graph=data, shacl_graph=shapes, node=None, **kw)
+        with pytest.raises(TypeError, match=name):
+            processor.validate(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            processor.apply_rules(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            processor.evaluate(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            processor.extract_subgraph(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            processor.target_nodes(data_graph=data, shape=None, **kw)
+        with pytest.raises(TypeError, match=name):
+            StarRuleSet(RULES, **kw)
+        with pytest.raises(TypeError, match=name):
+            rules.infer(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            rules.query("?s ?p ?o", data, **kw)
+        with pytest.raises(TypeError, match=name):
+            rules.materialize(data, **kw)
+        with pytest.raises(TypeError, match=name):
+            rules.plan(**kw)
+
+
+def test_no_other_public_callable_that_takes_entailment_lacks_the_listed_names():
     """A new callable that takes ``entailment=`` must join ``_applying_signatures`` (or be a callable that only forwards ``**kwargs``)."""
     import inspect
 
@@ -412,14 +454,9 @@ def test_no_other_public_callable_that_takes_entailment_lacks_the_seven_names():
     assert not unlisted, unlisted
 
 
-def test_infer_and_rule_set_timeout_none_and_no_recompute_or_inference_parameter_anywhere():
+def test_a_rule_set_timeout_default_lives_on_the_object():
     import inspect
 
-    offenders = []
-    for func in _applying_signatures():
-        names = set(inspect.signature(func).parameters)
-        offenders += [f"{func.__qualname__}:{bad}" for bad in ("recompute", "inference") if bad in names]
-    assert not offenders, offenders
-    from starlayer.sparql import StarRuleSet
+    from starlayer.graph import StarEntailment
 
-    assert inspect.signature(StarRuleSet).parameters["timeout"].default is None
+    assert inspect.signature(StarEntailment).parameters["timeout"].default is None

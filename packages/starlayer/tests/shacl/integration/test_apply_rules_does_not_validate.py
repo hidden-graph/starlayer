@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import RulesResult, StarShaclProcessor, apply_rules, validate
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PFX = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -81,13 +82,10 @@ def test_the_options_rule_execution_uses_are_accepted() -> None:
     result = apply_rules(
         g(DATA),
         g(OWN_SHAPES),
-        entailment=ENTAILMENT.RDFS,
-        cache="auto",
+        entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto", ignore_imports=False, imports_loader=None),
         subclass_of_in_shapes_graph=False,
         meta_shacl=False,
         meta_shapes_extra=(),
-        ignore_imports=False,
-        imports_loader=None,
         max_iterations=10,
     )
     assert len(result.inferred_graph) == 1

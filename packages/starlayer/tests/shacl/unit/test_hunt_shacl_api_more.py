@@ -7,6 +7,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph.core import StarLayerGraph
 from starlayer.shacl import validate
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -35,7 +36,7 @@ def test_meta_shacl_prefix_through_owl_imports():
         ox.NamedNode("http://ex/g"),
     )
     d = g("<http://ex/n> <http://lib/p> 1 .")
-    assert validate(d, sg, ignore_imports=True, meta_shacl=True).conforms is False
+    assert validate(d, sg, entailment=StarEntailment(ignore_imports=True), meta_shacl=True).conforms is False
 
 
 def test_meta_shacl_prefix_from_shapes_graph_declare_without_sh_prefixes():
@@ -56,8 +57,8 @@ def test_validate_without_shapes_graph_resolves_imports_with_loader():
     imported = "<http://e/imp> a owl:Ontology . ex:T a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:Literal ."
     data = g("ex:a ex:p 1 . <http://e/onto> a owl:Ontology ; owl:imports <http://e/imp> .")
     loader = lambda iri: g(imported)  # noqa: E731
-    assert validate(data, imports_loader=loader).conforms is False
-    assert validate(data, data, imports_loader=loader).conforms is False
+    assert validate(data, entailment=StarEntailment(imports_loader=loader)).conforms is False
+    assert validate(data, data, entailment=StarEntailment(imports_loader=loader)).conforms is False
 
 
 def test_validate_without_shapes_graph_unresolved_import_raises():
@@ -75,7 +76,7 @@ def test_used_shapes_graph_kept_when_imports_resolved_with_loader():
     loader = lambda iri: g("<http://e/imp> a owl:Ontology . ex:T a sh:NodeShape ; sh:targetNode ex:a ; sh:minCount 1 .")  # noqa: E731
     data = g("ex:a ex:p 1 .")
     used = ox.NamedNode("http://www.w3.org/ns/shacl#usedShapesGraph")
-    r = validate(data, shapes, imports_loader=loader)
+    r = validate(data, shapes, entailment=StarEntailment(imports_loader=loader))
     assert [o for _, _, o in r.report_graph.triples((None, used, None))] == [ox.NamedNode("http://e/shapesG")]
 
 
@@ -111,11 +112,11 @@ def test_apply_rules_runs_rules_of_imported_shapes():
 
     main = g("<http://e/main> a owl:Ontology ; owl:imports <http://e/lib> .")
     d = g("ex:n a ex:C .")
-    r = apply_rules(d, main, imports_loader=lambda iri: g(_RULE))
+    r = apply_rules(d, main, entailment=StarEntailment(imports_loader=lambda iri: g(_RULE)))
     assert len(r.inferred_graph) == 1
     # the rules-then-validate path reads the imported rules too: the shape's minCount holds only because the rule ran
-    assert validate(d, main, rules=True, imports_loader=lambda iri: g(_RULE)).conforms is True
-    assert validate(d, main, rules=False, imports_loader=lambda iri: g(_RULE)).conforms is False
+    assert validate(d, main, rules=True, entailment=StarEntailment(imports_loader=lambda iri: g(_RULE))).conforms is True
+    assert validate(d, main, rules=False, entailment=StarEntailment(imports_loader=lambda iri: g(_RULE))).conforms is False
 
 
 # --- extract_shapes_graph(include_referenced=True) copies every shape the members name

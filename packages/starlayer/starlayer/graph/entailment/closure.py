@@ -1,8 +1,9 @@
-"""The options every call that applies an entailment regime takes, checked in one place, and the closed view they ask for.
+"""The options every call that applies an entailment regime takes, checked in one place.
 
-Since stage 2 of the star-entailment design ``query()``, ``infer()`` and ``StarQuery`` take a ``StarEntailment`` and no longer use this module
-(the object checks its own settings with the ``"shacl"`` rules). SHACL and ``StarRuleSet`` still take plain keywords: they check them with
-:func:`normalise` and take the closed read-only view through :func:`closed_view`, which they drop in stages 3 and 4. Private to the package.
+Since stage 3 of the star-entailment design every caller (``query()``, ``infer()``, ``StarQuery``, SHACL and ``StarRuleSet``) takes a
+``StarEntailment``, which checks its own settings with :func:`normalise` (the ``"shacl"`` rules) and keeps the closed copy itself
+(``star_entailment.py``); ``closed_view`` is gone. What is left here, ``EntailmentOptions`` with :func:`normalise`, and the store-level cache of
+``cache.py`` (``entailed_store_view``, ``StoreVersion.entailed``) that only a test still uses, go in stage 4. Private to the package.
 """
 
 from __future__ import annotations
@@ -84,24 +85,6 @@ def _check_engine_timeout(regimes: frozenset[str], direct: bool, engine: Any, ti
         raise ValueError(f"engine={engine!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit engine= otherwise.")
     if timeout is not None:
         raise ValueError(f"timeout={timeout!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit timeout= otherwise.")
-
-
-def closed_view(graph: Any, options: EntailmentOptions, *, _report_inconsistent: bool = False) -> Any:
-    """``graph`` itself when ``options`` name no regime, else the read-only closed copy of its store (``cache.entailed_store_view``: the kept
-    copy shared by SPARQL and SHACL, the ontology graph and ``cache`` handled there). ``_report_inconsistent`` is the private SHACL switch."""
-    if not options.entailment:
-        return graph
-    from starlayer.graph.entailment import cache as kept
-
-    return kept.entailed_store_view(
-        graph,
-        options.entailment,
-        engine=options.engine,
-        timeout=options.timeout,
-        ont_graph=options.ont_graph,
-        cache=options.cache,
-        _report_inconsistent=_report_inconsistent,
-    )
 
 
 def ontology_for(ont_graph: Any, imported: Any) -> Any:

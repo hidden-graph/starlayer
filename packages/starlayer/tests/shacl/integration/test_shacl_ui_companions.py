@@ -17,6 +17,7 @@ from tests.support.terms import RDF, NamedNode, Namespace
 from ._widgets import select_widget, select_widgets, without_value
 
 from ._rdflib_view import rd
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 
 def _onto(name):
@@ -117,7 +118,7 @@ def test_the_scores_layer_is_well_formed(scores, shacl_shacl) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         meta_validate(scores)
-    assert StarShaclProcessor(shacl_graph=shacl_shacl).validate(data_graph=scores, ignore_imports=True).conforms
+    assert StarShaclProcessor(shacl_graph=shacl_shacl).validate(data_graph=scores, entailment=StarEntailment(ignore_imports=True)).conforms
 
 
 def _paths_by_widget(scores) -> dict:
@@ -185,7 +186,7 @@ def test_the_baseline_is_a_well_formed_shapes_graph(baseline) -> None:
 
 
 def test_the_baseline_scores_are_well_formed_widget_scores(baseline, shacl_shacl) -> None:
-    result = StarShaclProcessor(shacl_graph=shacl_shacl).validate(data_graph=baseline, ignore_imports=True)
+    result = StarShaclProcessor(shacl_graph=shacl_shacl).validate(data_graph=baseline, entailment=StarEntailment(ignore_imports=True))
     assert result.conforms
 
 

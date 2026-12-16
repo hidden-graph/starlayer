@@ -6,6 +6,7 @@ import pytest
 from starlayer.graph import StarLayerGraph
 from starlayer.shacl import ShapeError, apply_rules, validate
 from tests.support.terms import NamedNode, Namespace
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 pytestmark = pytest.mark.shacl
 
@@ -100,7 +101,7 @@ def test_rule_set_accepts_a_plain_str_iri(rule_set):
 )
 def test_ont_graph_triples_are_not_copied_into_inferred_graph(shapes):
     ont = g("ex:E rdfs:subClassOf ex:D .")
-    result = apply_rules(g("ex:a a ex:E ."), g(shapes), ont_graph=ont)
+    result = apply_rules(g("ex:a a ex:E ."), g(shapes), entailment=StarEntailment(ont_graph=ont))
     assert not list(result.inferred_graph.triples((EX.E, None, None)))
 
 

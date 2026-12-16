@@ -1370,12 +1370,12 @@ class Materialization:
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None, ont_graph=None, engine="hermit", timeout=None, cache="auto",
-                 imports_loader=None, ignore_imports=None):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None):
+        from starlayer.graph.entailment import star_entailment
+
         self.ruleset = ruleset
         self._source = base_graph
-        self._options = dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache,
-                             imports_loader=imports_loader, ignore_imports=ignore_imports)
+        self._settings = star_entailment.resolve(entailment)
         self._evaluation: _Evaluation | None = None
         self._inferred = None
         self._watch = None
@@ -1385,7 +1385,7 @@ class Materialization:
     def refresh(self) -> None:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
-        rules, base = self.ruleset._prepare(self._source, self._options)  # the imports first, then the closed view as infer() reads it
+        rules, base = self.ruleset._prepare(self._source, self._settings)  # the imports first, then the closed view as infer() reads it
         self._evaluation = _evaluate(base, rules)
         self._inferred = None
         self._stamp = stamp
@@ -1396,7 +1396,7 @@ class Materialization:
         made through StarLayer."""
         from starlayer.graph.execution import union
 
-        ontology = getattr(self._options.get("ont_graph"), "store", None)
+        ontology = getattr(self._settings.ont_graph, "store", None)
         return (self._graph_stamp(), union.version_of(ontology).stamp() if isinstance(ontology, ox.Store) else None)
 
     def _graph_stamp(self):

@@ -61,7 +61,7 @@ def test_one_call_with_three_kinds_unresolved_gives_one_error_listing_all():
     shapes = importing("shapes", n("shapes-import"))
     ont = importing("ont", n("ont-import"))
     with pytest.raises(ExecutionError) as caught:
-        validate(data, shapes, ont_graph=ont)
+        validate(data, shapes, entailment=StarEntailment(ont_graph=ont))
     assert caught.value.kind == "import"
     assert caught.value.unresolved == (n("data-import"), n("ont-import"), n("shapes-import"))
 
@@ -72,7 +72,7 @@ def test_a_loader_that_answers_only_some_leaves_the_rest_in_the_one_error():
     ont = importing("ont", n("ont-import"))
     loader = Loader({n("ont-import"): ontology(n("ont-import"))})
     with pytest.raises(ExecutionError) as caught:
-        validate(data, shapes, ont_graph=ont, imports_loader=loader)
+        validate(data, shapes, entailment=StarEntailment(ont_graph=ont, imports_loader=loader))
     assert caught.value.unresolved == (n("data-import"), n("shapes-import"))
 
 
@@ -119,7 +119,7 @@ def test_resolution_happens_before_any_reasoning(monkeypatch):
     with pytest.raises(ExecutionError):
         data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
     with pytest.raises(ExecutionError):
-        validate(data, importing("shapes", n("shapes-import")), ont_graph=ont, entailment=ENTAILMENT["OWL-RDF-Based"])
+        validate(data, importing("shapes", n("shapes-import")), entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
     assert ran == {"delta": 0, "copies": 0}
 
 
@@ -145,12 +145,12 @@ def test_ignore_imports_skips_every_kind():
     data = importing("data", n("data-import"))
     shapes = importing("shapes", n("shapes-import"))
     ont = importing("ont", n("ont-import"))
-    assert validate(data, shapes, ont_graph=ont, ignore_imports=True, imports_loader=loader).conforms
-    assert StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, ignore_imports=True, imports_loader=loader).validate(data).conforms
+    assert validate(data, shapes, entailment=StarEntailment(ont_graph=ont, ignore_imports=True, imports_loader=loader)).conforms
+    assert StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont, ignore_imports=True, imports_loader=loader)).validate(data).conforms
     data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
-    ruleset.infer(StarLayerGraph(), ignore_imports=True, imports_loader=loader)
+    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=True, imports_loader=loader))
     assert loader.calls == []
 
 
@@ -176,7 +176,7 @@ def test_a_loader_that_declares_kind_receives_graph_for_owl_imports():
         return ontology(iri)
 
     importing("root", n("a")).infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
-    validate(importing("d", n("b")), importing("s", n("c")), imports_loader=loader)
+    validate(importing("d", n("b")), importing("s", n("c")), entailment=StarEntailment(imports_loader=loader))
     assert sorted(seen, key=lambda t: t[0].value) == [(n("a"), "graph"), (n("b"), "graph"), (n("c"), "graph")]
 
 
@@ -290,17 +290,18 @@ def test_a_processor_loader_beats_the_graph_and_a_call_beats_the_processor():
     call, bound, graph = _loaders()
     shapes = importing("shapes", n("schema"), imports_loader=graph)
     data = StarLayerGraph()
-    StarShaclProcessor(shacl_graph=shapes, imports_loader=bound).validate(data)
+    StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(imports_loader=bound)).validate(data)
     assert bound.calls == [n("schema")] and graph.calls == []
     shapes2 = importing("shapes", n("schema"), imports_loader=graph)
-    StarShaclProcessor(shacl_graph=shapes2, imports_loader=bound).validate(data, imports_loader=call)
+    StarShaclProcessor(shacl_graph=shapes2, entailment=StarEntailment(imports_loader=bound)).validate(data, entailment=StarEntailment(imports_loader=call))
     assert call.calls == [n("schema")] and graph.calls == []
 
 
 def test_a_rule_sets_bound_loader_is_used_and_a_calls_beats_it():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
-    ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", imports_loader=lambda iri: seen.append("bound") or docs, ignore_imports=True)
-    ruleset.infer(StarLayerGraph(), ignore_imports=False)
-    ruleset.infer(StarLayerGraph(), ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs)
-    assert seen == ["bound", "call"]
+    ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", entailment=StarEntailment(imports_loader=lambda iri: seen.append("bound") or docs, ignore_imports=True))
+    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs))
+    assert seen == ["call"]  # a call's object replaces the bound one as a whole: the bound loader is not asked
+    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=ruleset.entailment.imports_loader))
+    assert seen == ["call", "bound"]

@@ -19,6 +19,7 @@ from starlayer.errors import ExecutionError
 from starlayer.shacl import StarShaclProcessor, target_nodes
 from starlayer.shacl.engine.terms import to_engine
 from tests.support.terms import RDF, Namespace
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -205,8 +206,7 @@ class TestTargetNodesRespectsEntailment:
             data_graph=data,
             shacl_graph=_shapes(),
             shape=EX.EmployeeShape,
-            ont_graph=ont,
-            entailment=ENTAILMENT.RDFS,
+            entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont),
         )
 
         assert set(data) == before_data
@@ -225,6 +225,6 @@ class TestTargetNodesRespectsEntailment:
         data = StarLayerGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:worksAt ex:Acme .", format="turtle")
 
-        schema = StarShaclProcessor(shacl_graph=_shapes(), ont_graph=ont, entailment=ENTAILMENT.RDFS)
+        schema = StarShaclProcessor(shacl_graph=_shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         nodes = schema.target_nodes(data_graph=data, shape=EX.EmployeeShape)
         assert nodes == (to_engine(EX.alice),)

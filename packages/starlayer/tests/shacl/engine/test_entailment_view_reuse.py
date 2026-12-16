@@ -1,5 +1,5 @@
-"""Validating the same data again does not run the entailment closure again: ``entailed_view`` returns the entailed copy that
-``graph/entailment/cache.py`` keeps on the store, until the store is written to through the package (the write count; a write straight
+"""Validating the same data again does not run the entailment closure again: ``entailed_view`` returns the entailed copy that the
+``StarEntailment`` object (``graph/entailment/star_entailment.py``) keeps for the store, until the store is written to through the package (the write count; a write straight
 to the store needs ``union.touch()``). The tests here are about a change, made through the package, being noticed: a stale copy would
 give a wrong report."""
 
@@ -7,8 +7,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarLayerGraph
-from starlayer.graph.entailment import cache as cache_module
+from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.execution import union
 from starlayer.shacl import validate
@@ -90,17 +89,19 @@ def test_replacing_one_triple_by_another_is_noticed(closures):
     assert ox.NamedNode(EX + "Person") not in types_of(after, "a") and ox.NamedNode(EX + "Worker") in types_of(after, "a")
 
 
-def test_the_ontology_graph_is_part_of_the_key(closures):
+def test_the_ontology_graph_is_part_of_the_object_and_a_change_to_it_is_noticed(closures):
     d = data()
     plain = ent.entailed_view(d, ENTAILMENT.RDFS)
-    with_ont = ent.entailed_view(d, ENTAILMENT.RDFS, g("ex:Person rdfs:subClassOf ex:Agent ."))
+    with_ont = ent.entailed_view(d, StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:Person rdfs:subClassOf ex:Agent .")))
     assert with_ont is not plain
     assert ox.NamedNode(EX + "Agent") in types_of(with_ont, "a") and ox.NamedNode(EX + "Agent") not in types_of(plain, "a")
     assert not any(with_ont.triples((ox.NamedNode(EX + "Person"), None, ox.NamedNode(EX + "Agent"))))  # the ontology's own triples stay out
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
-    first = ent.entailed_view(d, ENTAILMENT.RDFS, ont)
+    mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)
+    first = ent.entailed_view(d, mine)
+    assert ent.entailed_view(d, mine) is first
     ont.add((ox.NamedNode(EX + "Agent"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf"), ox.NamedNode(EX + "Thing")))
-    changed = ent.entailed_view(d, ENTAILMENT.RDFS, ont)
+    changed = ent.entailed_view(d, mine)
     assert changed is not first and ox.NamedNode(EX + "Thing") in types_of(changed, "a")
 
 
@@ -110,14 +111,6 @@ def test_each_regime_is_kept_separately(closures):
     rdf = ent.entailed_view(d, ENTAILMENT.RDF)
     assert rdfs is not rdf
     assert ent.entailed_view(d, ENTAILMENT.RDFS) is rdfs and ent.entailed_view(d, ENTAILMENT.RDF) is rdf
-
-
-def test_the_kept_copies_are_bounded():
-    d = data()
-    for i in range(10):
-        d_ont = g(f"ex:K{i} a ex:Employee .")
-        ent.entailed_view(d, ENTAILMENT.RDFS, d_ont)
-    assert len(union.version_of(d.store).entailed.entries) <= cache_module.MAX_ENTRIES
 
 
 def test_the_view_holds_the_data_and_what_the_closure_adds_and_the_data_is_untouched():

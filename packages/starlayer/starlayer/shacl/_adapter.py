@@ -45,9 +45,6 @@ VALIDATE_OPTIONS = frozenset(
         "abort_on_first",
         "abort_on_error",
         "entailment",
-        "engine",
-        "timeout",
-        "cache",
         "subclass_of_in_shapes_graph",
     }
 )
@@ -95,9 +92,6 @@ def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
     out["abort_on_first"] = bool(options.get("abort_on_first") or options.get("abort_on_error"))
     if options.get("subclass_of_in_shapes_graph"):
         out["subclass_of_in_shapes_graph"] = True
-    for name in ("engine", "timeout", "cache"):  # entailment: the engine's own defaults apply when not given
-        if options.get(name) is not None:
-            out[name] = options[name]
     meta = options.get("meta_shacl")
     if meta:
         out["meta_shacl"] = meta
@@ -156,17 +150,18 @@ def reject_unknown_options(kwargs: dict[str, Any]) -> None:
     if unknown:
         raise TypeError(
             f"unknown option(s) {', '.join(unknown)}; the options are {', '.join(sorted(VALIDATE_OPTIONS))} "
-            "(entailment is an entailment regime IRI, ENTAILMENT.RDFS for example)"
+            "(entailment is an entailment regime IRI such as ENTAILMENT.RDFS, or a StarEntailment: the ontology graph, engine, timeout, cache and "
+            "imports settings are its)"
         )
 
 
-def _check_imports(data: Any, shapes: Any, ont: Any, loader: Any, ignore_imports: bool | None) -> None:
-    """The ``owl:imports`` of the shapes graph, the ontology graph and the data graph (each graph's own loader and flag, overridden by the call's)
-    are resolved or the call raises one ``ExecutionError`` kind ``"import"`` before the meta preflight runs; ``engine.api.validate`` asks
+def _check_imports(data: Any, shapes: Any, settings: Any) -> None:
+    """The ``owl:imports`` of the shapes graph, the ontology graph and the data graph (each graph's own loader and flag, overridden by the
+    settings') are resolved or the call raises one ``ExecutionError`` kind ``"import"`` before the meta preflight runs; ``engine.api.validate`` asks
     again and finds the kept result."""
-    from starlayer.shacl.engine.imports import resolve_inputs
+    from starlayer.shacl.engine.entailment import resolve_run_imports
 
-    resolve_inputs(data, shapes, ont, imports_loader=loader, ignore_imports=ignore_imports)
+    resolve_run_imports(data, shapes, settings)
 
 
 def _normalise(data: Any, shapes: Any, ont: Any) -> tuple[Any, Any, Any]:
@@ -261,13 +256,10 @@ def validate(
     *,
     data_graph: Any,
     shacl_graph: Any,
-    ont_graph: Any,
     entailment: Any = None,
     mode: Any = None,
     options: dict[str, Any],
     option_defaults: dict[str, Any] | None = None,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
     meta_shapes_extra: Any = (),
     data_graph_iri: Any = None,
     shapes_graph_iri: Any = None,
@@ -279,11 +271,12 @@ def validate(
     engine_limits: dict[str, Any] | None = None,
 ) -> Any:
     """``validate()`` on the engine: a ``ValidationReport``. ``options`` is the caller's ``**kwargs`` (option overrides);
-    ``entailment`` is the keyword of ``validate()``, or the schema's bound regime.
+    ``entailment`` is the keyword of ``validate()``, or the processor's bound object.
     ``option_defaults`` are a processor's constructor options: below the ``mode`` preset, which is below ``options``.
     ``checked`` is a processor's ``CheckedShapes``: its compiled plan and meta-SHACL result are reused for its shapes graph.
     ``engine_limits`` are engine parameters the public functions do not take (``max_validation_depth``), for callers inside
     the package that validate their own shapes (:func:`validate_bounded`)."""
+    from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine import api
     from starlayer.shacl.results import ValidationReport
     from starlayer.shacl.validation_modes import resolve_mode_options
@@ -291,11 +284,12 @@ def validate(
     reject_unknown_options(options)
     resolved = resolve_mode_options(mode, overrides=options, defaults=option_defaults)
     entailment = resolved.get("entailment", entailment) if "entailment" in options else entailment
+    settings = star_entailment.resolve(entailment)
     engine_kwargs = translate_validate_options(resolved)
     engine_kwargs.update(engine_limits or {})
 
     original = data_graph
-    data, shapes, ont = _normalise(data_graph, shacl_graph, ont_graph)
+    data, shapes, _ont = _normalise(data_graph, shacl_graph, None)
     cache = _PLAN_CACHE.get()
     if cache is not None and shacl_graph is not None:
         # keep the caller's shapes object alive next to its normalised form, so the (id-keyed) Plan cache stays valid and
@@ -307,7 +301,7 @@ def validate(
             "construct with StarShaclProcessor(shacl_graph=...). (If you only "
             "want to record where the shapes came from, pass shapes_graph_iri=.)"
         )
-    _check_imports(data, shapes, ont, imports_loader, ignore_imports)
+    _check_imports(data, shapes, settings)
     meta_shacl = engine_kwargs.pop("meta_shacl", None)
     if checked is not None and shapes is not None:
         if meta_shacl:
@@ -320,20 +314,17 @@ def validate(
     outcome = api.validate(
         data,
         shapes,
-        entailment=entailment,
-        ont_graph=ont,
+        entailment=settings,
         data_graph_iri=data_graph_iri,
         shapes_graph_iri=shapes_graph_iri,
         shapes_graph_resource=shapes_graph_resource,
         specification_graph=specification_graph,
         include_used_configuration=include_used_configuration,
         build=build,
-        imports_loader=imports_loader,
-        ignore_imports=ignore_imports,
         meta_shapes_extra=meta_shapes_extra,
         plan_cache=cache,
         prebuilt_plan=prebuilt_plan,
-        configuration_extra=_preflight_configuration(meta_shacl, imports_loader, meta_shapes_extra),
+        configuration_extra=_preflight_configuration(meta_shacl, settings.imports_loader, meta_shapes_extra),
         **engine_kwargs,
     )
     floor = engine_kwargs.get("conformance_disallows")
@@ -353,7 +344,7 @@ def validate(
 
 
 def validate_bounded(
-    data_graph: Any, shacl_graph: Any, *, ont_graph: Any = None, entailment: Any = None, max_validation_depth: int, allow_warnings: bool = False
+    data_graph: Any, shacl_graph: Any, *, entailment: Any = None, max_validation_depth: int, allow_warnings: bool = False
 ) -> Any:
     """:func:`validate` with an explicit shape-nesting bound, for the package's own checks of its fixed shapes (``sqe:``, SRL,
     Manchester syntax), which the public ``starlayer.shacl.validate()`` no longer lets a caller set. With ``allow_warnings`` a
@@ -361,7 +352,6 @@ def validate_bounded(
     return validate(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
-        ont_graph=ont_graph,
         entailment=entailment,
         options={"allow_warnings": True} if allow_warnings else {},
         engine_limits={"max_validation_depth": max_validation_depth},
@@ -400,14 +390,9 @@ def _rule_set_iris(rule_set: Any) -> list[Any] | None:
 RULES_OPTIONS = frozenset(
     {
         "entailment",
-        "engine",
-        "timeout",
-        "cache",
         "subclass_of_in_shapes_graph",
         "meta_shacl",
         "meta_shapes_extra",
-        "ignore_imports",
-        "imports_loader",
         "max_iterations",
         "max_triples",
     }
@@ -435,7 +420,8 @@ def reject_options_for_rules(options: dict[str, Any]) -> None:
     if unknown:
         raise TypeError(
             f"unknown option(s) {', '.join(unknown)}; the options of apply_rules() are {', '.join(sorted(RULES_OPTIONS))} "
-            "(entailment is an entailment regime IRI, ENTAILMENT.RDFS for example)"
+            "(entailment is an entailment regime IRI such as ENTAILMENT.RDFS, or a StarEntailment: the ontology graph, engine, timeout, cache and "
+            "imports settings are its)"
         )
 
 
@@ -443,14 +429,14 @@ def apply_rules(
     *,
     data_graph: Any,
     shacl_graph: Any,
-    ont_graph: Any,
     include_source_rule_provenance: bool,
     rule_set: Any,
     options: dict[str, Any],
 ) -> Any:
     """``apply_rules()`` on the engine: a ``RulesResult``."""
+    from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine import rules
-    from starlayer.shacl.engine.entailment import resolve_data_view
+    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
     from starlayer.shacl.results import RulesResult
 
     reject_options_for_rules(options)
@@ -459,27 +445,14 @@ def apply_rules(
         check_max_iterations(rule_limits["max_iterations"])
     if "max_triples" in rule_limits:
         check_max_triples(rule_limits["max_triples"])
-    data, shapes, ont = _normalise(
-        data_graph, shacl_graph if shacl_graph is not None else data_graph, ont_graph
-    )
+    settings = star_entailment.resolve(options.get("entailment"))
+    data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
     if options.get("meta_shacl"):  # the same preflight as validate(), on the shapes graph as given
         _meta_preflight(shapes, options.get("meta_shapes_extra") or ())
-    from starlayer.shacl.engine.imports import resolve_inputs
-
-    # the rules of an imported module run too: imports first, as validate() does (the graphs' own settings, the call's override them)
-    shapes, ont = resolve_inputs(
-        data, shapes, ont, imports_loader=options.get("imports_loader"), ignore_imports=options.get("ignore_imports")
-    )
+    # the rules of an imported module run too: imports first, as validate() does (the graphs' own settings, the object's override them)
+    shapes = resolve_run_imports(data, shapes, settings)
     # the rules see the entailed graph (kept as an overlay; entailed triples are not inferred)
-    base = resolve_data_view(
-        data,
-        shapes,
-        entailment=options.get("entailment"),
-        ont_graph=ont,
-        engine=options.get("engine") or "hermit",
-        timeout=options.get("timeout"),
-        cache=options.get("cache") or "auto",
-    )
+    base = resolve_data_view(data, shapes, entailment=settings)
     result = rules.apply_rules(
         base,
         shapes,
@@ -514,54 +487,36 @@ def apply_rules(
 def evaluate(
     data_graph: Any,
     shacl_graph: Any,
-    ont_graph: Any,
     *,
     entailment: Any,
     focus_nodes: Any,
     properties: Any,
     rules_entailment: bool,
     validate: bool = False,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
 ) -> Any:
     """``evaluate()`` on the engine (a plain graph)."""
     from starlayer.shacl.engine.evaluate import evaluate as engine_evaluate
 
-    data, shapes, ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, ont_graph)
+    data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
     return engine_evaluate(
         data,
         shapes,
-        ont,
         entailment=entailment,
-        engine=engine,
-        timeout=timeout,
-        cache=cache,
         focus_nodes=focus_nodes,
         properties=properties,
         rules_entailment=rules_entailment,
         validate=validate,
-        imports_loader=imports_loader,
-        ignore_imports=ignore_imports,
     )
 
 
 def extract_subgraph(
     data_graph: Any,
     shacl_graph: Any,
-    ont_graph: Any,
     *,
     shape: Any,
     focus_node: Any,
     entailment: Any,
     include_targets: bool,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
 ) -> Any:
     """``extract_subgraph()`` on the engine (an ``StarLayerGraph``)."""
     from starlayer.shacl.engine.subgraph import extract_subgraph as engine_extract
@@ -569,16 +524,10 @@ def extract_subgraph(
     return engine_extract(
         data_graph,
         shacl_graph,
-        ont_graph,
         shape=shape,
         focus_node=focus_node,
         entailment=entailment,
         include_targets=include_targets,
-        imports_loader=imports_loader,
-        ignore_imports=ignore_imports,
-        engine=engine,
-        timeout=timeout,
-        cache=cache,
     )
 
 
@@ -587,34 +536,14 @@ def target_nodes(
     data_graph: Any,
     shacl_graph: Any,
     shape: Any,
-    ont_graph: Any,
     entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them."""
     from starlayer.shacl.engine import api
 
-    data, shapes, ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, ont_graph)
-    return tuple(
-        api.target_nodes(
-            data,
-            shapes,
-            shape,
-            ont_graph=ont,
-            entailment=entailment,
-            engine=engine,
-            timeout=timeout,
-            cache=cache,
-            subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
-            imports_loader=imports_loader,
-            ignore_imports=ignore_imports,
-        )
-    )
+    data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
+    return tuple(api.target_nodes(data, shapes, shape, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph))
 
 
 def target_shapes(
@@ -622,34 +551,14 @@ def target_shapes(
     data_graph: Any,
     shacl_graph: Any,
     node: Any,
-    ont_graph: Any,
     entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The shapes that target ``node`` in ``data_graph``, as ``validate()`` resolves them."""
     from starlayer.shacl.engine import api
 
-    data, shapes, ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, ont_graph)
-    return tuple(
-        api.target_shapes(
-            data,
-            shapes,
-            node,
-            ont_graph=ont,
-            entailment=entailment,
-            engine=engine,
-            timeout=timeout,
-            cache=cache,
-            subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
-            imports_loader=imports_loader,
-            ignore_imports=ignore_imports,
-        )
-    )
+    data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
+    return tuple(api.target_shapes(data, shapes, node, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph))
 
 
 def candidate_values(
@@ -731,8 +640,10 @@ def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_re
     return engine_extract(shapes_graph, shapes_graph_iri, include_referenced=include_referenced)
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, ignore_imports: bool | None = None) -> Any:
-    """``StarShaclProcessor.close_shape`` on the engine."""
+def close_shape(shapes_graph: Any, shape: Any, *, entailment: Any = None) -> Any:
+    """``StarShaclProcessor.close_shape`` on the engine: only the imports settings of ``entailment`` are read (no regime applies to a shapes graph read as it is)."""
+    from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.shapes_graphs import close_shape as engine_close
 
-    return engine_close(shapes_graph, shape, imports_loader=imports_loader, ignore_imports=ignore_imports)
+    settings = star_entailment.resolve(entailment)
+    return engine_close(shapes_graph, shape, imports_loader=settings.imports_loader, ignore_imports=settings.ignore_imports)

@@ -1,38 +1,36 @@
-"""Entailment regimes for the SHACL engine: ``entailed_view`` and ``resolve_data_view``.
+"""Entailment regimes for the SHACL engine: ``run_settings``, ``entailed_view`` and ``resolve_data_view``.
 
-The closure is the project's own (``StarLayerGraph.infer``: the RDFS closure native on pyoxigraph, the OWL 2 RL fragment by ``owlrl``
-for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus ``ont_graph``. The
-result is the entailed copy of the data's store that ``graph/entailment/cache.py`` keeps once per store and shares with SPARQL
-query-time entailment: whichever of the two asks for a regime first computes it, the other finds it. The copy holds the data and the
-entailed triples; ``ont_graph``'s own triples are visible to the reasoning but never stored in it. The caller's graphs are never mutated
-and nothing may write to the copy (rules write to an overlay on top of it, ``rules.new_overlay``). Class targets and ``sh:class`` read
-``rdf:type`` / ``rdfs:subClassOf`` straight from the copy, so the domain/range-inferred types and the subclass closure are seen like
-any other triple.
+The closure is the project's own (``StarLayerGraph.infer``: the RDFS closure native on pyoxigraph, the OWL 2 RL fragment by ``owl:rl``
+for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus the settings' ``ont_graph``.
+The settings are one ``StarEntailment`` (``graph/entailment/star_entailment.py``) and the result is the entailed copy that object keeps for
+the data's store: every class given the same object (``query()``, a processor, a ``StarRuleSet``) finds the copy another made. The copy
+holds the data and the entailed triples; the ontology graph's own triples are visible to the reasoning but never stored in it. The
+caller's graphs are never mutated and nothing may write to the copy (rules write to an overlay on top of it, ``rules.new_overlay``).
+Class targets and ``sh:class`` read ``rdf:type`` / ``rdfs:subClassOf`` straight from the copy, so the domain/range-inferred types and
+the subclass closure are seen like any other triple.
 
 The copy is kept until the store is written through this package (the write count of the store, ``union.version_of``; a write on a raw
-store reference needs ``union.touch()``), or until ``clear_entailment_cache()``; ``cache=`` ("auto", "no-refresh", "drop") says
-when it is made again, as for ``query()``. RDF and RDFS are a copy here too: SHACL reads the data through triple lookups, not SPARQL
-text, so the query rewrite that answers them for ``query()`` cannot serve it (``docs/working`` notes the measurement).
+store reference needs ``union.touch()``), or until the object is cleared; the object's ``cache`` says when it is made again. RDF and RDFS
+are a copy here too: SHACL reads the data through triple lookups, not SPARQL text, so the query rewrite that answers them for ``query()``
+cannot serve it (``docs/working`` notes the measurement).
 
-``sh:entailment`` on the shapes graph (SHACL 1.2 Core 1.4) selects the regimes; ``sh:RulesEntailment`` and rule-set IRIs are
-left to ``rules.entailment_selection``. Several regimes combine into one entry, ``OWL-Direct`` too: the entailments of every
-regime in the set, the others also seeing what OWL-Direct inferred (``infer._delta_for``; not a fixpoint over all of them).
+``sh:entailment`` on the shapes graph (SHACL 1.2 Core 1.4) names regimes that apply to that run ON TOP of the object's: the run uses a
+derived read-only object (``StarEntailment.with_extra_regimes``) that holds its copy in the user's object under its own key, and the user's
+object is never changed. ``sh:RulesEntailment`` and rule-set IRIs are left to ``rules.entailment_selection``. Several regimes combine into
+one entry, ``OWL-Direct`` too: the entailments of every regime in the set, the others also seeing what OWL-Direct inferred
+(``infer._delta_for``; not a fixpoint over all of them).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import replace
 from typing import Any
 
 import pyoxigraph as ox
 
 from starlayer.graph.entailment import regime_name, unsupported_regimes
-from starlayer.graph.entailment.closure import closed_view, normalise
-from starlayer.graph.entailment.infer import (
-    ENTAILMENT,
-    OWL_DIRECT_REGIME,
-)
+from starlayer.graph.entailment import star_entailment
+from starlayer.graph.entailment.infer import OWL_DIRECT_REGIME
 from starlayer.shacl.engine.terms import (
     RDF,
     SH,
@@ -58,31 +56,73 @@ def normalise_regimes(regime: Any) -> frozenset:
     return frozenset(ox.NamedNode(name) for name in out)
 
 
-def entailed_view(
-    data_graph: Any,
-    regime: Any = ENTAILMENT.RDFS,
-    ont_graph: Any = None,
-    *,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
-) -> Any:
-    """``data_graph`` closed under ``regime``, as the shared entailed copy of its store (``graph/entailment/cache.py``); with no
-    regime, ``data_graph`` itself. Never mutates ``data_graph`` or ``ont_graph``, and nothing may write to the result.
+def _ontology_view(ont_graph: Any) -> Any:
+    """``ont_graph`` as the engine reads it: a graph as an Oxigraph-backed graph whose every named graph counts (its axioms count wherever
+    they sit; an rdflib graph is a ``TypeError``), an iterable of triples as engine-term triples, ``None`` as it is."""
+    if ont_graph is None:
+        return None
+    if isinstance(ont_graph, ox.Store) or hasattr(ont_graph, "triples"):
+        from starlayer.shacl.normalization import normalize_to_starlayer_graph
 
-    The copy is returned again until the store of ``data_graph`` (or of ``ont_graph``) is written to through this package, so
-    validating unchanged data again, or running the same regime in a SPARQL query, does not run the closure again; ``cache``
-    is as for ``query()``. ``engine`` and ``timeout`` are for ``OWL-Direct`` (``ValueError`` for another regime)."""
-    options = normalise(regime, ont_graph=None, engine=engine, timeout=timeout, cache=cache, caller="shacl")
+        return normalize_to_starlayer_graph(ont_graph, name="ontology graph", force_default_union=True)
+    return [tuple(to_engine(x) for x in t) for t in ont_graph]
+
+
+def run_settings(entailment: Any = None, shapes_graph: Any = None) -> Any:
+    """The ``StarEntailment`` one run applies: ``entailment`` as it is (an object) or as its shared default (a regime or an iterable of
+    them, ``None`` for none), made into a derived read-only snapshot only when the run needs it: the regimes the shapes graph declares with
+    ``sh:entailment`` are added (for this run alone: the user's object never changes), and an ``ont_graph`` the engine reads in another form
+    (an rdflib graph is refused, a dataset is its union) is replaced by that form. The derived object keeps its copies in the user's, so a
+    second run finds them."""
+    settings = star_entailment.resolve(entailment)
+    changes: dict[str, Any] = {}
+    ont = settings.ont_graph
+    if ont is not None:
+        viewed = _ontology_view(ont)
+        if viewed is not ont:
+            changes["ont_graph"] = viewed
+    declared = declared_regimes(shapes_graph) if shapes_graph is not None else frozenset()
+    extra = {text(r) for r in declared} - settings.regimes
+    if not changes and not extra:
+        return settings
+    return settings._derive(extra=extra, **changes)
+
+
+def ontology_graph(settings: Any) -> Any:
+    """The settings' ontology graph when it is a graph (for the ``owl:imports`` resolution of a run), else ``None``: triples carry their own
+    imports, which the closure reads."""
+    ont = settings.ont_graph
+    return ont if ont is not None and hasattr(ont, "triples") else None
+
+
+def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any) -> Any:
+    """The ``owl:imports`` of the data, shapes and ontology graphs of a run, resolved or raising once (``imports.resolve_inputs``) with
+    the settings' ``imports_loader`` and ``ignore_imports`` (each graph's own are the fallback). Returns the shapes graph with its imports
+    (``None``: the data graph is its own shapes graph and imports nothing the shapes would need). The ontology graph's and the data graph's
+    imports are read again by the closure (``StarEntailment.view``), from the same kept result."""
+    from starlayer.shacl.engine.imports import resolve_inputs
+
+    shapes, _ontology = resolve_inputs(
+        data_graph, shapes_graph, ontology_graph(settings), imports_loader=settings.imports_loader, ignore_imports=settings.ignore_imports
+    )
+    return shapes
+
+
+def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
+    """``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime or iterable of them), as the kept
+    copy of its store that object makes; with no regime, ``data_graph`` itself. Never mutates ``data_graph`` or the ontology graph, and nothing
+    may write to the result.
+
+    The copy is returned again until the store of ``data_graph`` (or of the ontology graph) is written to through this package, so validating
+    unchanged data again, or running the same object's regime in a SPARQL query, does not run the closure again; the object's ``cache``
+    says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it)."""
     data_graph = engine_view(data_graph)
-    if not options.entailment:
+    settings = star_entailment.resolve(entailment)
+    if not settings.regimes:
         return data_graph
-    ont = engine_view(ont_graph, "ontology graph") if ont_graph is not None and hasattr(ont_graph, "triples") else None
-    if ont is None and ont_graph is not None:  # an iterable of triples is accepted too
-        ont = [tuple(to_engine(x) for x in t) for t in ont_graph]
-    # validation keeps what it did before the option: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
-    report = OWL_DIRECT_REGIME not in options.entailment
-    return closed_view(data_graph, replace(options, ont_graph=ont), _report_inconsistent=report)
+    # validation keeps what it did before: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
+    report = OWL_DIRECT_REGIME not in settings.regimes
+    return settings.view(data_graph, _report_inconsistent=report)
 
 
 def declared_regimes(shapes: Any) -> frozenset:
@@ -102,23 +142,13 @@ def declared_regimes(shapes: Any) -> frozenset:
     return frozenset(out)
 
 
-def resolve_data_view(
-    data_graph: Any,
-    shapes_graph: Any = None,
-    *,
-    entailment: Any = None,
-    ont_graph: Any = None,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
-) -> Any:
-    """The data view ``validate`` should run on: ``data_graph`` closed under the regimes the shapes graph declares with
-    ``sh:entailment`` plus those of ``entailment`` (a regime IRI or an iterable of them; names such as ``'rdfs'`` are not
-    accepted). ``data_graph`` itself when there are none. The set of regimes is the cache key (``entailed_view``)."""
+def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None) -> Any:
+    """The data view ``validate`` should run on: ``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime
+    IRI or an iterable of them; names such as ``'rdfs'`` are not accepted) plus those the shapes graph declares with ``sh:entailment``.
+    ``data_graph`` itself when there are none. The set of regimes is the cache key (``StarEntailment.view``)."""
     data_graph = engine_view(data_graph)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
-    regimes = declared_regimes(shapes) | normalise_regimes(entailment)
-    return entailed_view(data_graph, regimes, ont_graph, engine=engine, timeout=timeout, cache=cache)
+    return entailed_view(data_graph, run_settings(entailment, shapes))
 
 
-__all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "resolve_data_view"]
+__all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "run_settings"]

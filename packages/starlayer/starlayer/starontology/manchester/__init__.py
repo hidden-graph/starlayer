@@ -1305,6 +1305,7 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
     """
 
     # lazy imports: avoid a circular-import deadlock at module load time
+    from starlayer.graph.entailment.star_entailment import StarEntailment
     from starlayer.graph.entailment.infer import ENTAILMENT
     from starlayer.shacl._adapter import validate_bounded
     from starlayer.shacl.results import ValidationReport
@@ -1314,8 +1315,7 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
     result = validate_bounded(
         tree_graph,
         _shapes_graph(),
-        ont_graph=_ontology_graph(),
-        entailment=ENTAILMENT.RDFS,
+        entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=_ontology_graph()),
         max_validation_depth=100,
     )
     if not problems:

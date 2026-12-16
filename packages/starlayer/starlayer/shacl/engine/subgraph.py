@@ -14,7 +14,7 @@ Behaviour changes from the old function: a shapes graph that uses ``sh:target`` 
 docstring said so, its code tried every shape); deactivated nested shapes contribute nothing; ``sh:shape`` data links
 (``<node> sh:shape <shape>``) are targets, as in the engine.
 
-Entailment (the shapes graph's ``sh:entailment``, ``entailment=``, ``ont_graph=``) is applied to a view of the data, as
+Entailment (the shapes graph's ``sh:entailment`` and ``entailment=``, whose object carries the ontology graph) is applied to a view of the data, as
 ``validate`` does; the returned triples are intersected with the real data graph, so an entailed-only triple never
 appears.
 """
@@ -474,17 +474,11 @@ def _is_target_of(extractor: _Extractor, shape: Shape, node: Term) -> bool:
 def extract_subgraph(
     data_graph: Any,
     shacl_graph: Any | None = None,
-    ont_graph: Any | None = None,
     *,
     shape: Any | None = None,
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 
@@ -496,7 +490,7 @@ def extract_subgraph(
     ``shape`` / ``focus_node`` and ``ValueError`` for a shape that is not in the shapes graph, ``ShapeError`` for SHACL Advanced Features
     constructs SHACL 1.2 no longer defines (``sh:target``, ``sh:SPARQLTarget``, ``sh:SPARQLFunction``) and ``TypeError`` for a
     ``StarLayerDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
-    ``imports_loader`` and ``ignore_imports`` override them for this call).
+    the ``entailment`` object's ``imports_loader`` and ``ignore_imports`` override them).
     """
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:  # a bare str is not a term (an rdflib ``URIRef`` is a str subclass)
@@ -509,13 +503,15 @@ def extract_subgraph(
             "extract_subgraph takes one data graph, not a dataset: a fragment does not say which graph a triple came from. "
             "Use dataset.default_graph, dataset.graph(name) or dataset.to_graph() (every graph merged)."
         )
-    from starlayer.shacl.engine.imports import resolve_inputs
+    from starlayer.graph.entailment import star_entailment
+    from starlayer.shacl.engine.entailment import resolve_run_imports
 
-    shapes, ont_graph = resolve_inputs(data_graph, shacl_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
+    settings = star_entailment.resolve(entailment)
+    shapes = resolve_run_imports(data_graph, shacl_graph, settings)
     shapes = shapes if shapes is not None else data_graph
     shape, focus_node = to_engine(shape), to_engine(focus_node)
     plan = Plan(shapes_graph=shapes)
-    view = resolve_data_view(data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache)
+    view = resolve_data_view(data_graph, shapes, entailment=settings)
     ex = _Extractor(view, plan)
 
     if shape is not None:

@@ -15,6 +15,7 @@ from starlayer.shacl import (
 )
 from starlayer.shacl.engine.plan import Plan
 from tests.support.datasets import dataset_of
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PREFIXES = """
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -240,20 +241,20 @@ def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> No
         loaded.append(iri)
         return g(IMPORTED_SHAPES)
 
-    assert isinstance(processor.validate(g(DATA), imports_loader=loader), ValidationReport)
+    assert isinstance(processor.validate(g(DATA), entailment=StarEntailment(imports_loader=loader)), ValidationReport)
     assert loaded
-    assert isinstance(processor.validate(g(DATA), ignore_imports=True), ValidationReport)
+    assert isinstance(processor.validate(g(DATA), entailment=StarEntailment(ignore_imports=True)), ValidationReport)
 
 
 def test_with_a_constructor_loader_the_resolved_graph_is_checked() -> None:
     broken_import = g("<http://example.org/imported> a owl:Ontology . ex:T a sh:NodeShape ; sh:path ex:p .")
     with pytest.raises(ShapeError):
-        StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=lambda iri: broken_import)
+        StarShaclProcessor(shacl_graph=g(IMPORTING), entailment=StarEntailment(imports_loader=lambda iri: broken_import))
     with pytest.raises(ShapeError):  # a shape is bad whether or not the imports are ignored
-        StarShaclProcessor(shacl_graph=g(IMPORTING + " ex:U a sh:NodeShape ; sh:path ex:p ."), ignore_imports=True)
-    ok = StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=lambda iri: g(IMPORTED_SHAPES))
+        StarShaclProcessor(shacl_graph=g(IMPORTING + " ex:U a sh:NodeShape ; sh:path ex:p ."), entailment=StarEntailment(ignore_imports=True))
+    ok = StarShaclProcessor(shacl_graph=g(IMPORTING), entailment=StarEntailment(imports_loader=lambda iri: g(IMPORTED_SHAPES)))
     assert ok.validate(g(DATA)).conforms is not None
-    assert StarShaclProcessor(shacl_graph=g(IMPORTING), ignore_imports=True).validate(g(DATA)).conforms
+    assert StarShaclProcessor(shacl_graph=g(IMPORTING), entailment=StarEntailment(ignore_imports=True)).validate(g(DATA)).conforms
 
 
 # --- (g) a valid graph behaves as before, (h) no shapes graph ------------------------------------------------------------

@@ -14,6 +14,7 @@ from tests.shacl.integration._shape_loader import load_shape
 from tests.support.datasets import dataset_of
 from tests.support.errors import raises_kind
 from tests.support.terms import Namespace
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 PFX = (
@@ -119,37 +120,37 @@ def importing(**kw) -> StarShaclProcessor:
 def test_unset_imports_behaviour_is_unchanged() -> None:
     with pytest.raises(ExecutionError, match="owl:imports"):
         importing().validate(g(DATA))
-    assert importing().validate(g(DATA), ignore_imports=True).conforms
-    assert not importing().validate(g(DATA), imports_loader=loader).conforms
+    assert importing().validate(g(DATA), entailment=StarEntailment(ignore_imports=True)).conforms
+    assert not importing().validate(g(DATA), entailment=StarEntailment(imports_loader=loader)).conforms
 
 
 def test_constructor_ignore_imports() -> None:
-    p = importing(ignore_imports=True)
+    p = importing(entailment=StarEntailment(ignore_imports=True))
     assert p.validate(g(DATA)).conforms
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.validate(g(DATA), ignore_imports=False)  # the default-looking value on the call wins
+        p.validate(g(DATA), entailment=StarEntailment(ignore_imports=False))  # the default-looking value on the call's object wins
     assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's ignore_imports applies to the rules' shapes graph too
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA), ignore_imports=False)
+        p.apply_rules(g(DATA), entailment=StarEntailment(ignore_imports=False))
 
 
 def test_constructor_loader() -> None:
-    p = importing(imports_loader=loader)
+    p = importing(entailment=StarEntailment(imports_loader=loader))
     assert not p.validate(g(DATA)).conforms  # the imported shape applies
     assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA), imports_loader=None)
+        p.apply_rules(g(DATA), entailment=StarEntailment(imports_loader=None))
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.validate(g(DATA), imports_loader=None)  # None on the call drops the constructor's loader
+        p.validate(g(DATA), entailment=StarEntailment(imports_loader=None))  # a call's object replaces the constructor's, loader and all
     with pytest.raises(ExecutionError, match="owl:imports"):  # another loader replaces it (and returns nothing: unresolved)
-        p.validate(g(DATA), imports_loader=lambda iri: None)
-    assert p.validate(g(DATA), ignore_imports=True, imports_loader=None).conforms
+        p.validate(g(DATA), entailment=StarEntailment(imports_loader=lambda iri: None))
+    assert p.validate(g(DATA), entailment=StarEntailment(ignore_imports=True, imports_loader=None)).conforms
 
 
 def test_constructor_loader_and_ignore_imports_in_validate_each() -> None:
-    results = importing(imports_loader=loader).validate_each(dataset_of([g(DATA), g(DATA)]))
+    results = importing(entailment=StarEntailment(imports_loader=loader)).validate_each(dataset_of([g(DATA), g(DATA)]))
     assert [r.conforms for r in results.values()] == [False, False]
-    assert all(r.conforms for r in importing(ignore_imports=True).validate_each(dataset_of([g(DATA)])).values())
+    assert all(r.conforms for r in importing(entailment=StarEntailment(ignore_imports=True)).validate_each(dataset_of([g(DATA)])).values())
 
 
 # --- max_iterations (apply_rules only) -------------------------------------------------------------------------
@@ -209,6 +210,7 @@ def test_other_options_are_not_constructor_options() -> None:
 
 def test_signature_stays_readable() -> None:
     params = inspect.signature(StarShaclProcessor.validate).parameters
-    assert repr(params["ignore_imports"].default) == "<not set>"
+    assert repr(params["entailment"].default) == "<not set>"
+    assert not {"ignore_imports", "imports_loader", "ont_graph", "engine", "timeout", "cache"} & set(params)
     assert "max_validation_depth" not in inspect.signature(StarShaclProcessor).parameters
     assert "max_triples" in inspect.signature(StarShaclProcessor).parameters

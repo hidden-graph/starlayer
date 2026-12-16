@@ -26,8 +26,8 @@ Two public entry points on the ``StarRuleSet`` object (text<->StarRuleSet); the 
 and ``tree_to_sparql``, and to run a rule set from a tree, render the tree to text and parse the text (the tree functions below are
 private steps of those two, not an API):
 
-- ``StarRuleSet(text, base=None, *, entailment=None, ont_graph=None, engine="hermit", timeout=None, cache="auto", imports_loader=None, ignore_imports=None, graph=None)`` - SRL text
-  straight to a real ``StarRuleSet`` object, skipping RDF entirely in the result, with the options of a run bound once
+- ``StarRuleSet(text, base=None, *, entailment=None, graph=None)`` - SRL text
+  straight to a real ``StarRuleSet`` object, skipping RDF entirely in the result, with the ``entailment`` object of a run bound once
   (any text the grammar accepts gives a rule set; ``validate_sparql_tree`` reports its problems). It is the only way into the
   rule set from text and stays apart from ``sparql_to_tree`` (which reads SRL text as a tree) because ``StarRuleSet`` is independently useful - ``infer()``/
   ``.query()`` run it directly, with no RDF involved at all. This is

@@ -9,6 +9,7 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLayerGraph as Graph
 from starlayer.sparql import srl
 from starlayer.sparql.srl import StarRuleSet, resolve_imports
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -66,7 +67,7 @@ def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
 
 
 def test_infer_with_a_loader_uses_the_imported_rules():
-    inferred = StarRuleSet(ROOT).infer(_graph(), imports_loader=_Loader(DOCS))
+    inferred = StarRuleSet(ROOT).infer(_graph(), entailment=StarEntailment(imports_loader=_Loader(DOCS)))
     assert {tuple(t) for t in inferred} == {
         (_u("a"), _u("exposedTo"), _u("v1")),
         (_u("b"), _u("exposedTo"), _u("v1")),
@@ -80,8 +81,8 @@ def test_query_and_plan_accept_a_loader_too():
     goal = srl.TriplePattern(
         subject=_u("a"), predicate=_u("status"), object=_u("critical")
     )
-    assert root.query(goal, _graph(), imports_loader=_Loader(DOCS)).askAnswer is True
-    assert len(root.plan(imports_loader=_Loader(DOCS)).strata[0].general) >= 2
+    assert root.query(goal, _graph(), entailment=StarEntailment(imports_loader=_Loader(DOCS))).askAnswer is True
+    assert len(root.plan(entailment=StarEntailment(imports_loader=_Loader(DOCS))).strata[0].general) >= 2
 
 
 def test_a_document_imported_twice_is_read_only_once():
@@ -226,7 +227,7 @@ class TestParseWithAnImportsLoader:
     TEXT = "IMPORTS <http://example.org/lib>\n" + P + "RULE { ?x ex:s ?v } WHERE { ?x ex:e ?v }"
 
     def test_it_returns_the_resolved_rule_set_without_a_warning(self, recwarn):
-        ruleset = StarRuleSet(self.TEXT, imports_loader=lambda iri: self.LIB)
+        ruleset = StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=lambda iri: self.LIB))
         assert ruleset.is_resolved
         assert len(ruleset.rules) == 2
         assert not [w for w in recwarn if "IMPORTS" in str(w.message)]
@@ -234,14 +235,14 @@ class TestParseWithAnImportsLoader:
     def test_it_runs_without_a_loader_afterwards(self):
         base = Graph()
         base.parse(data="@prefix ex: <http://example.org/> . ex:a ex:h ex:b .", format="turtle")
-        ruleset = StarRuleSet(self.TEXT, imports_loader=lambda iri: self.LIB)
+        ruleset = StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=lambda iri: self.LIB))
         assert len(ruleset.infer(base)) == 2
 
     def test_the_combined_rule_set_loads_and_running_it_is_checked(self):
         from starlayer.errors import ExecutionError
 
         library = self.P + "RULE { ?x ex:e ?y } WHERE { ?x ex:h ?y . NOT { ?x ex:s ?y } }"
-        ruleset = StarRuleSet(self.TEXT, imports_loader=lambda iri: library)
+        ruleset = StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=lambda iri: library))
         assert ruleset.is_resolved
         with pytest.raises(ExecutionError, match="stratification"):
             ruleset.infer(Graph())
@@ -250,14 +251,14 @@ class TestParseWithAnImportsLoader:
         def loader(iri):
             raise AssertionError("no import to read")
 
-        assert StarRuleSet(self.LIB, imports_loader=loader).is_resolved
+        assert StarRuleSet(self.LIB, entailment=StarEntailment(imports_loader=loader)).is_resolved
 
     def test_a_loader_that_fails_is_an_import_error(self):
         def loader(iri):
             raise KeyError(iri)
 
         with pytest.raises(ExecutionError, match="not found"):
-            StarRuleSet(self.TEXT, imports_loader=loader)
+            StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=loader))
 
 
 class TestTheImportRule:
@@ -299,17 +300,17 @@ class TestTheImportRule:
 
     def test_parse_ruleset_with_a_loader_that_returns_none_raises_and_with_ignore_imports_does_not(self):
         with pytest.raises(ExecutionError) as caught:
-            StarRuleSet(ROOT, imports_loader=lambda iri: None)
+            StarRuleSet(ROOT, entailment=StarEntailment(imports_loader=lambda iri: None))
         assert caught.value.kind == "import"
-        assert not StarRuleSet(ROOT, imports_loader=lambda iri: None, ignore_imports=True).is_resolved
+        assert not StarRuleSet(ROOT, entailment=StarEntailment(imports_loader=lambda iri: None, ignore_imports=True)).is_resolved
 
     def test_infer_query_materialize_and_plan_run_the_documents_own_rules_with_ignore_imports(self):
         root = StarRuleSet(ROOT)
-        inferred = root.infer(_graph(), ignore_imports=True)
+        inferred = root.infer(_graph(), entailment=StarEntailment(ignore_imports=True))
         assert len(inferred) == 0  # ex:status needs ex:exposedTo, which only the imports derive
-        assert len(root.query("?x ex:status ex:critical", _graph(), ignore_imports=True)) == 0
-        assert root.materialize(_graph(), ignore_imports=True).inferred is not None
-        assert len(root.plan(ignore_imports=True).strata) >= 1
+        assert len(root.query("?x ex:status ex:critical", _graph(), entailment=StarEntailment(ignore_imports=True))) == 0
+        assert root.materialize(_graph(), entailment=StarEntailment(ignore_imports=True)).inferred is not None
+        assert len(root.plan(entailment=StarEntailment(ignore_imports=True)).strata) >= 1
 
     def test_plan_without_a_loader_raises_like_infer(self):
         with pytest.raises(ExecutionError) as caught:

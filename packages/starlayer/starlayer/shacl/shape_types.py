@@ -33,6 +33,8 @@ from starlayer.shacl.engine.terms import RDF, RDFS, SH, engine_view
 _SH_NS = str(SH)
 #: the closure of the shapes graph read on its own: whatever it imports is not part of the shape types
 _RDFS_NO_IMPORTS = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)
+#: the rules run on the shapes graph as it is, whatever it imports
+_NO_IMPORTS = StarEntailment(ignore_imports=True)
 
 # Left out of the vocabulary: their domain is sh:Shape, which would make a property group a shape.
 _PREDICATES_WITHOUT_VOCABULARY_DOMAIN = (SH.name, SH.description, SH.order)
@@ -84,7 +86,7 @@ def infer_types(shapes_graph: Any) -> Any:
     working = _copy(data)
     working.extend(list(entailed.triples((None, None, None))))
     rules = _copy(starontology.get_ontology_graph("shacl_shacl_rules"))
-    ruled = apply_rules(working, shacl_graph=rules, ignore_imports=True).inferred_graph
+    ruled = apply_rules(working, shacl_graph=rules, entailment=_NO_IMPORTS).inferred_graph
 
     result = new_graph(data)
     for graph in (entailed, ruled):

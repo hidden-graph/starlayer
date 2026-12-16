@@ -23,6 +23,7 @@ from starlayer.shacl._adapter import (
 )
 from starlayer.shacl.engine.terms import RDF, SH
 from starlayer.shacl.validation_modes import resolve_mode_options
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
 EX = "http://example.org/"
@@ -200,8 +201,8 @@ class TestTranslation:
         shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Super ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
         data = g("ex:a a ex:Sub .")
         ont = g("ex:Sub rdfs:subClassOf ex:Super .")
-        assert validate(data, shapes, ont).conforms is True
-        result = validate(data, shapes, ont, entailment=ENTAILMENT.RDFS)
+        assert validate(data, shapes, entailment=StarEntailment(ont_graph=ont)).conforms is True  # an object with no regime applies none
+        result = validate(data, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert result.conforms is False
         assert len(ont) == 1 and (URIRef(EX + "a"), RDF.type, URIRef(EX + "Super")) not in data
 
@@ -214,7 +215,7 @@ class TestTranslation:
         with pytest.raises(ExecutionError, match="owl:imports") as caught:
             validate(g(GOOD), shapes)
         assert caught.value.kind == "import"
-        assert validate(g(GOOD), shapes, ignore_imports=True).conforms is True
+        assert validate(g(GOOD), shapes, entailment=StarEntailment(ignore_imports=True)).conforms is True
 
     def test_imports_loader_is_used(self):
         shapes = g(SHAPES + " <http://example.org/onto> <http://www.w3.org/2002/07/owl#imports> <http://example.org/mod> .")
@@ -224,7 +225,7 @@ class TestTranslation:
             calls.append(iri)
             return g("<http://example.org/mod> a <http://www.w3.org/2002/07/owl#Ontology> . ex:Extra a sh:NodeShape ; sh:targetClass ex:T ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .")
 
-        result = validate(g(GOOD), shapes, imports_loader=loader)
+        result = validate(g(GOOD), shapes, entailment=StarEntailment(imports_loader=loader))
         assert calls and result.conforms is False  # the imported shape demands ex:q
 
     def test_meta_shacl_preflight_rejects_a_bad_shapes_graph(self):

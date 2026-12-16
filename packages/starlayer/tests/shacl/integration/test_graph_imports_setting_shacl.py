@@ -20,6 +20,7 @@ from starlayer.shacl import (
 )
 from tests.support.terms import NamedNode, Namespace
 from ._widgets import without_value
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -75,11 +76,11 @@ def test_shapes_graph_without_loader_raises_and_flag_skips():
 def test_call_overrides_the_graph_setting():
     own, other = lib_shapes(), lib_shapes()
     shapes = shapes_importing(imports_loader=own)
-    assert not validate(data(), shapes, imports_loader=other).conforms
+    assert not validate(data(), shapes, entailment=StarEntailment(imports_loader=other)).conforms
     assert other.calls == [LIB] and own.calls == []
-    assert validate(data(), shapes, ignore_imports=True).conforms  # the call's flag beats a graph with a loader
+    assert validate(data(), shapes, entailment=StarEntailment(ignore_imports=True)).conforms  # the call's flag beats a graph with a loader
     skipping = shapes_importing(ignore_imports=True, imports_loader=own)
-    assert not validate(data(), skipping, ignore_imports=False).conforms  # and the other way
+    assert not validate(data(), skipping, entailment=StarEntailment(ignore_imports=False)).conforms  # and the other way
 
 
 def test_data_graph_is_resolved_too():
@@ -107,10 +108,10 @@ def test_ont_graph_is_resolved_from_its_own_loader():
         {LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")}))
     d = graph("ex:bob a ex:Student .")
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert not validate(d, shapes, ont, entailment=ENTAILMENT.RDFS).conforms
+    assert not validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).conforms
     bare = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
     with pytest.raises(ExecutionError):
-        validate(d, shapes, bare, entailment=ENTAILMENT.RDFS)
+        validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=bare))
 
 
 def test_processor_uses_the_graph_setting_and_constructor_and_call_override():
@@ -119,10 +120,10 @@ def test_processor_uses_the_graph_setting_and_constructor_and_call_override():
     assert not processor.validate(data()).conforms
     bare = shapes_importing()
     p2 = StarShaclProcessor(bare)  # built without a loader: a call may still bring one (as before)
-    assert not p2.validate(data(), imports_loader=lib_shapes()).conforms
-    p3 = StarShaclProcessor(bare, imports_loader=lib_shapes())
+    assert not p2.validate(data(), entailment=StarEntailment(imports_loader=lib_shapes())).conforms
+    p3 = StarShaclProcessor(bare, entailment=StarEntailment(imports_loader=lib_shapes()))
     assert not p3.validate(data()).conforms
-    assert p3.validate(data(), ignore_imports=True).conforms
+    assert p3.validate(data(), entailment=StarEntailment(ignore_imports=True)).conforms
 
 
 # ---- the six readers of the shapes graph --------------------------------------------------------------------------
@@ -133,10 +134,10 @@ def test_target_nodes_and_target_shapes_resolve_the_shapes_graph():
     assert target_shapes(data_graph=data(), shacl_graph=shapes, node=EX.alice) == (EX.PersonShape,)
     with pytest.raises(ExecutionError):
         target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape)
-    got = target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, imports_loader=lib_shapes())
+    got = target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, entailment=StarEntailment(imports_loader=lib_shapes()))
     assert got == (EX.alice,)
     # with the imports ignored the shape is not in the graph: it has no focus nodes
-    assert target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, ignore_imports=True) == ()
+    assert target_nodes(data_graph=data(), shacl_graph=shapes_importing(), shape=EX.PersonShape, entailment=StarEntailment(ignore_imports=True)) == ()
 
 
 def test_evaluate_resolves_the_shapes_graph():
@@ -146,8 +147,8 @@ def test_evaluate_resolves_the_shapes_graph():
     assert (EX.alice, EX.label) in {(s, p) for s, p, _ in out.triples((None, None, None))}
     with pytest.raises(ExecutionError):
         evaluate(data(), shapes_importing())
-    assert not list(evaluate(data(), shapes_importing(), ignore_imports=True).triples((None, None, None)))
-    assert list(evaluate(data(), shapes_importing(), imports_loader=lib).triples((None, None, None)))
+    assert not list(evaluate(data(), shapes_importing(), entailment=StarEntailment(ignore_imports=True)).triples((None, None, None)))
+    assert list(evaluate(data(), shapes_importing(), entailment=StarEntailment(imports_loader=lib)).triples((None, None, None)))
 
 
 def test_extract_subgraph_resolves_the_shapes_graph():
@@ -156,8 +157,8 @@ def test_extract_subgraph_resolves_the_shapes_graph():
     assert len(extract_subgraph(d, shapes)) > 0
     with pytest.raises(ExecutionError):
         extract_subgraph(d, shapes_importing())
-    assert len(extract_subgraph(d, shapes_importing(), imports_loader=lib_shapes())) > 0
-    assert len(extract_subgraph(d, shapes_importing(), ignore_imports=True)) == 0
+    assert len(extract_subgraph(d, shapes_importing(), entailment=StarEntailment(imports_loader=lib_shapes()))) > 0
+    assert len(extract_subgraph(d, shapes_importing(), entailment=StarEntailment(ignore_imports=True))) == 0
 
 
 def test_close_shape_resolves_the_shapes_graph_and_holds_the_imported_shapes():
@@ -165,7 +166,7 @@ def test_close_shape_resolves_the_shapes_graph_and_holds_the_imported_shapes():
     assert (EX.PersonShape, SH.closed, None) in closed or any(True for _ in closed.triples((EX.PersonShape, SH.closed, None)))
     with pytest.raises(ExecutionError):
         close_shape(shapes_importing(), EX.PersonShape)
-    assert any(True for _ in close_shape(shapes_importing(), EX.PersonShape, imports_loader=lib_shapes()).triples((EX.PersonShape, SH.closed, None)))
+    assert any(True for _ in close_shape(shapes_importing(), EX.PersonShape, entailment=StarEntailment(imports_loader=lib_shapes())).triples((EX.PersonShape, SH.closed, None)))
     processor = StarShaclProcessor(shapes_importing(imports_loader=lib_shapes()))
     assert any(True for _ in processor.close_shape(EX.PersonShape).triples((EX.PersonShape, SH.closed, None)))
 
@@ -177,7 +178,7 @@ def test_select_widgets_resolves_the_shapes_graph():
     assert set(without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor"))) == {EX.p1}
     with pytest.raises(ExecutionError):
         without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor"))
-    got = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=lib))
+    got = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", entailment=StarEntailment(imports_loader=lib)))
     assert set(got) == {EX.p1}
     processor = StarShaclProcessor(shapes_importing(imports_loader=lib))
     assert set(without_value(processor.select_widgets(node_shape=EX.S, role="editor"))) == {EX.p1}
@@ -192,4 +193,4 @@ def test_derive_shape_resolves_the_data_and_template_graphs():
     bare = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .")
     with pytest.raises(ExecutionError):
         derive_shape(bare, cls=EX.Person)
-    assert derive_shape(bare, cls=EX.Person, ignore_imports=True) is not None
+    assert derive_shape(bare, cls=EX.Person, entailment=StarEntailment(ignore_imports=True)) is not None

@@ -15,6 +15,7 @@ from starlayer.shacl.engine.builtin_functions import (
 )
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.meta_shapes import meta_validate
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = NS("http://example.org/")
 SH = NS("http://www.w3.org/ns/shacl#")
@@ -146,7 +147,7 @@ def test_the_existence_check_is_in_the_layer_not_in_shacl_shacl_ui():
     for name in ("shacl_shacl", "shacl_shacl_ui"):
         base.extend(list(starontology.get_ontology_graph(name).triples((None, None, None))))
     shapes = graph('ex:G shui:timeZone "Mars/Olympus" . ex:H shui:timeZone "Europe Vienna" .')
-    report = engine_validate(shapes, base, rules=False, meta_shacl=False, ignore_imports=True).report_graph
+    report = engine_validate(shapes, base, rules=False, meta_shacl=False, entailment=StarEntailment(ignore_imports=True)).report_graph
     messages = [m.value for m in report.objects(None, ox.NamedNode(SH.resultMessage.value))]
     assert len(messages) == 1 and "IANA time-zone identifier" in messages[0]  # Europe Vienna, by the pattern; Mars/Olympus is not noticed
 

@@ -203,12 +203,23 @@ class StarEntailment(Showable):
         """A read-only object with these regimes added to this one's, for one run that must not change the user's settings. Its settings are
         a snapshot (a later change to this object does not reach it), and the copy it makes is held in this object's cache under its own
         key (the regime set is part of the key), so it is found again, counted with this object's limit, and freed with it."""
-        extra = closure.normalise(regimes, caller="shacl").entailment
+        return self._derive(extra=regimes)
+
+    def _derive(self, *, extra: Any = (), **changes: Any) -> StarEntailment:
+        """The read-only snapshot ``with_extra_regimes`` makes, with ``changes`` (setting names) applied as well: what a run needs when the
+        engine has to read a setting in another form (an ontology graph as a union view, imports settings resolved against the data graph)
+        without touching the user's object. Its copies live in the root object's cache."""
+        unknown = sorted(set(changes) - set(SETTINGS))
+        if unknown:
+            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
+        values = {**self._values, **changes}
+        if extra:
+            values["regimes"] = values["regimes"] | closure.normalise(extra, caller="shacl").entailment
         root = self._root()
         derived = object.__new__(StarEntailment)
         derived._init(
-            {**self._values, "regimes": self.regimes | extra},
-            frozen="this object was made by with_extra_regimes() for one run and is read-only; change the original or use copy()",
+            values,
+            frozen="this object was made for one run (with_extra_regimes) and is read-only; change the original or use copy()",
             owner=root,
         )
         return derived
