@@ -239,3 +239,97 @@ class TestDatasetInput:
         ruleset = StarRuleSet(self.RULES)
         assert len(ruleset.infer(self._dataset(False))) == 1
         assert len(ruleset.query(goal="?c ex:childOf ?p", graph=self._dataset(False))) == 1
+
+
+KIN = P + "RULE { ?x ex:kin ?y } WHERE { ?x ex:parent ?y }"
+
+
+def _predicates(rules, graph=None) -> set[str]:
+    return {t[1].value for t in rules.infer(graph if graph is not None else _graph())}
+
+
+class TestText:
+    def test_the_text_reads_back_as_an_equal_rule_set(self):
+        rules = StarRuleSet(f"BASE <{EX}>\n" + P + "DATA { ex:a ex:parent ex:b . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y FILTER(?x != ?y) }")
+        again = StarRuleSet(rules.text)
+        assert again == rules and again.prefixes == rules.prefixes and again.data and again.text == rules.text
+
+    def test_a_triple_term_in_data_survives_the_round_trip(self):
+        rules = StarRuleSet(P + "DATA { ex:a ex:says <<( ex:b ex:p 1 )>> . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
+        assert StarRuleSet(rules.text) == rules
+
+    def test_imports_and_prefixes_survive_the_round_trip(self):
+        rules = StarRuleSet(WITH_IMPORT)
+        again = StarRuleSet(rules.text)
+        assert again == rules and again.imports == [ox.NamedNode(LIB)] and again.prefixes == {"ex": EX}
+
+    def test_a_relative_iri_is_written_absolute(self):
+        rules = StarRuleSet("RULE { ?x <p> ?y } WHERE { ?x <q> ?y }", base=EX)
+        assert StarRuleSet(rules.text) == rules
+
+    def test_a_rule_set_made_by_hand_has_text(self):
+        made = StarRuleSet._of(StarRuleSet(ANC).rules)
+        assert StarRuleSet(made.text) == made
+
+    def test_new_text_changes_what_infer_derives(self):
+        rules = StarRuleSet(ANC)
+        assert _predicates(rules) == {EX + "anc"}
+        rules.text = KIN
+        assert _predicates(rules) == {EX + "kin"} and len(rules.rules) == 1
+
+    def test_a_bound_graph_is_still_used_afterwards(self):
+        rules = StarRuleSet(ANC, graph=_graph())
+        rules.text = KIN
+        assert {t[1].value for t in rules.infer()} == {EX + "kin"}
+
+    def test_the_bound_options_are_untouched(self):
+        graph = _graph()
+        rules = StarRuleSet(ANC, imports_loader=_loader, graph=graph, entailment=ENTAILMENT.RDFS)
+        rules.text = SEEN
+        assert rules.graph is graph and rules.imports_loader is _loader and rules.entailment == ENTAILMENT.RDFS
+
+    def test_a_syntax_error_leaves_the_old_rules(self):
+        rules = StarRuleSet(ANC)
+        before_rules, before = list(rules.rules), _predicates(rules)
+        with pytest.raises(FormatError) as raised:
+            rules.text = "RULE { ?x"
+        assert raised.value.kind == "srl"
+        assert rules.rules == before_rules and _predicates(rules) == before and rules.prefixes == {"ex": EX}
+
+    def test_an_import_error_from_the_loader_leaves_the_old_rules(self):
+        rules = StarRuleSet(ANC, imports_loader=lambda iri: None)
+        before_rules, before = list(rules.rules), _predicates(rules)
+        with pytest.raises(ExecutionError) as raised:
+            rules.text = WITH_IMPORT
+        assert raised.value.kind == "import"
+        assert rules.rules == before_rules and _predicates(rules) == before and rules.imports == []
+
+    def test_imports_in_the_new_text_are_resolved_with_the_bound_loader(self):
+        rules = StarRuleSet(SEEN, imports_loader=_loader)
+        rules.text = WITH_IMPORT
+        assert rules.is_resolved and len(rules.rules) == 2
+        assert EX + "known" in _predicates(rules)
+
+    def test_ignore_imports_bound_skips_them(self):
+        rules = StarRuleSet(SEEN, imports_loader=_loader, ignore_imports=True)
+        rules.text = WITH_IMPORT
+        assert rules.imports == [ox.NamedNode(LIB)] and len(rules.rules) == 1
+
+    def test_the_old_text_is_not_retained(self):
+        rules = StarRuleSet(ANC)
+        rules.text = SEEN
+        assert "anc" not in rules.text
+        assert not [name for name, value in vars(rules).items() if isinstance(value, str)]
+
+    def test_the_base_of_the_constructor_is_used_for_new_text(self):
+        relative = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
+        rules = StarRuleSet(ANC, base=EX)
+        rules.text = relative
+        assert rules == StarRuleSet(relative, base=EX)
+
+    @pytest.mark.parametrize("value", [None, b"RULE", 5])
+    def test_a_non_string_is_a_type_error(self, value):
+        rules = StarRuleSet(ANC)
+        with pytest.raises(TypeError):
+            rules.text = value
+        assert len(rules.rules) == 1

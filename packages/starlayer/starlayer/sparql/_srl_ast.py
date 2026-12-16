@@ -447,6 +447,8 @@ class StarRuleSet:
     has already been recursively inlined - not modeled as a separate type
     here, just a ``StarRuleSet`` with ``imports == []``.
 
+    ``text`` gives the rules back as SRL text and, assigned, replaces them all at once (see the property); a rejected text changes nothing.
+
     The options are held beside the syntax tree and take no part in equality or in the RDF encoding of the tree
     (``_ruleset_to_tree()``/``_tree_to_ruleset()``, ``srl.py``), so a rule set decoded from RDF carries none.
 
@@ -502,13 +504,8 @@ class StarRuleSet:
             FormatError: (kind "srl") For text outside the SRL grammar, an undeclared prefix or a property path SRL does not allow.
             ExecutionError: (kind ``"import"``) and FormatError (kind ``"srl"``): With ``imports_loader``, as for ``resolve_imports()``.
         """
-        from .parse_srl import parse_srl
-
-        parsed = parse_srl(text, base)
-        if imports_loader is not None and parsed.imports:
-            from . import srl
-
-            parsed = srl._resolve_imports(parsed, imports_loader, location=base, check=False, ignore_imports=ignore_imports)
+        parsed = self._read(text, base, imports_loader, ignore_imports)
+        self.base = base
         self.rules = parsed.rules
         self.data = parsed.data
         self.imports = parsed.imports
@@ -518,6 +515,40 @@ class StarRuleSet:
         self.ignore_imports = ignore_imports
         self.graph = graph
 
+    @staticmethod
+    def _read(text: Any, base: str | None, imports_loader: Any, ignore_imports: bool) -> StarRuleSet:
+        """Parse ``text`` and resolve its ``IMPORTS`` as the constructor does, touching no rule set: what the constructor and the ``text`` setter share."""
+        from .parse_srl import parse_srl
+
+        parsed = parse_srl(text, base)
+        if imports_loader is not None and parsed.imports:
+            from . import srl
+
+            parsed = srl._resolve_imports(parsed, imports_loader, location=base, check=False, ignore_imports=ignore_imports)
+        return parsed
+
+    @property
+    def text(self) -> str:
+        """The rules as SRL text, with this rule set's ``PREFIX`` declarations and prefixed names, that ``StarRuleSet(text)`` reads back as an equal rule set.
+
+        Only what the parsed pieces hold is written: no ``BASE`` (names are already absolute), no comments or layout, and the ``IMPORTS`` already
+        inlined by a bound loader appear as the rules they brought. Assigning text replaces the rules, DATA blocks, imports and prefixes together, read
+        with the ``base``, ``imports_loader`` and ``ignore_imports`` this rule set was made with; if the text is rejected (``FormatError`` kind
+        ``"srl"``, or ``ExecutionError`` kind ``"import"`` from the loader) the old rules stay as they were. The bound options and graph are untouched.
+        """
+        from . import srl
+
+        body = srl.ruleset_to_text(self, self.prefixes)
+        header = "\n".join(f"PREFIX {name}: <{namespace}>" for name, namespace in self.prefixes.items())
+        return f"{header}\n{body}" if header else body
+
+    @text.setter
+    def text(self, value: str) -> None:
+        if not isinstance(value, str):
+            raise TypeError(f"StarRuleSet.text must be a str, not {type(value).__name__!r}")
+        parsed = self._read(value, self.base, self.imports_loader, self.ignore_imports)  # nothing is changed until this has succeeded
+        self.rules, self.data, self.imports, self.prefixes = parsed.rules, parsed.data, parsed.imports, parsed.prefixes
+
     @classmethod
     def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None) -> StarRuleSet:
         """A rule set from its parts, with no option bound: what the parser, the decoder of the RDF tree and import resolution make."""
@@ -526,6 +557,7 @@ class StarRuleSet:
         made.data = list(data)
         made.imports = list(imports)
         made.prefixes = dict(prefixes or {})
+        made.base = None
         made.entailment = None
         made.imports_loader = None
         made.ignore_imports = False

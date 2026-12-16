@@ -55,6 +55,7 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 ### Added
 
+- `StarRuleSet.text`: the rules as SRL text (with `PREFIX` lines; no `BASE`, comments or layout), and assignable. Assigning parses the new text as the constructor does (same `base`, `imports_loader` and `ignore_imports`) and replaces rules, DATA blocks, imports and prefixes together; text that is rejected leaves the old rules in place, and the bound options and graph are untouched.
 - `sparql_to_tree()` reads SPARQL queries, updates and SRL rule sets.
 - `FormatError`, `ExecutionError` kinds `import`, `unsupported` and `limit`, and `reraise_unless()`.
 - `derive_shape(template_graph=)`, a public `max_triples` for rule inference, and built-in `owl:imports` for the registry's ontologies.
