@@ -66,18 +66,31 @@ def builds(monkeypatch) -> list:
 class TestConstruction:
     def test_defaults(self):
         e = StarEntailment(RDFS)
-        assert e.regimes == frozenset({RDFS.value})
+        assert e.entailment == frozenset({RDFS.value})
         assert (e.ont_graph, e.engine, e.timeout, e.cache, e.imports_loader, e.ignore_imports) == (None, "hermit", None, "auto", None, None)
 
     def test_no_regime_is_an_object_that_changes_nothing(self):
         e = StarEntailment()
-        assert e.regimes == frozenset()
+        assert e.entailment == frozenset()
         g = graph()
         assert e.view(g) is g
 
     def test_a_regime_may_be_text_an_iri_or_an_iterable(self):
-        assert StarEntailment(RDFS.value).regimes == StarEntailment(RDFS).regimes == StarEntailment([RDFS]).regimes
-        assert StarEntailment([RDFS, RL]).regimes == frozenset({RDFS.value, RL.value})
+        assert StarEntailment(RDFS.value).entailment == StarEntailment(RDFS).entailment == StarEntailment([RDFS]).entailment
+        assert StarEntailment([RDFS, RL]).entailment == frozenset({RDFS.value, RL.value})
+
+    def test_the_first_setting_is_called_entailment_and_may_be_given_by_keyword(self):
+        g = graph()
+        by_keyword = StarEntailment(entailment=RDFS, ont_graph=g)
+        assert by_keyword == StarEntailment(RDFS, ont_graph=g)
+        assert by_keyword.entailment == frozenset({RDFS.value})
+        d = by_keyword.to_dict()
+        assert d["entailment"] == [RDFS.value] and "regimes" not in d
+        assert by_keyword.copy(entailment=RL).entailment == frozenset({RL.value})
+        by_keyword.entailment = [RDFS, RL]
+        assert by_keyword.entailment == frozenset({RDFS.value, RL.value})
+        with pytest.raises(TypeError):
+            StarEntailment(regimes=RDFS)
 
     def test_bad_regime_raises_what_the_shorthand_raises(self):
         with pytest.raises(TypeError, match="named by text or an IRI"):
@@ -129,26 +142,26 @@ class TestAssignment:
         with pytest.raises(TypeError):
             e.ignore_imports = 1
         with raises_kind("unsupported"):
-            e.regimes = "http://example.org/not-a-regime"
+            e.entailment = "http://example.org/not-a-regime"
         with pytest.raises(AttributeError, match="no setting"):
             e.flavour = 1
-        assert e.cache == "auto" and e.regimes == frozenset({RDFS.value})
+        assert e.cache == "auto" and e.entailment == frozenset({RDFS.value})
 
     def test_regimes_accepts_one_an_iterable_or_none(self):
         e = StarEntailment(RDFS)
-        e.regimes = RL
-        assert e.regimes == frozenset({RL.value})
-        e.regimes = [RDFS, RL]
-        assert e.regimes == frozenset({RDFS.value, RL.value})
-        e.regimes = None
-        assert e.regimes == frozenset()
+        e.entailment = RL
+        assert e.entailment == frozenset({RL.value})
+        e.entailment = [RDFS, RL]
+        assert e.entailment == frozenset({RDFS.value, RL.value})
+        e.entailment = None
+        assert e.entailment == frozenset()
 
     def test_the_cross_field_rule_is_checked_at_use_not_on_each_assignment(self):
         e = StarEntailment(RDFS)
         e.engine = "rustdl"  # fine in any order of assignment
         with pytest.raises(ValueError, match="only meaningful"):
             e.view(graph())
-        e.regimes = DIRECT
+        e.entailment = DIRECT
         e.engine = "hermit"
 
     @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("ignore_imports", True), ("imports_loader", lambda iri: None)])
@@ -164,7 +177,7 @@ class TestAssignment:
     def test_changing_regimes_or_engine_clears_the_copies(self, builds):
         e, g = StarEntailment(RDFS), graph()
         e.view(g)
-        e.regimes = [RDFS, RDF]
+        e.entailment = [RDFS, RDF]
         e.view(g)
         assert len(builds) == 2
 
@@ -191,7 +204,7 @@ class TestResolve:
         assert resolve(RDFS) is not resolve([RDFS, RL])
 
     def test_none_is_the_object_with_no_regime(self):
-        assert resolve(None).regimes == frozenset()
+        assert resolve(None).entailment == frozenset()
         assert resolve(None) is resolve(None)
 
     def test_an_interned_default_is_read_only(self):
@@ -199,7 +212,7 @@ class TestResolve:
         with pytest.raises(TypeError, match="shared default for RDFS; make StarEntailment"):
             d.cache = "drop"
         with pytest.raises(TypeError, match="shared default"):
-            d.regimes = RL
+            d.entailment = RL
         assert d.cache == "auto"
 
     def test_a_default_equals_a_user_made_object_but_is_not_it(self):
@@ -261,7 +274,7 @@ class TestValue:
         e, g = StarEntailment(RDFS), graph()
         first = e.view(g)
         c = e.copy(cache="no-refresh")
-        assert c.cache == "no-refresh" and e.cache == "auto" and c.regimes == e.regimes
+        assert c.cache == "no-refresh" and e.cache == "auto" and c.entailment == e.entailment
         assert c.view(g) is not first and len(builds) == 2
         assert copy_module.copy(e) == e and copy_module.deepcopy(e) == e
         assert copy_module.copy(e).view(g) is not first
@@ -279,7 +292,7 @@ class TestValue:
 
         e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, ignore_imports=False)
         expected = {
-            "regimes": sorted([RL.value, RDFS.value]),
+            "entailment": sorted([RL.value, RDFS.value]),
             "ont_graph": {"type": "StarLayerGraph", "triples": 2},
             "engine": "hermit",
             "timeout": None,
@@ -289,12 +302,12 @@ class TestValue:
         }
         assert e.to_dict() == expected
         assert json.loads(e.to_json()) == expected
-        assert StarEntailment(RDFS).to_dict()["regimes"] == [RDFS.value]
-        assert StarEntailment().to_dict()["regimes"] == []
+        assert StarEntailment(RDFS).to_dict()["entailment"] == [RDFS.value]
+        assert StarEntailment().to_dict()["entailment"] == []
         assert StarEntailment(RDFS).to_dict()["ont_graph"] is None
 
     def test_repr_names_what_differs_from_the_defaults(self):
-        assert repr(StarEntailment(RDFS)) == f"StarEntailment(regimes=[{RDFS.value!r}])"
+        assert repr(StarEntailment(RDFS)) == f"StarEntailment(entailment=[{RDFS.value!r}])"
         assert "cache='drop'" in repr(StarEntailment(RDFS, cache="drop"))
 
 
@@ -447,8 +460,8 @@ class TestWithExtraRegimes:
     def test_the_original_is_unchanged_and_the_derived_differs(self):
         e = StarEntailment(RDFS, cache="no-refresh")
         d = e.with_extra_regimes([RL])
-        assert e.regimes == frozenset({RDFS.value})
-        assert d.regimes == frozenset({RDFS.value, RL.value})
+        assert e.entailment == frozenset({RDFS.value})
+        assert d.entailment == frozenset({RDFS.value, RL.value})
         assert d != e and d.cache == "no-refresh"
 
     def test_the_derived_is_read_only_and_a_snapshot(self):
@@ -480,7 +493,7 @@ class TestWithExtraRegimes:
 
     def test_the_derived_of_an_interned_default_leaves_it_untouched(self):
         d = resolve(RDFS).with_extra_regimes(RDF)
-        assert resolve(RDFS).regimes == frozenset({RDFS.value}) and d.regimes != resolve(RDFS).regimes
+        assert resolve(RDFS).entailment == frozenset({RDFS.value}) and d.entailment != resolve(RDFS).entailment
 
 
 # ---- imports through the object's loader ------------------------------------------------------------------------------------

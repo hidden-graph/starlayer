@@ -856,7 +856,7 @@ class _Base:
         from starlayer.graph.entailment import star_entailment
 
         settings = star_entailment.resolve(entailment)
-        regimes = settings.regimes
+        regimes = settings.entailment
         copy_needed = False
         if regimes:
             from starlayer.graph.imports import reasoner_imports

@@ -7,7 +7,7 @@ Design only; no code changed. Builds on stages 1 to 4 of `entailment-and-imports
 Replace the seven plain keywords by one public, mutable settings object `StarEntailment`. Every class and function that applies a regime keeps the keyword `entailment=` and loses the other six (`ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `ignore_imports`), with no aliases. The object holds the regime set, the ontology graph, the engine, the timeout, the cache mode and the two imports settings, and it OWNS the kept entailed copies: a copy is stored on the object, per graph store, weakly. Objects given the same `StarEntailment` share the closure; `clear()` discards the copies and `close()` discards and retires the object. The store-level cache (`StoreVersion.entailed`) goes away.
 
 Recommendations, in one line each:
-1. Name `StarEntailment`, keyword `entailment=`; the attribute for the regimes is `regimes` (a frozenset of IRI strings inside, a sorted list in `to_dict()`).
+1. Name `StarEntailment`, keyword `entailment=`; the first setting, the regimes, is also called `entailment` (renamed from `regimes` 2026-12-16; a frozenset of IRI strings inside, a sorted list in `to_dict()`).
 2. `entailment=` ALSO accepts a bare regime or an iterable of regimes as shorthand. It resolves to a per-process, read-only, interned `StarEntailment` per regime set with default settings, so `query()` then `validate()` on one graph still share one copy, and the guides' `entailment=ENTAILMENT.RDFS` keeps working (about 40 cells untouched). Cost: the keyword has two accepted types, a small contradiction of "object only"; the six settings keywords are gone, which is the part the user's reason (simpler inputs, explicit lifetime) depends on. The alternative (object only) turns those cells into `StarEntailment(ENTAILMENT.RDFS)`; I judge that noise, not clarity.
 3. A per-call `entailment=` replaces the whole object for that call; no per-field overrides (one exception: the two imports fields fall through when unset, see (e)). `o.copy(timeout=5)` makes a derived object with its own empty cache.
 4. Equality by value, unhashable (mutable); sharing is by identity.
@@ -19,17 +19,17 @@ Recommendations, in one line each:
 
 ```python
 class StarEntailment:
-    def __init__(self, regimes=None, *, ont_graph=None, engine="hermit", timeout=None,
+    def __init__(self, entailment=None, *, ont_graph=None, engine="hermit", timeout=None,
                  cache="auto", imports_loader=None, ignore_imports=None): ...
 ```
 
-`regimes` is one regime (IRI string or `NamedNode`, as `ENTAILMENT.RDFS`), an iterable of them, or `None` (no regime; the object then only carries imports settings and an ontology graph). Names go through `regime_name`, as now.
+`entailment` is one regime (IRI string or `NamedNode`, as `ENTAILMENT.RDFS`), an iterable of them, or `None` (no regime; the object then only carries imports settings and an ontology graph). Names go through `regime_name`, as now.
 
 Attributes (all settable at any time, as the guides say settings can be changed):
 
 | attribute | type | notes |
 |---|---|---|
-| `regimes` | `frozenset[str]` (set accepts one, an iterable or `None`) | changing it drops the kept copies |
+| `entailment` | `frozenset[str]` (set accepts one, an iterable or `None`) | changing it drops the kept copies |
 | `ont_graph` | graph, iterable of triples, or `None` | assignment drops the copies; a write to a graph given as `ont_graph` is seen by `cache="auto"` through its write count, as today |
 | `engine` | `"hermit"` or `"rustdl"` | drops the copies |
 | `timeout` | number or `None` | no effect on kept copies (not in today's key) |
@@ -40,11 +40,11 @@ Attributes (all settable at any time, as the guides say settings can be changed)
 
 Validation. Each setter checks only its own value (type, membership). The cross-field rules that `normalise` checks today (engine and timeout only with OWL-Direct, OWL-Direct not combined in `infer()`, at most one regime for `query()`) are checked at construction (as a whole) and again at use, with the same error texts, because assigning field by field makes any order fail somewhere (`engine = "rustdl"` before `regimes = OWL-Direct`).
 
-Methods: `copy(**changes)` (a new object, same settings with changes, EMPTY cache, never shares copies), `clear(graph=None)`, `close()`, `__enter__/__exit__`, `to_dict()`, `to_json(indent=2)`, `__eq__`, `__repr__`. No `__bool__`: an object with no regime is still an object; test `.regimes`.
+Methods: `copy(**changes)` (a new object, same settings with changes, EMPTY cache, never shares copies), `clear(graph=None)`, `close()`, `__enter__/__exit__`, `to_dict()`, `to_json(indent=2)`, `__eq__`, `__repr__`. No `__bool__`: an object with no regime is still an object; test `.entailment`.
 
 **Shorthand.** `entailment=ENTAILMENT.RDFS`, `entailment=[A, B]`, `entailment=None` all remain valid on every signature. They go through one private function `StarEntailment.of(value)`: an object is returned as is; `None` means "no regime"; anything else becomes the interned default object for `frozenset(regimes)`. What it costs: every annotation reads `StarEntailment | str | NamedNode | Iterable | None`, but only `of()` ever sees the difference, so the common path in (d) is single. It lets a caller set none of the six settings through a bare regime, so no keyword creeps back. The interned objects are frozen: assignment raises `TypeError("this is the shared default for RDFS; make StarEntailment(...) to change settings")`; `clear()` on them is allowed (it drops the copies for every graph), `close()` is refused. If the user rules "object only", `of()` shrinks to a type check and the interned table disappears; nothing else here changes.
 
-**to_dict() / to_json().** One shape, the regime ALWAYS a list (sorted IRI strings, empty list for none), so a reader never branches on string, list or null. Keys: `regimes`, `ont_graph` (`{"type", "triples"|"quads"}` or `null`, as `StarQuery.to_dict` does now), `engine`, `timeout`, `cache`, `imports_loader` (qualname or `null`), `ignore_imports`. It is a description, not a round trip (a graph or function cannot be written); there is no `from_dict`. `StarQuery.to_dict()` and the processor's replace their separate keys by `"entailment": <this dict>`.
+**to_dict() / to_json().** One shape, the regime ALWAYS a list (sorted IRI strings, empty list for none), so a reader never branches on string, list or null. Keys: `entailment`, `ont_graph` (`{"type", "triples"|"quads"}` or `null`, as `StarQuery.to_dict` does now), `engine`, `timeout`, `cache`, `imports_loader` (qualname or `null`), `ignore_imports`. It is a description, not a round trip (a graph or function cannot be written); there is no `from_dict`. `StarQuery.to_dict()` and the processor's replace their separate keys by `"entailment": <this dict>`.
 
 **Equality, hash.** `==` compares the seven settings (graph and loader by identity, regimes as sets), never the kept copies. Because the object is mutable and equal objects do not share copies, `__hash__ = None` (unhashable), documented: nobody should use it as a dict key and expect the copies to follow. Sharing is by identity: one object, one closure.
 
@@ -95,7 +95,7 @@ Public entry points (all take `entailment=` and none of the other six; each star
 
 Private (not exported): `resolve`, `closed_view`, `ontology`, `of`, the interned table, `_Entry`.
 
-**The RDF/RDFS rewrite fast path in `query()`** is unchanged in logic: it reads `e.regimes` (the single regime), runs the rewrite when no ontology graph or import is in play and `rewrite_is_exact` holds, and ignores `cache` completely (nothing is kept for a rewrite). When `copy_needed`, it asks the object for the closed view with the ontology from `e.ontology(graph)`.
+**The RDF/RDFS rewrite fast path in `query()`** is unchanged in logic: it reads `e.entailment` (the single regime), runs the rewrite when no ontology graph or import is in play and `rewrite_is_exact` holds, and ignores `cache` completely (nothing is kept for a rewrite). When `copy_needed`, it asks the object for the closed view with the ontology from `e.ontology(graph)`.
 
 **`infer()`** returns a new graph (`mode="full"`/`"delta"`) or adds to the graph (`"in-place"`), keeps no copy and does not read the object's cache. In place, the write moves the store's write count, so a copy kept by any object for that store is stale under `"auto"` and untouched under `"no-refresh"`. `mode` and `target_graph` stay as keywords: they are not entailment settings.
 
@@ -150,7 +150,7 @@ Order: 1, then 2 and 3 in parallel (different packages; `test_function_names.py`
 1. **Name and keyword.** `StarEntailment` (chosen), keyword `entailment=` (to confirm). Recommend: confirm both.
 2. **Shorthand.** Do `entailment=ENTAILMENT.RDFS` and `entailment=[A, B]` stay valid as shorthand for `StarEntailment(...)`? It is a mild departure from "object only" (the keyword has two accepted types) but no settings keyword returns. Recommend: YES, with interned read-only default objects so `query()` and `validate()` still share one copy; the alternative means about 40 guide cells rewritten and two argument forms explained anyway.
 3. **Context manager.** Should `with StarEntailment(...) as e:` discard on exit? Recommend: YES; `__exit__` is `close()`; cheap, and it makes the lifetime visible in the guides. A closed object raises `ExecutionError` kind `"closed"`.
-4. **`sh:entailment` in a shapes graph.** Should a regime named by the shapes create or replace the object? Recommend: NEITHER; it adds regimes for that run only (`extra_regimes`), the closure goes in the same object under its own key, and the object's `regimes` is never changed by data. A shapes graph must not mutate a user's settings, and this keeps today's "on top of whatever regime the call or the constructor selects".
+4. **`sh:entailment` in a shapes graph.** Should a regime named by the shapes create or replace the object? Recommend: NEITHER; it adds regimes for that run only (`extra_regimes`), the closure goes in the same object under its own key, and the object's `entailment` is never changed by data. A shapes graph must not mutate a user's settings, and this keeps today's "on top of whatever regime the call or the constructor selects".
 5. **Equality and hash.** Value equality with `__hash__ = None`. Recommend: yes (sharing is by identity, so hashing by value would mislead). Alternative: identity equality, hashable; simpler, but two identical-looking objects compare unequal.
 6. **Imports fields fall through.** `imports_loader=None` / `ignore_imports=None` on a call object defer to the class-bound object and then the graph, field by field: the one exception to "the whole object replaces". Recommend: yes. Alternative: strict replacement, where a call object without a loader means "no loader".
 7. **Graph-level import settings and `resolve_imports()`.** They apply no regime; keep their `imports_loader=`/`ignore_imports=` keywords. Recommend: keep, and say in the guides "set it on the graph for everything, on the object for the reasoner"; the graph's attribute stays the lowest-precedence level.

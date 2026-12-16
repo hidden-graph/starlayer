@@ -119,10 +119,10 @@ def test_sh_entailment_adds_its_regime_for_the_run_and_never_changes_the_object(
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
     mine = StarEntailment(ENTAILMENT.RDFS, cache="no-refresh")
-    before = (mine.to_dict(), mine.regimes, mine.cache)
+    before = (mine.to_dict(), mine.entailment, mine.cache)
     assert violations(validate(d, declared, entailment=mine)) == 2
-    assert (mine.to_dict(), mine.regimes, mine.cache) == before and mine.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
-    assert not hasattr(mine, "extra") and mine.copy().regimes == mine.regimes
+    assert (mine.to_dict(), mine.entailment, mine.cache) == before and mine.entailment == StarEntailment(ENTAILMENT.RDFS).entailment
+    assert not hasattr(mine, "extra") and mine.copy().entailment == mine.entailment
     # the closure of the extended regime set is held by the user's object under its own key, so a second run finds it
     assert len(closures) == 1 and len(entries(d)) == 1
     validate(d, declared, entailment=mine)
@@ -140,7 +140,7 @@ def test_sh_entailment_with_no_object_uses_the_shared_default_of_no_regime(closu
     assert violations(validate(d, declared)) == 2
     assert violations(validate(d, declared)) == 2
     assert len(closures) == 1
-    assert star_entailment.resolve(None).regimes == frozenset()  # the default object was not given the shapes graph's regime
+    assert star_entailment.resolve(None).entailment == frozenset()  # the default object was not given the shapes graph's regime
 
 
 def test_rdfs_is_the_rewrite_in_sparql_and_a_copy_in_shacl(closures):

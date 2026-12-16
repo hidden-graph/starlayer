@@ -71,7 +71,7 @@ class TestOptionsBoundAndOverridden:
         shown = rules.to_dict()
         assert rules.entailment is settings
         assert shown["entailment"] == {
-            "regimes": [OWL_RL.value], "ont_graph": {"type": "StarLayerGraph", "triples": 2}, "engine": "hermit", "timeout": None,
+            "entailment": [OWL_RL.value], "ont_graph": {"type": "StarLayerGraph", "triples": 2}, "engine": "hermit", "timeout": None,
             "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"], "ignore_imports": True,
         }
         assert shown["entailment"]["imports_loader"].endswith("<lambda>")
@@ -88,7 +88,7 @@ class TestOptionsBoundAndOverridden:
         rules = StarRuleSet(SEEN)
         assert rules.entailment is star_entailment.resolve(None)
         settings = rules.entailment
-        assert (settings.regimes, settings.ont_graph, settings.timeout, settings.ignore_imports) == (frozenset(), None, None, None)
+        assert (settings.entailment, settings.ont_graph, settings.timeout, settings.ignore_imports) == (frozenset(), None, None, None)
         assert (settings.engine, settings.cache, settings.imports_loader) == ("hermit", "auto", None)
         assert rules.to_dict()["entailment"] == StarEntailment().to_dict()
         assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"))

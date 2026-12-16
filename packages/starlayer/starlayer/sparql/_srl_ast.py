@@ -712,7 +712,7 @@ class StarRuleSet:
         graph_imports(base, loader, ignore, collect=problems)
         ontology_imports(ont_graph, loader, ignore, data_graph=graph, collect=problems)
         problems.raise_if_any()
-        if settings.regimes:
+        if settings.entailment:
             # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
             # the object's own (the derived snapshot holds it there), so every class given the object finds it
             base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base)

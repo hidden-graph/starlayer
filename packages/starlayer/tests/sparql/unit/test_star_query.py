@@ -248,7 +248,7 @@ class TestToDictAndToJson:
         shown = q.to_dict()
         assert shown["initNs"] == {"ex": "http://example.org/"}
         assert shown["entailment"] == q.entailment.to_dict()  # the object, nested: its settings are visible
-        assert shown["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
+        assert shown["entailment"]["entailment"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
         assert shown["entailment"]["timeout"] == 5 and shown["entailment"]["imports_loader"].endswith("shout")
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]

@@ -23,7 +23,7 @@ from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
 
 #: the names of the settings, in the order ``to_dict()`` lists them
-SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+SETTINGS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
 _ENGINES = ("hermit", "rustdl")
 #: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
 CACHE_MODES = ("auto", "no-refresh", "drop")
@@ -66,7 +66,7 @@ def _check_combination(regimes: frozenset[str], engine: Any, timeout: Any, cache
 
 def _check_value(name: str, value: Any) -> Any:
     """The setting ``name`` checked on its own (what fields can be checked without the others) and returned in its stored form."""
-    if name == "regimes":
+    if name == "entailment":
         return _regimes_of(value)
     if name == "engine":
         if value not in _ENGINES:
@@ -106,7 +106,7 @@ class StarEntailment(Showable):
 
     def __init__(
         self,
-        regimes: Any = None,
+        entailment: Any = None,
         *,
         ont_graph: Any = None,
         engine: str = "hermit",
@@ -115,12 +115,12 @@ class StarEntailment(Showable):
         imports_loader: Callable[..., Any] | None = None,
         ignore_imports: bool | None = None,
     ) -> None:
-        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        given = dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
         values = {name: _check_value(name, value) for name, value in given.items()}
         self._init(values)
 
     def _init(self, values: dict[str, Any], *, frozen: str | None = None, owner: StarEntailment | None = None) -> None:
-        _check_combination(values["regimes"], values["engine"], values["timeout"], values["cache"])
+        _check_combination(values["entailment"], values["engine"], values["timeout"], values["cache"])
         object.__setattr__(self, "_values", values)
         object.__setattr__(self, "_frozen", frozen)
         object.__setattr__(self, "_owner", owner)
@@ -170,7 +170,7 @@ class StarEntailment(Showable):
         own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime that finds the data
         inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless ``_report_inconsistent`` is true
         (private: SHACL keeps the ``err:ErrorMessage`` node)."""
-        regimes = self.regimes
+        regimes = self.entailment
         if not regimes:
             return graph
         v = self._values
@@ -225,7 +225,7 @@ class StarEntailment(Showable):
     def __reduce__(self) -> Any:
         """Pickled by its settings alone: the kept copies, the lock and the weak maps are not carried, so the loaded object starts with none.
         A shared default loads as that default again; a ``with_extra_regimes`` snapshot loads read-only, on its own."""
-        regimes = self.regimes
+        regimes = self.entailment
         if _defaults.get(regimes) is self:
             return (resolve, (sorted(regimes),))
         return (_rebuild, (dict(self._values), self._frozen))
@@ -259,7 +259,7 @@ class StarEntailment(Showable):
             raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
         values = {**self._values, **changes}
         if extra:
-            values["regimes"] = values["regimes"] | _regimes_of(extra)
+            values["entailment"] = values["entailment"] | _regimes_of(extra)
         root = self._root()
         derived = object.__new__(StarEntailment)
         derived._init(
@@ -281,7 +281,7 @@ class StarEntailment(Showable):
             ont = {"type": kind, "quads" if "Dataset" in kind else "triples": len(graph)} if hasattr(graph, "__len__") else {"type": kind}
         loader = v["imports_loader"]
         return {
-            "regimes": sorted(self.regimes),
+            "entailment": sorted(self.entailment),
             "ont_graph": ont,
             "engine": v["engine"],
             "timeout": v["timeout"],
@@ -295,14 +295,14 @@ class StarEntailment(Showable):
             return NotImplemented
         a, b = self._values, other._values
         return (
-            a["regimes"] == b["regimes"]
+            a["entailment"] == b["entailment"]
             and a["ont_graph"] is b["ont_graph"]
             and a["imports_loader"] is b["imports_loader"]
             and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports"))
         )
 
     def __repr__(self) -> str:
-        shown = [f"regimes={sorted(self.regimes)!r}"]
+        shown = [f"entailment={sorted(self.entailment)!r}"]
         defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None}
         shown += [f"{n}={self._values[n]!r}" for n, d in defaults.items() if self._values[n] != d]
         return f"StarEntailment({', '.join(shown)})"
@@ -325,7 +325,7 @@ def resolve(value: Any) -> StarEntailment:
             found = object.__new__(StarEntailment)
             names = ", ".join(sorted(r.rsplit("/", 1)[-1] for r in regimes)) or "no regime"
             found._init(
-                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
+                {"entailment": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
                 frozen=f"this is the shared default for {names}; make StarEntailment(...) to change settings",
             )
             _defaults[regimes] = found
