@@ -1340,6 +1340,25 @@ stsh:DataGraphImportsShape a sh:NodeShape ;
     sh:severity sh:Info ;
     sh:targetClass sh:DataGraph .
 
+stsh:DeclareConflictShape a sh:NodeShape ;
+    rdfs:label "A node declares one namespace for each prefix"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "The prefix {?prefix} is declared with two different namespaces ({?first} and {?second}) by this node (the shapes graph is ill-formed)."@en ;
+        sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?prefix ?first ?second
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:declare ?one , ?other .
+				?one sh:prefix ?prefix ; sh:namespace ?first .
+				?other sh:prefix ?prefix ; sh:namespace ?second .
+				FILTER (STR(?first) < STR(?second))
+			}
+		"""
+    ] ;
+    sh:targetSubjectsOf sh:declare .
+
 stsh:DeclareShapes a sh:NodeShape ;
     rdfs:label "Well-formedness rules for the holder of sh:declare"@en ;
     sh:property [
@@ -1370,6 +1389,39 @@ stsh:DefaultValueShape a sh:NodeShape ;
         sh:path sh:defaultValue
     ] ;
     sh:targetSubjectsOf sh:defaultValue .
+
+stsh:EmptyRangeShape a sh:NodeShape ;
+    rdfs:label "A minimum is not above its maximum"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "{?lowName} ({?low}) and {?highName} ({?high}) leave an empty range, so no value can conform."@en ;
+        sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?lowName ?highName ?low ?high
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				VALUES (?lowPath ?highPath ?lowName ?highName ?strict) {
+					(sh:minCount sh:maxCount 'sh:minCount' 'sh:maxCount' false)
+					(sh:qualifiedMinCount sh:qualifiedMaxCount 'sh:qualifiedMinCount' 'sh:qualifiedMaxCount' false)
+					(sh:minLength sh:maxLength 'sh:minLength' 'sh:maxLength' false)
+					(sh:minListLength sh:maxListLength 'sh:minListLength' 'sh:maxListLength' false)
+					(sh:minInclusive sh:maxInclusive 'sh:minInclusive' 'sh:maxInclusive' false)
+					(sh:minInclusive sh:maxExclusive 'sh:minInclusive' 'sh:maxExclusive' true)
+					(sh:minExclusive sh:maxInclusive 'sh:minExclusive' 'sh:maxInclusive' true)
+					(sh:minExclusive sh:maxExclusive 'sh:minExclusive' 'sh:maxExclusive' true)
+				}
+				$this ?lowPath ?low ; ?highPath ?high .
+				FILTER (isLiteral(?low) && isLiteral(?high))
+				FILTER (IF(?strict, ?low >= ?high, ?low > ?high))
+			}
+		"""
+    ] ;
+    sh:targetSubjectsOf sh:minCount,
+        sh:minExclusive,
+        sh:minInclusive,
+        sh:minLength,
+        sh:minListLength,
+        sh:qualifiedMinCount .
 
 stsh:EntailmentSupportedShape a sh:NodeShape ;
     rdfs:label "StarLayer provides the entailment a shapes graph asks for"@en ;
@@ -2198,6 +2250,38 @@ stsh:PrefixConflictShape a sh:NodeShape ;
     ] ;
     sh:targetSubjectsOf sh:ask, sh:construct, sh:select .
 
+stsh:PrefixDeclarationLexicalShape a sh:NodeShape ;
+    rdfs:label "A prefix declaration can make a valid PREFIX line"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "The prefix {?prefix} cannot be used in a SPARQL PREFIX line: it must be empty or start with a letter and continue with letters, digits, underscores, hyphens and dots (not ending in a dot)."@en ;
+        sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+			SELECT DISTINCT $this ?prefix
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:prefix ?prefix .
+				FILTER (isLiteral(?prefix) && datatype(?prefix) = xsd:string)
+				FILTER (!REGEX(STR(?prefix), '^([A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�𐀀-󯿿](([A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�𐀀-󯿿_0-9·̀-ͯ‿-⁀-.]*)[A-Za-zÀ-ÖØ-öø-˿Ͱ-ͽͿ-῿‌-‍⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�𐀀-󯿿_0-9·̀-ͯ‿-⁀-])?)?$'))
+			}
+		"""
+    ], [
+        sh:message "The namespace {?namespace} is not an absolute IRI, so a query that uses this declaration fails."@en ;
+        sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+			SELECT DISTINCT $this ?namespace
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				$this sh:namespace ?namespace .
+				FILTER (isLiteral(?namespace) && (datatype(?namespace) = xsd:anyURI || datatype(?namespace) = xsd:string))
+				FILTER (!REGEX(STR(?namespace), '^[A-Za-z][A-Za-z0-9+.-]*:[^ <>{}|^`]*$'))
+			}
+		"""
+    ] ;
+    sh:targetSubjectsOf sh:namespace, sh:prefix .
+
 stsh:PrefixDeclarationShape a sh:NodeShape ;
     rdfs:label "Well-formed sh:declare prefix declaration"@en ;
     sh:property [
@@ -2917,6 +3001,25 @@ stsh:TripleRuleTermsShape a sh:NodeShape ;
         sh:severity sh:Warning
     ] ;
     sh:targetClass sh:TripleRule .
+
+stsh:UniqueLanguageShape a sh:NodeShape ;
+    rdfs:label "One sh:name, sh:description or sh:message per language"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:message "{?path} has two values in the language {?language}: SHACL says there should be one value per language."@en ;
+        sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?path ?language
+			WHERE {
+				FILTER NOT EXISTS { $this sh:deactivated ?deactivated . FILTER (?deactivated = true) }
+				VALUES ?path { sh:name sh:description sh:message }
+				$this ?path ?one , ?other .
+				FILTER (isLiteral(?one) && isLiteral(?other) && ?one != ?other && LANG(?one) != '' && LCASE(LANG(?one)) = LCASE(LANG(?other)))
+				BIND (LCASE(LANG(?one)) AS ?language)
+			}
+		"""
+    ] ;
+    sh:targetSubjectsOf sh:description, sh:message, sh:name .
 
 stsh:UnknownShaclTermShape a sh:NodeShape ;
     rdfs:comment "An IRI in the SHACL namespace that the shipped vocabulary does not define, used as a predicate or as an object (a misspelt sh:minCountt or sh:Shape2). Generated by scripts/build_meta_shapes.py from the vocabulary; IRIs in other namespaces are never reported."@en ;
