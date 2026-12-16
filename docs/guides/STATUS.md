@@ -173,7 +173,7 @@ Cross-cutting:
 
 **03.03 Preparing, extending and checking queries** (Medium, good). `relevant_subgraph` (SELECT, ASK and CONSTRUCT, with links to 05.11 and 07.03), `StarQuery` (bound options, custom functions and aggregates, a bound graph that changes, `to_json()`), custom functions and aggregates, and `check_query`, each shown working. Reviewed with the maintainer on 2026-12-15 and not yet signed off.
 
-**03.04 SPARQL entailment** (Medium, signed off 2026-12-15). Query-time entailment: one copy path for every regime, with a rewrite fast path for RDF and RDFS, caching and `recompute=` with a timing demonstration, inconsistencies raised as one error by both OWL regimes (RDF and RDFS never report one), the ontology in a separate graph with `ont_graph=` and `owl:imports`, OWL-Direct, entailment with `StarQuery`, and what is rejected. Reviewed with the maintainer; the saved timings depend on the machine.
+**03.04 SPARQL entailment** (Medium, signed off 2026-12-15). Query-time entailment: one copy path for every regime, with a rewrite fast path for RDF and RDFS, caching and `cache=` with a timing demonstration, inconsistencies raised as one error by both OWL regimes (RDF and RDFS never report one), the ontology in a separate graph with `ont_graph=` and `owl:imports`, OWL-Direct, entailment with `StarQuery`, and what is rejected. Reviewed with the maintainer; the saved timings depend on the machine.
 
 ### 04 SRL
 
