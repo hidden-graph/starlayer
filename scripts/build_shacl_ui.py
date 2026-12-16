@@ -60,10 +60,6 @@ FORMS = (
     ("PropertyShapeForm", SH.PropertyShape, STSH.propertyFormField),
 )
 
-# The predicates that name a shape and the precedence among them: the draft leaves the order of several shui:LabelRole property shapes
-# undefined, a qualified role annotation sorts by its sh:order (ui/property_roles.py), so sh:name comes first and rdfs:label second.
-LABEL_ROLE_ORDER = {SH.name: 0, RDFS.label: 1}
-
 # Predicates shacl_shacl validates that are not a field of any form shape, because they belong to a kind of node that has no form. A
 # predicate that belongs in a form of a node kind we have no form for yet (a validation report, a node expression) is listed here
 # with that kind, so adding such a form is a visible change. (The SPARQL constraint, rule, constraint component, parameter, validator,
@@ -188,11 +184,6 @@ def build_shacl_ui_graph(overlay: Graph | None = None, shacl_shacl: Graph | None
                 out.add((field, SH.maxCount, value))
         if required:
             out.add((field, SH.minCount, integer(1)))
-        if predicate in LABEL_ROLE_ORDER:  # a shape is named by its sh:name, else its rdfs:label (GitHub issue #12)
-            role = BNode(f"role{hashlib.sha1(field.value.encode()).hexdigest()[:12]}")  # a stable label: the qualified role carries the precedence
-            out.add((field, SHUI.propertyRole, role))
-            out.add((role, SHUI.propertyRole, SHUI.LabelRole))
-            out.add((role, SH.order, integer(LABEL_ROLE_ORDER[predicate])))
         for holder in overlay.objects(predicate, STSH.formHeldBy):
             out.add((field, STSH.formHeldBy, holder))  # (the field is for a node held by a node of this class)
         for kind_of in overlay.objects(predicate, STSH.formOnlyFor):
@@ -214,23 +205,6 @@ def build_shacl_ui_graph(overlay: Graph | None = None, shacl_shacl: Graph | None
                 out.add((field, term, value))
                 if isinstance(value, BNode):
                     _copy(shacl_shacl, value, out)
-
-    # The role on a form field is read by a tool that picks a form (stsh:formFor). A renderer that labels a node with no form open
-    # (node_label, a tree) finds the role only on a shape that targets the node, and a form shape targets nothing on purpose (it would
-    # validate). This shape has no constraint, so targeting shapes validates nothing; it carries the same role and precedence.
-    labels = STSH.ShapeLabels
-    out.add((labels, RDF.type, SH.NodeShape))
-    out.add((labels, RDFS.label, literal("Names of shapes", lang="en")))
-    out.add((labels, RDFS.comment, literal("Names a shape by its sh:name, else its rdfs:label (shui:LabelRole). It has no constraint, so applying it to every shape changes nothing that validates.", lang="en")))
-    for kind in (SH.NodeShape, SH.PropertyShape):
-        out.add((labels, SH.targetClass, kind))
-    for predicate, order in LABEL_ROLE_ORDER.items():
-        prop, role = BNode(f"labelsProperty{order}"), BNode(f"labelsRole{order}")
-        out.add((labels, SH.property, prop))
-        out.add((prop, SH.path, predicate))
-        out.add((prop, SHUI.propertyRole, role))
-        out.add((role, SHUI.propertyRole, SHUI.LabelRole))
-        out.add((role, SH.order, integer(order)))
 
     for name, kind, flag in FORMS:
         form = STSH[name]
