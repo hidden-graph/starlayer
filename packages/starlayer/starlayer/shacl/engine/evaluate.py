@@ -40,7 +40,7 @@ def evaluate(
     entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
     focus_nodes: Iterable[Any] | None = None,
     properties: Iterable[Any] | None = None,
     rules_entailment: bool = False,
@@ -66,7 +66,7 @@ def evaluate(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(
-        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache
     )
     if rules_entailment:
         from starlayer.shacl.engine.rules import apply_rules, entailment_selection

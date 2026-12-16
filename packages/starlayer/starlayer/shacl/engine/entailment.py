@@ -10,7 +10,7 @@ and nothing may write to the copy (rules write to an overlay on top of it, ``rul
 any other triple.
 
 The copy is kept until the store is written through this package (the write count of the store, ``union.version_of``; a write on a raw
-store reference needs ``union.touch()``), or until ``clear_entailment_cache()``; ``recompute=`` ("onChange", "never", "always") says
+store reference needs ``union.touch()``), or until ``clear_entailment_cache()``; ``cache=`` ("auto", "no-refresh", "drop") says
 when it is made again, as for ``query()``. RDF and RDFS are a copy here too: SHACL reads the data through triple lookups, not SPARQL
 text, so the query rewrite that answers them for ``query()`` cannot serve it (``docs/working`` notes the measurement).
 
@@ -22,20 +22,17 @@ regime in the set, the others also seeing what OWL-Direct inferred (``infer._del
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.entailment.cache import (
-    RECOMPUTE,
-    entailed_store_view,
-)
+from starlayer.graph.entailment import regime_name, unsupported_regimes
+from starlayer.graph.entailment.closure import closed_view, normalise
 from starlayer.graph.entailment.infer import (
     ENTAILMENT,
     OWL_DIRECT_REGIME,
-    SUPPORTED_REGIMES,
 )
-from starlayer.graph.entailment import regime_name, unsupported_regimes
 from starlayer.shacl.engine.terms import (
     RDF,
     SH,
@@ -43,9 +40,6 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
-
-_SUPPORTED = frozenset(ox.NamedNode(r) for r in SUPPORTED_REGIMES)
-_DIRECT = ox.NamedNode(OWL_DIRECT_REGIME)
 
 
 def normalise_regimes(regime: Any) -> frozenset:
@@ -64,24 +58,6 @@ def normalise_regimes(regime: Any) -> frozenset:
     return frozenset(ox.NamedNode(name) for name in out)
 
 
-def _check_run_options(regimes: frozenset, engine: str, timeout: Any, recompute: str) -> None:
-    """The checks ``query()`` makes of ``engine``, ``timeout`` and ``recompute``, """
-    if recompute not in RECOMPUTE:
-        raise ValueError(f"recompute must be one of ['always', 'never', 'onChange'], got {recompute!r}")
-    if _DIRECT in regimes:
-        if engine not in ("hermit", "rustdl"):
-            raise ValueError(f"Unsupported engine {engine!r}; expected one of ['hermit', 'rustdl']")
-        return
-    if engine != "hermit":
-        raise ValueError(
-            f"engine={engine!r} is only meaningful for the OWL-Direct entailment regime (got {sorted(text(r) for r in regimes)!r}) - omit engine= otherwise."
-        )
-    if timeout is not None:
-        raise ValueError(
-            f"timeout={timeout!r} is only meaningful for the OWL-Direct entailment regime (got {sorted(text(r) for r in regimes)!r}) - omit timeout= otherwise."
-        )
-
-
 def entailed_view(
     data_graph: Any,
     regime: Any = ENTAILMENT.RDFS,
@@ -89,25 +65,24 @@ def entailed_view(
     *,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
 ) -> Any:
     """``data_graph`` closed under ``regime``, as the shared entailed copy of its store (``graph/entailment/cache.py``); with no
     regime, ``data_graph`` itself. Never mutates ``data_graph`` or ``ont_graph``, and nothing may write to the result.
 
     The copy is returned again until the store of ``data_graph`` (or of ``ont_graph``) is written to through this package, so
-    validating unchanged data again, or running the same regime in a SPARQL query, does not run the closure again; ``recompute``
+    validating unchanged data again, or running the same regime in a SPARQL query, does not run the closure again; ``cache``
     is as for ``query()``. ``engine`` and ``timeout`` are for ``OWL-Direct`` (``ValueError`` for another regime)."""
-    regimes = normalise_regimes(regime)
+    options = normalise(regime, ont_graph=None, engine=engine, timeout=timeout, cache=cache, caller="shacl")
     data_graph = engine_view(data_graph)
-    if not regimes:
+    if not options.entailment:
         return data_graph
-    _check_run_options(regimes, engine, timeout, recompute)
     ont = engine_view(ont_graph, "ontology graph") if ont_graph is not None and hasattr(ont_graph, "triples") else None
     if ont is None and ont_graph is not None:  # an iterable of triples is accepted too
         ont = [tuple(to_engine(x) for x in t) for t in ont_graph]
     # validation keeps what it did before the option: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
-    report = _DIRECT not in regimes
-    return entailed_store_view(data_graph, regimes, engine=engine, timeout=timeout, ont_graph=ont, recompute=recompute, _report_inconsistent=report)
+    report = OWL_DIRECT_REGIME not in options.entailment
+    return closed_view(data_graph, replace(options, ont_graph=ont), _report_inconsistent=report)
 
 
 def declared_regimes(shapes: Any) -> frozenset:
@@ -135,7 +110,7 @@ def resolve_data_view(
     ont_graph: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
-    recompute: str = "onChange",
+    cache: str = "auto",
 ) -> Any:
     """The data view ``validate`` should run on: ``data_graph`` closed under the regimes the shapes graph declares with
     ``sh:entailment`` plus those of ``entailment`` (a regime IRI or an iterable of them; names such as ``'rdfs'`` are not
@@ -143,7 +118,7 @@ def resolve_data_view(
     data_graph = engine_view(data_graph)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
     regimes = declared_regimes(shapes) | normalise_regimes(entailment)
-    return entailed_view(data_graph, regimes, ont_graph, engine=engine, timeout=timeout, recompute=recompute)
+    return entailed_view(data_graph, regimes, ont_graph, engine=engine, timeout=timeout, cache=cache)
 
 
 __all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "resolve_data_view"]

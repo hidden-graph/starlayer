@@ -1,8 +1,8 @@
-"""The options every call that applies an entailment regime takes, checked in one place.
+"""The options every call that applies an entailment regime takes, checked in one place, and the closed view they ask for.
 
-``query()``, ``infer()`` and the SHACL processor each check these options today, with their own wording; :func:`normalise` gives each of them
-the error it gives now (``caller``), so that a later stage can route them through one function without a message changing. Private to the
-package: the public signatures stay plain keywords.
+``query()``, ``infer()`` and the SHACL processor word some errors differently, so :func:`normalise` takes ``caller`` to give each its
+own text. ``query()``, ``StarQuery`` and the SHACL engine take the closed read-only view through :func:`closed_view`; ``infer()`` and
+``StarRuleSet`` do not call either yet. Private to the package: the public signatures stay plain keywords.
 """
 
 from __future__ import annotations
@@ -13,7 +13,11 @@ from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.entailment import OWL_DIRECT_REGIME, regime_name, unsupported_regimes
+from starlayer.graph.entailment import (
+    OWL_DIRECT_REGIME,
+    regime_name,
+    unsupported_regimes,
+)
 
 #: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
 CACHE_MODES = ("auto", "no-refresh", "drop")
@@ -124,3 +128,21 @@ def _check_engine_timeout(caller: str, regimes: frozenset[str], direct: bool, en
             raise ValueError(f"timeout={timeout!r} is only meaningful for entailment=ENTAILMENT['OWL-Direct'] (got entailment={entailment!r}) - omit timeout= otherwise.")
     elif engine not in ("hermit", "rustdl"):
         raise ValueError(f"Unsupported engine {engine!r}; expected one of ['hermit', 'rustdl']")
+
+
+def closed_view(graph: Any, options: EntailmentOptions, *, _report_inconsistent: bool = False) -> Any:
+    """``graph`` itself when ``options`` name no regime, else the read-only closed copy of its store (``cache.entailed_store_view``: the kept
+    copy shared by SPARQL and SHACL, the ontology graph and ``cache`` handled there). ``_report_inconsistent`` is the private SHACL switch."""
+    if not options.entailment:
+        return graph
+    from starlayer.graph.entailment import cache as kept
+
+    return kept.entailed_store_view(
+        graph,
+        options.entailment,
+        engine=options.engine,
+        timeout=options.timeout,
+        ont_graph=options.ont_graph,
+        cache=options.cache,
+        _report_inconsistent=_report_inconsistent,
+    )

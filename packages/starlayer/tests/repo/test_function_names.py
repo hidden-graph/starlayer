@@ -286,3 +286,35 @@ def test_inference_is_a_plain_type_error_on_a_rule_set_and_on_a_processor():
         StarRuleSet(RULES, inference=None)
     with pytest.raises(TypeError, match="inference"):
         StarShaclProcessor(inference=None)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The option that says when the kept entailed copy is built again is ``cache=`` (values "auto", "no-refresh", "drop"); ``recompute=``
+# was removed with no alias (maintainer decision 2026-12-16)
+
+
+def test_no_public_entailment_applying_callable_has_a_parameter_called_recompute():
+    import inspect
+
+    offenders = []
+    for func in _entailment_taking_callables():
+        try:
+            parameters = inspect.signature(func).parameters
+        except (TypeError, ValueError):
+            continue
+        if "recompute" in parameters:
+            offenders.append(getattr(func, "__qualname__", repr(func)))
+    assert not offenders, offenders
+
+
+def test_the_cache_option_exists_where_a_kept_copy_is_made():
+    import inspect
+
+    import starlayer.shacl as shacl
+    from starlayer.graph import StarLayerGraph
+    from starlayer.sparql import StarQuery
+
+    for func in (StarLayerGraph.query, StarQuery, shacl.StarShaclProcessor, shacl.StarShaclProcessor.evaluate, shacl.evaluate):
+        parameters = inspect.signature(func).parameters
+        assert "cache" in parameters, func
+        assert "entailment" in parameters, func

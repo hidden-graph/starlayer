@@ -71,7 +71,7 @@ def test_query_with_an_owl_regime_reads_the_ontology_graph():
     assert len(data) == 1
 
 
-def test_query_sees_a_change_to_the_ontology_graph_with_recompute_on_change():
+def test_query_sees_a_change_to_the_ontology_graph_with_cache_auto():
     data, ontology = graph(DATA), graph(PREFIXES)
     assert not data.query(ASK, entailment=ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology).askAnswer
     ontology.parse(data=ONTOLOGY, format="turtle")

@@ -214,50 +214,90 @@ def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closure
     assert not entries(d)
 
 
-# ---- recompute ------------------------------------------------------------------------------------------------------------------
-def test_recompute_never_uses_what_is_kept_even_after_a_write(closures):
+# ---- cache ------------------------------------------------------------------------------------------------------------------
+def test_cache_no_refresh_uses_what_is_kept_even_after_a_write(closures):
     d, s = data(), shapes()
     validate(d, s, entailment=OWL_RL)
     d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, entailment=OWL_RL, recompute="never")) == 2  # out of date, as asked
+    assert violations(validate(d, s, entailment=OWL_RL, cache="no-refresh")) == 2  # out of date, as asked
     assert len(closures) == 1
-    assert violations(validate(d, s, entailment=OWL_RL)) == 3  # onChange: made again
+    assert violations(validate(d, s, entailment=OWL_RL)) == 3  # auto: made again
 
 
-def test_recompute_never_computes_when_nothing_is_kept(closures):
+def test_cache_no_refresh_computes_when_nothing_is_kept(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, entailment=OWL_RL, recompute="never")) == 2
+    assert violations(validate(d, s, entailment=OWL_RL, cache="no-refresh")) == 2
     assert len(closures) == 1
 
 
-def test_recompute_always_computes_every_time_and_keeps_none(closures):
+def test_cache_drop_uses_a_current_kept_copy_and_keeps_none(closures):
     d, s = data(), shapes()
     validate(d, s, entailment=OWL_RL)
     assert len(entries(d)) == 1
-    validate(d, s, entailment=OWL_RL, recompute="always")
-    assert len(closures) == 2 and not entries(d)  # what was kept is dropped
-    validate(d, s, entailment=OWL_RL, recompute="always")
-    assert len(closures) == 3
+    validate(d, s, entailment=OWL_RL, cache="drop")
+    assert len(closures) == 1 and not entries(d)  # the current copy was used, and is no longer kept
+    validate(d, s, entailment=OWL_RL, cache="drop")
+    assert len(closures) == 2 and not entries(d)  # nothing kept: built for the call alone
 
 
-def test_recompute_is_bound_on_the_processor_and_a_call_overrides_it(closures):
+def test_cache_drop_builds_after_a_write_and_drops_the_stale_copy(closures):
+    d, s = data(), shapes()
+    validate(d, s, entailment=OWL_RL)
+    d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
+    assert violations(validate(d, s, entailment=OWL_RL, cache="drop")) == 3
+    assert len(closures) == 2 and not entries(d)
+
+
+def test_cache_is_bound_on_the_processor_and_a_call_overrides_it(closures):
     d = data()
-    p = StarShaclProcessor(shapes(), entailment=OWL_RL, recompute="always")
+    p = StarShaclProcessor(shapes(), entailment=OWL_RL, cache="drop")
     p.validate(d)
     p.validate(d)
     assert len(closures) == 2
-    p.validate(d, recompute="onChange")
-    p.validate(d, recompute="onChange")
+    p.validate(d, cache="auto")
+    p.validate(d, cache="auto")
     assert len(closures) == 3
 
 
-def test_a_bad_recompute_is_a_value_error():
-    with pytest.raises(ValueError, match="recompute"):
-        validate(data(), shapes(), entailment=OWL_RL, recompute="sometimes")
+def test_the_three_cache_values_on_a_processor(closures):
+    d = data()
+    auto = StarShaclProcessor(shapes(), entailment=OWL_RL)
+    auto.validate(d)
+    auto.validate(d)
+    assert len(closures) == 1 and len(entries(d)) == 1  # auto: reused while nothing is written
+    d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
+    assert violations(StarShaclProcessor(shapes(), entailment=OWL_RL, cache="no-refresh").validate(d)) == 2  # the old copy
+    assert len(closures) == 1
+    assert violations(auto.validate(d)) == 3  # auto: rebuilt after the write
+    assert len(closures) == 2 and len(entries(d)) == 1
+    drop = StarShaclProcessor(shapes(), entailment=OWL_RL, cache="drop")
+    drop.validate(d)  # current copy: used, and taken out
+    assert len(closures) == 2 and not entries(d)
+    drop.validate(d)  # none kept: built for the call
+    assert len(closures) == 3 and not entries(d)
+    fresh = data()
+    assert violations(StarShaclProcessor(shapes(), entailment=OWL_RL, cache="no-refresh").validate(fresh)) == 2
+    assert len(entries(fresh)) == 1  # no-refresh builds when none is kept, and keeps it
+
+
+def test_a_bad_cache_is_a_value_error():
+    with pytest.raises(ValueError, match=r"cache must be one of \['auto', 'drop', 'no-refresh'\], got 'sometimes'"):
+        validate(data(), shapes(), entailment=OWL_RL, cache="sometimes")
+    with pytest.raises(ValueError, match="cache must be one of"):
+        StarShaclProcessor(shapes(), entailment=OWL_RL).validate(data(), cache="sometimes")
+
+
+def test_recompute_is_a_type_error_on_the_processor_and_the_functions():
+    with pytest.raises(TypeError):
+        StarShaclProcessor(shapes(), recompute="auto")
+    with pytest.raises(TypeError):
+        StarShaclProcessor(shapes()).validate(data(), recompute="auto")
+    with pytest.raises(TypeError):
+        validate(data(), shapes(), recompute="auto")
 
 
 @pytest.mark.parametrize("entry", ["evaluate", "target_nodes"])
-def test_recompute_reaches_evaluate_and_target_nodes(closures, entry):
+def test_cache_reaches_evaluate_and_target_nodes(closures, entry):
     d, s = data(), shapes()
     node = N(EX + "S")
 
@@ -266,10 +306,10 @@ def test_recompute_reaches_evaluate_and_target_nodes(closures, entry):
             return evaluate(d, s, entailment=OWL_RL, **kw)
         return target_nodes(data_graph=d, shacl_graph=s, shape=node, entailment=OWL_RL, **kw)
 
-    call()
-    call(recompute="always")
+    call(cache="drop")
+    call(cache="drop")
     assert len(closures) == 2
-    p = StarShaclProcessor(s, entailment=OWL_RL, recompute="always")
+    p = StarShaclProcessor(s, entailment=OWL_RL, cache="drop")
     n = len(closures)
     for _ in range(2):
         p.evaluate(d) if entry == "evaluate" else p.target_nodes(data_graph=d, shape=node)
