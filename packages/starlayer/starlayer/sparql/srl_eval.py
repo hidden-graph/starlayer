@@ -1314,15 +1314,31 @@ def _rules_for_goal(ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePa
     return ruleset._copy(rules=[r for r in ruleset.rules if id(r) in needed])
 
 
-def _match_goal(combined, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
-    """The solutions of ``goal_pattern`` on ``combined`` (the base graph and the inferred triples), one per match."""
-    goal_vars = {
-        v for term in (goal_pattern.subject, goal_pattern.predicate, goal_pattern.object) for v in _term_variables(term)
-    }
-    return [{v: m[v] for v in goal_vars if v in m} for m in _match([goal_pattern], combined)]
+def _goal_variables(goal_pattern: srl_ast.TriplePattern) -> list[Variable]:
+    """The variables of a goal in order of first appearance (subject, predicate, object, triple terms read inside out)."""
+    found: list[Variable] = []
+    for term in (goal_pattern.subject, goal_pattern.predicate, goal_pattern.object):
+        found.extend(v for v in _term_variables(term) if v not in found)
+    return found
 
 
-def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePattern) -> list[dict]:
+def _match_goal(combined, goal_pattern: srl_ast.TriplePattern, prefixes: dict[str, str]):
+    """The answer to ``goal_pattern`` on ``combined`` (the base graph and the inferred triples) as a ``Result``.
+
+    Rules derive sets, so the rows are made distinct and sorted by the N-Triples text of their terms (column by column): the one
+    order that is the same on every run. A goal without a variable is an ASK result.
+    """
+    from starlayer.graph.execution.result import Result
+
+    variables = _goal_variables(goal_pattern)
+    matches = _match([goal_pattern], combined)
+    if not variables:
+        return Result.from_answer(bool(matches), prefixes)
+    rows = {tuple(m[v] for v in variables) for m in matches}
+    return Result.from_solutions([v.value for v in variables], sorted(rows, key=lambda row: [str(t) for t in row]), prefixes)
+
+
+def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePattern, prefixes: dict[str, str]):
     """§4.1's top-level ``Query`` operation: the rules the goal depends on (:func:`_rules_for_goal`) are run on the base graph and
     the goal pattern is matched against the base graph and what they derived, the same answer as ``infer`` and a match of the goal
     against base ∪ GI (the spec's stated equivalence) from less work.
@@ -1335,13 +1351,14 @@ def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.T
         ruleset: The rule set to evaluate.
         goal_pattern: The triple pattern to match against the union of
             ``base_graph`` and the inferred triples.
+        prefixes: What the answer prints its terms with.
 
     Returns:
-        One ``dict[Variable, term]`` solution per match, the terms pyoxigraph terms.
+        The ``Result`` of :func:`_match_goal`.
     """
     base_graph = flatten_dataset(base_graph)
     # the evaluation graph is the base graph and the inferred triples already
-    return _match_goal(_evaluate(base_graph, _rules_for_goal(ruleset, goal_pattern)).ge, goal_pattern)
+    return _match_goal(_evaluate(base_graph, _rules_for_goal(ruleset, goal_pattern)).ge, goal_pattern, prefixes)
 
 
 class Materialization:
@@ -1402,11 +1419,11 @@ class Materialization:
             self._inferred = self.ruleset._with_own_prefixes(self.ruleset._with_prefixes_of(evaluation.inferred_graph(), self._source))
         return self._inferred
 
-    def query(self, goal_pattern: str) -> list[dict]:
-        """The solutions of ``goal_pattern`` (one triple pattern in SPARQL syntax, as for ``StarRuleSet.query``) on the base graph and
-        the kept triples, without running a rule."""
+    def query(self, goal_pattern: str):
+        """The answer to ``goal_pattern`` (one triple pattern in SPARQL syntax) on the base graph and the kept triples, without running a
+        rule: the ``Result`` ``StarRuleSet.query`` returns, SELECT for a goal with variables and ASK for one without."""
         goal = self.ruleset._goal_pattern(goal_pattern, self._source)
-        return _match_goal(self._open().ge, goal)
+        return _match_goal(self._open().ge, goal, self.ruleset._goal_prefixes(self._source))
 
     def close(self) -> None:
         """Drop the kept triples and the copy of the base graph. ``refresh()`` makes them again."""

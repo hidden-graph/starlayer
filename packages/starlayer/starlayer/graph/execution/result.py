@@ -207,6 +207,24 @@ class Result:
         self.askAnswer: bool | None = bool(raw) if self.type == "ASK" else None
         self.vars: list[ox.Variable] | None = list(raw.variables) if self.type == "SELECT" else None
 
+    @classmethod
+    def from_solutions(cls, names: Any, rows: Any, prefixes: Any = None, blanks: Any = None) -> Result:
+        """A SELECT result from solutions that did not come from a query on a store (the answers of an SRL goal): ``names`` are the variable names
+        in column order and each row is a sequence of terms in that order (``None`` for unbound). It is built the way ``serialize`` and the
+        remote endpoint do, through SPARQL Query Results JSON read by Oxigraph, so the result is the same kind of object as a queried one."""
+        names = [str(getattr(n, "value", n)) for n in names]
+        document = {
+            "head": {"vars": names},
+            "results": {"bindings": [{n: _json_term(v) for n, v in zip(names, row, strict=True) if v is not None} for row in rows]},
+        }
+        return cls(ox.parse_query_results(json.dumps(document, ensure_ascii=False).encode("utf-8"), format=ox.QueryResultsFormat.JSON), "", prefixes, blanks)
+
+    @classmethod
+    def from_answer(cls, answer: bool, prefixes: Any = None, blanks: Any = None) -> Result:
+        """An ASK result holding ``answer``, for a yes/no answer that did not come from a query on a store; built as ``from_solutions`` is."""
+        document = {"head": {}, "boolean": bool(answer)}
+        return cls(ox.parse_query_results(json.dumps(document).encode("utf-8"), format=ox.QueryResultsFormat.JSON), "", prefixes, blanks)
+
     # ---- SELECT -------------------------------------------------------------------------------------------------
     def _read_rows(self) -> list[Row]:
         if self._rows is None:

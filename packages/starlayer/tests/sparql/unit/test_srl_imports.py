@@ -79,7 +79,7 @@ def test_query_and_plan_accept_a_loader_too():
     goal = srl.TriplePattern(
         subject=_u("a"), predicate=_u("status"), object=_u("critical")
     )
-    assert root.query(goal, _graph(), imports_loader=_Loader(DOCS)) == [{}]
+    assert root.query(goal, _graph(), imports_loader=_Loader(DOCS)).askAnswer is True
     assert len(root.plan(imports_loader=_Loader(DOCS)).strata[0].general) >= 2
 
 
@@ -306,7 +306,7 @@ class TestTheImportRule:
         root = StarRuleSet(ROOT)
         inferred = root.infer(_graph(), ignore_imports=True)
         assert len(inferred) == 0  # ex:status needs ex:exposedTo, which only the imports derive
-        assert root.query("?x ex:status ex:critical", _graph(), ignore_imports=True) == []
+        assert len(root.query("?x ex:status ex:critical", _graph(), ignore_imports=True)) == 0
         assert root.materialize(_graph(), ignore_imports=True).inferred is not None
         assert len(root.plan(ignore_imports=True).strata) >= 1
 

@@ -205,7 +205,7 @@ def test_query_reads_the_evaluation_graph_and_agrees_with_infer(name):
         both = set(graph) | set(inferred)
         # blank nodes differ between two runs, so compare the rows without them
         plain = lambda triples: {t for t in triples if not any(_has_blank_node(x) for x in t)}  # noqa: E731
-        got = {(r[ox.Variable("s")], r[ox.Variable("p")], r[ox.Variable("o")]) for r in rows}
+        got = {(r.s, r.p, r.o) for r in rows}
         assert plain(got) == plain(both), f"seed {seed}"
         assert len(rows) == len(both)
         assert set(graph) == before  # the caller's graph is left as it was

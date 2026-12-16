@@ -111,7 +111,7 @@ def test_the_fast_paths_give_what_the_plain_evaluation_gives(seed, monkeypatch):
 
 def _normal(rows) -> list:
     """Solutions with a blank node's name left out (each run names its own), as a sorted list."""
-    return sorted(str(sorted((v.value, "_:" if isinstance(t, ox.BlankNode) else str(t)) for v, t in row.items())) for row in rows)
+    return sorted(str(sorted((v, "_:" if isinstance(t, ox.BlankNode) else str(t)) for v, t in row.asdict().items())) for row in rows)
 
 
 @pytest.mark.parametrize("seed", range(SEEDS))
@@ -134,5 +134,5 @@ def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
     everything.extend(list(graph) + list(inferred))
     goals = [f"?s :{p} ?o" for p in (*PREDICATES, "h")] + [f":{NODES[0]} :{PREDICATES[0]} ?o", "?s ?p :n1"]
     for goal in goals:
-        expected = _normal(srl_eval._match_goal(everything, goal_from_text(goal, {"": EX})))
+        expected = _normal(srl_eval._match_goal(everything, goal_from_text(goal, {"": EX}), {"": EX}))
         assert _normal(ruleset.query(goal, graph)) == expected, f"{text}\n{goal}"

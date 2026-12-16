@@ -27,13 +27,13 @@ def ruleset():
 
 def test_query_with_pyoxigraph_goal_terms(ruleset):
     goal = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("exposedTo"), object=_ex("v1"))
-    assert list(ruleset.query(goal, _graph())) == [{ox.Variable("x"): _ex("db")}]
+    assert [r.asdict() for r in ruleset.query(goal, _graph())] == [{"x": _ex("db")}]
 
 
 @pytest.mark.parametrize("cls", [StarLayerGraph, StarLayerDataset])
 def test_query_with_pyoxigraph_variables(ruleset, cls):
     goal = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("exposedTo"), object=ox.Variable("v"))
-    assert ruleset.query(goal, _graph(cls)) == [{ox.Variable("x"): _ex("db"), ox.Variable("v"): _ex("v1")}]
+    assert [r.asdict() for r in ruleset.query(goal, _graph(cls))] == [{"x": _ex("db"), "v": _ex("v1")}]
 
 
 def test_query_with_pyoxigraph_literal_goals():
@@ -41,15 +41,15 @@ def test_query_with_pyoxigraph_literal_goals():
     g = StarLayerGraph()
     g.parse(data=f"@prefix ex: <{EX}> . ex:s ex:p ex:o .", format="turtle")
     hit = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("label"), object=ox.Literal("a"))
-    assert rules.query(hit, g) == [{ox.Variable("x"): _ex("s")}]
+    assert [r.asdict() for r in rules.query(hit, g)] == [{"x": _ex("s")}]
     miss = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("label"), object=ox.Literal("b"))
-    assert rules.query(miss, g) == []
+    assert len(rules.query(miss, g)) == 0
 
 
 def test_query_with_a_pyoxigraph_blank_node_goal(ruleset):
     # as in a SPARQL pattern, a blank node matches anything and is not reported
     goal = srl.TriplePattern(subject=ox.BlankNode("b0"), predicate=_ex("exposedTo"), object=ox.Variable("v"))
-    assert ruleset.query(goal, _graph()) == [{ox.Variable("v"): _ex("v1")}]
+    assert [r.asdict() for r in ruleset.query(goal, _graph())] == [{"v": _ex("v1")}]
 
 
 def test_query_with_a_pyoxigraph_triple_term_goal():
@@ -58,7 +58,7 @@ def test_query_with_a_pyoxigraph_triple_term_goal():
     g.parse(data=f"@prefix ex: <{EX}> . ex:s ex:p ex:o .", format="turtle")
     triple = ox.Triple(_ex("s"), _ex("p"), _ex("o"))
     goal = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("says"), object=triple)
-    assert rules.query(goal, g) == [{ox.Variable("x"): _ex("s")}]
+    assert [r.asdict() for r in rules.query(goal, g)] == [{"x": _ex("s")}]
 
 
 @pytest.mark.parametrize(

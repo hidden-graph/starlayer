@@ -166,7 +166,7 @@ def test_query_with_a_goal_pattern_containing_a_triple_term():
     )
     rows = rules.query(goal, _base())
     assert {
-        (r[ox.Variable("w")], r[ox.Variable("p")], int(r[ox.Variable("n")].value)) for r in rows
+        (r.w, r.p, int(r.n.value)) for r in rows
     } == {
         (_u("alice"), _u("bob"), 130),
         (_u("carol"), _u("dan"), 40),

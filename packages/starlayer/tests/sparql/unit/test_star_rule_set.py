@@ -91,7 +91,7 @@ class TestBoundOptionsAreUsed:
         bound = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
         assert len(plain.infer(base)) == 0 and len(bound.infer(base)) == 1
-        assert plain.query("ex:rex ex:seen ?v", base) == [] and len(bound.query("ex:rex ex:seen ?v", base)) == 1
+        assert len(plain.query("ex:rex ex:seen ?v", base)) == 0 and len(bound.query("ex:rex ex:seen ?v", base)) == 1
         assert not plain.materialize(base).query("ex:rex ex:seen ?v") and bound.materialize(base).query("ex:rex ex:seen ?v")
 
     def test_a_bound_loader_is_the_default_when_the_imports_were_left_unresolved(self):
@@ -105,7 +105,7 @@ class TestBoundOptionsAreUsed:
     def test_a_bound_ignore_imports_applies_to_every_method(self):
         rules = StarRuleSet(WITH_IMPORT, ignore_imports=True)
         assert len(rules.infer(_graph())) == 0
-        assert rules.query("?x ex:known ?y", _graph()) == []
+        assert len(rules.query("?x ex:known ?y", _graph())) == 0
         assert len(rules.materialize(_graph()).inferred) == 0
         assert len(rules.plan().strata) == 1
 
@@ -126,7 +126,7 @@ class TestOverridesWinForOneCall:
         base = _animals()
         assert len(rules.infer(base)) == 1
         assert len(rules.infer(base, entailment=None)) == 0
-        assert rules.query("ex:rex ex:seen ?v", base, entailment=None) == []
+        assert len(rules.query("ex:rex ex:seen ?v", base, entailment=None)) == 0
         assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
         assert rules.entailment == ENTAILMENT.RDFS and len(rules.infer(base)) == 1  # bound again on the next call
 
@@ -185,7 +185,7 @@ class TestQueryArgumentOrder:
     def test_the_goal_comes_first_and_the_graph_second(self):
         rules = StarRuleSet(ANC)
         rows = rules.query("?x ex:anc ex:b", _graph())
-        assert [row[ox.Variable("x")] for row in rows] == [ox.NamedNode(EX + "a")]
+        assert [row.x for row in rows] == [ox.NamedNode(EX + "a")]
 
     def test_the_old_order_is_not_understood(self):
         rules = StarRuleSet(ANC)

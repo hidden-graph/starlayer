@@ -283,7 +283,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
     goal = srl.TriplePattern(subject=Variable("x"), predicate=NamedNode(EX + "q"), object=Variable("y"))
     rows = ruleset.query(goal, _ox(cls, BASE))
     assert len(rows) == 2
-    assert all(isinstance(v, ox.NamedNode) for row in rows for v in row.values())
+    assert all(isinstance(v, ox.NamedNode) for row in rows for v in row)
 
 
 def test_srl_tree_round_trip_in_an_oxigraph_graph():

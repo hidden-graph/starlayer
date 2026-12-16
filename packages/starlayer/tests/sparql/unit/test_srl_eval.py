@@ -215,7 +215,7 @@ def test_query_matches_goal_pattern_against_base_and_inferred():
     base, ruleset = _worked_example()
     goal = ruleset.rules[2].head[0]  # ?x :status :criticallyExposed
     results = ruleset.query(goal, base)
-    solutions = {r[ox.Variable("x")] for r in results}
+    solutions = {r.x for r in results}
     assert solutions == {_p("db"), _p("app"), _p("frontend")}
 
 
@@ -237,17 +237,17 @@ class TestQueryGoalText:
 
     def test_graph_prefixes_resolve_the_goal(self):
         rows = StarRuleSet(self.RULES).query("?who ex:anc ex:c", self._base())
-        assert {r[ox.Variable("who")] for r in rows} == {_p("a"), _p("b")}
+        assert {r.who for r in rows} == {_p("a"), _p("b")}
 
     def test_text_gives_the_rows_of_the_same_goal_as_a_pattern(self):
         ruleset, base = StarRuleSet(self.RULES), self._base()
         goal = ruleset.rules[0].head[0]
-        assert ruleset.query("?x ex:anc ?y", base) == ruleset.query(goal, base)
+        assert ruleset.query("?x ex:anc ?y", base).rows == ruleset.query(goal, base).rows
 
-    def test_goal_without_variables_gives_one_empty_row_or_none(self):
+    def test_goal_without_variables_is_an_ask_answer(self):
         ruleset, base = StarRuleSet(self.RULES), self._base()
-        assert ruleset.query("ex:a ex:anc ex:c", base) == [{}]
-        assert ruleset.query("ex:c ex:anc ex:a", base) == []
+        assert ruleset.query("ex:a ex:anc ex:c", base).askAnswer is True
+        assert ruleset.query("ex:c ex:anc ex:a", base).askAnswer is False
 
     def test_rule_set_prefix_when_the_graph_has_none(self):
         from starlayer.graph import StarLayerGraph
@@ -332,7 +332,7 @@ class TestInferAndQueryEntailmentParameter:
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         goal = ruleset.rules[0].head[0]  # ?x :flagged true
         rows = ruleset.query(goal, base, entailment=ENTAILMENT.RDFS)
-        assert {r[ox.Variable("x")].value for r in rows} == {_p("bob").value}
+        assert {r.x.value for r in rows} == {_p("bob").value}
 
 
 class TestInferSchemaParameter:
@@ -662,7 +662,7 @@ class TestMaterialize:
     def test_it_answers_like_query_and_infer(self):
         ruleset, base = StarRuleSet(self.RULES), self._base()
         kept = ruleset.materialize(base)
-        assert kept.query("?x ex:anc ex:c") == ruleset.query("?x ex:anc ex:c", base)
+        assert kept.query("?x ex:anc ex:c").rows == ruleset.query("?x ex:anc ex:c", base).rows
         assert len(kept.inferred) == len(ruleset.infer(base)) == 3
 
     def test_it_does_not_run_the_rules_again_for_a_goal(self, monkeypatch):

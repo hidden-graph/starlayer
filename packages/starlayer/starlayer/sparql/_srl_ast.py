@@ -762,9 +762,12 @@ class StarRuleSet:
         """``goal`` (SPARQL text, or a ``TriplePattern``) as a checked ``TriplePattern``; a prefix in text is the graph's, else this
         rule set's."""
         if isinstance(goal, str):
-            prefixes = {**self.prefixes, **{str(k): str(v) for k, v in dict(getattr(graph, "prefixes", {})).items()}}
-            goal = goal_from_text(goal, prefixes)
+            goal = goal_from_text(goal, self._goal_prefixes(graph))
         return check_goal_pattern(goal)
+
+    def _goal_prefixes(self, graph: Any) -> dict[str, str]:
+        """The prefixes a goal is resolved with, and its answer is printed with: this rule set's, then the graph's over them."""
+        return {**{str(k): str(v) for k, v in self.prefixes.items()}, **{str(k): str(v) for k, v in dict(getattr(graph, "prefixes", {})).items()}}
 
     def materialize(self, graph: Any = None, *, entailment: Any = _BOUND, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND):
         """Runs this rule set on ``graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
@@ -797,7 +800,7 @@ class StarRuleSet:
         entailment: Any = _BOUND,
         imports_loader: Any = _BOUND,
         ignore_imports: Any = _BOUND,
-    ) -> list[dict]:
+    ) -> Any:
         """Runs :meth:`infer` then returns every match of
         ``goal`` against ``graph`` union the inferred triples
         (§4.1's ``Query``).
@@ -815,8 +818,10 @@ class StarRuleSet:
             ignore_imports: Same meaning as :meth:`infer`'s own ``ignore_imports=``.
 
         Returns:
-            One ``dict[Variable, term]`` solution per match: the keys are ``pyoxigraph.Variable``, as in the wrapper's own query
-            results (``result.vars``), and the values pyoxigraph terms.
+            The same kind of ``Result`` as ``StarLayerGraph.query()``. A goal with variables gives a SELECT result: one row per
+            distinct match, the columns the goal's variables in order of first appearance, the rows sorted by the N-Triples text of
+            their terms (rules derive sets, so this is the one reproducible order). A goal with no variable gives an ASK result,
+            true when the triple holds. Terms print with the prefixes the goal was resolved with.
 
         Raises:
             FormatError: (kind "srl") If ``goal`` text is not exactly one triple pattern, or uses an undeclared prefix.
@@ -827,13 +832,12 @@ class StarRuleSet:
         base_graph = self._graph_for(graph, "query")
         entailment = self._bound(entailment, self.entailment)
         goal_pattern = self._goal_pattern(goal, base_graph)
+        prefixes = self._goal_prefixes(base_graph)
         base_graph = srl_eval.flatten_dataset(base_graph)
         if entailment is not None:
             base_graph = base_graph.infer(entailment=entailment, mode="full")
 
-        rows = srl_eval._srl_query(
-            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports)), goal_pattern
+        return srl_eval._srl_query(
+            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports)), goal_pattern,
+            prefixes,
         )
-        import pyoxigraph as ox
-
-        return [{ox.Variable(var.value): value for var, value in row.items()} for row in rows]
