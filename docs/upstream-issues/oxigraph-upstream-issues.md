@@ -16,6 +16,7 @@ Same overall conventions as `rdflib-upstream-issues.md`.
 | 1 | SPARQL `=` panics the whole engine on any `rdf:dirLangString` term | Oxigraph core (`spareval` crate) - affects both `pyoxigraph` and `oxigraph serve` | **Yes** - [oxigraph/oxigraph#1982](https://github.com/oxigraph/oxigraph/issues/1982), filed 2026-10-17; **fixed in pyoxigraph 0.5.13 (verified 2026-10-31); project guard removed 2026-10-31, 0.5.13 is the minimum supported version** |
 | - | Literals are normalized on storage, so exact lexical forms are not preserved | Oxigraph storage layer - by design | **No report needed** - already tracked upstream as [oxigraph/oxigraph#526](https://github.com/oxigraph/oxigraph/issues/526) |
 | - | The SPARQL parser rejects `DISTINCT` in a call to an extension function, which the SPARQL 1.2 grammar allows | Oxigraph SPARQL parser (`spargebra`) | **Not reported yet** - found 2026-11-17, tracked here as [starlayer#206](https://github.com/hidden-graph/starlayer/issues/206) |
+| - | An empty named graph cannot be written to or read from a quad format: `serialize` and `dump` write nothing for it, and `parse` and `Store.load` do not create it from `GRAPH <g> {}` | Oxigraph / `pyoxigraph` parsers and serializers (quad streams) | **Not reported yet** - found 2026-12-16, tracked here as [starlayer#218](https://github.com/hidden-graph/starlayer/issues/218) |
 | - | `Dataset.canonicalize` (RDFC-1.0) labels the blank nodes of a cycle through triple terms differently from call to call | Oxigraph / `pyoxigraph` canonicalisation | **Not reported yet** - found 2026-11-01 (see the last section) |
 
 ---
@@ -203,3 +204,32 @@ list(ox.Store().query("SELECT (<http://x/f>(1) AS ?x) {}"))            # parses;
 ```
 
 **In this project.** `check_query` reports it as an `engine` problem (StarLayer's grammar accepts it, Oxigraph does not), and the `sqe:` shapes flag it as a warning (`sqe:FunctionDistinctShape`), which also covers an update, since `check_query` never runs one. `tests/graph/unit/test_oxigraph_deviations.py::test_extension_function_call_accepts_distinct` is a strict xfail: when it XPASSes, delete it and the shape.
+
+---
+
+## Not yet reported - an empty named graph is lost when writing or reading TriG
+
+Found 2026-12-16, tracked as [starlayer#218](https://github.com/hidden-graph/starlayer/issues/218).
+
+A `pyoxigraph.Store` keeps named graphs explicitly: after `store.add_graph(g)`, `store.named_graphs()` lists `g` although it holds no quad. TriG has syntax for it (`GRAPH <g> {}`, or `<g> {}`), but Oxigraph's readers and writers work on streams of quads, and an empty graph has no quad to carry it. So it is lost in both directions:
+
+```python
+import io
+import pyoxigraph as ox
+
+g = ox.NamedNode("http://e/g")
+store = ox.Store()
+store.add_graph(g)
+list(store.named_graphs())                                              # [<NamedNode http://e/g>]
+store.dump(format=ox.RdfFormat.TRIG)                                    # b''  (the graph is not written)
+list(ox.parse(io.BytesIO(b"<http://e/g> {}\n"), format=ox.RdfFormat.TRIG))   # []   (no event for the empty graph)
+other = ox.Store()
+other.load(b"<http://e/g> {}\n", format=ox.RdfFormat.TRIG)
+list(other.named_graphs())                                              # []   (the graph is not created)
+```
+
+Seen with pyoxigraph 0.5.14. N-Quads cannot express an empty graph at all, so that format is not a defect. Expected for TriG: `dump` and `serialize` write `<g> {}` for a graph of the store with no quad, and `Store.load` / `bulk_load` create the named graph for an empty block (the parser would need to report it, for example as an event for the graph name).
+
+### In this project
+
+Not worked around. A workaround was built and reverted (2026-12-16, decision in #218): the parser has to be given the TriG text scanned by hand to find empty blocks, which means reading the whole document into memory before parsing, and the code would be dead weight once Oxigraph supports it. An application that needs an empty named graph to survive keeps it in the store (or in its own record of graph names), not in a TriG file. Documented in `graph/CLAUDE.md`, "Parse and serialize".
