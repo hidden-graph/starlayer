@@ -616,6 +616,20 @@ class _Base:
                 base = Path(kw["path"]).resolve().as_uri()
             elif hint and str(hint).lower().startswith(("http://", "https://")):
                 base = str(hint)
+        empty_graphs: list[str] = []
+        if fmt == ox.RdfFormat.TRIG and isinstance(self, StarLayerDataset):
+            # Oxigraph's parser yields quads only, so a graph block with no triple needs a look at the text (trig_empty.py)
+            from starlayer.graph.trig_empty import empty_graph_names
+
+            raw_in = kw["input"] if "input" in kw else None
+            if "path" in kw:
+                with open(kw["path"], "rb") as fh:
+                    raw_in = fh.read()
+            elif hasattr(raw_in, "read"):
+                raw_in = raw_in.read()
+            kw = {"input": raw_in}
+            text_in = raw_in.decode("utf-8") if isinstance(raw_in, (bytes, bytearray)) else raw_in
+            empty_graphs = empty_graph_names(text_in, base or publicID)
         parser = ox.parse(format=fmt, base_iri=base or publicID, rename_blank_nodes=rename_blank_nodes,
                           **ntversion.accept_version_directive(kw, fmt))
         rewrites = lexical.Rewrites()
@@ -638,6 +652,8 @@ class _Base:
                 else:
                     move = self._retarget(self._add_graph())
                     self.store.extend(move(q) for q in lexical.watch(parser, rewrites))
+                for name in empty_graphs:  # an empty named graph is kept, as ``graph(<g>)`` makes one
+                    self.store.add_graph(ox.NamedNode(name))
             finally:
                 union.touch(self.store)
                 rewrites.emit(self.store)
@@ -743,6 +759,15 @@ class _Base:
                         kind="unsupported", context="JSON-LD serialize",
                     ) from exc
                 raise
+            if fmt == ox.RdfFormat.TRIG and rdf_version is None:  # Oxigraph's TriG writer drops an empty named graph
+                from starlayer.graph.pretty import _empty_named_graphs
+
+                from starlayer.graph.pretty import _empty_named_graphs
+
+                blocks = "".join(f"GRAPH <{g.value}> {{}}\n" for g in _empty_named_graphs(self)
+                                 if next(self.store.quads_for_pattern(None, None, None, g), None) is None)
+                if blocks:
+                    raw += (b"\n" if raw and not raw.endswith(b"\n\n") else b"") + blocks.encode("utf-8")
         if only_used and fmt in _TURTLE_LIKE and pfx:
             raw = _strip_unused_prefixes(raw.decode("utf-8")).encode("utf-8")
         line = _VERSION_LINE.get(fmt)
