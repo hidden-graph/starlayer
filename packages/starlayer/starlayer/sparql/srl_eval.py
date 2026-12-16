@@ -1419,10 +1419,10 @@ class Materialization:
             self._inferred = self.ruleset._with_own_prefixes(self.ruleset._with_prefixes_of(evaluation.inferred_graph(), self._source))
         return self._inferred
 
-    def query(self, goal_pattern: str):
-        """The answer to ``goal_pattern`` (one triple pattern in SPARQL syntax) on the base graph and the kept triples, without running a
+    def query(self, goal: str):
+        """The answer to ``goal`` (one triple pattern in SPARQL syntax) on the base graph and the kept triples, without running a
         rule: the ``Result`` ``StarRuleSet.query`` returns, SELECT for a goal with variables and ASK for one without."""
-        goal = self.ruleset._goal_pattern(goal_pattern, self._source)
+        goal = self.ruleset._goal_pattern(goal, self._source)
         return _match_goal(self._open().ge, goal, self.ruleset._goal_prefixes(self._source))
 
     def close(self) -> None:
