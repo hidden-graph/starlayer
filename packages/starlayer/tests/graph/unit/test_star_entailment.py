@@ -9,7 +9,6 @@ import shutil
 
 import pyoxigraph as ox
 import pytest
-from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
 from starlayer.graph.entailment import cache, closure, star_entailment
 from starlayer.graph.entailment.star_entailment import resolve
