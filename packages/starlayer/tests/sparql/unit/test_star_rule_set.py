@@ -214,3 +214,28 @@ class TestShow:
         graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, graph=_graph()))
         decoded = srl._tree_to_ruleset(graph, root)
         assert decoded.entailment is None and decoded.graph is None and decoded == StarRuleSet(ANC)
+
+
+class TestDatasetInput:
+    """A dataset is read as a query reads it: the union of its graphs when it is ``default_union``, else its default graph; either way
+    the rules derive one graph."""
+
+    RULES = "PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c }"
+    DATA = "@prefix ex: <http://example.org/> . ex:alice ex:parentOf ex:bob . ex:fam { ex:bob ex:parentOf ex:carol }"
+
+    def _dataset(self, default_union):
+        from starlayer.graph import StarLayerDataset
+
+        ds = StarLayerDataset(default_union=default_union)
+        ds.parse(data=self.DATA, format="trig")
+        return ds
+
+    def test_a_default_union_dataset_is_read_as_the_union_of_its_graphs(self):
+        ruleset = StarRuleSet(self.RULES)
+        assert len(ruleset.infer(self._dataset(True))) == 2
+        assert len(ruleset.query(goal="?c ex:childOf ?p", graph=self._dataset(True))) == 2
+
+    def test_a_dataset_without_default_union_is_read_as_its_default_graph(self):
+        ruleset = StarRuleSet(self.RULES)
+        assert len(ruleset.infer(self._dataset(False))) == 1
+        assert len(ruleset.query(goal="?c ex:childOf ?p", graph=self._dataset(False))) == 1
