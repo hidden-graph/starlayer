@@ -876,6 +876,24 @@ stsh:LabelTemplateShape
 		sh:nodeKind sh:Literal ;
 		sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] [ sh:datatype rdf:dirLangString ] ) ;
 		sh:message "A label template is a literal of datatype xsd:string, rdf:langString or rdf:dirLangString."@en ;
+	] ;
+	sh:sparql [
+		sh:message "The label template has the placeholder {?name} (after $ or ?), but the holder has no parameter of that name. Name a parameter of this holder (the local name of its sh:path), or use $this, $value or $PATH."@en ;
+		sh:select """
+			PREFIX sh: <http://www.w3.org/ns/shacl#>
+			SELECT DISTINCT $this ?name
+			WHERE {
+				$this sh:labelTemplate ?template .
+				FILTER EXISTS { $this sh:parameter ?any }
+				VALUES ?i { 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 }
+				# the ?i-th placeholder of the template (up to 20): skip ?i - 1 of them, then take the name of the next
+				BIND (CONCAT("^([^{]*[{][$?][^}]*[}]){", STR(?i - 1), "}[^{]*[{][$?]([^}]*)[}].*$") AS ?re)
+				FILTER (isLiteral(?template) && REGEX(STR(?template), ?re, "s"))
+				BIND (REPLACE(STR(?template), ?re, "$2", "s") AS ?name)
+				FILTER (?name NOT IN ("this", "value", "PATH", "shapesGraph", "currentShape"))
+				FILTER NOT EXISTS { $this sh:parameter/sh:path ?pp . FILTER (REPLACE(STR(?pp), "^.*[#/]", "") = ?name) }
+			}
+		""" ;
 	] .
 
 stsh:SelectQueryTextShape
@@ -1150,28 +1168,37 @@ stsh:ConstraintComponentShape
 	sh:property [
 		sh:path sh:parameter ;
 		sh:minCount 1 ;                          # CustomConstraintComponentFactory.__new__: "must have at least one value for sh:parameter"
+		sh:message "A constraint component needs at least one sh:parameter."@en ;
+	] ;
+	sh:property [
+		sh:path sh:parameter ;
 		sh:node [
 			a sh:NodeShape ;
 			sh:property [ sh:path sh:path ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;  # each sh:parameter needs exactly one IRI sh:path
 		] ;
+		sh:message "Each sh:parameter of a constraint component needs exactly one sh:path, an IRI."@en ;
 	] ;
 	sh:property [
 		sh:path sh:validator ;
 		sh:node stsh:AskValidatorShape ;         # validator-node (make_validator_for_shape: plain sh:validator must resolve to an ASK validator)
+		sh:message "sh:validator takes an ASK validator (one sh:ask, an xsd:string), not a SELECT (sh:select). Use sh:nodeValidator or sh:propertyValidator for a SELECT."@en ;
 	] ;
 	sh:property [
 		sh:path sh:nodeValidator ;
 		sh:node stsh:SelectValidatorShape ;      # nodeValidator-node
+		sh:message "sh:nodeValidator takes a SELECT validator (one sh:select, an xsd:string), not an ASK (sh:ask). Use sh:validator for an ASK."@en ;
 	] ;
 	sh:property [
 		sh:path sh:propertyValidator ;
 		sh:node stsh:SelectValidatorShape ;      # propertyValidator-node
+		sh:message "sh:propertyValidator takes a SELECT validator (one sh:select, an xsd:string), not an ASK (sh:ask). Use sh:validator for an ASK."@en ;
 	] ;
 	sh:or (
 		[ sh:property [ sh:path sh:validator ; sh:minCount 1 ] ]
 		[ sh:property [ sh:path sh:nodeValidator ; sh:minCount 1 ] ]
 		[ sh:property [ sh:path sh:propertyValidator ; sh:minCount 1 ] ]
-	) .                                           # at-least-one-validator-form, make_validator_for_shape: "Cannot select a validator to use" if none of the three are present
+	) ;
+	sh:message "A constraint component needs a validator: sh:validator, sh:nodeValidator or sh:propertyValidator."@en .   # at-least-one-validator-form, make_validator_for_shape: "Cannot select a validator to use" if none of the three are present
 
 #############################################################################
 # Rule settings, where targets, and code hints

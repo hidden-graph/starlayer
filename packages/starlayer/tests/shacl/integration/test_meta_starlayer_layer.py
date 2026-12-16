@@ -173,7 +173,7 @@ def test_a_select_that_holds_an_ask_is_a_problem():
 
 
 def test_the_parameters_of_a_validator_are_not_unbound():
-    body = ('ex:C a sh:ConstraintComponent ; sh:parameter [ sh:path ex:minimum ] ; sh:validator [ sh:select "SELECT $this ?value WHERE { $this ?p ?value . FILTER(?value < $minimum) }" ] .')
+    body = ('ex:C a sh:ConstraintComponent ; sh:parameter [ sh:path ex:minimum ] ; sh:nodeValidator [ sh:select "SELECT $this ?value WHERE { $this ?p ?value . FILTER(?value < $minimum) }" ] .')
     assert query_problems(body) == []
     assert query_problems(body.replace("ex:minimum", "ex:other"))
 
