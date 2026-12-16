@@ -135,7 +135,7 @@ cur:cap-rdf-graph-11 a slkg:Capability ;
     slkg:position 11 ;
     slkg:hasStatus "roadmap" ;
     slkg:appRole "storage" ;
-    rdfs:comment "Built-in fetching of owl:imports, and one import mechanism shared by graphs, SHACL and SRL." ;
+    rdfs:comment "Built-in fetching of owl:imports. (The one loader contract shared by graphs, SHACL and SRL exists; only the fetching is still the caller's.)" ;
     slkg:seeAlsoPath "docs/design/future_enhancements.md" .
 
 
@@ -239,7 +239,7 @@ cur:cap-srl-5 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "infer" ;
     slkg:implementsSpecification tr:sparql12-rl ;
-    rdfs:comment "IMPORTS of other rule sets, resolved through a loader you supply." ;
+    rdfs:comment "IMPORTS of other rule sets, resolved through the one imports loader you supply (called with the IRI, and told kind=\"rules\" when it declares kind), together with every other kind of import of a call." ;
     slkg:implementedByIdentifier "starlayer.sparql.srl.resolve_imports" .
 
 cur:cap-srl-6 a slkg:Capability ;

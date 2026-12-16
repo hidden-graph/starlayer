@@ -864,9 +864,11 @@ def derive_shape(
         TypeError: a term is an rdflib term or of a kind the argument does not take, or a graph is not a StarLayer graph.
     """
     data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph")
+    from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
 
-    with_data_imports(None, data, imports_loader, ignore_imports)  # raises when the data graph's imports are not resolved
+    problems = ImportProblems()  # the data graph's and the template's imports: one error for both
+    with_data_imports(None, data, imports_loader, ignore_imports, collect=problems)
     shape_term = None if shape is None else _as_term(shape, "shape", allowed=(ox.NamedNode,))
     template = None
     if template_graph is not None:
@@ -878,8 +880,10 @@ def derive_shape(
         if shape_term is None:
             raise ValueError("derive_shape() with template_graph= needs shape=, the IRI of the shape in template_graph to update")
         template = resolve_imports(
-            engine_view(normalize_to_starlayer_graph(template_graph, name="template_graph"), "template_graph"), imports_loader, ignore_imports
+            engine_view(normalize_to_starlayer_graph(template_graph, name="template_graph"), "template_graph"), imports_loader, ignore_imports,
+            fallback_loader=getattr(data, "imports_loader", None), collect=problems,
         )
+        problems.raise_if_any()
         target = _template_target(template, shape_term, include_subclasses)
     else:
         if (cls is None) == (node is None):
@@ -888,6 +892,7 @@ def derive_shape(
             target = _Target("cls", _as_term(cls, "cls", allowed=(ox.NamedNode,)), include_subclasses)
         else:
             target = _Target("node", _as_term(node, "node", allowed=(ox.NamedNode, ox.BlankNode)), include_subclasses)
+        problems.raise_if_any()
     ignored: set[Any] = set(_ALWAYS_IGNORED)
     if use_default_ignored_properties:
         ignored |= DEFAULT_IGNORED_PROPERTIES

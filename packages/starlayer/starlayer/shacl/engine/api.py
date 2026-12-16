@@ -423,11 +423,14 @@ def validate_each(
     imports_loader, ignore_imports = kwargs.pop("imports_loader", None), kwargs.pop("ignore_imports", None)
     meta_shacl, extra = kwargs.pop("meta_shacl", None), kwargs.pop("meta_shapes_extra", ())
     resource = kwargs.pop("shapes_graph_resource", None)
+    from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports
 
-    shapes = resolve_imports(shapes, imports_loader=imports_loader, ignore_imports=ignore_imports)  # resolves or raises, once for the batch
+    problems = ImportProblems()  # the shapes graph's and the ontology graph's imports: resolved or raising once, for the batch
+    shapes = resolve_imports(shapes, imports_loader=imports_loader, ignore_imports=ignore_imports, collect=problems)
     if ont_graph is not None:
-        ont_graph = resolve_imports(ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        ont_graph = resolve_imports(ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports, collect=problems)
+    problems.raise_if_any()
     kwargs["imports_resolved"] = True  # the shapes and ontology graphs are resolved here, not again per item (each data graph reads its own)
     kwargs["ignore_imports"], kwargs["imports_loader"] = ignore_imports, imports_loader
     if meta_shacl:

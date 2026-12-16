@@ -409,6 +409,21 @@ class TestLocalLoader:
         assert resolved is not None
         assert len(resolved) > 0
 
+    def test_takes_kind_and_has_no_rule_set_text_to_give(self):
+        from tests.support.terms import Namespace as RdfNamespace
+
+        SQE = RdfNamespace("https://github.com/hidden-graph/starlayer/ns/sparql/query-edit#")
+        assert starontology.local_loader(SQE.ShapesGraph, kind="graph") is not None
+        assert starontology.local_loader(SQE.ShapesGraph, kind="rules") is None
+
+    def test_is_told_the_kind_by_the_resolver(self):
+        import inspect
+
+        from starlayer.graph.imports import accepts_kind
+
+        assert accepts_kind(starontology.local_loader)
+        assert "kind" in inspect.signature(starontology.local_loader).parameters
+
     def test_returns_none_for_an_unregistered_iri(self):
         from tests.support.terms import NamedNode
 

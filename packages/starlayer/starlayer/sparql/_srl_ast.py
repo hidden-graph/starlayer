@@ -493,7 +493,8 @@ class StarRuleSet:
             text: The SRL rule-set text.
             base: Base IRI for resolving relative IRIs, if any.
             entailment: An entailment regime IRI (or iterable of them) applied to the graph before each run, as for :meth:`infer`.
-            imports_loader: ``imports_loader(iri) -> str | StarRuleSet``, as for :func:`~starlayer.sparql.srl.resolve_imports`.
+            imports_loader: The one ``imports_loader`` (called with a ``NamedNode`` and, when it declares ``kind``, ``kind="rules"``; it returns
+                rule-set text or a ``StarRuleSet``), as for :func:`~starlayer.sparql.srl.resolve_imports`.
                 Without one, a rule set with ``IMPORTS`` is kept with them unresolved (reading text is not resolving it: running
                 it raises, and ``validate_sparql_tree`` reports them); with one, every import must be resolved or this raises.
             ignore_imports: Resolve nothing here, even with a loader, and leave the ``IMPORTS`` out of every run.
@@ -630,15 +631,16 @@ class StarRuleSet:
     def _with_imports_resolved(self, imports_loader, ignore_imports: bool = False) -> StarRuleSet:
         """This rule set with its ``IMPORTS`` resolved by ``imports_loader`` (every one resolved or ``ExecutionError`` kind ``"import"``);
         with ``ignore_imports`` a copy without them (the rules of the document alone, nothing loaded or checked); ``self`` when there
-        are none or no loader is given (``infer()`` then rejects the imports, as §4.5 requires of a processor that does not resolve them)."""
+        are none. Without a loader the imports cannot be resolved and the call raises the same error, so a run never starts on a rule set
+        that has imports left (§4.5)."""
         if not self.imports:
             return self
         if ignore_imports:
             return self._copy(imports=[])
-        if imports_loader is None:
-            return self
         from . import srl
 
+        if imports_loader is None:
+            raise srl.unresolved_imports_error(tuple(self.imports), "no imports_loader was given")
         return srl.resolve_imports(self, imports_loader)
 
     def plan(self, *, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND) -> RulePlan:
@@ -668,8 +670,6 @@ class StarRuleSet:
         from . import srl, srl_eval
 
         self = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))
-        if self.imports:
-            raise srl.unresolved_imports_error(tuple(self.imports), "no imports_loader was given")
 
         edges = srl_eval._build_dependency_graph(self)
         layers = srl_eval._stratify(self)
@@ -719,8 +719,8 @@ class StarRuleSet:
                 feeds inference" relationship SHACL's own
                 ``sh:entailment``-before-rules already has. ``None`` runs against ``graph`` unchanged. Omitted, the regime bound at construction is used, so ``None`` also
                 switches a bound regime off for one call.
-            imports_loader: ``imports_loader(iri) -> str | StarRuleSet``, used to read the
-                documents named by this rule set's ``IMPORTS`` (see
+            imports_loader: The one ``imports_loader`` (a ``NamedNode``, and ``kind="rules"`` when it declares ``kind``; it returns rule-set
+                text or a ``StarRuleSet``), used to read the documents named by this rule set's ``IMPORTS`` (see
                 :func:`starlayer.sparql.srl.resolve_imports`); ones already resolved when the rule set was made need none. There is no default
                 loader, because reading a document has security implications; without
                 one, a rule set that has imports is rejected with
@@ -748,13 +748,12 @@ class StarRuleSet:
 
         original_graph = base_graph = self._graph_for(graph, "infer")
         entailment = self._bound(entailment, self.entailment)
+        rules = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))  # before any reasoning
         base_graph = srl_eval.flatten_dataset(base_graph)
         if entailment is not None:
             base_graph = base_graph.infer(entailment=entailment, mode="full")
 
-        inferred = srl_eval._srl_infer(
-            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))
-        )
+        inferred = srl_eval._srl_infer(base_graph, rules)
 
         if schema is None:
             return self._with_own_prefixes(self._with_prefixes_of(inferred, original_graph))
@@ -865,11 +864,9 @@ class StarRuleSet:
         entailment = self._bound(entailment, self.entailment)
         goal_pattern = self._goal_pattern(goal, base_graph)
         prefixes = self._goal_prefixes(base_graph)
+        rules = self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))  # before any reasoning
         base_graph = srl_eval.flatten_dataset(base_graph)
         if entailment is not None:
             base_graph = base_graph.infer(entailment=entailment, mode="full")
 
-        return srl_eval._srl_query(
-            base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports)), goal_pattern,
-            prefixes,
-        )
+        return srl_eval._srl_query(base_graph, rules, goal_pattern, prefixes)

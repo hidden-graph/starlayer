@@ -31,7 +31,7 @@ def _animals() -> StarLayerGraph:
 
 
 def _loader(iri):
-    return {LIB: LIB_TEXT}[iri]
+    return {LIB: LIB_TEXT}[iri.value]
 
 
 def _count(rows) -> int:
@@ -61,7 +61,7 @@ class TestConstruction:
         calls = []
 
         def loader(iri):
-            calls.append(iri)
+            calls.append(iri.value)
             return _loader(iri)
 
         rules = StarRuleSet(WITH_IMPORT, imports_loader=loader)

@@ -18,12 +18,22 @@ call. Resolution is lazy: nothing is loaded until an operation that reads import
 result. A cached result is not kept when resolution raises. The imports of a graph are not copied into it (a graph holds only what was
 added to it).
 
-The loader maps an import IRI (a ``NamedNode``) to a graph, or ``None``; it may return an ``StarLayerGraph`` / ``StarLayerDataset`` or any
-object with ``triples(pattern)`` (an old ``StarLayerGraph``'s terms are converted).
+**One loader for every kind of import.** ``imports_loader(iri)`` is called with the IRI of the import as a ``NamedNode``, whatever kind of import
+it is. A loader that declares a keyword parameter named ``kind`` (or ``**kwargs``) is also passed ``kind="graph"`` (``owl:imports`` of a data, ontology
+or shapes graph) or ``kind="rules"`` (``IMPORTS`` of an SRL rule set), so one loader can serve both and work out what it needs; a loader with one
+parameter gets only the IRI. It returns ``None`` (no document), and for ``"graph"`` a graph (a ``StarLayerGraph`` / ``StarLayerDataset`` or any object with
+``triples(pattern)``), for ``"rules"`` rule-set text or a ``StarRuleSet``. Anything else is an ``ExecutionError`` kind ``"import"`` that says what
+the import expected (``check_loaded``). The signature is read once per loader (``accepts_kind``).
+
+**All or nothing.** A call that reads several kinds of import gathers every one into one ``ImportProblems`` first (the data graph's, the ontology
+graph's, the shapes graph's, a rule set's ``IMPORTS``) and raises once (``ImportProblems.raise_if_any``) with every unresolved IRI on ``error.unresolved``,
+before any reasoning or evaluation; ``ignore_imports=True`` skips every kind. The loader a call uses is, in order: the call's own, the object's it was called
+on (processor, rule set, ``StarQuery``; they pass theirs as the call's), the graph's own, and for an ontology or shapes graph the data graph's.
 """
 
 from __future__ import annotations
 
+import inspect
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
@@ -76,9 +86,99 @@ def is_builtin_import(iri: Any) -> bool:
     return isinstance(iri, ox.NamedNode) and _import_key(iri.value) in builtin_import_keys()
 
 
-def can_resolve_import(iri: Any, *, imports_loader: Callable[[Any], Any | None]) -> bool:
-    """Whether ``imports_loader(iri)`` returns a graph (it is called once; there is no cheaper way to ask)."""
-    return imports_loader(iri) is not None
+_KIND_CACHE: dict[int, tuple[Any, bool]] = {}
+_KIND_CACHE_MAX = 128
+
+
+def accepts_kind(imports_loader: Callable[..., Any]) -> bool:
+    """Whether the loader declares a keyword parameter named ``kind`` (or ``**kwargs``) and so is passed ``kind=``. Read from its signature once and
+    kept per loader (the loader is held with the answer, so its ``id`` is not reused); a callable with no readable signature takes the IRI only."""
+    hit = _KIND_CACHE.get(id(imports_loader))
+    if hit is not None and hit[0] is imports_loader:
+        return hit[1]
+    try:
+        params = inspect.signature(imports_loader).parameters.values()
+    except (TypeError, ValueError):
+        params = ()
+    answer = any(p.kind is p.VAR_KEYWORD or (p.name == "kind" and p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)) for p in params)
+    if len(_KIND_CACHE) >= _KIND_CACHE_MAX:
+        _KIND_CACHE.pop(next(iter(_KIND_CACHE)))
+    _KIND_CACHE[id(imports_loader)] = (imports_loader, answer)
+    return answer
+
+
+def call_loader(imports_loader: Callable[..., Any], iri: Any, kind: str) -> Any:
+    """The loader's answer for ``iri`` (a ``NamedNode``), ``kind`` (``"graph"`` or ``"rules"``) passed only to a loader that declares it. What the
+    loader raises is not caught here; ``check_loaded`` judges what it returns."""
+    if accepts_kind(imports_loader):
+        return imports_loader(iri, kind=kind)
+    return imports_loader(iri)
+
+
+_EXPECTED = {
+    "graph": "a graph or None for a graph import",
+    "rules": "rule-set text or a StarRuleSet (or None) for a rules import",
+}
+
+
+def check_loaded(result: Any, iri: Any, kind: str) -> Any:
+    """``result`` when it is what a ``kind`` import accepts (``None``; for ``"graph"`` an object with ``triples``; for ``"rules"`` text or a
+    ``StarRuleSet``), else ``ExecutionError`` kind ``"import"`` naming what was expected, so a loader that answers a graph import with rule text
+    (or the reverse) is told rather than guessed at."""
+    if result is None:
+        return result
+    if kind == "rules":
+        from starlayer.sparql._srl_ast import StarRuleSet
+
+        ok = isinstance(result, (str, StarRuleSet))
+    else:
+        ok = hasattr(result, "triples") and not isinstance(result, (str, bytes))
+    if not ok:
+        name = getattr(iri, "value", iri)
+        raise ExecutionError(
+            f"imports_loader returned {type(result).__name__} for the {kind} import <{name}>; expected {_EXPECTED[kind]}.",
+            kind="import", context=f"{kind} import <{name}>", unresolved=(iri,),
+        )
+    return result
+
+
+def can_resolve_import(iri: Any, *, imports_loader: Callable[..., Any]) -> bool:
+    """Whether ``imports_loader`` returns a graph for ``iri`` (it is called once, as a graph import; there is no cheaper way to ask)."""
+    return check_loaded(call_loader(imports_loader, iri, "graph"), iri, "graph") is not None
+
+
+class ImportProblems:
+    """The unresolved imports of every kind a call read, gathered so that the call raises once (see the module docstring). Each ``add`` is the
+    ``ExecutionError`` a single kind would have raised; ``raise_if_any`` raises that error when there is one, and a single error with all the
+    IRIs on ``unresolved`` when there are several."""
+
+    __slots__ = ("errors",)
+
+    def __init__(self) -> None:
+        self.errors: list[ExecutionError] = []
+
+    def add(self, error: ExecutionError) -> None:
+        self.errors.append(error)
+
+    def __bool__(self) -> bool:
+        return bool(self.errors)
+
+    @property
+    def unresolved(self) -> tuple[Any, ...]:
+        found = {i for e in self.errors for i in (e.unresolved or ())}
+        return tuple(sorted(found, key=lambda i: i.value))
+
+    def raise_if_any(self) -> None:
+        if not self.errors:
+            return
+        if len(self.errors) == 1:
+            raise self.errors[0]
+        iris = self.unresolved
+        names = ", ".join(f"<{i.value}>" for i in iris)
+        raise ExecutionError(
+            f"{len(iris)} imports are not resolved ({names}). " + " ".join(str(e) for e in self.errors),
+            kind="import", context=f"imports {names}", unresolved=iris,
+        ) from self.errors[0]
 
 
 def owl_imports(g: Any) -> tuple[Any, ...]:
@@ -138,7 +238,7 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
 
 def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, ignore_imports: bool = False, *,
                      view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
-                     loader_name: str = "imports_loader") -> set[tuple[Any, Any, Any]]:
+                     loader_name: str = "imports_loader", collect: ImportProblems | None = None) -> set[tuple[Any, Any, Any]]:
     """The one resolution every path calls: follow ``g``'s ``owl:imports`` transitively with ``imports_loader`` and return the triples that were
     loaded (the caller merges them as it needs), or raise ``ExecutionError`` kind ``"import"`` (see the module docstring). ``g`` is not changed.
 
@@ -146,7 +246,9 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
     present ontology) never reaches the loader; one fetched once is not fetched again, and a versioned and an unversioned name of one
     module are fetched once. Further imports are read from every ``owl:imports`` triple of a loaded graph. ``ignore_imports=True`` returns
     ``set()`` and checks nothing. ``view`` turns a loader's result into a graph with ``triples(pattern)`` (default: as it is), ``malformed``
-    builds the error for an ``owl:imports`` object that is not an IRI and ``loader_name`` is the name of the loader parameter in messages."""
+    builds the error for an ``owl:imports`` object that is not an IRI and ``loader_name`` is the name of the loader parameter in messages.
+    With ``collect`` an unresolved import is added there (and what was loaded returned) instead of raising, so the caller can gather the other
+    kinds of import before it raises once."""
     if ignore_imports:
         return set()
     fetched: set = set()
@@ -164,13 +266,13 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
         if imports_loader is None or _satisfied(g, iri, subjects, versions):
             continue
         try:
-            result = imports_loader(iri)
+            result = call_loader(imports_loader, iri, "graph")
         except Exception as exc:
             raise ExecutionError(
                 f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
                 kind="import", context=f"owl:imports <{iri.value}>", unresolved=(iri,),
             ) from exc
-        if result is None:
+        if check_loaded(result, iri, "graph") is None:
             continue
         triples = _triples(view(result) if view is not None else result)
         canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
@@ -194,7 +296,10 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
     if missing:
         why = (f"no loader was given (neither {loader_name}= nor the graph's imports_loader)" if imports_loader is None
                else f"{loader_name} returned no graph that has {'it' if len(missing) == 1 else 'them'} as a subject")
-        raise _unresolved_error(missing, why, loader_name)
+        error = _unresolved_error(missing, why, loader_name)
+        if collect is None:
+            raise error
+        collect.add(error)
     return imported
 
 
@@ -254,7 +359,8 @@ def clear_cached_imports(g: Any) -> None:
 
 def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, ignore_imports: bool | None = None, *,
                   view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
-                  loader_name: str = "imports_loader") -> frozenset[tuple[Any, Any, Any]]:
+                  loader_name: str = "imports_loader", fallback_loader: Callable[..., Any] | None = None,
+                  collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
     """The one accessor every consumer of ``g``'s ``owl:imports`` calls: the triples its import closure loads (``frozenset``, empty
     when nothing is imported; ``g`` itself is not changed and does not hold them), or ``ExecutionError`` kind ``"import"`` (see the
     module docstring). ``imports_loader`` and ``ignore_imports`` override ``g.imports_loader`` / ``g.ignore_imports`` for this call (``None``:
@@ -265,9 +371,11 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     (``execution/union.py``) is unchanged: a write made through this package, a ``parse``, ``clear`` or ``remove`` drops it; a write on a
     raw store reference does not (``union.touch()`` after it). A loader that returns different graphs later is not seen until then or
     ``clear_cached_imports``. ``view`` and ``malformed`` are the consumer's way of reading a loader's graph and of naming a malformed
-    ``owl:imports`` object; they are not part of the key."""
+    ``owl:imports`` object; they are not part of the key. ``fallback_loader`` is the loader when neither the call nor ``g`` has one (the data
+    graph's, for an ontology or shapes graph). With ``collect`` an unresolved import is added there and nothing is kept, so the caller raises once
+    for every kind (``ImportProblems``); the result is then what could be loaded."""
     if imports_loader is None:
-        imports_loader = getattr(g, "imports_loader", None)
+        imports_loader = getattr(g, "imports_loader", None) or fallback_loader
     if ignore_imports is None:
         ignore_imports = bool(getattr(g, "ignore_imports", False))
     if ignore_imports:
@@ -275,7 +383,7 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     version = getattr(g, "_version", None)
     read = _read_key(g) if version is not None else None
     if read is None:
-        return frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name))
+        return frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name, collect=collect))
     key = (read, id(imports_loader) if imports_loader is not None else None)
     cache = _cache_of(version)
     with cache.lock:
@@ -284,12 +392,53 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
         if hit is not None and hit[0] == stamp:
             cache.entries.move_to_end(key)
             return hit[2]
-        result = frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name))
+        problems = ImportProblems()
+        result = frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name, collect=problems))
+        if problems:
+            if collect is None:
+                problems.raise_if_any()
+            for error in problems.errors:
+                collect.add(error)
+            return result  # not kept: an incomplete result must not be served later
         cache.entries[key] = (stamp, imports_loader, result)  # the loader is held, so its ``id`` in the key is not reused
         cache.entries.move_to_end(key)
         while len(cache.entries) > MAX_CACHED:
             cache.entries.popitem(last=False)
         return result
+
+
+def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, *, data_graph: Any = None,
+                     collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
+    """The triples the ``owl:imports`` of an ``ont_graph`` load: a graph (its own loader and flag apply unless the call gives its own, then the data
+    graph's) or an iterable of triples, which counts only when it holds an ``owl:imports`` triple. ``frozenset()`` for ``None`` or nothing imported;
+    ``collect`` as for ``graph_imports``."""
+    if ont_graph is None:
+        return frozenset()
+    if not hasattr(ont_graph, "triples"):
+        try:
+            declared = [t for t in ont_graph if isinstance(t, tuple) and len(t) == 3 and t[1] == OWL_IMPORTS]
+        except TypeError:
+            return frozenset()  # not triples at all: the caller says so when it reads them
+        if not declared:
+            return frozenset()
+        from starlayer.graph import core
+
+        ont_graph = core.StarLayerGraph()
+        ont_graph.extend(declared)
+    if ignore_imports is None and not hasattr(ont_graph, "ignore_imports"):
+        ignore_imports = getattr(data_graph, "ignore_imports", None)
+    return graph_imports(ont_graph, imports_loader, ignore_imports, fallback_loader=getattr(data_graph, "imports_loader", None), collect=collect)
+
+
+def reasoner_imports(g: Any, ont_graph: Any = None, imports_loader: Callable[..., Any] | None = None,
+                     ignore_imports: bool | None = None) -> tuple[frozenset, frozenset]:
+    """``(data, ontology)``: the triples the imports of ``g`` and of ``ont_graph`` load, for a reasoner to read. Both are resolved before either is
+    used and every unresolved IRI is on the one error that is raised (``ImportProblems``)."""
+    problems = ImportProblems()
+    data = graph_imports(g, imports_loader, ignore_imports, collect=problems)
+    ontology = ontology_imports(ont_graph, imports_loader, ignore_imports, data_graph=g, collect=problems)
+    problems.raise_if_any()
+    return data, ontology
 
 
 def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | None = None, mode: str = "full", target_graph: Any = None,

@@ -33,8 +33,9 @@ class _Loader:
         self.calls = []
 
     def __call__(self, iri):
-        self.calls.append(iri)
-        return self.docs[iri]
+        assert isinstance(iri, ox.NamedNode)  # one type of IRI for every kind of import
+        self.calls.append(iri.value)
+        return self.docs[iri.value]
 
 
 def _graph():
@@ -117,7 +118,7 @@ def test_the_location_of_the_root_counts_as_already_imported():
 def test_a_loader_may_return_an_already_parsed_rule_set():
     parsed = {BASE_LIB: StarRuleSet(DOCS[BASE_LIB])}
     resolved = resolve_imports(
-        StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), parsed.__getitem__
+        StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), lambda iri: parsed[iri.value]
     )
     assert len(resolved.rules) == 1
 
@@ -278,7 +279,7 @@ class TestTheImportRule:
     def test_every_unresolved_import_is_listed_and_the_resolved_one_is_not(self):
         root = StarRuleSet(P + f"IMPORTS <{BASE_LIB}>\nIMPORTS <{EXPOSURE_LIB}>\n")
         with pytest.raises(ExecutionError) as caught:
-            resolve_imports(root, {BASE_LIB: DOCS[BASE_LIB]}.get)
+            resolve_imports(root, lambda iri: {BASE_LIB: DOCS[BASE_LIB]}.get(iri.value))
         assert caught.value.unresolved == (ox.NamedNode(EXPOSURE_LIB),)
 
     def test_a_loader_that_raises_is_wrapped_with_the_original_as_cause(self):
@@ -327,3 +328,34 @@ class TestTheImportRule:
             StarRuleSet(ROOT).infer(_graph())
         again = pickle.loads(pickle.dumps(caught.value))
         assert again.unresolved == caught.value.unresolved and again.kind == "import"
+
+
+class TestTheOneLoaderContract:
+    """The loader is the one of ``starlayer.graph.imports``: a ``NamedNode``, and ``kind="rules"`` when it declares ``kind`` (or ``**kwargs``)."""
+
+    def test_a_loader_that_declares_kind_is_told_rules(self):
+        seen = []
+
+        def loader(iri, *, kind):
+            seen.append((iri, kind))
+            return DOCS[iri.value]
+
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), loader)
+        assert seen == [(ox.NamedNode(BASE_LIB), "rules")]
+
+    def test_a_loader_with_kwargs_is_told_rules_and_one_with_one_argument_is_not(self):
+        seen = []
+
+        def with_kwargs(iri, **kw):
+            seen.append(kw)
+            return DOCS[iri.value]
+
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), with_kwargs)
+        assert seen == [{"kind": "rules"}]
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), lambda iri: DOCS[iri.value])
+
+    def test_a_graph_answer_to_a_rules_import_names_what_was_expected(self):
+        with pytest.raises(ExecutionError) as caught:
+            resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), lambda iri: Graph())
+        assert caught.value.kind == "import"
+        assert "rule-set text or a StarRuleSet" in str(caught.value)

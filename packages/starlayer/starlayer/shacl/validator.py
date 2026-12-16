@@ -54,8 +54,10 @@ def validate(
         mode: A named preset of options (``"validation"``, ``"rules"`` or ``"debug"``); any of its options can be overridden per
             call through ``**kwargs``.
         imports_loader: Resolves the ``owl:imports`` of the data graph, the shapes graph and ``ont_graph`` for this call, overriding the
-            ``imports_loader`` each graph carries (``StarLayerGraph(imports_loader=...)``; with neither, no loader). Every import must end up a subject of the
-            graph, or the call raises ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs): no loader, a loader that
+            ``imports_loader`` each graph carries (``StarLayerGraph(imports_loader=...)``; with neither, no loader, and a shapes or ontology graph with none of its own
+            uses the data graph's). It is called with the IRI as a ``NamedNode`` and, when it declares ``kind``, ``kind="graph"``, and returns a graph or ``None``.
+            Every import of all three graphs is resolved before the run starts, and every one must end up a subject of the
+            graph, or the call raises one error that lists them all: ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs): no loader, a loader that
             returns ``None`` or a graph without the IRI, and a loader that raises (wrapped, the exception as ``__cause__``) are all
             that error. An import of an ontology StarLayer has built in (a registered ``starontology`` ontology, ``sh:`` among them) needs
             no loader and is never passed to one. An ``owl:imports`` object that is not an IRI is a ``ShapeError`` (kind ``"compile"``). The shapes graph

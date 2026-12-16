@@ -186,17 +186,26 @@ def _ont_with_unresolvable_import() -> StarLayerGraph:
     return ont
 
 
-def test_infer_and_query_ignore_the_owl_imports_of_ont_graph():
+def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
+    """Stage 1 pinned that they were ignored; since stage 3 an ``ont_graph``'s imports are resolved (or the call raises) like every other kind."""
     calls: list = []
-    g = StarLayerGraph(imports_loader=lambda iri: calls.append(iri))
+
+    def loader(iri):
+        calls.append(iri)
+        return None
+
+    g = StarLayerGraph(imports_loader=loader)
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     ont = _ont_with_unresolvable_import()
-    inferred = g.infer(ENTAILMENT.RDFS, ont_graph=ont)
-    assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
+    with pytest.raises(ExecutionError) as caught:
+        g.infer(ENTAILMENT.RDFS, ont_graph=ont)
+    assert caught.value.kind == "import" and caught.value.unresolved == (n("missing"),)
     for regime in (ENTAILMENT.RDFS, OWL_RL):
-        rows = g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=regime, ont_graph=ont)
-        assert n("Animal") in {row["c"] for row in rows}
-    assert calls == []  # the ontology's import was never looked at, so never asked of the loader
+        with pytest.raises(ExecutionError):
+            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=regime, ont_graph=ont)
+    assert set(calls) == {n("missing")}
+    inferred = g.infer(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True)
+    assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
 
 
 def test_cache_drop_removes_only_its_own_key_and_keeps_no_copy_for_it():

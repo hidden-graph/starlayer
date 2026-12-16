@@ -976,12 +976,16 @@ def select_widgets(
     if per == "shape" and (focus_node is not None or value_node is not None or data_graph is not None):
         raise ValueError("per='shape' answers for the shape; pass the node to choice.resolve_all(focus_node, data_graph)")
     b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
+    from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
 
-    shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports)
-    scoring = shapes if b.scoring_graph is b.shapes_graph else resolve_imports(b.scoring_graph, imports_loader, ignore_imports)
+    problems = ImportProblems()  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
+    data_loader = getattr(data_graph, "imports_loader", None)
+    shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
+    scoring = shapes if b.scoring_graph is b.shapes_graph else resolve_imports(b.scoring_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
     if data_graph is not None:
-        with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports)  # raises when the data graph's imports are not resolved
+        with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports, collect=problems)
+    problems.raise_if_any()
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
     data_view = _as_ox_graph(data_graph) if data_graph is not None else None  # (its prefixes name the paths the shapes graph has none for)

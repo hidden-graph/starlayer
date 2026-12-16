@@ -91,6 +91,7 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 from starlayer.graph import ordinals
+from starlayer.graph.imports import ImportProblems, call_loader, check_loaded
 
 from . import _oxterms as _T
 from . import _srl_ast as srl_ast
@@ -569,10 +570,10 @@ def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, locati
 
     Args:
         ruleset: The rule set whose imports are resolved.
-        imports_loader: ``imports_loader(iri) -> str | StarRuleSet | None``: given an import IRI (a string),
-            returns the document's SRL text (parsed with ``base=iri``) or an already
-            parsed ``StarRuleSet``; ``None`` says it has none (the import is then unresolved). It may raise to say the document cannot be
-            read (wrapped, see below).
+        imports_loader: The one ``imports_loader`` of ``starlayer.graph.imports``: called with the import IRI as a ``NamedNode``, and with
+            ``kind="rules"`` when it declares a ``kind`` parameter. It returns the document's SRL text (parsed with ``base=iri``) or an
+            already parsed ``StarRuleSet``; ``None`` says it has none (the import is then unresolved), anything else is an
+            ``ExecutionError`` kind ``"import"``. It may raise to say the document cannot be read (wrapped, see below).
         location: The IRI ``ruleset`` was read from, if any. It counts as already
             imported, so a document that imports itself is not read again.
         ignore_imports: Load nothing and check nothing: ``ruleset`` is returned as it is, imports and all.
@@ -589,8 +590,12 @@ def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, locati
     return _resolve_imports(ruleset, imports_loader, location=location, check=True, ignore_imports=ignore_imports)
 
 
-def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: str | None, check: bool, ignore_imports: bool = False) -> srl_ast.StarRuleSet:
-    """``resolve_imports``; ``check=False`` leaves the stratification of the combined rule set unchecked (``StarRuleSet`` does not check it)."""
+def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: str | None, check: bool, ignore_imports: bool = False,
+                     collect: ImportProblems | None = None) -> srl_ast.StarRuleSet:
+    """``resolve_imports``; ``check=False`` leaves the stratification of the combined rule set unchecked (``StarRuleSet`` does not check it).
+    The adapter of the rule set's ``IMPORTS`` on the shared resolver (``starlayer.graph.imports``: its loader contract, its error): with ``collect``
+    the unresolved ones are gathered there (the rule set is then returned as far as it was resolved, unchecked) for a caller that raises once for
+    every kind of import."""
     if ignore_imports or not ruleset.imports:
         return ruleset
     visited: set[str] = {str(location)} if location else set()
@@ -623,20 +628,20 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
                 unresolved.append(import_iri)
                 continue
             try:
-                loaded = imports_loader(_T.iri_text(import_iri))
+                loaded = call_loader(imports_loader, import_iri, "rules")
             except Exception as exc:
                 reason = "not found" if isinstance(exc, KeyError) else f"{type(exc).__name__}: {exc}"
-                message = f"SRL: cannot read the import <{import_iri}>: {reason}"
-                raise ExecutionError(message, kind="import", context=f"IMPORTS <{import_iri}>", unresolved=(import_iri,)) from exc
-            if loaded is None:
+                message = f"SRL: cannot read the import <{import_iri.value}>: {reason}"
+                raise ExecutionError(message, kind="import", context=f"IMPORTS <{import_iri.value}>", unresolved=(import_iri,)) from exc
+            if check_loaded(loaded, import_iri, "rules") is None:
                 unresolved.append(import_iri)
                 continue
             if isinstance(loaded, str):
                 try:
                     loaded = srl_ast.StarRuleSet(loaded, base=_T.iri_text(import_iri))
                 except FormatError as exc:
-                    message = f"SRL: the import <{import_iri}> is not a valid rule set: {exc}"
-                    raise FormatError(message, kind="srl", why=message, context=f"IMPORTS <{import_iri}>") from exc
+                    message = f"SRL: the import <{import_iri.value}> is not a valid rule set: {exc}"
+                    raise FormatError(message, kind="srl", why=message, context=f"IMPORTS <{import_iri.value}>") from exc
             sub_rules, sub_data = _merge(loaded, renamed=True)
             rules += sub_rules
             data += sub_data
@@ -644,9 +649,12 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
 
     rules, data = _merge(ruleset, renamed=False)
     if unresolved:
-        raise unresolved_imports_error(tuple(unresolved), "no imports_loader was given" if imports_loader is None else "imports_loader returned no rule set for it")
+        error = unresolved_imports_error(tuple(unresolved), "no imports_loader was given" if imports_loader is None else "imports_loader returned no rule set for it")
+        if collect is None:
+            raise error
+        collect.add(error)
     resolved = ruleset._copy(rules=rules, data=data, imports=[], prefixes=dict(ruleset.prefixes))
-    if check:
+    if check and not unresolved:
         _check_stratification(resolved)  # now the whole rule set: an import can add a dependency the text alone does not have
     return resolved
 

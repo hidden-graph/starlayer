@@ -160,13 +160,13 @@ def reject_unknown_options(kwargs: dict[str, Any]) -> None:
         )
 
 
-def _check_imports(shapes: Any, loader: Any, ignore_imports: bool | None) -> None:
-    """The shapes graph's ``owl:imports`` (the graph's own loader and flag, overridden by the call's) are resolved or the call raises
-    ``ExecutionError`` kind ``"import"`` before the meta preflight runs; ``engine.api.validate`` asks again and finds the kept result."""
-    if shapes is not None:
-        from starlayer.shacl.engine.imports import resolve_imports
+def _check_imports(data: Any, shapes: Any, ont: Any, loader: Any, ignore_imports: bool | None) -> None:
+    """The ``owl:imports`` of the shapes graph, the ontology graph and the data graph (each graph's own loader and flag, overridden by the call's)
+    are resolved or the call raises one ``ExecutionError`` kind ``"import"`` before the meta preflight runs; ``engine.api.validate`` asks
+    again and finds the kept result."""
+    from starlayer.shacl.engine.imports import resolve_inputs
 
-        resolve_imports(shapes, loader, ignore_imports)
+    resolve_inputs(data, shapes, ont, imports_loader=loader, ignore_imports=ignore_imports)
 
 
 def _normalise(data: Any, shapes: Any, ont: Any) -> tuple[Any, Any, Any]:
@@ -307,7 +307,7 @@ def validate(
             "construct with StarShaclProcessor(shacl_graph=...). (If you only "
             "want to record where the shapes came from, pass shapes_graph_iri=.)"
         )
-    _check_imports(shapes if shapes is not None else data, imports_loader, ignore_imports)
+    _check_imports(data, shapes, ont, imports_loader, ignore_imports)
     meta_shacl = engine_kwargs.pop("meta_shacl", None)
     if checked is not None and shapes is not None:
         if meta_shacl:

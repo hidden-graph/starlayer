@@ -786,14 +786,14 @@ def _real_shapes_graph_iri_to_name() -> dict:
     return _REAL_SHAPES_GRAPH_IRI_TO_NAME
 
 
-def local_loader(iri: Any) -> Any:
-    """A ``StarLayerGraph.resolve_imports()``-compatible loader that only
+def local_loader(iri: Any, *, kind: str = "graph") -> Any:
+    """An ``imports_loader`` (the one contract of ``starlayer.graph.imports``) that only
     ever reads this package's own bundled files - never the network,
     never anything outside this registry. Reverse-maps ``iri`` against
     every registered shapes entry's own real ``sh:ShapesGraph`` node
     (via ``_real_shapes_graph_iri_to_name()`` above - not
     ``get_resource_iri()``'s own, separate GitHub-blob-URL identity).
-    Returns ``None`` for anything not registered here, rather than
+    Returns ``None`` for anything not registered here, and for a ``kind="rules"`` request (it holds no rule-set text), rather than
     raising. ``resolve_imports()`` treats ``None`` as "this loader does not
     know that one": an import of something genuinely external is then an
     unresolved import, ``ExecutionError`` kind ``"import"`` (nothing is
@@ -808,6 +808,8 @@ def local_loader(iri: Any) -> Any:
     """
     from starlayer.shacl.engine.terms import to_engine
 
+    if kind != "graph":
+        return None
     name = _real_shapes_graph_iri_to_name().get(to_engine(iri))
     if name is None:
         return None

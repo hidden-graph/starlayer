@@ -232,7 +232,8 @@ class _Base:
     # ---- the graph's own import settings (``graph/imports.py``) -------------------------------------------------
     @property
     def imports_loader(self) -> Callable[[Any], Any] | None:
-        """How this graph's ``owl:imports`` are loaded: ``loader(iri) -> graph | None`` (``None``: nothing is loaded; an import that is not
+        """How this graph's ``owl:imports`` are loaded: ``loader(iri)`` (a ``NamedNode``; ``loader(iri, *, kind)`` is also passed ``kind="graph"``) returns a
+        graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
         a subject of the graph nor built in then raises when an operation needs it). Every consumer of the graph's imports (SHACL
         validation, ``infer()``, ``query(entailment=)``, ``resolve_imports()``) uses it unless the call passes its own loader. Set at
         construction (``imports_loader=``) or here; a copy, a ``+`` result and a view of a dataset carry it; pickling does not (a loader is
@@ -843,7 +844,7 @@ class _Base:
         A name that is not one of these four regimes (D-Entailment included) raises ``ExecutionError`` of kind ``"unsupported"``,
         and a value that is neither text nor an IRI a ``TypeError``.
 
-        The graph's ``owl:imports`` count for every regime, as for ``infer()``: ``resolved_imports()`` of this graph (each import must be a
+        The ``owl:imports`` of this graph and of ``ont_graph`` count for every regime, as for ``infer()``: ``resolved_imports()`` of this graph (each import must be a
         subject of the graph, a built-in ontology or loaded by the graph's ``imports_loader``, or the call raises ``ExecutionError`` kind
         ``"import"``, ``error.unresolved`` lists the IRIs); the imported triples are read by the reasoner and are not in the query's data.
         ``imports_loader=`` / ``ignore_imports=`` override the graph's own settings for this call; ``ignore_imports=True`` loads and
@@ -868,7 +869,10 @@ class _Base:
         options = normalise(entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, caller="query")
         regime = None if entailment is None else ent.regime_name(entailment)
         if regime is not None:
-            imported = self.resolved_imports(imports_loader=imports_loader, ignore_imports=ignore_imports)
+            from starlayer.graph.imports import reasoner_imports
+
+            data_imported, ont_imported = reasoner_imports(self, ont_graph, imports_loader, ignore_imports)  # all of them, before any reasoning
+            imported = data_imported | ont_imported
         # the OWL regimes always run on the closed copy; RDF and RDFS are the rewrite unless there is an ontology to read besides this
         # graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
         copy_needed = regime in (ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME) or (regime is not None and (imported or ont_graph is not None))

@@ -100,8 +100,9 @@ class StarQuery:
                 run, including after triples are added or removed.
             ont_graph: An ontology kept apart from the data, as for
                 ``StarLayerGraph.query()``. Held by reference like ``graph``.
-            imports_loader: The function that returns the graph for an
-                ``owl:imports`` IRI, as for ``StarLayerGraph.query()``.
+            imports_loader: The one imports loader (the IRI as a ``NamedNode``, ``kind="graph"`` if it declares ``kind``; returns the
+                graph for an ``owl:imports`` IRI), as for ``StarLayerGraph.query()``. It is used for the queried graph and for
+                ``ont_graph`` unless a ``run()`` gives its own.
             ignore_imports: ``True`` to load and check no imports; unset
                 leaves the queried graph's own setting.
         """

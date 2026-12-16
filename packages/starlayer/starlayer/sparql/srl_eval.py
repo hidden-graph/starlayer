@@ -1385,10 +1385,11 @@ class Materialization:
     def refresh(self) -> None:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
+        rules = self.ruleset._with_imports_resolved(self._imports_loader, self._ignore_imports)  # before any reasoning
         base = flatten_dataset(self._source)
         if self._entailment is not None:
             base = base.infer(entailment=self._entailment, mode="full")
-        self._evaluation = _evaluate(base, self.ruleset._with_imports_resolved(self._imports_loader, self._ignore_imports))
+        self._evaluation = _evaluate(base, rules)
         self._inferred = None
         self._stamp = stamp
 
