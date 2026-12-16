@@ -77,10 +77,37 @@ def test_the_two_forms_exist_and_are_for_node_shapes_and_property_shapes(ui) -> 
         assert (form, RDF.type, sh("NodeShape")) in ui and (form, STSH.formFor, kind) in ui
     # the two well-formedness shapes moved here from shacl_shacl (GitHub issue #23) and do have targets; no form shape does
     well_formedness = {STSH.ShuiPredicateShapes, STSH.WidgetScoreShape, STSH.ConfigurationShape, STSH.DataGraphLinksShape,
-                       STSH.SearchQueryShape, STSH.SuggestedValuesShape}
+                       STSH.SearchQueryShape, STSH.SuggestedValuesShape,
+                       STSH.ShapeLabels}  # (ShapeLabels has no constraint: it only carries shui:LabelRole)
     for target in ("targetClass", "targetNode", "targetSubjectsOf", "targetObjectsOf"):
         applied = {s for s, _, _ in ui.triples((None, sh(target), None))} - well_formedness
         assert not applied, f"a form is applied to nothing, so loading it never changes what validates: {applied}"
+
+
+def _label_role_order(ui: Graph, field) -> float | None:
+    """The sh:order of the qualified shui:LabelRole annotation of a property shape, or None when it plays no such role."""
+    role = sh("order")
+    for annotation in ui.objects(field, NamedNode(SHUI + "propertyRole")):
+        if (annotation, NamedNode(SHUI + "propertyRole"), NamedNode(SHUI + "LabelRole")) in ui:
+            return float(next(ui.objects(annotation, role)).value)
+    return None
+
+
+def test_the_fields_for_sh_name_and_rdfs_label_play_the_label_role_and_sh_name_comes_first(ui) -> None:
+    """A shape is named by its sh:name, else its rdfs:label (GitHub issue #12): every form field for either predicate has the role, as a
+    qualified annotation whose sh:order is the precedence (a direct one sorts by IRI, which would put rdfs:label first), and no other field has it."""
+    name, label = sh("name"), NamedNode("http://www.w3.org/2000/01/rdf-schema#label")
+    counted = 0
+    for form in ui.subjects(STSH.formFor, None):
+        fields = fields_of(ui, form)
+        for predicate, field in fields.items():
+            expected = {name: 0.0, label: 1.0}.get(predicate)
+            assert _label_role_order(ui, field) == expected, (form, predicate)
+            counted += expected is not None
+        if name in fields and label in fields:
+            by_group = lambda p: (float(next(ui.objects(next(ui.objects(fields[p], sh("group"))), sh("order"))).value), float(next(ui.objects(fields[p], sh("order"))).value))  # noqa: E731
+            assert by_group(name) < by_group(label), f"sh:name is the first of the two in the form {form}"
+    assert counted > 20, "sh:name and rdfs:label on every kind of form that has them"
 
 
 def test_each_field_has_a_group_and_an_order_from_the_overlay(ui) -> None:

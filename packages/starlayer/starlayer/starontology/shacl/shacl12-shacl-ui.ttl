@@ -869,6 +869,10 @@ stsh:AskValidatorForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:AskValidatorForm_sh_ask a sh:PropertyShape ;
@@ -960,6 +964,10 @@ stsh:ConfigurationForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:ConfigurationForm_shui_defaultNamespace a sh:PropertyShape ;
@@ -1104,6 +1112,10 @@ stsh:ConstraintComponentForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:ConstraintComponentForm_sh_labelTemplate a sh:PropertyShape ;
@@ -1193,6 +1205,10 @@ stsh:FunctionForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:FunctionForm_sh_parameter a sh:PropertyShape ;
@@ -1272,6 +1288,10 @@ stsh:GraphForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:GraphForm_rdfs_member a sh:PropertyShape ;
@@ -1389,6 +1409,10 @@ stsh:ListParameterExpressionFunctionForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:ListParameterExpressionFunctionForm_sh_bodyExpression a sh:PropertyShape ;
@@ -1438,6 +1462,10 @@ stsh:NamedParameterExpressionFunctionForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:NamedParameterExpressionFunctionForm_sh_bodyExpression a sh:PropertyShape ;
@@ -1548,6 +1576,10 @@ stsh:NodeShapeForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:NodeShapeForm_rdfs_subClassOf a sh:PropertyShape ;
@@ -1749,7 +1781,11 @@ stsh:NodeShapeForm_sh_name a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 1 ;
-    sh:path sh:name .
+    sh:path sh:name ;
+    shui:propertyRole [
+        sh:order 0 ;
+        shui:propertyRole shui:LabelRole
+    ] .
 
 stsh:NodeShapeForm_sh_node a sh:PropertyShape ;
     sh:group stsh:CompositionGroup ;
@@ -1997,7 +2033,11 @@ stsh:ParameterForm_sh_name a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 1 ;
-    sh:path sh:name .
+    sh:path sh:name ;
+    shui:propertyRole [
+        sh:order 0 ;
+        shui:propertyRole shui:LabelRole
+    ] .
 
 stsh:ParameterForm_sh_nodeKind a sh:PropertyShape ;
     sh:group stsh:ValueTypeGroup ;
@@ -2065,6 +2105,10 @@ stsh:PrefixDeclarationForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:PrefixDeclarationForm_sh_namespace a sh:PropertyShape ;
@@ -2111,6 +2155,10 @@ stsh:PrefixSetForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:PrefixSetForm_sh_declare a sh:PropertyShape ;
@@ -2156,7 +2204,11 @@ stsh:PropertyGroupForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] .
 
 stsh:PropertyGroupForm_sh_description a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
@@ -2168,7 +2220,11 @@ stsh:PropertyGroupForm_sh_name a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 1 ;
-    sh:path sh:name .
+    sh:path sh:name ;
+    shui:propertyRole [
+        sh:order 0 ;
+        shui:propertyRole shui:LabelRole
+    ] .
 
 stsh:PropertyGroupForm_sh_order a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -2279,6 +2335,10 @@ stsh:PropertyShapeForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:PropertyShapeForm_rdfs_subClassOf a sh:PropertyShape ;
@@ -2491,7 +2551,11 @@ stsh:PropertyShapeForm_sh_name a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 1 ;
-    sh:path sh:name .
+    sh:path sh:name ;
+    shui:propertyRole [
+        sh:order 0 ;
+        shui:propertyRole shui:LabelRole
+    ] .
 
 stsh:PropertyShapeForm_sh_node a sh:PropertyShape ;
     sh:group stsh:CompositionGroup ;
@@ -2783,6 +2847,10 @@ stsh:ResultAnnotationForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:ResultAnnotationForm_sh_annotationProperty a sh:PropertyShape ;
@@ -2836,6 +2904,10 @@ stsh:RuleSetForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:RuleSetForm_sh_hasRule a sh:PropertyShape ;
@@ -2904,6 +2976,10 @@ stsh:SPARQLConstraintForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:SPARQLConstraintForm_sh_deactivated a sh:PropertyShape ;
@@ -2997,6 +3073,10 @@ stsh:SPARQLRuleForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:SPARQLRuleForm_sh_condition a sh:PropertyShape ;
@@ -3092,6 +3172,10 @@ stsh:SPARQLRuleTemplateForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:SPARQLRuleTemplateForm_rdfs_subClassOf a sh:PropertyShape ;
@@ -3164,6 +3248,10 @@ stsh:SelectValidatorForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:SelectValidatorForm_sh_message a sh:PropertyShape ;
@@ -3192,6 +3280,24 @@ stsh:SelectValidatorForm_sh_select a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 1 ;
     sh:path sh:select .
+
+stsh:ShapeLabels a sh:NodeShape ;
+    rdfs:comment "Names a shape by its sh:name, else its rdfs:label (shui:LabelRole). It has no constraint, so applying it to every shape changes nothing that validates."@en ;
+    rdfs:label "Names of shapes"@en ;
+    sh:property [
+        sh:path sh:name ;
+        shui:propertyRole [
+            sh:order 0 ;
+            shui:propertyRole shui:LabelRole
+        ]
+    ], [
+        sh:path rdfs:label ;
+        shui:propertyRole [
+            sh:order 1 ;
+            shui:propertyRole shui:LabelRole
+        ]
+    ] ;
+    sh:targetClass sh:NodeShape, sh:PropertyShape .
 
 stsh:ShapesGraphForm a sh:NodeShape ;
     rdfs:label "Form for a ShapesGraph"@en ;
@@ -3229,6 +3335,10 @@ stsh:ShapesGraphForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:ShapesGraphForm_rdfs_member a sh:PropertyShape ;
@@ -3366,6 +3476,10 @@ stsh:TripleRuleForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:TripleRuleForm_sh_condition a sh:PropertyShape ;
@@ -3485,6 +3599,10 @@ stsh:WidgetAcceptMatcherForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:WidgetAcceptMatcherForm_shui_dataGraphShape a sh:PropertyShape ;
@@ -3534,6 +3652,10 @@ stsh:WidgetForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:WidgetGroup a sh:PropertyGroup ;
@@ -3580,6 +3702,10 @@ stsh:WidgetScoreForm_rdfs_label a sh:PropertyShape ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     sh:path rdfs:label ;
+    shui:propertyRole [
+        sh:order 1 ;
+        shui:propertyRole shui:LabelRole
+    ] ;
     stsh:secondary true .
 
 stsh:WidgetScoreForm_shui_dataGraphShape a sh:PropertyShape ;
