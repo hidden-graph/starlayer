@@ -38,6 +38,7 @@ rdfs:comment sh:group stsh:NamingGroup ;
     sh:order 4 ;
     stsh:multiline true ;
     stsh:nodeFormField true ;
+    stsh:offModel true ;
     stsh:propertyFormField true .
 
 rdfs:isDefinedBy sh:group stsh:MetadataGroup ;
@@ -51,6 +52,7 @@ rdfs:label sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
     stsh:nodeFormField true ;
+    stsh:offModel true ;
     stsh:propertyFormField true .
 
 rdfs:member sh:group stsh:DefinitionGroup ;
@@ -859,13 +861,15 @@ stsh:AskValidatorForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:AskValidatorForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:AskValidatorForm_sh_ask a sh:PropertyShape ;
     sh:datatype xsd:string ;
@@ -948,13 +952,15 @@ stsh:ConfigurationForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:ConfigurationForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:ConfigurationForm_shui_defaultNamespace a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -1090,13 +1096,15 @@ stsh:ConstraintComponentForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:ConstraintComponentForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:ConstraintComponentForm_sh_labelTemplate a sh:PropertyShape ;
     sh:group stsh:RulesGroup ;
@@ -1177,13 +1185,15 @@ stsh:FunctionForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:FunctionForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:FunctionForm_sh_parameter a sh:PropertyShape ;
     sh:group stsh:RulesGroup ;
@@ -1254,13 +1264,15 @@ stsh:GraphForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:GraphForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:GraphForm_rdfs_member a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -1369,13 +1381,15 @@ stsh:ListParameterExpressionFunctionForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:ListParameterExpressionFunctionForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:ListParameterExpressionFunctionForm_sh_bodyExpression a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -1416,13 +1430,15 @@ stsh:NamedParameterExpressionFunctionForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:NamedParameterExpressionFunctionForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:NamedParameterExpressionFunctionForm_sh_bodyExpression a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -1517,7 +1533,8 @@ stsh:NodeShapeForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:NodeShapeForm_rdfs_isDefinedBy a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -1530,7 +1547,8 @@ stsh:NodeShapeForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:NodeShapeForm_rdfs_subClassOf a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -2039,13 +2057,15 @@ stsh:PrefixDeclarationForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:PrefixDeclarationForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:PrefixDeclarationForm_sh_namespace a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -2083,13 +2103,15 @@ stsh:PrefixSetForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:PrefixSetForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:PrefixSetForm_sh_declare a sh:PropertyShape ;
     sh:group stsh:RulesGroup ;
@@ -2107,7 +2129,8 @@ stsh:PropertyGroupForm a sh:NodeShape ;
         stsh:PropertyGroupForm_sh_name,
         stsh:PropertyGroupForm_sh_order ;
     stsh:formFields ( rdf:type sh:name sh:description rdfs:label rdfs:comment sh:order rdfs:isDefinedBy ) ;
-    stsh:formFor sh:PropertyGroup .
+    stsh:formFor sh:PropertyGroup ;
+    stsh:formModelFields ( rdfs:label ) .
 
 stsh:PropertyGroupForm_rdf_type a sh:PropertyShape ;
     sh:group stsh:TypeGroup ;
@@ -2119,7 +2142,8 @@ stsh:PropertyGroupForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:PropertyGroupForm_rdfs_isDefinedBy a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -2240,7 +2264,8 @@ stsh:PropertyShapeForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:PropertyShapeForm_rdfs_isDefinedBy a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -2253,7 +2278,8 @@ stsh:PropertyShapeForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:PropertyShapeForm_rdfs_subClassOf a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -2749,13 +2775,15 @@ stsh:ResultAnnotationForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:ResultAnnotationForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:ResultAnnotationForm_sh_annotationProperty a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -2800,13 +2828,15 @@ stsh:RuleSetForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:RuleSetForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:RuleSetForm_sh_hasRule a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -2866,13 +2896,15 @@ stsh:SPARQLConstraintForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:SPARQLConstraintForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:SPARQLConstraintForm_sh_deactivated a sh:PropertyShape ;
     sh:datatype xsd:boolean ;
@@ -2957,13 +2989,15 @@ stsh:SPARQLRuleForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:SPARQLRuleForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:SPARQLRuleForm_sh_condition a sh:PropertyShape ;
     sh:group stsh:RulesGroup ;
@@ -3050,13 +3084,15 @@ stsh:SPARQLRuleTemplateForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:SPARQLRuleTemplateForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:SPARQLRuleTemplateForm_rdfs_subClassOf a sh:PropertyShape ;
     sh:group stsh:MetadataGroup ;
@@ -3120,13 +3156,15 @@ stsh:SelectValidatorForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:SelectValidatorForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:SelectValidatorForm_sh_message a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
@@ -3183,13 +3221,15 @@ stsh:ShapesGraphForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:ShapesGraphForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:ShapesGraphForm_rdfs_member a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -3318,13 +3358,15 @@ stsh:TripleRuleForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:TripleRuleForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:TripleRuleForm_sh_condition a sh:PropertyShape ;
     sh:group stsh:RulesGroup ;
@@ -3435,13 +3477,15 @@ stsh:WidgetAcceptMatcherForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:WidgetAcceptMatcherForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:WidgetAcceptMatcherForm_shui_dataGraphShape a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -3482,13 +3526,15 @@ stsh:WidgetForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:WidgetForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:WidgetGroup a sh:PropertyGroup ;
     sh:description "shui: vocabulary for form generation — widget/editor/viewer assignment and the built-in widget instances. Documents the vocabulary: validation ignores it; widget selection is implemented separately in starlayer.shacl.ui.widget_selection; property roles are not interpreted."@en ;
@@ -3526,13 +3572,15 @@ stsh:WidgetScoreForm_rdfs_comment a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 4 ;
-    sh:path rdfs:comment .
+    sh:path rdfs:comment ;
+    stsh:secondary true .
 
 stsh:WidgetScoreForm_rdfs_label a sh:PropertyShape ;
     sh:group stsh:NamingGroup ;
     sh:nodeKind sh:Literal ;
     sh:order 3 ;
-    sh:path rdfs:label .
+    sh:path rdfs:label ;
+    stsh:secondary true .
 
 stsh:WidgetScoreForm_shui_dataGraphShape a sh:PropertyShape ;
     sh:group stsh:DefinitionGroup ;
@@ -3623,6 +3671,10 @@ stsh:formMaxCount a rdf:Property ;
     rdfs:label "form max count"@en ;
     rdfs:range xsd:integer .
 
+stsh:formModelFields a rdf:Property ;
+    rdfs:comment "On a form: the stsh:offModel predicates that are part of the model of the kind the form is for (a property group's rdfs:label, which the meta-shapes check). Their fields stay primary."@en ;
+    rdfs:label "form model fields"@en .
+
 stsh:formOnlyFor a rdf:Property ;
     rdfs:comment "On a predicate: the field is for a node of this class (a graph that is a sh:DataGraph). A tool shows it only then."@en ;
     rdfs:label "form only for"@en .
@@ -3639,6 +3691,11 @@ stsh:nodeFormField a rdf:Property ;
 stsh:nodePrimary a rdf:Property ;
     rdfs:comment "When false, the predicate is allowed but not commonly expected — editors may show it in a secondary or collapsed section. Absent is treated as true."@en ;
     rdfs:label "node primary"@en ;
+    rdfs:range xsd:boolean .
+
+stsh:offModel a rdf:Property ;
+    rdfs:comment "True on a predicate that forms offer but the SHACL model does not include (rdfs:label, rdfs:comment): the generator marks its field stsh:secondary on every form, except where the form lists it in stsh:formModelFields."@en ;
+    rdfs:label "off model"@en ;
     rdfs:range xsd:boolean .
 
 stsh:propertyFormField a rdf:Property ;
