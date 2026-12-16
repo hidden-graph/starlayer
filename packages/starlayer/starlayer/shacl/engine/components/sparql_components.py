@@ -261,7 +261,7 @@ def check_parameter_values(plan: Plan, used: dict) -> None:
             continue
         comp, pred = found
         detail = "; ".join(text(m) for m in r.messages) or "breaks sh:" + text(r.component).rsplit("#", 1)[-1].removesuffix("ConstraintComponent").lower()
-        value = f" {text(r.value)}" if r.has_value else ""
-        error = ShapeError(f"{describe(graph, r.focus)}: the value{value} of {describe(graph, pred)} breaks the constraint declared for that parameter of {describe(graph, comp)} ({detail})", kind="compile")
+        shown = f" {text(r.value)}" if r.has_value else ""
+        error = ShapeError(f"{describe(graph, r.focus)}: the value{shown} of {describe(graph, pred)} breaks the constraint declared for that parameter of {describe(graph, comp)} ({detail})", kind="compile")
         error.located = True  # type: ignore[attr-defined]
         raise error
