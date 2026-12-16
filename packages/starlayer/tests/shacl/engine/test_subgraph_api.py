@@ -252,7 +252,7 @@ def test_paper_cases_agree_with_old_and_conform(name) -> None:
 def test_entailment_reads_entailed_triples_but_returns_only_real_ones() -> None:
     data = _g("ex:rex a ex:Dog ; ex:name 'Rex' . ex:Dog rdfs:subClassOf ex:Animal .")
     shapes = _g("ex:S sh:targetClass ex:Animal ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    new = _same(data, shapes, inference=ENTAILMENT.RDFS)
+    new = _same(data, shapes, entailment=ENTAILMENT.RDFS)
     assert new and all(t in data for t in new)
 
 

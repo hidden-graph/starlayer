@@ -37,7 +37,7 @@ def evaluate(
     shapes_graph: Any = None,
     ont_graph: Any = None,
     *,
-    inference: Any = None,
+    entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
     recompute: str = "onChange",
@@ -51,7 +51,7 @@ def evaluate(
 ) -> Any:
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
 
-    ``inference`` and the shapes graph's ``sh:entailment`` regimes close the data graph first (``ont_graph`` is visible
+    ``entailment`` and the shapes graph's ``sh:entailment`` regimes close the data graph first (``ont_graph`` is visible
     to that closure only); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
     shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
@@ -66,7 +66,7 @@ def evaluate(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(
-        data_graph, shapes, inference=inference, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
     )
     if rules_entailment:
         from starlayer.shacl.engine.rules import apply_rules, entailment_selection

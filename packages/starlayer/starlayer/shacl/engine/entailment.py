@@ -131,18 +131,18 @@ def resolve_data_view(
     data_graph: Any,
     shapes_graph: Any = None,
     *,
-    inference: Any = None,
+    entailment: Any = None,
     ont_graph: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
     recompute: str = "onChange",
 ) -> Any:
     """The data view ``validate`` should run on: ``data_graph`` closed under the regimes the shapes graph declares with
-    ``sh:entailment`` plus those of ``inference`` (a regime IRI or an iterable of them; names such as ``'rdfs'`` are not
+    ``sh:entailment`` plus those of ``entailment`` (a regime IRI or an iterable of them; names such as ``'rdfs'`` are not
     accepted). ``data_graph`` itself when there are none. The set of regimes is the cache key (``entailed_view``)."""
     data_graph = engine_view(data_graph)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
-    regimes = declared_regimes(shapes) | normalise_regimes(inference)
+    regimes = declared_regimes(shapes) | normalise_regimes(entailment)
     return entailed_view(data_graph, regimes, ont_graph, engine=engine, timeout=timeout, recompute=recompute)
 
 

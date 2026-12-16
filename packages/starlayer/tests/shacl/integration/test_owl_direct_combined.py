@@ -1,7 +1,7 @@
 """OWL-Direct combined with other entailment regimes in SHACL (``infer._delta_for``, ``cache.build_entailed_copy``).
 
 SHACL Core 1.4: the processor provides the entailments of every ``sh:entailment`` value of the shapes graph; a processor-level
-``inference=`` is combined with them. The entry holds the entailments of every regime in the set; the others also see what OWL-Direct
+``entailment=`` is combined with them. The entry holds the entailments of every regime in the set; the others also see what OWL-Direct
 inferred (not a fixpoint over all regimes).
 """
 
@@ -92,45 +92,45 @@ def entries(graph) -> dict:
 # (1) the processor's OWL-Direct plus the shapes graph's sh:entailment
 def test_processor_owl_direct_plus_declared_rdfs():
     declared = shapes(f" ex:Decl sh:entailment <{RDFS.value}> .")
-    assert focus(validate(data(), declared, inference=DIRECT)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data(), declared, entailment=DIRECT)) == {EX + "p1", EX + "q"}
 
 
 def test_each_single_regime_finds_only_its_own_target():
-    only_dl = focus(validate(data(), shapes(), inference=DIRECT))
-    only_rdfs = focus(validate(data(), shapes(), inference=RDFS))
+    only_dl = focus(validate(data(), shapes(), entailment=DIRECT))
+    only_rdfs = focus(validate(data(), shapes(), entailment=RDFS))
     assert EX + "q" in only_dl and EX + "q" not in only_rdfs
     assert EX + "p1" in only_rdfs
 
 
 def test_declared_owl_direct_plus_processor_rdfs():
     declared = shapes(f" ex:Decl sh:entailment <{DIRECT.value}> .")
-    assert focus(validate(data(), declared, inference=RDFS)) == {EX + "p1", EX + "q"}
-    assert focus(StarShaclProcessor(declared, inference=RDFS).validate(data())) == {EX + "p1", EX + "q"}
+    assert focus(validate(data(), declared, entailment=RDFS)) == {EX + "p1", EX + "q"}
+    assert focus(StarShaclProcessor(declared, entailment=RDFS).validate(data())) == {EX + "p1", EX + "q"}
 
 
-# (2) sets by inference=
+# (2) sets by entailment=
 @pytest.mark.parametrize(
     "regimes",
     [{DIRECT, OWL_RL}, {DIRECT, RDFS}, {DIRECT, RDFS, ENTAILMENT.RDF}, [DIRECT, RDFS, OWL_RL]],
 )
-def test_combined_sets_by_inference(regimes):
-    assert focus(validate(data(), shapes(), inference=regimes)) == {EX + "p1", EX + "q"}
+def test_combined_sets_by_entailment(regimes):
+    assert focus(validate(data(), shapes(), entailment=regimes)) == {EX + "p1", EX + "q"}
 
 
 # (3) the cache
 def test_the_combined_set_is_one_entry_computed_once(closures):
     d, s = data(), shapes()
-    validate(d, s, inference={DIRECT, RDFS})
-    validate(d, s, inference={RDFS, DIRECT})
+    validate(d, s, entailment={DIRECT, RDFS})
+    validate(d, s, entailment={RDFS, DIRECT})
     assert closures == [frozenset({DIRECT.value, RDFS.value})]
     assert len(entries(d)) == 1
 
 
 def test_a_different_combination_is_a_separate_entry(closures):
     d, s = data(), shapes()
-    validate(d, s, inference={DIRECT, RDFS})
-    validate(d, s, inference={DIRECT, OWL_RL})
-    validate(d, s, inference=DIRECT)
+    validate(d, s, entailment={DIRECT, RDFS})
+    validate(d, s, entailment={DIRECT, OWL_RL})
+    validate(d, s, entailment=DIRECT)
     assert len(closures) == 3 and len(entries(d)) == 3
 
 
@@ -162,18 +162,18 @@ def test_the_delta_has_no_input_triple_and_no_duplicate():
 def test_engine_and_timeout_are_rejected_without_owl_direct():
     d, s = data(), shapes()
     with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, inference={RDFS, OWL_RL}, engine="rustdl")
+        validate(d, s, entailment={RDFS, OWL_RL}, engine="rustdl")
     with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, inference={RDFS, OWL_RL}, timeout=5)
+        validate(d, s, entailment={RDFS, OWL_RL}, timeout=5)
 
 
 def test_engine_and_timeout_are_accepted_with_owl_direct_in_a_set():
-    assert focus(validate(data(), shapes(), inference={DIRECT, RDFS}, engine="hermit", timeout=120)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data(), shapes(), entailment={DIRECT, RDFS}, engine="hermit", timeout=120)) == {EX + "p1", EX + "q"}
 
 
 def test_an_unknown_engine_is_a_value_error_in_a_set():
     with pytest.raises(ValueError, match="engine"):
-        validate(data(), shapes(), inference={DIRECT, RDFS}, engine="pellet")
+        validate(data(), shapes(), entailment={DIRECT, RDFS}, engine="pellet")
 
 
 # (6) infer() keeps rejecting the combination (starlayer-reasoning pins it)
@@ -186,9 +186,9 @@ def test_infer_still_rejects_the_combination():
 def test_evaluate_target_nodes_and_apply_rules_accept_the_combination():
     d, s = data(), shapes()
     inference = {DIRECT, RDFS}
-    assert evaluate(d, s, inference=inference) is not None
-    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "ParentShape"), inference=inference)
+    assert evaluate(d, s, entailment=inference) is not None
+    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "ParentShape"), entailment=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "q"}
-    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "OwnerShape"), inference=inference)
+    nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "OwnerShape"), entailment=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "p1"}
-    assert apply_rules(d, s, inference=inference) is not None
+    assert apply_rules(d, s, entailment=inference) is not None

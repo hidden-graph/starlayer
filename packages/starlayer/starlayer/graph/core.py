@@ -829,7 +829,7 @@ class _Base:
         ``sparql/sqe/entailment.py``), the data is not touched or copied. ``ENTAILMENT["OWL-RDF-Based"]`` / ``["OWL-Direct"]``:
         the store is copied, the entailed triples are added to the copy and the query runs on the copy (this graph is never
         modified). The copy is kept on the store (``graph/entailment/cache.py``: shared by every wrapper of it, and by SHACL
-        validation, whose ``inference=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
+        validation, whose ``entailment=`` / ``sh:entailment`` OWL regimes and also RDF and RDFS use the same copy; here RDF and
         RDFS are the rewrite and make or read one only for a graph with imports or an ``ont_graph``, or for a query the rewrite cannot
         answer exactly: a property path (under RDF, one that can reach ``rdf:type``), under RDFS a triple term inside a pattern, and
         ``SELECT *`` / ``DESCRIBE *`` with no variable; a ``SERVICE`` body is never widened), one per regime (and per engine for ``OWL-Direct``), and ``recompute``
@@ -900,7 +900,7 @@ class _Base:
 
     def clear_entailment_cache(self) -> Any:
         """Drop the entailed copies kept for this graph's store (``graph/entailment/cache.py``), which hold the whole store in memory: the
-        ones query-time OWL entailment made and the ones SHACL validation with ``inference=`` made, for every wrapper of the store (one
+        ones query-time OWL entailment made and the ones SHACL validation with ``entailment=`` made, for every wrapper of the store (one
         cache serves both). The next query or validation that needs one makes it again. Returns this object."""
         from starlayer.graph.entailment import cache
 

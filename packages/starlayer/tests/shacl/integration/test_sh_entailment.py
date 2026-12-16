@@ -171,7 +171,7 @@ class TestGlobalRuleOutputIsChecked:
 
 class TestTargetNodesRespectsEntailment:
     """2026-10-08: target_nodes() closed a consistency gap - it's now the
-    fifth processing function to see sh:entailment/inference=, matching
+    fifth processing function to see sh:entailment/entailment=, matching
     validate()/apply_rules()/evaluate()/extract_subgraph(). Same DATA/SHAPES
     fixture as TestValidateRespectsShEntailment above: ex:worksAt
     rdfs:domain ex:Employee genuinely needs an entailment regime to put
@@ -183,9 +183,9 @@ class TestTargetNodesRespectsEntailment:
         nodes = target_nodes(data_graph=_data(), shacl_graph=_shapes(), shape=EX.EmployeeShape)
         assert nodes == ()
 
-    def test_inference_keyword_makes_alice_a_target(self) -> None:
+    def test_entailment_keyword_makes_alice_a_target(self) -> None:
         nodes = target_nodes(
-            data_graph=_data(), shacl_graph=_shapes(), shape=EX.EmployeeShape, inference=ENTAILMENT.RDFS
+            data_graph=_data(), shacl_graph=_shapes(), shape=EX.EmployeeShape, entailment=ENTAILMENT.RDFS
         )
         assert nodes == (to_engine(EX.alice),)
 
@@ -206,7 +206,7 @@ class TestTargetNodesRespectsEntailment:
             shacl_graph=_shapes(),
             shape=EX.EmployeeShape,
             ont_graph=ont,
-            inference=ENTAILMENT.RDFS,
+            entailment=ENTAILMENT.RDFS,
         )
 
         assert set(data) == before_data
@@ -225,6 +225,6 @@ class TestTargetNodesRespectsEntailment:
         data = StarLayerGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:worksAt ex:Acme .", format="turtle")
 
-        schema = StarShaclProcessor(shacl_graph=_shapes(), ont_graph=ont, inference=ENTAILMENT.RDFS)
+        schema = StarShaclProcessor(shacl_graph=_shapes(), ont_graph=ont, entailment=ENTAILMENT.RDFS)
         nodes = schema.target_nodes(data_graph=data, shape=EX.EmployeeShape)
         assert nodes == (to_engine(EX.alice),)

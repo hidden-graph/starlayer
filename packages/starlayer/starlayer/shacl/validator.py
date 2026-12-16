@@ -76,7 +76,7 @@ def validate(
             way. What the report holds is collected in this call whichever is asked for, so a graph written later never reads the shapes
             or the data graph again.
         **kwargs: Option overrides (a ``StarShaclProcessor``'s ``allow_warnings`` / ``allow_infos`` can also be bound at construction and
-            are overridden by the same keyword here): ``inference`` (an entailment regime IRI such as ``ENTAILMENT.RDFS``, or an iterable of them),
+            are overridden by the same keyword here): ``entailment`` (an entailment regime IRI such as ``ENTAILMENT.RDFS``, or an iterable of them),
             ``inplace``, ``meta_shacl``, ``rules`` (None: run rules when the shapes declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``,
             ``engine`` (``"hermit"``, the default, or ``"rustdl"``) and ``timeout`` (seconds, default 120) for the ``OWL-Direct`` regime
             (a ``ValueError`` for any other), ``recompute`` (``"onChange"``, the default, ``"never"``, ``"always"``: when the entailed copy
@@ -94,7 +94,7 @@ def validate(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
         ont_graph=ont_graph,
-        inference=kwargs.get("inference"),
+        entailment=kwargs.get("entailment"),
         mode=mode,
         options=kwargs,
         imports_loader=imports_loader,
@@ -157,7 +157,7 @@ def evaluate(
     shacl_graph: Any | None = None,
     ont_graph: Any | None = None,
     *,
-    inference: Any | None = None,
+    entailment: Any | None = None,
     engine: str = "hermit",
     timeout: Any | None = None,
     recompute: str = "onChange",
@@ -179,7 +179,7 @@ def evaluate(
         data_graph: The RDF data to evaluate over.
         shacl_graph: The shapes graph; ``None`` reads the shapes from ``data_graph``.
         ont_graph: An optional ontology graph, visible to entailment only.
-        inference: An entailment regime IRI (or an iterable of them), applied together with the shapes graph's own
+        entailment: An entailment regime IRI (or an iterable of them), applied together with the shapes graph's own
             ``sh:entailment`` before evaluating.
         engine, timeout, recompute: As for :func:`validate` (``OWL-Direct`` engine and timeout; when the shared entailed copy is made again).
         focus_nodes: Restrict evaluation to these focus nodes (``None``: every node the shapes target).
@@ -198,7 +198,7 @@ def evaluate(
         data_graph,
         shacl_graph,
         ont_graph,
-        inference=inference,
+        entailment=entailment,
         engine=engine,
         timeout=timeout,
         recompute=recompute,
@@ -235,7 +235,7 @@ def apply_rules(
         include_source_rule_provenance: Record, for every inferred triple, a reifier ``_:r rdf:reifies <<( s p o )>>`` with
             ``_:r sh:sourceRule <rule>`` (Inference Rules section 9).
         rule_set: Run only the rules of this ``sh:RuleSet`` (an IRI, or an iterable of IRIs).
-        **kwargs: Only the options of :func:`validate` that rule execution uses: ``inference`` (an entailment regime for the rules
+        **kwargs: Only the options of :func:`validate` that rule execution uses: ``entailment`` (an entailment regime for the rules
             to match over, together with the shapes graph's own ``sh:entailment``), ``engine``, ``timeout``, ``recompute``,
             ``subclass_of_in_shapes_graph`` (also for the rules' class targets), ``meta_shacl`` and the named ``meta_shapes_extra``,
             ``ignore_imports``, ``imports_loader`` (how the shapes graph is read and checked), and the rule limits
@@ -266,7 +266,7 @@ def target_nodes(
     shacl_graph: Any | None = None,
     shape: Any,
     ont_graph: Any | None = None,
-    inference: Any | None = None,
+    entailment: Any | None = None,
     engine: str = "hermit",
     timeout: Any | None = None,
     recompute: str = "onChange",
@@ -278,7 +278,7 @@ def target_nodes(
     reports on for that shape (``sh:targetNode``, including a node expression, ``sh:targetClass`` with subclasses,
     ``sh:targetSubjectsOf``, ``sh:targetObjectsOf``, ``sh:targetWhere``, data-graph ``sh:shape`` and implicit class targets).
 
-    ``shacl_graph=None`` reads the shapes from ``data_graph``. The shapes graph's own ``sh:entailment`` and ``inference`` (an
+    ``shacl_graph=None`` reads the shapes from ``data_graph``. The shapes graph's own ``sh:entailment`` and ``entailment`` (an
     entailment regime IRI or an iterable of them) are applied first, over the data graph and ``ont_graph``, without changing
     either. ``engine``, ``timeout`` and ``recompute`` are as for :func:`validate`. ``subclass_of_in_shapes_graph=True`` reads the ``rdfs:subClassOf`` triples of ``sh:targetClass`` and implicit class
     targets from the shapes graph too, as the option of that name does in :func:`validate`. ``imports_loader`` and ``ignore_imports`` are
@@ -288,7 +288,7 @@ def target_nodes(
         shacl_graph=shacl_graph,
         shape=shape,
         ont_graph=ont_graph,
-        inference=inference,
+        entailment=entailment,
         engine=engine,
         timeout=timeout,
         recompute=recompute,
@@ -304,7 +304,7 @@ def target_shapes(
     shacl_graph: Any | None = None,
     node: Any,
     ont_graph: Any | None = None,
-    inference: Any | None = None,
+    entailment: Any | None = None,
     engine: str = "hermit",
     timeout: Any | None = None,
     recompute: str = "onChange",
@@ -321,7 +321,7 @@ def target_shapes(
         shacl_graph=shacl_graph,
         node=node,
         ont_graph=ont_graph,
-        inference=inference,
+        entailment=entailment,
         engine=engine,
         timeout=timeout,
         recompute=recompute,
@@ -515,7 +515,7 @@ class _Unset:
         return "<not set>"
 
 
-# "Not set" where ``None`` means something: ``imports_loader=None`` on a call means no loader, ``inference=None`` no regime.
+# "Not set" where ``None`` means something: ``imports_loader=None`` on a call means no loader, ``entailment=None`` no regime.
 # A call that says ``None`` must be able to beat a constructor value.
 _UNSET: Any = _Unset()
 
@@ -554,7 +554,7 @@ _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIM
 # checks every name here against what a run records, so the two views cannot drift apart. The rest of the recorded names are
 # per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of the settings below are not recorded.
 SLOPT_NAMES = {
-    "inference": "inference",
+    "entailment": "entailment",
     "ignore_imports": "ignoreImports",
     "meta_shacl": "metaShacl",
     "subclass_of_in_shapes_graph": "subclassOfInShapesGraph",
@@ -588,10 +588,10 @@ class StarShaclProcessor:
     ``evaluate`` with whatever data graph you are checking. ``select_widgets`` needs no data graph: it chooses SHACL 1.2 UI widgets
     from the shapes graph alone. Shape-driven subgraph extraction is the plain function ``starlayer.shacl.extract_subgraph()``.
 
-    ``inference`` is an entailment regime IRI (``ENTAILMENT.RDFS``) or an iterable of them, the default regime of every call. It is
+    ``entailment`` is an entailment regime IRI (``ENTAILMENT.RDFS``) or an iterable of them, the default regime of every call. It is
     applied to the data graph together with the shapes graph's own ``sh:entailment``. ``validate()``, ``validate_each()``,
-    ``apply_rules()``, ``evaluate()`` and ``target_nodes()`` take ``inference=`` too: a value given on a call REPLACES the constructor's regime(s)
-    for that call only (they are not merged); ``inference=None`` or an empty iterable means no regime of the call's own, and not
+    ``apply_rules()``, ``evaluate()`` and ``target_nodes()`` take ``entailment=`` too: a value given on a call REPLACES the constructor's regime(s)
+    for that call only (they are not merged); ``entailment=None`` or an empty iterable means no regime of the call's own, and not
     giving it means the constructor's. The shapes graph's own ``sh:entailment`` applies in every case (SHACL 1.2 Core), on top of
     whatever regime the call or the constructor selects. The entailed copy of the data is kept per store and per set of regimes (shared with ``query(entailment=...)`` for the OWL
     regimes; SPARQL's RDF and RDFS are a query rewrite, SHACL's a copy), so a call with RDFS and a call with OWL-RDF-Based on the
@@ -623,7 +623,7 @@ class StarShaclProcessor:
     ``target_nodes()`` takes ``subclass_of_in_shapes_graph`` (its default is the constructor's value, a keyword overrides it), since
     it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``close_shape()`` and ``extract_shapes_graph()``
     use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
-    default shows as ``<not set>`` (a call's ``imports_loader`` and ``inference``).
+    default shows as ``<not set>`` (a call's ``imports_loader`` and ``entailment``).
     """
 
     def __init__(
@@ -634,7 +634,7 @@ class StarShaclProcessor:
         data_graph: Any | None = None,
         scoring_graph: Any | None = None,
         implemented: Iterable[Any] | None = EVERY_WIDGET,
-        inference: Any | None = None,
+        entailment: Any | None = None,
         allow_warnings: bool | None = None,
         allow_infos: bool | None = None,
         meta_shacl: bool | None = None,
@@ -650,7 +650,7 @@ class StarShaclProcessor:
     ) -> None:
         """Bind the shapes, ontology, default data and scoring graphs for validation.
 
-        The keyword-only options after ``inference`` are defaults of the calls that use them (see the class docstring for which);
+        The keyword-only options after ``entailment`` are defaults of the calls that use them (see the class docstring for which);
         a call's own keyword overrides them. ``None`` means not set (the built-in default applies).
         ``subclass_of_in_shapes_graph`` (``None``: built-in ``False``) makes ``validate()`` and ``apply_rules()`` read
         ``rdfs:subClassOf`` from the shapes graph too, as in :func:`validate`.
@@ -666,7 +666,7 @@ class StarShaclProcessor:
         once, so a generator works.
 
         Every graph is optional. A foreign graph is converted to an Oxigraph-backed one, and the conversion is run once here so
-        that a graph that cannot be bound fails at construction. ``inference`` is not a graph: it is the entailment regime.
+        that a graph that cannot be bound fails at construction. ``entailment`` is not a graph: it is the entailment regime.
 
         **A bad shapes graph fails here, not at the first ``validate()``.** With a ``shacl_graph``, the shapes are read and
         compiled once at construction (the compiled plan is kept and ``validate()`` reuses it): every ``ShapeError`` from reading
@@ -693,7 +693,7 @@ class StarShaclProcessor:
             self._bound(bound_name)
         self._checked = _adapter.CheckedShapes()
         self.implemented = implemented if implemented is EVERY_WIDGET or implemented is None else tuple(implemented)
-        self.inference = inference
+        self.entailment = entailment
         self.allow_warnings = allow_warnings
         self.allow_infos = allow_infos
         self.meta_shacl = meta_shacl
@@ -715,14 +715,14 @@ class StarShaclProcessor:
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment regimes, the widgets the application implements, and each option as bound (None: not set). The graphs themselves are shown with ``serialize()``."""
         graphs = {name: None if self._sources[name] is None else len(self._bound(name)) for name in self._sources}
-        regimes = self.inference
+        regimes = self.entailment
         if regimes is not None:
             regimes = [regimes] if isinstance(regimes, (str, ox.NamedNode)) else list(regimes)
         options = {name: getattr(self, name) for name in _SETTINGS_OPTIONS}
         options["max_triples"] = None if self.max_triples is _UNSET else "no cap" if self.max_triples is None else self.max_triples  # unset, or explicitly no cap
         out: dict[str, Any] = {
             "graphs": graphs,
-            "inference": plain(regimes, terms),
+            "entailment": plain(regimes, terms),
             "implemented": "every widget" if self.implemented is EVERY_WIDGET else plain(self.implemented, terms),
             **{name: plain(value, terms) for name, value in options.items()},
         }
@@ -862,7 +862,7 @@ class StarShaclProcessor:
         shape: Any,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
         recompute: str | None = None,
@@ -871,12 +871,12 @@ class StarShaclProcessor:
     ) -> tuple[Any, ...]:
         """The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
         ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``).
-        ``inference`` replaces the constructor's regime(s) for this call (``None``: no regime of its own; ``<not set>``: the
+        ``entailment`` replaces the constructor's regime(s) for this call (``None``: no regime of its own; ``<not set>``: the
         constructor's); the shapes graph's ``sh:entailment`` applies either way. ``engine``, ``timeout`` and ``recompute`` default to
         the constructor's values (see :func:`validate`)."""
-        if inference is _UNSET:
-            inference = self.inference
-        entailment = self._entailment_options(engine, timeout, recompute)
+        if entailment is _UNSET:
+            entailment = self.entailment
+        engine_options = self._entailment_options(engine, timeout, recompute)
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         return _adapter.target_nodes(
@@ -884,9 +884,9 @@ class StarShaclProcessor:
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             shape=shape,
             ont_graph=self.ont_graph,
-            inference=inference,
+            entailment=entailment,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
-            **entailment,
+            **engine_options,
             **self._imports_options(imports_loader, ignore_imports),
         )
 
@@ -897,7 +897,7 @@ class StarShaclProcessor:
         data_graph: Any | None = None,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
         recompute: str | None = None,
@@ -906,9 +906,9 @@ class StarShaclProcessor:
     ) -> tuple[Any, ...]:
         """The shapes of the bound shapes graph that target ``node`` in ``data_graph`` (default: the bound one); see :func:`target_shapes`. The
         options default to the constructor's values, as for :meth:`target_nodes`."""
-        if inference is _UNSET:
-            inference = self.inference
-        entailment = self._entailment_options(engine, timeout, recompute)
+        if entailment is _UNSET:
+            entailment = self.entailment
+        engine_options = self._entailment_options(engine, timeout, recompute)
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         return _adapter.target_shapes(
@@ -916,9 +916,9 @@ class StarShaclProcessor:
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             node=node,
             ont_graph=self.ont_graph,
-            inference=inference,
+            entailment=entailment,
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
-            **entailment,
+            **engine_options,
             **self._imports_options(imports_loader, ignore_imports),
         )
 
@@ -1063,20 +1063,20 @@ class StarShaclProcessor:
         specification_graph: Any | None = None,
         include_used_configuration: bool = False,
         build: str | None = None,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         **kwargs: Any,
     ) -> ValidationReport:
         """Validates ``data_graph`` (default: the bound data graph) against the bound shapes graph; see :func:`validate`.
 
-        ``inference`` (a regime IRI or an iterable of them) REPLACES the constructor's regime(s) for this call: ``None`` or an empty
+        ``entailment`` (a regime IRI or an iterable of them) REPLACES the constructor's regime(s) for this call: ``None`` or an empty
         iterable means no regime of the call's own, ``<not set>`` means the constructor's. The shapes graph's ``sh:entailment``
         applies in every case, in addition. ``shapes_graph_resource`` validates against a
         named ``sh:ShapesGraph`` module of the bound shapes graph. ``imports_loader``, ``ignore_imports`` and
         ``meta_shapes_extra`` default to the constructor's values (``<not set>``: the loader ``None``, ``None``, ``()`` when
         none was bound; ``None`` for the loader and the flag means each graph's own ``imports_loader`` / ``ignore_imports``); any value given
         here, ``None`` and ``False`` included, replaces them."""
-        if inference is _UNSET:
-            inference = self.inference
+        if entailment is _UNSET:
+            entailment = self.entailment
         data_graph = self._resolve_data_graph(data_graph)
         bound = self._option_defaults(_SHAPES_GRAPH_DEFAULTS)
         if imports_loader is _UNSET:
@@ -1089,7 +1089,7 @@ class StarShaclProcessor:
             data_graph=data_graph,
             shacl_graph=self.shacl_graph,
             ont_graph=self.ont_graph,
-            inference=inference,
+            entailment=entailment,
             mode=mode,
             options=kwargs,
             option_defaults=self._option_defaults(_VALIDATION_DEFAULTS),
@@ -1108,7 +1108,7 @@ class StarShaclProcessor:
     def validate_each(self, dataset: Any | None = None, **kwargs: Any) -> dict[Any, ValidationReport]:
         """Validates each graph of ``dataset`` (default: the bound data graph, which must then be a dataset) with :meth:`validate`; the
         shapes are parsed once for the whole batch. ``dataset`` and the result's keys are as for the module function
-        :func:`validate_each`. The keywords of :meth:`validate`, ``inference`` included, apply to every graph."""
+        :func:`validate_each`. The keywords of :meth:`validate`, ``entailment`` included, apply to every graph."""
         if dataset is None:
             dataset = self.data_graph
         with _adapter.shared_plans():
@@ -1120,17 +1120,17 @@ class StarShaclProcessor:
         include_source_rule_provenance: bool = False,
         rule_set: Any | None = None,
         shapes_graph_resource: Any | None = None,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         **kwargs: Any,
     ) -> RulesResult:
         """Runs the rules of the bound shapes graph over ``data_graph`` (default: the bound one); see :func:`apply_rules`.
         ``shapes_graph_resource`` selects a named ``sh:ShapesGraph`` module of the bound shapes graph. The constructor's options
         that rule execution uses are the defaults of the keywords of the same name here; ``allow_warnings`` and ``allow_infos``
-        stay defaults of ``validate()`` only. ``inference`` replaces the constructor's regime(s) for
+        stay defaults of ``validate()`` only. ``entailment`` replaces the constructor's regime(s) for
         this call (``None``: none of its own; ``<not set>``: the constructor's), for the entailment the rules match over; the
         shapes graph's ``sh:entailment`` applies too."""
-        if inference is _UNSET:
-            inference = self.inference
+        if entailment is _UNSET:
+            entailment = self.entailment
         data_graph = self._resolve_data_graph(data_graph)
         return apply_rules(
             data_graph,
@@ -1138,7 +1138,7 @@ class StarShaclProcessor:
             self.ont_graph,
             include_source_rule_provenance=include_source_rule_provenance,
             rule_set=rule_set,
-            inference=inference,
+            entailment=entailment,
             **{**self._option_defaults(_RULES_DEFAULTS), **kwargs},  # no mode=, and no validation defaults: constructor values, then the call's
         )
 
@@ -1151,7 +1151,7 @@ class StarShaclProcessor:
         properties: Any | None = None,
         rules_entailment: bool = False,
         validate: bool = False,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         engine: str | None = None,
         timeout: float | None = None,
         recompute: str | None = None,
@@ -1159,24 +1159,24 @@ class StarShaclProcessor:
         ignore_imports: bool | None = _UNSET,
     ) -> Any:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
-        (default: the bound one); see :func:`evaluate`. ``inference`` replaces the constructor's regime(s) for this call
+        (default: the bound one); see :func:`evaluate`. ``entailment`` replaces the constructor's regime(s) for this call
         (``None``: no regime of its own; ``<not set>``: the constructor's); the shapes graph's ``sh:entailment`` applies either
         way. ``engine``, ``timeout`` and ``recompute`` default to the constructor's values (see :func:`validate`). The other options of
         :meth:`validate` (``allow_warnings`` and so on) are not taken."""
-        if inference is _UNSET:
-            inference = self.inference
-        entailment = self._entailment_options(engine, timeout, recompute)
+        if entailment is _UNSET:
+            entailment = self.entailment
+        engine_options = self._entailment_options(engine, timeout, recompute)
         data_graph = self._resolve_data_graph(data_graph)
         return _adapter.evaluate(
             data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
             self.ont_graph,
-            inference=inference,
+            entailment=entailment,
             focus_nodes=focus_nodes,
             properties=properties,
             rules_entailment=rules_entailment,
             validate=validate,
-            **entailment,
+            **engine_options,
             **self._imports_options(imports_loader, ignore_imports),
         )
 
@@ -1194,7 +1194,7 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         per: str = "node",
         implemented: Any | None = _UNSET,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
     ) -> WidgetSelection:
@@ -1221,7 +1221,7 @@ class StarShaclProcessor:
                 ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``.
             implemented: The widgets the application draws (default: the constructor's, else every widget); see
                 :func:`starlayer.shacl.select_widgets`.
-            inference: The entailment regime(s) the values are read under, as for :meth:`evaluate`: it replaces the constructor's for this call
+            entailment: The entailment regime(s) the values are read under, as for :meth:`evaluate`: it replaces the constructor's for this call
                 (``None``: no regime of its own, not given: the constructor's), and the shapes graph's ``sh:entailment`` applies either way. It
                 matters only when a ``focus_node`` or ``value_node`` is given: the data graph is then the entailed one, so inferred values are values.
             imports_loader, ignore_imports: As for :meth:`validate` (the constructor's values by default).
@@ -1245,10 +1245,10 @@ class StarShaclProcessor:
             raise ValueError("select_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
         if focus_node is not None or value_node is not None:
             data_graph = self._resolve_data_graph(data_graph)
-            if inference is _UNSET:
-                inference = self.inference
+            if entailment is _UNSET:
+                entailment = self.entailment
             data_graph = resolve_data_view(
-                data_graph, shapes_graph, inference=inference, ont_graph=self.ont_graph, **self._entailment_options(None, None, None)
+                data_graph, shapes_graph, entailment=entailment, ont_graph=self.ont_graph, **self._entailment_options(None, None, None)
             )
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
@@ -1274,25 +1274,25 @@ class StarShaclProcessor:
         shape: Any | None = None,
         focus_node: Any | None = None,
         shapes_graph_resource: Any | None = None,
-        inference: Any | None = _UNSET,
+        entailment: Any | None = _UNSET,
         include_targets: bool = True,
         imports_loader: Callable[[Any], Any | None] | None = _UNSET,
         ignore_imports: bool | None = _UNSET,
     ) -> Any:
         """The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and
-        ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``inference`` replaces the constructor's regime(s) for this call
+        ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``entailment`` replaces the constructor's regime(s) for this call
         (``None``: no regime of its own; ``<not set>``: the constructor's)."""
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
-        if inference is _UNSET:
-            inference = self.inference
+        if entailment is _UNSET:
+            entailment = self.entailment
         return extract_subgraph(
             self._resolve_data_graph(data_graph),
             self._resolve_shacl_graph(shapes_graph_resource),
             self.ont_graph,
             shape=shape,
             focus_node=focus_node,
-            inference=inference,
+            entailment=entailment,
             include_targets=include_targets,
             **self._imports_options(imports_loader, ignore_imports),
         )

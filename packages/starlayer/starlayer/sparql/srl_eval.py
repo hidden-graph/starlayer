@@ -1353,10 +1353,10 @@ class Materialization:
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, inference=None, imports_loader=None, ignore_imports=False):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None, imports_loader=None, ignore_imports=False):
         self.ruleset = ruleset
         self._source = base_graph
-        self._inference = inference
+        self._entailment = entailment
         self._imports_loader = imports_loader
         self._ignore_imports = ignore_imports
         self._evaluation: _Evaluation | None = None
@@ -1369,8 +1369,8 @@ class Materialization:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
         base = flatten_dataset(self._source)
-        if self._inference is not None:
-            base = base.infer(entailment=self._inference, mode="full")
+        if self._entailment is not None:
+            base = base.infer(entailment=self._entailment, mode="full")
         self._evaluation = _evaluate(base, self.ruleset._with_imports_resolved(self._imports_loader, self._ignore_imports))
         self._inferred = None
         self._stamp = stamp

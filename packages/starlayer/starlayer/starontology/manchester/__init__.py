@@ -1271,7 +1271,7 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
     module's own, fixed concern, not a parameter.
 
     Runs with RDFS reasoning enabled (``ont_graph=get_ontology_graph(
-    "manchester_owl")``, ``inference=ENTAILMENT.RDFS``) - this is what lets the
+    "manchester_owl")``, ``entailment=ENTAILMENT.RDFS``) - this is what lets the
     dispatch shapes (``ClassExpressionShape``/``PropertyExpressionShape``/
     ``DataRangeShape``/``FrameShape``/``ClauseShape``/``MiscAxiomShape``) be
     a single ``sh:class`` check against an abstract superclass instead of
@@ -1315,7 +1315,7 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
         tree_graph,
         _shapes_graph(),
         ont_graph=_ontology_graph(),
-        inference=ENTAILMENT.RDFS,
+        entailment=ENTAILMENT.RDFS,
         max_validation_depth=100,
     )
     if not problems:

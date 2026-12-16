@@ -25,7 +25,7 @@ shapes graph does not catch it. One class; its ``kind`` attribute says what fail
 
 The kinds ``"timeout"``, ``"inconsistent"`` and ``"inference"`` belong to OWL-DL reasoning (``starlayer-reasoning``, see
 ``starlayer/errors.py``). They are never raised by the engine's own rules and validation, but an entailment regime run before
-validation (``inference=ENTAILMENT["OWL-Direct"]``) lets them propagate out of ``validate()``.
+validation (``entailment=ENTAILMENT["OWL-Direct"]``) lets them propagate out of ``validate()``.
 
 The class and the ``kind`` name the cause and never change with the path an error travels: an expression that cannot be evaluated is an
 ``ExecutionError`` of kind ``"expression"`` from ``validate()``, from a rule and from fragment extraction alike, and a malformed shape

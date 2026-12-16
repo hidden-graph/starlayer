@@ -914,7 +914,7 @@ def select_widgets(
     "focus node" for a data condition: for ``ex:alice ex:name "Alice"`` the literal ``"Alice"``, not ``ex:alice``. ``result[path].multi``
     is True when the focus node has more than one value for the property, False for one or none, and None without a ``focus_node``.
     A field's values are found as validation sees them (the path values, plus ``sh:values`` outputs, plus ``sh:defaultValue`` outputs when there are none). The
-    data graph is read as given: for entailed values pass an entailed graph, or use :meth:`StarShaclProcessor.select_widgets`, which applies its ``inference=``.
+    data graph is read as given: for entailed values pass an entailed graph, or use :meth:`StarShaclProcessor.select_widgets`, which applies its ``entailment=``.
     ``value_node`` (with a ``path`` or ``property_shape`` and a ``data_graph``, and no ``focus_node``) asks about one value that need not be in the
     data, for example one being typed; the answer is definite for that value: ``value_dependence`` is ``"differs"`` and ``value_widgets`` has it when its
     widget is not ``default_widget``, ``"same"`` when it is, ``"none"`` when no data condition applies. ``focus_node`` or ``value_node`` without a ``data_graph`` raises

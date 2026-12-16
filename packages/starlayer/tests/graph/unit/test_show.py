@@ -109,10 +109,10 @@ def test_a_processor_and_an_endpoint_write_their_settings_and_never_the_credenti
     assert agrees(endpoint) == {"query_url": "http://h/q", "update_url": "http://h/u", "timeout": 5, "method": "POST", "headers": "omitted"}
     assert "secret" not in endpoint.to_json() and "token" not in endpoint.to_json() and "Authorization" not in endpoint.to_json()
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:C .")
-    processor = StarShaclProcessor(shapes, inference=ENTAILMENT.RDFS, allow_warnings=True, max_triples=None)
+    processor = StarShaclProcessor(shapes, entailment=ENTAILMENT.RDFS, allow_warnings=True, max_triples=None)
     whole = agrees(processor)
     assert whole["graphs"]["shacl_graph"] == 2 and whole["graphs"]["data_graph"] is None
-    assert whole["inference"] == ["http://www.w3.org/ns/entailment/RDFS"] and whole["implemented"] == "every widget"
+    assert whole["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"] and whole["implemented"] == "every widget"
     assert whole["allow_warnings"] is True and whole["allow_infos"] is None and whole["max_triples"] == "no cap"
 
 
@@ -197,7 +197,7 @@ def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
 
     whole = agrees(StarShaclProcessor())
     assert set(SLOPT_NAMES) <= set(whole) and whole["imports_loader"] is None and whole["implemented"] == "every widget"
-    assert all(whole[name] is None for name in ("inference", "engine", "timeout", "recompute", "meta_shacl", "meta_shapes_extra"))
+    assert all(whole[name] is None for name in ("entailment", "engine", "timeout", "recompute", "meta_shacl", "meta_shapes_extra"))
     assert whole["graphs"] == {"shacl_graph": None, "ont_graph": None, "data_graph": None, "scoring_graph": None}
     loaded = agrees(StarShaclProcessor(imports_loader=loader, timeout=3, implemented=None))
     assert loaded["imports_loader"].endswith("<locals>.loader") and loaded["timeout"] == 3 and loaded["implemented"] is None

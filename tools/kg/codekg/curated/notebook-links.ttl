@@ -435,7 +435,7 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
     slkg:cellId "8c133de1" ;
     slkg:cellHash "852792555ff66430" ;
     slkg:reviewedOn "2026-11-30"^^xsd:date ;
-    rdfs:comment "Lists a shape's target nodes with and without an entailment regime, and validates with the regime bound on the processor, replaced for one call with inference=, and set with sh:entailment in the shapes." ;
+    rdfs:comment "Lists a shape's target nodes with and without an entailment regime, and validates with the regime bound on the processor, replaced for one call with entailment=, and set with sh:entailment in the shapes." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.target_nodes" .
 

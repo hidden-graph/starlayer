@@ -220,12 +220,12 @@ def test_deep_shape_chain_is_bounded_by_the_default_depth_not_the_interpreter():
         validate(data, _chain(600))
 
 
-def test_used_configuration_records_the_inference_regime():
+def test_used_configuration_records_the_entailment_regime():
     from starlayer.graph import ENTAILMENT
 
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI .")
-    r = validate(g("ex:a ex:p 1 ."), shapes, inference=ENTAILMENT.RDFS, include_used_configuration=True)
-    option = ox.NamedNode("urn:starlayer:shacl-engine:option:inference")
+    r = validate(g("ex:a ex:p 1 ."), shapes, entailment=ENTAILMENT.RDFS, include_used_configuration=True)
+    option = ox.NamedNode("urn:starlayer:shacl-engine:option:entailment")
     assert [o for _, _, o in r.report_graph.triples((None, option, None))] == [ENTAILMENT.RDFS]
 
 

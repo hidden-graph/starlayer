@@ -155,7 +155,7 @@ class TestShaclKeepsItsOldBehaviour:
         shapes = StarLayerGraph()
         shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . "
                           "ex:S a sh:NodeShape ; sh:targetClass ex:Dog .", format="turtle")
-        return validate(data, shapes, inference=regime)
+        return validate(data, shapes, entailment=regime)
 
     def test_owl_rl_validates_and_a_later_query_still_raises_from_the_kept_copy(self):
         g = _g()

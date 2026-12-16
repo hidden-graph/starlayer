@@ -81,7 +81,7 @@ def test_the_options_rule_execution_uses_are_accepted() -> None:
     result = apply_rules(
         g(DATA),
         g(OWN_SHAPES),
-        inference=ENTAILMENT.RDFS,
+        entailment=ENTAILMENT.RDFS,
         recompute="onChange",
         subclass_of_in_shapes_graph=False,
         meta_shacl=False,

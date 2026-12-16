@@ -50,23 +50,23 @@ def _new_signature(outcome) -> tuple:
     return outcome.conforms, {(r.focus, r.component) for r in outcome.results}
 
 
-def _both(data_ttl, shapes_ttl, *, inference=None, ont_ttl=None, declare=None):
+def _both(data_ttl, shapes_ttl, *, entailment=None, ont_ttl=None, declare=None):
     shapes_old = _g(shapes_ttl)
     shapes_new = _g(shapes_ttl)
     if declare is not None:
         shapes_old.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
         shapes_new.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
-    old = old_validate(_g(data_ttl), shapes_old, _g(ont_ttl) if ont_ttl else None, meta_shacl=False, inference=inference)
+    old = old_validate(_g(data_ttl), shapes_old, _g(ont_ttl) if ont_ttl else None, meta_shacl=False, entailment=entailment)
     data = _g(data_ttl)
     before = set(data)
-    view = resolve_data_view(data, shapes_new, inference=inference, ont_graph=_g(ont_ttl) if ont_ttl else None)
+    view = resolve_data_view(data, shapes_new, entailment=entailment, ont_graph=_g(ont_ttl) if ont_ttl else None)
     new = engine_validate(view, shapes_new)
     assert set(data) == before, "the caller's graph is not mutated"
     return _old_signature(old), _new_signature(new)
 
 
-def test_domain_inference_option_agrees() -> None:
-    old, new = _both(DOMAIN, SHAPES, inference=ENTAILMENT.RDFS)
+def test_domain_entailment_option_agrees() -> None:
+    old, new = _both(DOMAIN, SHAPES, entailment=ENTAILMENT.RDFS)
     assert old == new and old[0] is False
 
 
@@ -81,20 +81,20 @@ def test_sh_entailment_declaration_agrees() -> None:
 
 
 def test_rdfs_and_owlrl_combined_agrees() -> None:
-    old, new = _both(DOMAIN, SHAPES, inference=frozenset({ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}))
+    old, new = _both(DOMAIN, SHAPES, entailment=frozenset({ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}))
     assert old == new and old[0] is False
 
 
 def test_owlrl_equivalent_class_agrees() -> None:
     data = PFX + "ex:Manager owl:equivalentClass ex:Employee . ex:alice a ex:Manager ."
-    old, new = _both(data, SHAPES, inference=ENTAILMENT["OWL-RDF-Based"])
+    old, new = _both(data, SHAPES, entailment=ENTAILMENT["OWL-RDF-Based"])
     assert old == new and old[0] is False
 
 
 def test_ont_graph_axiom_is_seen_but_not_copied() -> None:
     data = PFX + "ex:alice ex:worksAt ex:Acme ."
     ont = PFX + "ex:worksAt rdfs:domain ex:Employee ."
-    old, new = _both(data, SHAPES, inference=ENTAILMENT.RDFS, ont_ttl=ont)
+    old, new = _both(data, SHAPES, entailment=ENTAILMENT.RDFS, ont_ttl=ont)
     assert old == new and old[0] is False
     view = entailed_view(_g(data), ENTAILMENT.RDFS, _g(ont))
     assert (EX.worksAt, RDFS.domain, EX.Employee) not in view
@@ -104,7 +104,7 @@ def test_ont_graph_axiom_is_seen_but_not_copied() -> None:
 def test_range_and_subclass_closure_feed_sh_class() -> None:
     shapes = PFX + "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:property [ sh:path ex:pet ; sh:class ex:Animal ] ."
     data = PFX + "ex:pet rdfs:range ex:Dog . ex:Dog rdfs:subClassOf ex:Animal . ex:alice ex:pet ex:rex ."
-    old, new = _both(data, shapes, inference=ENTAILMENT.RDFS)
+    old, new = _both(data, shapes, entailment=ENTAILMENT.RDFS)
     assert old == new and old[0] is True
     assert _new_signature(engine_validate(_g(data), _g(shapes)))[0] is False  # needs the entailment
 
@@ -119,13 +119,13 @@ def test_regime_iris_and_no_regime() -> None:
     g = _g(DOMAIN)
     assert entailed_view(g, None) is g
     assert (EX.alice, RDF.type, EX.Employee) in entailed_view(g, ENTAILMENT.RDFS)
-    assert (EX.alice, RDF.type, EX.Employee) in resolve_data_view(g, _g(SHAPES), inference=ENTAILMENT.RDFS)
+    assert (EX.alice, RDF.type, EX.Employee) in resolve_data_view(g, _g(SHAPES), entailment=ENTAILMENT.RDFS)
     assert resolve_data_view(g, _g(SHAPES)) is g
 
 
 @pytest.mark.parametrize("name", ["rdfs", "owlrl", "both", "none"])
 def test_pyshacl_style_names_are_not_regimes(name) -> None:
-    """``inference=`` takes the W3C entailment regime IRIs (the vocabulary of ``sh:entailment``), not pySHACL's own names."""
+    """``entailment=`` takes the W3C entailment regime IRIs (the vocabulary of ``sh:entailment``), not pySHACL's own names."""
     with pytest.raises(ExecutionError) as info:  # any text is a name; a name that is not registered is unsupported
         entailed_view(_g(DOMAIN), name)
     assert info.value.kind == "unsupported"
@@ -140,7 +140,7 @@ def test_a_regime_that_is_neither_text_nor_an_iri_is_a_type_error() -> None:
 
 def test_unsupported_regime_raises() -> None:
     with pytest.raises(ExecutionError, match="Unsupported entailment") as info:  # D-Entailment is known and not implemented
-        resolve_data_view(_g(DOMAIN), _g(SHAPES), inference=ENTAILMENT.D)
+        resolve_data_view(_g(DOMAIN), _g(SHAPES), entailment=ENTAILMENT.D)
     assert info.value.kind == "unsupported"
     shapes = _g(SHAPES + " ex:Shapes sh:entailment ex:NotARuleSet .")
     with pytest.raises(ExecutionError, match="Unsupported entailment") as info:

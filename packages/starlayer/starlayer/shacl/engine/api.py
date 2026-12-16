@@ -135,20 +135,20 @@ def _identity_of(graph: Any) -> Any:
     return ident if isinstance(ident, ox.NamedNode) else None
 
 
-def _recorded_regimes(inference: Any) -> Any:
+def _recorded_regimes(entailment: Any) -> Any:
     """The entailment regime(s) of the run as the configuration records them: an IRI or string as is, an iterable as a list."""
-    if inference is None or isinstance(inference, (str, ox.NamedNode)):
-        return inference
+    if entailment is None or isinstance(entailment, (str, ox.NamedNode)):
+        return entailment
     try:
-        return [r for r in inference if isinstance(r, (str, ox.NamedNode))]
+        return [r for r in entailment if isinstance(r, (str, ox.NamedNode))]
     except TypeError:
         return None
 
 
-def _owl_direct_options(inference: Any, engine: Any, timeout: Any, recompute: Any) -> dict[str, Any]:
+def _owl_direct_options(entailment: Any, engine: Any, timeout: Any, recompute: Any) -> dict[str, Any]:
     """The OWL-Direct settings (``engine``, ``timeout``, ``recompute``) when that regime is in effect: they change what is derived, and
     do nothing for any other regime."""
-    regimes = _recorded_regimes(inference)
+    regimes = _recorded_regimes(entailment)
     regimes = [regimes] if isinstance(regimes, (str, ox.NamedNode)) else regimes or []
     if not any(text(r) == OWL_DIRECT_REGIME for r in regimes):
         return {}
@@ -187,7 +187,7 @@ def validate(
     *,
     conformance_disallows: Any = None,
     rules: bool | None = None,
-    inference: Any = None,
+    entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
     recompute: str = "onChange",
@@ -219,7 +219,7 @@ def validate(
     default rule set; ``False`` never. Rules never modify ``data_graph``; validation then runs on data plus inferred
     triples, and the ``RuleResult`` is on ``Outcome.rule_result``.
 
-    ``inference`` (a W3C entailment regime IRI such as ``ENTAILMENT.RDFS``, or an iterable of them; not a name like ``"rdfs"``) and ``sh:entailment`` declared in the shapes
+    ``entailment`` (a W3C entailment regime IRI such as ``ENTAILMENT.RDFS``, or an iterable of them; not a name like ``"rdfs"``) and ``sh:entailment`` declared in the shapes
     graph run the entailment closure first (see ``entailment.py``); ``ont_graph`` supplies axioms visible to entailment
     only. The entailed copy is the one ``query(entailment=...)`` keeps for the store (shared; ``recompute`` is as for ``query()``:
     ``"onChange"``, ``"never"``, ``"always"``). ``engine`` / ``timeout`` are for the ``OWL-Direct`` regime and raise ``ValueError``
@@ -321,7 +321,7 @@ def validate(
         shapes = data_graph
     conformance_disallows = to_engine(conformance_disallows)
     data_graph = resolve_data_view(
-        data_graph, shapes, inference=inference, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
     )
     rule_result = None
     if rules is not False:
@@ -365,13 +365,13 @@ def validate(
             "abortOnFirst": abort_on_first,
             "maxValidationDepth": max_validation_depth,
             "rules": rules,
-            "inference": _recorded_regimes(inference),
+            "entailment": _recorded_regimes(entailment),
             "conformanceDisallows": conformance_disallows,
             "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
             "ignoreImports": ignoring(ignore_imports, data_graph, shapes_graph, ont_graph_original),
             "metaShacl": bool(meta_shacl),
-            **_owl_direct_options(inference, engine, timeout, recompute),
+            **_owl_direct_options(entailment, engine, timeout, recompute),
             **(configuration_extra or {}),
         },
         "specification_graph": specification_graph,
@@ -454,7 +454,7 @@ def target_nodes(
     shape: Any,
     *,
     ont_graph: Any = None,
-    inference: Any = None,
+    entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
     recompute: str = "onChange",
@@ -463,7 +463,7 @@ def target_nodes(
     ignore_imports: bool | None = None,
 ) -> list:
     """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
-    order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``inference`` and
+    order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``entailment`` and
     of the shapes graph's own ``sh:entailment`` is applied first, over the data and ``ont_graph``, without changing either.
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
     The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for :func:`validate` (``imports_loader`` and ``ignore_imports``
@@ -476,7 +476,7 @@ def target_nodes(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(
-        data_graph, shapes, inference=inference, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
     )
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
@@ -489,7 +489,7 @@ def target_shapes(
     node: Any,
     *,
     ont_graph: Any = None,
-    inference: Any = None,
+    entailment: Any = None,
     engine: str = "hermit",
     timeout: Any = None,
     recompute: str = "onChange",
@@ -508,7 +508,7 @@ def target_shapes(
     shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(
-        data_graph, shapes, inference=inference, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
+        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, recompute=recompute
     )
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)

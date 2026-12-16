@@ -92,22 +92,22 @@ def entries(graph) -> dict:
 def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
     d, s = data(), shapes()
     assert len(list(d.query(QUERY, entailment=OWL_RL))) == 2
-    assert violations(validate(d, s, inference=OWL_RL)) == 2
+    assert violations(validate(d, s, entailment=OWL_RL)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
 def test_shacl_then_a_sparql_owl_query_builds_one_copy(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, inference=OWL_RL)) == 2
+    assert violations(validate(d, s, entailment=OWL_RL)) == 2
     assert len(list(d.query(QUERY, entailment=OWL_RL))) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
-def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_inference(closures):
+def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_entailment(closures):
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
     validate(d, declared)
-    validate(d, shapes(), inference=OWL_RL)
+    validate(d, shapes(), entailment=OWL_RL)
     list(d.query(QUERY, entailment=OWL_RL))
     assert len(closures) == 1
 
@@ -116,13 +116,13 @@ def test_rdfs_is_the_rewrite_in_sparql_and_a_copy_in_shacl(closures):
     d, s = data(), shapes()
     assert len(list(d.query(QUERY, entailment=ENTAILMENT.RDFS))) == 2
     assert closures == [] and not entries(d)  # the rewrite: no copy, no closure
-    assert violations(validate(d, s, inference=ENTAILMENT.RDFS)) == 2
+    assert violations(validate(d, s, entailment=ENTAILMENT.RDFS)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
 def test_a_sparql_rdfs_query_after_a_shacl_rdfs_validation_neither_builds_nor_reads_a_copy(closures, monkeypatch):
     d, s = data(), shapes()
-    assert violations(validate(d, s, inference=ENTAILMENT.RDFS)) == 2
+    assert violations(validate(d, s, entailment=ENTAILMENT.RDFS)) == 2
     assert len(closures) == 1
     def forbidden(*a, **kw):
         raise AssertionError("SPARQL RDFS must use the rewrite, not the shared copy")
@@ -134,9 +134,9 @@ def test_a_sparql_rdfs_query_after_a_shacl_rdfs_validation_neither_builds_nor_re
 
 def test_a_larger_regime_is_never_used_for_a_smaller_one(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=[ENTAILMENT.RDFS, OWL_RL])
-    validate(d, s, inference=OWL_RL)
-    validate(d, s, inference=ENTAILMENT.RDFS)
+    validate(d, s, entailment=[ENTAILMENT.RDFS, OWL_RL])
+    validate(d, s, entailment=OWL_RL)
+    validate(d, s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 3 and len(entries(d)) == 3
 
 
@@ -144,19 +144,19 @@ def test_a_larger_regime_is_never_used_for_a_smaller_one(closures):
 def test_the_stamp_does_not_move_across_validations_and_queries():
     d, s = data(), shapes()
     stamp = union.version_of(d.store).stamp()
-    validate(d, s, inference=OWL_RL)
-    validate(d, s, inference=ENTAILMENT.RDFS)
+    validate(d, s, entailment=OWL_RL)
+    validate(d, s, entailment=ENTAILMENT.RDFS)
     list(d.query(QUERY, entailment=OWL_RL))
     assert union.version_of(d.store).stamp() == stamp
 
 
 def test_a_write_invalidates_both_routes(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     list(d.query(QUERY, entailment=OWL_RL))
     assert len(closures) == 1
     d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, inference=OWL_RL)) == 3
+    assert violations(validate(d, s, entailment=OWL_RL)) == 3
     assert len(closures) == 2
     assert len(list(d.query(QUERY, entailment=OWL_RL))) == 3  # the copy SHACL made after the write
     assert len(closures) == 2
@@ -164,52 +164,52 @@ def test_a_write_invalidates_both_routes(closures):
 
 def test_a_raw_store_write_is_seen_after_touch_only(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     d.store.add(ox.Quad(N(EX + "c"), RDF_TYPE, N(EX + "Employee"), ox.DefaultGraph()))
-    assert violations(validate(d, s, inference=OWL_RL)) == 2 and len(closures) == 1  # not noticed
+    assert violations(validate(d, s, entailment=OWL_RL)) == 2 and len(closures) == 1  # not noticed
     union.touch(d.store)
-    assert violations(validate(d, s, inference=OWL_RL)) == 3 and len(closures) == 2
+    assert violations(validate(d, s, entailment=OWL_RL)) == 3 and len(closures) == 2
 
 
 def test_inplace_write_back_invalidates(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=ENTAILMENT.RDFS, inplace=True)
+    validate(d, s, entailment=ENTAILMENT.RDFS, inplace=True)
     assert (N(EX + "a"), RDF_TYPE, N(EX + "Person")) in d  # written to the data: the write count moved
-    validate(d, s, inference=ENTAILMENT.RDFS)
+    validate(d, s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 2
 
 
 def test_the_report_graph_does_not_invalidate(closures):
     d, s = data(), shapes()
     for _ in range(3):
-        validate(d, s, inference=ENTAILMENT.RDFS)
+        validate(d, s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 1
 
 
 # ---- regime overrides, the processor ----------------------------------------------------------------------------------------
 def test_alternating_regimes_compute_each_closure_once(closures):
     d = data()
-    p = StarShaclProcessor(shapes(), inference=ENTAILMENT.RDFS)
+    p = StarShaclProcessor(shapes(), entailment=ENTAILMENT.RDFS)
     for _ in range(3):
         assert violations(p.validate(d)) == 2
-        assert violations(p.validate(d, inference=OWL_RL)) == 2
-        p.validate(d, inference=None)  # no regime of its own: no entry (class targets read rdfs:subClassOf from the data anyway)
+        assert violations(p.validate(d, entailment=OWL_RL)) == 2
+        p.validate(d, entailment=None)  # no regime of its own: no entry (class targets read rdfs:subClassOf from the data anyway)
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
 def test_clear_entailment_cache_clears_what_shacl_used(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     d.clear_entailment_cache()
     assert not entries(d)
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     assert len(closures) == 2
 
 
 def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closures):
     d = data()
     other = StarLayerGraph(d.as_store())
-    validate(d, shapes(), inference=OWL_RL)
+    validate(d, shapes(), entailment=OWL_RL)
     other.clear_entailment_cache()
     assert not entries(d)
 
@@ -217,32 +217,32 @@ def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closure
 # ---- recompute ------------------------------------------------------------------------------------------------------------------
 def test_recompute_never_uses_what_is_kept_even_after_a_write(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, inference=OWL_RL, recompute="never")) == 2  # out of date, as asked
+    assert violations(validate(d, s, entailment=OWL_RL, recompute="never")) == 2  # out of date, as asked
     assert len(closures) == 1
-    assert violations(validate(d, s, inference=OWL_RL)) == 3  # onChange: made again
+    assert violations(validate(d, s, entailment=OWL_RL)) == 3  # onChange: made again
 
 
 def test_recompute_never_computes_when_nothing_is_kept(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, inference=OWL_RL, recompute="never")) == 2
+    assert violations(validate(d, s, entailment=OWL_RL, recompute="never")) == 2
     assert len(closures) == 1
 
 
 def test_recompute_always_computes_every_time_and_keeps_none(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=OWL_RL)
+    validate(d, s, entailment=OWL_RL)
     assert len(entries(d)) == 1
-    validate(d, s, inference=OWL_RL, recompute="always")
+    validate(d, s, entailment=OWL_RL, recompute="always")
     assert len(closures) == 2 and not entries(d)  # what was kept is dropped
-    validate(d, s, inference=OWL_RL, recompute="always")
+    validate(d, s, entailment=OWL_RL, recompute="always")
     assert len(closures) == 3
 
 
 def test_recompute_is_bound_on_the_processor_and_a_call_overrides_it(closures):
     d = data()
-    p = StarShaclProcessor(shapes(), inference=OWL_RL, recompute="always")
+    p = StarShaclProcessor(shapes(), entailment=OWL_RL, recompute="always")
     p.validate(d)
     p.validate(d)
     assert len(closures) == 2
@@ -253,7 +253,7 @@ def test_recompute_is_bound_on_the_processor_and_a_call_overrides_it(closures):
 
 def test_a_bad_recompute_is_a_value_error():
     with pytest.raises(ValueError, match="recompute"):
-        validate(data(), shapes(), inference=OWL_RL, recompute="sometimes")
+        validate(data(), shapes(), entailment=OWL_RL, recompute="sometimes")
 
 
 @pytest.mark.parametrize("entry", ["evaluate", "target_nodes"])
@@ -263,13 +263,13 @@ def test_recompute_reaches_evaluate_and_target_nodes(closures, entry):
 
     def call(**kw):
         if entry == "evaluate":
-            return evaluate(d, s, inference=OWL_RL, **kw)
-        return target_nodes(data_graph=d, shacl_graph=s, shape=node, inference=OWL_RL, **kw)
+            return evaluate(d, s, entailment=OWL_RL, **kw)
+        return target_nodes(data_graph=d, shacl_graph=s, shape=node, entailment=OWL_RL, **kw)
 
     call()
     call(recompute="always")
     assert len(closures) == 2
-    p = StarShaclProcessor(s, inference=OWL_RL, recompute="always")
+    p = StarShaclProcessor(s, entailment=OWL_RL, recompute="always")
     n = len(closures)
     for _ in range(2):
         p.evaluate(d) if entry == "evaluate" else p.target_nodes(data_graph=d, shape=node)
@@ -281,13 +281,13 @@ def test_the_ontology_graph_is_part_of_the_key_and_a_change_to_it_invalidates(cl
     d, s = data(), shapes()
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
     shape_agent = g("ex:SA a sh:NodeShape ; sh:targetClass ex:Agent ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert violations(validate(d, shape_agent, ont, inference=OWL_RL)) == 2
-    assert violations(validate(d, shape_agent, None, inference=OWL_RL)) == 0
+    assert violations(validate(d, shape_agent, ont, entailment=OWL_RL)) == 2
+    assert violations(validate(d, shape_agent, None, entailment=OWL_RL)) == 0
     assert len(closures) == 2
-    validate(d, shape_agent, ont, inference=OWL_RL)
+    validate(d, shape_agent, ont, entailment=OWL_RL)
     assert len(closures) == 2
     ont.add((N(EX + "Agent"), SUBCLASS, N(EX + "Thing")))
-    validate(d, shape_agent, ont, inference=OWL_RL)
+    validate(d, shape_agent, ont, entailment=OWL_RL)
     assert len(closures) == 3
     list(d.query(QUERY, entailment=OWL_RL))  # SPARQL has no ontology graph: it finds the entry SHACL made without one
     assert len(closures) == 3
@@ -300,14 +300,14 @@ def test_a_dataset_that_is_not_a_union_is_wrapped_anew_per_call_and_still_hits(c
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
     s = shapes()
     for _ in range(3):
-        assert violations(validate(ds, s, inference=OWL_RL)) == 1
+        assert violations(validate(ds, s, entailment=OWL_RL)) == 1
     assert len(closures) == 1
 
 
 def test_a_dataset_union_copy_is_the_one_sparql_uses(closures):
     ds = StarLayerDataset(default_union=True)
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
-    assert violations(validate(ds, shapes(), inference=OWL_RL)) == 1
+    assert violations(validate(ds, shapes(), entailment=OWL_RL)) == 1
     n = len(closures)
     assert len(list(ds.query(QUERY, entailment=OWL_RL))) == 1
     assert len(closures) == n
@@ -327,11 +327,11 @@ def test_rules_do_not_write_into_the_cached_copy(closures):
     d = data()
     s = StarLayerGraph()
     s.parse(data=RULES, format="turtle")
-    validate(d, s, inference=ENTAILMENT.RDFS)  # make the entry
+    validate(d, s, entailment=ENTAILMENT.RDFS)  # make the entry
     (entry,) = entries(d).values()
     before = len(entry.copy)
-    first = apply_rules(d, s, inference=ENTAILMENT.RDFS)
-    second = apply_rules(d, s, inference=ENTAILMENT.RDFS)
+    first = apply_rules(d, s, entailment=ENTAILMENT.RDFS)
+    second = apply_rules(d, s, entailment=ENTAILMENT.RDFS)
     assert len(first.inferred_graph) == len(second.inferred_graph) > 0  # the second sees no leakage of the first
     assert len(entry.copy) == before
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))
@@ -342,7 +342,7 @@ def test_validate_with_rules_leaves_the_cached_copy_alone(closures):
     d = data()
     s = StarLayerGraph()
     s.parse(data=RULES, format="turtle")
-    report = validate(d, s, inference=ENTAILMENT.RDFS, rules=True)
+    report = validate(d, s, entailment=ENTAILMENT.RDFS, rules=True)
     assert report.conforms
     (entry,) = entries(d).values()
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))
@@ -354,25 +354,25 @@ def test_engine_and_timeout_are_rejected_for_other_regimes():
     d, s = data(), shapes()
     for regime in (ENTAILMENT.RDFS, OWL_RL):
         with pytest.raises(ValueError, match="only meaningful"):
-            validate(d, s, inference=regime, engine="rustdl")
+            validate(d, s, entailment=regime, engine="rustdl")
         with pytest.raises(ValueError, match="only meaningful"):
-            validate(d, s, inference=regime, timeout=5)
+            validate(d, s, entailment=regime, timeout=5)
     with pytest.raises(ValueError, match="only meaningful"):
-        StarShaclProcessor(s, inference=OWL_RL, timeout=5).validate(d)
+        StarShaclProcessor(s, entailment=OWL_RL, timeout=5).validate(d)
 
 
 def test_an_unknown_engine_is_a_value_error_for_owl_direct():
     with pytest.raises(ValueError, match="engine"):
-        validate(data(), shapes(), inference=DIRECT, engine="pellet")
+        validate(data(), shapes(), entailment=DIRECT, engine="pellet")
 
 
 @direct_needs
 def test_owl_direct_through_shacl_and_the_copy_is_shared_with_sparql(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, inference=DIRECT)) == 2
+    assert violations(validate(d, s, entailment=DIRECT)) == 2
     assert len(list(d.query(QUERY, entailment=DIRECT))) == 2
     assert len(closures) == 1
-    assert violations(validate(d, s, inference=DIRECT)) == 2 and len(closures) == 1
+    assert violations(validate(d, s, entailment=DIRECT)) == 2 and len(closures) == 1
 
 
 @direct_needs
@@ -385,7 +385,7 @@ def test_a_declared_owl_direct_in_the_shapes_graph_is_supported():
 @direct_needs
 def test_owl_direct_timeout_propagates():
     with raises_kind("timeout"):
-        validate(data(), shapes(), inference=DIRECT, timeout=0.001)
+        validate(data(), shapes(), entailment=DIRECT, timeout=0.001)
 
 
 @direct_needs
@@ -393,21 +393,21 @@ def test_owl_direct_inconsistency_propagates():
     bad = g("ex:x a ex:A , ex:B .")
     bad.parse(data="@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix ex: <http://example.org/> . ex:A owl:disjointWith ex:B .", format="turtle")
     with raises_kind("inconsistent"):
-        validate(bad, shapes(), inference=DIRECT)
+        validate(bad, shapes(), entailment=DIRECT)
 
 
 @direct_needs
 @rustdl_needs
 def test_each_owl_direct_engine_has_its_own_entry(closures):
     d, s = data(), shapes()
-    validate(d, s, inference=DIRECT, engine="hermit")
-    validate(d, s, inference=DIRECT, engine="rustdl")
-    validate(d, s, inference=DIRECT, engine="hermit")
+    validate(d, s, entailment=DIRECT, engine="hermit")
+    validate(d, s, entailment=DIRECT, engine="rustdl")
+    validate(d, s, entailment=DIRECT, engine="hermit")
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
 def test_the_cache_holds_at_most_four_entries_per_store():
     d, s = data(), shapes()
     for regimes in ([ENTAILMENT.RDF], [ENTAILMENT.RDFS], [OWL_RL], [ENTAILMENT.RDF, ENTAILMENT.RDFS], [ENTAILMENT.RDFS, OWL_RL]):
-        validate(d, s, inference=regimes)
+        validate(d, s, entailment=regimes)
     assert len(entries(d)) == cache_module.MAX_ENTRIES

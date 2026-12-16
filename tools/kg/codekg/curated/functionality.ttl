@@ -448,7 +448,7 @@ cur:cap-shacl-9 a slkg:Capability ;
     slkg:position 9 ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "validate", "infer" ;
-    rdfs:comment "Entailment during validation: a shapes graph's sh:entailment declarations, or an inference option, run the same entailment regimes as graph reasoning." ;
+    rdfs:comment "Entailment during validation: a shapes graph's sh:entailment declarations, or an entailment option, run the same entailment regimes as graph reasoning." ;
     slkg:implementedByIdentifier "starlayer.shacl.engine.entailment.resolve_data_view" ;
     slkg:implementedByIdentifier "starlayer.shacl._adapter.target_nodes" .
 

@@ -132,22 +132,22 @@ def test_the_view_holds_the_data_and_what_the_closure_adds_and_the_data_is_untou
 def test_a_repeated_validation_gives_the_same_report_and_follows_a_change():
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     d = data()
-    first = validate(d, shapes, inference=ENTAILMENT.RDFS)
-    again = validate(d, shapes, inference=ENTAILMENT.RDFS)
+    first = validate(d, shapes, entailment=ENTAILMENT.RDFS)
+    again = validate(d, shapes, entailment=ENTAILMENT.RDFS)
     assert not first.conforms and first.conforms == again.conforms
     assert len(list(first.report_graph.subjects(RDF_TYPE, ox.NamedNode("http://www.w3.org/ns/shacl#ValidationResult")))) == 2
     assert len(list(again.report_graph.subjects(RDF_TYPE, ox.NamedNode("http://www.w3.org/ns/shacl#ValidationResult")))) == 2
     for node in ("a", "b"):
         d.add((ox.NamedNode(EX + node), ox.NamedNode(EX + "name"), ox.Literal(node)))
-    assert validate(d, shapes, inference=ENTAILMENT.RDFS).conforms
+    assert validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
 
 
 def test_inplace_adds_the_inferred_triples_and_the_next_call_sees_them():
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Person .")
     d = data()
-    validate(d, shapes, inference=ENTAILMENT.RDFS, inplace=True)
+    validate(d, shapes, entailment=ENTAILMENT.RDFS, inplace=True)
     assert ox.NamedNode(EX + "Person") in types_of(d, "a")
-    assert validate(d, shapes, inference=ENTAILMENT.RDFS).conforms
+    assert validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
 
 
 def test_a_constant_stamp_would_serve_a_stale_copy(monkeypatch):
