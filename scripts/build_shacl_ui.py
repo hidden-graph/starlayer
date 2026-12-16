@@ -15,7 +15,8 @@ The registered file is two things:
    allows one value, the ``sh:nodeKind`` the overlay states for the predicate (see below), and the ``sh:datatype``, ``sh:nodeKind``, ``sh:class``, ``sh:in`` list, ``sh:minCount`` and ``sh:maxCount`` the predicate has in
    ``shacl_shacl`` (so a
    number is stored as a number and an enumeration lists its values). A node shape form's field for a predicate flagged
-   ``stsh:nodePrimary false`` gets ``stsh:secondary true`` (allowed, but not commonly expected there).
+   ``stsh:nodePrimary false`` gets ``stsh:secondary true`` (allowed, but not commonly expected there), and so does the field of
+   any form for a predicate flagged ``stsh:offModel true`` (rdfs:label, rdfs:comment) unless the form lists it in ``stsh:formModelFields``.
 
 Why this is needed: ``shacl_shacl`` is many small shapes that mostly target the *subjects of one predicate*, which is right for
 validation (a name is checked when there is one) and wrong for a form (a shape with no name yet needs a field for one). So no
@@ -170,6 +171,7 @@ def build_shacl_ui_graph(overlay: Graph | None = None, shacl_shacl: Graph | None
         out.add(triple)
 
     def add_field(form, form_name, predicate, kind, required=False):
+        model_fields = {p for lst in overlay.objects(form, STSH.formModelFields) for p in overlay.items(lst)}
         field = _field_name(form_name, predicate, prefixes)
         out.add((form, SH.property, field))
         out.add((field, RDF.type, SH.PropertyShape))
@@ -188,6 +190,8 @@ def build_shacl_ui_graph(overlay: Graph | None = None, shacl_shacl: Graph | None
             out.add((field, STSH.formOnlyFor, kind_of))  # (the field is for a node of this class)
         if kind == SH.NodeShape and (predicate, STSH.nodePrimary, boolean(False)) in overlay:
             out.add((field, STSH.secondary, boolean(True)))  # allowed, but not commonly expected on a node shape
+        if (predicate, STSH.offModel, boolean(True)) in overlay and predicate not in model_fields:
+            out.add((field, STSH.secondary, boolean(True)))  # not part of the SHACL model (issue #191), unless this form's kind has it in its model
         found = dict(_constraints_in_shacl_shacl(shacl_shacl, predicate, kind))
         for term in (SH.datatype, SH.nodeKind, SH["class"]):
             if list(overlay.objects(predicate, term)):

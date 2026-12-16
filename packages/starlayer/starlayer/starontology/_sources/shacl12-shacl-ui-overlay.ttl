@@ -508,8 +508,8 @@ sh:order         stsh:nodeFormField true ; stsh:formMaxCount 1 ; stsh:propertyFo
 
 # Annotations that are not SHACL predicates, and the other shape-level properties of the vocabulary (domain sh:Shape): both shape types
 # (GitHub issue #91)
-rdfs:label        stsh:nodeFormField true ; stsh:propertyFormField true .
-rdfs:comment      stsh:nodeFormField true ; stsh:propertyFormField true .
+rdfs:label        stsh:nodeFormField true ; stsh:propertyFormField true ; stsh:offModel true .
+rdfs:comment      stsh:nodeFormField true ; stsh:propertyFormField true ; stsh:offModel true .
 rdfs:subClassOf   stsh:nodeFormField true ; stsh:propertyFormField true .
 sh:unit           stsh:nodeFormField true ; stsh:propertyFormField true .
 sh:codeIdentifier stsh:nodeFormField true ; stsh:propertyFormField true ; stsh:formMaxCount 1 .
@@ -691,6 +691,18 @@ shui:suggestedValues stsh:propertyFormField true ; stsh:formMaxCount 1 ; sh:node
 # in a collapsed section. The generator sets it on a field of the node shape form for each predicate flagged
 # stsh:nodePrimary false above (sh:datatype or sh:pattern on a node shape is legal but unusual; on a property shape they are
 # the normal case, so the property shape form has no such mark).
+# stsh:offModel does the same for every form, not only the node shape form: the predicate is a StarLayer choice, not part of the
+# SHACL model (shacl_shacl never constrains rdfs:label or rdfs:comment on a shape), so each form's field for it is secondary (GitHub
+# issue #191). A form lists the off-model predicates that ARE part of its kind's model in stsh:formModelFields, and those stay primary.
+stsh:offModel a rdf:Property ;
+    rdfs:label "off model"@en ;
+    rdfs:comment "True on a predicate that forms offer but the SHACL model does not include (rdfs:label, rdfs:comment): the generator marks its field stsh:secondary on every form, except where the form lists it in stsh:formModelFields."@en ;
+    rdfs:range xsd:boolean .
+
+stsh:formModelFields a rdf:Property ;
+    rdfs:label "form model fields"@en ;
+    rdfs:comment "On a form: the stsh:offModel predicates that are part of the model of the kind the form is for (a property group's rdfs:label, which the meta-shapes check). Their fields stay primary."@en .
+
 stsh:secondary a rdf:Property ;
     rdfs:label "secondary"@en ;
     rdfs:comment "True on a field of a form shape when the predicate is allowed but not commonly expected for that kind of node; a tool may show it in a collapsed section. Absent is treated as false. Generated from stsh:nodePrimary false for the node shape form."@en ;
@@ -714,6 +726,7 @@ stsh:formRequired a rdf:Property ;
 # A property group's form: its name (and SHACL Core's rdfs:label), its order among the groups, and the shapes graph that defines it.
 stsh:PropertyGroupForm a sh:NodeShape ;
     stsh:formFor sh:PropertyGroup ;
+    stsh:formModelFields ( rdfs:label ) ;
     stsh:formFields ( rdf:type sh:name sh:description rdfs:label rdfs:comment sh:order rdfs:isDefinedBy ) .
 
 # A shapes graph's form (SHACL 1.2 Profiling section 2): its label, the shapes it uses that another shapes graph defines
