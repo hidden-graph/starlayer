@@ -47,7 +47,7 @@ def test_the_processor_settings_use_the_names_a_run_records():
     from starlayer.shacl.validator import SLOPT_NAMES
 
     processor = StarShaclProcessor(
-        _shapes(), inference=ENTAILMENT.RDFS, ignore_imports=True, meta_shacl=True,
+        _shapes(), entailment=ENTAILMENT.RDFS, ignore_imports=True, meta_shacl=True,
         subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()], imports_loader=lambda iri: None,
     )
     report = processor.validate(_valid_data(), include_used_configuration=True)
@@ -228,9 +228,9 @@ def _options(report_graph) -> dict:
 def test_the_options_the_agent_and_the_regime_print_as_prefixed_names() -> None:
     from starlayer.graph import ENTAILMENT
 
-    processor = StarShaclProcessor(shacl_graph=_shapes(), inference=ENTAILMENT.RDFS)
+    processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT.RDFS)
     text_ = processor.validate(data_graph=_valid_data(), include_used_configuration=True).report_graph.serialize(format="turtle")
-    for expected in ("slopt:abortOnFirst", "starlayer:shacl a sh:ValidationAgent", "slopt:inference ent:RDFS"):
+    for expected in ("slopt:abortOnFirst", "starlayer:shacl a sh:ValidationAgent", "slopt:entailment ent:RDFS"):
         assert expected in text_, expected
 
 
@@ -245,10 +245,10 @@ def test_the_configuration_records_every_option_in_effect_with_its_default() -> 
 def test_the_configuration_records_the_settings_that_were_turned_on() -> None:
     from starlayer.graph import ENTAILMENT
 
-    processor = StarShaclProcessor(shacl_graph=_shapes(), inference=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True, meta_shacl=True)
+    processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True, meta_shacl=True)
     options = _options(processor.validate(data_graph=_valid_data(), include_used_configuration=True, abort_on_first=True).report_graph)
     assert options["subclassOfInShapesGraph"] == "true" and options["metaShacl"] == "true" and options["abortOnFirst"] == "true"
-    assert options["inference"] == "http://www.w3.org/ns/entailment/RDFS"
+    assert options["entailment"] == "http://www.w3.org/ns/entailment/RDFS"
     assert "engine" not in options and "timeout" not in options  # the OWL-Direct settings are recorded only for that regime
 
 
@@ -256,7 +256,7 @@ def test_the_configuration_records_the_owl_direct_settings_for_that_regime() -> 
     from starlayer.graph import ENTAILMENT
 
     pytest.importorskip("jpype")
-    processor = StarShaclProcessor(shacl_graph=_shapes(), inference=ENTAILMENT["OWL-Direct"])
+    processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT["OWL-Direct"])
     options = _options(processor.validate(data_graph=_valid_data(), include_used_configuration=True).report_graph)
     assert options["engine"] == "hermit" and options["recompute"] == "onChange"
 
@@ -439,7 +439,7 @@ class TestValidateSpecificationGraphParameter:
     briefly both (2026-10-10), reverted the same day: "what specification
     does this data conform to" is a publishing decision about the result,
     not an intrinsic fact about how to validate (unlike shacl_graph/
-    ont_graph/inference), so binding it at construction would make every
+    ont_graph/entailment), so binding it at construction would make every
     validate() call on one schema instance always assert the same
     external-spec claim whether or not that caller wanted it. The real,
     supported path is calling profiling.derive_conforms_to()

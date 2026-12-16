@@ -432,7 +432,7 @@ class RulePlan:
         return ["stratum", "runs", "rule", "depends on"], rows
 
 
-# Sentinel for "no override given on this call": ``None`` is a real value for ``inference=`` (it switches a bound regime off), so
+# Sentinel for "no override given on this call": ``None`` is a real value for ``entailment=`` (it switches a bound regime off), so
 # an omitted keyword needs a marker of its own.
 _BOUND = object()
 
@@ -469,7 +469,7 @@ class StarRuleSet:
         text: str,
         base: str | None = None,
         *,
-        inference: Any | None = None,
+        entailment: Any | None = None,
         imports_loader: Any | None = None,
         ignore_imports: bool = False,
         graph: Any | None = None,
@@ -490,7 +490,7 @@ class StarRuleSet:
         Args:
             text: The SRL rule-set text.
             base: Base IRI for resolving relative IRIs, if any.
-            inference: An entailment regime IRI (or iterable of them) applied to the graph before each run, as for :meth:`infer`.
+            entailment: An entailment regime IRI (or iterable of them) applied to the graph before each run, as for :meth:`infer`.
             imports_loader: ``imports_loader(iri) -> str | StarRuleSet``, as for :func:`~starlayer.sparql.srl.resolve_imports`.
                 Without one, a rule set with ``IMPORTS`` is kept with them unresolved (reading text is not resolving it: running
                 it raises, and ``validate_sparql_tree`` reports them); with one, every import must be resolved or this raises.
@@ -513,7 +513,7 @@ class StarRuleSet:
         self.data = parsed.data
         self.imports = parsed.imports
         self.prefixes = parsed.prefixes
-        self.inference = inference
+        self.entailment = entailment
         self.imports_loader = imports_loader
         self.ignore_imports = ignore_imports
         self.graph = graph
@@ -526,7 +526,7 @@ class StarRuleSet:
         made.data = list(data)
         made.imports = list(imports)
         made.prefixes = dict(prefixes or {})
-        made.inference = None
+        made.entailment = None
         made.imports_loader = None
         made.ignore_imports = False
         made.graph = None
@@ -572,7 +572,7 @@ class StarRuleSet:
                 {"index": index, "id": None if rule.id is None else terms(rule.id), "text": srl._rule_text(rule, {})} for index, rule in enumerate(self.rules)
             ],
             "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
-            "inference": regime(self.inference),
+            "entailment": regime(self.entailment),
             "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
             "ignore_imports": self.ignore_imports,
             "graph": graph_size(self.graph),
@@ -659,7 +659,7 @@ class StarRuleSet:
         self,
         graph: Any = None,
         *,
-        inference: Any = _BOUND,
+        entailment: Any = _BOUND,
         schema: Any | None = None,
         imports_loader: Any = _BOUND,
         ignore_imports: Any = _BOUND,
@@ -679,10 +679,10 @@ class StarRuleSet:
         Args:
             graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
-            inference: An entailment regime IRI (or iterable of them, the
+            entailment: An entailment regime IRI (or iterable of them, the
                 same ``ENTAILMENT.*`` vocabulary ``StarShaclProcessor``/
                 ``StarLayerGraph`` already use), applied to ``graph``
-                (via ``graph.infer(entailment=inference, mode="full")``)
+                (via ``graph.infer(entailment=entailment, mode="full")``)
                 before the rule set runs against it - the same "entailment
                 feeds inference" relationship SHACL's own
                 ``sh:entailment``-before-rules already has. ``None`` runs against ``graph`` unchanged. Omitted, the regime bound at construction is used, so ``None`` also
@@ -700,7 +700,7 @@ class StarRuleSet:
                 against. A bare shapes graph is wrapped in a throwaway
                 ``StarShaclProcessor(shacl_graph=schema)`` first; an already-
                 constructed ``StarShaclProcessor`` is used as-is, so its own
-                bound ``ont_graph``/``inference`` are honored too.
+                bound ``ont_graph``/``entailment`` are honored too.
                 ``None`` (default) skips validation entirely.
 
         Returns:
@@ -715,10 +715,10 @@ class StarRuleSet:
         from . import srl_eval
 
         original_graph = base_graph = self._graph_for(graph, "infer")
-        inference = self._bound(inference, self.inference)
+        entailment = self._bound(entailment, self.entailment)
         base_graph = srl_eval.flatten_dataset(base_graph)
-        if inference is not None:
-            base_graph = base_graph.infer(entailment=inference, mode="full")
+        if entailment is not None:
+            base_graph = base_graph.infer(entailment=entailment, mode="full")
 
         inferred = srl_eval._srl_infer(
             base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports))
@@ -766,7 +766,7 @@ class StarRuleSet:
             goal = goal_from_text(goal, prefixes)
         return check_goal_pattern(goal)
 
-    def materialize(self, graph: Any = None, *, inference: Any = _BOUND, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND):
+    def materialize(self, graph: Any = None, *, entailment: Any = _BOUND, imports_loader: Any = _BOUND, ignore_imports: Any = _BOUND):
         """Runs this rule set on ``graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
         Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
@@ -775,7 +775,7 @@ class StarRuleSet:
 
         Args:
             graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            inference: As for :meth:`infer`.
+            entailment: As for :meth:`infer`.
             imports_loader: As for :meth:`infer`.
             ignore_imports: As for :meth:`infer`.
         """
@@ -784,7 +784,7 @@ class StarRuleSet:
         return srl_eval.Materialization(
             self,
             self._graph_for(graph, "materialize"),
-            inference=self._bound(inference, self.inference),
+            entailment=self._bound(entailment, self.entailment),
             imports_loader=self._bound(imports_loader, self.imports_loader),
             ignore_imports=self._bound(ignore_imports, self.ignore_imports),
         )
@@ -794,7 +794,7 @@ class StarRuleSet:
         goal: str,
         graph: Any = None,
         *,
-        inference: Any = _BOUND,
+        entailment: Any = _BOUND,
         imports_loader: Any = _BOUND,
         ignore_imports: Any = _BOUND,
     ) -> list[dict]:
@@ -807,7 +807,7 @@ class StarRuleSet:
                 of ``graph`` and the inferred triples. A prefix is the graph's own, else this rule set's. (A ``TriplePattern``
                 is accepted too.)
             graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            inference: Same meaning as :meth:`infer`'s own ``inference=`` -
+            entailment: Same meaning as :meth:`infer`'s own ``entailment=`` -
                 applied to ``graph`` before the rule set runs; omitted, the bound one. There
                 is no ``schema=`` here - this method returns rows, not a
                 graph, so there is nothing to validate.
@@ -825,11 +825,11 @@ class StarRuleSet:
         from . import srl_eval
 
         base_graph = self._graph_for(graph, "query")
-        inference = self._bound(inference, self.inference)
+        entailment = self._bound(entailment, self.entailment)
         goal_pattern = self._goal_pattern(goal, base_graph)
         base_graph = srl_eval.flatten_dataset(base_graph)
-        if inference is not None:
-            base_graph = base_graph.infer(entailment=inference, mode="full")
+        if entailment is not None:
+            base_graph = base_graph.infer(entailment=entailment, mode="full")
 
         rows = srl_eval._srl_query(
             base_graph, self._with_imports_resolved(self._bound(imports_loader, self.imports_loader), self._bound(ignore_imports, self.ignore_imports)), goal_pattern

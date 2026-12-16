@@ -97,7 +97,7 @@ def test_data_graph_imports_feed_entailment_not_the_data():
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:bob a ex:Student .", imports_loader=ont)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     assert validate(d, shapes).conforms  # without a regime bob is not a Person: no focus node
-    report = validate(d, shapes, inference=ENTAILMENT.RDFS)
+    report = validate(d, shapes, entailment=ENTAILMENT.RDFS)
     assert not report.conforms  # with it the imported subclass axiom makes bob a Person
     assert len(d) == 2  # the data graph did not gain the imported triples
 
@@ -107,10 +107,10 @@ def test_ont_graph_is_resolved_from_its_own_loader():
         {LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")}))
     d = graph("ex:bob a ex:Student .")
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert not validate(d, shapes, ont, inference=ENTAILMENT.RDFS).conforms
+    assert not validate(d, shapes, ont, entailment=ENTAILMENT.RDFS).conforms
     bare = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
     with pytest.raises(ExecutionError):
-        validate(d, shapes, bare, inference=ENTAILMENT.RDFS)
+        validate(d, shapes, bare, entailment=ENTAILMENT.RDFS)
 
 
 def test_processor_uses_the_graph_setting_and_constructor_and_call_override():

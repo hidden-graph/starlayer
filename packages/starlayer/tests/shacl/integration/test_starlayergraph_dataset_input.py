@@ -120,7 +120,7 @@ class TestOntGraphDatasetAutoUnion:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, inference=ENTAILMENT.RDFS).validate(
+        result = StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, entailment=ENTAILMENT.RDFS).validate(
             data_graph=data,
             meta_shacl=False,
         )

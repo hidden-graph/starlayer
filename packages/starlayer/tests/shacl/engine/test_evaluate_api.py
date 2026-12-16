@@ -122,7 +122,7 @@ CASES = {
     "rdfs_inference_class_target": (
         'ex:n a ex:Sub ; ex:name "Nina" . ex:Sub rdfs:subClassOf ex:Person .',
         "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ] .",
-        {"inference": RDFS},
+        {"entailment": RDFS},
     ),
 }
 
@@ -169,8 +169,8 @@ def test_evaluate_rules_entailment_matches_the_old_function() -> None:
 def test_evaluate_ont_graph_is_visible_to_entailment_only() -> None:
     data, shapes = 'ex:n a ex:Sub ; ex:name "Nina" .', "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ] ."
     ont = "ex:Sub rdfs:subClassOf ex:Person ."
-    old = old_evaluate(g(data), g(shapes), g(ont), inference=RDFS)
-    new = new_evaluate(g(data), g(shapes), g(ont), inference=RDFS)
+    old = old_evaluate(g(data), g(shapes), g(ont), entailment=RDFS)
+    new = new_evaluate(g(data), g(shapes), g(ont), entailment=RDFS)
     assert set(new) == set(old) == {(URIRef(EX + "n"), URIRef(EX + "name"), Literal("Nina"))}
 
 

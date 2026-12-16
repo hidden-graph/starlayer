@@ -237,3 +237,52 @@ def test_a_manchester_tree_that_breaks_the_shapes_is_reported():
     assert validate_manchester_tree(tree).conforms
     tree.add((frame, manchester.MANCH.frames, BlankNode()))  # a child with no type and no ordinal
     assert not validate_manchester_tree(tree).conforms
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The entailment regime option is ``entailment=`` everywhere; ``inference=`` was removed with no alias (maintainer decision 2026-12-15)
+
+
+def _entailment_taking_callables():
+    import starlayer.shacl as shacl
+    from starlayer.graph import StarLayerGraph
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    callables = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarLayerGraph.query, StarLayerGraph.infer]
+    callables += [shacl.StarShaclProcessor] + [getattr(shacl.StarShaclProcessor, name) for name in dir(shacl.StarShaclProcessor) if not name.startswith("_")]
+    callables += [getattr(shacl, name) for name in getattr(shacl, "__all__", ()) if callable(getattr(shacl, name))]
+    return [c for c in callables if callable(c)]
+
+
+def test_no_public_shacl_or_srl_callable_has_a_parameter_called_inference():
+    import inspect
+
+    offenders = []
+    for func in _entailment_taking_callables():
+        try:
+            parameters = inspect.signature(func).parameters
+        except (TypeError, ValueError):
+            continue
+        if "inference" in parameters:
+            offenders.append(getattr(func, "__qualname__", repr(func)))
+    assert not offenders, offenders
+
+
+def test_the_processor_and_the_rule_set_still_take_entailment():
+    import inspect
+
+    from starlayer.shacl import StarShaclProcessor
+    from starlayer.sparql import StarRuleSet
+
+    assert "entailment" in inspect.signature(StarShaclProcessor).parameters
+    assert "entailment" in inspect.signature(StarRuleSet).parameters
+
+
+def test_inference_is_a_plain_type_error_on_a_rule_set_and_on_a_processor():
+    from starlayer.shacl import StarShaclProcessor
+    from starlayer.sparql import StarRuleSet
+
+    with pytest.raises(TypeError, match="inference"):
+        StarRuleSet(RULES, inference=None)
+    with pytest.raises(TypeError, match="inference"):
+        StarShaclProcessor(inference=None)

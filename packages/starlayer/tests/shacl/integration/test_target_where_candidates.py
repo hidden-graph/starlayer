@@ -133,7 +133,7 @@ def test_subclass_of_in_shapes_graph(monkeypatch):
 
 def test_entailment_makes_a_node_an_instance(monkeypatch):
     data = "ex:Kid rdfs:subClassOf ex:Person . ex:x a ex:Kid . ex:p ex:q ex:x . ex:q rdfs:domain ex:Person ."
-    got = _both("a sh:NodeShape ; sh:class ex:Person .", monkeypatch, data=data, inference=ENTAILMENT.RDFS)
+    got = _both("a sh:NodeShape ; sh:class ex:Person .", monkeypatch, data=data, entailment=ENTAILMENT.RDFS)
     assert {"x", "p"} <= _names(got)
 
 

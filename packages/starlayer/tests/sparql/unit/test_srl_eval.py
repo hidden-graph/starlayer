@@ -267,8 +267,8 @@ class TestQueryGoalText:
             StarRuleSet(self.RULES).query(goal, self._base())
 
 
-class TestInferAndQueryInferenceParameter:
-    """``inference=`` pre-entails base_graph (via StarLayerGraph.infer())
+class TestInferAndQueryEntailmentParameter:
+    """``entailment=`` pre-entails base_graph (via StarLayerGraph.infer())
     before the rule set runs against it - a per-call parameter, not stored
     on StarRuleSet itself (see StarRuleSet.infer()'s own docstring for why)."""
 
@@ -308,7 +308,7 @@ class TestInferAndQueryInferenceParameter:
 
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        gi = ruleset.infer(base, inference=ENTAILMENT.RDFS)
+        gi = ruleset.infer(base, entailment=ENTAILMENT.RDFS)
         assert len(gi) == 1
         ((s, p, o),) = gi
         assert s == _p("bob") and p == _p("flagged") and o.value == "true"
@@ -320,10 +320,10 @@ class TestInferAndQueryInferenceParameter:
         base = self._base_with_subclass_only()
         before = len(base)
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        ruleset.infer(base, inference=ENTAILMENT.RDFS)
+        ruleset.infer(base, entailment=ENTAILMENT.RDFS)
         assert len(base) == before
 
-    def test_query_inference_parameter_sees_the_subclass_fact_too(self):
+    def test_query_entailment_parameter_sees_the_subclass_fact_too(self):
         import pyoxigraph as ox
         from starlayer.graph.entailment import ENTAILMENT
         from starlayer.sparql.srl import StarRuleSet
@@ -331,7 +331,7 @@ class TestInferAndQueryInferenceParameter:
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         goal = ruleset.rules[0].head[0]  # ?x :flagged true
-        rows = ruleset.query(goal, base, inference=ENTAILMENT.RDFS)
+        rows = ruleset.query(goal, base, entailment=ENTAILMENT.RDFS)
         assert {r[ox.Variable("x")].value for r in rows} == {_p("bob").value}
 
 
@@ -717,7 +717,7 @@ class TestMaterialize:
         kept.refresh()
         assert kept.query("?x ex:anc ?y")
 
-    def test_inference_is_applied_to_the_base_graph_first(self):
+    def test_entailment_is_applied_to_the_base_graph_first(self):
         from starlayer.graph import ENTAILMENT, StarLayerGraph
 
         base = StarLayerGraph()
@@ -727,4 +727,4 @@ class TestMaterialize:
         )
         ruleset = StarRuleSet(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:seen true }} WHERE {{ ?x a ex:Animal }}")
         assert not ruleset.materialize(base).query("ex:rex ex:seen ?v")
-        assert ruleset.materialize(base, inference=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
+        assert ruleset.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")

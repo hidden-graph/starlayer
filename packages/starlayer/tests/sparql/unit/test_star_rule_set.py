@@ -1,4 +1,4 @@
-"""``StarRuleSet`` - the one way into SRL rules: the text is parsed when the object is made and the options of a run (inference,
+"""``StarRuleSet`` - the one way into SRL rules: the text is parsed when the object is made and the options of a run (entailment,
 imports loader, ignore_imports, graph) are bound once, as ``StarQuery`` binds a query's, and overridden for one call by a keyword."""
 
 from __future__ import annotations
@@ -86,9 +86,9 @@ class TestConstruction:
 
 
 class TestBoundOptionsAreUsed:
-    def test_inference_bound_at_construction_is_applied_by_infer_query_and_materialize(self):
+    def test_entailment_bound_at_construction_is_applied_by_infer_query_and_materialize(self):
         plain = StarRuleSet(SEEN)
-        bound = StarRuleSet(SEEN, inference=ENTAILMENT.RDFS)
+        bound = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
         assert len(plain.infer(base)) == 0 and len(bound.infer(base)) == 1
         assert plain.query("ex:rex ex:seen ?v", base) == [] and len(bound.query("ex:rex ex:seen ?v", base)) == 1
@@ -111,24 +111,24 @@ class TestBoundOptionsAreUsed:
 
 
 class TestOverridesWinForOneCall:
-    def test_a_call_inference_wins_and_leaves_the_bound_value(self):
+    def test_a_call_entailment_wins_and_leaves_the_bound_value(self):
         rules = StarRuleSet(SEEN)
         base = _animals()
         assert len(rules.infer(base)) == 0
-        assert len(rules.infer(base, inference=ENTAILMENT.RDFS)) == 1
-        assert rules.inference is None
-        assert len(rules.query("ex:rex ex:seen ?v", base, inference=ENTAILMENT.RDFS)) == 1
-        assert rules.materialize(base, inference=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
+        assert len(rules.infer(base, entailment=ENTAILMENT.RDFS)) == 1
+        assert rules.entailment is None
+        assert len(rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)) == 1
+        assert rules.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
         assert len(rules.infer(base)) == 0
 
-    def test_inference_none_switches_a_bound_inference_off_for_one_call(self):
-        rules = StarRuleSet(SEEN, inference=ENTAILMENT.RDFS)
+    def test_entailment_none_switches_a_bound_entailment_off_for_one_call(self):
+        rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
         assert len(rules.infer(base)) == 1
-        assert len(rules.infer(base, inference=None)) == 0
-        assert rules.query("ex:rex ex:seen ?v", base, inference=None) == []
-        assert not rules.materialize(base, inference=None).query("ex:rex ex:seen ?v")
-        assert rules.inference == ENTAILMENT.RDFS and len(rules.infer(base)) == 1  # bound again on the next call
+        assert len(rules.infer(base, entailment=None)) == 0
+        assert rules.query("ex:rex ex:seen ?v", base, entailment=None) == []
+        assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
+        assert rules.entailment == ENTAILMENT.RDFS and len(rules.infer(base)) == 1  # bound again on the next call
 
     def test_a_call_loader_wins_over_the_bound_one(self):
         def refusing(iri):
@@ -195,9 +195,9 @@ class TestQueryArgumentOrder:
 
 class TestShow:
     def test_to_dict_and_to_json_show_the_options_as_bound(self):
-        rules = StarRuleSet(ANC, inference=ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True, graph=_graph())
+        rules = StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True, graph=_graph())
         shown = rules.to_dict()
-        assert shown["inference"] == str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)
+        assert shown["entailment"] == str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)
         assert shown["imports_loader"] == "_loader"
         assert shown["ignore_imports"] is True
         assert shown["graph"]["triples"] == 1
@@ -205,12 +205,12 @@ class TestShow:
 
     def test_unset_options_are_null_and_what_was_shown_before_is_still_shown(self):
         shown = StarRuleSet(ANC).to_dict()
-        assert shown["inference"] is None and shown["imports_loader"] is None and shown["graph"] is None
+        assert shown["entailment"] is None and shown["imports_loader"] is None and shown["graph"] is None
         assert shown["ignore_imports"] is False
         assert {"imports", "rules", "data"} <= set(shown)
         assert shown["rules"][0]["text"].startswith("RULE")
 
     def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
-        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, inference=ENTAILMENT.RDFS, graph=_graph()))
+        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, graph=_graph()))
         decoded = srl._tree_to_ruleset(graph, root)
-        assert decoded.inference is None and decoded.graph is None and decoded == StarRuleSet(ANC)
+        assert decoded.entailment is None and decoded.graph is None and decoded == StarRuleSet(ANC)

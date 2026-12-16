@@ -234,9 +234,9 @@ def test_negation_in_a_chain_that_never_returns_is_evaluated() -> None:
 def test_inplace_adds_entailed_triples_to_the_data_graph() -> None:
     data = g("ex:T rdfs:subClassOf ex:U . " + GOOD)
     before = len(data)
-    plain = new_validate(data, g(SHAPES), inference=ENTAILMENT.RDFS)
+    plain = new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS)
     assert plain.data_graph is None and len(data) == before
-    out = new_validate(data, g(SHAPES), inference=ENTAILMENT.RDFS, inplace=True)
+    out = new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS, inplace=True)
     assert out.data_graph is data
     assert (URIRef(EX + "a"), RDF.type, URIRef(EX + "U")) in data
 

@@ -204,7 +204,7 @@ class RulesResult:
 
     ``inferred_graph`` is strictly the SHACL 1.2 Inference Rules spec's own "inference graph": only the triples rule execution
     produced (shape-attached ``sh:rule``, global ``sh:SPARQLRule`` / ``sh:RuleSet``, and ``sh:sourceRule`` provenance reifiers when
-    asked for). It holds neither the base triples nor anything an entailment regime (``sh:entailment`` or ``inference=``) added:
+    asked for). It holds neither the base triples nor anything an entailment regime (``sh:entailment`` or ``entailment=``) added:
     entailment only lets the rules match correctly and is never persisted into the result.
     """
 

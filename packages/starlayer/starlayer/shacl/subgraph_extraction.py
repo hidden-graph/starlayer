@@ -58,7 +58,7 @@ summarized here so the code and its rationale stay together):
    triples it actually read.
 
 **Entailment**: ``shacl_graph``'s own declared ``sh:entailment`` regime(s),
-plus an optional ``inference=`` keyword (a real ``ENTAILMENT.*`` IRI, or an
+plus an optional ``entailment=`` keyword (a real ``ENTAILMENT.*`` IRI, or an
 iterable of them - the same vocabulary ``sh:entailment`` itself uses) and an optional ``ont_graph``, are applied once, up front, onto a
 private, non-mutating copy of ``data_graph`` - both the conformance re-check
 and the extraction walk run against that entailed copy, so they agree with whatever entailment the
@@ -118,7 +118,7 @@ def extract_subgraph(
     *,
     shape: Any | None = None,
     focus_node: Any | None = None,
-    inference: Any | None = None,
+    entailment: Any | None = None,
     include_targets: bool = True,
     imports_loader: Any | None = None,
     ignore_imports: bool | None = None,
@@ -137,7 +137,7 @@ def extract_subgraph(
     ``validate()``'s own "data graph doubles as shapes graph" allowance,
     for a data file carrying its own embedded shapes.
 
-    ``ont_graph``/``inference=``: entailment feeds the conformance re-check
+    ``ont_graph``/``entailment=``: entailment feeds the conformance re-check
     and the extraction walk, but the returned triples are intersected back
     against the real, pre-entailment ``data_graph`` before returning, so an
     entailed-only triple never appears in the output - see the module
@@ -153,7 +153,7 @@ def extract_subgraph(
             consider every (non-deactivated) shape in ``shacl_graph``.
         focus_node: Restrict to this one focus node. Omit to discover
             every real target of each candidate shape (declared and implicit targets).
-        inference: An ``ENTAILMENT.*`` regime IRI, or an iterable of them.
+        entailment: An ``ENTAILMENT.*`` regime IRI, or an iterable of them.
         imports_loader, ignore_imports: The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()``
             (or ``ExecutionError`` kind ``"import"``): each graph's own ``imports_loader`` / ``ignore_imports``, which these override for the call.
         include_targets: Also return the triples that make each focus node a target of its shape
@@ -177,7 +177,7 @@ def extract_subgraph(
         ont_graph,
         shape=shape,
         focus_node=focus_node,
-        inference=inference,
+        entailment=entailment,
         include_targets=include_targets,
         imports_loader=imports_loader,
         ignore_imports=ignore_imports,

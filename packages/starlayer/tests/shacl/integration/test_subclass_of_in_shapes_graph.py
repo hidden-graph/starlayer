@@ -134,7 +134,7 @@ def test_callers_graphs_are_unchanged(feature: str) -> None:
     shapes, data = build(feature)
     before = snapshot(shapes), snapshot(data)
     validate(data, shapes, subclass_of_in_shapes_graph=True)
-    validate(data, shapes, subclass_of_in_shapes_graph=True, inference=ENTAILMENT.RDFS)
+    validate(data, shapes, subclass_of_in_shapes_graph=True, entailment=ENTAILMENT.RDFS)
     assert (snapshot(shapes), snapshot(data)) == before
 
 
@@ -151,14 +151,14 @@ def test_subclass_triple_in_the_data_graph_gives_the_same_result_either_way(feat
 def test_with_rdfs_entailment(feature: str) -> None:
     shapes, data = build(feature)
     visible = conforms_when_subclass_visible(feature)
-    assert validate(data, shapes, inference=ENTAILMENT.RDFS).conforms is not visible  # entailment reads the data graph only
-    assert validate(data, shapes, inference=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is visible
+    assert validate(data, shapes, entailment=ENTAILMENT.RDFS).conforms is not visible  # entailment reads the data graph only
+    assert validate(data, shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is visible
 
 
 def test_with_rdfs_entailment_and_the_subclass_triple_in_both_graphs() -> None:
     shapes, data = build("sh:class", subclass_in="both")
-    assert validate(data, shapes, inference=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is True
-    assert validate(data, shapes, inference=ENTAILMENT.RDFS).conforms is True
+    assert validate(data, shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is True
+    assert validate(data, shapes, entailment=ENTAILMENT.RDFS).conforms is True
 
 
 def test_a_chain_split_between_the_graphs() -> None:
@@ -175,7 +175,7 @@ def test_with_an_ontology_graph_that_has_the_subclass_triple() -> None:
     shapes, data = build("sh:class", subclass_in="data")
     ont = g(SUBCLASS)
     shapes_only, data_only = build("sh:class")
-    p = StarShaclProcessor(shapes_only, ont_graph=ont, inference=ENTAILMENT.RDFS)
+    p = StarShaclProcessor(shapes_only, ont_graph=ont, entailment=ENTAILMENT.RDFS)
     assert p.validate(data_only).conforms is True  # the ontology graph already contributes (to entailment)
     assert p.validate(data_only, subclass_of_in_shapes_graph=True).conforms is True  # nothing breaks, nothing is counted twice
     p2 = StarShaclProcessor(shapes_only, ont_graph=g("ex:Cat rdfs:subClassOf ex:Animal ."))

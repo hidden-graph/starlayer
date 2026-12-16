@@ -708,13 +708,13 @@ def test_a_processor_reads_the_values_under_its_entailment_regime() -> None:
         'ex:a rdfs:label "L" . rdfs:label rdfs:subPropertyOf ex:label .'
     )
     plain = StarShaclProcessor(shapes, data_graph=data, scoring_graph=shapes)
-    entailed = StarShaclProcessor(shapes, data_graph=data, scoring_graph=shapes, inference=ENTAILMENT.RDFS)
+    entailed = StarShaclProcessor(shapes, data_graph=data, scoring_graph=shapes, entailment=ENTAILMENT.RDFS)
     call = dict(node_shape=EX.S, focus_node=EX.a, role="editor")
     assert not plain.select_widgets(**call)[_key(EX.label)].value_widgets  # no ex:label value without entailment
     assert [v.value for v in entailed.select_widgets(**call)[_key(EX.label)].value_widgets] == ["L"]
-    # a call's inference replaces the constructor's
-    assert [v.value for v in plain.select_widgets(inference=ENTAILMENT.RDFS, **call)[_key(EX.label)].value_widgets] == ["L"]
-    assert not entailed.select_widgets(inference=None, **call)[_key(EX.label)].value_widgets
+    # a call's entailment replaces the constructor's
+    assert [v.value for v in plain.select_widgets(entailment=ENTAILMENT.RDFS, **call)[_key(EX.label)].value_widgets] == ["L"]
+    assert not entailed.select_widgets(entailment=None, **call)[_key(EX.label)].value_widgets
 
 
 def test_paths_that_are_equal_are_one_field_whatever_their_blank_nodes_are() -> None:

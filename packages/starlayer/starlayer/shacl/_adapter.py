@@ -44,7 +44,7 @@ VALIDATE_OPTIONS = frozenset(
         "allow_infos",
         "abort_on_first",
         "abort_on_error",
-        "inference",
+        "entailment",
         "engine",
         "timeout",
         "recompute",
@@ -156,7 +156,7 @@ def reject_unknown_options(kwargs: dict[str, Any]) -> None:
     if unknown:
         raise TypeError(
             f"unknown option(s) {', '.join(unknown)}; the options are {', '.join(sorted(VALIDATE_OPTIONS))} "
-            "(inference is an entailment regime IRI, ENTAILMENT.RDFS for example)"
+            "(entailment is an entailment regime IRI, ENTAILMENT.RDFS for example)"
         )
 
 
@@ -262,7 +262,7 @@ def validate(
     data_graph: Any,
     shacl_graph: Any,
     ont_graph: Any,
-    inference: Any = None,
+    entailment: Any = None,
     mode: Any = None,
     options: dict[str, Any],
     option_defaults: dict[str, Any] | None = None,
@@ -279,7 +279,7 @@ def validate(
     engine_limits: dict[str, Any] | None = None,
 ) -> Any:
     """``validate()`` on the engine: a ``ValidationReport``. ``options`` is the caller's ``**kwargs`` (option overrides);
-    ``inference`` is the keyword of ``validate()``, or the schema's bound regime.
+    ``entailment`` is the keyword of ``validate()``, or the schema's bound regime.
     ``option_defaults`` are a processor's constructor options: below the ``mode`` preset, which is below ``options``.
     ``checked`` is a processor's ``CheckedShapes``: its compiled plan and meta-SHACL result are reused for its shapes graph.
     ``engine_limits`` are engine parameters the public functions do not take (``max_validation_depth``), for callers inside
@@ -290,7 +290,7 @@ def validate(
 
     reject_unknown_options(options)
     resolved = resolve_mode_options(mode, overrides=options, defaults=option_defaults)
-    inference = resolved.get("inference", inference) if "inference" in options else inference
+    entailment = resolved.get("entailment", entailment) if "entailment" in options else entailment
     engine_kwargs = translate_validate_options(resolved)
     engine_kwargs.update(engine_limits or {})
 
@@ -320,7 +320,7 @@ def validate(
     outcome = api.validate(
         data,
         shapes,
-        inference=inference,
+        entailment=entailment,
         ont_graph=ont,
         data_graph_iri=data_graph_iri,
         shapes_graph_iri=shapes_graph_iri,
@@ -353,7 +353,7 @@ def validate(
 
 
 def validate_bounded(
-    data_graph: Any, shacl_graph: Any, *, ont_graph: Any = None, inference: Any = None, max_validation_depth: int, allow_warnings: bool = False
+    data_graph: Any, shacl_graph: Any, *, ont_graph: Any = None, entailment: Any = None, max_validation_depth: int, allow_warnings: bool = False
 ) -> Any:
     """:func:`validate` with an explicit shape-nesting bound, for the package's own checks of its fixed shapes (``sqe:``, SRL,
     Manchester syntax), which the public ``starlayer.shacl.validate()`` no longer lets a caller set. With ``allow_warnings`` a
@@ -362,7 +362,7 @@ def validate_bounded(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
         ont_graph=ont_graph,
-        inference=inference,
+        entailment=entailment,
         options={"allow_warnings": True} if allow_warnings else {},
         engine_limits={"max_validation_depth": max_validation_depth},
         build="graph",  # (every one of those checks reads or adds to the report graph)
@@ -399,7 +399,7 @@ def _rule_set_iris(rule_set: Any) -> list[Any] | None:
 # ``debug`` / ``inplace`` are not among them (the rules always run, on an overlay, and nothing is validated or written back).
 RULES_OPTIONS = frozenset(
     {
-        "inference",
+        "entailment",
         "engine",
         "timeout",
         "recompute",
@@ -435,7 +435,7 @@ def reject_options_for_rules(options: dict[str, Any]) -> None:
     if unknown:
         raise TypeError(
             f"unknown option(s) {', '.join(unknown)}; the options of apply_rules() are {', '.join(sorted(RULES_OPTIONS))} "
-            "(inference is an entailment regime IRI, ENTAILMENT.RDFS for example)"
+            "(entailment is an entailment regime IRI, ENTAILMENT.RDFS for example)"
         )
 
 
@@ -474,7 +474,7 @@ def apply_rules(
     base = resolve_data_view(
         data,
         shapes,
-        inference=options.get("inference"),
+        entailment=options.get("entailment"),
         ont_graph=ont,
         engine=options.get("engine") or "hermit",
         timeout=options.get("timeout"),
@@ -516,7 +516,7 @@ def evaluate(
     shacl_graph: Any,
     ont_graph: Any,
     *,
-    inference: Any,
+    entailment: Any,
     focus_nodes: Any,
     properties: Any,
     rules_entailment: bool,
@@ -535,7 +535,7 @@ def evaluate(
         data,
         shapes,
         ont,
-        inference=inference,
+        entailment=entailment,
         engine=engine,
         timeout=timeout,
         recompute=recompute,
@@ -555,7 +555,7 @@ def extract_subgraph(
     *,
     shape: Any,
     focus_node: Any,
-    inference: Any,
+    entailment: Any,
     include_targets: bool,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
@@ -569,7 +569,7 @@ def extract_subgraph(
         ont_graph,
         shape=shape,
         focus_node=focus_node,
-        inference=inference,
+        entailment=entailment,
         include_targets=include_targets,
         imports_loader=imports_loader,
         ignore_imports=ignore_imports,
@@ -582,7 +582,7 @@ def target_nodes(
     shacl_graph: Any,
     shape: Any,
     ont_graph: Any,
-    inference: Any,
+    entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
     engine: str = "hermit",
     timeout: Any = None,
@@ -600,7 +600,7 @@ def target_nodes(
             shapes,
             shape,
             ont_graph=ont,
-            inference=inference,
+            entailment=entailment,
             engine=engine,
             timeout=timeout,
             recompute=recompute,
@@ -617,7 +617,7 @@ def target_shapes(
     shacl_graph: Any,
     node: Any,
     ont_graph: Any,
-    inference: Any,
+    entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
     engine: str = "hermit",
     timeout: Any = None,
@@ -635,7 +635,7 @@ def target_shapes(
             shapes,
             node,
             ont_graph=ont,
-            inference=inference,
+            entailment=entailment,
             engine=engine,
             timeout=timeout,
             recompute=recompute,

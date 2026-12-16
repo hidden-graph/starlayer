@@ -196,12 +196,12 @@ class TestTranslation:
         assert not list(report.triples((node, SH.usedDataGraph, None)))
         assert not list(report.triples((node, SH.usedShapesGraph, None)))
 
-    def test_ont_graph_and_inference_are_visible_to_entailment_only(self):
+    def test_ont_graph_and_entailment_are_visible_to_entailment_only(self):
         shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Super ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
         data = g("ex:a a ex:Sub .")
         ont = g("ex:Sub rdfs:subClassOf ex:Super .")
         assert validate(data, shapes, ont).conforms is True
-        result = validate(data, shapes, ont, inference=ENTAILMENT.RDFS)
+        result = validate(data, shapes, ont, entailment=ENTAILMENT.RDFS)
         assert result.conforms is False
         assert len(ont) == 1 and (URIRef(EX + "a"), RDF.type, URIRef(EX + "Super")) not in data
 

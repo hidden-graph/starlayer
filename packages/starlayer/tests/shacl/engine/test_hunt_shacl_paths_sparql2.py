@@ -66,10 +66,10 @@ def test_ill_formed_limit_offset_is_shape_error(lex, op):
         ev(f'[ shnex:{op} "{lex}"^^xsd:integer ; shnex:nodes ( 1 2 3 ) ]')
 
 
-def test_inference_names_error_names_the_regimes():
+def test_entailment_names_error_names_the_regimes():
     g = G("ex:a ex:p 1 .")
     with pytest.raises(ExecutionError, match="entailment regime"):
-        validate(g, g, inference="rdfs")
+        validate(g, g, entailment="rdfs")
 
 
 def test_subgraph_reifier_shape_triples_kept():

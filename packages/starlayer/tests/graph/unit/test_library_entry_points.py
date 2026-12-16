@@ -74,7 +74,7 @@ def test_validate_takes_oxigraph_shapes_and_ontology(kind):
 
     onto = _ox(StarLayerGraph, "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Student rdfs:subClassOf ex:Person .")
     data = kind(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Student"))
-    result = validate(data, shacl_graph=kind(SHAPES), ont_graph=onto, inference=ENTAILMENT.RDFS)
+    result = validate(data, shacl_graph=kind(SHAPES), ont_graph=onto, entailment=ENTAILMENT.RDFS)
     assert result.conforms is False
 
 
@@ -84,7 +84,7 @@ def test_validate_inplace_writes_back_to_the_oxigraph_graph():
     data = _ox(StarLayerGraph, DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Student"))
     onto = _ox(StarLayerGraph, "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Student rdfs:subClassOf ex:Person .")
     before = len(data)
-    result = validate(data, shacl_graph=_ox(StarLayerGraph, SHAPES), ont_graph=onto, inference=ENTAILMENT.RDFS, inplace=True)
+    result = validate(data, shacl_graph=_ox(StarLayerGraph, SHAPES), ont_graph=onto, entailment=ENTAILMENT.RDFS, inplace=True)
     assert result.data_graph is data
     assert len(data) > before
 

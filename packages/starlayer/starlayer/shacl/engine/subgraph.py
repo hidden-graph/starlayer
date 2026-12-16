@@ -14,7 +14,7 @@ Behaviour changes from the old function: a shapes graph that uses ``sh:target`` 
 docstring said so, its code tried every shape); deactivated nested shapes contribute nothing; ``sh:shape`` data links
 (``<node> sh:shape <shape>``) are targets, as in the engine.
 
-Entailment (the shapes graph's ``sh:entailment``, ``inference=``, ``ont_graph=``) is applied to a view of the data, as
+Entailment (the shapes graph's ``sh:entailment``, ``entailment=``, ``ont_graph=``) is applied to a view of the data, as
 ``validate`` does; the returned triples are intersected with the real data graph, so an entailed-only triple never
 appears.
 """
@@ -478,7 +478,7 @@ def extract_subgraph(
     *,
     shape: Any | None = None,
     focus_node: Any | None = None,
-    inference: Any | None = None,
+    entailment: Any | None = None,
     include_targets: bool = True,
     imports_loader: Any = None,
     ignore_imports: bool | None = None,
@@ -512,7 +512,7 @@ def extract_subgraph(
     shapes = shapes if shapes is not None else data_graph
     shape, focus_node = to_engine(shape), to_engine(focus_node)
     plan = Plan(shapes_graph=shapes)
-    view = resolve_data_view(data_graph, shapes, inference=inference, ont_graph=ont_graph)
+    view = resolve_data_view(data_graph, shapes, entailment=entailment, ont_graph=ont_graph)
     ex = _Extractor(view, plan)
 
     if shape is not None:
