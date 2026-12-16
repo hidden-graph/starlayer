@@ -58,8 +58,8 @@ summarized here so the code and its rationale stay together):
    triples it actually read.
 
 **Entailment**: ``shacl_graph``'s own declared ``sh:entailment`` regime(s),
-plus an optional ``entailment=`` keyword (a real ``ENTAILMENT.*`` IRI, or an
-iterable of them - the same vocabulary ``sh:entailment`` itself uses) and an optional ``ont_graph``, are applied once, up front, onto a
+plus an optional ``entailment=`` keyword (a ``StarEntailment``, which carries the ontology graph, or a real ``ENTAILMENT.*`` IRI, or an
+iterable of them - the same vocabulary ``sh:entailment`` itself uses), are applied once, up front, onto a
 private, non-mutating copy of ``data_graph`` - both the conformance re-check
 and the extraction walk run against that entailed copy, so they agree with whatever entailment the
 caller's own original ``validate()`` call used: re-checking conformance
@@ -114,17 +114,11 @@ __all__ = ["extract_subgraph"]
 def extract_subgraph(
     data_graph: Any,
     shacl_graph: Any | None = None,
-    ont_graph: Any | None = None,
     *,
     shape: Any | None = None,
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
-    imports_loader: Any | None = None,
-    ignore_imports: bool | None = None,
-    engine: str = "hermit",
-    timeout: Any | None = None,
-    cache: str = "auto",
 ) -> Any:
     """Returns the subgraph covered by one shape+focus_node pair, or by
     every real entry point a whole shapes graph declares.
@@ -140,7 +134,7 @@ def extract_subgraph(
     ``validate()``'s own "data graph doubles as shapes graph" allowance,
     for a data file carrying its own embedded shapes.
 
-    ``ont_graph``/``entailment=``: entailment feeds the conformance re-check
+    ``entailment=``: entailment feeds the conformance re-check
     and the extraction walk, but the returned triples are intersected back
     against the real, pre-entailment ``data_graph`` before returning, so an
     entailed-only triple never appears in the output - see the module
@@ -151,15 +145,14 @@ def extract_subgraph(
             since multi-hop paths/nested shapes mean the traversal's real
             reach can't be known in advance.
         shacl_graph: The shapes graph. Defaults to ``data_graph``.
-        ont_graph: Optional ontology graph feeding entailment.
         shape: Restrict to this one shape's own entry point(s). Omit to
             consider every (non-deactivated) shape in ``shacl_graph``.
         focus_node: Restrict to this one focus node. Omit to discover
             every real target of each candidate shape (declared and implicit targets).
-        entailment: An ``ENTAILMENT.*`` regime IRI, or an iterable of them.
-        engine, timeout, cache: As for ``validate()``: the OWL-Direct reasoner and its time limit, and when the kept entailed copy is made again.
-        imports_loader, ignore_imports: The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()``
-            (or ``ExecutionError`` kind ``"import"``): each graph's own ``imports_loader`` / ``ignore_imports``, which these override for the call.
+        entailment: A ``StarEntailment``, or an ``ENTAILMENT.*`` regime IRI or an iterable of them (the shared default object of that regime
+            set). The object carries the ontology graph feeding entailment, the OWL-Direct reasoner and its time limit, when the kept entailed copy is
+            made again, and the ``imports_loader`` / ``ignore_imports`` that resolve the ``owl:imports`` of the data, shapes and ontology graphs as for
+            ``validate()`` (or ``ExecutionError`` kind ``"import"``; each graph's own settings are the fallback).
         include_targets: Also return the triples that make each focus node a target of its shape
             (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` /
             ``sh:targetObjectsOf``: the triples with that predicate). The Shape Fragments paper includes them
@@ -178,14 +171,8 @@ def extract_subgraph(
     return _adapter.extract_subgraph(
         data_graph,
         shacl_graph,
-        ont_graph,
         shape=shape,
         focus_node=focus_node,
         entailment=entailment,
         include_targets=include_targets,
-        imports_loader=imports_loader,
-        ignore_imports=ignore_imports,
-        engine=engine,
-        timeout=timeout,
-        cache=cache,
     )

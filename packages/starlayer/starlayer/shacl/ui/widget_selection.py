@@ -888,8 +888,7 @@ def select_widgets(
     role: Role,
     per: Literal["node", "shape"] = "node",
     implemented: Any = EVERY_WIDGET,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
+    entailment: Any = None,
 ) -> WidgetSelection:
     """Select the ``shui:editor`` / ``shui:viewer`` widget for each field of ``node_shape`` (its own ``sh:property`` list), or for one field of it, for
     the given ``role`` (``"editor"`` or ``"viewer"``). ``node_shape`` is required. One field is named by ``path=`` (a result key, a field's ``path``
@@ -914,7 +913,7 @@ def select_widgets(
     "focus node" for a data condition: for ``ex:alice ex:name "Alice"`` the literal ``"Alice"``, not ``ex:alice``. ``result[path].multi``
     is True when the focus node has more than one value for the property, False for one or none, and None without a ``focus_node``.
     A field's values are found as validation sees them (the path values, plus ``sh:values`` outputs, plus ``sh:defaultValue`` outputs when there are none). The
-    data graph is read as given: for entailed values pass an entailed graph, or use :meth:`StarShaclProcessor.select_widgets`, which applies its ``entailment=``.
+    data graph is entailed first when a ``focus_node`` or ``value_node`` is given and ``entailment`` names a regime (the shapes graph's own ``sh:entailment`` applies too), so inferred values are values; otherwise it is read as given.
     ``value_node`` (with a ``path`` or ``property_shape`` and a ``data_graph``, and no ``focus_node``) asks about one value that need not be in the
     data, for example one being typed; the answer is definite for that value: ``value_dependence`` is ``"differs"`` and ``value_widgets`` has it when its
     widget is not ``default_widget``, ``"same"`` when it is, ``"none"`` when no data condition applies. ``focus_node`` or ``value_node`` without a ``data_graph`` raises
@@ -958,8 +957,9 @@ def select_widgets(
     ``value_node`` and ``data_graph`` are not accepted with ``per="shape"``.
 
     **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are resolved (the imported triples count as part of each graph)
-    and those of ``data_graph`` are checked, as for ``validate()``: each graph's own ``imports_loader`` / ``ignore_imports``, which
-    ``imports_loader`` and ``ignore_imports`` override for this call; an import that is not resolved raises ``ExecutionError`` kind ``"import"``.
+    and those of ``data_graph`` are checked, as for ``validate()``: each graph's own ``imports_loader`` / ``ignore_imports``, which the
+    ``imports_loader`` and ``ignore_imports`` of ``entailment`` (a ``StarEntailment``, or a regime or iterable of them, ``None`` for none) override for
+    this call; an import that is not resolved raises ``ExecutionError`` kind ``"import"``.
     """
     if per not in ("node", "shape"):
         raise ValueError("per must be 'node' or 'shape'")
@@ -976,9 +976,12 @@ def select_widgets(
     if per == "shape" and (focus_node is not None or value_node is not None or data_graph is not None):
         raise ValueError("per='shape' answers for the shape; pass the node to choice.resolve_all(focus_node, data_graph)")
     b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
+    from starlayer.graph.entailment import star_entailment
     from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
 
+    settings = star_entailment.resolve(entailment)
+    imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
     problems = ImportProblems()  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
     data_loader = getattr(data_graph, "imports_loader", None)
     shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
@@ -988,6 +991,10 @@ def select_widgets(
     problems.raise_if_any()
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
+    if data_graph is not None and (focus_node is not None or value_node is not None):
+        from starlayer.shacl.engine.entailment import resolve_data_view
+
+        data_graph = resolve_data_view(_as_ox_graph(data_graph), shapes, entailment=settings)
     data_view = _as_ox_graph(data_graph) if data_graph is not None else None  # (its prefixes name the paths the shapes graph has none for)
     properties = _fields_scope(shapes, b.shape, property_shape, path, data_view)
     batch = _ConformanceBatch(properties, base_graph=shapes, shapes_graph=scoring)

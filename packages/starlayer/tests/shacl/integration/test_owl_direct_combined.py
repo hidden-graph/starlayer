@@ -13,7 +13,6 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarLayerGraph
 from starlayer.graph.entailment import infer as infer_module
-from starlayer.graph.execution import union
 from starlayer.shacl import (
     StarShaclProcessor,
     apply_rules,
@@ -21,6 +20,8 @@ from starlayer.shacl import (
     target_nodes,
     validate,
 )
+from starlayer.graph.entailment.star_entailment import StarEntailment
+from tests.support.entailment import kept_copies
 
 try:
     import owlready2  # noqa: F401
@@ -85,8 +86,7 @@ def closures(monkeypatch):
 
 
 def entries(graph) -> dict:
-    cache = union.version_of(graph.store).entailed
-    return {} if cache is None else dict(cache.entries)
+    return kept_copies(graph)
 
 
 # (1) the processor's OWL-Direct plus the shapes graph's sh:entailment
@@ -137,12 +137,13 @@ def test_a_different_combination_is_a_separate_entry(closures):
 # (4) a superset of each single regime's entailments
 @pytest.mark.parametrize("other", [RDFS, OWL_RL])
 def test_the_copy_holds_the_entailments_of_every_regime(other):
-    from starlayer.graph.entailment.cache import entailed_store_view
-
     d = data()
+    kept: list = []  # the objects hold their copies only while referenced
 
     def triples(*regimes) -> set:
-        return set(entailed_store_view(d, regimes).triples((None, None, None)))
+        settings = StarEntailment(regimes)
+        kept.append(settings)
+        return set(settings.view(d).triples((None, None, None)))
 
     both, direct, single = triples(DIRECT, other), triples(DIRECT), triples(other)
     assert direct <= both and single <= both
@@ -162,18 +163,18 @@ def test_the_delta_has_no_input_triple_and_no_duplicate():
 def test_engine_and_timeout_are_rejected_without_owl_direct():
     d, s = data(), shapes()
     with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, entailment={RDFS, OWL_RL}, engine="rustdl")
+        validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, engine="rustdl"))
     with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, entailment={RDFS, OWL_RL}, timeout=5)
+        validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, timeout=5))
 
 
 def test_engine_and_timeout_are_accepted_with_owl_direct_in_a_set():
-    assert focus(validate(data(), shapes(), entailment={DIRECT, RDFS}, engine="hermit", timeout=120)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data(), shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="hermit", timeout=120))) == {EX + "p1", EX + "q"}
 
 
 def test_an_unknown_engine_is_a_value_error_in_a_set():
     with pytest.raises(ValueError, match="engine"):
-        validate(data(), shapes(), entailment={DIRECT, RDFS}, engine="pellet")
+        validate(data(), shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="pellet"))
 
 
 # (6) infer() keeps rejecting the combination (starlayer-reasoning pins it)

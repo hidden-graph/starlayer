@@ -20,6 +20,7 @@ import re
 from typing import Any
 
 from starlayer.errors import ShapeError
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl.engine.components.registry import (
     REGISTRY,
     ComponentSpec,
@@ -275,7 +276,7 @@ def check_parameter_values(plan: Plan, used: dict) -> None:
                     owner[param] = (comp, path)
     if not any(p not in _NOT_A_CONSTRAINT for param in owner for p in graph.predicates(param)):
         return
-    outcome = validate(graph, parameter_value_shapes(graph), focus_filter=frozenset(used), rules=False, meta_shacl=False, ignore_imports=True)
+    outcome = validate(graph, parameter_value_shapes(graph), focus_filter=frozenset(used), rules=False, meta_shacl=False, entailment=StarEntailment(ignore_imports=True))
     for r in outcome.results:
         found = owner.get(r.shape)
         if found is None or r.focus not in used or found[0] not in used[r.focus]:

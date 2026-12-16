@@ -35,39 +35,32 @@ from starlayer.shacl.engine.terms import (
 def evaluate(
     data_graph: Any,
     shapes_graph: Any = None,
-    ont_graph: Any = None,
     *,
     entailment: Any = None,
-    engine: str = "hermit",
-    timeout: Any = None,
-    cache: str = "auto",
     focus_nodes: Iterable[Any] | None = None,
     properties: Iterable[Any] | None = None,
     rules_entailment: bool = False,
     validate: bool = False,
     plan: Plan | None = None,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
 ) -> Any:
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
 
-    ``entailment`` and the shapes graph's ``sh:entailment`` regimes close the data graph first (``ont_graph`` is visible
-    to that closure only); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
+    ``entailment`` (a ``StarEntailment``, or a regime or iterable of them) and the shapes graph's ``sh:entailment`` regimes close the data graph
+    first (the object's ontology graph is visible to that closure only); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
     shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
     of those predicates. ``validate`` makes the evaluation conformance-gated (module docstring). Returns a new graph (an
     ``StarLayerGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
-    ``imports_loader`` and ``ignore_imports`` override them for this call).
+    the object's ``imports_loader`` and ``ignore_imports`` override them).
     """
-    from starlayer.shacl.engine.entailment import resolve_data_view
-    from starlayer.shacl.engine.imports import resolve_inputs
+    from starlayer.graph.entailment import star_entailment
+    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
     data_graph = engine_view(data_graph, "data graph")
-    shapes, ont_graph = resolve_inputs(data_graph, shapes_graph, ont_graph, imports_loader=imports_loader, ignore_imports=ignore_imports)
+    settings = star_entailment.resolve(entailment)
+    shapes = resolve_run_imports(data_graph, shapes_graph, settings)
     shapes = shapes if shapes is not None else data_graph
-    view = resolve_data_view(
-        data_graph, shapes, entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache
-    )
+    view = resolve_data_view(data_graph, shapes, entailment=settings)
     if rules_entailment:
         from starlayer.shacl.engine.rules import apply_rules, entailment_selection
 

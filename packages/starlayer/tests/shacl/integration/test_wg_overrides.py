@@ -18,6 +18,7 @@ from build_meta_shapes import (
 from starlayer.graph import StarLayerGraph as Graph
 from starlayer.shacl import validate
 from tests.support.terms import NamedNode
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 SH = "http://www.w3.org/ns/shacl#"
 _PREFIXES = (
@@ -61,7 +62,7 @@ FIXED_UPSTREAM = {
 def _conforms(shapes_ttl: str, meta: Graph) -> bool:
     shapes = Graph()
     shapes.parse(data=_PREFIXES + shapes_ttl, format="turtle")
-    return validate(shapes, meta, ignore_imports=True).conforms
+    return validate(shapes, meta, entailment=StarEntailment(ignore_imports=True)).conforms
 
 
 @pytest.fixture(scope="module")

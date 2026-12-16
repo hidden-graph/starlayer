@@ -37,12 +37,16 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError
 from starlayer.graph import terms
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.graph.namespaces import DCTERMS, RDFS, SH
 from starlayer.shacl.engine import xsd_values
 from starlayer.shacl.engine.terms import engine_view, to_engine
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.shapes_graphs import referenced_shapes
 from starlayer.shacl.validator import validate
+
+#: the self-checks read the shapes and data as they are: nothing they import is part of the derivation
+_NO_IMPORTS = StarEntailment(ignore_imports=True)
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 _SH_NS = "http://www.w3.org/ns/shacl#"
@@ -361,7 +365,7 @@ def _check_view(shapes: Any, data: Any, shape_node: Any, target: _Target) -> Any
 
 
 def _self_check(data: Any, shapes: Any, shape_node: Any, target: _Target) -> None:
-    result = validate(data, shacl_graph=_check_view(shapes, data, shape_node, target), ignore_imports=True)
+    result = validate(data, shacl_graph=_check_view(shapes, data, shape_node, target), entailment=_NO_IMPORTS)
     if result.conforms:
         return
     raise ExecutionError(
@@ -575,7 +579,7 @@ def _violated_values(
     for keep in values:
         probe = view.empty_like() if hasattr(view, "empty_like") else type(view)()
         probe.extend(t for t in view.triples((None, None, None)) if not (t[0] == source and t[1] == pred and t[2] != keep))
-        report = validate(data, shacl_graph=probe, ignore_imports=True, build="graph").report_graph
+        report = validate(data, shacl_graph=probe, entailment=_NO_IMPORTS, build="graph").report_graph
         if any(v["component"] == component and v["source_shape"] == source for v in _iter_violations(report)):
             broken.append(keep)
     return broken or values
@@ -707,7 +711,7 @@ def _derive_with_template(
 
     specs = Plan(working).components()
     changes = _Changes()
-    detect = validate(data, shacl_graph=_check_view(working, data, shape_node, target), ignore_imports=True, build="graph")
+    detect = validate(data, shacl_graph=_check_view(working, data, shape_node, target), entailment=_NO_IMPORTS, build="graph")
     seen: set[tuple[Any, Any]] = set()
     violations = sorted(
         (v for v in _iter_violations(detect.report_graph) if v["source_shape"] is not None and v["component"] is not None),
@@ -800,8 +804,7 @@ def derive_shape(
     ignored_properties: Any = None,
     use_default_ignored_properties: bool = True,
     include_subclasses: bool = True,
-    imports_loader: Any = None,
-    ignore_imports: bool | None = None,
+    entailment: Any = None,
 ) -> Any:
     """Derive one closed ``sh:NodeShape`` from the data: a StarLayer feature, not part of SHACL. It exists so that a shape can be
     started from the data that is already there and then edited, instead of written from nothing. Returns a new
@@ -853,8 +856,9 @@ def derive_shape(
     those that have other properties.
 
     The ``owl:imports`` of ``template_graph`` (the shapes graph here) are resolved, so a template shape may reference shapes it imports, and
-    those of ``graph`` are checked, as for ``validate()`` (each graph's own ``imports_loader`` / ``ignore_imports``; ``imports_loader`` and
-    ``ignore_imports`` override them for this call). The data graph's imported triples are not part of the data the shape is derived from.
+    those of ``graph`` are checked, as for ``validate()`` (each graph's own ``imports_loader`` / ``ignore_imports``; those of ``entailment``, a
+    ``StarEntailment``, override them for this call: only its imports settings are read, since the shape is derived from the data as it is, so no
+    regime applies). The data graph's imported triples are not part of the data the shape is derived from.
 
     Raises:
         ExecutionError: (kind ``"import"``) An ``owl:imports`` of ``graph`` or ``template_graph`` is not resolved.
@@ -867,6 +871,10 @@ def derive_shape(
     from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
 
+    from starlayer.graph.entailment import star_entailment
+
+    settings = star_entailment.resolve(entailment)
+    imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
     problems = ImportProblems()  # the data graph's and the template's imports: one error for both
     with_data_imports(None, data, imports_loader, ignore_imports, collect=problems)
     shape_term = None if shape is None else _as_term(shape, "shape", allowed=(ox.NamedNode,))

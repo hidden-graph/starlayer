@@ -40,7 +40,7 @@ def _real(caller: str, entailment, **kw):
         return _caught(lambda: g.query("ASK {}", entailment=StarEntailment(entailment, **kw)))
     if caller == "infer":
         return _caught(lambda: g.infer(StarEntailment(entailment, **kw)))
-    return _caught(lambda: entailed_view(g, entailment, **kw))
+    return _caught(lambda: entailed_view(g, StarEntailment(entailment, **kw)))
 
 
 def _normalised(entailment, **kw):
@@ -161,14 +161,14 @@ def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_with_the_graphs_
         StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
     assert calls == [n("lib")]
-    inferred = StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None, ignore_imports=True)
+    inferred = StarRuleSet(RULES).infer(_importing(graph_loader), entailment=StarEntailment(None, ignore_imports=True))
     assert (n("a"), n("anc"), n("b")) in set(inferred.triples())
     assert calls == [n("lib")]  # ignore_imports=True asked nobody
 
 
 def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs():
     """Pinned at stage 1 as "with a regime, through ``graph.infer()`` with the graph's loader, the rule set's not consulted". Since stage 4 the
-    loader is the call's, else the rule set's, else the graph's, for the data graph's ``owl:imports`` as for the rule text's ``IMPORTS``."""
+    loader is the object's (the call's, else the rule set's), else the graph's, for the data graph's ``owl:imports`` as for the rule text's ``IMPORTS``."""
     graph_calls: list = []
     rule_set_calls: list = []
 
@@ -184,14 +184,14 @@ def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs(
         lib.add((iri, RDF_TYPE, ONTOLOGY))
         return lib
 
-    rules = StarRuleSet(RULES, imports_loader=rule_set_loader)
-    rules.infer(_importing(graph_loader), entailment=ENTAILMENT.RDFS)
+    rules = StarRuleSet(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=rule_set_loader))
+    rules.infer(_importing(graph_loader))
     assert rule_set_calls == [n("lib")] and graph_calls == []
-    StarRuleSet(RULES).infer(_importing(graph_loader), entailment=ENTAILMENT.RDFS)  # no loader of its own: the graph's
+    StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).infer(_importing(graph_loader))  # no loader on its object: the graph's
     assert graph_calls == [n("lib")]
     # with a loader on neither the import is unresolved
     with pytest.raises(ExecutionError) as caught:
-        StarRuleSet(RULES).infer(_importing(), entailment=ENTAILMENT.RDFS)
+        StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).infer(_importing())
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
 
 

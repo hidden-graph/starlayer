@@ -3,6 +3,7 @@ from starlayer.graph import StarLayerGraph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import text
 from tests.support.terms import RDF, NamedNode, Namespace, lit
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -44,18 +45,21 @@ def test_the_processor_settings_use_the_names_a_run_records():
     from starlayer.graph import ENTAILMENT
     from starlayer.shacl.engine.api import _owl_direct_options
     from starlayer.shacl.engine.report import _OPTION
-    from starlayer.shacl.validator import SLOPT_NAMES
+    from starlayer.shacl.validator import ENTAILMENT_SLOPT_NAMES, SLOPT_NAMES
 
     processor = StarShaclProcessor(
-        _shapes(), entailment=ENTAILMENT.RDFS, ignore_imports=True, meta_shacl=True,
-        subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()], imports_loader=lambda iri: None,
+        _shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True, imports_loader=lambda iri: None), meta_shacl=True,
+        subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()],
     )
     report = processor.validate(_valid_data(), include_used_configuration=True)
     recorded = {str(p.value)[len(_OPTION):] for _s, p, _o in report.report_graph if str(p.value).startswith(_OPTION)}
-    owl_direct = set(_owl_direct_options([ENTAILMENT["OWL-Direct"]], 1, 2, 3))
+    owl_direct = set(_owl_direct_options(StarEntailment(ENTAILMENT["OWL-Direct"])))
     assert owl_direct == {"engine", "timeout", "cache"}
-    assert set(SLOPT_NAMES.values()) - owl_direct <= recorded
-    assert set(SLOPT_NAMES) <= set(json.loads(processor.to_json()))
+    # the processor's own options and the fields of its object are recorded under the slopt: names the saved reports have always had
+    assert (set(SLOPT_NAMES.values()) | set(ENTAILMENT_SLOPT_NAMES.values())) - owl_direct <= recorded
+    shown = json.loads(processor.to_json())
+    assert set(SLOPT_NAMES) <= set(shown)
+    assert set(ENTAILMENT_SLOPT_NAMES) <= set(shown["entailment"]) | {"regimes"}
 
 
 def _valid_data() -> StarLayerGraph:
@@ -265,9 +269,9 @@ def test_the_owl_direct_settings_are_picked_out_only_for_that_regime() -> None:
     from starlayer.graph.entailment import ENTAILMENT, OWL_DIRECT_REGIME
     from starlayer.shacl.engine.api import _owl_direct_options
 
-    assert _owl_direct_options([OWL_DIRECT_REGIME, ENTAILMENT.RDFS.value], "hermit", 30, "auto") == {"engine": "hermit", "timeout": 30, "cache": "auto"}
-    assert _owl_direct_options(ENTAILMENT.RDFS, "hermit", None, "auto") == {}
-    assert _owl_direct_options(None, "hermit", None, "auto") == {}
+    assert _owl_direct_options(StarEntailment([OWL_DIRECT_REGIME, ENTAILMENT.RDFS.value], engine="hermit", timeout=30, cache="auto")) == {"engine": "hermit", "timeout": 30, "cache": "auto"}
+    assert _owl_direct_options(StarEntailment(ENTAILMENT.RDFS)) == {}
+    assert _owl_direct_options(StarEntailment(None)) == {}
 
 
 class TestUsedGraphsFallBackToGraphIdentifier:

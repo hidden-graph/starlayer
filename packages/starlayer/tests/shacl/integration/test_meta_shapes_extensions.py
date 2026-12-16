@@ -31,6 +31,7 @@ from starlayer.shacl.meta_shapes import (
     sparql_query_problems,
 )
 from tests.support.terms import NamedNode, Namespace, lit
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -390,7 +391,7 @@ def test_data_graph_owl_imports_without_ontology_type_is_an_info_note_that_does_
     outcome = meta_validate(shapes)
     assert outcome.conforms is True
     assert "Info" in outcome.report_text
-    _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", ignore_imports=True)
+    _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", entailment=StarEntailment(ignore_imports=True))
 
 
 def test_data_graph_with_owl_ontology_type_passes() -> None:
@@ -401,7 +402,7 @@ def test_data_graph_with_owl_ontology_type_passes() -> None:
         @prefix owl: <http://www.w3.org/2002/07/owl#> .
         ex:MyDataGraph a sh:DataGraph, owl:Ontology ; owl:imports ex:Other .
         """,
-        ignore_imports=True,
+        entailment=StarEntailment(ignore_imports=True),
     )
 
 

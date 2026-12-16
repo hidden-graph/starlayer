@@ -20,6 +20,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import ShapeError
+from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl.engine.naming import describe, short
 from starlayer.shacl.engine.terms import (
     SH,
@@ -219,6 +220,10 @@ def _combined_meta(extras: tuple, parameter_shapes: Any) -> tuple[Any, dict]:
     return entry
 
 
+#: the meta check reads the shapes graph as it is: its imports were resolved (or ignored) before it runs
+_NO_IMPORTS = StarEntailment(ignore_imports=True)
+
+
 def meta_validate(
     shapes_graph: Any,
     *,
@@ -285,7 +290,7 @@ def meta_validate(
     if scoped and not scope.full:
         kwargs["focus_filter"] = frozenset(scope.nodes)
     outcome = engine_validate(shapes_graph, meta, conformance_disallows=disallows, rules=False,
-                              meta_shacl=False, ignore_imports=True, **kwargs)
+                              meta_shacl=False, entailment=_NO_IMPORTS, **kwargs)
     result = MetaResult(
         conforms=outcome.conforms,
         report_graph=lambda: outcome.report_graph,  # (written when a caller reads it: a shapes graph that conforms never is)

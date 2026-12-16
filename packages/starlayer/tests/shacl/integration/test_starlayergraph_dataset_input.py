@@ -2,6 +2,7 @@ from starlayer.graph import StarLayerDataset
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace, lit
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 
@@ -120,7 +121,7 @@ class TestOntGraphDatasetAutoUnion:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, entailment=ENTAILMENT.RDFS).validate(
+        result = StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).validate(
             data_graph=data,
             meta_shacl=False,
         )

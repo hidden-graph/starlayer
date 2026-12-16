@@ -9,6 +9,7 @@ from starlayer.graph import StarLayerGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
 from tests.support.terms import Namespace
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 EX = Namespace("http://example.org/")
 PFX = (
@@ -175,10 +176,10 @@ def test_with_an_ontology_graph_that_has_the_subclass_triple() -> None:
     shapes, data = build("sh:class", subclass_in="data")
     ont = g(SUBCLASS)
     shapes_only, data_only = build("sh:class")
-    p = StarShaclProcessor(shapes_only, ont_graph=ont, entailment=ENTAILMENT.RDFS)
+    p = StarShaclProcessor(shapes_only, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
     assert p.validate(data_only).conforms is True  # the ontology graph already contributes (to entailment)
     assert p.validate(data_only, subclass_of_in_shapes_graph=True).conforms is True  # nothing breaks, nothing is counted twice
-    p2 = StarShaclProcessor(shapes_only, ont_graph=g("ex:Cat rdfs:subClassOf ex:Animal ."))
+    p2 = StarShaclProcessor(shapes_only, entailment=StarEntailment(ont_graph=g("ex:Cat rdfs:subClassOf ex:Animal .")))
     assert p2.validate(data_only, subclass_of_in_shapes_graph=True).conforms is True
     assert shapes is not None and data is not None
 

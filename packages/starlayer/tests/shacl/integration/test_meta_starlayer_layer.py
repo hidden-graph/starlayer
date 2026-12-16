@@ -17,6 +17,7 @@ from starlayer.shacl.engine.builtin_functions import (
     TIME_ZONE_PROBLEM,
 )
 from starlayer.shacl.meta_shapes import meta_validate, sparql_query_problems
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 SH = "http://www.w3.org/ns/shacl#"
 STSH = "https://github.com/hidden-graph/starlayer/ns/shacl#"
@@ -76,15 +77,15 @@ def test_shacl_shacl_alone_has_no_function_call_and_misses_only_these_two_checks
     base = starontology.get_ontology_graph("shacl_shacl")
     assert not [o for o in base.objects(None, None) if isinstance(o, ox.Literal) and ("regexProblem" in o.value or "sparqlProblem" in o.value)]
     for body in (BAD_PATTERN, BAD_QUERY):
-        outcome = engine_validate(graph(body), base, rules=False, meta_shacl=False, ignore_imports=True)
+        outcome = engine_validate(graph(body), base, rules=False, meta_shacl=False, entailment=StarEntailment(ignore_imports=True))
         assert not sources(outcome.report_graph) & {REGEX_SHAPE, QUERY_SHAPE}
 
 
 def test_shacl_shacl_with_the_layer_reports_both():
     base = starontology.get_ontology_graph("shacl_shacl")
     base.extend(list(starontology._load_private("shacl_shacl_starlayer").triples((None, None, None))))
-    assert REGEX_SHAPE in sources(engine_validate(graph(BAD_PATTERN), base, rules=False, meta_shacl=False, ignore_imports=True).report_graph)
-    assert QUERY_SHAPE in sources(engine_validate(graph(BAD_QUERY), base, rules=False, meta_shacl=False, ignore_imports=True).report_graph)
+    assert REGEX_SHAPE in sources(engine_validate(graph(BAD_PATTERN), base, rules=False, meta_shacl=False, entailment=StarEntailment(ignore_imports=True)).report_graph)
+    assert QUERY_SHAPE in sources(engine_validate(graph(BAD_QUERY), base, rules=False, meta_shacl=False, entailment=StarEntailment(ignore_imports=True)).report_graph)
 
 
 @pytest.mark.parametrize("body, shape", [(BAD_PATTERN, REGEX_SHAPE), (BAD_QUERY, QUERY_SHAPE)])

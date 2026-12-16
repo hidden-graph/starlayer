@@ -12,6 +12,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarLayerDataset, StarLayerGraph
 from tests.support.datasets import dataset_of
+from starlayer.graph.entailment.star_entailment import StarEntailment
 
 SHAPES = """
 @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -178,7 +179,7 @@ def test_ontology_graph_validates_as_data():
     from starlayer.shacl import validate
 
     shapes = starontology.get_ontology_graph("shacl_shacl")
-    result = validate(_ox(SHAPES), shacl_graph=shapes, ignore_imports=True)
+    result = validate(_ox(SHAPES), shacl_graph=shapes, entailment=StarEntailment(ignore_imports=True))
     assert_ox(result.report_graph, max_prefixes=20)  # the shapes graph's own prefixes come along
 
 

@@ -5,6 +5,7 @@ import time
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarEntailment
 from starlayer.graph import StarLayerGraph as Graph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl.engine import entailment as _entailment
@@ -56,10 +57,10 @@ def _both(data_ttl, shapes_ttl, *, entailment=None, ont_ttl=None, declare=None):
     if declare is not None:
         shapes_old.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
         shapes_new.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
-    old = old_validate(_g(data_ttl), shapes_old, _g(ont_ttl) if ont_ttl else None, meta_shacl=False, entailment=entailment)
+    old = old_validate(_g(data_ttl), shapes_old, meta_shacl=False, entailment=StarEntailment(entailment, ont_graph=_g(ont_ttl) if ont_ttl else None))
     data = _g(data_ttl)
     before = set(data)
-    view = resolve_data_view(data, shapes_new, entailment=entailment, ont_graph=_g(ont_ttl) if ont_ttl else None)
+    view = resolve_data_view(data, shapes_new, entailment=StarEntailment(entailment, ont_graph=_g(ont_ttl) if ont_ttl else None))
     new = engine_validate(view, shapes_new)
     assert set(data) == before, "the caller's graph is not mutated"
     return _old_signature(old), _new_signature(new)
@@ -96,7 +97,7 @@ def test_ont_graph_axiom_is_seen_but_not_copied() -> None:
     ont = PFX + "ex:worksAt rdfs:domain ex:Employee ."
     old, new = _both(data, SHAPES, entailment=ENTAILMENT.RDFS, ont_ttl=ont)
     assert old == new and old[0] is False
-    view = entailed_view(_g(data), ENTAILMENT.RDFS, _g(ont))
+    view = entailed_view(_g(data), StarEntailment(ENTAILMENT.RDFS, ont_graph=_g(ont)))
     assert (EX.worksAt, RDFS.domain, EX.Employee) not in view
     assert (EX.alice, RDF.type, EX.Employee) in view
 
