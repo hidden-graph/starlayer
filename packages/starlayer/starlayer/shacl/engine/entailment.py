@@ -82,7 +82,7 @@ def run_settings(entailment: Any = None, shapes_graph: Any = None) -> Any:
         if viewed is not ont:
             changes["ont_graph"] = viewed
     declared = declared_regimes(shapes_graph) if shapes_graph is not None else frozenset()
-    extra = {text(r) for r in declared} - settings.regimes
+    extra = {text(r) for r in declared} - settings.entailment
     if not changes and not extra:
         return settings
     return settings._derive(extra=extra, **changes)
@@ -118,10 +118,10 @@ def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
     says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it)."""
     data_graph = engine_view(data_graph)
     settings = star_entailment.resolve(entailment)
-    if not settings.regimes:
+    if not settings.entailment:
         return data_graph
     # validation keeps what it did before: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
-    report = OWL_DIRECT_REGIME not in settings.regimes
+    report = OWL_DIRECT_REGIME not in settings.entailment
     return settings.view(data_graph, _report_inconsistent=report)
 
 

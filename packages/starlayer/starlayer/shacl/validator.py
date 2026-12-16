@@ -504,7 +504,7 @@ _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIM
 # The processor options that ``validate(include_used_configuration=True)`` also records, under these ``slopt:`` names, and the fields of the
 # processor's ``StarEntailment`` that it records. A test checks every name here against what a run records, so the two views cannot drift
 # apart. The rest of the recorded names are per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of
-# the settings below are not recorded. ``regimes`` is recorded as ``entailment``; ``engine``, ``timeout`` and ``cache`` only when OWL-Direct is
+# the settings below are not recorded. ``entailment`` is recorded under the same name; ``engine``, ``timeout`` and ``cache`` only when OWL-Direct is
 # in effect (they do nothing for another regime); ``imports_loader`` as ``shapesGraphLoader`` (that one was set, not which).
 SLOPT_NAMES = {
     "entailment": "entailment",
@@ -513,7 +513,7 @@ SLOPT_NAMES = {
     "meta_shapes_extra": "metaShapesExtra",
 }
 ENTAILMENT_SLOPT_NAMES = {
-    "regimes": "entailment",
+    "entailment": "entailment",
     "ignore_imports": "ignoreImports",
     "engine": "engine",
     "timeout": "timeout",

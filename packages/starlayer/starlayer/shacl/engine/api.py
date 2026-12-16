@@ -137,7 +137,7 @@ def _identity_of(graph: Any) -> Any:
 def _owl_direct_options(settings: Any) -> dict[str, Any]:
     """The OWL-Direct settings (``engine``, ``timeout``, ``cache``) of the run's object when that regime is in effect: they change what is
     derived, and do nothing for any other regime."""
-    if OWL_DIRECT_REGIME not in settings.regimes:
+    if OWL_DIRECT_REGIME not in settings.entailment:
         return {}
     return {"engine": settings.engine, "timeout": settings.timeout, "cache": settings.cache}
 
@@ -342,7 +342,7 @@ def validate(
             "abortOnFirst": abort_on_first,
             "maxValidationDepth": max_validation_depth,
             "rules": rules,
-            "entailment": [ox.NamedNode(r) for r in sorted(settings.regimes)] or None,
+            "entailment": [ox.NamedNode(r) for r in sorted(settings.entailment)] or None,
             "conformanceDisallows": conformance_disallows,
             "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,

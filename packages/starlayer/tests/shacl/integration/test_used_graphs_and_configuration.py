@@ -59,7 +59,7 @@ def test_the_processor_settings_use_the_names_a_run_records():
     assert (set(SLOPT_NAMES.values()) | set(ENTAILMENT_SLOPT_NAMES.values())) - owl_direct <= recorded
     shown = json.loads(processor.to_json())
     assert set(SLOPT_NAMES) <= set(shown)
-    assert set(ENTAILMENT_SLOPT_NAMES) <= set(shown["entailment"]) | {"regimes"}
+    assert set(ENTAILMENT_SLOPT_NAMES) <= set(shown["entailment"]) | {"entailment"}
 
 
 def _valid_data() -> StarLayerGraph:

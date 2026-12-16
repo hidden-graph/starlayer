@@ -130,7 +130,7 @@ class StarQuery:
             return None
         if isinstance(self.entailment, StarEntailment):
             return self.entailment.to_dict()
-        return sorted(resolve(self.entailment).regimes)
+        return sorted(resolve(self.entailment).entailment)
 
     def run(self, graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``graph``.

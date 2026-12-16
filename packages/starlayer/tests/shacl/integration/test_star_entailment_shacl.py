@@ -90,7 +90,7 @@ def test_a_changed_setting_of_the_shared_object_reaches_the_processor_that_holds
     p = StarShaclProcessor(g(SHAPES), entailment=mine)
     d = data()
     assert violations(p.validate(d)) == 2
-    mine.regimes = None  # the processor keeps a reference, so it sees the change (and the copies were dropped)
+    mine.entailment = None  # the processor keeps a reference, so it sees the change (and the copies were dropped)
     assert p.validate(d).conforms is False  # class targets read rdfs:subClassOf from the data anyway
     assert p.entailment is mine
 
@@ -136,9 +136,9 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     d = data()
     assert violations(validate(d, declared, entailment=mine)) == 2
     assert violations(StarShaclProcessor(declared, entailment=mine).validate(d)) == 2
-    assert mine.to_dict() == before and mine.regimes == frozenset()
+    assert mine.to_dict() == before and mine.entailment == frozenset()
     result = apply_rules(d, declared, entailment=mine)
-    assert result.inferred_graph is not None and mine.regimes == frozenset()
+    assert result.inferred_graph is not None and mine.entailment == frozenset()
     # validate(), the processor and apply_rules() on the same object and shapes graph found the one copy the override made
     assert len(builds) == 1
     mine.cache = "auto"  # still the user's, still writable (and the copies it kept are dropped)
@@ -184,15 +184,15 @@ def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_v
     mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:A a ex:B ."), imports_loader=loader, timeout=None, ignore_imports=False)
     processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()])
     shown = json.loads(processor.to_json())
-    assert shown["entailment"]["regimes"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarLayerGraph", "triples": 1}
+    assert shown["entailment"]["entailment"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarLayerGraph", "triples": 1}
     assert shown["entailment"]["ignore_imports"] is False and shown["entailment"]["imports_loader"].endswith("<lambda>")
     assert not {"engine", "timeout", "cache", "ont_graph", "imports_loader", "ignore_imports"} & set(shown)  # flat keys are gone
     assert set(SLOPT_NAMES) <= set(shown)
     assert {"engine", "timeout", "cache", "imports_loader", "ignore_imports"} <= set(shown["entailment"])
-    assert set(ENTAILMENT_SLOPT_NAMES) <= {"regimes", *shown["entailment"]}
+    assert set(ENTAILMENT_SLOPT_NAMES) <= {"entailment", *shown["entailment"]}
     bare = json.loads(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).to_json())
     assert set(bare["entailment"]) == set(shown["entailment"])  # a bare regime shows the same shape
-    assert json.loads(StarShaclProcessor(g(SHAPES)).to_json())["entailment"]["regimes"] == []
+    assert json.loads(StarShaclProcessor(g(SHAPES)).to_json())["entailment"]["entailment"] == []
 
 
 # ---- the processor's entailment attribute -----------------------------------------------------------------------------------------
@@ -200,9 +200,9 @@ def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_v
 
 def test_the_entailment_attribute_is_the_object_and_can_be_assigned():
     p = StarShaclProcessor(g(SHAPES))
-    assert p.entailment.regimes == frozenset()
+    assert p.entailment.entailment == frozenset()
     p.entailment = ENTAILMENT.RDFS
-    assert p.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
+    assert p.entailment.entailment == StarEntailment(ENTAILMENT.RDFS).entailment
     mine = StarEntailment(ENTAILMENT.RDFS)
     p.entailment = mine
     assert p.entailment is mine
