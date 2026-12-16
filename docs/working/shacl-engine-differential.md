@@ -212,6 +212,7 @@ Remaining differences and their disposition (after the round-2 fixes the affecte
   violation); the old report copies a blank-node focus/value description truncated at depth, the engine copies the full
   closure (the draft is silent); the old `validate` applies `sh:rule` first, the engine only with `rules=True` or `sh:entailment`.
 - **Decided 2026-12-15 (issue 194):** a declared constraint component whose parameter values break the constraints its own `sh:parameter` declares (SPARQL Extensions 4.2.1, "MAY use these constraint parameters to prevent the execution") is a `ShapeError` kind `"compile"` when the plan is compiled (and per call for the module functions), not a silent conformance; a node-expression value is not refused (checked when computed).
+- **Decided 2026-12-15 (issue 174):** a component with one parameter: one constraint per value, conjunction (Core 2.1.1). A shape with several values for any parameter of a component that declares more than one parameter (optional ones count, per the Core text "declare more than one parameter") is a `ShapeError` kind `"compile"` at plan compile, naming shape, component and parameter. Replaces the earlier "one evaluation per combination".
 - **Ported:** `salg:NoUnboundProjectedVariablesConstraintComponent`, via a lazy trampoline
   (`shacl/engine/components/extensions.py` -> `sparql/salg/engine_components.py`), so sqe/srl/spexpr gain no dependency on salg.
 Existing salg-related test files (12) still pass: 539 passed.

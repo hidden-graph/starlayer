@@ -54,7 +54,7 @@ def test_module_function_raises_per_call() -> None:
 
 def test_well_formed_values_still_validate() -> None:
     data = graph("ex:a ex:score 80 .")
-    g = shapes("sh:datatype xsd:integer", "ex:p 1, 2", optional_second=True)  # ex:other is optional and missing
+    g = shapes("sh:datatype xsd:integer", "ex:p 1", optional_second=True)  # ex:other is optional and missing (two values of ex:p would be ill-formed, issue 174)
     assert StarShaclProcessor(shacl_graph=g).validate(data_graph=data, meta_shacl=False).conforms is True
     assert validate(data, g).conforms is True
 
