@@ -54,7 +54,7 @@ def _model(node, form):
     shapes = Graph()
     for name in ("shacl_shacl_ui", "shacl_shacl"):
         shapes.extend(list(starontology.get_ontology_graph(name).triples((None, None, None))))
-    data = graph("ex:P a sh:PropertyShape ; sh:path ex:p ; sh:severity sh:Warning ; sh:datatype xsd:string . ex:F a sh:Function ; sh:returnType xsd:string .")
+    data = graph("ex:P a sh:PropertyShape ; sh:path ex:p ; sh:severity sh:Warning ; sh:datatype xsd:string . ex:Q a sh:Parameter ; sh:path ex:q ; sh:datatype xsd:string .")
     star_form = build_form(node_shape=form, shapes_graph=shapes, data_graph=data)
     star_form.load_data(node)
     return star_form
@@ -64,7 +64,7 @@ def test_a_form_offers_the_five_severities_and_the_datatypes():
     model = _model(EX.P, STSH.PropertyShapeForm)
     assert local(model.field(SH.severity).suggested) == ["Violation", "Warning", "Info", "Debug", "Trace"]
     assert local(model.field(SH.datatype).suggested) == DATATYPES + ["langString"]
-    assert local(_model(EX.F, STSH.FunctionForm).field(SH.returnType).suggested) == DATATYPES + ["langString"]
+    assert local(_model(EX.Q, STSH.ParameterForm).field(SH.datatype).suggested) == DATATYPES + ["langString"]
 
 
 def test_the_node_shape_form_offers_them_too():

@@ -529,7 +529,24 @@ sh:resultAnnotation sh:group stsh:DefinitionGroup ;
 sh:returnType sh:group stsh:DefinitionGroup ;
     sh:nodeKind sh:IRI ;
     sh:order 7 ;
-    shui:suggestedValues _:b2 ;
+    shui:suggestedValues (
+        xsd:string
+        xsd:boolean
+        xsd:integer
+        xsd:decimal
+        xsd:double
+        xsd:float
+        xsd:date
+        xsd:dateTime
+        xsd:time
+        xsd:anyURI
+        xsd:gYear
+        xsd:long
+        xsd:int
+        xsd:nonNegativeInteger
+        xsd:positiveInteger
+        rdf:langString
+    ) ;
     stsh:formMaxCount 1 .
 
 sh:rootClass sh:group stsh:ValueTypeGroup ;
@@ -563,7 +580,7 @@ sh:select sh:group stsh:DefinitionGroup ;
 
 sh:severity sh:group stsh:NamingGroup ;
     sh:order 6 ;
-    shui:suggestedValues _:b3 ;
+    shui:suggestedValues _:b2 ;
     stsh:formMaxCount 1 ;
     stsh:nodeFormField true ;
     stsh:propertyFormField true .
@@ -1164,50 +1181,6 @@ stsh:DefinitionGroup a sh:PropertyGroup ;
     sh:description "What a kind of element is, as opposed to what it is called: the query of a SPARQL constraint, the subject, predicate and object of a triple rule, the prefix and namespace of a prefix declaration, the widget and score of a widget score, the members and imports of a shapes graph (GitHub issue #92)."@en ;
     sh:name "Definition"@en ;
     sh:order 0.5 .
-
-stsh:FunctionForm a sh:NodeShape ;
-    rdfs:label "Form for a Function"@en ;
-    sh:property stsh:FunctionForm_rdf_type,
-        stsh:FunctionForm_rdfs_comment,
-        stsh:FunctionForm_rdfs_label,
-        stsh:FunctionForm_sh_parameter,
-        stsh:FunctionForm_sh_returnType ;
-    stsh:formFields ( rdf:type sh:parameter sh:returnType rdfs:label rdfs:comment ) ;
-    stsh:formFor sh:Function .
-
-stsh:FunctionForm_rdf_type a sh:PropertyShape ;
-    sh:group stsh:TypeGroup ;
-    sh:nodeKind sh:IRI ;
-    sh:order 1 ;
-    sh:path rdf:type .
-
-stsh:FunctionForm_rdfs_comment a sh:PropertyShape ;
-    sh:group stsh:NamingGroup ;
-    sh:nodeKind sh:Literal ;
-    sh:order 4 ;
-    sh:path rdfs:comment ;
-    stsh:secondary true .
-
-stsh:FunctionForm_rdfs_label a sh:PropertyShape ;
-    sh:group stsh:NamingGroup ;
-    sh:nodeKind sh:Literal ;
-    sh:order 3 ;
-    sh:path rdfs:label ;
-    stsh:secondary true .
-
-stsh:FunctionForm_sh_parameter a sh:PropertyShape ;
-    sh:group stsh:RulesGroup ;
-    sh:nodeKind sh:BlankNodeOrIRI ;
-    sh:order 5 ;
-    sh:path sh:parameter .
-
-stsh:FunctionForm_sh_returnType a sh:PropertyShape ;
-    sh:group stsh:DefinitionGroup ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:order 7 ;
-    sh:path sh:returnType ;
-    shui:suggestedValues _:b2 .
 
 stsh:GraphForm a sh:NodeShape ;
     rdfs:label "Form for a Graph"@en ;
@@ -1824,7 +1797,7 @@ stsh:NodeShapeForm_sh_severity a sh:PropertyShape ;
     sh:nodeKind sh:IRI ;
     sh:order 6 ;
     sh:path sh:severity ;
-    shui:suggestedValues _:b3 .
+    shui:suggestedValues _:b2 .
 
 stsh:NodeShapeForm_sh_singleLine a sh:PropertyShape ;
     sh:datatype xsd:boolean ;
@@ -2613,7 +2586,7 @@ stsh:PropertyShapeForm_sh_severity a sh:PropertyShape ;
     sh:nodeKind sh:IRI ;
     sh:order 6 ;
     sh:path sh:severity ;
-    shui:suggestedValues _:b3 .
+    shui:suggestedValues _:b2 .
 
 stsh:PropertyShapeForm_sh_singleLine a sh:PropertyShape ;
     sh:datatype xsd:boolean ;
@@ -2946,7 +2919,7 @@ stsh:SPARQLConstraintForm_sh_severity a sh:PropertyShape ;
     sh:nodeKind sh:IRI ;
     sh:order 6 ;
     sh:path sh:severity ;
-    shui:suggestedValues _:b3 .
+    shui:suggestedValues _:b2 .
 
 stsh:SPARQLRuleForm a sh:NodeShape ;
     rdfs:label "Form for a SPARQLRule"@en ;
@@ -3708,25 +3681,6 @@ stsh:secondary a rdf:Property ;
     rdfs:label "secondary"@en ;
     rdfs:range xsd:boolean .
 
-_:b2 rdf:first xsd:string ;
-    rdf:rest (
-        xsd:boolean
-        xsd:integer
-        xsd:decimal
-        xsd:double
-        xsd:float
-        xsd:date
-        xsd:dateTime
-        xsd:time
-        xsd:anyURI
-        xsd:gYear
-        xsd:long
-        xsd:int
-        xsd:nonNegativeInteger
-        xsd:positiveInteger
-        rdf:langString
-    ) .
-
 _:b0 rdf:first xsd:string ;
     rdf:rest (
         xsd:boolean
@@ -3746,7 +3700,7 @@ _:b0 rdf:first xsd:string ;
         rdf:langString
     ) .
 
-_:b3 rdf:first sh:Violation ;
+_:b2 rdf:first sh:Violation ;
     rdf:rest ( sh:Warning sh:Info sh:Debug sh:Trace ) .
 
 _:b1 rdf:first sh:IRI ;
