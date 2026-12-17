@@ -461,9 +461,9 @@ nl:02.04-a2e50007 a slkg:NotebookExample ;
 nl:02.05-a2e5000d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "a2e5000d" ;
-    slkg:cellHash "374a60ce7b8fbd6b" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Pairs the blank nodes of a changed graph with those of the original so that diff finds only the real change, and lists how each blank node was paired." ;
+    slkg:cellHash "1e6ec89f59e8c7db" ;
+    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    rdfs:comment "Pairs the blank nodes of a changed graph with those of the original so that diff finds only the real change." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.bnode_align.align_blank_nodes" .
 

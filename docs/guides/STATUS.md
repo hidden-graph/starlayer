@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 22 guides, in the table below.
 
-**Signed Off (11 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.06, 02.07, 02.08, 03.01, 03.02, 03.04.
+**Signed Off (12 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.04.
 
-**Good (11 of 44):** 02.05, 03.03, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (10 of 44):** 03.03, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -101,7 +101,7 @@ Cross-cutting:
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.04 Reading and building graph content | 2026-12-13 | 2026-12-13 | yes | Signed Off |
-| 02.05 Combining and comparing graphs | 2026-12-15 | 2026-12-15 | yes | Good |
+| 02.05 Combining and comparing graphs | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.06 Inferencing using RDF, RDFS and OWL 2 RL | 2026-12-16 | 2026-12-16 | yes | Signed Off |
 | 02.07 OWL 2 DL reasoning | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 02.08 OWL 2 Manchester syntax | 2026-12-15 | 2026-12-15 | yes | Signed Off |
@@ -157,7 +157,7 @@ Cross-cutting:
 
 **02.04 Reading and building graph content** (High, signed off 2026-12-13). Terms, triples and quads, Turtle text, lists, `set`/`value`/`add` writes, transitive walks, prefixes and `profile()`, reviewed with the maintainer. Sections are numbered 02.04.x; the imports and `Quad` are in the first cell; each section builds the graph it uses; the `profile()` and dataset profile print `to_json()`; `quads()` shows 4-tuples; `set_default_prefixes` puts the process default back. It needs the `to-json-completeness` work, which is merged.
 
-**02.05 Combining and comparing graphs** (Medium, good). Reviewed with the maintainer, not yet signed off. Set operators with the in-place forms listed; `diff` and `GraphDelta` described as wrappers over the set operations, with `undo()` (new) and `to_json()`; blank-node matching with the three pair kinds (`exact`, `approximate`, `unmatched`), `min_overlap`, `max_changes` and a second example; skolemizing with a required `authority`; `owl:imports` moved last, with `mode="in-place"`, the failing import and `ignore_imports`. Notes: the skolem IRIs in the output carry random labels, so they differ on each run; the opening has no concrete example sentence (suggested, not accepted).
+**02.05 Combining and comparing graphs** (Medium). Signed off 2026-12-17. Set operators with the in-place forms listed; `diff` and `GraphDelta` described as wrappers over the set operations, with `undo()` (new) and `to_json()`; blank-node matching with the three pair kinds (`exact`, `approximate`, `unmatched`), `min_overlap`, `max_changes` and a second example; skolemizing with a required `authority`; `owl:imports` moved last, with `mode="in-place"`, the failing import and `ignore_imports`. Notes: the skolem IRIs in the output carry random labels, so they differ on each run; the opening has no concrete example sentence (suggested, not accepted).
 
 **02.06 Inferencing using RDF, RDFS and OWL 2 RL** (High, signed off 2026-12-15). The central reasoning guide, with before and after output per regime, delta and in-place modes and a regime table. Reviewed with the maintainer: an install cell for StarLayer and starlayer-reasoning in the style of Getting Started; `to_table()` queries in place of the full after-graph for the `equivalentClass`, property-characteristics and `sameAs` examples and for alice's types in RDFS; `infer(mode="in-place")` shown returning the graph; the delta example says why 11 of the 15 new triples are hidden; the regime table says "RDFS data rules" and the mode list gives full section numbers; references to 02.07, 03.04, 05.08, 04.01 and 04.02 are links. Section 02.06.6 (2026-12-16) now introduces the `StarEntailment` object that holds a regime and its settings: when configuration is needed, the ontology and the data (the same graph, `ont_graph=`, `owl:imports` with an `imports_loader`, and `ignore_imports=True`, with an example of each), caching (`cache=`), and a table of every setting with a `to_json()` example. 02.06.1 says `entailment=` takes a regime, a set of regimes or a `StarEntailment`. There is no limitations section (it was drafted and removed at the maintainer's request).
 
