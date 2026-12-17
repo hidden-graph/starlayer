@@ -44,3 +44,17 @@ def test_the_decorator_leaves_the_method_unchanged():
 def test_every_example_of_a_documented_method_runs(method):
     g = StarGraph()
     exec(method.help().example, {"g": g})  # noqa: S102
+
+
+@pytest.mark.parametrize("cls", [StarGraph, StarDataset])
+def test_every_public_method_and_setting_has_a_group_and_a_description(cls):
+    members = cls.help().members
+    assert members
+    assert [m.name for m in members if not m.group] == [] and [m.name for m in members if m.summary.startswith("(no description")] == []
+
+
+def test_one_group_can_be_asked_for():
+    h = StarGraph.help("Lists")
+    assert {m.name.rsplit(".", 1)[-1] for m in h.members} == {"add_list", "set_list", "remove_list"}
+    with pytest.raises(ValueError, match="no group"):
+        StarGraph.help("Nope")

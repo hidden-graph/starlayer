@@ -11,6 +11,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 
+OTHER = "Other"
+#: the order a class shows its groups in: what most callers want first
+GROUP_ORDER = ("Read triples", "Change the graph", "Lists", "Parse and write", "SPARQL and inference", "Prefixes and names",
+               "Quoted triples and annotations", "Named graphs", "Imports", "Store and engine", "Settings")
+
+
 @dataclass(frozen=True)
 class Help:
     name: str
@@ -19,6 +25,7 @@ class Help:
     detail: str = ""
     see: str | None = None
     example: str | None = None
+    group: str | None = None
     members: tuple[Help, ...] = field(default=(), repr=False)
 
     @property
@@ -32,14 +39,18 @@ class Help:
             lines += ["  Example:", *("      " + ln for ln in self.example.splitlines())]
         if self.members:
             width = max(len(_short(m.name)) for m in self.members)
-            lines += ["", *(f"  {_short(m.name):<{width}}  {m.summary}" for m in self.members)]
+            groups: dict[str, list[Help]] = {}
+            for m in self.members:
+                groups.setdefault(m.group or OTHER, []).append(m)
+            for name in sorted(groups, key=lambda g: (g == OTHER, GROUP_ORDER.index(g) if g in GROUP_ORDER else len(GROUP_ORDER), g)):
+                lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {m.summary}" for m in groups[name])]
         return "\n".join(lines)
 
     def __repr__(self) -> str:
         return self.text
 
     def to_json(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"name": self.name, "summary": self.summary, "signature": self.signature, "detail": self.detail, "see": self.see, "example": self.example}
+        out: dict[str, Any] = {"name": self.name, "summary": self.summary, "signature": self.signature, "detail": self.detail, "see": self.see, "example": self.example, "group": self.group}
         if self.members:
             out["members"] = [m.to_json() for m in self.members]
         return out
@@ -69,25 +80,34 @@ def help_of(function: Callable[..., Any], owner: str = "") -> Help:
     except (TypeError, ValueError):
         signature = "(...)"
     name = f"{owner}.{function.__name__}" if owner else function.__name__
-    return Help(name, summary or "(no description yet)", signature, detail, extra.get("see"), extra.get("example"))
+    return Help(name, summary or "(no description yet)", signature, detail, extra.get("see"), extra.get("example"), extra.get("group"))
 
 
-def documented(*, see: str | None = None, example: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Add a guide link (``see``, a guide number) and an example to a method, and give it ``help()``. The method itself is unchanged."""
+def documented(*, group: str | None = None, see: str | None = None, example: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Put a method in a ``group`` of its class's help, add a guide link (``see``) and an example, and give it ``help()``. The method itself is unchanged."""
 
     def attach(function: Callable[..., Any]) -> Callable[..., Any]:
-        function._help_extra = {"see": see, "example": example}  # type: ignore[attr-defined]
+        function._help_extra = {"group": group, "see": see, "example": example}  # type: ignore[attr-defined]
         function.help = lambda: help_of(function)  # type: ignore[attr-defined]
         return function
 
     return attach
 
 
-def class_help(cls: type) -> Help:
-    """The ``Help`` of a class: its summary and one line for each public method (its own, and those it inherits)."""
+def class_help(cls: type, group: str | None = None) -> Help:
+    """The ``Help`` of a class: its summary and one line for each public method and setting, in groups (``group`` shows just that one)."""
     summary, detail = _split(cls.__doc__)
     members = []
-    for name, member in inspect.getmembers(cls, inspect.isfunction):
-        if not name.startswith("_") and name != "help":
+    for name, member in inspect.getmembers(cls):
+        if name.startswith("_") or name == "help":
+            continue
+        if inspect.isfunction(member):
             members.append(help_of(member, cls.__name__))
-    return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, tuple(members))
+        elif isinstance(member, property):
+            text, more = _split(member.fget.__doc__ if member.fget else None)
+            members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group="Settings"))
+    if group is not None:
+        members = [m for m in members if (m.group or OTHER) == group]
+        if not members:
+            raise ValueError(f"{cls.__name__} has no group {group!r}; the groups are {sorted({m.group or OTHER for m in class_help(cls).members})}")
+    return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, None, tuple(members))
