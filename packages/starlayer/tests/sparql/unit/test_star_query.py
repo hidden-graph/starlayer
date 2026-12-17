@@ -221,6 +221,59 @@ class TestBoundGraph:
         assert self._subjects(q) == {EX.a.value, EX.b.value}
 
 
+class TestBoundGraphPrefixes:
+    Q = "SELECT ?s WHERE { ?s a ex:Employee }"
+    DATA = "@prefix ex: <http://example.org/> . ex:a a ex:Employee ."
+
+    def test_bound_graph_supplies_undeclared_prefix(self):
+        q = StarQuery(self.Q, data_graph=_graph(self.DATA))
+        assert {r.s.value for r in q.run()} == {EX.a.value}
+
+    def test_unbound_query_still_raises_at_creation(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery(self.Q)
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery(self.Q, data_graph=StarGraph())
+
+    def test_precedence_text_then_initns_then_graph(self):
+        g = StarGraph()
+        g.parse(data="<http://example.org/a> a <http://example.org/C> .", format="turtle")
+        g.bind("ex", "http://graph.example/")
+        # the graph's own binding of ex is http://graph.example/, so only a higher source can make this match ex:a
+        assert list(StarQuery("SELECT ?s WHERE { ?s a ex:C }", data_graph=g).run()) == []
+        via_init = StarQuery("SELECT ?s WHERE { ?s a ex:C }", initNs={"ex": EX}, data_graph=g)
+        assert {r.s.value for r in via_init.run()} == {EX.a.value}
+        via_text = StarQuery(
+            "PREFIX ex: <http://example.org/> SELECT ?s WHERE { ?s a ex:C }", initNs={"ex": "http://other.example/"}, data_graph=g
+        )
+        assert {r.s.value for r in via_text.run()} == {EX.a.value}
+
+    def test_per_run_graph_does_not_change_prefixes(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery(self.Q)  # a graph given only to run() is never consulted at creation
+        q = StarQuery(self.Q, data_graph=_graph(self.DATA))
+        assert {r.s.value for r in q.run(_graph(self.DATA))} == {EX.a.value}
+
+    def test_dataset_as_bound_graph(self):
+        from starlayer.graph import StarDataset
+
+        ds = StarDataset()
+        ds.bind("ex", EX)
+        ds.parse(data=self.DATA, format="turtle")
+        assert {r.s.value for r in StarQuery(self.Q, data_graph=ds).run()} == {EX.a.value}
+
+    def test_to_dict_does_not_show_borrowed_prefixes(self):
+        assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["initNs"] is None
+
+
 class TestToDictAndToJson:
     KEYS = {"text", "base", "initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph"}
 

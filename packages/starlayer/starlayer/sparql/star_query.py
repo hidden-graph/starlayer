@@ -59,7 +59,8 @@ class StarQuery:
                 triple-term/annotation syntax).
             base: Optional base IRI, passed through to query preparation.
             initNs: Namespace bindings for the query - bound once here
-                rather than repeated on every :meth:`run` call.
+                rather than repeated on every :meth:`run` call. A prefix is taken from the query's own ``PREFIX`` line first, then
+                from here, then from ``data_graph``'s prefixes.
             initBindings: Initial variable bindings, bound once.
             entailment: What to apply on every :meth:`run` call, unless overridden per call: a ``StarEntailment`` or the shorthand
                 for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
@@ -76,7 +77,9 @@ class StarQuery:
             data_graph: A graph or dataset to run against when :meth:`run` is
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
-                run, including after triples are added or removed.
+                run, including after triples are added or removed. Its prefixes are read once, when the query is made, to check
+                the text; assigning ``data_graph`` later does not check again, and a graph passed to :meth:`run` never changes
+                them. ``to_dict()`` does not list them as ``initNs``.
         """
         self._text = text
         self._base = base
@@ -86,7 +89,10 @@ class StarQuery:
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
         # Oxigraph then rejects a bad query when it runs.
         if not custom_aggregate_functions:
-            parse_sparql(text, base, {k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+            # A prefix the text does not declare comes from initNs, else from the bound graph, as StarGraph.query() resolves it.
+            known = dict(getattr(data_graph, "prefixes", None) or {})
+            known.update({k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+            parse_sparql(text, base, known)
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
