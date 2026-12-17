@@ -18,7 +18,7 @@ What StarLayer does today, and what is planned.
 **Planned / deferred:**
 
 - rdflib 8 compatibility (currently pinned to rdflib 7.x; revisit once a stable rdflib 8 ships).
-- Built-in fetching of owl:imports, and one import mechanism shared by graphs, SHACL and SRL. ([details](https://github.com/hidden-graph/starlayer/blob/shacl-engine/docs/design/future_enhancements.md))
+- Built-in fetching of owl:imports. (The one loader contract shared by graphs, SHACL and SRL exists; only the fetching is still the caller's.) ([details](https://github.com/hidden-graph/starlayer/blob/shacl-engine/docs/design/future_enhancements.md))
 
 ## SPARQL
 
@@ -34,9 +34,9 @@ What StarLayer does today, and what is planned.
 - Parse rule sets and represent them as RDF graphs that convert back to the same rule set (the srl namespace), with SHACL shapes that validate them. ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
 - Rule sets are checked against those shapes as they are parsed, so a malformed rule set is rejected up front.
 - Rule bodies and heads can use RDF 1.2 triple terms, reified triples and annotations; bodies can use the / and ^ property paths. ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
-- IMPORTS of other rule sets, resolved through a loader you supply. ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
+- IMPORTS of other rule sets, resolved through the one imports loader you supply (called with the IRI, and told kind="rules" when it declares kind), together with every other kind of import of a call (the data graph's and the ontology graph's owl:imports are read too, with the rule set's loader first). ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
 - Stratified evaluation: infer new triples, query the result, and show the order in which rules run. ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
-- Optional entailment and SHACL validation of the result.
+- Optional entailment of the data before the rules run (the same regimes, ontology graph, engine, timeout and kept closed copy as query() and SHACL validation, so a second run on an unchanged graph does not close it again), and optional SHACL validation of the result.
 - Verified against the specification's own worked example. ([sparql12-rl](https://www.w3.org/TR/sparql12-rl))
 
 **Planned / deferred:**
@@ -65,7 +65,7 @@ What StarLayer does today, and what is planned.
 - SHACL 1.2 User Interfaces widget selection: choose a widget for each property of a shape using the specification's scoring and matcher rules. ([shacl12-ui](https://www.w3.org/TR/shacl12-ui))
 - Validation reports record the data and shapes graphs used and derive sh:conformsTo, and dcterms:conformsTo when given a profiles graph. ([shacl12-profiling](https://www.w3.org/TR/shacl12-profiling))
 - Named shapes graph modules: validate against one module, extract one, and resolve owl:imports using a loader you supply.
-- Entailment during validation: a shapes graph's sh:entailment declarations, or an inference option, run the same entailment regimes as graph reasoning.
+- Entailment during validation: a shapes graph's sh:entailment declarations, or an entailment option, run the same entailment regimes as graph reasoning.
 
 **Planned / deferred:**
 
