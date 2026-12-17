@@ -383,7 +383,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
         with pytest.raises(TypeError, match=name):
             StarQuery("ASK { ?s ?p ?o }", **{name: value})
         with pytest.raises(TypeError, match=name):
-            StarQuery("ASK { ?s ?p ?o }").run(g, **{name: value})
+            StarQuery("ASK { ?s ?p ?o }").query(g, **{name: value})
 
 
 def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functions_and_the_rule_set():
@@ -511,3 +511,11 @@ def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
     for call in (lambda: StarQuery("ASK { ?s ?p ?o }", graph=StarGraph()), lambda: StarRuleSet(rules_text, graph=StarGraph())):
         with pytest.raises(TypeError, match="graph"):
             call()
+
+
+def test_star_query_runs_a_query_with_query_and_an_update_with_update_and_has_no_run():
+    """``StarQuery.run()`` was renamed ``StarQuery.query()`` (2026-12-17, no alias): the verb matches ``StarGraph.query()``."""
+    from starlayer.sparql import StarQuery
+
+    assert not hasattr(StarQuery, "run")
+    assert callable(StarQuery.query) and callable(StarQuery.update)

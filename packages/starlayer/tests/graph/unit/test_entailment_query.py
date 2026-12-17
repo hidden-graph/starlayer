@@ -607,7 +607,7 @@ class TestCacheModes:
         with pytest.raises(TypeError):
             StarQuery(_QUERY, recompute="auto")
         with pytest.raises(TypeError):
-            StarQuery(_QUERY).run(_graph(), recompute="auto")
+            StarQuery(_QUERY).query(_graph(), recompute="auto")
 
 
 class TestEntailedCopyFollowsItsOwnStore:
@@ -672,27 +672,27 @@ class TestStarQueryOnOxGraph:
     def test_bound_entailment_is_used_and_can_be_overridden(self):
         g = _graph()
         q = StarQuery(_QUERY, entailment=ENTAILMENT.RDFS)
-        assert _col(q.run(g)) == _alice()
-        assert list(q.run(g, entailment=None)) == []
-        assert _col(q.run(g, entailment=ENTAILMENT["OWL-RDF-Based"])) == _alice()
-        assert _col(q.run(g)) == _alice()  # repeated, still bound
+        assert _col(q.query(g)) == _alice()
+        assert list(q.query(g, entailment=None)) == []
+        assert _col(q.query(g, entailment=ENTAILMENT["OWL-RDF-Based"])) == _alice()
+        assert _col(q.query(g)) == _alice()  # repeated, still bound
 
     def test_rdf_regime(self):
         q = StarQuery("SELECT ?p WHERE { ?p a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> }", entailment=ENTAILMENT.RDF)
-        assert set(_col(q.run(_graph()), "p")) == {RDF_TYPE, RDFS_SUBCLASS}
+        assert set(_col(q.query(_graph()), "p")) == {RDF_TYPE, RDFS_SUBCLASS}
 
     def test_works_on_a_dataset(self):
         ds = StarDataset()
         ds.parse(data=_DATA, format="turtle")
-        assert _col(StarQuery(_QUERY, entailment=ENTAILMENT.RDFS).run(ds)) == _alice()
+        assert _col(StarQuery(_QUERY, entailment=ENTAILMENT.RDFS).query(ds)) == _alice()
 
     def test_timeout_is_only_meaningful_for_owl_direct_as_before(self):
         g = _graph()
         with pytest.raises(ValueError, match="only meaningful"):
-            StarQuery(_QUERY, entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).run(g)
+            StarQuery(_QUERY, entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).query(g)
 
     @owl_dl_extra
     @java_required
     def test_timeout_reaches_owl_direct(self):
         with raises_kind("timeout"):
-            StarQuery(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=0.001)).run(_graph(_DISJUNCTIVE))
+            StarQuery(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=0.001)).query(_graph(_DISJUNCTIVE))

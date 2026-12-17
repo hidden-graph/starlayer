@@ -127,7 +127,7 @@ def test_star_query_runs_on_a_bare_pyoxigraph_store():
 
     store = ox.Store()
     store.add(ox.Quad(ox.NamedNode("http://e/a"), ox.NamedNode("http://e/p"), ox.NamedNode("http://e/b"), ox.DefaultGraph()))
-    assert len(list(StarQuery("SELECT ?s { ?s ?p ?o }").run(store))) == 1
+    assert len(list(StarQuery("SELECT ?s { ?s ?p ?o }").query(store))) == 1
 
 
 def test_sparql_query_problems_agrees_with_validate_on_a_file_bound_prefix():

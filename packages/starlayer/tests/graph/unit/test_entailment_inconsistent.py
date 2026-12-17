@@ -70,7 +70,7 @@ class TestOwlRl:
 
     def test_star_query_raises(self):
         with raises_kind("inconsistent"):
-            list(StarQuery(_Q, entailment=RL).run(_g()))
+            list(StarQuery(_Q, entailment=RL).query(_g()))
 
     def test_in_place_infer_leaves_the_graph_unchanged(self):
         g = _g()

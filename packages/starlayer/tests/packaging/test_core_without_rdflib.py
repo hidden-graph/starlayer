@@ -409,7 +409,7 @@ def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     shapes.parse(data='@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:sparql [ sh:prefixes ex: ; sh:select "SELECT $this WHERE { $this ex:p ?o }" ] . ex: sh:declare [ sh:prefix "ex" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .', format="turtle")
     assert list(sparql_query_problems(shapes)) == []
     from starlayer.sparql import StarQuery
-    StarQuery("SELECT * WHERE { ?s ?p ?o }").run(g)
+    StarQuery("SELECT * WHERE { ?s ?p ?o }").query(g)
     print([m for m in sys.modules if m == 'rdflib' or m.startswith('rdflib.')][:3])
     """
     result = subprocess.run(

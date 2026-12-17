@@ -23,9 +23,9 @@ nl:01.01-6f4c59ad a slkg:NotebookExample ;
     slkg:cellId "6f4c59ad" ;
     slkg:cellHash "106af6bebdfd553d" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Makes a StarQuery once from the query text, runs it on a graph with run(), reads the rows as pyoxigraph terms and prints them as a table." ;
+    rdfs:comment "Makes a StarQuery once from the query text, runs it on a graph with query(), reads the rows as pyoxigraph terms and prints them as a table." ;
     slkg:demonstratesIdentifier
-        "starlayer.sparql.star_query.StarQuery.run" .
+        "starlayer.sparql.star_query.StarQuery.query" .
 
 nl:02.01-3f4f3ecb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
@@ -621,7 +621,7 @@ nl:01.01-n101c01 a slkg:NotebookExample ;
     slkg:cellId "n101c01" ;
     slkg:cellHash "cca20039c271fb47" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Binds a data graph to a StarQuery when it is made, and to a StarShaclProcessor afterwards, so run() and validate() need no data graph." ;
+    rdfs:comment "Binds a data graph to a StarQuery when it is made, and to a StarShaclProcessor afterwards, so query() and validate() need no data graph." ;
     slkg:demonstratesIdentifier
-        "starlayer.sparql.star_query.StarQuery.run",
+        "starlayer.sparql.star_query.StarQuery.query",
         "starlayer.shacl.validator.StarShaclProcessor.validate" .

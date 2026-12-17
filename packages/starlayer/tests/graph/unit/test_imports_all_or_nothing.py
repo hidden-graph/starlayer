@@ -279,10 +279,10 @@ def test_a_star_query_loader_beats_the_graph_and_a_call_beats_the_star_query():
     call, bound, graph = _loaders()
     data = importing("root", n("schema"), imports_loader=graph)
     query = StarQuery("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=bound))
-    query.run(data)
+    query.query(data)
     assert bound.calls == [n("schema")] and graph.calls == []
     data2 = importing("root", n("schema"), imports_loader=graph)
-    query.run(data2, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=call))
+    query.query(data2, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=call))
     assert call.calls == [n("schema")] and graph.calls == []
 
 

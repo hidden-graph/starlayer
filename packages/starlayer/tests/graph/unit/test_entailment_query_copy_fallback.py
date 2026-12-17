@@ -161,4 +161,4 @@ def test_the_rewrite_called_directly_still_raises_unsupported():
 
 def test_star_query_finds_the_entailed_answer_through_a_path():
     q = StarQuery(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS)
-    assert _rows(q.run(_graph())) == [(EX + "alice",), (EX + "carol",), (EX + "eve",)]
+    assert _rows(q.query(_graph())) == [(EX + "alice",), (EX + "carol",), (EX + "eve",)]

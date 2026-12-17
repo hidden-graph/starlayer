@@ -113,7 +113,7 @@ def test_star_query_run_rejects_an_unknown_override():
 
     q = StarQuery("SELECT * WHERE { ?s ?p ?o }")
     with pytest.raises(TypeError):
-        q.run(StarGraph(), procesor="x")
+        q.query(StarGraph(), procesor="x")
 
 
 def test_entailment_rewrite_of_very_deep_nesting_is_a_nesting_error():

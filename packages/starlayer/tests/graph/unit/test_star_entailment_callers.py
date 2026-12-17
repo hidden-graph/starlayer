@@ -86,7 +86,7 @@ class TestSharedCopies:
         g = graph()
         obj = StarEntailment(RL)
         assert rows(g.query(Q, entailment=obj)) == {EX + "rex"}
-        assert rows(StarQuery(Q, entailment=obj).run(g)) == {EX + "rex"}
+        assert rows(StarQuery(Q, entailment=obj).query(g)) == {EX + "rex"}
         assert len(builds) == 1
 
     def test_two_objects_hold_separate_copies(self, builds):
@@ -117,22 +117,22 @@ class TestPerCallReplacement:
         data = StarGraph()
         data.add((n("rex"), TYPE, n("Dog")))
         q = StarQuery(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
-        assert rows(q.run(data)) == {EX + "rex"}
-        assert rows(q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == set()  # the bound ont_graph does not fall through
-        assert rows(q.run(data, entailment=ENTAILMENT.RDFS)) == set()
-        assert rows(q.run(data)) == {EX + "rex"}  # and the bound one is unchanged
+        assert rows(q.query(data)) == {EX + "rex"}
+        assert rows(q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == set()  # the bound ont_graph does not fall through
+        assert rows(q.query(data, entailment=ENTAILMENT.RDFS)) == set()
+        assert rows(q.query(data)) == {EX + "rex"}  # and the bound one is unchanged
 
     def test_the_bound_loader_does_not_fall_through_either(self):
         data = StarGraph()
         data.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         data.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
         q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_ontology))
-        q.run(data)
+        q.query(data)
         with pytest.raises(ExecutionError) as caught:
-            q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))
         assert caught.value.kind == "import"
         data.imports_loader = _ontology  # the graph's own loader is the lowest level, as for every call
-        q.run(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+        q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))
 
 
 class TestImports:
