@@ -40,7 +40,7 @@ class TestGetOntologyList:
             "sqe_owl", "sqe_shacl",
             "spexpr_owl", "spexpr_shacl",
             "tree_owl", "tree_shacl",
-            "shacl_shacl", "shacl_vocabulary", "shacl_shacl_ui", "shacl_ui_baseline", "shacl_shacl_ui_scores", "shacl_shacl_rules",
+            "shacl_shacl", "shacl_vocabulary", "shacl_shacl_ui", "shacl_ui_baseline", "shacl_ui_widgets", "shacl_shacl_ui_scores", "shacl_shacl_rules",
         }
 
     def test_sorted_by_name(self):
@@ -64,7 +64,7 @@ class TestGetOntologyList:
         }
         # the scoring catalog is not a shapes graph
         assert {info.name for info in starontology.get_ontology_list() if info.type == "scoring-catalog"} == {
-            "shacl_ui_baseline", "shacl_shacl_ui_scores",
+            "shacl_ui_baseline", "shacl_ui_widgets", "shacl_shacl_ui_scores",
         }
 
     def test_skos_owl_is_type_owl_not_syntax_tree_graph(self):

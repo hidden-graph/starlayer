@@ -1,0 +1,158 @@
+# Widget scores: the W3C's defaults against the baseline
+
+Stage 1 of layering `shacl_ui_baseline` on the W3C widget scores. Nothing here changes a default. Sources: the vendored files in
+`packages/starlayer/starlayer/starontology/_sources/vendor/widgets/` (upstream `w3c/data-shapes` gh-pages, `shacl12-ui/widgets`, commit
+`8479565`, fetched 2026-12-16; see `VENDORED_FROM.md` there), the registered graph `shacl_ui_widgets` built from them, and
+`packages/starlayer/starlayer/starontology/shacl/shacl-ui-baseline.ttl`. Every result below is a run of `select_widgets` on a small shapes
+graph (one node shape, one property shape per row) with one focus node that has one value for each property.
+
+## (a) What the W3C graph defines
+
+26 widgets, each with the type its file gives it. The role of every one is also in the engine's built-in lists, so nothing depends on the catalog typing it.
+
+- `shui:SingleEditor` (16): AutoCompleteEditor, BlankNodeEditor, BooleanEditor, DatePickerEditor, DateTimePickerEditor, DetailsEditor, EnumSelectEditor,
+  InstancesSelectEditor, IRIEditor, NumberFieldEditor, RichTextEditor, SubClassEditor, TextAreaEditor, TextAreaWithLangEditor, TextFieldEditor, TextFieldWithLangEditor.
+- `shui:SingleViewer` (9): BlankNodeViewer, DetailsViewer, HTMLViewer, HyperlinkViewer, ImageViewer, IRIViewer, LabelViewer, LangStringViewer, LiteralViewer.
+- `shui:MultiViewer` (1): ValueTableViewer.
+
+Also in the files: `score-shapes.ttl` (the shapes `shui:isString`, `shui:hasClassConstraint` ... that the scores name; they are the conditions) and
+`score-validator.ttl` (shapes that check score and matcher nodes; the merged graph conforms to them).
+
+## (b) Scores and conditions, in words
+
+"value" is a condition on the value node in the data graph (`shui:dataGraphShape`); "shape" is a condition on the property shape (`shui:shapesGraphShape`).
+The W3C files give most widgets a `shui:WidgetAcceptMatcher` too (22 of 26; ImageViewer, LangStringViewer, LiteralViewer and ValueTableViewer have none); the baseline has none, on purpose. The baseline column is its score and condition.
+
+| widget | W3C scores | baseline |
+|---|---|---|
+| AutoCompleteEditor | matcher: value is an IRI. 10: shape has `sh:nodeKind sh:IRI` and `sh:class` | 4: shape has `shui:searchQuery` |
+| BlankNodeEditor | matcher and 1: value is a blank node | none |
+| BooleanEditor | matcher: value boolean. 20: value boolean; 10: shape datatype boolean | 2: shape datatype boolean |
+| DatePickerEditor | the same, with `xsd:date` | 2 |
+| DateTimePickerEditor | the same, with `xsd:dateTime` | 2 |
+| DetailsEditor | matcher and 0: value is an IRI or blank node | none |
+| EnumSelectEditor | matcher and 30: shape has `sh:in` | 3: shape has `sh:in` |
+| InstancesSelectEditor | matcher: value IRI and shape has `sh:class`. 0: shape has `sh:class` | 3: shape has `sh:class` |
+| IRIEditor | matcher: value IRI. 20: value IRI and shape (`sh:nodeKind sh:IRI`, no `sh:class`); 10: that shape condition alone; 0: value IRI | 3: `sh:nodeKind sh:IRI` and no `sh:class` |
+| NumberFieldEditor | matcher: value numeric. 20: value numeric; 10: shape datatype one of 13 numeric datatypes (decimal, integer, double, float, short, byte, nonNegativeInteger, long, int, unsigned*) | 2: shape datatype integer, decimal, double or float |
+| RichTextEditor | matcher: value `rdf:HTML`. 20: value `rdf:HTML`; 10: shape datatype `rdf:HTML` | none |
+| SubClassEditor | matcher: value IRI. No score | none |
+| TextAreaEditor | matcher: shape is not `sh:singleLine true`. 30: value string and `sh:singleLine false`; 20: value string; 5: shape datatype string; 0: `sh:singleLine false` | none |
+| TextAreaWithLangEditor | matcher: not `sh:singleLine true`. 30: value lang string and `sh:singleLine false`; 20: value lang string; 5: datatype `rdf:langString` or `rdf:dirLangString`; 0: datatype string | none |
+| TextFieldEditor | matcher: shape is not `sh:singleLine false`. 30: value string; 10: shape datatype string; 0: a datatype outside xsd/rdf; 0: `sh:nodeKind sh:Literal` | 1: no condition |
+| TextFieldWithLangEditor | matcher: not `sh:singleLine false`. 30: value lang string; 10: datatype langString or dirLangString; 1: datatype string | 2: datatype langString or dirLangString |
+| BlankNodeViewer | matcher and 1: value is a blank node | none |
+| DetailsViewer | matcher and 0: value is an IRI or blank node | none |
+| HTMLViewer | matcher: value `rdf:HTML` or string. 20: value `rdf:HTML` | none |
+| HyperlinkViewer | matcher: value `xsd:anyURI` or string. 20: value `xsd:anyURI`; 0: value string | none |
+| ImageViewer | no matcher. 20: value (IRI or literal) ends in an image extension (`.jpg`, `.png`, ... case-insensitive) | none |
+| IRIViewer | matcher and 1: value is an IRI | none |
+| LabelViewer | matcher: value IRI. 10: value IRI | 3: shape has `sh:class` or `sh:nodeKind sh:IRI` |
+| LangStringViewer | no matcher. 20: value lang string | 2: shape datatype langString or dirLangString |
+| LiteralViewer | no matcher. 1: value is a literal | 1: no condition |
+| ValueTableViewer | no matcher, no score | none |
+
+Differences in kind: (1) the W3C conditions are mostly on the value, with a shape condition as a weaker score of 10 or less; the baseline's are only on the shape.
+(2) The W3C scale is 0 to 30, the baseline's 1 to 4. (3) A W3C widget carries a matcher that every layer shares, so TextFieldEditor and TextAreaEditor
+exclude each other on `sh:singleLine` whatever scores are layered on them.
+(4) No W3C score mentions `shui:searchQuery` (grep of the vendored files); the baseline's AutoCompleteEditor tier 4 is ours alone.
+
+## (c) What each catalog picks
+
+Properties of the run: the 14 asked for (string, langString, integer, decimal, boolean, date, dateTime, IRI, `sh:in`, `sh:class`, `sh:node`, `sh:nodeKind sh:BlankNode`,
+`shui:searchQuery`, none) and six more that the W3C files score (dirLangString, `sh:rootClass`, `rdf:HTML`, `xsd:anyURI`, a value that ends in `.PNG`, `sh:singleLine false`).
+Each cell is the widget for the property's value (the call with `focus_node` and `data_graph`); a widget in [ ] is the answer with no value (the call without them), the one a
+form template shows, when it differs. Columns: the baseline alone; the W3C graph as shipped; the W3C graph with the engine reading every
+`shui:shapesGraphShape` value (see the findings: the files give two values on three scores, the engine reads one; this column rewrites those into one `sh:and`);
+the layered graph with the baseline's scores as they are (1 to 4, so under the W3C's); the layered graph with 100 added to each baseline score (so over the W3C's).
+
+**Editor** (the name with its "Editor" suffix left off; the widget for the property's value; in [ ] the widget with no value, when it differs, `-` = none)
+
+| property | ours alone | W3C as shipped | W3C, multi-values AND-ed | W3C(AND) + ours as they are | W3C(AND) + ours +100 |
+|---|---|---|---|---|---|
+| xsd:string | TextField | TextField [IRI] | TextField | TextField | TextField |
+| rdf:langString | TextFieldWithLang | TextFieldWithLang [IRI] | TextFieldWithLang | TextFieldWithLang | TextFieldWithLang |
+| rdf:dirLangString | TextFieldWithLang | TextFieldWithLang [IRI] | TextFieldWithLang | TextFieldWithLang | TextFieldWithLang |
+| xsd:integer | NumberField | NumberField [IRI] | NumberField | NumberField | NumberField |
+| xsd:decimal | NumberField | NumberField [IRI] | NumberField | NumberField | NumberField |
+| xsd:boolean | Boolean | Boolean [IRI] | Boolean | Boolean | Boolean |
+| xsd:date | DatePicker | DatePicker [IRI] | DatePicker | DatePicker | DatePicker |
+| xsd:dateTime | DateTimePicker | DateTimePicker [IRI] | DateTimePicker | DateTimePicker | DateTimePicker |
+| sh:nodeKind sh:IRI | IRI | IRI | IRI | IRI | IRI |
+| sh:nodeKind sh:IRI, value `a.PNG` | IRI | IRI | IRI | IRI | IRI |
+| sh:in list | EnumSelect | EnumSelect | EnumSelect | EnumSelect | EnumSelect |
+| sh:class | InstancesSelect | AutoComplete | Details [InstancesSelect] | InstancesSelect | InstancesSelect |
+| sh:rootClass | TextField | IRI | Details [-] | TextField | TextField |
+| sh:node | TextField | BlankNode [IRI] | BlankNode [-] | BlankNode [TextField] | TextField |
+| sh:nodeKind sh:BlankNode | TextField | BlankNode [IRI] | BlankNode [-] | BlankNode [TextField] | TextField |
+| sh:nodeKind sh:IRI + shui:searchQuery | AutoComplete | IRI | IRI | IRI | AutoComplete |
+| no constraints | TextField | TextField [IRI] | TextField [-] | TextField | TextField |
+| rdf:HTML | TextField | RichText [IRI] | RichText | RichText | TextField |
+| xsd:anyURI | TextField | - [IRI] | - | TextField | TextField |
+| xsd:string + sh:singleLine false | TextField | TextArea | TextArea | TextArea | TextArea |
+
+**Viewer** (the name with its "Viewer" suffix left off; the widget for the property's value; in [ ] the widget with no value, when it differs, `-` = none)
+
+| property | ours alone | W3C as shipped | W3C, multi-values AND-ed | W3C(AND) + ours as they are | W3C(AND) + ours +100 |
+|---|---|---|---|---|---|
+| xsd:string | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| rdf:langString | LangString | LangString [-] | LangString [-] | LangString | LangString |
+| rdf:dirLangString | LangString | LangString [-] | LangString [-] | LangString | LangString |
+| xsd:integer | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| xsd:decimal | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| xsd:boolean | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| xsd:date | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| xsd:dateTime | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| sh:nodeKind sh:IRI | Label | Label [-] | Label [-] | Label | Label |
+| sh:nodeKind sh:IRI, value `a.PNG` | Label | Image [-] | Image [-] | Image [Label] | Label |
+| sh:in list | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| sh:class | Label | Label [-] | Label [-] | Label | Label |
+| sh:rootClass | Literal | Label [-] | Label [-] | Label [Literal] | Literal |
+| sh:node | Literal | BlankNode [-] | BlankNode [-] | BlankNode [Literal] | Literal |
+| sh:nodeKind sh:BlankNode | Literal | BlankNode [-] | BlankNode [-] | BlankNode [Literal] | Literal |
+| sh:nodeKind sh:IRI + shui:searchQuery | Label | Label [-] | Label [-] | Label | Label |
+| no constraints | Literal | Literal [-] | Literal [-] | Literal | Literal |
+| rdf:HTML | Literal | HTML [-] | HTML [-] | HTML [Literal] | Literal |
+| xsd:anyURI | Literal | Hyperlink [-] | Hyperlink [-] | Hyperlink [Literal] | Literal |
+| xsd:string + sh:singleLine false | Literal | Literal [-] | Literal [-] | Literal | Literal |
+
+Where they differ, from the runs:
+
+- Where both have a rule the editors agree: string, langString, dirLangString, integer, decimal, boolean, date, dateTime, IRI, `sh:in`.
+- Only the W3C has an editor or viewer for: `rdf:HTML` (RichText, HTMLViewer), `sh:singleLine false` (TextArea), `xsd:anyURI` (HyperlinkViewer), an image URL (ImageViewer), a blank node or a nested `sh:node` (BlankNodeEditor, BlankNodeViewer, Details*), `sh:rootClass` value (LabelViewer).
+- Only the baseline has: a default for a property that no W3C score matches with no value (no constraints, `xsd:anyURI`, `sh:rootClass`, `sh:node`, blank node: editor `-` in the W3C columns), a viewer with no value (every W3C viewer score has only a value condition, so the W3C graph alone gives `-` for every viewer in a template with no data), and AutoCompleteEditor for `shui:searchQuery`.
+- `sh:class`: baseline InstancesSelectEditor. W3C, with a value, DetailsEditor (score 0 for any IRI value ties with InstancesSelectEditor's 0 and wins on widget IRI order; with no value InstancesSelectEditor). W3C's AutoCompleteEditor (10) needs `sh:nodeKind sh:IRI` as well, which the row does not state.
+- Layered with the baseline's scores as they are: the W3C scores win wherever they have one and the baseline fills the gaps (anyuri, no constraints, rootClass, no-value viewers), but the baseline's AutoCompleteEditor (4) loses to IRIEditor (10 or 20) for `shui:searchQuery`.
+- Layered with +100: the baseline wins everywhere it has a score, including its catch-alls (TextFieldEditor, LiteralViewer at 101), which hides RichText, Hyperlink, Image, HTMLViewer, BlankNode* and the value-conditioned scores. The W3C matchers still apply (TextArea still wins for `sh:singleLine false`).
+
+## (d) W3C widgets the baseline never scores
+
+Thirteen of 26: TextAreaEditor, TextAreaWithLangEditor, RichTextEditor, BlankNodeEditor, DetailsEditor, SubClassEditor, BlankNodeViewer, DetailsViewer, HTMLViewer,
+HyperlinkViewer, ImageViewer, IRIViewer, ValueTableViewer. Of these, SubClassEditor and ValueTableViewer have no W3C score either: they are chosen only when a shape pins
+them with `shui:editor` / `shui:viewer` (SubClassEditor has a matcher on IRI values; ValueTableViewer none). IRIViewer (1) never wins a score contest against LabelViewer (10).
+Every widget the baseline scores (13) is in the W3C set.
+
+## What the engine does with these files (findings, none fixed)
+
+No call failed or raised; every W3C construct is read except:
+
+1. **Several `shui:shapesGraphShape` values on one score are read as one.** `_shape_condition_holds` and `explain_widgets` take `next(objects(...))`. `shui:iriEditorScore20`, `shui:iriEditorScore10`
+   and `shui:autoCompleteEditorScore10` each name two shapes; the engine checks one (for the IRI editor, `hasNoClassConstraint`, the one that holds for every property without `sh:class`).
+   Effect with the W3C graph as shipped: IRIEditor (20) is the no-value editor for every property with no `sh:class`, including string, integer, boolean (column "W3C as shipped" in the editor table). Reading all values (the `sh:and` rewrite)
+   gives the right answers. This must be fixed before the W3C scores are the base.
+2. The same one-value reading applies to `shui:dataGraphShape`; no W3C node has more than one.
+3. With no value a score that has only a value condition does not match (the engine, as its docstring says), and all viewer scores are of that kind: with no data the W3C viewers yield `-`.
+4. A tie of scores is broken by widget IRI order, which makes the shape-only and the value answer differ for `sh:class` (DetailsEditor against InstancesSelectEditor, both 0).
+5. `shui:SubClassEditor` and `shui:ValueTableViewer` are never selected from scores (none exist).
+6. `sh:datatype` with a list (`shui:isLangString`) is read: a lang string and a direction lang string matched it, a plain string did not.
+
+## (e) Recommendation for the layering
+
+Build `shacl_ui_baseline` as the W3C graph plus a small file of ours, and read the W3C scores as written. In order:
+
+1. **Engine first** (finding 1): read every `shui:shapesGraphShape` value (all must hold) and every `shui:dataGraphShape` value. Without it the W3C layer misleads (IRIEditor everywhere).
+2. **Drop from ours what the W3C covers the same way**: tier 2 and 3 for number, boolean, date, dateTime, langString, `sh:in`, `sh:class`, `sh:nodeKind sh:IRI` (the runs agree on all of them), with the 13 numeric datatypes the W3C lists instead of our four.
+3. **Keep from ours as the fallback layer, at scores below the W3C's** (the 1 to 4 as they are): the catch-alls TextFieldEditor and LiteralViewer (1), since the W3C has no rule for a property with no constraint, `xsd:anyURI` or `sh:rootClass`; and the shape-level viewers LabelViewer (class or IRI) and LangStringViewer (langString), because every W3C viewer needs a value and a form template without data would otherwise show no viewer.
+4. **Keep AutoCompleteEditor for `shui:searchQuery`, with a score above 20** (the W3C's IRIEditor), since the W3C files have no search rule; at 4 it loses.
+5. **Do not raise the baseline as a whole**: the +100 run hides the W3C's RichText, Hyperlink, Image, HTMLViewer, BlankNode and Details widgets. An application that wants a preference adds its own scores above 30, as the baseline file already says.
+6. Decide separately: DetailsEditor / DetailsViewer score 0 for every IRI or blank node (they tie with InstancesSelectEditor and win on name). If a stable `sh:class` default is wanted, give InstancesSelectEditor a score above 0 in our file.

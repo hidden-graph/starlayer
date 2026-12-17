@@ -17,7 +17,7 @@ starlayer is a platform for building Python semantic apps on the RDF 1.2 / SPARQ
 - `ruff check packages/` must pass (CI runs it). Formatting is not enforced; do not reformat files you are not changing.
 
 ## Generated files: never edit by hand
-`docs/generated/*.generated.md`, and in `packages/starlayer/starlayer/`: the four generated files `starontology/shacl/shacl12-{shacl,vocabulary,shacl-ui}.ttl` and `starontology/skos/skos-ontology.ttl`.
+`docs/generated/*.generated.md`, and in `packages/starlayer/starlayer/`: the five generated files `starontology/shacl/shacl12-{shacl,vocabulary,shacl-ui}.ttl`, `starontology/shacl/shacl-ui-widgets.ttl` and `starontology/skos/skos-ontology.ttl`.
 Edit the source (another `.ttl` in `starontology/`, `starontology/_sources/shacl12-validation-shapes.ttl` (the build inputs are in `starontology/_sources`), `codekg/curated/functionality.ttl`) and run `python scripts/build.py`. `codekg/curated/query-library.ttl` is itself a source (hand-edited, nothing generates it).
 CI runs `python scripts/build.py --check`. The code KG files (`codekg.trig`, `testskg.trig`, `starlayer-kg.trig` in `tools/kg/codekg/`) are build products, not committed. In a checkout the first query or KG test builds them (about 30 s, then about 75 s for the combined file); rebuild after source changes with `python scripts/build.py --only codekg kg`. Users do not build: at release time, with the docs, a maintainer runs `python scripts/publish_kg.py` (add `--release vX.Y.Z` to create the GitHub release), which builds `packages/starlayer-kg` (the `starlayer-kg` data wheel) from the committed source.
 

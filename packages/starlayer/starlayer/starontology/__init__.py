@@ -57,7 +57,7 @@ content as Turtle text: ``get_ontology_graph(name).serialize(format=
 five vocabularies, plus further registered entries with no ontology
 counterpart: ``shacl_shacl`` (see below), and the SHACL vocabulary, UI and
 rules entries ``shacl_vocabulary``, ``shacl_shacl_rules``, ``shacl_shacl_ui``,
-``shacl_shacl_ui_scores`` and ``shacl_ui_baseline`` (each described in its
+``shacl_shacl_ui_scores``, ``shacl_ui_baseline`` and ``shacl_ui_widgets`` (each described in its
 registry entry). ``sorted(_REGISTRY)`` is the full list.
 The filenames below are each entry's own identity (both as a dict key
 into the dataset described further below and as the ``.../<filename>``
@@ -239,6 +239,8 @@ _FILENAME_BY_NAME: dict[str, str] = {
     # Companions of shacl_shacl and the SHACL UI widget selection (GitHub issues #12 and #10). Hand-edited files.
     "shacl_shacl_ui": "shacl/shacl12-shacl-ui.ttl",
     "shacl_ui_baseline": "shacl/shacl-ui-baseline.ttl",
+    # The W3C WG's widgets and their default scores (the vendored widgets/ files, merged). Generated.
+    "shacl_ui_widgets": "shacl/shacl-ui-widgets.ttl",
     "shacl_shacl_ui_scores": "shacl/shacl12-shacl-ui-scores.ttl",
     # What the structure of a shapes graph entails about it: rules that add the shape types (GitHub issues #24, #27, #28).
     "shacl_shacl_rules": "shacl/shacl12-shacl-rules.ttl",
@@ -437,6 +439,20 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
             type="scoring-catalog",
         ),
         lambda: _load("shacl_ui_baseline"),
+    ),
+    "shacl_ui_widgets": (
+        OntologyInfo(
+            name="shacl_ui_widgets",
+            description=(
+                "The W3C Data Shapes Working Group's own SHACL UI widgets and default scores, merged from its "
+                "shacl12-ui/widgets files (verbatim, vendored): each editor and viewer widget with its "
+                "shui:WidgetAcceptMatcher and shui:WidgetScore nodes, and the shui:is... / shui:has... shapes the "
+                "scores name. A scoring catalog, not the vocabulary (that is shacl_vocabulary). Pass it as "
+                "scoring_graph=; nothing uses it by default."
+            ),
+            type="scoring-catalog",
+        ),
+        lambda: _load("shacl_ui_widgets"),
     ),
     "shacl_shacl_ui_scores": (
         OntologyInfo(
