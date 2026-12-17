@@ -907,7 +907,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
-    @documented(group="Forms and widgets")
+    @documented(group="Forms and widgets", see="05.09")
     def build_form(
         self,
         node_shape: Any,
@@ -964,7 +964,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
-    @documented(group="Validate")
+    @documented(group="Validate", see="05.01")
     def validate(
         self,
         data_graph: Any | None = None,
@@ -1008,7 +1008,7 @@ class StarShaclProcessor:
             checked=self._checked,
         )
 
-    @documented(group="Validate")
+    @documented(group="Validate", see="05.01")
     def validate_each(self, dataset: Any | None = None, **kwargs: Any) -> dict[Any, ValidationReport]:
         """Validates each graph of ``dataset`` (default: the bound data graph, which must then be a dataset) with :meth:`validate`; the
         shapes are parsed once for the whole batch. ``dataset`` and the result's keys are as for the module function
@@ -1018,7 +1018,7 @@ class StarShaclProcessor:
         with _adapter.shared_plans():
             return {key: self.validate(data_graph, **kwargs) for key, data_graph in _each_items(dataset)}
 
-    @documented(group="Rules")
+    @documented(group="Rules", see="05.08")
     def apply_rules(
         self,
         data_graph: Any | None = None,
@@ -1045,7 +1045,7 @@ class StarShaclProcessor:
             **{**self._option_defaults(_RULES_DEFAULTS), **kwargs},  # no mode=, and no validation defaults: constructor values, then the call's
         )
 
-    @documented(group="Rules")
+    @documented(group="Rules", see="05.13")
     def evaluate(
         self,
         data_graph: Any | None = None,
@@ -1073,7 +1073,7 @@ class StarShaclProcessor:
             validate=validate,
         )
 
-    @documented(group="Forms and widgets")
+    @documented(group="Forms and widgets", see="05.09")
     def select_widgets(
         self,
         *,
@@ -1153,7 +1153,7 @@ class StarShaclProcessor:
             entailment=self._call_entailment(entailment),
         )
 
-    @documented(group="Targets and subgraphs")
+    @documented(group="Targets and subgraphs", see="05.11")
     def extract_subgraph(
         self,
         data_graph: Any | None = None,
@@ -1178,7 +1178,7 @@ class StarShaclProcessor:
             include_targets=include_targets,
         )
 
-    @documented(group="Forms and widgets")
+    @documented(group="Forms and widgets", see="05.09")
     def explain_widgets(
         self,
         *,

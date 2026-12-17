@@ -223,7 +223,7 @@ class _Base:
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
-    @documented(group="SPARQL and inference")
+    @documented(group="SPARQL and inference", see="02.06")
     def infer(self, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
         """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
         added to this one with ``mode="in-place"``. ``entailment=None`` (the default) names no regime, exactly like ``query(entailment=None)``:
@@ -531,7 +531,7 @@ class _Base:
             yield firsts[0]
             head = rests[0]
 
-    @documented(group="Read triples")
+    @documented(group="Read triples", see="02.04")
     def profile(self) -> Any:
         """A snapshot of what the data says about itself (classes with counts, the properties their instances use); see ``profile.profile``."""
         from starlayer.graph.profile import profile
@@ -737,7 +737,7 @@ class _Base:
         self.extend(list(parse_manchester(text, base=base)))
         return self
 
-    @documented(group="Parse and write")
+    @documented(group="Parse and write", see="07.01", example='g.serialize(format="turtle")')
     def serialize(self, destination: Any = None, format: str | ox.RdfFormat | None = None, base: str | None = None,  # noqa: A002
                   prefixes: Mapping[str, str] | None = None, *, only_used: bool = False, rdf_version: str | None = None,
                   encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
@@ -973,7 +973,7 @@ class _Base:
     def _query_default_graph(self) -> Any:
         return None
 
-    @documented(group="Read triples")
+    @documented(group="Read triples", see="03.03")
     def relevant_subgraph(
         self, query: str, init_bindings: Mapping[Any, Any] | None = None, init_ns: Mapping[str, str] | None = None
     ) -> Any:
@@ -1001,7 +1001,7 @@ class _Base:
             custom_aggregate_functions=custom_aggregate_functions,
         )
 
-    @documented(group="SPARQL and inference")
+    @documented(group="SPARQL and inference", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
     def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
                custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
         """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). On a ``StarGraph`` the update stays within

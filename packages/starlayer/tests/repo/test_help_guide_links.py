@@ -5,19 +5,25 @@ from pathlib import Path
 
 import pytest
 
-from starlayer import StarDataset, StarGraph
-
 GUIDES = Path(__file__).resolve().parents[4] / "docs" / "guides"
 pytestmark = pytest.mark.skipif(not GUIDES.is_dir(), reason="guides are not in this checkout")
 
 
 def _links():
+    import starlayer
+    import starlayer.graph
+    import starlayer.shacl
+
     found = {}
-    for cls in (StarGraph, StarDataset):
-        for name, method in inspect.getmembers(cls, inspect.isfunction):
-            see = getattr(method, "_help_extra", {}).get("see")
-            if see:
-                found[f"{cls.__name__}.{name}"] = see
+    for module in (starlayer, starlayer.shacl, starlayer.graph):
+        for class_name in getattr(module, "__all__", []):
+            cls = getattr(module, class_name, None)
+            if not (inspect.isclass(cls) and cls.__module__.startswith("starlayer")):
+                continue
+            for name, method in inspect.getmembers(cls, inspect.isfunction):
+                see = getattr(method, "_help_extra", {}).get("see")
+                if see:
+                    found[f"{class_name}.{name}"] = see
     return found
 
 

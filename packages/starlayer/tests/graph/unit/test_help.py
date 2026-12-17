@@ -29,8 +29,11 @@ def test_the_class_help_lists_the_public_methods_one_line_each():
 
 
 def test_a_method_with_no_decorator_still_has_help_from_its_docstring():
-    h = help_of(StarGraph.serialize)
-    assert h.name == "serialize" and h.summary and h.see is None
+    def plain(a):
+        """Do a thing. More about it."""
+
+    h = help_of(plain)
+    assert h.name == "plain" and h.summary == "Do a thing." and h.see is None and h.group is None
 
 
 def test_the_decorator_leaves_the_method_unchanged():
