@@ -475,7 +475,7 @@ class StarRuleSet:
         base: str | None = None,
         *,
         entailment: Any | None = None,
-        graph: Any | None = None,
+        data_graph: Any | None = None,
     ) -> None:
         """Parse ``text`` as SRL and bind the ``entailment`` object every run would otherwise be given.
 
@@ -498,7 +498,7 @@ class StarRuleSet:
                 ``timeout``, the ``cache`` mode and the one ``imports_loader`` / ``ignore_imports`` that serve both the ``IMPORTS`` of the rules
                 and the ``owl:imports`` of the graph (see :meth:`infer`); ``ignore_imports`` resolves nothing here, even with a loader. A rule set and a
                 processor given the same object share the entailed copy it keeps.
-            graph: A graph to run against when a call is given none. Held by reference, never copied, so the same rule set
+            data_graph: A graph to run against when a call is given none. Held by reference, never copied, so the same rule set
                 run again sees whatever the graph holds at each run.
 
         Raises:
@@ -513,7 +513,7 @@ class StarRuleSet:
         self.imports = parsed.imports
         self.prefixes = parsed.prefixes
         self._entailment = settings
-        self.graph = graph
+        self.data_graph = data_graph
 
     @staticmethod
     def _read(text: Any, base: str | None, settings: Any) -> StarRuleSet:
@@ -570,7 +570,7 @@ class StarRuleSet:
         made.prefixes = dict(prefixes or {})
         made.base = None
         made._entailment = star_entailment.resolve(None)
-        made.graph = None
+        made.data_graph = None
         return made
 
     def _copy(self, **changes: Any) -> StarRuleSet:
@@ -605,19 +605,19 @@ class StarRuleSet:
             ],
             "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
             "entailment": self._entailment._show(terms),
-            "graph": graph_size(self.graph),
+            "data_graph": graph_size(self.data_graph),
         }
 
     def _call_entailment(self, given: Any) -> Any:
         """The object of one call: the call's (replacing the bound one as a whole; ``None`` is no regime and no setting), else the bound one."""
         return self._entailment if given is _BOUND else star_entailment.resolve(given)
 
-    def _graph_for(self, graph: Any, method: str) -> Any:
+    def _graph_for(self, data_graph: Any, method: str) -> Any:
         """The graph a call runs on: the one it was given, else the bound one; ``TypeError`` when there is neither."""
-        graph = self.graph if graph is None else graph
-        if graph is None:
-            raise TypeError(f"StarRuleSet.{method}() needs a graph: pass one, or bind graph= at construction")
-        return graph
+        data_graph = self.data_graph if data_graph is None else data_graph
+        if data_graph is None:
+            raise TypeError(f"StarRuleSet.{method}() needs a graph: pass one, or bind data_graph= at construction")
+        return data_graph
 
     @property
     def is_resolved(self) -> bool:
@@ -720,12 +720,12 @@ class StarRuleSet:
 
     def infer(
         self,
-        graph: Any = None,
+        data_graph: Any = None,
         *,
         entailment: Any = _BOUND,
         schema: Any | None = None,
     ):
-        """Runs this rule set against ``graph`` to a fixpoint and
+        """Runs this rule set against ``data_graph`` to a fixpoint and
         returns the inferred-triples-only graph (§4.1's ``Infer``) - the
         one real way to run a rule set; ``srl_eval._srl_infer`` is private
         plumbing underneath this, not a second public path. Imported
@@ -747,7 +747,7 @@ class StarRuleSet:
         ``"import"`` lists every unresolved IRI.
 
         Args:
-            graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
+            data_graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
             entailment: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*``
                 vocabulary ``StarShaclProcessor``/``StarLayerGraph`` already use; the shared default object of that regime set). Its regimes are
@@ -782,7 +782,7 @@ class StarRuleSet:
         """
         from . import srl_eval
 
-        original_graph = self._graph_for(graph, "infer")
+        original_graph = self._graph_for(data_graph, "infer")
         rules, base_graph = self._prepare(original_graph, self._call_entailment(entailment))
 
         inferred = srl_eval._srl_infer(base_graph, rules)
@@ -834,29 +834,29 @@ class StarRuleSet:
 
     def materialize(
         self,
-        graph: Any = None,
+        data_graph: Any = None,
         *,
         entailment: Any = _BOUND,
     ):
-        """Runs this rule set on ``graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
+        """Runs this rule set on ``data_graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
         Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
         (``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``infer()``. It does
-        not follow changes to ``graph`` or to ``ont_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules
+        not follow changes to ``data_graph`` or to ``ont_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules
         again, on the same closed view of the graph that ``infer()`` uses.
 
         Args:
-            graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
+            data_graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
             entailment: As for :meth:`infer`.
         """
         from . import srl_eval
 
-        return srl_eval.Materialization(self, self._graph_for(graph, "materialize"), entailment=self._call_entailment(entailment))
+        return srl_eval.Materialization(self, self._graph_for(data_graph, "materialize"), entailment=self._call_entailment(entailment))
 
     def query(
         self,
         goal: str,
-        graph: Any = None,
+        data_graph: Any = None,
         *,
         entailment: Any = _BOUND,
     ) -> Any:
@@ -868,7 +868,7 @@ class StarRuleSet:
             goal: One triple pattern in SPARQL syntax, such as ``"?who ex:ancestorOf ex:carol"``, to match against the union
                 of ``graph`` and the inferred triples. A prefix is the graph's own, else this rule set's. (A ``TriplePattern``
                 is accepted too.)
-            graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
+            data_graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
             entailment: Same meaning as for :meth:`infer`; omitted, the bound object. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
 
         Returns:
@@ -883,7 +883,7 @@ class StarRuleSet:
         """
         from . import srl_eval
 
-        source = self._graph_for(graph, "query")
+        source = self._graph_for(data_graph, "query")
         goal_pattern = self._goal_pattern(goal, source)
         prefixes = self._goal_prefixes(source)
         rules, base_graph = self._prepare(source, self._call_entailment(entailment))

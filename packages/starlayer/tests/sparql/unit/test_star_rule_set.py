@@ -160,7 +160,7 @@ class TestOverridesWinForOneCall:
 
 class TestBoundGraph:
     def test_a_bound_graph_is_used_when_a_call_gives_none(self):
-        rules = StarRuleSet(ANC, graph=_graph())
+        rules = StarRuleSet(ANC, data_graph=_graph())
         assert len(rules.infer()) == 1
         assert len(rules.query("?x ex:anc ?y")) == 1
         assert rules.materialize().query("?x ex:anc ?y")
@@ -168,14 +168,14 @@ class TestBoundGraph:
     def test_a_call_graph_overrides_the_bound_one_for_that_call_only(self):
         bound = _graph("ex:a ex:parent ex:b .")
         other = _graph("ex:c ex:parent ex:d . ex:e ex:parent ex:f .")
-        rules = StarRuleSet(ANC, graph=bound)
+        rules = StarRuleSet(ANC, data_graph=bound)
         assert len(rules.infer(other)) == 2
         assert len(rules.query("?x ex:anc ?y", other)) == 2
-        assert len(rules.infer()) == 1 and rules.graph is bound
+        assert len(rules.infer()) == 1 and rules.data_graph is bound
 
     def test_the_bound_graph_is_held_by_reference(self):
         graph = _graph("ex:a ex:parent ex:b .")
-        rules = StarRuleSet(ANC, graph=graph)
+        rules = StarRuleSet(ANC, data_graph=graph)
         assert len(rules.infer()) == 1
         graph.parse(data=f"@prefix ex: <{EX}> . ex:b ex:parent ex:c .", format="turtle")
         assert len(rules.infer()) == 2
@@ -201,17 +201,17 @@ class TestQueryArgumentOrder:
 
 class TestShow:
     def test_to_dict_and_to_json_show_the_options_as_bound(self):
-        rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True), graph=_graph())
+        rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True), data_graph=_graph())
         shown = rules.to_dict()
         assert shown["entailment"]["regimes"] == [str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)]
         assert shown["entailment"]["imports_loader"] == "_loader"
         assert shown["entailment"]["ignore_imports"] is True
-        assert shown["graph"]["triples"] == 1
+        assert shown["data_graph"]["triples"] == 1
         assert json.loads(rules.to_json()) == shown
 
     def test_unset_options_are_null_and_what_was_shown_before_is_still_shown(self):
         shown = StarRuleSet(ANC).to_dict()
-        assert shown["graph"] is None
+        assert shown["data_graph"] is None
         assert shown["entailment"] == {
             "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
         }
@@ -219,9 +219,9 @@ class TestShow:
         assert shown["rules"][0]["text"].startswith("RULE")
 
     def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
-        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, graph=_graph()))
+        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, data_graph=_graph()))
         decoded = srl._tree_to_ruleset(graph, root)
-        assert decoded.entailment.regimes == frozenset() and decoded.graph is None and decoded == StarRuleSet(ANC)
+        assert decoded.entailment.regimes == frozenset() and decoded.data_graph is None and decoded == StarRuleSet(ANC)
 
 
 class TestDatasetInput:
@@ -241,12 +241,12 @@ class TestDatasetInput:
     def test_a_default_union_dataset_is_read_as_the_union_of_its_graphs(self):
         ruleset = StarRuleSet(self.RULES)
         assert len(ruleset.infer(self._dataset(True))) == 2
-        assert len(ruleset.query(goal="?c ex:childOf ?p", graph=self._dataset(True))) == 2
+        assert len(ruleset.query(goal="?c ex:childOf ?p", data_graph=self._dataset(True))) == 2
 
     def test_a_dataset_without_default_union_is_read_as_its_default_graph(self):
         ruleset = StarRuleSet(self.RULES)
         assert len(ruleset.infer(self._dataset(False))) == 1
-        assert len(ruleset.query(goal="?c ex:childOf ?p", graph=self._dataset(False))) == 1
+        assert len(ruleset.query(goal="?c ex:childOf ?p", data_graph=self._dataset(False))) == 1
 
 
 KIN = P + "RULE { ?x ex:kin ?y } WHERE { ?x ex:parent ?y }"
@@ -286,15 +286,15 @@ class TestText:
         assert _predicates(rules) == {EX + "kin"} and len(rules.rules) == 1
 
     def test_a_bound_graph_is_still_used_afterwards(self):
-        rules = StarRuleSet(ANC, graph=_graph())
+        rules = StarRuleSet(ANC, data_graph=_graph())
         rules.text = KIN
         assert {t[1].value for t in rules.infer()} == {EX + "kin"}
 
     def test_the_bound_options_are_untouched(self):
         graph = _graph()
-        rules = StarRuleSet(ANC, graph=graph, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader))
+        rules = StarRuleSet(ANC, data_graph=graph, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader))
         rules.text = SEEN
-        assert rules.graph is graph and rules.entailment.imports_loader is _loader and rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
+        assert rules.data_graph is graph and rules.entailment.imports_loader is _loader and rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
 
     def test_a_syntax_error_leaves_the_old_rules(self):
         rules = StarRuleSet(ANC)

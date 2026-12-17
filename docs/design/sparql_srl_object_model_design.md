@@ -85,7 +85,7 @@ This mirrors `StarShaclProcessor`'s own "bind once, call repeatedly, override pe
 
 ## Part 2: SRL `StarRuleSet` enhancements
 
-**Superseded 2026-12-15 for the options:** `StarRuleSet` is now made from text, `StarRuleSet(text, base=None, *, entailment=None, imports_loader=None, ignore_imports=False, graph=None)`, and binds `inference`, `imports_loader`, `ignore_imports` and `graph` the way `StarQuery` binds its options; a call can still override each. They are held beside the syntax tree and are not in its RDF encoding, which settles the constraint below. `schema=` stays per call. `query()` takes the goal first: `query(goal, graph=None, ...)`.
+**Superseded 2026-12-15 for the options:** `StarRuleSet` is now made from text, `StarRuleSet(text, base=None, *, entailment=None, imports_loader=None, ignore_imports=False, data_graph=None)`, and binds `inference`, `imports_loader`, `ignore_imports` and `graph` the way `StarQuery` binds its options; a call can still override each. They are held beside the syntax tree and are not in its RDF encoding, which settles the constraint below. `schema=` stays per call. `query()` takes the goal first: `query(goal, graph=None, ...)`.
 
 Two new **per-call** keyword-only parameters on `.infer()` (and `entailment=` on `.query()` too) - **not new stored fields on the `StarRuleSet` dataclass itself**. This is the one real technical constraint, not a style preference: `StarRuleSet` is also the value `_ruleset_to_tree()` serializes to RDF - a stored "bound schema"/"bound entailment regime" field would either leak into that encoding or need special-casing to exclude it, for no benefit over a per-call parameter. Keeping `StarRuleSet` exactly as clean an AST value as it is today was the deciding factor.
 
