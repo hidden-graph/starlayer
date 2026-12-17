@@ -1,0 +1,46 @@
+"""Help carried by the objects: StarGraph.help(), StarGraph.query.help() (prototype on query and parse)."""
+
+import pytest
+
+from starlayer import StarDataset, StarGraph
+from starlayer.help import Help, documented, help_of
+
+
+def test_a_decorated_method_has_help_from_its_docstring_and_the_decorator():
+    h = StarGraph.query.help()
+    assert isinstance(h, Help) and h.name == "query"
+    assert h.summary.startswith("Run SPARQL") and h.summary.endswith("as it is.")
+    assert h.see == "SPARQL queries" and "g.query(" in h.example
+    assert "(text" in h.signature and "self" not in h.signature
+
+
+def test_help_is_reached_from_an_instance_too():
+    assert StarGraph().parse.help().name == "parse"
+
+
+def test_the_class_help_lists_the_public_methods_one_line_each():
+    h = StarGraph.help()
+    names = {m.name.rsplit(".", 1)[-1] for m in h.members}
+    assert {"query", "parse", "serialize", "update"} <= names and not any(n.startswith("_") for n in names)
+    assert "query" in h.text and h.to_json()["members"]
+    assert StarDataset.help().name == "StarDataset"
+
+
+def test_a_method_with_no_decorator_still_has_help_from_its_docstring():
+    h = help_of(StarGraph.serialize)
+    assert h.name == "serialize" and h.summary and h.see is None
+
+
+def test_the_decorator_leaves_the_method_unchanged():
+    @documented(see="x", example="f()")
+    def f(self, a, *, b=1):
+        """Add."""
+        return a + b
+
+    assert f(None, 1, b=2) == 3 and f.help().to_json()["see"] == "x"
+
+
+@pytest.mark.parametrize("method", [StarGraph.query, StarGraph.parse])
+def test_every_example_of_a_documented_method_runs(method):
+    g = StarGraph()
+    exec(method.help().example, {"g": g})  # noqa: S102

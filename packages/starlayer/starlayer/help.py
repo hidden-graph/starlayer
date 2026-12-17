@@ -1,0 +1,93 @@
+"""Help carried by the objects themselves: ``StarGraph.help()``, ``StarGraph.query.help()``.
+
+The docstring is the one source. ``@documented(see=..., example=...)`` adds a guide link and an example to a method and gives it a ``help()``;
+a method without it still has ``help()`` from its docstring. ``help()`` returns a ``Help`` value (it reads well when printed, and ``to_json()`` gives it as data)."""
+
+from __future__ import annotations
+
+import inspect
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+
+@dataclass(frozen=True)
+class Help:
+    name: str
+    summary: str
+    signature: str = ""
+    detail: str = ""
+    see: str | None = None
+    example: str | None = None
+    members: tuple[Help, ...] = field(default=(), repr=False)
+
+    @property
+    def text(self) -> str:
+        lines = [f"{self.name}{self.signature}", f"  {self.summary}"] if self.signature else [f"{self.name}: {self.summary}"]
+        if self.see:
+            lines.append(f"  Guide: {self.see}")
+        if self.detail:
+            lines += ["", *("  " + ln if ln else "" for ln in self.detail.splitlines())]
+        if self.example:
+            lines += ["  Example:", *("      " + ln for ln in self.example.splitlines())]
+        if self.members:
+            width = max(len(_short(m.name)) for m in self.members)
+            lines += ["", *(f"  {_short(m.name):<{width}}  {m.summary}" for m in self.members)]
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.text
+
+    def to_json(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"name": self.name, "summary": self.summary, "signature": self.signature, "detail": self.detail, "see": self.see, "example": self.example}
+        if self.members:
+            out["members"] = [m.to_json() for m in self.members]
+        return out
+
+
+def _short(name: str) -> str:
+    return name.rsplit(".", 1)[-1]
+
+
+def _split(doc: str | None) -> tuple[str, str]:
+    """The first sentence of a docstring, and the rest of it."""
+    doc = inspect.cleandoc(doc or "")
+    flat = " ".join(doc.split("\n\n", 1)[0].split())
+    match = re.search(r"(?<=[.!?])\s", flat)
+    summary = flat[: match.start()] if match else flat
+    rest = doc[doc.index(summary.split()[0]) + len(summary) :].strip() if summary else ""
+    return summary, rest
+
+
+def help_of(function: Callable[..., Any], owner: str = "") -> Help:
+    """The ``Help`` of one function or method, from its docstring and what ``@documented`` stored on it."""
+    function = getattr(function, "__func__", function)
+    summary, detail = _split(function.__doc__)
+    extra = getattr(function, "_help_extra", {})
+    try:
+        signature = str(inspect.signature(function)).replace("(self, ", "(").replace("(self)", "()")
+    except (TypeError, ValueError):
+        signature = "(...)"
+    name = f"{owner}.{function.__name__}" if owner else function.__name__
+    return Help(name, summary or "(no description yet)", signature, detail, extra.get("see"), extra.get("example"))
+
+
+def documented(*, see: str | None = None, example: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Add a guide link (``see``, a guide number) and an example to a method, and give it ``help()``. The method itself is unchanged."""
+
+    def attach(function: Callable[..., Any]) -> Callable[..., Any]:
+        function._help_extra = {"see": see, "example": example}  # type: ignore[attr-defined]
+        function.help = lambda: help_of(function)  # type: ignore[attr-defined]
+        return function
+
+    return attach
+
+
+def class_help(cls: type) -> Help:
+    """The ``Help`` of a class: its summary and one line for each public method (its own, and those it inherits)."""
+    summary, detail = _split(cls.__doc__)
+    members = []
+    for name, member in inspect.getmembers(cls, inspect.isfunction):
+        if not name.startswith("_") and name != "help":
+            members.append(help_of(member, cls.__name__))
+    return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, tuple(members))

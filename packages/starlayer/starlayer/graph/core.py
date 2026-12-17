@@ -14,6 +14,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer.help import Help, class_help, documented
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
 from starlayer.graph._detached import detached
@@ -177,6 +178,11 @@ class _Base:
     engine_terms = True
     preserves_lexical_forms = False
     native_sparql = True
+
+    @classmethod
+    def help(cls) -> Help:
+        """What this class is and what its public methods do, as a ``Help`` (``StarGraph.query.help()`` is the help of one method)."""
+        return class_help(cls)
 
     store: ox.Store
     prefixes: dict[str, str]
@@ -589,6 +595,7 @@ class _Base:
         return cls(store=ox.Store.read_only(os.fspath(path)), **kw)
 
     # ---- parse / serialize --------------------------------------------------------------------------------------
+    @documented(see="Loading and saving graphs", example='g.parse(data="<http://e/a> a <http://e/B> .", format="turtle")')
     def parse(self, source: Any = None, format: str | None = None, *, data: Any = None, file: Any = None,  # noqa: A002
               base: str | None = None, publicID: str | None = None, rename_blank_nodes: bool = True,  # noqa: N803
               rdf_version: str | None = None) -> Any:
@@ -825,6 +832,7 @@ class _Base:
         return sorted(out.items())
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
+    @documented(see="SPARQL queries", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
