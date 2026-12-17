@@ -323,28 +323,36 @@ def _find_matcher(widget: Any, scoring_graph: Any) -> Any | None:
     return None
 
 
+def _condition_shapes(scoring_graph: Any, node: Any, predicate: Any) -> list:
+    """Every value of ``shui:shapesGraphShape`` / ``shui:dataGraphShape`` on ``node`` (a score or a matcher), in a fixed order: a node that names
+    several shapes has all of them to satisfy (the Working Group's iriEditorScore20 names two)."""
+    return sorted(scoring_graph.objects(node, predicate), key=str)
+
+
 def _shape_condition_holds(
     node: Any, *, property_shape: Any, shapes_graph: Any, scoring_graph: Any, batch: _ConformanceBatch | None = None
 ) -> bool:
     """The ``shui:shapesGraphShape`` of ``node`` (a score or a matcher): the shape node is validated in the *shapes
     graph* against it, its definition read from the *scoring graph*. True if ``node`` has none. Independent of the
     focus node, so the answer is the same for every node of the same shape."""
-    shapes_graph_shape = next(scoring_graph.objects(node, SHUI.shapesGraphShape), None)
-    if shapes_graph_shape is None:
-        return True
-    if batch is not None:
-        return batch.conforms(property_shape, shapes_graph_shape)
-    return _node_conforms(property_shape, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
+    for shapes_graph_shape in _condition_shapes(scoring_graph, node, SHUI.shapesGraphShape):
+        if batch is not None:
+            holds = batch.conforms(property_shape, shapes_graph_shape)
+        else:
+            holds = _node_conforms(property_shape, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
+        if not holds:
+            return False
+    return True
 
 
 def _data_condition_holds(node: Any, *, value_node: Any, data_graph: Any, scoring_graph: Any) -> bool:
     """The ``shui:dataGraphShape`` of ``node``: the focus node is validated in the *data graph* against it, its definition read from
     the *scoring graph* only (Matcher Function, step 5: the scoring graph is the shapes graph of that validation). True if ``node``
     has none."""
-    data_graph_shape = next(scoring_graph.objects(node, SHUI.dataGraphShape), None)
-    if data_graph_shape is None:
-        return True
-    return _node_conforms(value_node, data_graph_shape, base_graph=data_graph, shapes_graph=scoring_graph)
+    return all(
+        _node_conforms(value_node, data_graph_shape, base_graph=data_graph, shapes_graph=scoring_graph)
+        for data_graph_shape in _condition_shapes(scoring_graph, node, SHUI.dataGraphShape)
+    )
 
 
 def _matcher_accepts(
@@ -1176,8 +1184,8 @@ def explain_widgets(
         return {"property_shape": shape, "value_node": b.focus_node, "data_graph": data_graph, "shapes_graph": shapes, "scoring_graph": scoring}
 
     def condition(rule_type: Any, node: Any, holds: bool, shape: Any) -> WidgetCondition:
-        shape_condition = next(scoring.objects(node, SHUI.shapesGraphShape), None)
-        data_condition = next(scoring.objects(node, SHUI.dataGraphShape), None)
+        shape_condition = next(iter(_condition_shapes(scoring, node, SHUI.shapesGraphShape)), None)  # several: the first in a fixed order is shown, ``shape_holds`` is for all
+        data_condition = next(iter(_condition_shapes(scoring, node, SHUI.dataGraphShape)), None)
         shape_holds = _shape_condition_holds(node, property_shape=shape, shapes_graph=shapes, scoring_graph=scoring) if shape_condition is not None else None
         data_holds = None
         if data_condition is not None and b.focus_node is not None:
