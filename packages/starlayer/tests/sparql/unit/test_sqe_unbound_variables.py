@@ -65,11 +65,11 @@ class TestEmbeddedShaclQueries:
     """``sparql_query_problems`` exempts exactly ``$this`` / ``$value`` / ``$PATH`` (bound by the SHACL engine), and only there."""
 
     def _problems(self, select: str) -> list[str]:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
         from starlayer.shacl.meta_shapes import sparql_query_problems
 
         wrapper = "sh:sparql [ a sh:SPARQLConstraint ; sh:select"
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(
             data=f'@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <{EX}> . ex:S a sh:NodeShape ; {wrapper} """{select}""" ] .',
             format="turtle",
@@ -92,10 +92,10 @@ class TestDeclaredParametersArePreBound:
     PREFIXES = f"@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <{EX}> . "
 
     def _problems(self, turtle: str) -> list[str]:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
         from starlayer.shacl.meta_shapes import sparql_query_problems
 
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=self.PREFIXES + turtle, format="turtle")
         return [message for _node, _predicate, message in sparql_query_problems(g)]
 

@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
-from starlayer.shacl import Candidates, ShapeError, candidate_values, meta_validate, validate
+from starlayer.graph import StarGraph
+from starlayer.shacl import (
+    Candidates,
+    ShapeError,
+    candidate_values,
+    meta_validate,
+    validate,
+)
 from starlayer.shacl.engine.terms import NS
 
 EX = NS("http://example.com/ns#")
@@ -14,8 +20,8 @@ PFX = (
 )
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(format="turtle", data=PFX + turtle)
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(format="turtle", data=PFX + turtle)
 
 
 EXPRESSION_SHAPES = g("""

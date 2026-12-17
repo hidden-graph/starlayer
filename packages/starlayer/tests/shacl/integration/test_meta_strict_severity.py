@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import reraise_unless
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor, meta_validate, validate
 
@@ -104,13 +104,13 @@ def test_meta_validate_has_no_way_to_tolerate_a_severity(option) -> None:
 
 
 def test_the_scoped_form_is_strict_too() -> None:
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
     base = shapes("valid")
     import pyoxigraph as ox
 
     s = ox.NamedNode("http://example.org/S")
     bad = (s, ox.NamedNode("http://www.w3.org/ns/shacl#minCountt"), ox.Literal("1", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")))
-    assert isinstance(base, StarLayerGraph)
+    assert isinstance(base, StarGraph)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
         meta_validate(base, add=[bad])

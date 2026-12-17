@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from starlayer.errors import ExecutionError, ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.rules import (
     InferredView,
     apply_rules,
@@ -26,8 +26,8 @@ ex: a sh:ShapesGraph ; sh:declare [ sh:prefix "ex" ; sh:namespace "http://exampl
 """
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PRE + ttl, format="turtle")
     return graph
 

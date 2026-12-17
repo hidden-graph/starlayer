@@ -104,7 +104,7 @@ def declared_conformance_profile() -> Any:
     sharing one mutable graph object across callers.
 
     Returns:
-        A fresh ``StarLayerGraph`` containing the bundled conformance statement.
+        A fresh ``StarGraph`` containing the bundled conformance statement.
     """
     from starlayer import starontology
 
@@ -201,7 +201,7 @@ def derive_conforms_to(
             self-contained, immediately printable/serializable result.
 
     Returns:
-        A new ``StarLayerGraph``. ``report_graph``/``specification_graph``
+        A new ``StarGraph``. ``report_graph``/``specification_graph``
         are read, never mutated.
 
     Raises:

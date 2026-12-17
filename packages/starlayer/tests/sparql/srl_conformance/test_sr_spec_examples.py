@@ -8,10 +8,10 @@ from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tre
 from .corpus import PRELUDE
 from .grammar import SPEC_EXAMPLES
 from .helpers import (
+    StarRuleSet,
     as_stored,
     canonical_blank_nodes,
     expression_results,
-    StarRuleSet,
     ruleset_to_text,
 )
 from .known_failures import SPEC_EXAMPLE_FAILURES

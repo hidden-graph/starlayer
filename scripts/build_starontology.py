@@ -32,7 +32,7 @@ if str(_PACKAGES_STARLAYER) not in sys.path:
     sys.path.insert(0, str(_PACKAGES_STARLAYER))
 
 from starlayer import starontology  # noqa: E402
-from starlayer.graph import StarLayerGraph as Graph  # noqa: E402
+from starlayer.graph import StarGraph as Graph  # noqa: E402
 from starlayer.graph import isomorphic  # noqa: E402
 
 _DIR = _PACKAGES_STARLAYER / "starlayer" / "starontology"

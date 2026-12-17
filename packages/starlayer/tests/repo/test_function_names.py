@@ -13,7 +13,7 @@ from pathlib import Path
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql import srl as srl_module
 from starlayer.starontology import manchester
@@ -98,7 +98,7 @@ def _types(graph, root):
 )
 def test_sparql_to_tree_finds_the_kind_and_the_tree_writes_back_and_validates(text, type_iri):
     graph, root = sparql_to_tree(text)
-    assert isinstance(graph, StarLayerGraph)
+    assert isinstance(graph, StarGraph)
     assert type_iri in _types(graph, root)
     assert validate_sparql_tree(graph).conforms
     written = tree_to_sparql(graph, root)
@@ -127,7 +127,7 @@ def test_a_broken_rule_set_reports_the_srl_grammar_and_a_broken_update_the_updat
 def test_two_queries_in_one_graph_are_told_apart_by_their_roots():
     from pyoxigraph import NamedNode
 
-    graph = StarLayerGraph()
+    graph = StarGraph()
     first, second = NamedNode("http://e/q1"), NamedNode("http://e/q2")
     sparql_to_tree(SELECT, graph, first)
     sparql_to_tree(ASK, graph, second)
@@ -136,14 +136,14 @@ def test_two_queries_in_one_graph_are_told_apart_by_their_roots():
     with pytest.raises(ValueError, match="pass root="):
         tree_to_sparql(graph)
     with pytest.raises(FormatError, match="no root") as caught:
-        tree_to_sparql(StarLayerGraph())
+        tree_to_sparql(StarGraph())
     assert (caught.value.kind, caught.value.context) == ("sparql", "tree root")
 
 
 def test_a_rule_set_and_a_query_share_a_graph_and_take_a_root():
     from pyoxigraph import NamedNode
 
-    graph = StarLayerGraph()
+    graph = StarGraph()
     query_root, rules_root = NamedNode("http://e/q"), NamedNode("http://e/r")
     sparql_to_tree(SELECT, graph, query_root)
     sparql_to_tree(RULES, graph, rules_root)
@@ -171,7 +171,7 @@ def test_an_unbound_head_variable_is_reported_by_the_srl_shapes():
 
 
 def test_a_mixed_graph_with_a_problem_in_each_kind_reports_both_in_one_report():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     sparql_to_tree("SELECT ?x WHERE { ?s ?p ?o }", graph)
     sparql_to_tree("RULE { ?x <http://e/p> ?z } WHERE { ?x <http://e/q> ?y }", graph)
     report = validate_sparql_tree(graph)
@@ -187,12 +187,12 @@ def test_a_rule_set_that_cannot_be_ordered_is_a_violation():
 
 
 def test_the_tree_graph_and_root_keywords_and_the_old_graph_keyword():
-    target = StarLayerGraph()
+    target = StarGraph()
     graph, root = sparql_to_tree(SELECT, tree_graph=target)
     assert graph is target
     assert tree_to_sparql(tree_graph=graph, root=root).startswith("SELECT")
     with pytest.raises(TypeError):
-        sparql_to_tree(SELECT, graph=StarLayerGraph())  # pyright: ignore[reportCallIssue]
+        sparql_to_tree(SELECT, graph=StarGraph())  # pyright: ignore[reportCallIssue]
     with pytest.raises(TypeError):
         sparql_to_tree(SELECT, root="not a node")
 
@@ -211,7 +211,7 @@ ObjectProperty: hasWheelCount
 
 
 def test_manchester_text_to_tree_back_to_text_to_owl_and_validated():
-    tree = manchester_to_tree(MANCHESTER, tree_graph=StarLayerGraph())
+    tree = manchester_to_tree(MANCHESTER, tree_graph=StarGraph())
     assert validate_manchester_tree(tree).conforms
     text = tree_to_manchester(tree)
     assert "SubClassOf: <http://example.org/vehicles#Vehicle>" in text
@@ -227,7 +227,7 @@ def test_a_second_document_in_one_graph_and_a_graph_without_one_are_refused():
     with pytest.raises(ValueError):
         manchester_to_tree(MANCHESTER, tree_graph=tree)
     with pytest.raises(ValueError):
-        tree_to_manchester(StarLayerGraph())
+        tree_to_manchester(StarGraph())
 
 
 def test_a_manchester_tree_that_breaks_the_shapes_is_reported():
@@ -246,10 +246,10 @@ def test_a_manchester_tree_that_breaks_the_shapes_is_reported():
 
 def _entailment_taking_callables():
     import starlayer.shacl as shacl
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    callables = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarLayerGraph.query, StarLayerGraph.infer]
+    callables = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
     callables += [shacl.StarShaclProcessor] + [getattr(shacl.StarShaclProcessor, name) for name in dir(shacl.StarShaclProcessor) if not name.startswith("_")]
     callables += [getattr(shacl, name) for name in getattr(shacl, "__all__", ()) if callable(getattr(shacl, name))]
     return [c for c in callables if callable(c)]
@@ -347,11 +347,11 @@ def _applying_signatures():
     """The callables that apply a regime, or read the imports settings the same object carries: ``query()``, ``infer()``, ``StarQuery``, the SHACL
     functions and processor methods, and ``StarRuleSet`` with its methods."""
     import starlayer.shacl as shacl
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.graph.entailment import infer as infer_module
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    graph_side = [StarLayerGraph.query, StarLayerGraph.infer, infer_module.infer, StarQuery]
+    graph_side = [StarGraph.query, StarGraph.infer, infer_module.infer, StarQuery]
     processor = shacl.StarShaclProcessor
     names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape")
     functions = [getattr(shacl, name) for name in names]
@@ -370,10 +370,10 @@ def test_every_entailment_applying_signature_takes_entailment_and_none_of_the_si
 
 
 def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_query():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.sparql import StarQuery
 
-    g = StarLayerGraph()
+    g = StarGraph()
     values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True}
     for name, value in values.items():
         with pytest.raises(TypeError, match=name):
@@ -387,15 +387,24 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
 
 
 def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functions_and_the_rule_set():
-    from starlayer.graph import StarLayerDataset, StarLayerGraph
-    from starlayer.shacl import StarShaclProcessor, apply_rules, evaluate, extract_subgraph, target_nodes, target_shapes, validate, validate_each
+    from starlayer.graph import StarDataset, StarGraph
+    from starlayer.shacl import (
+        StarShaclProcessor,
+        apply_rules,
+        evaluate,
+        extract_subgraph,
+        target_nodes,
+        target_shapes,
+        validate,
+        validate_each,
+    )
     from starlayer.sparql import StarRuleSet
 
-    shapes, data = StarLayerGraph(), StarLayerGraph()
+    shapes, data = StarGraph(), StarGraph()
     values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True}
     processor = StarShaclProcessor(shapes)
     rules = StarRuleSet(RULES)
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.default_graph.add((ox.NamedNode("urn:a"), ox.NamedNode("urn:p"), ox.NamedNode("urn:b")))  # an empty dataset has no graph to hand the keywords to
     for name, value in values.items():
         kw = {name: value}

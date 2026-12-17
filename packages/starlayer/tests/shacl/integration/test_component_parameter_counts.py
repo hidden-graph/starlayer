@@ -2,20 +2,20 @@
 parameter of a component that declares more than one parameter (optional ones count) is ill-formed: ShapeError kind "compile"."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor, validate
 
 P = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 DATA = P + "ex:a a ex:Person ; ex:age 10 ."
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=P + ttl, format="turtle")
     return g
 
 
-def shapes(extra_param: str, given: str) -> StarLayerGraph:
+def shapes(extra_param: str, given: str) -> StarGraph:
     return graph(f"""
     ex:C a sh:ConstraintComponent ; sh:parameter [ sh:path ex:min ] ; {extra_param}
       sh:propertyValidator [ a sh:SPARQLSelectValidator ;

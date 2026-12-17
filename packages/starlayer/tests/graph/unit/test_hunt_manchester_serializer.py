@@ -7,7 +7,7 @@ The oracle for the serializer is its own documented bar: ``parse_manchester`` ou
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import OWL, RDF, URIRef
 from starlayer.graph.manchester.parser import parse_manchester
@@ -17,7 +17,7 @@ P = 'Prefix: : <http://e/o#>\nPrefix: rdfs: <http://www.w3.org/2000/01/rdf-schem
 
 
 def _graph(triples):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend(triples)
     return g
 
@@ -162,7 +162,7 @@ def test_lang_range_facet_round_trips():
 
 
 def test_direction_tagged_literal_is_not_written_as_a_plain_language_literal():
-    g = StarLayerGraph()
+    g = StarGraph()
     a = ox.NamedNode('http://ex.org/A')
     g.add((a, RDF.type, OWL.Class))
     g.add((a, ox.NamedNode('http://www.w3.org/2000/01/rdf-schema#label'),
@@ -174,7 +174,7 @@ def test_direction_tagged_literal_is_not_written_as_a_plain_language_literal():
 def test_triple_term_value_is_an_unsupported_execution_error():
     a = ox.NamedNode('http://ex.org/A')
     ap = ox.NamedNode('http://ex.org/ap')
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((a, RDF.type, OWL.Class))
     g.add((ap, RDF.type, OWL.AnnotationProperty))
     g.add((a, ap, ox.Triple(a, ap, a)))
@@ -199,7 +199,7 @@ def test_all_different_with_distinct_members_is_written():
     ttl = ('@prefix : <http://ex.org/> . @prefix owl: <http://www.w3.org/2002/07/owl#> .\n'
            ':a a owl:NamedIndividual . :b a owl:NamedIndividual . :c a owl:NamedIndividual .\n'
            '[] a owl:AllDifferent ; owl:distinctMembers (:a :b :c) .\n')
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=ttl, format='turtle')
     out = serialize_manchester(g)
     assert 'DifferentIndividuals' in out

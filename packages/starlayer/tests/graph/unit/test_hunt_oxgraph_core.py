@@ -1,11 +1,11 @@
-"""Regression tests for the oxgraph-core bug hunt (StarLayerGraph / StarLayerDataset wrapper)."""
+"""Regression tests for the oxgraph-core bug hunt (StarGraph / StarDataset wrapper)."""
 
 from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerDataset, StarLayerGraph  # noqa: F401
+from starlayer.graph import StarDataset, StarGraph  # noqa: F401
 from starlayer.shacl import derive_shape
 
 N = ox.NamedNode
@@ -25,14 +25,14 @@ def _out(ds, name="out"):
     ["PREFIX e: <http://ex/> ", 'VERSION "1.2" ', 'VERSION "1.2"\nPREFIX e: <http://ex/>\nBASE <http://ex/> ', "BASE <http://ex/> "],
 )
 def test_union_update_with_prologue_reads_union(prologue):
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.graph(ex("g1")).add((ex("a"), ex("p"), ex("b")))
     ds.update(prologue + "INSERT { GRAPH <http://ex/out> { ?s ?p ?o } } WHERE { ?s ?p ?o }")
     assert _out(ds) == 1
 
 
 def test_union_update_second_operation_after_prologue():
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.graph(ex("g1")).add((ex("a"), ex("p"), ex("b")))
     ds.update(
         "PREFIX e: <http://ex/> INSERT { GRAPH e:out { ?s ?p ?o } } WHERE { ?s ?p ?o } ; "
@@ -44,14 +44,14 @@ def test_union_update_second_operation_after_prologue():
 
 # ---- blank-node-named graphs are part of the union ----------------------------------------------------------------------
 def test_union_update_sees_blank_node_graph():
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.store.add(ox.Quad(ex("a"), ex("p"), ex("b"), ox.BlankNode("g")))
     ds.update("INSERT { GRAPH <http://ex/out> { ?s ?p ?o } } WHERE { ?s ?p ?o }")
     assert _out(ds) == 1
 
 
 def test_union_update_blank_graph_into_default():
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.graph(ox.BlankNode("g")).add((ex("a"), ex("p"), ex("b")))
     ds.update("INSERT { ?s <http://ex/q> ?o } WHERE { ?s <http://ex/p> ?o }")
     assert len(list(ds.store.quads_for_pattern(None, ex("q"), None, ox.DefaultGraph()))) == 1
@@ -62,7 +62,7 @@ def test_union_update_blank_graph_into_default():
 @pytest.mark.parametrize("text", ["DELETE WHERE", "DELETE WHERE ?x"])
 def test_union_update_malformed_delete_where_is_a_format_error(text):
     for union in (False, True):
-        ds = StarLayerDataset(default_union=union)
+        ds = StarDataset(default_union=union)
         ds.graph(ex("g1")).add((ex("a"), ex("b"), ex("c")))
         with pytest.raises(FormatError):
             ds.update(text)
@@ -71,7 +71,7 @@ def test_union_update_malformed_delete_where_is_a_format_error(text):
 # ---- a query own FROM clause is honoured on a default_union dataset ----
 @pytest.mark.parametrize("overlap", [False, True])
 def test_query_from_clause_on_union_dataset(overlap):
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.graph("urn:g1").add((N("urn:a"), N("urn:p"), N("urn:b")))
     ds.add((N("urn:a"), N("urn:p"), N("urn:c")))
     if overlap:
@@ -85,9 +85,9 @@ def test_query_from_clause_on_union_dataset(overlap):
 # ---- objects / subjects / predicates agree between a graph and a union dataset ----
 def test_term_readers_graph_vs_union_dataset():
     triples = [(ex("a"), ex("p"), ex("b")), (ex("a"), ex("p"), ex("c")), (ex("d"), ex("p"), ex("b"))]
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend(triples)
-    d = StarLayerDataset()
+    d = StarDataset()
     d.extend(triples)
     for name, args in [("subjects", (ex("p"),)), ("objects", (None, ex("p"))), ("predicates", (ex("a"),))]:
         assert sorted(map(str, getattr(g, name)(*args))) == sorted(map(str, getattr(d, name)(*args)))
@@ -102,7 +102,7 @@ B = ox.BlankNode("b1")
 
 
 def _bgraph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((B, ex("p"), ox.Literal("5")))
     return g
 
@@ -119,7 +119,7 @@ def test_blank_binding_prefix_named_select():
 
 
 def test_blank_binding_select_star_unmentioned_variable():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ex("a"), ex("p"), ex("b")))
     q = "SELECT * WHERE { ?s ?p ?o }"
     assert len(list(g.query(q, initBindings={"unused": ox.BlankNode("x")}))) == 1
@@ -127,7 +127,7 @@ def test_blank_binding_select_star_unmentioned_variable():
 
 # ---- Result.type of DESCRIBE with a '#' in a PREFIX IRI ----------------------------------------------------------------
 def test_describe_type_with_hash_in_prefix_iri():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ex("a"), ex("p"), ex("b")))
     assert g.query("PREFIX e: <http://ex.org/#> DESCRIBE <http://ex/a>").type == "DESCRIBE"
     assert g.query("# \"quote\n DESCRIBE <http://ex/a>").type == "DESCRIBE"
@@ -137,7 +137,7 @@ def test_describe_type_with_hash_in_prefix_iri():
 # ---- VERSION "1.1" conformance check ignores strings, IRIs and comments -------------------------------------------------
 def test_version_check_ignores_dashes_and_tilde_in_strings():
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.query('VERSION "1.1" SELECT * { ?s ?p "a--b" }')
     g.query('VERSION "1.1" SELECT * { ?s ?p ?o FILTER(CONTAINS(?o, "x~y")) }')
     g.query('VERSION "1.1" SELECT * { ?s <http://x/a~b--c> ?o } # ~ --')
@@ -149,15 +149,15 @@ def test_version_check_ignores_dashes_and_tilde_in_strings():
 def test_parse_file_url(tmp_path):
     p = tmp_path / "a b.ttl"
     p.write_text("<http://x/a> <http://x/b> <http://x/c> .\n")
-    assert len(StarLayerGraph().parse(str(p))) == 1
-    assert len(StarLayerGraph().parse(p.as_uri())) == 1
+    assert len(StarGraph().parse(str(p))) == 1
+    assert len(StarGraph().parse(p.as_uri())) == 1
 
 
 # ---- serialize(destination, encoding=...) --------------------------------------------------------------------------------
 def test_serialize_encoding(tmp_path):
     import io
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ex("a"), ex("p"), ox.Literal("café")))
     s = io.StringIO()
     g.serialize(s, format="nt", encoding="latin-1")
@@ -172,12 +172,12 @@ def test_serialize_encoding(tmp_path):
 
 # ---- pretty TriG of a named-graph view keeps the graph name ----------------------------------------------------------------
 def test_pretty_trig_of_named_graph_view_keeps_graph_name():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     view = ds.graph(N("http://g/1"))
     view.add((ex("a"), ex("b"), ex("c")))
 
     def graphs(text):
-        h = StarLayerDataset()
+        h = StarDataset()
         h.parse(data=text, format="trig")
         return sorted(str(q.graph_name) for q in h.store)
 
@@ -196,13 +196,13 @@ def _ex(name):
 
 
 def _ttl(text):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=_TTL + text, format="turtle")
     return g
 
 
 def test_derive_shape_ill_formed_typed_literal():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((_ex("a"), ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), _ex("C")))
     g.add((_ex("a"), _ex("p"), ox.Literal("abc", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer"))))
     assert len(derive_shape(g, cls=_ex("C"))) > 0
@@ -236,7 +236,7 @@ def test_derive_shape_subclass_hierarchy():
 
 # ---- (None, None, triple term) in g: an impossible pattern is False -------------------------------------------------------
 def test_a_triple_term_that_no_statement_can_contain_is_not_in_the_graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ex("a"), ex("b"), ex("c")))
     assert (None, None, (ox.Literal("x"), ex("b"), ex("c"))) not in g
     assert (None, None, (ex("a"), ox.BlankNode("p"), ex("c"))) not in g
@@ -245,20 +245,20 @@ def test_a_triple_term_that_no_statement_can_contain_is_not_in_the_graph():
 # ---- resolve_imports(mode="delta", target_graph=...) --------------------------------------------------------------------
 def test_resolve_imports_delta_fills_target_graph():
     owl_imports = N("http://www.w3.org/2002/07/owl#imports")
-    main = StarLayerGraph()
+    main = StarGraph()
     main.add((N("http://x/onto"), owl_imports, N("http://x/other")))
-    other = StarLayerGraph()
+    other = StarGraph()
     other.add((N("http://x/other"), N("http://x/p"), N("http://x/o")))
-    target = StarLayerGraph()
+    target = StarGraph()
     res = main.resolve_imports(imports_loader=lambda iri: other, mode="delta", target_graph=target)
     assert res is target
     assert (N("http://x/other"), N("http://x/p"), N("http://x/o")) in target
 
 
 def test_a_variable_named_from_does_not_switch_the_union_off():
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.update("INSERT DATA { GRAPH <urn:g> { <urn:b> <urn:from> <urn:x> } <urn:c> <urn:from> <urn:y> }")
     rows = {str(r["s"].value) for r in ds.query("SELECT ?s ?from WHERE { ?s <urn:from> ?from }")}
     assert rows == {"urn:b", "urn:c"}
@@ -269,7 +269,7 @@ _SCRATCH = "urn:x-starlayer:union-default:"
 
 
 def _union_dataset_with_default_graph_data():
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     store = ds.as_store()
     store.update(
         "INSERT DATA { <http://x/d> <http://x/p> 0 . GRAPH <http://x/g1> { <http://x/a> <http://x/p> 1 } "

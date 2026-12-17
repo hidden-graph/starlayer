@@ -4,8 +4,8 @@ rdf:subject/predicate/object support triples (a triple term is not a resource wi
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import validate
 
 pytestmark = pytest.mark.shacl
@@ -18,7 +18,7 @@ DATA = 'ex:a ex:p <<( ex:s ex:q "hello" )>> .'
 
 
 def conforms(path: str, constraint: str) -> bool:
-    data = StarLayerGraph().parse(data=PREFIXES + DATA, format="turtle")
+    data = StarGraph().parse(data=PREFIXES + DATA, format="turtle")
     shapes = Graph().parse(
         data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path {path} ; {constraint} ] .",
         format="turtle",

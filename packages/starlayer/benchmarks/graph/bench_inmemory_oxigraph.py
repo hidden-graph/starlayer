@@ -1,7 +1,7 @@
 """
 benchmarks/graph/bench_inmemory_oxigraph.py
 
-In-memory comparison: StarLayerGraph's default store (rdflib Memory, rdf-1.1
+In-memory comparison: StarGraph's default store (rdflib Memory, rdf-1.1
 representation with the tt:HASH encoding) vs. in-memory Oxigraph
 (oxrdflib's OxigraphStore wrapping a path-less pyoxigraph.Store, run in
 rdf-1.2 native mode - see starlayer/graph/backends/native_oxigraph.py).
@@ -66,7 +66,7 @@ def _timeit(fn, repeats=REPEATS) -> float:
 def worker(backend: str, n: int, rate: float) -> dict:
     from rdflib import Literal, URIRef
     from rdflib.namespace import XSD
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.graph.rdflib_model.triple import TripleTerm
 
     rdf_reifies = URIRef('http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies')
@@ -89,11 +89,11 @@ def worker(backend: str, n: int, rate: float) -> dict:
     base_rss = _peak_rss_mb()
 
     if backend == 'default':
-        g = StarLayerGraph()
+        g = StarGraph()
     else:
         import pyoxigraph
         from oxrdflib import OxigraphStore
-        g = StarLayerGraph(store=OxigraphStore(store=pyoxigraph.Store()), backend='rdf-1.2')
+        g = StarGraph(store=OxigraphStore(store=pyoxigraph.Store()), backend='rdf-1.2')
 
     t0 = time.perf_counter()
     if backend == 'default':

@@ -1,6 +1,6 @@
 """The relevant subgraph of a SPARQL query: the triples of a graph that the query's answer depends on.
 
-``graph.relevant_subgraph(query)`` returns a ``StarLayerGraph`` ``F`` of triples taken from ``graph`` such that the query gives the
+``graph.relevant_subgraph(query)`` returns a ``StarGraph`` ``F`` of triples taken from ``graph`` such that the query gives the
 same answer on ``F`` as on ``graph``: the same solutions (with their multiplicity) for ``SELECT``, the same truth value for
 ``ASK``, the same triples for ``CONSTRUCT``. Oxigraph cannot report the triples a query read, so they are computed by queries:
 
@@ -31,7 +31,7 @@ and triples). Not computable this way: ``GRAPH``, and ``EXISTS`` outside the ``W
 triple that matches some triple pattern of the query (constants and pre-bound variables fixed, other variables free): larger,
 never smaller. ``relevant_triples`` returns which was used.
 
-A ``StarLayerDataset`` gives a ``StarLayerDataset`` of quads (``relevant_quads``). Each support query also says which graph its patterns were
+A ``StarDataset`` gives a ``StarDataset`` of quads (``relevant_quads``). Each support query also says which graph its patterns were
 read in: a pattern in ``GRAPH <g>`` or ``GRAPH ?g`` the graph it matched in, and a pattern outside any ``GRAPH`` block the default graph, or
 every graph that holds the triple when the dataset is ``default_union`` (or the ``FROM`` graphs; ``FROM NAMED`` limits ``GRAPH ?g`` by the query
 itself). A property path, and a negation (``FILTER (NOT) EXISTS``, ``MINUS``) inside a ``GRAPH`` block, are read in that graph. Not computable
@@ -68,24 +68,24 @@ class _NotComputable(Exception):
 def relevant_subgraph(
     graph: Any, query: str, init_bindings: Mapping[str, Any] | None = None, init_ns: Mapping[str, str] | None = None
 ) -> Any:
-    """The triples of ``graph`` that the answer of ``query`` depends on, as a new ``StarLayerGraph``; for a ``StarLayerDataset`` the
-    quads, as a new ``StarLayerDataset`` with the same ``default_union``.
+    """The triples of ``graph`` that the answer of ``query`` depends on, as a new ``StarGraph``; for a ``StarDataset`` the
+    quads, as a new ``StarDataset`` with the same ``default_union``.
 
     Every derivation is kept and nothing is chosen between them (see the module docstring). ``init_ns`` (prefix to namespace)
-    declares prefixes the query text does not, as ``StarLayerGraph.query(initNs=...)`` does.
+    declares prefixes the query text does not, as ``StarGraph.query(initNs=...)`` does.
 
     Raises ``FormatError`` (kind ``"sparql"``) for text that is not a query, and ``ValueError`` for an update, and ``ExecutionError`` (kind ``"unsupported"``) for a ``DESCRIBE`` or
     a ``SERVICE`` (valid queries the function cannot answer: a ``SERVICE`` depends on a remote graph, so it cannot be reproduced from a
     subgraph of this one)."""
-    from starlayer.graph import StarLayerDataset, StarLayerGraph
+    from starlayer.graph import StarDataset, StarGraph
 
     bindings = dict(init_bindings or {})
     if init_ns:
         query = "".join(f"PREFIX {p}: <{ns}> " for p, ns in init_ns.items()) + query
 
-    if isinstance(graph, StarLayerDataset):
+    if isinstance(graph, StarDataset):
         quads, _exact = relevant_quads(graph, query, bindings)
-        out_dataset = StarLayerDataset(default_union=graph.default_union)
+        out_dataset = StarDataset(default_union=graph.default_union)
         out_dataset.ox.extend(sorted(quads, key=repr))  # a fixed insertion order
         return out_dataset
 
@@ -93,7 +93,7 @@ def relevant_subgraph(
         return graph.query(text, initBindings=bindings)
 
     triples, _exact = relevant_triples(graph, query, bindings, run)
-    out = StarLayerGraph()
+    out = StarGraph()
     for t in sorted(triples, key=repr):  # a fixed insertion order too
         out.add(t)
     return out
@@ -110,9 +110,9 @@ def relevant_quads(dataset: Any, query: str, init_bindings: Mapping[str, Any]) -
 
 
 def _is_dataset(target: Any) -> bool:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    return isinstance(target, StarLayerDataset)
+    return isinstance(target, StarDataset)
 
 
 def _parse_checked(query: str) -> Node:

@@ -1,4 +1,4 @@
-"""A graph held by a SPARQL endpoint: the ``Endpoint`` client, and ``StarLayerGraph(endpoint=..., cache="full" | "temporary")``.
+"""A graph held by a SPARQL endpoint: the ``Endpoint`` client, and ``StarGraph(endpoint=..., cache="full" | "temporary")``.
 
 Every test runs against a mock endpoint (a ``pyoxigraph.Store`` behind ``http.server``) and, when they answer on localhost, against a
 real Oxigraph server (``:7878``) and Fuseki (``:3030/ds``): see ``benchmarks/graph/README.md`` for the docker commands. A test names its own
@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import Endpoint, EndpointError, StarLayerGraph
+from starlayer.graph import Endpoint, EndpointError, StarGraph
 
 EX = "http://example.org/"
 XSD_INT = ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")
@@ -176,12 +176,12 @@ def test_basic_auth_and_headers_are_sent(mock) -> None:
 # ----------------------------------------------------------------------------------------------------------- cache="full"
 def test_a_full_cache_pulls_the_graph_and_reads_locally(endpoint, graph_name) -> None:
     _seed(endpoint, graph_name, (EX + "a", EX + "v", "1"))
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     assert len(g) == 1 and (_n("a"), _n("v"), ox.Literal("1", datatype=XSD_INT)) in set(g)
 
 
 def test_a_write_is_recorded_on_the_endpoint_and_in_the_copy(endpoint, graph_name) -> None:
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     g.add((_n("a"), _n("v"), ox.Literal("1", datatype=XSD_INT)))
     g.extend([(_n("b"), _n("v"), ox.Literal("x", language="en")), (_n("c"), _n("t"), ox.Triple(_n("s"), _n("p"), _n("o")))])
     assert len(g) == 3 and len(_remote(endpoint, graph_name)) == 3
@@ -194,16 +194,16 @@ def test_a_write_is_recorded_on_the_endpoint_and_in_the_copy(endpoint, graph_nam
 
 
 def test_rdf_12_terms_round_trip(endpoint, graph_name) -> None:
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     directional = ox.Literal("y", language="en", direction=ox.BaseDirection.LTR)
     g.add((_n("a"), _n("label"), directional))
     g.add((_n("a"), _n("claim"), ox.Triple(_n("s"), _n("p"), _n("o"))))
-    fresh = StarLayerGraph(endpoint=endpoint, identifier=graph_name)  # pulled again from the endpoint
+    fresh = StarGraph(endpoint=endpoint, identifier=graph_name)  # pulled again from the endpoint
     assert set(fresh) == set(g) and (_n("a"), _n("label"), directional) in set(fresh)
 
 
 def test_a_failed_endpoint_write_leaves_the_copy_as_it_was(mock) -> None:
-    g = StarLayerGraph(endpoint=Endpoint(mock.endpoint.query_url, mock.endpoint.update_url), identifier=_n(f"fail-{uuid.uuid4().hex}"))
+    g = StarGraph(endpoint=Endpoint(mock.endpoint.query_url, mock.endpoint.update_url), identifier=_n(f"fail-{uuid.uuid4().hex}"))
     g.add((_n("a"), _n("v"), _n("b")))
     g.store.endpoint.update_url = "http://127.0.0.1:9/update"  # now unreachable
     g.store.endpoint.timeout = 1
@@ -213,7 +213,7 @@ def test_a_failed_endpoint_write_leaves_the_copy_as_it_was(mock) -> None:
 
 
 def test_a_blank_node_is_skolemized_on_the_endpoint_and_in_the_copy(endpoint, graph_name) -> None:
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     node = ox.BlankNode()
     g.extend([(node, _n("v"), _n("b")), (_n("a"), _n("knows"), node)])  # one blank node in two triples
     remote = _remote(endpoint, graph_name)
@@ -228,7 +228,7 @@ def test_a_blank_node_is_skolemized_on_the_endpoint_and_in_the_copy(endpoint, gr
 def test_a_blank_node_that_came_from_the_endpoint_cannot_be_written(mock) -> None:
     name = _n(f"bnodes-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ _:x <{EX}v> <{EX}b> }} }}")
-    g = StarLayerGraph(endpoint=mock.endpoint, identifier=name)
+    g = StarGraph(endpoint=mock.endpoint, identifier=name)
     (pulled,) = {t[0] for t in g}
     assert isinstance(pulled, ox.BlankNode)
     with pytest.raises(ExecutionError, match="came from the endpoint") as info:
@@ -238,25 +238,25 @@ def test_a_blank_node_that_came_from_the_endpoint_cannot_be_written(mock) -> Non
 
 
 def test_a_sparql_update_runs_on_the_endpoint_and_the_copy_is_pulled_again(endpoint, graph_name) -> None:
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     g.add((_n("a"), _n("v"), ox.Literal("1", datatype=XSD_INT)))
     g.update(f"INSERT {{ GRAPH <{graph_name.value}> {{ ?s <{EX}w> ?o }} }} WHERE {{ GRAPH <{graph_name.value}> {{ ?s <{EX}v> ?o }} }}")
     assert (_n("a"), _n("w"), ox.Literal("1", datatype=XSD_INT)) in set(g) and len(_remote(endpoint, graph_name)) == 2
 
 
 def test_another_writers_change_is_seen_by_sync_and_by_max_age(endpoint, graph_name) -> None:
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     _seed(endpoint, graph_name, (EX + "a", EX + "v", "1"))
     assert len(g) == 0  # a copy is in sync with its own writes
     assert len(g.sync()) == 1
-    aging = StarLayerGraph(endpoint=endpoint, identifier=graph_name, max_age=0.0)
+    aging = StarGraph(endpoint=endpoint, identifier=graph_name, max_age=0.0)
     _seed(endpoint, graph_name, (EX + "b", EX + "v", "2"))
     assert len(aging) == 2
 
 
 def test_the_default_graph_can_be_held_too(mock) -> None:
     mock.store.update("CLEAR DEFAULT")
-    g = StarLayerGraph(endpoint=mock.endpoint)
+    g = StarGraph(endpoint=mock.endpoint)
     g.add((_n("a"), _n("v"), _n("b")))
     assert mock.store.query("ASK { <http://example.org/a> <http://example.org/v> <http://example.org/b> }")
     g.clear()
@@ -273,9 +273,9 @@ ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:v ; sh:minC
 def test_validate_and_extract_work_on_an_endpoint_graph(endpoint, graph_name) -> None:
     from starlayer.shacl import extract_subgraph, validate
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=_SHAPES, format="turtle")
-    g = StarLayerGraph(endpoint=endpoint, identifier=graph_name)
+    g = StarGraph(endpoint=endpoint, identifier=graph_name)
     g.add((_n("a"), ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), _n("P")))
     assert not validate(g, shapes, meta_shacl=False).conforms
     g.add((_n("a"), _n("v"), ox.Literal("1", datatype=XSD_INT)))
@@ -297,13 +297,13 @@ def _quads_in(dataset, *names) -> set:
 
 
 def test_a_dataset_pulls_every_graph_and_writes_to_the_right_one(endpoint, two_graphs) -> None:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     g1, g2 = two_graphs
     _seed(endpoint, g1, (EX + "a", EX + "v", f"<{EX}b>"))
-    ds = StarLayerDataset(endpoint=endpoint)
+    ds = StarDataset(endpoint=endpoint)
     assert _quads_in(ds, g1) == {(_n("a"), _n("v"), _n("b"), g1)}
-    ds.graph(g2).add((_n("c"), _n("v"), _n("d")))  # a StarLayerGraph of one graph writes into that graph on the endpoint
+    ds.graph(g2).add((_n("c"), _n("v"), _n("d")))  # a StarGraph of one graph writes into that graph on the endpoint
     assert _remote(endpoint, g2) == {(_n("c"), _n("v"), _n("d"))}
     ds.graph(g1).remove((_n("a"), None, None))
     assert _remote(endpoint, g1) == set() and _quads_in(ds, g1, g2) == {(_n("c"), _n("v"), _n("d"), g2)}
@@ -312,10 +312,10 @@ def test_a_dataset_pulls_every_graph_and_writes_to_the_right_one(endpoint, two_g
 
 
 def test_a_dataset_drops_a_graph_and_skolemizes_blank_nodes(endpoint, two_graphs) -> None:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     g1, _ = two_graphs
-    ds = StarLayerDataset(endpoint=endpoint)
+    ds = StarDataset(endpoint=endpoint)
     ds.graph(g1).add((ox.BlankNode(), _n("v"), _n("b")))
     (subject,) = {t[0] for t in _remote(endpoint, g1)}
     assert isinstance(subject, ox.NamedNode)
@@ -324,15 +324,15 @@ def test_a_dataset_drops_a_graph_and_skolemizes_blank_nodes(endpoint, two_graphs
 
 
 def test_a_dataset_is_validated_as_its_union(endpoint, two_graphs) -> None:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
     from starlayer.shacl import validate
 
     g1, g2 = two_graphs
     _seed(endpoint, g1, (EX + "a", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", f"<{EX}P>"))
     _seed(endpoint, g2, (EX + "a", EX + "v", "1"))  # the type is in one graph, the value in another
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=_SHAPES, format="turtle")
-    ds = StarLayerDataset(endpoint=endpoint, default_union=False)
+    ds = StarDataset(endpoint=endpoint, default_union=False)
     assert validate(ds, shapes, meta_shacl=False).conforms
 
 
@@ -340,7 +340,7 @@ def test_a_dataset_is_validated_as_its_union(endpoint, two_graphs) -> None:
 def test_reads_are_local_after_the_pull(mock) -> None:
     name = _n(f"local-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ <{EX}a> <{EX}v> <{EX}b> , <{EX}c> }} }}")
-    g = StarLayerGraph(endpoint=mock.endpoint, identifier=name)
+    g = StarGraph(endpoint=mock.endpoint, identifier=name)
     before = len(mock.queries)
     assert len(g) == 2 and len(list(g)) == 2 and sorted(o.value for o in g.objects(_n("a"), _n("v"))) == [EX + "b", EX + "c"]
     assert (_n("a"), _n("v"), _n("b")) in g and g.serialize(format="nt")
@@ -350,7 +350,7 @@ def test_reads_are_local_after_the_pull(mock) -> None:
 def test_an_on_disk_copy_holds_the_graph_in_an_oxigraph_store_of_its_own(mock, tmp_path) -> None:
     name = _n(f"disk-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ <{EX}a> <{EX}v> <{EX}b> }} }}")
-    g = StarLayerGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "mirror")
+    g = StarGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "mirror")
     assert len(g) == 1 and any((tmp_path / "mirror").iterdir())  # RocksDB files on disk
     g.add((_n("c"), _n("v"), _n("d")))
     assert len(g) == 2 and len(_remote(mock.endpoint, name)) == 2
@@ -361,20 +361,20 @@ def test_an_on_disk_copy_holds_the_graph_in_an_oxigraph_store_of_its_own(mock, t
 def test_an_on_disk_copy_can_be_opened_without_asking_the_endpoint(mock, tmp_path) -> None:
     name = _n(f"reopen-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ <{EX}a> <{EX}v> <{EX}b> }} }}")
-    first = StarLayerGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "m")
+    first = StarGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "m")
     assert len(first) == 1
     del first  # the store's lock is released with its last reference
     dead = Endpoint("http://127.0.0.1:9/query", timeout=1)
-    again = StarLayerGraph(endpoint=dead, identifier=name, path=tmp_path / "m", pull=False)
+    again = StarGraph(endpoint=dead, identifier=name, path=tmp_path / "m", pull=False)
     assert len(again) == 1  # read from disk; no request was made
 
 
 def test_an_on_disk_dataset_copy(mock, tmp_path) -> None:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     name = _n(f"disk-ds-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ <{EX}a> <{EX}v> <{EX}b> }} }}")
-    ds = StarLayerDataset(endpoint=mock.endpoint, path=tmp_path / "dataset")
+    ds = StarDataset(endpoint=mock.endpoint, path=tmp_path / "dataset")
     assert name in set(ds.store.named_graphs())
 
 
@@ -385,13 +385,13 @@ def test_a_pull_is_a_stream_of_a_large_graph(mock) -> None:
     with mock.endpoint.pull_quads(name) as quads:
         assert next(iter(quads)).graph_name == name  # the first quad is there before the rest is read
         assert 1 + sum(1 for _ in quads) == 30000
-    assert len(StarLayerGraph(endpoint=mock.endpoint, identifier=name)) == 30000
+    assert len(StarGraph(endpoint=mock.endpoint, identifier=name)) == 30000
 
 
 def test_a_pull_that_fails_part_way_marks_the_on_disk_copy_stale_and_the_next_read_pulls_again(mock, tmp_path) -> None:
     name = _n(f"stale-{uuid.uuid4().hex}")
     mock.store.update(f"INSERT DATA {{ GRAPH <{name.value}> {{ <{EX}a> <{EX}v> <{EX}b> , <{EX}c> }} }}")
-    g = StarLayerGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "m")
+    g = StarGraph(endpoint=mock.endpoint, identifier=name, path=tmp_path / "m")
     real = g.store.endpoint.pull_quads
 
     class Broken:

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 from starlayer.graph import (
-    StarLayerDataset,
-    StarLayerGraph,
+    StarDataset,
+    StarGraph,
     align_blank_nodes,
     diff,
     isomorphic,
@@ -18,8 +18,8 @@ CHAIN = "ex:a ex:p [ ex:q [ ex:r [ ex:s 1 ] ] ] ."
 TWINS = "ex:a ex:p [ ex:q 1 ] , [ ex:q 1 ] ."
 
 
-def graph(text: str) -> StarLayerGraph:
-    g = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+def graph(text: str) -> StarGraph:
+    g = StarGraph(prefixes={"ex": "http://example.org/"})
     g.parse(data=PREFIX + text, format="turtle")
     return g
 
@@ -113,7 +113,7 @@ def test_the_graph_is_a_copy_with_its_prefixes_and_the_inputs_are_not_changed():
     old, new = graph(BASE), graph(BASE)
     before = set(new.triples((None, None, None)))
     result = align_blank_nodes(new, to=old).graph
-    assert isinstance(result, StarLayerGraph) and dict(result.prefixes) == {"ex": "http://example.org/"}
+    assert isinstance(result, StarGraph) and dict(result.prefixes) == {"ex": "http://example.org/"}
     assert set(new.triples((None, None, None))) == before and result is not new
 
 
@@ -127,9 +127,9 @@ def test_a_blank_node_inside_a_triple_term_is_paired_too():
 def test_the_inputs_must_be_graphs_and_min_overlap_a_fraction():
     g = graph(BASE)
     with pytest.raises(TypeError):
-        align_blank_nodes(StarLayerDataset(), to=g)
+        align_blank_nodes(StarDataset(), to=g)
     with pytest.raises(TypeError):
-        align_blank_nodes(g, to=StarLayerDataset())
+        align_blank_nodes(g, to=StarDataset())
     with pytest.raises(ValueError):
         align_blank_nodes(g, to=g, min_overlap=1.5)
     with pytest.raises(ValueError):
@@ -137,12 +137,12 @@ def test_the_inputs_must_be_graphs_and_min_overlap_a_fraction():
 
 
 # ---- a shapes graph: many blank nodes with much the same shape ---------------------------------------------------------------
-def _shacl_shacl() -> StarLayerGraph:
+def _shacl_shacl() -> StarGraph:
     from pathlib import Path
 
     import starlayer
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(str(Path(starlayer.__file__).parent / "starontology" / "_sources" / "vendor" / "w3c-shacl-shacl.ttl"), format="turtle")
     return g
 

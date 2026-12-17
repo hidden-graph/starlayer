@@ -6,8 +6,8 @@ import time
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph, setops
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarDataset, StarGraph, setops
+from starlayer.graph import StarGraph as Graph
 from tests.support.terms import BlankNode, NamedNode, lit
 
 union, intersection, difference, symmetric_difference = (
@@ -47,7 +47,7 @@ def _subjects(g) -> set[str]:
 
 @pytest.fixture(params=["rdflib", "starlayer", "oxigraph"])
 def make(request):
-    return {"rdflib": lambda *n: _triples(*n), "starlayer": lambda *n: _triples(*n, cls=StarLayerGraph), "oxigraph": _ox}[
+    return {"rdflib": lambda *n: _triples(*n), "starlayer": lambda *n: _triples(*n, cls=StarGraph), "oxigraph": _ox}[
         request.param
     ]
 
@@ -114,8 +114,8 @@ def test_blank_nodes_compare_by_label_not_by_isomorphism() -> None:
 
 
 def test_triple_terms_compare_by_structure() -> None:
-    def tt(o: str) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def tt(o: str) -> StarGraph:
+        g = StarGraph()
         g.add((_u("r"), NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies"), ox.Triple(ox.NamedNode(E + "s"), ox.NamedNode(E + "p"), ox.NamedNode(E + o))))
         return g
 
@@ -134,8 +134,8 @@ def test_triple_terms_compare_by_structure() -> None:
 
 
 def test_datasets_compare_quads_with_their_graph_names() -> None:
-    def ds(*graphs: str) -> StarLayerDataset:
-        d = StarLayerDataset()
+    def ds(*graphs: str) -> StarDataset:
+        d = StarDataset()
         for g in graphs:
             d.graph(_u(g)).add((_u("s"), _u("p"), lit("x")))
         return d
@@ -172,7 +172,7 @@ def test_large_graphs_stream() -> None:
 
 # ---- the in-place operators ------------------------------------------------------------------------------------------
 def _graph(*objs):
-    g = StarLayerGraph()
+    g = StarGraph()
     for o in objs:
         g.add((ox.NamedNode(E + "a"), ox.NamedNode(E + "p"), ox.NamedNode(E + o)))
     return g
@@ -207,7 +207,7 @@ def test_in_place_operators_with_the_graph_itself():
 
 
 def test_in_place_operators_on_a_dataset_compare_quads():
-    d, other = StarLayerDataset(), StarLayerDataset()
+    d, other = StarDataset(), StarDataset()
     d.graph(ox.NamedNode(E + "g")).add((ox.NamedNode(E + "a"), ox.NamedNode(E + "p"), ox.NamedNode(E + "x")))
     other.graph(ox.NamedNode(E + "h")).add((ox.NamedNode(E + "a"), ox.NamedNode(E + "p"), ox.NamedNode(E + "x")))
     d -= other  # the same triple in another graph is another quad, so nothing is removed
@@ -221,5 +221,5 @@ def test_in_place_operators_need_the_same_kind_on_both_sides():
     a = _graph("x")
     for op in ("-=", "&=", "^="):
         with pytest.raises(TypeError):
-            exec(f"a {op} StarLayerDataset()")
+            exec(f"a {op} StarDataset()")
     assert _objs(a) == {"x"}

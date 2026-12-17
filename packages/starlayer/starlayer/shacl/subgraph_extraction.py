@@ -1,7 +1,7 @@
 """``extract_subgraph()`` - given a focus node that conforms to a shape,
 extract exactly the subgraph of *real, stored* triples that shape's
 constraints covered for that node. A plain, standalone function (not a
-``StarShaclProcessor`` method) - conceptually "``StarLayerGraph.cbd()``, but
+``StarShaclProcessor`` method) - conceptually "``StarGraph.cbd()``, but
 the reachability rule is a SHACL shape's own constraints instead of
 blank-node adjacency."
 
@@ -123,7 +123,7 @@ def extract_subgraph(
     """Returns the subgraph covered by one shape+focus_node pair, or by
     every real entry point a whole shapes graph declares.
 
-    Like ``StarLayerGraph.cbd()``, but the reachability rule is a SHACL
+    Like ``StarGraph.cbd()``, but the reachability rule is a SHACL
     shape's own constraints instead of blank-node adjacency. See the
     module docstring for the full design this follows, including the
     four filter combinations and the unified return contract.

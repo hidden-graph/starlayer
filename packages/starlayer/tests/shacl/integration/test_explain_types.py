@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import apply_rules, explain_types, infer_types
 from starlayer.shacl.shape_types import TypeReason, TypesExplanation
 from tests.support.terms import RDF, Namespace
@@ -31,8 +31,8 @@ ex:N sh:minCount 1 .
 """
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

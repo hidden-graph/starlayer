@@ -12,8 +12,8 @@ import xml.etree.ElementTree as ET
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
 from starlayer.errors import FormatError
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.pretty import pretty_turtle
 from starlayer.graph.rdflib_model.dirlangstring import (
     DIRLANG_NS,
@@ -24,10 +24,10 @@ from starlayer.graph.rdflib_model.triple import TripleTerm
 
 
 def test_jsonld_dataset_keeps_named_graph():
-    d = StarLayerDataset()
+    d = StarDataset()
     d.parse(data='<http://g> { <http://a> <http://p> "x" }', format="trig")
     text = d.serialize(format="json-ld")
-    h = StarLayerDataset()
+    h = StarDataset()
     h.parse(data=text, format="json-ld")
     assert [q.graph_name for q in h.store] == [ox.NamedNode("http://g")]
 
@@ -52,7 +52,7 @@ def _serve(body: bytes):
 def test_parse_url_uses_location_as_base():
     srv = _serve(b"<a> <p> <b> .\n")
     try:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(f"http://127.0.0.1:{srv.server_port}/dir/doc.ttl")
         assert [t[0].value for t in g.triples((None, None, None))] == [f"http://127.0.0.1:{srv.server_port}/dir/a"]
     finally:
@@ -63,36 +63,36 @@ def test_parse_local_file_uses_location_as_base(tmp_path):
     p = tmp_path / "d.ttl"
     p.write_text("<a> <p> <b> .\n")
     expected = (tmp_path / "a").as_uri()
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(str(p))
     assert [t[0].value for t in g.triples((None, None, None))] == [expected]
-    h = StarLayerGraph()
+    h = StarGraph()
     h.parse(p.as_uri())
     assert [t[0].value for t in h.triples((None, None, None))] == [expected]
-    k = StarLayerGraph()
+    k = StarGraph()
     k.parse(str(p), base="http://x/")  # an explicit base still wins
     assert [t[0].value for t in k.triples((None, None, None))] == ["http://x/a"]
 
 
 @pytest.mark.parametrize("pfx", ["1a", "a b", "a:b"])
 def test_serialize_invalid_prefix_name_gives_parseable_turtle(pfx):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='<http://e/a> <http://e/p> "x" .', format="turtle")
     try:
         text = g.serialize(prefixes={pfx: "http://e/"})
     except ValueError:
         return
-    StarLayerGraph().parse(data=text, format="turtle")
+    StarGraph().parse(data=text, format="turtle")
 
 
 def test_serialize_invalid_prefix_name_from_constructor():
-    g = StarLayerGraph(prefixes={"1a": "http://e/"})
+    g = StarGraph(prefixes={"1a": "http://e/"})
     g.parse(data='<http://e/a> <http://e/p> "x" .', format="turtle")
     try:
         text = g.serialize()
     except ValueError:
         return
-    StarLayerGraph().parse(data=text, format="turtle")
+    StarGraph().parse(data=text, format="turtle")
 
 
 def test_pretty_trig_blank_graph_names_order_independent():
@@ -102,7 +102,7 @@ def test_pretty_trig_blank_graph_names_order_independent():
     q2 = ox.Quad(B, P, ox.Literal("two"), g2)
 
     def text(order):
-        d = StarLayerDataset()
+        d = StarDataset()
         for q in order:
             d.store.add(q)
         return d.serialize(format="trig")
@@ -118,7 +118,7 @@ def test_triple_term_eq_invalid_tuple():
 
 
 def _warns(q):
-    g = StarLayerGraph()
+    g = StarGraph()
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         g.query(q)
@@ -135,7 +135,7 @@ def test_version_1_1_arithmetic_double_minus_is_not_a_directional_literal():
 
 def test_version_1_1_rejects_a_directional_literal():
     with pytest.raises(FormatError):
-        StarLayerGraph().query('VERSION "1.1" SELECT * WHERE { ?s ?p "x"@en--ltr }')
+        StarGraph().query('VERSION "1.1" SELECT * WHERE { ?s ?p "x"@en--ltr }')
 
 
 def test_pretty_keep_bnode_labels_no_collision():
@@ -159,35 +159,35 @@ def test_decode_dirlangstring_valid():
 
 
 def test_only_used_keeps_prefix_after_escaped_apostrophe():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ox.NamedNode("http://b.org/it's"), ox.NamedNode("http://a.org/p"), ox.Literal("it's")))
     text = g.serialize(format="turtle", prefixes={"a": "http://a.org/", "b": "http://b.org/"}, only_used=True)
-    h = StarLayerGraph()
+    h = StarGraph()
     h.parse(data=text, format="turtle")
     assert set(h.triples((None, None, None))) == set(g.triples((None, None, None)))
 
 
 @pytest.mark.parametrize("kw", [{"base": "http://e/a b"}, {"prefixes": {"x": "http://e/a b"}}, {"prefixes": {"x": "rel/"}}])
 def test_pretty_invalid_base_or_namespace_raises(kw):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ox.NamedNode("http://e/s"), ox.NamedNode("http://e/p"), ox.Literal("x")))
     with pytest.raises(ValueError):
         g.serialize(format="turtle", **kw)
 
 
 def test_xml_blank_node_label_not_ncname_round_trips():
-    g = StarLayerGraph()
+    g = StarGraph()
     n = ox.BlankNode("1")
     g.add((n, ox.NamedNode("http://e/p"), n))
     text = g.serialize(format="xml")
-    h = StarLayerGraph()
+    h = StarGraph()
     h.parse(data=text, format="xml")
     ((s, _, o),) = h.triples((None, None, None))
     assert s == o and isinstance(s, ox.BlankNode)
 
 
 def test_xml_non_utf8_encoding_declaration_matches():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='<http://e/a> <http://e/p> "café" .', format="turtle")
     buf = io.BytesIO()
     g.serialize(buf, format="xml", encoding="latin-1")
@@ -203,9 +203,9 @@ def test_dirlangstring_pickle_and_copy():
 
 
 def test_an_odd_prefix_name_is_ignored_by_formats_that_write_no_prefixes():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.update("INSERT DATA { <urn:a> <urn:p> <urn:b> }")
     for fmt in ("nt", "json-ld"):
         assert g.serialize(format=fmt, prefixes={"1a": "urn:"})

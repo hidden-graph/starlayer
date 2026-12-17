@@ -67,7 +67,7 @@ than inventing a new one:
   not through rdflib's ``translateAlgebra``.
 
 **Coverage** (verified against the W3C SPARQL 1.2 query fixtures and a
-per-feature suite, both run on a StarLayerGraph/Dataset - see
+per-feature suite, both run on a StarGraph/Dataset - see
 ``tests/sparql/sqe_coverage``): ``SELECT`` (``*``, ``DISTINCT``/``REDUCED``,
 projected ``(expr AS ?v)``), ``ASK``, ``CONSTRUCT`` (including ``CONSTRUCT
 WHERE``); triple patterns, property paths, ``OPTIONAL``, ``UNION``,
@@ -94,7 +94,7 @@ order), ``sqe:Modify`` (``sqe:with``, ``sqe:delete``, ``sqe:insert``, ``sqe:usin
 (``sqe:from``, ``sqe:to``), ``sqe:silent``; graph references ``sqe:GraphRef`` (``sqe:graphIri``), ``sqe:DefaultGraph``,
 ``sqe:NamedGraphs``, ``sqe:AllGraphs``). Each operation carries the prologue written in front of it.
 
-**Running a tree:** run the text from ``render_sqe_tree`` with ``StarLayerGraph.query()`` / ``update()``. Anything the tree
+**Running a tree:** run the text from ``render_sqe_tree`` with ``StarGraph.query()`` / ``update()``. Anything the tree
 cannot represent raises ``ExecutionError`` of kind ``"unsupported"`` instead of being silently dropped. ``sparql_to_tree`` reads queries and
 updates with the StarLayer-owned parser.
 """

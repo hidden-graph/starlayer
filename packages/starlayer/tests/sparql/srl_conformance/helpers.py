@@ -14,7 +14,7 @@ from starlayer.sparql._srl_ast import (
     _FilterElement,
     _NegationElement,
 )
-from starlayer.sparql.srl import StarRuleSet, ruleset_to_text, _ruleset_to_tree
+from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree, ruleset_to_text
 from starlayer.sparql.srl_eval import _eval_expr
 
 __all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "StarRuleSet", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
@@ -88,9 +88,9 @@ def expression_results(ruleset) -> list:
 
 def _stored_literal(term):
     """The literal as an Oxigraph-backed graph holds it (``"9.0"^^xsd:decimal`` is kept ``"9"``; ``.5`` is ``0.5``)."""
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     g.add((ox.NamedNode("urn:s"), ox.NamedNode("urn:p"), term))
     return next(iter(g))[2]
 
@@ -119,7 +119,7 @@ def _stored(value):
 
 def as_stored(ruleset):
     """``ruleset`` with every literal in the form the store keeps it. A rule set read back from its ``srl:`` tree (a
-    ``StarLayerGraph``) has the literals this way, so that is what to compare a tree round trip with."""
+    ``StarGraph``) has the literals this way, so that is what to compare a tree round trip with."""
     from starlayer.sparql._srl_ast import _Data, _Rule
 
     rules = [_Rule(head=_stored(r.head), body=_stored(r.body), evalground=r.evalground, id=r.id) for r in ruleset.rules]
@@ -132,7 +132,7 @@ def assert_rejected(text: str) -> None:
     ``validate_sparql_tree`` and an error when the rules run."""
     import pytest
     from starlayer.errors import ExecutionError, FormatError
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
     try:
         ruleset = StarRuleSet(text)
@@ -141,4 +141,4 @@ def assert_rejected(text: str) -> None:
         return
     assert not validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms, "validate_sparql_tree accepted it"
     with pytest.raises((FormatError, ExecutionError)):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())

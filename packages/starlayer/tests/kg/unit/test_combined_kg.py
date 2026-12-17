@@ -1,4 +1,4 @@
-"""``starlayer-kg.trig``: the whole KG in one TriG file that an agent loads with StarLayerDataset and queries.
+"""``starlayer-kg.trig``: the whole KG in one TriG file that an agent loads with StarDataset and queries.
 
 The comparison tests are the point: queries read out of the graph and run with ``kg.query`` must give the answers
 StarLayer's own query tool gives. Only StarLayer's classes are used here, never rdflib directly.
@@ -17,15 +17,15 @@ from codekg import (
     ONTOLOGY_GRAPH_IRI,
     queries,
 )
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 from tests.support.terms import RDF, BlankNode, NamedNode, lit
 
 # ---------------------------------------------------------------------------
 # the comparison helper (no KG needed)
 
 
-def _dataset(*graphs: tuple[str, list[tuple]]) -> StarLayerDataset:
-    ds = StarLayerDataset()
+def _dataset(*graphs: tuple[str, list[tuple]]) -> StarDataset:
+    ds = StarDataset()
     for name, triples in graphs:
         g = ds.graph(NamedNode(name))
         for t in triples:
@@ -55,9 +55,9 @@ def test_the_comparison_treats_renamed_blank_nodes_as_the_same():
 
 
 @pytest.fixture(scope="module")
-def kg(built_kg_files) -> StarLayerDataset:
+def kg(built_kg_files) -> StarDataset:
     """Loaded the way an agent would: into memory, with the graphs seen as one."""
-    dataset = StarLayerDataset(default_union=True)
+    dataset = StarDataset(default_union=True)
     dataset.parse(str(KG_TRIG_PATH), format="trig")
     return dataset
 

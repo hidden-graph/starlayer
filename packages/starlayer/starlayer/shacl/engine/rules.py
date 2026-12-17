@@ -19,7 +19,7 @@ Supported (SHACL 1.2 forms only; no SHACL-AF 2017 behaviour, no JS rules, no pyS
 The algorithm is the draft's pseudocode: layers ascending; per layer one pass over run-once rules (by order group), then
 the iterating rules (by order group) repeated until nothing new is inferred.
 
-Performance note: SPARQL runs on a materialised ``StarLayerGraph`` (base copy plus inferred), built once per
+Performance note: SPARQL runs on a materialised ``StarGraph`` (base copy plus inferred), built once per
 ``InferredView`` and kept in step incrementally. A native overlay query (union dataset, or the backend's own
 ``sparql_query``) is the follow-up.
 """
@@ -34,13 +34,13 @@ from datetime import datetime, timezone
 from typing import Any
 
 from starlayer.errors import ExecutionError, ShapeError
+from starlayer.shacl.engine import sparql_support as _sparql_support
 from starlayer.shacl.engine import xsd_values as xv
+from starlayer.shacl.engine.delta import delta_plan, rows_for, variant_text
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.interface import Solutions, Term
 from starlayer.shacl.engine.naming import locate
 from starlayer.shacl.engine.plan import SH, Plan
-from starlayer.shacl.engine import sparql_support as _sparql_support
-from starlayer.shacl.engine.delta import delta_plan, rows_for, variant_text
 from starlayer.shacl.engine.sparql_support import (
     batch_blocker,
     check_query,
@@ -184,11 +184,11 @@ class InferredView:
 
     # -- SPARQL: through the materialised union
     def materialised(self) -> Any:
-        """An ``StarLayerGraph`` holding the base and the inferred triples (built once, then kept in step by ``add`` / ``remove``)."""
+        """An ``StarGraph`` holding the base and the inferred triples (built once, then kept in step by ``add`` / ``remove``)."""
         if self._mat is None and not self._inferred:
-            from starlayer.graph.core import StarLayerGraph
+            from starlayer.graph.core import StarGraph
 
-            if isinstance(self.base, StarLayerGraph):
+            if isinstance(self.base, StarGraph):
                 return self.base  # nothing inferred yet: the base itself (the shared entailed copy). Not kept in ``_mat``: ``add`` writes there
         if self._mat is None:
             from starlayer.shacl.engine.graphs import new_graph
@@ -1043,7 +1043,7 @@ def apply_rules(
     ``rule_sets``: IRIs of ``sh:RuleSet`` instances to run (with the sets they include); ``None`` runs the default rule set,
     every rule of the shapes graph. A failing rule fails the whole rule set: the error (``ShapeError`` for a wrong rules graph, an ``ExecutionError`` (kind ``"rule"`` for a failure of the rule itself; ``"limit"`` for ``max_iterations`` or ``max_triples``; an expression that fails inside a rule keeps its own kind ``"expression"`` or ``"limit"`` (depth), with the rule as ``context``) when running failed) is raised, or with
     ``raise_on_failure=False`` returned in ``RuleResult.failures`` (``inferred`` is then what was derived so far)."""
-    data_graph = engine_view(data_graph, "data graph")  # the term-model boundary: rdflib / StarLayer graphs in, an StarLayerGraph copy inside
+    data_graph = engine_view(data_graph, "data graph")  # the term-model boundary: rdflib / StarLayer graphs in, a StarGraph copy inside
     shapes = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
     rule_sets = None if rule_sets is None else [to_engine(s) for s in rule_sets]
     for chosen in rule_sets or ():  # a name that selects nothing is a mistake, not an empty rule set (a declared set with no rules is fine)

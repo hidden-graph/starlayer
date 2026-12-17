@@ -1,5 +1,5 @@
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace, lit
 
@@ -14,8 +14,8 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 # used explicit in the report.
 
 
-def _shapes_with_warning_severity() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes_with_warning_severity() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -34,8 +34,8 @@ def _shapes_with_warning_severity() -> StarLayerGraph:
     return shapes
 
 
-def _data_with_bad_age() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _data_with_bad_age() -> StarGraph:
+    data = StarGraph()
     data.add((EX.alice, EX.age, lit("not a number")))
     return data
 
@@ -76,8 +76,8 @@ def test_allow_warnings_removes_warning_from_disallowed_set_and_conforms() -> No
     assert result.conforms is True
 
 
-def _shapes_with_severity(severity: str) -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes_with_severity(severity: str) -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data=f"""
             @prefix ex: <http://example.org/> .

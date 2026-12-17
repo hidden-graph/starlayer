@@ -7,7 +7,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     ReportResult,
     StarShaclProcessor,
@@ -33,8 +33,8 @@ PFX = (
 LIST_SHAPE = "ex:L a sh:NodeShape ; sh:property [ sh:path [ sh:zeroOrMorePath rdf:rest ] ; sh:hasValue rdf:nil ] ."
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 def form(turtle: str, shape=EX.P) -> str:

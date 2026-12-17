@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("pyoxigraph")
 
-from starlayer.graph import StarLayerDataset, StarLayerGraph  # noqa: E402
+from starlayer.graph import StarDataset, StarGraph  # noqa: E402
 from starlayer.shacl import (  # noqa: E402
     StarShaclProcessor,
     validate,
@@ -26,12 +26,12 @@ SHAPES = PFX + "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path
 def _graph(text):
     with warnings.catch_warnings():  # the warning at load is not the one under test
         warnings.simplefilter("ignore", StarLayerFidelityWarning)
-        return StarLayerGraph().parse(data=text, format="turtle")
+        return StarGraph().parse(data=text, format="turtle")
 
 
 def _dataset(text):
     """A dataset with the text parsed into one named graph (copying triples would drop the lexical form the warning is about)."""
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", StarLayerFidelityWarning)
         dataset.graph("urn:test:graph:0").parse(data=text, format="turtle")

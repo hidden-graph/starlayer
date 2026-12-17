@@ -9,7 +9,7 @@ import json
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
 from starlayer.shacl import StarShaclProcessor, apply_rules, validate
 from starlayer.shacl.engine.report import _OPTION
@@ -25,13 +25,13 @@ SHAPES = "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path
 SEEN = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:seen true }} WHERE {{ ?x a ex:Person }}"
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
 
-def data() -> StarLayerGraph:
+def data() -> StarGraph:
     return g("ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee . ex:b a ex:Employee .")
 
 
@@ -182,9 +182,9 @@ def test_the_owl_direct_fields_are_recorded_from_the_object():
 def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_views():
     loader = lambda iri: None  # noqa: E731
     mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:A a ex:B ."), imports_loader=loader, timeout=None, ignore_imports=False)
-    processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()])
+    processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()])
     shown = json.loads(processor.to_json())
-    assert shown["entailment"]["entailment"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarLayerGraph", "triples": 1}
+    assert shown["entailment"]["entailment"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarGraph", "triples": 1}
     assert shown["entailment"]["ignore_imports"] is False and shown["entailment"]["imports_loader"].endswith("<lambda>")
     assert not {"engine", "timeout", "cache", "ont_graph", "imports_loader", "ignore_imports"} & set(shown)  # flat keys are gone
     assert set(SLOPT_NAMES) <= set(shown)

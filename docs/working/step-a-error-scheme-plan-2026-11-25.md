@@ -229,7 +229,7 @@ What a caller must write after the change, per call. "Before" is what the code r
 | `RuleSet.infer(schema=)` | a wrong schema / validation failure | `ShapeError` or `ExecutionError` beside SRL's classes | the same classes; all are `StarLayerError` and documented |
 | Manchester parse / serialize | malformed | `ManchesterSyntaxError` (`SyntaxError`) / `ValueError` | `FormatError("manchester")` / `FormatError("owl")` |
 | `parse_term()`, `terms.literal` lexical | not a term | `ValueError` / `SyntaxError` | `FormatError("term")` (bad *argument types* stay `TypeError`) |
-| `canonical_hash` / `StarLayerGraph.canonicalize` | too symmetric | `CanonicalizationComplexityError` (`RuntimeError`) | `ExecutionError("limit")` |
+| `canonical_hash` / `StarGraph.canonicalize` | too symmetric | `CanonicalizationComplexityError` (`RuntimeError`) | `ExecutionError("limit")` |
 | `Endpoint.query()` etc. | HTTP / network failure | `EndpointError` (`OSError`) | `EndpointError` (unchanged for `except OSError` and `except EndpointError`) |
 | Wrapper method not implemented | | `NotImplementedError` | `NotImplementedError` (13 sites, unchanged) |
 | `graph.value()` several matches | | `ValueError` | `ValueError` (unchanged) |

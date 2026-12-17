@@ -5,7 +5,7 @@ node look non-conforming to the where-shape, and it silently stopped being a tar
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import StarShaclProcessor, validate
 from tests.support.terms import Namespace
 

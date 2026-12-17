@@ -45,7 +45,7 @@ def validate(
     """Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``.
 
     Args:
-        data_graph: The RDF data to validate: a ``StarLayerGraph`` / ``StarLayerDataset`` (used as it is) or a
+        data_graph: The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a
             ``pyoxigraph.Store``. It is never changed unless ``inplace=True``.
         shacl_graph: The shapes graph. ``None`` reads the shapes from ``data_graph`` itself.
         mode: A named preset of options (``"validation"``, ``"rules"`` or ``"debug"``); any of its options can be overridden per
@@ -86,7 +86,7 @@ def validate(
             call and class given that object. The ``sh:entailment`` of the shapes graph adds its regimes for the run alone and never changes the object.
 
     Returns:
-        A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarLayerGraph``) and ``report_text``, ``data_graph`` (the caller's graph when
+        A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarGraph``) and ``report_text``, ``data_graph`` (the caller's graph when
         ``inplace=True``, else ``None``) and ``diagnostics``.
     """
     return _adapter.validate(
@@ -109,20 +109,20 @@ def _each_items(dataset: Any) -> list[tuple[Any, Any]]:
     """The ``(key, graph)`` pairs ``validate_each`` validates: the dataset's graphs, ``None`` for a default graph that holds triples,
     then the named graphs by name. Only a dataset (a ``pyoxigraph.Store`` is wrapped as one) is taken: a list or mapping of graphs
     has no one place to say what the graphs are called, so it is a ``TypeError`` that shows how to build the dataset."""
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
     from starlayer.graph.inputs import as_oxigraph
 
-    if not isinstance(dataset, StarLayerDataset):
+    if not isinstance(dataset, StarDataset):
         if isinstance(dataset, ox.Store):
-            dataset = StarLayerDataset(store=dataset)
+            dataset = StarDataset(store=dataset)
         else:
             rdflib = sys.modules.get("rdflib")
             if rdflib is not None and isinstance(dataset, rdflib.Graph):
                 as_oxigraph(dataset, "dataset of validate_each()")  # raises the TypeError that names from_rdflib
             raise TypeError(
-                f"validate_each() takes a dataset (a StarLayerDataset or pyoxigraph Store), not {type(dataset).__name__}: "
+                f"validate_each() takes a dataset (a StarDataset or pyoxigraph Store), not {type(dataset).__name__}: "
                 "validate a single graph with validate(graph, shacl_graph); to validate several graphs one by one, add them to "
-                "a StarLayerDataset, one graph per name, for example ds = StarLayerDataset(); ds.graph('urn:g:1').extend(graph_1) "
+                "a StarDataset, one graph per name, for example ds = StarDataset(); ds.graph('urn:g:1').extend(graph_1) "
                 "(from a mapping: for name, g in graphs.items(): ds.graph(name).extend(g)), then validate_each(ds, shacl_graph)"
             )
     default = dataset.default_graph
@@ -139,7 +139,7 @@ def validate_each(
     """Validates each graph of ``dataset`` on its own against the same ``shacl_graph``; the shapes are parsed once
     for the whole batch. ``kwargs`` are those of :func:`validate`.
 
-    The result is keyed by graph name, plus ``None`` for the default graph when it holds any triples. Only a ``StarLayerDataset``
+    The result is keyed by graph name, plus ``None`` for the default graph when it holds any triples. Only a ``StarDataset``
     (or a ``pyoxigraph.Store``) is taken, so every graph has a name to be reported under; validating the dataset *as a whole* is
     :func:`validate`, which sees the union of its graphs."""
     items = _each_items(dataset)
@@ -406,7 +406,7 @@ def build_form(
 
     ``sh:values`` outputs and, for a field with no other value, ``sh:defaultValue`` outputs are evaluated at the node over the data graph (the node
     need not be a target of the shape). With an ``inferred_graph`` everything is read from the data and the inferred triples together (values, computed values, the widgets, candidates, ``check()``); a value is ``stored`` when the data graph has it and ``inferred`` when only the inferred triples do. ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` on a property shape are applied by ``populate_form`` (the blank form has every field). rdflib
-    graphs or terms are a ``TypeError`` naming ``StarLayerGraph.from_rdflib``."""
+    graphs or terms are a ``TypeError`` naming ``StarGraph.from_rdflib``."""
     return _adapter.build_form(
         node_shape=node_shape,
         shapes_graph=shapes_graph,
@@ -738,7 +738,7 @@ class StarShaclProcessor:
 
     @property
     def shacl_graph(self) -> Any | None:
-        """The shapes graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerDataset``)."""
+        """The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("shacl_graph")
 
     @shacl_graph.setter
@@ -754,7 +754,7 @@ class StarShaclProcessor:
 
     @property
     def data_graph(self) -> Any | None:
-        """The default data graph, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerDataset``)."""
+        """The default data graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("data_graph")
 
     @data_graph.setter
@@ -764,7 +764,7 @@ class StarShaclProcessor:
 
     @property
     def scoring_graph(self) -> Any | None:
-        """The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerDataset``)."""
+        """The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("scoring_graph")
 
     @scoring_graph.setter

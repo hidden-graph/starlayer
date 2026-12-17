@@ -1,5 +1,5 @@
 """
-Unit tests for StarLayerDataset.query() and .update() with SPARQL-star.
+Unit tests for StarDataset.query() and .update() with SPARQL-star.
 
 Covers:
   - SELECT with ground triple-term pattern in a named graph
@@ -14,7 +14,7 @@ Covers:
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 
@@ -72,7 +72,7 @@ GRAPH <{EX}graph2> {{
 
 @pytest.fixture
 def ds():
-    d = StarLayerDataset()
+    d = StarDataset()
     d.parse(data=TRIG, format='trig')
     return d
 
@@ -329,7 +329,7 @@ class TestConstruct:
         }}
         """
         r = ds.query(q)
-        assert isinstance(r.graph, StarLayerGraph)
+        assert isinstance(r.graph, StarGraph)
 
     def test_construct_result_has_triple(self, ds):
         q = f"""

@@ -29,7 +29,7 @@ a datatype a subclass of ``rdfs:Literal`` (rdfs13). Left out, as in ``infer()``:
 than one level inside triple terms is not typed ``rdfs:Resource``, and asserted ``rdfs:subClassOf`` triples that start at ``rdfs:Resource``,
 ``rdfs:Literal`` or ``rdfs:member`` are not chained onto the facts above. Not widened, so the rewrite is not exact for them: a property
 path in the query, a triple term inside a pattern and a ``SERVICE`` body (the remote endpoint applies its own regime, and nothing
-local can widen it). :func:`rewrite_is_exact` tells which queries those are; ``StarLayerGraph.query`` answers the first two (and a
+local can widen it). :func:`rewrite_is_exact` tells which queries those are; ``StarGraph.query`` answers the first two (and a
 ``SELECT *`` / ``DESCRIBE *`` with no variable, below) on the kept entailed copy instead of the rewrite, and leaves ``SERVICE`` as it is.
 
 What changes in the query text besides the patterns: blank nodes in the WHERE clause become variables (a label cannot be
@@ -122,7 +122,7 @@ def rewrite_for_entailment(text: str, regime: Any, *, prefixes: Any = None, base
     Raises:
         ExecutionError: (kind ``"unsupported"``) ``regime`` is not a registered regime at all, or the query cannot be rewritten exactly;
             (kind ``"limit"``) it nests too deeply; (kind ``"internal"``) ``regime`` is a registered OWL regime, which
-            ``StarLayerGraph.query`` answers through the entailed copy and never sends here, so it is a bug in StarLayer.
+            ``StarGraph.query`` answers through the entailed copy and never sends here, so it is a bug in StarLayer.
         FormatError: (kind "sparql") ``text`` is not a query.
     """
     iri = regime_iri(regime)

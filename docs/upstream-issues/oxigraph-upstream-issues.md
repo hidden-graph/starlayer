@@ -116,7 +116,7 @@ Searched `oxigraph/oxigraph` issues and pull requests, open and closed, with `gh
 
 #### How it was found
 
-By answering the question "have we run all the tests with an Oxigraph?". A temporary diagnostic on an experimental branch (`oxigraph-wip-2026-10-16`; nothing like it remains on the working branches) redirected every bare `StarLayerGraph()` / `StarLayerDataset()` in the whole test suite onto an in-process Oxigraph. The suite aborted partway through (`Fatal Python error: Aborted`) at `tests/graph/unit/test_dirlangstring.py::TestSparqlFunctions::test_strlangdir_constructs_matching_value`, a query filtering on `?t = STRLANGDIR(...)`.
+By answering the question "have we run all the tests with an Oxigraph?". A temporary diagnostic on an experimental branch (`oxigraph-wip-2026-10-16`; nothing like it remains on the working branches) redirected every bare `StarGraph()` / `StarDataset()` in the whole test suite onto an in-process Oxigraph. The suite aborted partway through (`Fatal Python error: Aborted`) at `tests/graph/unit/test_dirlangstring.py::TestSparqlFunctions::test_strlangdir_constructs_matching_value`, a query filtering on `?t = STRLANGDIR(...)`.
 
 **That test is not an Oxigraph test.** It is a unit test of the `STRLANGDIR()` function that normally runs on the default in-memory store; it reached Oxigraph's engine only because the diagnostic redirected it. The Oxigraph-backed `dirLangString` coverage that did exist (cross-backend parity's write/read and function scenarios, the W3C `lang-basedir` fixtures) never compares two `dirLangString` values with `=`, the one operation that aborts. So the bug sat in a gap between tests that all passed.
 
@@ -124,7 +124,7 @@ The first write-up wrongly scoped the trigger to `STRLANGDIR()`; the narrower va
 
 #### What it affects
 
-`StarLayerGraph(store=OxigraphStore(...), backend='rdf-1.2')` (the in-process route) and a remote Oxigraph `rdf-1.2` graph both hand SPARQL straight to the affected engine. Before 2026-10-17 a caller who used `=` over `dirLangString` data (not only via `STRLANGDIR()`) hit the abort.
+`StarGraph(store=OxigraphStore(...), backend='rdf-1.2')` (the in-process route) and a remote Oxigraph `rdf-1.2` graph both hand SPARQL straight to the affected engine. Before 2026-10-17 a caller who used `=` over `dirLangString` data (not only via `STRLANGDIR()`) hit the abort.
 
 **Worked around in this project from 2026-10-17 to 2026-10-31, then removed.** A process abort cannot be caught from Python, so the project used to rewrite the query before it reached the engine (`graph/backends/dirlang_equality.py`, applied in the `execute_*` seam). Once the engine was fixed (0.5.13) the owner decided that StarLayer targets only Oxigraph versions that do not abort, and the rewrite was deleted entirely on 2026-10-31. **Minimum supported Oxigraph version: 0.5.13.** In-process, `import`ing StarLayer's pyoxigraph-based modules raises `ImportError` on an older or unreadable pyoxigraph (`graph/_versions.py`). A remote `oxigraph serve` cannot be version-checked from the client, so running 0.5.13 or newer there is the operator's responsibility; an older server still aborts on this query shape. The default in-memory (`rdf-1.1`) representation was never affected.
 
@@ -134,7 +134,7 @@ The first write-up wrongly scoped the trigger to `STRLANGDIR()`; the narrower va
 
 - `TestDirLangStringEquality` confirms `sameTerm()` works over a `dirLangString` on the Oxigraph store route;
 - `TestDirLangStringEqualityOnSupportedEngine` runs all 16 shapes (`=` self and two stored values, `STRLANGDIR` on both sides, stored vs literal, `!=`, `IN`, `NOT IN`, `<`, join, DISTINCT, GROUP BY, ORDER BY, MIN, MINUS, VALUES join) on raw `pyoxigraph`, each in its own subprocess, with the expected row counts;
-- `TestDirLangStringEqualityThroughStarLayerGraph` runs the equality queries through `StarLayerGraph` in a subprocess and checks the rows.
+- `TestDirLangStringEqualityThroughStarGraph` runs the equality queries through `StarGraph` in a subprocess and checks the rows.
 
 `tests/graph/unit/test_pyoxigraph_version.py` tests the minimum-version check with monkeypatched version strings. On an engine older than 0.5.13 the subprocess tests would fail by aborting, which is why the version is enforced at import.
 

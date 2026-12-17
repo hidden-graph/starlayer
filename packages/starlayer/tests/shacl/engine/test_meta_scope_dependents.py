@@ -10,11 +10,10 @@ import random
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine.meta import meta_scope
 from starlayer.shacl.engine.meta import meta_validate as engine_meta_validate
 from starlayer.shacl.engine.terms import RDF, SH
-
 from tests.shacl.engine.test_meta_scope_engine import PREFIX, iri
 
 _KEYS = (SH.focusNode, SH.resultPath, SH.sourceConstraintComponent, SH.sourceShape, SH.resultSeverity, SH.value)

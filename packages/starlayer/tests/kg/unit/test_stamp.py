@@ -9,7 +9,7 @@ import pytest
 from codekg import BUILD_GRAPH_IRI, CODEKG_NS
 from codekg.extractor import stamp
 from codekg.extractor.build import refresh
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 from tests.support.terms import RDF
 
 PKG = Path("packages/starlayer/starlayer/widgets")
@@ -28,10 +28,10 @@ def repo(tmp_path):
     return root, module
 
 
-def _build(root: Path, module: Path, tmp_path: Path) -> tuple[StarLayerDataset, Path]:
+def _build(root: Path, module: Path, tmp_path: Path) -> tuple[StarDataset, Path]:
     trig = tmp_path / "codekg.trig"
     refresh([module], root, trig_path=trig)
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.parse(str(trig), format="trig")
     return dataset, trig
 
@@ -55,7 +55,7 @@ def test_a_second_build_replaces_the_stamp(repo, tmp_path):
     root, module = repo
     _, trig = _build(root, module, tmp_path)
     refresh([module], root, trig_path=trig)
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.parse(str(trig), format="trig")
     assert len(list(dataset.graph(BUILD_GRAPH_IRI).subjects(RDF.type, CODEKG_NS.KGBuild))) == 1
     assert len(list(dataset.graph(BUILD_GRAPH_IRI).objects(None, CODEKG_NS.builtAt))) == 1

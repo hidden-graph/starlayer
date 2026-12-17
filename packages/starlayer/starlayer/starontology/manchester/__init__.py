@@ -6,13 +6,13 @@ ontology/SHACL-shapes files that tree representation is validated against.
 This lives here, not in starlayer.ontology.to_ast_rdf/manchester_shapes,
 on the reasoning that Manchester-tree editing is an *ontology-management*
 concern (same bucket as starontology itself), not a starlayer.graph concern -
-the OWL-compiling parser/serializer pair (StarLayerGraph.parse()/.serialize()
+the OWL-compiling parser/serializer pair (StarGraph.parse()/.serialize()
 format='manchester') stays in starlayer.graph; only the tree layer and its
 own validation live here.
 
 Four entry points:
 
-- ``manchester_to_tree(text, base=None) -> StarLayerGraph`` - parse Manchester text
+- ``manchester_to_tree(text, base=None) -> StarGraph`` - parse Manchester text
   straight to its ``manch:``-encoded syntax tree, reusing
   ``starlayer.graph.manchester.parser``'s own tokenizer/frame/
   clause/expression-parsing functions completely unchanged (via a
@@ -27,12 +27,12 @@ Four entry points:
   around separately.
 - ``tree_to_manchester(tree_graph) -> str`` - the inverse: render ``manch:`` tree-RDF
   back to real Manchester Syntax text.
-- ``tree_to_owl(tree_graph) -> StarLayerGraph`` - the tree's compiled OWL
+- ``tree_to_owl(tree_graph) -> StarGraph`` - the tree's compiled OWL
   content, as a real graph (not a bare ``list[tuple]``, changed
   2026-10-03) - by composing ``tree_to_manchester()`` with
   ``manchester_parser.parse_manchester()`` (the real, trusted OWL compiler)
-  and adding the result into a fresh ``StarLayerGraph``, the same way
-  ``StarLayerGraph.parse(format='manchester')`` already populates one.
+  and adding the result into a fresh ``StarGraph``, the same way
+  ``StarGraph.parse(format='manchester')`` already populates one.
   Going through text here is safe, not a shortcut-that-loses-fidelity:
   ``tree_to_manchester()`` is a fully faithful renderer of everything this module
   captures, so nothing is lost before the OWL compiler sees it.
@@ -137,7 +137,7 @@ from .. import get_ontology_graph
 if TYPE_CHECKING:
     from starlayer.shacl.results import ValidationReport
 
-Graph = Any  # a StarLayerGraph (pyoxigraph terms)
+Graph = Any  # a StarGraph (pyoxigraph terms)
 
 MANCH = Vocab("https://github.com/hidden-graph/starlayer/ns/graph/manchester-ast#")
 
@@ -565,16 +565,16 @@ def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = Non
     Args:
         text: The Manchester Syntax document text to parse.
         base: Base IRI for resolving relative IRIs, if any.
-        tree_graph: Write the tree into this graph instead of a fresh one - an ``StarLayerGraph`` (or ``StarLayerDataset`` / ``pyoxigraph.Store``)
-            gets pyoxigraph terms and the ``manch:`` prefix. ``None`` (the default) builds a fresh ``StarLayerGraph``.
+        tree_graph: Write the tree into this graph instead of a fresh one - an ``StarGraph`` (or ``StarDataset`` / ``pyoxigraph.Store``)
+            gets pyoxigraph terms and the ``manch:`` prefix. ``None`` (the default) builds a fresh ``StarGraph``.
 
     Returns:
-        ``tree_graph`` if given, otherwise a fresh ``StarLayerGraph``, holding exactly one ``manch:OntologyDocument`` tree.
+        ``tree_graph`` if given, otherwise a fresh ``StarGraph``, holding exactly one ``manch:OntologyDocument`` tree.
     """
     if tree_graph is None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        tree_graph = StarLayerGraph()
+        tree_graph = StarGraph()
     tree = _manchester_to_tree_graph(text, base)
     if _holds_document(tree_graph):
         raise ValueError("the graph already holds a manch:OntologyDocument: a graph holds one Manchester syntax tree, parse into a fresh graph")
@@ -585,7 +585,7 @@ def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = Non
 
 
 def _holds_document(graph: Any) -> bool:
-    """True if ``graph`` (a ``StarLayerGraph``, ``StarLayerDataset`` or ``pyoxigraph.Store``) has a ``manch:OntologyDocument``."""
+    """True if ``graph`` (a ``StarGraph``, ``StarDataset`` or ``pyoxigraph.Store``) has a ``manch:OntologyDocument``."""
     from starlayer.graph.core import as_store
     from starlayer.graph.inputs import is_oxigraph_dataset, is_oxigraph_input
 
@@ -594,11 +594,11 @@ def _holds_document(graph: Any) -> bool:
             None, RDF.type, MANCH.OntologyDocument, None))
     if is_oxigraph_input(graph):
         return next(iter(graph.subjects(RDF.type, MANCH.OntologyDocument)), None) is not None
-    raise TypeError(f"expected a StarLayerGraph, StarLayerDataset or pyoxigraph Store, not {type(graph).__name__}")
+    raise TypeError(f"expected a StarGraph, StarDataset or pyoxigraph Store, not {type(graph).__name__}")
 
 
 def _manchester_to_tree_graph(text: str, base: str | None) -> Graph:
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
     from starlayer.graph.manchester.parser import (
         _Cursor,
         _tokenize,
@@ -608,7 +608,7 @@ def _manchester_to_tree_graph(text: str, base: str | None) -> Graph:
     class _SyntaxTreeCursor(_Cursor):
         def __init__(self, tokens, base):
             super().__init__(tokens, base)
-            self.syntax_tree_graph = StarLayerGraph()
+            self.syntax_tree_graph = StarGraph()
             self.syntax_tree_graph.bind('manch', str(MANCH))
             self._prefix_nodes = []
             self._header_node = None
@@ -1127,7 +1127,7 @@ def _document_to_text(document: Document) -> str:
 
 def tree_to_manchester(tree_graph: Graph) -> str:
     """Thin wrapper composing ``_tree_to_document`` + ``_document_to_text``
-    for a caller who just wants text back. ``tree_graph`` may be an ``StarLayerGraph`` (read as a snapshot)."""
+    for a caller who just wants text back. ``tree_graph`` may be an ``StarGraph`` (read as a snapshot)."""
     graph = _as_graph(tree_graph)
     root = _find_root(graph)
     try:
@@ -1137,10 +1137,10 @@ def tree_to_manchester(tree_graph: Graph) -> str:
 
 
 def tree_to_owl(tree_graph: Any) -> Any:
-    """The tree's compiled OWL triples, as an ``StarLayerGraph`` -
+    """The tree's compiled OWL triples, as an ``StarGraph`` -
     renders the tree to Manchester text via ``tree_to_manchester()``,
     then compiles that text the same way any other caller would:
-    ``StarLayerGraph.parse(format='manchester')`` (which is itself backed
+    ``StarGraph.parse(format='manchester')`` (which is itself backed
     by ``manchester_parser.parse_manchester()``, the real, trusted OWL
     compiler) - rather than reaching past that public entry point to call
     the lower-level parser function directly.
@@ -1154,17 +1154,17 @@ def tree_to_owl(tree_graph: Any) -> Any:
         tree_graph: A ``manch:`` syntax tree, e.g. from ``manchester_to_tree()``.
 
     Returns:
-        The compiled OWL content as a fresh ``StarLayerGraph``.
+        The compiled OWL content as a fresh ``StarGraph``.
     """
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    owl_graph = StarLayerGraph()
+    owl_graph = StarGraph()
     owl_graph.parse(data=tree_to_manchester(tree_graph), format='manchester')
     return owl_graph
 
 
 def _as_graph(graph: Any) -> Any:
-    """A ``StarLayerGraph`` for any graph a caller may pass (a dataset gives its default graph; an rdflib graph is a ``TypeError``)."""
+    """A ``StarGraph`` for any graph a caller may pass (a dataset gives its default graph; an rdflib graph is a ``TypeError``)."""
     from starlayer.graph.inputs import as_oxigraph
 
     graph = as_oxigraph(graph)
@@ -1172,7 +1172,7 @@ def _as_graph(graph: Any) -> Any:
 
 
 def _vocabulary_snapshot() -> Any:
-    """The ``manch:`` OWL vocabulary, as the ``StarLayerGraph`` ``get_ontology_graph`` returns."""
+    """The ``manch:`` OWL vocabulary, as the ``StarGraph`` ``get_ontology_graph`` returns."""
     return get_ontology_graph("manchester_owl")
 
 
@@ -1305,8 +1305,8 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
     """
 
     # lazy imports: avoid a circular-import deadlock at module load time
-    from starlayer.graph.entailment.star_entailment import StarEntailment
     from starlayer.graph.entailment.infer import ENTAILMENT
+    from starlayer.graph.entailment.star_entailment import StarEntailment
     from starlayer.shacl._adapter import validate_bounded
     from starlayer.shacl.results import ValidationReport
 
@@ -1337,9 +1337,9 @@ def _preflight_report(problems, report_graph):
     """``report_graph`` (or a fresh one) with the pre-flight findings added as sh:ValidationResult."""
     sh = Vocab(_SH)
     if report_graph is None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        report_graph = StarLayerGraph()
+        report_graph = StarGraph()
         report_graph.add((BNode(), RDF.type, sh.ValidationReport))
     report_node = report_graph.value(None, RDF.type, sh.ValidationReport)
     for focus, message in problems:

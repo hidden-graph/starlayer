@@ -7,7 +7,7 @@ from the spec's own verbatim pseudocode rather than an approximation of it.
 
 **Reuses Oxigraph's SPARQL engine for triple-pattern matching and expression
 evaluation, rather than reimplementing SPARQL semantics a second time.** The
-evaluation graphs are ``StarLayerGraph`` s (pyoxigraph terms):
+evaluation graphs are ``StarGraph`` s (pyoxigraph terms):
 
 - The spec's own §6.1 ``graphMatch``/``compatible``/``merge`` definitions
   are, term for term, SPARQL's basic-graph-pattern join. §6.4's
@@ -342,7 +342,7 @@ def _engine_cannot_join_triple_terms(exc: BaseException) -> bool:
 
 
 def _match(run: list[srl_ast.TriplePattern], g, delta_pos: int | None = None) -> list[dict]:
-    """Every solution of the basic graph pattern ``run`` against ``g`` (an ``StarLayerGraph``), found by running the pattern as a
+    """Every solution of the basic graph pattern ``run`` against ``g`` (an ``StarGraph``), found by running the pattern as a
     SPARQL 1.2 query. Keys are ``pyoxigraph.Variable`` s, values pyoxigraph terms. With ``delta_pos``, the pattern at that
     position must match the delta graph instead of ``g``'s own triples."""
     patterns = [
@@ -776,13 +776,13 @@ _NOW: ContextVar = ContextVar("srl_now", default=None)
 
 
 def flatten_dataset(graph):
-    """``graph`` as an ``StarLayerGraph`` the rules are evaluated on: an ``StarLayerGraph`` as it is; an ``StarLayerDataset`` / ``Store`` as the
-    union of its graphs. An rdflib graph is a ``TypeError`` (convert it with ``StarLayerGraph.from_rdflib``). Nothing here changes ``graph``."""
-    from starlayer.graph.core import StarLayerGraph
+    """``graph`` as an ``StarGraph`` the rules are evaluated on: an ``StarGraph`` as it is; an ``StarDataset`` / ``Store`` as the
+    union of its graphs. An rdflib graph is a ``TypeError`` (convert it with ``StarGraph.from_rdflib``). Nothing here changes ``graph``."""
+    from starlayer.graph.core import StarGraph
     from starlayer.graph.inputs import as_oxigraph
     from starlayer.shacl.engine.graphs import new_graph
 
-    if isinstance(graph, StarLayerGraph):
+    if isinstance(graph, StarGraph):
         return graph
     graph = as_oxigraph(graph, "base graph")
     flat = new_graph()
@@ -792,7 +792,7 @@ def flatten_dataset(graph):
 
 
 def _default_quads(graph):
-    """The triples of ``graph`` as quads of the default graph, ready for ``extend`` of a default-graph ``StarLayerGraph``. A quad is
+    """The triples of ``graph`` as quads of the default graph, ready for ``extend`` of a default-graph ``StarGraph``. A quad is
     handed on as the store made it, so no term is converted on the way (copying 100,000 triples this way takes a third of the
     time of copying them as tuples)."""
     default = ox.DefaultGraph()
@@ -814,11 +814,11 @@ def _evaluate_ruleset(base_graph, ruleset: srl_ast.StarRuleSet):
     anything any rule (including this one) has already inferred.
 
     Args:
-        base_graph: The graph to run the rule set against (an ``StarLayerGraph``; see :func:`flatten_dataset`).
+        base_graph: The graph to run the rule set against (an ``StarGraph``; see :func:`flatten_dataset`).
         ruleset: The rule set to evaluate.
 
     Returns:
-        ``GI``, the inferred-triples-only ``StarLayerGraph`` (never includes a triple
+        ``GI``, the inferred-triples-only ``StarGraph`` (never includes a triple
         already present in ``base_graph``, per §6's own stated output
         contract) - not the combined evaluation graph.
 
@@ -1135,9 +1135,9 @@ class _Evaluation:
 
     def inferred_graph(self):
         """Everything the rules derived, as a graph of its own (never a triple the base graph has)."""
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        gi = StarLayerGraph(prefixes={})  # the caller binds the prefixes it wants on the result
+        gi = StarGraph(prefixes={})  # the caller binds the prefixes it wants on the result
         gi.as_store().extend([ox.Quad(q.subject, q.predicate, q.object) for q in self.store.quads_for_pattern(None, None, None, _INFERRED_GRAPH)])
         gi.as_store()  # (the wrapper hears of the write)
         return gi
@@ -1285,7 +1285,7 @@ def _srl_infer(base_graph, ruleset: srl_ast.StarRuleSet):
         ruleset: The rule set to evaluate.
 
     Returns:
-        The inferred-triples-only ``StarLayerGraph``.
+        The inferred-triples-only ``StarGraph``.
     """
     return _evaluate_ruleset(base_graph, ruleset)
 

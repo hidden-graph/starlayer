@@ -10,7 +10,7 @@ raises is wrapped (kind ``"import"``, the loader's exception as ``__cause__``). 
 The library never retries: an application reads ``unresolved_imports(graph)`` and may call again with a loader that knows more. A graph
 is fetched at most once in one resolution and cycles end.
 
-**On the graph.** A graph carries its own import settings (``StarLayerGraph(imports_loader=..., ignore_imports=...)``, the ``imports_loader`` and
+**On the graph.** A graph carries its own import settings (``StarGraph(imports_loader=..., ignore_imports=...)``, the ``imports_loader`` and
 ``ignore_imports`` properties), and every consumer asks the graph, once, through ``graph.resolved_imports()`` (``graph_imports`` for any graph
 object): the triples its ``owl:imports`` closure loads, cached per store and kept until the store is written to or the loader or flag
 changes. A per-call ``imports_loader=`` / ``ignore_imports=`` overrides the graph's setting for that
@@ -21,7 +21,7 @@ added to it).
 **One loader for every kind of import.** ``imports_loader(iri)`` is called with the IRI of the import as a ``NamedNode``, whatever kind of import
 it is. A loader that declares a keyword parameter named ``kind`` (or ``**kwargs``) is also passed ``kind="graph"`` (``owl:imports`` of a data, ontology
 or shapes graph) or ``kind="rules"`` (``IMPORTS`` of an SRL rule set), so one loader can serve both and work out what it needs; a loader with one
-parameter gets only the IRI. It returns ``None`` (no document), and for ``"graph"`` a graph (a ``StarLayerGraph`` / ``StarLayerDataset`` or any object with
+parameter gets only the IRI. It returns ``None`` (no document), and for ``"graph"`` a graph (a ``StarGraph`` / ``StarDataset`` or any object with
 ``triples(pattern)``), for ``"rules"`` rule-set text or a ``StarRuleSet``. Anything else is an ``ExecutionError`` kind ``"import"`` that says what
 the import expected (``check_loaded``). The signature is read once per loader (``accepts_kind``).
 
@@ -325,11 +325,11 @@ class ImportsCache:
 
 def _read_key(g: Any) -> tuple | None:
     """What a graph object reads of its store (the cache key part), or ``None`` for an object that is not cached."""
-    from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+    from starlayer.graph.core import StarDataset, StarGraph
 
-    if isinstance(g, StarLayerDataset):
+    if isinstance(g, StarDataset):
         return ("dataset", g.default_union)
-    if isinstance(g, StarLayerGraph):
+    if isinstance(g, StarGraph):
         return ("graph", g.identifier)
     name = getattr(g, "graph_name", None)
     if name is not None and hasattr(g, "store"):
@@ -366,7 +366,7 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     module docstring). ``imports_loader`` and ``ignore_imports`` override ``g.imports_loader`` / ``g.ignore_imports`` for this call (``None``:
     the graph's own setting; a graph object that has none, for instance an engine view, has no loader and does not ignore).
 
-    A graph of a store (``StarLayerGraph``, ``StarLayerDataset``, an engine view) keeps the result per store, keyed by what it reads
+    A graph of a store (``StarGraph``, ``StarDataset``, an engine view) keeps the result per store, keyed by what it reads
     (its graph, or the dataset and ``default_union``), the loader object and the flag, and valid while the store's write count
     (``execution/union.py``) is unchanged: a write made through this package, a ``parse``, ``clear`` or ``remove`` drops it; a write on a
     raw store reference does not (``union.touch()`` after it). A loader that returns different graphs later is not seen until then or
@@ -423,7 +423,7 @@ def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None =
             return frozenset()
         from starlayer.graph import core
 
-        ont_graph = core.StarLayerGraph()
+        ont_graph = core.StarGraph()
         ont_graph.extend(declared)
     if ignore_imports is None and not hasattr(ont_graph, "ignore_imports"):
         ignore_imports = getattr(data_graph, "ignore_imports", None)
@@ -468,14 +468,14 @@ def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | Non
         elif hasattr(target_graph, "extend") and hasattr(target_graph, "store"):
             result = target_graph
         else:
-            raise TypeError(f"resolve_imports() target_graph must be an StarLayerGraph or StarLayerDataset, not {type(target_graph).__name__}.")
+            raise TypeError(f"resolve_imports() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
         result.extend(delta)
         return result
     if target_graph is None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        target_graph = StarLayerGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
+        target_graph = StarGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
     elif not (hasattr(target_graph, "extend") and hasattr(target_graph, "store")):
-        raise TypeError(f"resolve_imports() target_graph must be an StarLayerGraph or StarLayerDataset, not {type(target_graph).__name__}.")
+        raise TypeError(f"resolve_imports() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     target_graph.extend(list(g.triples()) + list(delta))
     return target_graph

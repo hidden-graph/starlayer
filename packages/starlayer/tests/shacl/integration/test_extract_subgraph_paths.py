@@ -9,7 +9,7 @@ import warnings
 import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import extract_subgraph, validate
 from starlayer.shacl.engine.terms import iri_text
 from tests.support.terms import Namespace
@@ -18,13 +18,13 @@ E = Namespace("http://e/")
 PRE = "@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PRE + ttl, format="turtle")
     return g
 
 
-def _shape(path: str, extra: str = "sh:minCount 1") -> StarLayerGraph:
+def _shape(path: str, extra: str = "sh:minCount 1") -> StarGraph:
     return _g(f":A a sh:NodeShape ; sh:targetNode :n0 ; sh:property [ sh:path {path} ; {extra} ] .")
 
 

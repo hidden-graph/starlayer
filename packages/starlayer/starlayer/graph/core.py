@@ -1,7 +1,7 @@
-"""``StarLayerGraph`` (one graph of a store) and ``StarLayerDataset`` (the whole store): composition wrappers over a ``pyoxigraph.Store``.
+"""``StarGraph`` (one graph of a store) and ``StarDataset`` (the whole store): composition wrappers over a ``pyoxigraph.Store``.
 
 Terms are pyoxigraph terms. rdflib is not imported here; a caller may still pass rdflib / StarLayer terms, which are converted
-on the way in (see ``terms.term``). These are the library's graph classes (``starlayer.graph.StarLayerGraph`` / ``StarLayerDataset``).
+on the way in (see ``terms.term``). These are the library's graph classes (``starlayer.graph.StarGraph`` / ``StarDataset``).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def as_store(x: Any) -> ox.Store:
     s = getattr(x, "store", None)
     if isinstance(s, (ox.Store, BackedStore)):
         return s
-    raise TypeError(f"expected an StarLayerGraph, StarLayerDataset or pyoxigraph.Store, not {type(x).__name__}")
+    raise TypeError(f"expected a StarGraph, StarDataset or pyoxigraph.Store, not {type(x).__name__}")
 
 
 _IRI_OR_STRING = re.compile(
@@ -171,7 +171,7 @@ def _read_input(data: Any, source: Any, file: Any) -> tuple[dict[str, Any], str 
 
 
 class _Base:
-    """What a single graph (``StarLayerGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
+    """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
     #: the engine's term model is pyoxigraph's (the SHACL engine reads these)
     engine_terms = True
@@ -201,7 +201,7 @@ class _Base:
         """Keep the write count (and the registry of the ``StarEntailment`` objects that hold copies of it) of this store alive as long as this wrapper is (``union._versions`` holds it weakly)."""
         self._version = union.version_of(self.store)
 
-    # ---- a graph held by an endpoint (``StarLayerGraph(endpoint=...)``) ---------------------------------------------
+    # ---- a graph held by an endpoint (``StarGraph(endpoint=...)``) ---------------------------------------------
     def sync(self) -> Any:
         """Pull the graph from the endpoint again, replacing the local copy (a graph that has no endpoint is already in sync)."""
         if hasattr(self.store, "sync"):
@@ -364,7 +364,7 @@ class _Base:
 
     def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[tuple[Any, Any, Any, Any]]:
         """Quads matching ``(s, p, o)`` or ``(s, p, o, graph)``, as the 4-tuples ``add``, ``remove`` and ``in`` take back; ``None`` is a
-        wildcard. On a ``StarLayerGraph`` the graph is fixed. The fourth item is an ``ox.DefaultGraph`` for the default graph, so a
+        wildcard. On a ``StarGraph`` the graph is fixed. The fourth item is an ``ox.DefaultGraph`` for the default graph, so a
         quad is never a ``pyoxigraph.Quad`` (and a triple term, only ever an object, stays a ``pyoxigraph.Triple``)."""
         s, p, o = pattern[:3]
         g = terms.graph_name(pattern[3]) if len(pattern) > 3 and pattern[3] is not None else ...
@@ -519,7 +519,7 @@ class _Base:
     # ---- writing ------------------------------------------------------------------------------------------------
     def _quad(self, triple: Any, g: Any, strict: bool = True) -> ox.Quad:
         """The quad for a triple (into graph ``g``) or a quad. With ``strict`` a quad that is not in this graph (a quad of
-        another graph) raises ``ValueError``: a ``StarLayerGraph`` never writes outside its own graph."""
+        another graph) raises ``ValueError``: a ``StarGraph`` never writes outside its own graph."""
         if isinstance(triple, ox.Quad):
             q = triple
         elif len(triple) == 4:
@@ -528,7 +528,7 @@ class _Base:
             s, p, o = triple
             return ox.Quad(terms.term(s), terms.term(p), terms.term(o), g)
         if strict and not self._accepts(q):
-            raise ValueError(f"this StarLayerGraph writes only to graph {self._add_graph()}; it cannot add a quad of graph {q.graph_name}")
+            raise ValueError(f"this StarGraph writes only to graph {self._add_graph()}; it cannot add a quad of graph {q.graph_name}")
         return q
 
     def add(self, triple: Any) -> Any:
@@ -551,7 +551,7 @@ class _Base:
         return self
 
     def addN(self, quads: Iterable[Any]) -> Any:  # noqa: N802
-        """rdflib's name: add ``(s, p, o, graph)`` quads. On a ``StarLayerGraph`` only quads for its graph are added."""
+        """rdflib's name: add ``(s, p, o, graph)`` quads. On a ``StarGraph`` only quads for its graph are added."""
         rewrites = lexical.Rewrites()
         try:
             self.store.extend(lexical.watch((q for q in (self._quad(q, self._add_graph(), False) for q in quads) if self._accepts(q)), rewrites))
@@ -564,7 +564,7 @@ class _Base:
         return True
 
     def remove(self, pattern: tuple[Any, Any, Any]) -> Any:
-        """Remove every statement matching the pattern (``None`` is a wildcard), as rdflib's ``remove`` does. On a ``StarLayerGraph`` a
+        """Remove every statement matching the pattern (``None`` is a wildcard), as rdflib's ``remove`` does. On a ``StarGraph`` a
         pattern naming another graph matches nothing and removes nothing (it never reaches into the other graph)."""
         doomed = list(self._quads_in(*pattern[:3], terms.graph_name(pattern[3]) if len(pattern) > 3 and pattern[3] is not None else ...))
         for q in doomed:
@@ -574,7 +574,7 @@ class _Base:
 
     # ---- Oxigraph's own store methods: ``g.ox.<method>(...)`` (``ox_store.py``); ``read_only`` makes a store ------------------------
     def _scope(self) -> Any:
-        """The one graph this object may touch through ``.ox`` (a ``StarLayerGraph``), or ``None`` (a dataset: any graph)."""
+        """The one graph this object may touch through ``.ox`` (a ``StarGraph``), or ``None`` (a dataset: any graph)."""
         return None
 
     @classmethod
@@ -591,8 +591,8 @@ class _Base:
         ``file=``. ``format`` is a name (``formats.py``) or an ``RdfFormat``; omitted it is guessed from the file name, else
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
         document declares are copied into ``self.prefixes``. A triple format loads into the default graph of a dataset or into
-        this graph; a quad format loads each quad into its graph, and into a single ``StarLayerGraph`` only if it has no named graphs
-        (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarLayerDataset``).
+        this graph; a quad format loads each quad into its graph, and into a single ``StarGraph`` only if it has no named graphs
+        (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarDataset``).
         ``rdf_version="1.1"`` reads a document written by ``serialize(rdf_version="1.1")``: the basic encoding of triple terms
         (``rdf:PropositionForm``, RDF 1.2 Interoperability section 3) is decoded back into triple terms and the datatype form of a
         base-direction literal back into ``@lang--dir`` (``interop.from_basic``, ``interop.decode_directions``); a malformed encoding
@@ -609,7 +609,7 @@ class _Base:
         direct = isinstance(self._add_graph(), ox.DefaultGraph)  # quads can go to the store untouched (the fast path)
         # a single graph holds no named graphs: a quad document is read whole first and refused before anything is added
         # (decided by the format and the quads, never by the engine's message)
-        refuse_named = fmt in formats.QUAD_FORMATS and not isinstance(self, StarLayerDataset)
+        refuse_named = fmt in formats.QUAD_FORMATS and not isinstance(self, StarDataset)
         whole = refuse_named or decode
         if base is None and publicID is None:  # the retrieval location is the base IRI (RFC 3986 5.1.3)
             if "path" in kw:
@@ -626,9 +626,9 @@ class _Base:
 
                 quads = interop.decode_directions(interop.from_basic(quads))
             if refuse_named and any(not isinstance(q.graph_name, ox.DefaultGraph) for q in quads):
-                raise ValueError("the document has named graphs; parse it into a StarLayerDataset")
+                raise ValueError("the document has named graphs; parse it into a StarDataset")
             try:
-                if quads is not None and isinstance(self, StarLayerDataset):
+                if quads is not None and isinstance(self, StarDataset):
                     self.store.extend(quads)  # a dataset keeps each quad in its own graph
                 elif quads is not None:
                     move = self._retarget(self._add_graph())
@@ -812,7 +812,7 @@ class _Base:
         output actually uses: Oxigraph's own choice, read back from what its writer declares."""
         if not self.prefixes:
             return []
-        fmt = ox.RdfFormat.TRIG if isinstance(self, StarLayerDataset) else ox.RdfFormat.TURTLE
+        fmt = ox.RdfFormat.TRIG if isinstance(self, StarDataset) else ox.RdfFormat.TURTLE
         text = _strip_unused_prefixes(ox.serialize(self._serial_items(fmt), None, fmt, prefixes=self.prefixes).decode("utf-8"))
         import re
 
@@ -824,7 +824,7 @@ class _Base:
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``initNs`` overrides the graph's prefixes for this call; ``initBindings``
-        pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarLayerGraph`` queries its own graph as the default
+        pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
         ``entailment`` is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
@@ -923,7 +923,7 @@ class _Base:
 
     def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
                custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
-        """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). On a ``StarLayerGraph`` the update stays within
+        """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). On a ``StarGraph`` the update stays within
         its graph: what it leaves unqualified is aimed at the graph (``INSERT DATA`` triples, ``WITH`` / ``USING``, ``CLEAR ALL``) and an update that names another graph
         raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union`` dataset the ``WHERE`` of an ``INSERT`` /
         ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see ``run.union_update_text`` for how, and its limits)."""
@@ -1010,11 +1010,11 @@ class _Base:
     def __iadd__(self, other: Any) -> Any:
         if type(other) is not type(self):
             return NotImplemented
-        self.extend(other.quads() if isinstance(self, StarLayerDataset) else other.triples())
+        self.extend(other.quads() if isinstance(self, StarDataset) else other.triples())
         return self
 
     def _items(self) -> list[Any]:
-        return list(self.quads() if isinstance(self, StarLayerDataset) else self.triples())
+        return list(self.quads() if isinstance(self, StarDataset) else self.triples())
 
     def _discard(self, items: Iterable[Any]) -> None:
         g = self._add_graph()
@@ -1060,7 +1060,7 @@ class _Base:
         return self.copy()
 
     def to_rdflib(self, *, bnode_prefix: str | None = None, direction_policy: str = "datatype") -> Any:
-        """A snapshot as plain rdflib (``rdflib.Graph`` for an ``StarLayerGraph``, ``rdflib.Dataset`` for an ``StarLayerDataset``), with
+        """A snapshot as plain rdflib (``rdflib.Graph`` for an ``StarGraph``, ``rdflib.Dataset`` for an ``StarDataset``), with
         RDF 1.2 presented as RDF 1.1 (``interop.to_rdf11``): each triple term becomes a blank node described by the
         ``rdf:PropositionForm`` basic encoding, each base-direction literal its datatype-IRI form (``direction_policy`` as in
         ``interop.encode_directions``). rdflib terms keep their lexical form as stored. Writes to the result do not reach
@@ -1084,7 +1084,7 @@ class _Base:
     @property
     def ox(self) -> OxStore:
         """Oxigraph's own store methods, as Oxigraph defines them: ``g.ox.add(quad)``, ``g.ox.load(...)``, ``g.ox.flush()``. A method that
-        writes keeps the write counter; on a ``StarLayerGraph`` a call that would reach another graph raises ``ValueError``. See ``ox_store.py``."""
+        writes keeps the write counter; on a ``StarGraph`` a call that would reach another graph raises ``ValueError``. See ``ox_store.py``."""
         return OxStore(self)
 
 
@@ -1104,7 +1104,7 @@ def _rdflib_bridge(what: str) -> Any:
     return rdflib_bridge
 
 
-class StarLayerGraph(_Base):
+class StarGraph(_Base):
     """One graph of a store: the default graph (``identifier=None``) or the named graph ``identifier`` (a ``NamedNode``,
     ``BlankNode``, or an IRI string)."""
 
@@ -1132,21 +1132,21 @@ class StarLayerGraph(_Base):
             self._init_store(store, path, prefixes)
 
     @classmethod
-    def from_rdflib(cls, graph: Any) -> StarLayerGraph:
-        """A new in-memory ``StarLayerGraph`` with the triples, the prefixes its data uses and (when it is an IRI) identifier of an rdflib ``Graph`` or an
-        old-style ``StarLayerGraph``; a ``TripleTerm`` becomes a triple term, a directional literal in its datatype-IRI form
+    def from_rdflib(cls, graph: Any) -> StarGraph:
+        """A new in-memory ``StarGraph`` with the triples, the prefixes its data uses and (when it is an IRI) identifier of an rdflib ``Graph`` or an
+        old-style ``StarGraph``; a ``TripleTerm`` becomes a triple term, a directional literal in its datatype-IRI form
         (what ``to_rdflib`` writes) is restored, and the basic encoding is left as triples (``interop.from_basic`` decodes it).
-        A term RDF does not allow raises ``ValueError``. An ``StarLayerGraph`` is copied.
-        For an rdflib dataset's named graphs use ``StarLayerDataset.from_rdflib``."""
-        if isinstance(graph, StarLayerGraph):
+        A term RDF does not allow raises ``ValueError``. An ``StarGraph`` is copied.
+        For an rdflib dataset's named graphs use ``StarDataset.from_rdflib``."""
+        if isinstance(graph, StarGraph):
             return graph.copy()
-        if isinstance(graph, (StarLayerDataset, ox.Store)):
-            raise TypeError(f"StarLayerGraph.from_rdflib takes an rdflib graph, not {type(graph).__name__}")
+        if isinstance(graph, (StarDataset, ox.Store)):
+            raise TypeError(f"StarGraph.from_rdflib takes an rdflib graph, not {type(graph).__name__}")
         return _rdflib_bridge("from_rdflib()").graph_from_rdflib(graph, restore_directions=True)
 
     @property
     def identifier(self) -> Any:
-        """The name of the graph this ``StarLayerGraph`` holds."""
+        """The name of the graph this ``StarGraph`` holds."""
         return self._g
 
     def _pattern_graph(self) -> Any:
@@ -1191,7 +1191,7 @@ class StarLayerGraph(_Base):
     def _scope(self) -> Any:
         return self._g
 
-    def remove_graph(self) -> StarLayerGraph:
+    def remove_graph(self) -> StarGraph:
         """Drop this graph from its store with its triples (the default graph is emptied). Oxigraph's own form: ``ox.remove_graph(name)``."""
         if isinstance(self._g, ox.DefaultGraph):
             self.store.clear_graph(self._g)
@@ -1204,22 +1204,22 @@ class StarLayerGraph(_Base):
         """The names of the named graphs of the whole store, this one and the others, empty ones included. Oxigraph's own form: ``ox.named_graphs()``."""
         return iter(self.store.named_graphs())
 
-    def clear(self) -> StarLayerGraph:
+    def clear(self) -> StarGraph:
         """Remove every triple of this graph only; other graphs of the store are untouched."""
         self.store.clear_graph(self._g)
         union.touch(self.store)
         return self
 
-    def _combine(self, fn: Any, other: StarLayerGraph) -> StarLayerGraph:
+    def _combine(self, fn: Any, other: StarGraph) -> StarGraph:
         a, b = ox.Store(), ox.Store()
         a.extend(ox.Quad(*t, ox.DefaultGraph()) for t in self.triples())
         b.extend(ox.Quad(*t, ox.DefaultGraph()) for t in other.triples())
-        return StarLayerGraph(store=fn(a, b), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
+        return StarGraph(store=fn(a, b), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
 
-    def copy(self) -> StarLayerGraph:
+    def copy(self) -> StarGraph:
         """An independent in-memory copy of this graph (same identifier, own copy of the prefixes). ``copy.copy`` and
         ``copy.deepcopy`` do the same, also for a graph opened with ``path=``."""
-        g = StarLayerGraph(identifier=self._g, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
+        g = StarGraph(identifier=self._g, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
         g.store.extend(self._quads(None, None, None))
         g.prefixes.clear()
         g.prefixes.update(self.prefixes)
@@ -1233,10 +1233,10 @@ class StarLayerGraph(_Base):
 
     def __repr__(self) -> str:
         """A short form with the graph name and the triple count."""
-        return f"<StarLayerGraph {self._g} ({len(self)} triples)>"
+        return f"<StarGraph {self._g} ({len(self)} triples)>"
 
 
-class StarLayerDataset(_Base):
+class StarDataset(_Base):
     """The whole store. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
     union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``)."""
 
@@ -1247,7 +1247,7 @@ class StarLayerDataset(_Base):
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
                  imports_loader: Callable[[Any], Any] | None = None, ignore_imports: bool = False) -> None:
         """``endpoint`` (an ``Endpoint``) holds the whole dataset in a SPARQL endpoint; ``path``, ``max_age`` and ``pull`` are as for
-        ``StarLayerGraph`` (see ``endpoint.py``). ``imports_loader`` / ``ignore_imports`` are the dataset's own ``owl:imports`` settings: the
+        ``StarGraph`` (see ``endpoint.py``). ``imports_loader`` / ``ignore_imports`` are the dataset's own ``owl:imports`` settings: the
         dataset's imports are those of the triples it reads (the union of its graphs with ``default_union``, else its default graph), and
         ``graph()`` / ``default_graph`` / ``graphs()`` views carry the settings they had when made (a view's later change is its own)."""
         _no_backend(backend)
@@ -1267,11 +1267,11 @@ class StarLayerDataset(_Base):
         self._overlap = union.Overlap()
 
     @classmethod
-    def from_rdflib(cls, dataset: Any) -> StarLayerDataset:
-        """A new in-memory ``StarLayerDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / ``StarLayerDataset`` (every graph, empty
+    def from_rdflib(cls, dataset: Any) -> StarDataset:
+        """A new in-memory ``StarDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / ``StarDataset`` (every graph, empty
         named graphs too, the prefixes its data uses, ``default_union``) or from a plain graph (its triples go to the default graph). Terms as in
-        ``StarLayerGraph.from_rdflib``. An ``StarLayerDataset`` is copied."""
-        if isinstance(dataset, StarLayerDataset):
+        ``StarGraph.from_rdflib``. An ``StarDataset`` is copied."""
+        if isinstance(dataset, StarDataset):
             return dataset.copy()
         return _rdflib_bridge("from_rdflib()").dataset_from_rdflib(dataset)
 
@@ -1327,19 +1327,19 @@ class StarLayerDataset(_Base):
         """The names of the named graphs of the store, empty ones included (``graphs()`` makes a graph object of each). Oxigraph's own form: ``ox.named_graphs()``."""
         return iter(self.store.named_graphs())
 
-    def add_graph(self, identifier: Any) -> StarLayerDataset:
+    def add_graph(self, identifier: Any) -> StarDataset:
         """Create an empty named graph, so it is listed before it holds a triple. Oxigraph's own form: ``ox.add_graph(name)``."""
         self.store.add_graph(terms.graph_name(identifier))
         union.touch(self.store)
         return self
 
-    def clear_graph(self, identifier: Any = None) -> StarLayerDataset:
+    def clear_graph(self, identifier: Any = None) -> StarDataset:
         """Remove the triples of one graph (the default graph when ``identifier`` is None) and keep the graph; ``remove_graph`` drops it. Oxigraph's own form: ``ox.clear_graph(name)``."""
         self.store.clear_graph(terms.graph_name(identifier))
         union.touch(self.store)
         return self
 
-    def remove_graph(self, identifier: Any) -> StarLayerDataset:
+    def remove_graph(self, identifier: Any) -> StarDataset:
         """Remove a named graph with its triples (the default graph is emptied). ``ox.remove_graph(name)`` is Oxigraph's own form."""
         name = terms.graph_name(identifier)
         if isinstance(name, ox.DefaultGraph):
@@ -1349,7 +1349,7 @@ class StarLayerDataset(_Base):
         union.touch(self.store)
         return self
 
-    def remove(self, pattern: tuple) -> StarLayerDataset:
+    def remove(self, pattern: tuple) -> StarDataset:
         """Remove every quad matching ``(s, p, o[, graph])`` (``None`` is a wildcard).
 
         Without a graph, a union dataset matches in every graph; otherwise only the default graph is searched."""
@@ -1361,33 +1361,33 @@ class StarLayerDataset(_Base):
         return self
 
     @property
-    def default_graph(self) -> StarLayerGraph:
-        """The dataset's default graph as a ``StarLayerGraph`` (re-made on each access; it shares this dataset's ``prefixes``)."""
-        return _sharing(StarLayerGraph(self.store), self)
+    def default_graph(self) -> StarGraph:
+        """The dataset's default graph as a ``StarGraph`` (re-made on each access; it shares this dataset's ``prefixes``)."""
+        return _sharing(StarGraph(self.store), self)
 
-    def to_graph(self) -> StarLayerGraph:
-        """Every triple of every graph merged into one new in-memory ``StarLayerGraph`` (provenance by graph is lost; equal triples
+    def to_graph(self) -> StarGraph:
+        """Every triple of every graph merged into one new in-memory ``StarGraph`` (provenance by graph is lost; equal triples
         collapse). It is a copy: it can be queried or compared on its own."""
-        g = StarLayerGraph(prefixes=dict(self.prefixes), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
+        g = StarGraph(prefixes=dict(self.prefixes), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
         g.extend(ox.Triple(q.subject, q.predicate, q.object) for q in self.store)
         return g
 
-    # The reifier methods keep provenance here: each returns a StarLayerDataset whose graphs hold the matching reifier triples, as the
-    # old StarLayerDataset did (the ``reification.*`` functions on a dataset yield the flat terms).
-    def _reifier_dataset(self, pick: Any) -> StarLayerDataset:
-        result = StarLayerDataset(default_union=self._union, prefixes=dict(self.prefixes))
+    # The reifier methods keep provenance here: each returns a StarDataset whose graphs hold the matching reifier triples, as the
+    # old StarDataset did (the ``reification.*`` functions on a dataset yield the flat terms).
+    def _reifier_dataset(self, pick: Any) -> StarDataset:
+        result = StarDataset(default_union=self._union, prefixes=dict(self.prefixes))
         for g in self.graphs():
             triples = list(pick(g))
             if triples:
                 result.graph(g.identifier).extend(triples)
         return result
 
-    def reifiers(self, tt: Any = None, predicate: Any = None, object: Any = None) -> StarLayerDataset:  # noqa: A002
+    def reifiers(self, tt: Any = None, predicate: Any = None, object: Any = None) -> StarDataset:  # noqa: A002
         """A dataset of every matching reifier's triples (its ``rdf:reifies`` links and annotations), each kept in the graph it
         came from. ``list(reification.reifiers(ds))`` gives the reifier nodes alone."""
         return self._reifier_dataset(lambda g: (t for r in g.reifiers(tt, predicate, object) for t in g.triples((r, None, None))))
 
-    def reified_triples(self, reifier: Any = None) -> StarLayerDataset:
+    def reified_triples(self, reifier: Any = None) -> StarDataset:
         """A dataset of the ``reifier rdf:reifies <triple term>`` triples of ``reifier`` (of every reifier, with none), per graph."""
         def pick(g: Any) -> Any:
             if reifier is None:
@@ -1396,21 +1396,21 @@ class StarLayerDataset(_Base):
 
         return self._reifier_dataset(pick)
 
-    def annotations(self, tt: Any = None) -> StarLayerDataset:
+    def annotations(self, tt: Any = None) -> StarDataset:
         """A dataset of the annotation triples ``(reifier, predicate, value)`` of every reifier of ``tt`` (of any triple term, with none), per graph."""
         return self._reifier_dataset(lambda g: g.annotations(tt))
 
     # ---- graph management ---------------------------------------------------------------------------------------
-    def graph(self, identifier: Any = None) -> StarLayerGraph:
-        """One graph of the dataset as a ``StarLayerGraph`` (created, empty, if it does not exist yet); shares this dataset's ``prefixes`` dict."""
+    def graph(self, identifier: Any = None) -> StarGraph:
+        """One graph of the dataset as a ``StarGraph`` (created, empty, if it does not exist yet); shares this dataset's ``prefixes`` dict."""
         name = terms.graph_name(identifier)
         if not isinstance(name, ox.DefaultGraph):
             self.store.add_graph(name)
-        return _sharing(StarLayerGraph(self.store, identifier=name), self)
+        return _sharing(StarGraph(self.store, identifier=name), self)
 
-    def graphs(self) -> list[StarLayerGraph]:
+    def graphs(self) -> list[StarGraph]:
         """The default graph, then every named graph (empty ones included)."""
-        return [self.graph(None), *(_sharing(StarLayerGraph(self.store, identifier=n), self) for n in self.store.named_graphs())]
+        return [self.graph(None), *(_sharing(StarGraph(self.store, identifier=n), self) for n in self.store.named_graphs())]
 
     def graph_names(self) -> list[Any]:
         """The names of the named graphs, empty ones included (the default graph is not listed)."""
@@ -1421,7 +1421,7 @@ class StarLayerDataset(_Base):
         name = terms.graph_name(identifier)
         return isinstance(name, ox.DefaultGraph) or name in set(self.store.named_graphs())
 
-    def clear(self) -> StarLayerDataset:
+    def clear(self) -> StarDataset:
         """Remove every quad and every named graph."""
         self.store.clear()
         union.touch(self.store)
@@ -1440,13 +1440,13 @@ class StarLayerDataset(_Base):
     def _query_default_graph(self) -> Any:
         return None
 
-    def _combine(self, fn: Any, other: StarLayerDataset) -> StarLayerDataset:
-        return StarLayerDataset(store=fn(self.store, other.store), default_union=self._union,
+    def _combine(self, fn: Any, other: StarDataset) -> StarDataset:
+        return StarDataset(store=fn(self.store, other.store), default_union=self._union,
                                 imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
 
-    def copy(self) -> StarLayerDataset:
+    def copy(self) -> StarDataset:
         """An independent in-memory copy of this dataset, including empty named graphs, prefixes and ``default_union``."""
-        d = StarLayerDataset(default_union=self._union, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
+        d = StarDataset(default_union=self._union, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
         d.store.extend(self.store)
         for name in self.store.named_graphs():  # empty named graphs have no quad to carry them
             d.store.add_graph(name)
@@ -1462,17 +1462,17 @@ class StarLayerDataset(_Base):
 
     def __repr__(self) -> str:
         """A short form with the quad count."""
-        return f"<StarLayerDataset ({len(self.store)} quads)>"
+        return f"<StarDataset ({len(self.store)} quads)>"
 
 
-def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], ignore_imports: bool = False) -> StarLayerGraph:
-    g = StarLayerGraph(identifier=identifier, prefixes=prefixes, ignore_imports=ignore_imports)
+def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], ignore_imports: bool = False) -> StarGraph:
+    g = StarGraph(identifier=identifier, prefixes=prefixes, ignore_imports=ignore_imports)
     g.store.extend(quads)
     return g
 
 
-def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], ignore_imports: bool = False) -> StarLayerDataset:
-    d = StarLayerDataset(default_union=default_union, prefixes=prefixes, ignore_imports=ignore_imports)
+def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], ignore_imports: bool = False) -> StarDataset:
+    d = StarDataset(default_union=default_union, prefixes=prefixes, ignore_imports=ignore_imports)
     d.store.extend(quads)
     for name in names:
         d.store.add_graph(name)

@@ -1,6 +1,6 @@
 # What the guides cover and what they do not (2026-11-13)
 
-Method: every name in `starlayer.graph.__all__`, `starlayer.shacl.__all__` and `starlayer.sparql.__all__`, and every public method of `StarLayerGraph`, was searched for in the text and code of the 29 guides in `docs/guides`; the 49 capabilities in `tools/kg/codekg/curated/functionality.ttl` were checked for a notebook link (`notebook-links.ttl`, 41 links now) that demonstrates one of their implementing symbols. A name that appears only in a sentence counts as mentioned, not shown. All guides were run (`pytest --notebooks`): 28 of 29 pass; `05d` fails only on its fetch of a bundled file from `raw.githubusercontent.com`, whose paths are those of the repository as it will be after the next push (the reorganised layout is not on GitHub yet).
+Method: every name in `starlayer.graph.__all__`, `starlayer.shacl.__all__` and `starlayer.sparql.__all__`, and every public method of `StarGraph`, was searched for in the text and code of the 29 guides in `docs/guides`; the 49 capabilities in `tools/kg/codekg/curated/functionality.ttl` were checked for a notebook link (`notebook-links.ttl`, 41 links now) that demonstrates one of their implementing symbols. A name that appears only in a sentence counts as mentioned, not shown. All guides were run (`pytest --notebooks`): 28 of 29 pass; `05d` fails only on its fetch of a bundled file from `raw.githubusercontent.com`, whose paths are those of the repository as it will be after the next push (the reorganised layout is not on GitHub yet).
 
 ## Done in this review
 
@@ -50,7 +50,7 @@ Fourteen more notebook links (55 in all) tie these cells to the symbols they sho
 |---|---|
 | `EntailmentSession` as a type, `EndpointError`, `config` | the methods that return them are shown; the types need no section |
 | `DCAT`, `FOAF`, `PROV`, `SCHEMA` and the other vocabulary constants | a list would only repeat the module |
-| `StarLayerGraphProtocol`, `MutableStarLayerGraphProtocol`, `normalize_*`, `ExecutionDiagnostics` (shown by its fields, not by name) | for library authors; the API reference has them |
+| `StarGraphProtocol`, `MutableStarGraphProtocol`, `normalize_*`, `ExecutionDiagnostics` (shown by its fields, not by name) | for library authors; the API reference has them |
 | `addN`, `predicate_objects`, `subject_objects`, `subject_predicates`, `engine_view`, `sparql_query` | rdflib-style readers and engine hooks; not worth a section |
 
 Every capability marked implemented now has a notebook link to a symbol that implements it (60 links in all). Nine of them were not demonstrated, or had no implementing symbol to link to:

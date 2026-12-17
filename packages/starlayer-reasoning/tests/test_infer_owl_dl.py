@@ -1,7 +1,7 @@
 """
 tests/unit/test_infer_owl_dl.py
 
-Coverage for StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine="hermit") -
+Coverage for StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine="hermit") -
 OWL 2 Direct Semantics reasoning via owlready2 + Java HermiT, a genuinely
 different computational model (tableau DL reasoning) from every owlrl-backed
 entailment regime covered by test_infer.py. `owlready2` is an optional extra of this
@@ -27,7 +27,7 @@ import shutil
 
 import pytest
 from reasoning_kinds import raises_kind
-from starlayer.graph import RDF, Namespace, StarEntailment, StarLayerGraph
+from starlayer.graph import RDF, Namespace, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 
 try:
@@ -62,7 +62,7 @@ class TestOwlDlDisjunctiveEntailment:
     """
 
     def _disjunctive_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -112,7 +112,7 @@ class TestOwlDlSubClassClosure:
     """
 
     def test_multi_hop_subclass_entailment(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -130,7 +130,7 @@ class TestOwlDlSubClassClosure:
 @java_required
 class TestOwlDlInconsistency:
     def test_inconsistent_ontology_raises(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -142,7 +142,7 @@ class TestOwlDlInconsistency:
             g.infer(entailment=ENTAILMENT['OWL-Direct'])
 
     def test_consistent_ontology_does_not_raise(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -158,7 +158,7 @@ class TestOwlDlInconsistency:
 @java_required
 class TestOwlDlModes:
     def test_mode_in_place_mutates_and_returns_self(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -181,7 +181,7 @@ class TestOwlDlTimeout:
     using synthetic workers, not real HermiT calls."""
 
     def _simple_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -205,7 +205,7 @@ class TestOwlDlTimeout:
 
 
 def test_timeout_rejected_for_non_owl_dl_entailment():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
@@ -229,7 +229,7 @@ def test_missing_owlready2_raises_actionable_error(monkeypatch):
 
 
 def test_invalid_engine_raises_value_error():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with pytest.raises(ValueError, match="Unsupported engine"):
@@ -237,7 +237,7 @@ def test_invalid_engine_raises_value_error():
 
 
 def test_engine_rejected_for_non_owl_dl_entailment():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
@@ -254,7 +254,7 @@ def test_missing_java_raises_a_distinct_clear_error(monkeypatch):
     from starlayer_reasoning import owl_dl
 
     monkeypatch.setattr(owl_dl.shutil, "which", lambda name: None)
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with raises_kind("inference", match="Java runtime"):
@@ -284,7 +284,7 @@ def test_broken_java_raises_a_distinct_clear_error(tmp_path, monkeypatch):
     fake_java.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with raises_kind("inference", match="broken or misconfigured"):
@@ -299,7 +299,7 @@ def test_the_status_a_hermit_child_reports_becomes_an_execution_error_of_that_ki
     monkeypatch.setattr(owl_dl, "_require_owlready2", lambda: None)
     monkeypatch.setattr(owl_dl, "_require_java", lambda: None)
     monkeypatch.setattr(owl_dl._timeout, "run_with_timeout", lambda target, args, timeout: (status, "from the child"))
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((EX.alice, RDF.type, EX.Person))
     with raises_kind(kind):
         owl_dl.classify_owl_dl(g)

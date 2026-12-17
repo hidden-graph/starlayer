@@ -1,6 +1,6 @@
 """``rule_dependencies``: what a shape's rules need to run, beyond the shapes they refer to."""
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import referenced_shapes, rule_dependencies
 from starlayer.shacl.engine.terms import NS
 
@@ -28,7 +28,7 @@ ex:Unrelated a sh:NodeShape .
 
 
 def _graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=TTL, format="turtle")
     return g
 
@@ -75,7 +75,7 @@ ex:R a sh:SPARQLRule ; sh:prefixes ex:G ; sh:condition ( ex:Cond ) ; sh:construc
 
 
 def test_a_blank_node_rule_is_followed_like_a_named_one():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=INLINE, format="turtle")
     wanted = {EX.G, EX.P, EX.Cond, EX.CondProp}
     assert wanted <= rule_dependencies(g, [EX.S])

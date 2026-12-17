@@ -139,13 +139,13 @@ def _union(dataset: Any) -> Any:
 
 
 def profile(graph: Any) -> GraphProfile:
-    """Profile ``graph`` (a ``StarLayerGraph`` or ``StarLayerDataset``) in one pass over its triples; a dataset's graphs are profiled one by one as well."""
-    from starlayer.graph.core import StarLayerDataset
+    """Profile ``graph`` (a ``StarGraph`` or ``StarDataset``) in one pass over its triples; a dataset's graphs are profiled one by one as well."""
+    from starlayer.graph.core import StarDataset
 
     types: dict = {}
     by_node: dict = {}
     predicates: dict = {}
-    for s, p, o in (_union(graph) if isinstance(graph, StarLayerDataset) else graph.triples()):
+    for s, p, o in (_union(graph) if isinstance(graph, StarDataset) else graph.triples()):
         predicates[p] = predicates.get(p, 0) + 1
         if p == RDF_TYPE and isinstance(o, ox.NamedNode):
             types.setdefault(s, set()).add(o)
@@ -158,7 +158,7 @@ def profile(graph: Any) -> GraphProfile:
     from starlayer.graph.qnames import graph_blank_labels
 
     result = GraphProfile(by_node, types, predicates, prefixes=dict(getattr(graph, "prefixes", None) or {}), blanks=graph_blank_labels(graph))
-    if isinstance(graph, StarLayerDataset):
+    if isinstance(graph, StarDataset):
         names = [ox.DefaultGraph(), *sorted(graph.ox.named_graphs(), key=str)]
         result._graphs = {name: profile(graph.graph(name)) for name in names}
     else:

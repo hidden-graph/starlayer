@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, evaluate, extract_subgraph, validate
 
 PREFIXES = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -19,8 +19,8 @@ CASES = {
 }
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl if "@prefix" not in ttl else ttl, format="turtle")
     return g
 

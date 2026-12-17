@@ -15,7 +15,7 @@ from build_meta_shapes import (
     load_wg_shapes,
     wg_file_sha256,
 )
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import validate
 from tests.support.terms import NamedNode

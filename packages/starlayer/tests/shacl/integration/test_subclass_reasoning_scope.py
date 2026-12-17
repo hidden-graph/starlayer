@@ -1,4 +1,4 @@
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import RDFS, Namespace
 
@@ -11,8 +11,8 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 # same assertion in the data graph is honored.
 
 
-def _shapes_with_root_class_and_shapes_graph_subclass_assertion() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes_with_root_class_and_shapes_graph_subclass_assertion() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -34,8 +34,8 @@ def _shapes_with_root_class_and_shapes_graph_subclass_assertion() -> StarLayerGr
     return shapes
 
 
-def _data_zoo_holds_lion() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _data_zoo_holds_lion() -> StarGraph:
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -65,8 +65,8 @@ def test_root_class_honors_data_graph_subclass_assertion() -> None:
     assert result.conforms is True
 
 
-def _shapes_with_list_valued_class_and_shapes_graph_subclass_assertion() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes_with_list_valued_class_and_shapes_graph_subclass_assertion() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -88,8 +88,8 @@ def _shapes_with_list_valued_class_and_shapes_graph_subclass_assertion() -> Star
     return shapes
 
 
-def _data_alice_has_tiger() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _data_alice_has_tiger() -> StarGraph:
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .

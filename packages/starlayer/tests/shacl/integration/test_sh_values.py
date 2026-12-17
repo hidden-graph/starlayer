@@ -14,7 +14,7 @@ coincidentally both named sh:values but serve entirely different purposes.
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -23,7 +23,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def test_values_select_computes_the_checked_value_set() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -42,7 +42,7 @@ def test_values_select_computes_the_checked_value_set() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -57,7 +57,7 @@ def test_values_select_computes_the_checked_value_set() -> None:
 
 
 def test_values_select_violates_when_computed_value_does_not_match() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -75,7 +75,7 @@ def test_values_select_violates_when_computed_value_does_not_match() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -97,7 +97,7 @@ def test_values_sparql_expr_computes_a_single_scalar_value() -> None:
     # exactly 24 characters total, and ex:Big (3-char local name) is 22 -
     # chosen precisely so the expected pass/violate split is checkable by
     # inspection, not by running STRLEN by hand.
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -112,7 +112,7 @@ def test_values_sparql_expr_computes_a_single_scalar_value() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.Fiver, EX.dummy, EX.dummy))
     data.add((EX.Big, EX.dummy, EX.dummy))
 
@@ -141,7 +141,7 @@ class TestDefaultValueFallback:
     """
 
     def test_default_value_fills_in_when_no_real_value_is_stored(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -151,7 +151,7 @@ class TestDefaultValueFallback:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((EX.alice, EX.dummy, EX.dummy))
 
         result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -162,7 +162,7 @@ class TestDefaultValueFallback:
         assert list(data.triples((None, EX.status, None))) == []
 
     def test_default_value_is_ignored_once_a_real_value_exists(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -172,7 +172,7 @@ class TestDefaultValueFallback:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data='@prefix ex: <http://example.org/> . ex:bob ex:status "suspended" .', format="turtle")
 
         result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -182,7 +182,7 @@ class TestDefaultValueFallback:
         assert result.conforms is False
 
     def test_default_value_is_ignored_once_sh_values_computes_something(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -195,7 +195,7 @@ class TestDefaultValueFallback:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((EX.alice, EX.dummy, EX.dummy))
 
         result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -209,7 +209,7 @@ class TestDefaultValueFallback:
         sh:values is also present - a plain property shape carrying only
         sh:defaultValue (the common, simpler case) needs the same fallback.
         """
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -219,7 +219,7 @@ class TestDefaultValueFallback:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((EX.alice, EX.dummy, EX.dummy))
 
         result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -245,7 +245,7 @@ class TestDefaultValueAsNodeExpression:
     """
 
     def test_default_value_as_a_path_expression_falls_back_to_a_sibling_property(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -258,7 +258,7 @@ class TestDefaultValueAsNodeExpression:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data='@prefix ex: <http://example.org/> . ex:alice ex:firstName "Alexandra" .',
             format="turtle",
@@ -269,7 +269,7 @@ class TestDefaultValueAsNodeExpression:
         assert result.conforms is True
 
     def test_default_value_as_a_path_expression_is_skipped_once_a_real_value_exists(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -282,7 +282,7 @@ class TestDefaultValueAsNodeExpression:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -303,7 +303,7 @@ def test_property_rule_sh_values_remains_a_separate_unimplemented_mechanism() ->
     own, unrelated sh:values mechanism (still correctly unimplemented - see
     tests/integration/test_rule_condition.py's own dedicated test).
     """
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -313,7 +313,7 @@ def test_property_rule_sh_values_remains_a_separate_unimplemented_mechanism() ->
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.dummy))
 
     with pytest.raises(ShapeError):

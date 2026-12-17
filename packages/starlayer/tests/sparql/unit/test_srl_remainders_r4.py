@@ -4,8 +4,8 @@ import warnings
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarDataset, StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.srl import StarRuleSet
 from tests.support.terms import Namespace
 
@@ -36,7 +36,7 @@ def test_now_differs_between_evaluations():
 
 def test_infer_accepts_a_starlayer_dataset():
     rules = StarRuleSet(PREFIX + "RULE { ?x :q ?y } WHERE { ?x :p ?y }")
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.add((E.a, E.p, E.b))
     assert {tuple(x for x in t) for t in rules.infer(ds)} == {(E.a, E.q, E.b)}
 
@@ -57,13 +57,13 @@ def test_undeclared_prefix_is_a_format_error():
     assert info.value.kind == "srl" and "undeclared prefix" in str(info.value)
 
 
-@pytest.mark.parametrize("make", [Graph, StarLayerGraph])
+@pytest.mark.parametrize("make", [Graph, StarGraph])
 def test_triple_function_in_set(make):
     g = make()
     g.add((E.a, E.p, E.b))
     rules = StarRuleSet(PREFIX + "RULE { ?s :t ?n } WHERE { ?s :p ?o SET(?n := TRIPLE(?s, :p, ?o)) }")
     inferred = rules.infer(g)
-    # a plain rdflib Graph cannot hold a triple term, so a result that has one comes back as an StarLayerGraph (pyoxigraph terms); an StarLayerGraph
+    # a plain rdflib Graph cannot hold a triple term, so a result that has one comes back as a StarGraph (pyoxigraph terms); a StarGraph
     # input gives pyoxigraph terms as well
     import pyoxigraph as ox
 

@@ -47,13 +47,13 @@ SHAPES_TTL = CURATED_DIR.parent / "functionality-shapes.ttl"
 
 def _conforms(graph) -> bool:
     import starlayer.shacl
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     return starlayer.shacl.validate(graph, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
 
 
 def test_the_capability_list_conforms_to_its_shapes():
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     assert _conforms(Graph().parse(FUNCTIONALITY_TTL, format="turtle"))
 
@@ -70,7 +70,7 @@ def test_the_capability_list_conforms_to_its_shapes():
     ids=["no-role", "unknown-role", "unknown-status", "no-area", "spec-not-w3c"],
 )
 def test_the_capability_shapes_notice_a_damaged_capability(corrupt):
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     graph = Graph().parse(FUNCTIONALITY_TTL, format="turtle")
     capability = next(graph.subjects(RDF.type, CODEKG_NS.Capability))
@@ -80,7 +80,7 @@ def test_the_capability_shapes_notice_a_damaged_capability(corrupt):
 
 
 def test_every_app_role_is_used():
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     used = {text(o) for o in Graph().parse(FUNCTIONALITY_TTL, format="turtle").objects(None, CODEKG_NS.appRole)}
     assert used == {"storage", "interchange", "query", "validate", "infer", "ui-generate", "reference"}
@@ -100,7 +100,7 @@ def test_every_notebook_link_names_symbols_the_code_graph_has_and_demonstratedby
 
 
 def test_capabilities_name_the_specifications_they_implement():
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     graph = Graph().parse(FUNCTIONALITY_TTL, format="turtle")
     specs = {text(o) for o in graph.objects(None, CODEKG_NS.implementsSpecification)}

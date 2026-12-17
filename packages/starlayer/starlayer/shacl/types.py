@@ -6,7 +6,7 @@ from typing import Any, Protocol, runtime_checkable
 
 
 @runtime_checkable
-class StarLayerGraphProtocol(Protocol):
+class StarGraphProtocol(Protocol):
     """Structural protocol for a graph with a ``namespace_manager`` that can be iterated."""
 
     namespace_manager: Any
@@ -17,8 +17,8 @@ class StarLayerGraphProtocol(Protocol):
 
 
 @runtime_checkable
-class MutableStarLayerGraphProtocol(StarLayerGraphProtocol, Protocol):
-    """``StarLayerGraphProtocol`` plus mutation methods - ``add()``/
+class MutableStarGraphProtocol(StarGraphProtocol, Protocol):
+    """``StarGraphProtocol`` plus mutation methods - ``add()``/
     ``remove()``.
     """
 

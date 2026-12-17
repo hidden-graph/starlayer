@@ -149,7 +149,7 @@ def _delta_for(g: Any, regimes: frozenset[str], engine: str, timeout: Any) -> se
         direct = _owl_direct_delta(_without_rdf_vocabulary(g), engine, timeout)
         from starlayer.graph import core
 
-        seen = core.StarLayerGraph()
+        seen = core.StarGraph()
         seen.extend(list(g.triples()) + list(direct))
         # the data's own triples are never in a delta, and the rest's delta is read over data + direct, so subtract direct too
         return direct | (_rules_delta(seen, rest) - direct)
@@ -190,7 +190,7 @@ def _rules_delta(g: Any, regimes: frozenset[str]) -> set[tuple[Any, Any, Any]]:
 
 
 def _ontology_triples(ont_graph: Any) -> list:
-    """The triples of ``ont_graph``: a ``StarLayerGraph`` (a dataset reads as its default graph) or any iterable of triples."""
+    """The triples of ``ont_graph``: a ``StarGraph`` (a dataset reads as its default graph) or any iterable of triples."""
     if ont_graph is None:
         return []
     if hasattr(ont_graph, "triples"):
@@ -198,7 +198,7 @@ def _ontology_triples(ont_graph: Any) -> list:
     try:
         triples = list(ont_graph)
     except TypeError:
-        raise TypeError(f"ont_graph must be a StarLayerGraph or an iterable of triples, not {type(ont_graph).__name__}.") from None
+        raise TypeError(f"ont_graph must be a StarGraph or an iterable of triples, not {type(ont_graph).__name__}.") from None
     for triple in triples:
         if not (isinstance(triple, tuple) and len(triple) == 3):
             raise TypeError(f"ont_graph must hold (subject, predicate, object) triples, got {triple!r}.")
@@ -212,7 +212,7 @@ def _reasoned(g: Any, imported: Any, ont_graph: Any, ont_imported: Any) -> Any:
         return g
     from starlayer.graph import core
 
-    combined = core.StarLayerGraph()
+    combined = core.StarGraph()
     combined.extend(list(g.triples()) + list(imported) + _ontology_triples(ont_graph) + list(ont_imported))
     return combined
 
@@ -224,12 +224,12 @@ def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str],
 
 
 def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None) -> Any:
-    """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarLayerGraph.infer`` for the contract.
+    """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
     "in-place" adds the new triples to ``g`` and returns it. ``entailment`` is a ``StarEntailment`` or the shorthand for one with no other
     setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an
-    ``StarLayerGraph`` / ``StarLayerDataset``.
+    ``StarGraph`` / ``StarDataset``.
 
     Every other setting is the object's. The ``owl:imports`` of ``g`` and of its ``ont_graph`` count for every regime: each must be resolved
     or the call raises ``ExecutionError`` kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved``
@@ -275,7 +275,7 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     if target_graph is None:
         target_graph = g.empty_like()
     elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
-        raise TypeError(f"infer() target_graph must be an StarLayerGraph or StarLayerDataset, not {type(target_graph).__name__}.")
+        raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     delta = _delta_for(reasoned, regimes, engine, timeout)
     _check_delta(delta, regimes, engine)
     target_graph.extend(list(g.triples()) + list(delta) if mode == "full" else delta)

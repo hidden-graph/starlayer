@@ -12,7 +12,7 @@ import pytest
 from pyoxigraph import BlankNode as BNode
 from pyoxigraph import Literal
 from pyoxigraph import NamedNode as URIRef
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.component_table import component_table
@@ -138,7 +138,7 @@ _ENTRIES = _validate_entries()
 
 def _g(entry, pred):
     action = next(entry.graph.objects(entry.iri, MF.action))
-    return clone_graph(load_document(uri_to_path(next(entry.graph.objects(action, pred)))), StarLayerGraph)
+    return clone_graph(load_document(uri_to_path(next(entry.graph.objects(action, pred)))), StarGraph)
 
 
 @pytest.mark.skipif(not _ENTRIES, reason="vendored W3C SHACL 1.2 suite not present")
@@ -199,7 +199,7 @@ ex:Rule a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:p ; sh:object ex:
 
 
 def _plan_from_text(text: str) -> Plan:
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=text, format="turtle")
     return Plan(shapes_graph=g)
 

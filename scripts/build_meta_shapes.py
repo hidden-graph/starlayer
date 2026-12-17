@@ -38,7 +38,7 @@ from typing import Any
 
 import pyoxigraph as ox
 from starlayer.graph import RDF, XSD, Namespace
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 
 URIRef = ox.NamedNode
 TRUE = ox.Literal("true", datatype=XSD.boolean)

@@ -1,9 +1,9 @@
 """Tests for starlayer.sparql.StarQuery - binds a SPARQL query (syntax-checked
-once) plus StarLayerGraph.query()'s own per-call options, so the same
+once) plus StarGraph.query()'s own per-call options, so the same
 query can run against several different graphs without repeating them.
 """
 
-from starlayer.graph import StarEntailment, StarLayerGraph
+from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.sparql import StarQuery
 from tests.support.terms import Namespace
@@ -11,8 +11,8 @@ from tests.support.terms import Namespace
 EX = Namespace("http://example.org/")
 
 
-def _graph(data: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(data: str) -> StarGraph:
+    g = StarGraph()
     g.bind("ex", EX)
     g.parse(data=data, format="turtle")
     return g
@@ -99,9 +99,9 @@ class TestRunsAgainstAnOxGraph:
     """The wrapper takes query text, not a prepared query object, so ``run`` sends the text."""
 
     def _ox(self, data: str):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=data, format="turtle")
         return g
 
@@ -211,9 +211,9 @@ class TestBoundGraph:
         assert self._subjects(q) == {EX.d.value}
 
     def test_a_dataset_changes_between_runs(self):
-        from starlayer.graph import StarLayerDataset
+        from starlayer.graph import StarDataset
 
-        d = StarLayerDataset(default_union=True)
+        d = StarDataset(default_union=True)
         d.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
         q = StarQuery(self.Q, initNs={"ex": EX}, graph=d)
         assert self._subjects(q) == {EX.a.value}
@@ -253,19 +253,19 @@ class TestToDictAndToJson:
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
-        assert shown["graph"] == {"type": "StarLayerGraph", "triples": 2}
+        assert shown["graph"] == {"type": "StarGraph", "triples": 2}
         assert StarQuery("ASK {}", entailment=[ENTAILMENT.RDFS]).to_dict()["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"]  # a shorthand lists its regimes
         assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
 
     def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):
         import json
 
-        from starlayer.graph import StarLayerDataset
+        from starlayer.graph import StarDataset
 
-        d = StarLayerDataset(default_union=True)
+        d = StarDataset(default_union=True)
         d.parse(data="<urn:a> <urn:p> <urn:b> .", format="turtle")
         q = StarQuery("SELECT * WHERE { ?s ?p ?o }", graph=d)
-        assert q.to_dict()["graph"] == {"type": "StarLayerDataset", "quads": 1}
+        assert q.to_dict()["graph"] == {"type": "StarDataset", "quads": 1}
         assert json.loads(q.to_json())["graph"] == q.to_dict()["graph"]
 
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.terms import text
 

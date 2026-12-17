@@ -10,7 +10,7 @@ a converter that rewrites the list-valued properties of an existing tree graph i
 ## 0. Short answer
 
 - The three costs named in the question are not all caused by `rdf:List`, and the library already has most of the fix for
-  the first one. `StarLayerGraph.items`, `set_list`, `add_list` and `remove_list` exist (`graph/rdflist.py`). With them an
+  the first one. `StarGraph.items`, `set_list`, `add_list` and `remove_list` exist (`graph/rdflist.py`). With them an
   append is one line, an insert, remove or replace three. The 15-line cell in guide 06.05.3 does the surgery by hand and
   does not use them. (I did not check why; it may predate the helpers.)
 - Shape duplication is real and an alternative encoding removes it: SRL's nine list shapes plus the five node shapes that

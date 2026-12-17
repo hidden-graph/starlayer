@@ -1,4 +1,4 @@
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.qnames import JsonTerms
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
@@ -21,7 +21,7 @@ ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:uniqueValuesFor ex:id .
 
 
 def _violating_focus(shapes: str, data: str) -> set:
-    sg, dg = StarLayerGraph(), StarLayerGraph()
+    sg, dg = StarGraph(), StarGraph()
     sg.parse(data=shapes, format="turtle")
     dg.parse(data=PREFIXES + data, format="turtle")
     result = StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False)
@@ -62,7 +62,7 @@ SHORT = JsonTerms({"ex": "http://example.org/"})
 
 def _messages(shapes: str, data: str) -> dict:
     """focus node -> (sh:resultMessage texts, sh:value objects) of its result."""
-    sg, dg = StarLayerGraph(), StarLayerGraph()
+    sg, dg = StarGraph(), StarGraph()
     sg.parse(data=shapes, format="turtle")
     dg.parse(data=PREFIXES + data, format="turtle")
     report = rd(StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False).report_graph)

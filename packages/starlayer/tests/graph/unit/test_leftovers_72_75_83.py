@@ -5,7 +5,7 @@ import warnings
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph, isomorphic
+from starlayer.graph import StarGraph, isomorphic
 from starlayer.graph.entailment import ENTAILMENT
 from tests.support.terms import OWL, RDF
 
@@ -30,19 +30,19 @@ def DirLangString(text, lang, direction):  # noqa: N802
 
 @pytest.fixture
 def native():
-    # every StarLayerGraph is a native Oxigraph store now
-    return StarLayerGraph
+    # every StarGraph is a native Oxigraph store now
+    return StarGraph
 
 
 # --- #72 ---
 
 def test_remove_of_last_use_drops_the_triple_term_and_its_encoding():
     tt = ox.Triple(E("a"), E("p"), E("b"))
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("s"), E("q"), tt))
     g.remove((E("s"), E("q"), tt))
     g.add((E("s"), E("p"), E("o")))
-    h = StarLayerGraph()
+    h = StarGraph()
     h.add((E("s"), E("p"), E("o")))
     assert isomorphic(g, h) and isomorphic(h, g)
     assert list(g.triple_terms()) == [] and (None, None, (E("a"), E("p"), E("b"))) not in g
@@ -52,7 +52,7 @@ def test_remove_of_last_use_drops_the_triple_term_and_its_encoding():
 def test_remove_keeps_a_triple_term_still_used_and_cascades_to_nested_terms():
     inner = ox.Triple(E("a"), E("p"), E("b"))
     outer = ox.Triple(E("x"), E("r"), inner)
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("s1"), E("q"), outer))
     g.add((E("s2"), E("q"), outer))
     g.remove((E("s1"), E("q"), outer))
@@ -63,11 +63,11 @@ def test_remove_keeps_a_triple_term_still_used_and_cascades_to_nested_terms():
 
 
 def test_isomorphic_ignores_language_tag_case():
-    g, h = StarLayerGraph(), StarLayerGraph()
+    g, h = StarGraph(), StarGraph()
     g.add((E("s"), E("p"), Literal("a", lang="en")))
     h.add((E("s"), E("p"), Literal("a", lang="EN")))
     assert isomorphic(g, h)
-    g, h = StarLayerGraph(), StarLayerGraph()
+    g, h = StarGraph(), StarGraph()
     g.add((E("s"), E("p"), ox.Triple(E("a"), E("b"), Literal("a", lang="en"))))
     h.add((E("s"), E("p"), ox.Triple(E("a"), E("b"), Literal("a", lang="EN"))))
     assert isomorphic(g, h)
@@ -75,7 +75,7 @@ def test_isomorphic_ignores_language_tag_case():
 
 def test_skolemize_replaces_blank_nodes_inside_triple_terms_consistently():
     b = BNode("x1")
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("x"), E("s"), b))
     g.add((E("y"), E("s"), ox.Triple(E("q"), E("r"), b)))
     sk = g.skolemize(authority="http://example.org")
@@ -87,7 +87,7 @@ def test_skolemize_replaces_blank_nodes_inside_triple_terms_consistently():
 
 
 def test_skolemize_triple_term_subject_position():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("x"), E("s"), ox.Triple(BNode("x1"), E("b"), E("c"))))
     (tt,) = [o for _, _, o in g.skolemize(authority="http://example.org").triples((None, None, None))]
     assert isinstance(tt.subject, ox.NamedNode)
@@ -96,7 +96,7 @@ def test_skolemize_triple_term_subject_position():
 # --- #75 ---
 
 def test_dirlangstring_with_uppercase_tag_in_a_query_pattern_matches():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("b"), E("p"), DirLangString("x", "en", "ltr")))
     assert g.query('ASK {?s <http://e/p> "x"@EN--ltr}').askAnswer
     assert len(list(g.query('SELECT * {?s <http://e/p> "x"@EN--ltr}'))) == 1
@@ -116,12 +116,12 @@ def test_native_dirlangstring_with_line_breaks_round_trips(native, text):
 # --- #83 ---
 
 def test_resolve_imports_follows_imports_declared_on_a_different_ontology_iri():
-    a = StarLayerGraph()
+    a = StarGraph()
     a.add((E("A"), RDF.type, OWL.Ontology))
     a.add((E("A"), OWL.imports, E("B")))
 
     def loader(iri):
-        h = StarLayerGraph()
+        h = StarGraph()
         if iri == E("B"):
             h.add((E("B"), RDF.type, OWL.Ontology))  # the imported IRI must be a subject (the import rule)
             h.add((E("B-ont"), RDF.type, OWL.Ontology))
@@ -140,7 +140,7 @@ def test_resolve_imports_follows_imports_declared_on_a_different_ontology_iri():
 
 
 def test_infer_rdf_is_a_closure():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("a"), E("p"), E("b")))
     f = g.infer(ENTAILMENT.RDF)
     assert (RDF.type, RDF.type, RDF.Property) in f
@@ -148,7 +148,7 @@ def test_infer_rdf_is_a_closure():
 
 
 def test_skolemize_needs_an_authority_and_uses_the_well_known_path():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E("x"), E("s"), BNode("x1")))
     with pytest.raises(TypeError, match="authority"):
         g.skolemize()

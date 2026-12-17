@@ -1,9 +1,9 @@
 """What a tool can say about a rule that is wrong: each defect of a rule, a template or a query is a result of its own, with a message that names it
 (GitHub: the workbench audit of rule validation)."""
 
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import ShapeError
 from starlayer.shacl.engine.terms import text
 from starlayer.shacl.meta_shapes import (

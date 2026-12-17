@@ -37,7 +37,7 @@ cur:cap-rdf-graph-1 a slkg:Capability ;
     slkg:appRole "storage" ;
     slkg:implementsSpecification tr:rdf12-concepts ;
     rdfs:comment "Manage RDF 1.2 graphs, including triple terms and direction-tagged literals." ;
-    slkg:implementedByIdentifier "starlayer.graph.core.StarLayerGraph" .
+    slkg:implementedByIdentifier "starlayer.graph.core.StarGraph" .
 
 cur:cap-rdf-graph-2 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-rdf-graph ;
@@ -45,7 +45,7 @@ cur:cap-rdf-graph-2 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "storage" ;
     rdfs:comment "In-memory graph management through rdflib using an RDF 1.1 transformation of RDF 1.2 graphs (the default backend)." ;
-    slkg:implementedByIdentifier "starlayer.graph.core.StarLayerGraph" .
+    slkg:implementedByIdentifier "starlayer.graph.core.StarGraph" .
 
 cur:cap-rdf-graph-3 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-rdf-graph ;
@@ -65,7 +65,7 @@ cur:cap-rdf-graph-4 a slkg:Capability ;
     slkg:appRole "storage" ;
     slkg:implementsSpecification tr:rdf12-concepts ;
     rdfs:comment "Multi-graph datasets with named graphs." ;
-    slkg:implementedByIdentifier "starlayer.graph.core.StarLayerDataset" .
+    slkg:implementedByIdentifier "starlayer.graph.core.StarDataset" .
 
 cur:cap-rdf-graph-5 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-rdf-graph ;
@@ -73,7 +73,7 @@ cur:cap-rdf-graph-5 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "storage" ;
     rdfs:comment "Storage: one Oxigraph store, in memory or on disk." ;
-    slkg:implementedByIdentifier "starlayer.graph.core.StarLayerDataset" .
+    slkg:implementedByIdentifier "starlayer.graph.core.StarDataset" .
 
 cur:cap-rdf-graph-6 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-rdf-graph ;

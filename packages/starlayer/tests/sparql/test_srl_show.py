@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import srl
 
 RULES = """
@@ -51,11 +51,11 @@ def test_a_plan_and_a_rule_set_are_dict_and_json():
 
 
 def test_a_checked_inference_result_writes_its_validation_and_not_its_graph():
-    shapes = StarLayerGraph().parse(
+    shapes = StarGraph().parse(
         data="@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .",
         format="turtle",
     )
-    data = StarLayerGraph().parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
+    data = StarGraph().parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
     result = srl.StarRuleSet("PREFIX ex: <http://example.org/> RULE { ?x ex:q ex:z } WHERE { ?x a ex:C }").infer(data, schema=shapes)
     assert set(result.to_dict()) == {"validation"} and result.to_dict()["validation"]["conforms"] is False
     assert json.loads(result.to_json())["validation"]["results"][0]["focus"] == "ex:a"

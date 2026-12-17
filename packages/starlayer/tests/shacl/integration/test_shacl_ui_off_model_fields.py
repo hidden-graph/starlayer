@@ -3,7 +3,7 @@
 
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine.terms import NS
 
 STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")

@@ -3,7 +3,7 @@
 import warnings
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import sparql_to_tree, tree_to_sparql
 
 warnings.simplefilter("ignore")
@@ -13,7 +13,7 @@ CYCLE = "@prefix : <http://e/> . :a :p :b . :b :p :c . :c :p :a . :a :p :a . :x 
 
 
 def _rows(turtle, path, select="?s ?o", pattern="?s {path} ?o"):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=turtle, format="turtle")
     query = f"{P}SELECT {select} {{ {pattern.format(path=path)} }}"
     return sorted(tuple(v.value.rsplit("/", 1)[-1] for v in row) for row in g.query(query))

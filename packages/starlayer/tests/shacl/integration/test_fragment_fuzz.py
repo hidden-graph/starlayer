@@ -23,7 +23,7 @@ import pyoxigraph as ox
 import pytest
 from hypothesis import HealthCheck, assume, given, note, settings
 from hypothesis import strategies as st
-from starlayer import StarLayerGraph
+from starlayer import StarGraph
 from starlayer.graph.rdfc import rdfc10_hash
 from starlayer.shacl import evaluate, extract_subgraph, validate
 from tests.support.terms import RDF, SH, Namespace
@@ -230,8 +230,8 @@ def _case(draw, computed: bool | None = None):
 
 
 # ---------------------------------------------------------------------------------------------- helpers
-def _graph(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PREFIXES + ttl, format="turtle")
     return graph
 
@@ -259,11 +259,11 @@ def _conforming_case(case):
     return shapes, data, fragment, focus
 
 
-def _reverse_lists(shapes: StarLayerGraph) -> StarLayerGraph:
+def _reverse_lists(shapes: StarGraph) -> StarGraph:
     """The same shapes with the items of every order-free list (sh:or, sh:xone, sh:and, sh:in, sh:alternativePath) reversed."""
     plain = shapes
     heads = {o for p in (SH["or"], SH.xone, SH["and"], SH["in"], SH.alternativePath) for o in plain.objects(None, p)}
-    out = StarLayerGraph()
+    out = StarGraph()
     for s, p, o in plain:
         if p in (RDF.first, RDF.rest):
             continue
@@ -335,7 +335,7 @@ def test_p5_removing_a_triple_outside_the_fragment_keeps_the_node_conforming(cas
     assume(outside)
     victims = data_strategy.draw(st.lists(st.sampled_from(outside), min_size=1, max_size=min(3, len(outside)), unique=True))
     note(f"REMOVED: {victims}")
-    smaller = StarLayerGraph()
+    smaller = StarGraph()
     for t in data:
         if t not in victims:
             smaller.add(t)

@@ -1,8 +1,8 @@
 """
 tests/unit/test_entailment_direct.py
 
-Coverage for StarLayerGraph.query(..., entailment=ENTAILMENT['OWL-Direct']) - the
-query-time counterpart to StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine=...):
+Coverage for StarGraph.query(..., entailment=ENTAILMENT['OWL-Direct']) - the
+query-time counterpart to StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine=...):
 query() a throwaway copy of the store plus the entailed triples, which the graph keeps between calls
 (cache= says when they are computed again), as for entailment=ENTAILMENT['OWL-RDF-Based'].
 
@@ -21,9 +21,9 @@ from reasoning_kinds import raises_kind
 from starlayer.graph import (
     RDF,
     Namespace,
+    StarDataset,
     StarEntailment,
-    StarLayerDataset,
-    StarLayerGraph,
+    StarGraph,
 )
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment import infer as ent
@@ -70,7 +70,7 @@ def _disjunctive_graph():
     # this, so a correct result here proves entailment=ENTAILMENT['OWL-Direct'] is doing
     # genuine DL reasoning at query time, not something entailment=ENTAILMENT['OWL-RDF-Based']
     # could already answer.
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind("ex", EX)
     g.parse(data="""
         @prefix ex: <http://example.org/> .
@@ -107,7 +107,7 @@ class TestEntailmentDirect:
             list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], timeout=0.001)))
 
     def test_inconsistent_ontology_propagates(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -121,7 +121,7 @@ class TestEntailmentDirect:
 
     def test_direct_entailment_is_accepted_on_an_empty_graph(self):
         # The regime is dispatched (no NotImplementedError) and an empty graph has no answers.
-        assert list(StarLayerGraph().query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'])) == []
+        assert list(StarGraph().query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'])) == []
 
 
 @rustdl_extra
@@ -176,7 +176,7 @@ def calls(monkeypatch):
 class TestEntailedTriplesAreKept:  # the copy of the store with the entailed triples added
     @staticmethod
     def _graph():
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((EX.bob, RDF.type, EX.Person))
         return g
 
@@ -241,7 +241,7 @@ class TestEntailedTriplesAreKept:  # the copy of the store with the entailed tri
         assert set(g.triples()) == before
 
     def test_a_dataset_keeps_them_too(self, calls):
-        d = StarLayerDataset()
+        d = StarDataset()
         d.add((EX.bob, RDF.type, EX.Person))
         regime = ENTAILMENT["OWL-Direct"]
         assert self._who(d, entailment=regime) == [EX.alice.value]
@@ -252,7 +252,7 @@ class TestEntailedTriplesAreKept:  # the copy of the store with the entailed tri
 class TestClearEntailmentCache:
     @staticmethod
     def _graph():
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((EX.bob, RDF.type, EX.Person))
         return g
 
@@ -295,7 +295,7 @@ class TestClearEntailmentCache:
         assert g.clear_entailment_cache() is g
 
     def test_a_dataset_clears_too(self, calls):
-        d = StarLayerDataset()
+        d = StarDataset()
         d.add((EX.bob, RDF.type, EX.Person))
         regime = ENTAILMENT["OWL-Direct"]
         self._who(d, entailment=regime)

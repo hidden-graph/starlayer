@@ -6,7 +6,7 @@ import warnings
 
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from tests.support.errors import raises_kind
 
@@ -18,8 +18,8 @@ PFX = (
 )
 
 
-def graph(text: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(text: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + text, format="turtle")
     return g
 

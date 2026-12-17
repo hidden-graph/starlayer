@@ -7,9 +7,8 @@ import warnings
 
 import pyoxigraph as ox
 import pytest
-from starlayer.errors import ExecutionError
 from starlayer.errors import ExecutionError, ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.expressions import evaluate_expression
@@ -31,8 +30,8 @@ P = (
 )
 
 
-def G(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=P + text, format="turtle")
+def G(text: str) -> StarGraph:
+    return StarGraph().parse(data=P + text, format="turtle")
 
 
 def ev(expr_ttl, data="", focus=None, bindings=None):

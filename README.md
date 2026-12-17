@@ -8,7 +8,7 @@ The RDF, SPARQL and SHACL 1.2 specifications are still drafts. StarLayer follows
 
 | Import | What it does |
 | --- | --- |
-| `starlayer.graph` | `StarLayerGraph` and `StarLayerDataset`: RDF 1.2 graphs with triple terms, reifiers, annotations and direction-tagged literals. Parses and serializes Turtle, TriG, N-Triples, N-Quads, RDF/XML and JSON-LD (all through Oxigraph, with the RDF 1.1 basic-encoding export for triple terms) and Manchester Syntax. Held by Oxigraph in memory or in an on-disk store; a query can read a remote SPARQL endpoint with `SERVICE`. Inference with RDF, RDFS, OWL-RL and OWL-DL. Canonical hashing and graph comparison. |
+| `starlayer.graph` | `StarGraph` and `StarDataset`: RDF 1.2 graphs with triple terms, reifiers, annotations and direction-tagged literals. Parses and serializes Turtle, TriG, N-Triples, N-Quads, RDF/XML and JSON-LD (all through Oxigraph, with the RDF 1.1 basic-encoding export for triple terms) and Manchester Syntax. Held by Oxigraph in memory or in an on-disk store; a query can read a remote SPARQL endpoint with `SERVICE`. Inference with RDF, RDFS, OWL-RL and OWL-DL. Canonical hashing and graph comparison. |
 | `starlayer.sparql` | SPARQL 1.2 queries and updates (`StarQuery`), queries as RDF (`sqe:`), and SRL (SPARQL Rules) rule sets. |
 | `starlayer.shacl` | SHACL 1.2 validation (`StarShaclProcessor`), rules, node expressions, subgraph extraction, UI widget selection and profiling. |
 | `starlayer.starontology` | The ontologies and SHACL shapes the library ships, loaded by name. |
@@ -26,9 +26,9 @@ Python 3.10 or later. The core depends on `pyoxigraph` alone. rdflib interchange
 ## A short example
 
 ```python
-from starlayer import StarLayerGraph, StarShaclProcessor
+from starlayer import StarGraph, StarShaclProcessor
 
-data = StarLayerGraph()
+data = StarGraph()
 data.parse(data="""
 PREFIX ex: <http://example.org/>
 ex:alice ex:knows ex:bob .
@@ -46,7 +46,7 @@ for who, certainty in data.query("""
     print(who.value, certainty.value)          # http://example.org/alice 0.9
 
 # Validate with SHACL
-shapes = StarLayerGraph()
+shapes = StarGraph()
 shapes.parse(data="""
 PREFIX ex: <http://example.org/>
 PREFIX sh: <http://www.w3.org/ns/shacl#>

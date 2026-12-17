@@ -7,22 +7,22 @@ import time
 
 import pyoxigraph as ox
 import pytest
-from starlayer import StarLayerDataset
-from starlayer.graph import StarLayerGraph
+from starlayer import StarDataset
+from starlayer.graph import StarGraph
 from starlayer.shacl import derive_shape
 
 
 def test_cbd_of_a_long_rdf_list_does_not_recurse():
     n = 3000
     items = " ".join(str(i) for i in range(n))
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=f"@prefix ex: <http://e/> . ex:a ex:list ({items}) .", format="turtle")
     d = g.cbd(ox.NamedNode("http://e/a"))
     assert len(d) == len(g) == 2 * n + 1
 
 
 def test_init_bindings_with_exists_in_the_select_list():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<http://a> <http://p> <http://x> . <http://b> <http://p> <http://y> .", format="turtle")
     q = "SELECT (EXISTS { ?z <http://p> ?w } AS ?e) ?y WHERE { ?s <http://p> ?y }"
     rows = list(g.query(q, initBindings={"s": ox.NamedNode("http://a")}))
@@ -30,7 +30,7 @@ def test_init_bindings_with_exists_in_the_select_list():
 
 
 def test_init_bindings_with_a_prefix_named_construct():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<http://a> <http://p> <http://x> . <http://b> <http://p> <http://y> .", format="turtle")
     q = "PREFIX construct: <http://> SELECT ?o WHERE { ?s construct:p ?o }"
     rows = list(g.query(q, initBindings={"s": ox.NamedNode("http://a")}))
@@ -39,7 +39,7 @@ def test_init_bindings_with_a_prefix_named_construct():
 
 @pytest.mark.parametrize("pfx", ["using", "where"])
 def test_union_update_with_a_prefix_named_like_a_keyword(pfx):
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.update("INSERT DATA { GRAPH <http://g1> { <http://a> <http://p> <http://b> } }")
     ds.update(f"PREFIX {pfx}: <http://x/> INSERT {{ ?s <http://q> ?o }} WHERE {{ ?s <http://p> ?o }}")
     assert len(list(ds.triples((None, None, None)))) - 1 == 1
@@ -50,7 +50,7 @@ def test_derive_shape_template_with_a_shared_in_list():
         "@prefix sh:<http://www.w3.org/ns/shacl#> . @prefix ex:<http://e/> . "
         "@prefix rdf:<http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n"
     )
-    tmpl = StarLayerGraph()
+    tmpl = StarGraph()
     tmpl.parse(
         data=P
         + """
@@ -59,7 +59,7 @@ ex:S a sh:NodeShape; sh:targetClass ex:C; sh:closed true; sh:ignoredProperties (
 _:l rdf:first "a"; rdf:rest _:m . _:m rdf:first "b"; rdf:rest rdf:nil .""",
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=P + 'ex:n a ex:C; ex:p "c"; ex:q "a" .', format="turtle")
     shapes = derive_shape(data, shape=ox.NamedNode("http://e/S"), template_graph=tmpl)
     firsts = {str(o.value) for _, _, o in shapes.triples((None, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#first"), None))}
@@ -67,7 +67,7 @@ _:l rdf:first "a"; rdf:rest _:m . _:m rdf:first "b"; rdf:rest rdf:nil .""",
 
 
 def _race_once(n: int, count: str) -> int:
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.update("INSERT DATA { GRAPH <urn:g1> { <urn:a> <urn:p> 0 } }")
     stop = threading.Event()
 

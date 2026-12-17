@@ -4,8 +4,9 @@ A pinned widget that the application implements and the Accept Function accepts 
 implemented, or not accepted, is not used and selection falls back to the scoring system as if nothing were pinned."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
+
 from ._widgets import explain_widgets, select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
@@ -28,7 +29,7 @@ NOT_A_NUMBER = PREFIXES + "ex:Num a sh:NodeShape ; sh:property [ sh:path sh:data
 
 
 def _graph(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 

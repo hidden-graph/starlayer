@@ -5,7 +5,7 @@ from __future__ import annotations
 import warnings
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.subgraph import extract_subgraph
 
@@ -17,8 +17,8 @@ P = (
 )
 
 
-def G(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=P + text, format="turtle")
+def G(text: str) -> StarGraph:
+    return StarGraph().parse(data=P + text, format="turtle")
 
 
 def _fragment_conforms(shapes: str, data: str) -> None:
@@ -61,7 +61,7 @@ def test_validate_each_shacl_function_uses_each_data_graph():
     )
 
     def g(t):
-        return StarLayerGraph().parse(data=pfx + t, format="turtle")
+        return StarGraph().parse(data=pfx + t, format="turtle")
 
     shapes = g(
         """ex:f a sh:ListParameterExpressionFunction ;

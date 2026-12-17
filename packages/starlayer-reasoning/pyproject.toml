@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "starlayer-reasoning"
 version = "0.2.0"
-description = "OWL reasoning for StarLayer: OWL 2 RL (owlrl) and OWL 2 DL (HermiT, rustdl) behind StarLayerGraph.infer()"
+description = "OWL reasoning for StarLayer: OWL 2 RL (owlrl) and OWL 2 DL (HermiT, rustdl) behind StarGraph.infer()"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "John Clements", email = "clements.john.j@gmail.com" }]

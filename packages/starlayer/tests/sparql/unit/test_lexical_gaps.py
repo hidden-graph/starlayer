@@ -60,7 +60,7 @@ def test_bare_tilde_in_a_reified_triple_names_a_fresh_reifier():
 
 
 def test_evaluation_compares_values_not_lexical_forms():
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
 
     rs = StarRuleSet(
         PRE + "RULE { ?s :neg true } WHERE { ?s :v ?n FILTER(?n < 0 && ?n = -0.5) }\nDATA { :a :v -.5 . :b :v .5 }",

@@ -1,6 +1,6 @@
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -11,9 +11,9 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def test_rdf12_fixture_target_resolution_for_triple_term_target_node() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_target_node_shape.ttl"), format="turtle")
     shapes.add((EX.TripleTargetShape, SH.targetNode, (EX.s, EX.p, EX.o)))
 
@@ -27,10 +27,10 @@ def test_rdf12_target_objects_of_resolves_triple_term_value_as_target() -> None:
     # sh:targetObjectsOf ex:says: a triple term is a perfectly valid object
     # position value, so it must resolve as a genuine target/focus node here
     # too - not just the already-tested explicit sh:targetNode case.
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -47,11 +47,11 @@ def test_rdf12_target_objects_of_resolves_triple_term_value_as_target() -> None:
 
 
 def test_rdf12_fixture_triple_term_node_kind_component_evaluation() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.focus, EX.says, (EX.s, EX.p, EX.o)))
     data.add((EX.focus, EX.says, EX.not_tt))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_triple_term_node_kind.ttl"), format="turtle")
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -91,7 +91,7 @@ def test_rdf12_fixture_structural_component_behaviors(
     shape_iri: object,
     expected_conforms: bool,
 ) -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -102,7 +102,7 @@ def test_rdf12_fixture_structural_component_behaviors(
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape(shape_file), format="turtle")
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -116,11 +116,11 @@ def test_rdf12_fixture_structural_component_behaviors(
 
 
 def test_rdf12_min_max_count_with_triple_term_values() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
     data.add((EX.alice, EX.says, (EX.bob, EX.likes, EX.dave)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -137,11 +137,11 @@ def test_rdf12_min_max_count_with_triple_term_values() -> None:
 
 
 def test_rdf12_max_count_violates_with_too_many_triple_term_values() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
     data.add((EX.alice, EX.says, (EX.bob, EX.likes, EX.dave)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -162,10 +162,10 @@ def test_rdf12_max_count_violates_with_too_many_triple_term_values() -> None:
 
 
 def test_rdf12_not_wrapping_has_value_with_triple_term_value() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .

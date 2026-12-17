@@ -7,7 +7,7 @@ import random
 from types import SimpleNamespace
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import expressions as E
 from starlayer.shacl.engine import rules as rules_module
 from starlayer.shacl.engine.expressions import expression_reads
@@ -16,8 +16,8 @@ from starlayer.shacl.engine.rules import apply_rules
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . "
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
@@ -69,7 +69,7 @@ def triple_rule(name: str, subject: str | None, predicate: str, obj: str, target
     return f"ex:{name} a sh:NodeShape ; {target} ; sh:rule [ {' ; '.join(parts)} ] . "
 
 
-def chain(n: int = 8) -> StarLayerGraph:
+def chain(n: int = 8) -> StarGraph:
     return graph(" ".join(f"ex:n{i} a ex:Node ; ex:next ex:n{i + 1} ; ex:tag ex:t{i % 3} ." for i in range(n)) + f" ex:n{n} a ex:Node .")
 
 
@@ -165,7 +165,7 @@ FORMS = [  # (subject, predicate, object) expressions
 ]
 
 
-def random_case(seed: int) -> tuple[StarLayerGraph, StarLayerGraph]:
+def random_case(seed: int) -> tuple[StarGraph, StarGraph]:
     rnd = random.Random(seed)
     n = rnd.randint(4, 10)
     d = graph(" ".join(f"ex:n{i} a ex:Node" + "".join(f" ; ex:{p} ex:n{rnd.randrange(n)}" for p in ("a", "b") for _ in range(rnd.choice((0, 1, 2)))) + " ." for i in range(n)))

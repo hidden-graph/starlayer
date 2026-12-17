@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.components import core_shape_based
 from starlayer.shacl.engine.components.registry import words
@@ -20,13 +20,13 @@ SHAPES = (
 )
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
 
-def nodes(n: int) -> StarLayerGraph:
+def nodes(n: int) -> StarGraph:
     return graph(" ".join(f"ex:n{i} a ex:C" + (" ; ex:a 1" if i % 2 else "") + (" ; ex:b 1" if i % 3 == 0 else "") + " ." for i in range(n)))
 
 

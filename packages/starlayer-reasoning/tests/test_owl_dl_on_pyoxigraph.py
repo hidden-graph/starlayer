@@ -18,7 +18,7 @@ from starlayer.graph import (
     Literal,
     Namespace,
     StarEntailment,
-    StarLayerGraph,
+    StarGraph,
     Triple,
 )
 from starlayer.graph.entailment import ENTAILMENT
@@ -55,7 +55,7 @@ def test_the_dl_modules_do_not_import_rdflib(module):
 
 @pytest.mark.parametrize("engine", ENGINES)
 def test_a_triple_term_a_direction_literal_and_a_blank_node_individual_come_through(engine):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((EX.Manager, RDFS.subClassOf, EX.Employee))
     g.add((EX.alice, RDF.type, EX.Manager))
     g.add((EX.report, EX.says, Triple(EX.alice, EX.worksFor, EX.AcmeCorp)))

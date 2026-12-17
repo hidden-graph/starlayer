@@ -5,12 +5,12 @@ methods also use (``add``, ``extend``, ``remove``, ``query``, ``update``) is nev
 calls ``union.touch()`` after it ran (the entailment cache and the deduplicated union copy depend on the write counter); a
 method that only reads does not.
 
-On a ``StarLayerGraph`` a call that would reach a graph other than its own raises ``ValueError``: a quad of another graph, a
+On a ``StarGraph`` a call that would reach a graph other than its own raises ``ValueError``: a quad of another graph, a
 ``graph_name`` / ``to_graph`` / ``from_graph`` naming another graph, a quad format (it can carry any graph), ``clear()`` (every
 graph), and a call that leaves the graph to Oxigraph's default (``quads_for_pattern`` with no graph reads every graph,
 ``load`` with no ``to_graph`` writes the default graph, ``dump`` with no ``from_graph``). ``update`` text is parsed and aimed at the graph, or refused
 if it names another (``execution/update_scope.py``); the text of ``query`` is not parsed, so a ``GRAPH`` clause in it can still name any graph. On a
-``StarLayerDataset`` nothing is checked.
+``StarDataset`` nothing is checked.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from starlayer.graph.execution import union
 
 #: the store methods that change the store: the write counter moves after each
 WRITERS = frozenset({"add", "add_graph", "bulk_extend", "bulk_load", "clear", "clear_graph", "extend", "load", "remove", "remove_graph", "update"})
-#: constructors: ``StarLayerGraph.read_only(path)``, not an instance route
+#: constructors: ``StarGraph.read_only(path)``, not an instance route
 _NOT_ON_AN_INSTANCE = frozenset({"read_only", "secondary"})
 STORE_METHODS = frozenset(n for n in dir(ox.Store) if not n.startswith("_")) - _NOT_ON_AN_INSTANCE
 
@@ -39,7 +39,7 @@ def _arg(args: tuple[Any, ...], kw: dict[str, Any], index: int | None, key: str,
 
 
 def _refuse(method: str, scope: Any, what: str) -> ValueError:
-    return ValueError(f"this StarLayerGraph holds graph {scope}; ox.{method}() cannot {what}")
+    return ValueError(f"this StarGraph holds graph {scope}; ox.{method}() cannot {what}")
 
 
 def _own(method: str, scope: Any, name: Any, *, none_means: str | None = None) -> None:
@@ -97,7 +97,7 @@ def _check_load(method: str, scope: Any, args: tuple[Any, ...], kw: dict[str, An
     if fmt is None and (path := kw.get("path")) is not None:
         fmt = ox.RdfFormat.from_extension(Path(os.fspath(path)).suffix.lstrip("."))
     if getattr(fmt, "supports_datasets", False):
-        raise _refuse(method, scope, f"load a quad format ({fmt}): it can carry any graph; use a StarLayerDataset")
+        raise _refuse(method, scope, f"load a quad format ({fmt}): it can carry any graph; use a StarDataset")
     to_graph = kw.get("to_graph")
     if to_graph is None:
         to_graph = ox.DefaultGraph()

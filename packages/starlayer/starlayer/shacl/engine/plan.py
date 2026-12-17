@@ -195,7 +195,10 @@ class Plan:
                     if spec.iri in declared:
                         used.setdefault(node, set()).add(spec.iri)
         if used:
-            from starlayer.shacl.engine.components.sparql_components import check_parameter_counts, check_parameter_values
+            from starlayer.shacl.engine.components.sparql_components import (
+                check_parameter_counts,
+                check_parameter_values,
+            )
 
             check_parameter_counts(self, used)
             check_parameter_values(self, used)

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import validate
 
 _PREFIXES = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> ."
@@ -12,9 +12,9 @@ _DATA = "@prefix ex: <http://example.org/> . ex:a a ex:P ."
 
 
 def _headings(shapes_ttl: str, shapes_prefixes=None, data_ttl: str = _DATA) -> list[str]:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=data_ttl, format="turtle")
-    shapes = StarLayerGraph() if shapes_prefixes is None else StarLayerGraph(prefixes=shapes_prefixes)
+    shapes = StarGraph() if shapes_prefixes is None else StarGraph(prefixes=shapes_prefixes)
     shapes.parse(data=shapes_ttl, format="turtle")
     text = validate(data, shapes).report_text
     return [line for line in text.splitlines() if " in " in line and line.endswith(":") and not line.startswith("\\t")]

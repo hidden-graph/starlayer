@@ -20,9 +20,9 @@ Triple = tuple[Any, Any, Any]
 
 
 def _refuse_a_dataset(*objects: Any) -> None:
-    from starlayer.graph.core import StarLayerDataset
+    from starlayer.graph.core import StarDataset
 
-    if any(isinstance(o, StarLayerDataset) for o in objects):
+    if any(isinstance(o, StarDataset) for o in objects):
         raise TypeError("a delta compares triples and keeps no graph names, so it takes a graph, not a dataset: use one graph of the dataset, dataset.graph(name)")
 
 

@@ -4,7 +4,7 @@
 the CONSTRUCT template saw it unbound and the rule inferred nothing. The group is now wrapped, ``{ VALUES ... { SELECT ... } }``, which is what the
 same query written with one more pair of braces already did."""
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.execution.sparql_text import inject_init_bindings
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.oxigraph_view import inject_everywhere
@@ -14,9 +14,9 @@ SUB = "SELECT (COUNT(*) AS ?n) WHERE { $this ex:p ?o }"
 
 
 def _counts(where: str) -> list[tuple[str, int]]:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=DATA, format="turtle")
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data=f"""@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
         ex:S a sh:NodeShape ; sh:targetSubjectsOf ex:p ;

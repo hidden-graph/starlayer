@@ -32,9 +32,9 @@ class TripleTerm:
 
     Value-typed: two instances with the same (s, p, o) are equal and have the
     same hash. A plain Python 3-tuple is coerced to TripleTerm wherever the
-    StarLayerGraph API expects a node.
+    StarGraph API expects a node.
 
-    _namespace_manager is set by StarLayerGraph._restore() when returning a
+    _namespace_manager is set by StarGraph._restore() when returning a
     TripleTerm from a query result so that __str__ can emit prefixed names.
     It is excluded from equality and hashing.
     """

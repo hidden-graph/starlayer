@@ -8,7 +8,7 @@ shape, ``sh:and`` every conjunct. Reordering a list gives the same fragment and 
 from __future__ import annotations
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.rdfc import rdfc10_hash
 from starlayer.shacl import extract_subgraph, validate
 
@@ -29,13 +29,13 @@ REX = "[ sh:property [ sh:path ex:name ; sh:hasValue \"Rex\" ] ]"
 RED = "[ sh:property [ sh:path ex:colour ; sh:hasValue \"red\" ] ]"
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 
-def _shapes(constraint: str) -> StarLayerGraph:
+def _shapes(constraint: str) -> StarGraph:
     return _graph(f"ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:pet ; {constraint} ] .")
 
 

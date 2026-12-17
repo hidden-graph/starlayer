@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.execution import union
 from starlayer.shacl import validate
@@ -18,13 +18,13 @@ EX = "http://example.org/"
 RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
 
-def data() -> StarLayerGraph:
+def data() -> StarGraph:
     return g("ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee . ex:b a ex:Employee .")
 
 

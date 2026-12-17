@@ -3,7 +3,7 @@ StarLayer's own parser (``parse_sparql``)."""
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql.parse_sparql import parse_sparql as prepare_query_12
 from starlayer.sparql.parse_sparql import parse_sparql_update as prepare_update_12
 
@@ -46,7 +46,7 @@ def test_bad_update_rejected():
 
 def test_strlang_empty_tag_is_an_error():
     row = list(
-        StarLayerGraph().query(
+        StarGraph().query(
             'SELECT (STRLANG("a", "") AS ?r) (STRLANG("a", "EN") AS ?s) WHERE {}'
         )
     )[0]
@@ -65,5 +65,5 @@ def test_sameterm_treats_simple_literal_and_xsd_string_as_one_term():
         'SELECT (sameTerm("a", "a"^^xsd:string) AS ?same) (sameTerm("a", "b") AS ?diff) '
         '(sameTerm("a", "a"@en) AS ?lang) WHERE {}'
     )
-    same, diff, lang = list(StarLayerGraph().query(q))[0]
+    same, diff, lang = list(StarGraph().query(q))[0]
     assert (same.value, diff.value, lang.value) == ("true", "false", "false")

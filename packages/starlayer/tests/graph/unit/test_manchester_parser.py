@@ -10,10 +10,10 @@ these tests assert the same shapes directly, with no external dependency.
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.errors import FormatError
+from starlayer.graph import StarGraph
 from starlayer.graph.manchester._ox_terms import OWL, RDF, RDFS, XSD, URIRef
 from starlayer.graph.manchester._ox_terms import lexical as Literal
-from starlayer.errors import FormatError
 from starlayer.graph.manchester.parser import parse_manchester
 
 EX = 'http://example.org/'
@@ -551,16 +551,16 @@ class TestUnsupported:
 
 
 # ---------------------------------------------------------------------------
-# StarLayerGraph.parse(format='manchester') wiring
+# StarGraph.parse(format='manchester') wiring
 # ---------------------------------------------------------------------------
 
 class TestGraphIntegration:
     def test_parses_into_starlayer_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=HEADER + 'Class: Animal\nClass: Cat\n    SubClassOf: Animal\n', format='manchester')
         assert (ex('Cat'), RDFS.subClassOf, ex('Animal')) in g
 
     def test_omn_is_an_alias(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=HEADER + 'Class: Cat\n', format='omn')
         assert (ex('Cat'), RDF.type, OWL.Class) in g

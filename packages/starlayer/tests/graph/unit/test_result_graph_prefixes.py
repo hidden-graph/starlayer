@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 EX = "http://example.org/"
 
 
-def graph() -> StarLayerGraph:
-    g = StarLayerGraph(prefixes={"ex": EX})
+def graph() -> StarGraph:
+    g = StarGraph(prefixes={"ex": EX})
     g.parse(data='@prefix ex: <http://example.org/> . ex:a ex:p "x" .', format="turtle")
     return g
 
@@ -40,7 +40,7 @@ def test_the_result_graph_is_a_new_graph_and_does_not_change_the_queried_one():
 
 
 def test_a_table_and_a_csv_write_a_language_tag_unless_skipped():
-    g = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+    g = StarGraph(prefixes={"ex": "http://example.org/"})
     g.parse(data='@prefix ex: <http://example.org/> . ex:a ex:v "hi"@en, "hej"@sv, "1", "مرحبا"@ar--rtl .', format="turtle")
     result = g.query("SELECT ?v WHERE { ex:a ex:v ?v } ORDER BY STR(?v)")
     assert result.to_table().splitlines()[2:] == ["1", '"hej"@sv', '"hi"@en', '"مرحبا"@ar--rtl']

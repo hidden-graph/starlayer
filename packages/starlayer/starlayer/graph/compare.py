@@ -3,7 +3,7 @@
 Two graphs or datasets are isomorphic when they are equal up to blank-node relabelling. Both sides are canonicalised
 with Oxigraph's native RDFC-1.0 (``starlayer.graph.rdfc_native``), so graph names count and triple terms are compared
 by structure, a blank node inside a triple term included. An rdflib ``Graph`` is a ``TypeError``: convert it with
-``StarLayerGraph.from_rdflib``. Oxigraph reads a simple literal and its ``xsd:string`` form as one term and lower-cases language tags,
+``StarGraph.from_rdflib``. Oxigraph reads a simple literal and its ``xsd:string`` form as one term and lower-cases language tags,
 so those differences never make two graphs unequal.
 """
 
@@ -27,15 +27,15 @@ def as_quads(graph: Any) -> list:
         as_oxigraph(graph)  # raises the TypeError that points to from_rdflib
     if isinstance(graph, ox.Store):
         return list(graph)
-    from starlayer.graph.core import StarLayerDataset
+    from starlayer.graph.core import StarDataset
 
-    if isinstance(graph, StarLayerDataset):
+    if isinstance(graph, StarDataset):
         return [ox.Quad(*q) for q in graph.quads()]
     return [ox.Quad(s, p, o, ox.DefaultGraph()) for s, p, o in graph]
 
 
 def isomorphic(graph1: Any, graph2: Any) -> bool:
-    """True if the two graphs or datasets (``StarLayerGraph``, ``StarLayerDataset``, ``pyoxigraph.Store``) are equal up to blank-node relabelling: equal canonical N-Quads (RDFC-1.0). Datasets are compared as datasets,
+    """True if the two graphs or datasets (``StarGraph``, ``StarDataset``, ``pyoxigraph.Store``) are equal up to blank-node relabelling: equal canonical N-Quads (RDFC-1.0). Datasets are compared as datasets,
     graph names included; a dataset against a plain graph compares the dataset's quads with the graph's triples in the default
     graph.
 

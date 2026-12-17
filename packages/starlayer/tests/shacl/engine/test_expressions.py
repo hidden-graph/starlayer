@@ -7,7 +7,7 @@ import pytest
 from pyoxigraph import BlankNode as BNode
 from pyoxigraph import Literal
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.expressions import (
@@ -26,8 +26,8 @@ PREFIXES = """
 """
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

@@ -503,7 +503,7 @@ from rdflib import Graph
 Graph().update("# nothing")   # AttributeError: 'list' object has no attribute 'algebra'
 ```
 
-Fix: `starlayer/sparql/parse12.py::prepare_update_12` returns an `Update` with no operations, and `StarLayerGraph.update()`/`StarLayerDataset.update()` do nothing for it.
+Fix: `starlayer/sparql/parse12.py::prepare_update_12` returns an `Update` with no operations, and `StarGraph.update()`/`StarDataset.update()` do nothing for it.
 
 ## 33. A join with a non-lazy right side drops duplicate solutions (a subquery with `LIMIT` loses rows)
 

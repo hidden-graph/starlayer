@@ -1,7 +1,7 @@
 """A literal sh:targetWhere is a ShapeError (GitHub issue #172); packaging graphs of any sh:Graph role (GitHub issue #169)."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor, validate
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.shapes_graphs import (
@@ -19,8 +19,8 @@ PREFIXES = (
 )
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

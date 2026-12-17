@@ -12,10 +12,10 @@ import shutil
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache as cache_module
-from starlayer.graph.entailment import star_entailment
 from starlayer.graph.entailment import infer as infer_module
+from starlayer.graph.entailment import star_entailment
 from starlayer.graph.execution import union
 from starlayer.shacl import (
     StarShaclProcessor,
@@ -54,17 +54,17 @@ SHAPES = PFX + "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ s
 QUERY = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Person }"
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
 
-def data() -> StarLayerGraph:
+def data() -> StarGraph:
     return g("ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee . ex:b a ex:Employee .")
 
 
-def shapes() -> StarLayerGraph:
+def shapes() -> StarGraph:
     return g(SHAPES[len(PFX):])
 
 
@@ -239,7 +239,7 @@ def test_clear_entailment_cache_clears_what_shacl_used(closures):
 
 def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closures):
     d = data()
-    other = StarLayerGraph(d.as_store())
+    other = StarGraph(d.as_store())
     validate(d, shapes(), entailment=OWL_RL)
     other.clear_entailment_cache()
     assert not entries(d)
@@ -376,7 +376,7 @@ def test_the_ontology_graph_is_part_of_the_key_and_a_change_to_it_invalidates(cl
 
 # ---- datasets ---------------------------------------------------------------------------------------------------------------
 def test_a_dataset_that_is_not_a_union_is_wrapped_anew_per_call_and_still_hits(closures):
-    ds = StarLayerDataset(default_union=False)
+    ds = StarDataset(default_union=False)
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
     s = shapes()
     for _ in range(3):
@@ -385,7 +385,7 @@ def test_a_dataset_that_is_not_a_union_is_wrapped_anew_per_call_and_still_hits(c
 
 
 def test_a_dataset_union_copy_is_the_one_sparql_uses(closures):
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
     assert violations(validate(ds, shapes(), entailment=OWL_RL)) == 1
     n = len(closures)
@@ -405,7 +405,7 @@ ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:rule ex:Rule ; sh:property [
 
 def test_rules_do_not_write_into_the_cached_copy(closures):
     d = data()
-    s = StarLayerGraph()
+    s = StarGraph()
     s.parse(data=RULES, format="turtle")
     validate(d, s, entailment=ENTAILMENT.RDFS)  # make the entry
     (entry,) = entries(d).values()
@@ -420,7 +420,7 @@ def test_rules_do_not_write_into_the_cached_copy(closures):
 
 def test_validate_with_rules_leaves_the_cached_copy_alone(closures):
     d = data()
-    s = StarLayerGraph()
+    s = StarGraph()
     s.parse(data=RULES, format="turtle")
     report = validate(d, s, entailment=ENTAILMENT.RDFS, rules=True)
     assert report.conforms

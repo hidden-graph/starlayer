@@ -1,11 +1,11 @@
 """Leftovers of issues #93 and #94 in the hand-written Turtle 1.2 parser."""
 
 import pytest
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 
 
 def _quads(text):
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.parse(data="PREFIX : <http://x/>\n" + text, format="turtle")
     return ds
 

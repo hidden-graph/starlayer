@@ -9,7 +9,7 @@ adversarially, not just by existence.
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.ordinals import ORD as TREE_ORD
 from starlayer.graph.ordinals import _integer as ordinal
 from starlayer.graph.ordinals import write_ordered

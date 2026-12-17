@@ -1,4 +1,4 @@
-"""Tests for starlayer.shacl.derive_shape() (moved from tests/graph/unit/test_shape_derivation.py, where it was a StarLayerGraph method).
+"""Tests for starlayer.shacl.derive_shape() (moved from tests/graph/unit/test_shape_derivation.py, where it was a StarGraph method).
 
 Two phases exercised: fresh derivation (no template - Phase A) and
 template-merge (Phase B's per-constraint-component relax table). Every
@@ -12,8 +12,8 @@ import re
 import pyoxigraph as ox
 import pytest
 import starlayer.shacl
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import derive_shape
 from starlayer.shacl.derive import DEFAULT_IGNORED_PROPERTIES
 from tests.support.terms import (
@@ -38,7 +38,7 @@ def _conforms(data, shapes):
 
 
 def _make_people_graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.bind('ex', EX)
     g.add((EX.alice, RDF.type, EX.Person))
     g.add((EX.alice, EX.name, lit('Alice')))
@@ -61,7 +61,7 @@ class TestFreshDerivation:
         added 2026-10-04, this used to return a plain rdflib.Graph."""
         g = _make_people_graph()
         shape = derive_shape(g, cls=EX.Person)
-        assert isinstance(shape, StarLayerGraph)
+        assert isinstance(shape, StarGraph)
 
     def test_one_shape_for_the_requested_class_only(self):
         g = _make_people_graph()
@@ -83,7 +83,7 @@ class TestFreshDerivation:
         assert (knows_prop, SH.node, None) not in shape
 
     def test_triple_term_valued_property_gets_triple_term_node_kind(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.claim1, RDF.type, EX.Claim))
         g.add((EX.claim1, EX.asserts, ox.Triple(EX.alice, EX.age, lit(30))))
@@ -95,7 +95,7 @@ class TestFreshDerivation:
         assert (prop, SH.nodeKind, SH.TripleTerm) in shape
 
     def test_mixed_node_kinds_produce_list_valued_node_kind(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.claim1, RDF.type, EX.Claim))
         g.add((EX.claim1, EX.asserts, ox.Triple(EX.alice, EX.age, lit(30))))
@@ -182,7 +182,7 @@ def _template_person_shape(*, min_count=None, pattern=None, in_values=None, data
 
 class TestTemplateMerge:
     def test_min_count_too_high_is_lowered_to_true_observed_minimum(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -197,7 +197,7 @@ class TestTemplateMerge:
         assert result.value(prop, SH.minCount) == lit(1)
 
     def test_wrong_datatype_is_corrected(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -212,7 +212,7 @@ class TestTemplateMerge:
         assert result.value(prop, SH.datatype) == XSD.string
 
     def test_violated_pattern_is_deactivated_and_listed_in_one_comment(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -229,7 +229,7 @@ class TestTemplateMerge:
         assert 'Deactivated ex:name sh:pattern "^Z"' in text(comments[0])
 
     def test_in_enumeration_is_widened_not_replaced(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -245,7 +245,7 @@ class TestTemplateMerge:
         assert values == {lit('Alice'), lit('Zed')}
 
     def test_opaque_sparql_constraint_is_deactivated(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -273,7 +273,7 @@ class TestTemplateMerge:
         assert 'Deactivated the shape sh:sparql' in text(comments[0])
 
     def test_new_property_not_in_template_is_added(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -287,7 +287,7 @@ class TestTemplateMerge:
         assert EX.age in paths
 
     def test_templates_own_ignored_properties_are_carried_forward(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         g.add((EX.alice, RDF.type, EX.Person))
         g.add((EX.alice, EX.name, lit('Alice')))
@@ -459,7 +459,7 @@ class TestTargets:
         # the self-check ran on the direct instances: no ExecutionError although carol would break the closed shape
 
     def test_node_shape_for_a_blank_node(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         b = BlankNode()
         g.add((b, EX.p, lit(1)))
         shape = derive_shape(g, node=b)
@@ -480,14 +480,14 @@ class TestNaming:
         assert (EX.AliceShape, RDF.type, SH.NodeShape) in derive_shape(g, node=EX.alice)
 
     def test_hash_iri(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         h = Namespace('http://example.org/vocab#')
         g.add((h.thing, RDF.type, h.widget))
         shape = derive_shape(g, cls=h.widget)
         assert (h.WidgetShape, RDF.type, SH.NodeShape) in shape
 
     def test_no_local_name_gives_a_blank_node_shape(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         top = ox.NamedNode('http://example.org/')
         g.add((EX.x, RDF.type, top))
         shape = derive_shape(g, cls=top)
@@ -518,7 +518,7 @@ class TestErrors:
             derive_shape(_make_people_graph(), cls=EX.Nothing)
 
     def test_subclass_instances_do_not_count_without_include_subclasses(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((EX.Student, RDFS.subClassOf, EX.Person))
         g.add((EX.carol, RDF.type, EX.Student))
         assert derive_shape(g, cls=EX.Person)
@@ -544,7 +544,7 @@ class TestErrors:
             derive_shape(_make_people_graph(), cls=lit('x'))
 
     def test_the_old_method_is_gone(self):
-        assert not hasattr(StarLayerGraph, 'derive_shape')
+        assert not hasattr(StarGraph, 'derive_shape')
         assert not hasattr(_make_people_graph(), 'derive_shape')
 
 
@@ -568,8 +568,8 @@ class TestResult:
             assert sorted(map(str, a.triples((None, None, None)))) == sorted(map(str, b.triples((None, None, None))))
 
     def test_a_dataset_is_seen_as_its_union(self):
-        from starlayer.graph import StarLayerDataset
-        ds = StarLayerDataset()
+        from starlayer.graph import StarDataset
+        ds = StarDataset()
         ds.update("INSERT DATA { GRAPH <http://example.org/g1> { <http://example.org/a> a <http://example.org/C> ; <http://example.org/p> 1 } }")
         shape = derive_shape(ds, cls=EX.C)
         assert (EX.CShape, SH.targetClass, EX.C) in shape
@@ -735,7 +735,7 @@ _PRE = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/
 
 
 def _ttl(body):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=_PRE + body, format='turtle')
     return g
 
@@ -908,7 +908,7 @@ class TestTemplateDeactivation:
         template = _ttl('ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:closed true ; '
                         'sh:property [ sh:path ex:nick ; sh:pattern "^[a-z]+$" ] .')
         result = derive_shape(data, shape=EX.S, template_graph=template)
-        again = StarLayerGraph()
+        again = StarGraph()
         again.parse(data=result.serialize(format='turtle'), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)
@@ -989,7 +989,7 @@ class TestMinCountTheDataBreaks:
     def test_result_round_trips_through_turtle12(self):
         data, template = self._zero()
         result = derive_shape(data, shape=EX.S, template_graph=template)
-        again = StarLayerGraph()
+        again = StarGraph()
         again.parse(data=result.serialize(format='turtle'), format='turtle')
         assert len(again) == len(result)
         assert _conforms(data, again)

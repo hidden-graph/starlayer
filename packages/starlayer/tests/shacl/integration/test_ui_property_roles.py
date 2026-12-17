@@ -3,7 +3,7 @@ the ``shui:propertyRole`` annotation (direct, qualified, RDF 1.2 triple annotati
 
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import validate
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui.property_roles import (
@@ -19,8 +19,8 @@ PREFIXES = (
 )
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

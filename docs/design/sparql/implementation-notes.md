@@ -20,7 +20,7 @@ That design keeps the package aligned with rdflib changes without requiring a cu
 
 ## Internal execution model
 
-The normal execution path does not serialize to SPARQL text. A decoded SPARQL 1.2 algebra tree is lowered into a directly runnable rdflib `Query` or `Update` object, and that object is executed against the in-memory `StarLayerGraph` or `StarLayerDataset` store.
+The normal execution path does not serialize to SPARQL text. A decoded SPARQL 1.2 algebra tree is lowered into a directly runnable rdflib `Query` or `Update` object, and that object is executed against the in-memory `StarGraph` or `StarDataset` store.
 
 This is the default path for local execution: parse the query, convert the algebra to a runnable rdflib object, and evaluate it directly against the in-memory graph implementation. No SPARQL text is required for this flow.
 

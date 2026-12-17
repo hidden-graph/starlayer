@@ -2,9 +2,10 @@
 ``extract_subgraph`` refuses a ``str`` where it needs a term (it was a bare KeyError, or a silently empty result)."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor, extract_subgraph
 from tests.support.terms import NamedNode, Namespace
+
 from ._widgets import without_value
 
 EX = Namespace("http://example.org/")
@@ -15,7 +16,7 @@ ex:a a ex:T ; ex:name "n" ."""
 
 
 def _schema():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(data=SHAPES, format="turtle")
     return graph, StarShaclProcessor(shacl_graph=graph)
 

@@ -80,9 +80,9 @@ def test_to_rdflib_dataset_works_without_dataset_default_graph(monkeypatch) -> N
     import warnings
 
     rdflib = pytest.importorskip("rdflib")
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    d = StarLayerDataset()
+    d = StarDataset()
     d.update("INSERT DATA { <http://e/s> <http://e/p> <http://e/o> . GRAPH <http://e/g> { <http://e/a> <http://e/p> <http://e/b> } }")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

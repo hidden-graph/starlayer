@@ -1,7 +1,7 @@
 """
 benchmarks/graph/bench_oxgraph_wrapper.py
 
-100k-triple comparison of the old ``StarLayerGraph`` (rdflib store), the Oxigraph wrapper ``StarLayerGraph`` and a bare
+100k-triple comparison of the old ``StarGraph`` (rdflib store), the Oxigraph wrapper ``StarGraph`` and a bare
 ``pyoxigraph.Store``, on load (N-Triples text and one-by-one ``add``), query (a join, an aggregate, a point lookup) and iteration.
 Median of REPEATS runs, seconds. Run:
 
@@ -48,12 +48,12 @@ def median(fn, repeats=REPEATS):
 
 
 class Old:
-    name = "StarLayerGraph"
+    name = "StarGraph"
 
     def __init__(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        self.cls = StarLayerGraph
+        self.cls = StarGraph
 
     def load(self, text):
         g = self.cls()
@@ -81,19 +81,19 @@ class Old:
 
 
 class Wrapper:
-    name = "StarLayerGraph"
+    name = "StarGraph"
 
     def load(self, text):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=text, format="nt")
         return g
 
     def add_loop(self, triples):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        g = StarLayerGraph()
+        g = StarGraph()
         for s, p, o in triples:
             g.add((ox.NamedNode(s), ox.NamedNode(p), ox.NamedNode(o) if o.startswith("http") else ox.Literal(o)))
         return g
@@ -134,7 +134,7 @@ class Bare:
 
 def bench(impl, text: str, n_lines: int, loop_triples: list) -> dict[str, float]:
     r: dict[str, float] = {}
-    r[f"load nt ({n_lines})"] = median(lambda: impl.load(text), 1 if impl.name == "StarLayerGraph" else REPEATS)
+    r[f"load nt ({n_lines})"] = median(lambda: impl.load(text), 1 if impl.name == "StarGraph" else REPEATS)
     r[f"add x{len(loop_triples)}"] = median(lambda: impl.add_loop(loop_triples))
     g = impl.load(text)
     r["query join (count)"] = median(lambda: impl.query(g, Q_JOIN))

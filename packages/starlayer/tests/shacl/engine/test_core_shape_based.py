@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.terms import SH, lexical, text
 
@@ -16,7 +16,7 @@ PRE = """@prefix ex: <http://example.com/> . @prefix sh: <http://www.w3.org/ns/s
 
 
 def run(shapes: str, data: str = ""):
-    sg, dg = StarLayerGraph(), StarLayerGraph()
+    sg, dg = StarGraph(), StarGraph()
     sg.parse(data=PRE + shapes, format="turtle")
     dg.parse(data=PRE + (data or shapes), format="turtle")
     return validate(dg, sg)

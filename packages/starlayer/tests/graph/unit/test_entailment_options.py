@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.shacl.engine.entailment import entailed_view
 from starlayer.sparql import StarRuleSet
 
@@ -33,7 +33,7 @@ def _caught(call):
 
 def _real(caller: str, entailment, **kw):
     """What the entry point gives for these options (``query()`` and ``infer()`` take them through a ``StarEntailment``)."""
-    g = StarLayerGraph()
+    g = StarGraph()
     if caller == "query":
         return _caught(lambda: g.query("ASK {}", entailment=StarEntailment(entailment, **kw)))
     if caller == "infer":
@@ -78,7 +78,7 @@ def test_bad_options_give_the_objects_error_on_every_entry_point(caller, entailm
 def test_infer_only_errors(entailment, message):
     """``infer()`` returns one graph from one closure, so it still refuses what the object accepts (the SHACL engine combines them)."""
     with pytest.raises(ValueError, match=message):
-        StarLayerGraph().infer(entailment)
+        StarGraph().infer(entailment)
 
 
 def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
@@ -87,9 +87,9 @@ def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
     assert StarEntailment(DIRECT, timeout=30).timeout == 30
     for bad in (120.0, 5):
         with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct"):
-            StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=bad))
+            StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=bad))
     assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
-    assert StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, cache="drop")) is not None  # accepted; infer() keeps no copy, so it has no effect
+    assert StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, cache="drop")) is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
@@ -100,7 +100,7 @@ def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
 
 def test_query_takes_a_set_of_regimes_through_the_object_and_the_shorthand():
     """``query()`` refused a set with a ``TypeError`` before it took a ``StarEntailment`` (the object takes one, as SHACL does)."""
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     both = [ENTAILMENT.RDFS, OWL_RL]
     assert _real("query", both) is None
@@ -127,8 +127,8 @@ def test_defaults():
 
 # ---- (b) the "(check)" claims of the design document, as today's behaviour ----------------------------------------------
 
-def _importing(imports_loader=None) -> StarLayerGraph:
-    g = StarLayerGraph(imports_loader=imports_loader)
+def _importing(imports_loader=None) -> StarGraph:
+    g = StarGraph(imports_loader=imports_loader)
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     g.add((n("root"), IMPORTS, n("lib")))
     g.add((n("a"), n("parent"), n("b")))
@@ -163,13 +163,13 @@ def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs(
 
     def graph_loader(iri):
         graph_calls.append(iri)
-        lib = StarLayerGraph()
+        lib = StarGraph()
         lib.add((iri, RDF_TYPE, ONTOLOGY))
         return lib
 
     def rule_set_loader(iri):
         rule_set_calls.append(iri)
-        lib = StarLayerGraph()
+        lib = StarGraph()
         lib.add((iri, RDF_TYPE, ONTOLOGY))
         return lib
 
@@ -184,8 +184,8 @@ def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs(
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
 
 
-def _ont_with_unresolvable_import() -> StarLayerGraph:
-    ont = StarLayerGraph()
+def _ont_with_unresolvable_import() -> StarGraph:
+    ont = StarGraph()
     ont.add((n("ont"), RDF_TYPE, ONTOLOGY))
     ont.add((n("ont"), IMPORTS, n("missing")))
     ont.add((n("Dog"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf"), n("Animal")))
@@ -200,7 +200,7 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
         calls.append(iri)
         return None
 
-    g = StarLayerGraph(imports_loader=loader)
+    g = StarGraph(imports_loader=loader)
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     ont = _ont_with_unresolvable_import()
     with pytest.raises(ExecutionError) as caught:
@@ -215,7 +215,7 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
 
 
 def test_clear_entailment_cache_discards_the_copies_of_every_object_for_this_store_only():
-    g, other = StarLayerGraph(), StarLayerGraph()
+    g, other = StarGraph(), StarGraph()
     for graph in (g, other):
         graph.add((n("rex"), RDF_TYPE, n("Dog")))
     mine, rdfs = StarEntailment(OWL_RL), StarEntailment(ENTAILMENT.RDFS)

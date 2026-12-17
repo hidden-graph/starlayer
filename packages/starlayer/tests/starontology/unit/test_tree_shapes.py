@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph import ordinals as o
 from starlayer.shacl import validate
 
@@ -20,7 +20,7 @@ ex:QueryShape a sh:NodeShape ; sh:targetClass ex:Query ;
 """
 
 
-def _shapes() -> StarLayerGraph:
+def _shapes() -> StarGraph:
     shapes = starontology.get_ontology_graph("tree_shacl")
     shapes.parse(data=TOY, format="turtle")
     return shapes
@@ -50,7 +50,7 @@ def _messages(report) -> str:
 
 
 def test_a_well_formed_sequence_conforms_with_gaps_allowed():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     for number in (0, 5, 9):
         f = _typed(g)
@@ -60,7 +60,7 @@ def test_a_well_formed_sequence_conforms_with_gaps_allowed():
 
 
 def test_two_children_with_the_same_ordinal_are_rejected():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     for number in (0, 1, 1):
         f = _typed(g)
@@ -72,7 +72,7 @@ def test_two_children_with_the_same_ordinal_are_rejected():
 
 @pytest.mark.parametrize("bad", ['"x"', '"1.5"^^<http://www.w3.org/2001/XMLSchema#decimal>', "-1", '"1"^^<http://www.w3.org/2001/XMLSchema#string>'])
 def test_a_non_integer_or_negative_ordinal_is_rejected(bad):
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     f = _typed(g)
     g.add((q, _n("where"), f))
@@ -83,7 +83,7 @@ def test_a_non_integer_or_negative_ordinal_is_rejected(bad):
 
 
 def test_a_missing_ordinal_and_two_ordinals_are_rejected():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     f = _typed(g)
     g.add((q, _n("where"), f))
@@ -95,7 +95,7 @@ def test_a_missing_ordinal_and_two_ordinals_are_rejected():
 
 
 def test_an_item_needs_one_value_and_one_ordinal():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     o.write_ordered(g, q, _n("uses"), [_n("a")])
     assert _report(g).conforms
@@ -106,7 +106,7 @@ def test_an_item_needs_one_value_and_one_ordinal():
 
 def test_a_blank_child_under_two_parents_is_rejected():
     """The ordinal is on the child, so a blank child held by two parents has no single position."""
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     shared = _typed(g)
     g.add((shared, o.ORD, o._integer(0)))
     for _ in range(2):
@@ -117,7 +117,7 @@ def test_a_blank_child_under_two_parents_is_rejected():
 
 
 def test_a_blank_child_held_through_two_properties_of_one_parent_is_rejected():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     f = _typed(g)
     g.add((f, o.ORD, o._integer(0)))
@@ -127,7 +127,7 @@ def test_a_blank_child_held_through_two_properties_of_one_parent_is_rejected():
 
 
 def test_a_named_node_carrying_an_ordinal_itself_is_rejected():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     g.add((_n("f1"), o.RDF_TYPE, _n("Filter")))
     g.add((q, _n("where"), _n("f1")))
@@ -138,7 +138,7 @@ def test_a_named_node_carrying_an_ordinal_itself_is_rejected():
 
 def test_hypothesis_a_named_node_in_items_can_be_shared_by_two_parents():
     """Appendix B1 at the structure level: two ordered parents hold the same named node, each in its own Item at its own position."""
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q1, q2 = _query(g), _query(g)
     shared = _n("sharedFilter")
     o.write_ordered(g, q1, _n("uses"), [_n("other"), shared])
@@ -153,7 +153,7 @@ def test_hypothesis_a_named_node_in_items_can_be_shared_by_two_parents():
 
 def test_the_same_blank_node_under_two_parents_is_rejected_where_the_named_one_is_accepted():
     """The contrast of the two: the blank node carries its ordinal itself, the named node does not."""
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q1, q2 = _query(g), _query(g)
     blank = _typed(g)
     g.add((q1, _n("where"), blank))
@@ -164,7 +164,7 @@ def test_the_same_blank_node_under_two_parents_is_rejected_where_the_named_one_i
 
 def test_a_loop_cannot_be_written_in_an_ordered_sequence():
     """A sequence has no cells to link back: the longest read is the number of children, and a node that is its own child still reads once."""
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     q = _query(g)
     g.add((q, _n("where"), q))
     g.add((q, o.ORD, o._integer(0)))

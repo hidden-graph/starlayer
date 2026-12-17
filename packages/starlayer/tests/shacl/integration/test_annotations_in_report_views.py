@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.qnames import JsonTerms
 from starlayer.shacl import validate
 
@@ -18,7 +18,7 @@ ex:S a sh:NodeShape ; sh:targetNode ex:bob ; sh:sparql [
 
 
 def _report(shapes: str = _SHAPES):
-    s, d = StarLayerGraph(), StarLayerGraph()
+    s, d = StarGraph(), StarGraph()
     s.parse(data=shapes, format="turtle")
     d.parse(data=_P + "ex:bob ex:score 20 .", format="turtle")
     return validate(d, s)

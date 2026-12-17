@@ -1,12 +1,12 @@
 """SHACL consumers read ``owl:imports`` from the graph (maintainer decision 2026-11-26): the loader and flag a graph carries
-(``StarLayerGraph(imports_loader=..., ignore_imports=...)``) decide for the data, shapes and ontology graphs of ``validate()`` and of the
+(``StarGraph(imports_loader=..., ignore_imports=...)``) decide for the data, shapes and ontology graphs of ``validate()`` and of the
 other readers of the shapes graph; ``imports_loader=`` / ``ignore_imports=`` on a call override them."""
 
 from __future__ import annotations
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     StarShaclProcessor,
@@ -32,8 +32,8 @@ PREFIXES = """
 """
 
 
-def graph(text: str, **kw) -> StarLayerGraph:
-    g = StarLayerGraph(**kw)
+def graph(text: str, **kw) -> StarGraph:
+    g = StarGraph(**kw)
     g.parse(data=PREFIXES + text, format="turtle")
     return g
 
@@ -53,11 +53,11 @@ def lib_shapes() -> Loader:
         ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .""")})
 
 
-def shapes_importing(**kw) -> StarLayerGraph:
+def shapes_importing(**kw) -> StarGraph:
     return graph("<http://example.org/shapes> a owl:Ontology ; owl:imports <http://example.org/lib> .", **kw)
 
 
-def data(**kw) -> StarLayerGraph:
+def data(**kw) -> StarGraph:
     return graph("ex:alice a ex:Person .", **kw)  # no ex:name: the imported shape is violated
 
 

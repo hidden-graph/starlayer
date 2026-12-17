@@ -10,8 +10,8 @@ Covers both kinds of rule the rule engine runs: global (shape-independent)
 rules, and shape-attached sh:rule (sh:TripleRule/sh:SPARQLRule).
 """
 
-from starlayer.graph import StarLayerGraph
 import pytest
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import RDF, Namespace
 
@@ -31,22 +31,22 @@ _GLOBAL_RULE_SHAPES = """
 """
 
 
-def _data_with_knows() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _data_with_knows() -> StarGraph:
+    data = StarGraph()
     data.add((EX.alice, EX.knows, EX.bob))
     return data
 
 
 class TestGlobalRulesPath:
     def test_no_rule_set_runs_every_rule(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_data_with_knows(), meta_shacl=False)
         assert (EX.alice, EX.markedByA, None) in result.inferred_graph
         assert (EX.alice, EX.markedByB, None) in result.inferred_graph
 
     def test_rule_set_restricts_to_its_own_members(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
             data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.RuleSetA
@@ -55,7 +55,7 @@ class TestGlobalRulesPath:
         assert (EX.alice, EX.markedByB, None) not in result.inferred_graph
 
     def test_different_rule_set_selects_different_rules(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
             data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.RuleSetB
@@ -67,7 +67,7 @@ class TestGlobalRulesPath:
         # A includes B includes C includes A (cycle) - closure from A must
         # still reach all three rules exactly once, not infinite-loop or
         # give an order-dependent answer.
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -94,7 +94,7 @@ class TestGlobalRulesPath:
         assert (EX.alice, EX.markedByC, None) in result.inferred_graph
 
     def test_empty_rule_set_runs_nothing_and_does_not_error(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -128,20 +128,20 @@ class TestShapeAttachedRulesPath:
           sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:taggedByB ; sh:object true .
     """
 
-    def _data_person(self) -> StarLayerGraph:
-        data = StarLayerGraph()
+    def _data_person(self) -> StarGraph:
+        data = StarGraph()
         data.add((EX.alice, RDF.type, EX.Person))
         return data
 
     def test_no_rule_set_runs_every_shape_attached_rule(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=self._data_person(), meta_shacl=False)
         assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
         assert (EX.alice, EX.taggedByB, None) in result.inferred_graph
 
     def test_rule_set_restricts_shape_attached_rules_too(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
             data_graph=self._data_person(), meta_shacl=False, rule_set=EX.RuleSetA
@@ -151,7 +151,7 @@ class TestShapeAttachedRulesPath:
 
     def test_rule_set_and_source_rule_provenance_compose(self) -> None:
         # Rule-set selection and sh:sourceRule provenance must compose: one must not silently override the other.
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
         result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
             data_graph=self._data_person(),
@@ -172,7 +172,7 @@ class TestShapeAttachedRulesPath:
 
 class TestUndeclaredRuleSet:
     def _apply(self, rule_set):
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES + "ex:Empty a sh:RuleSet .", format="turtle")
         return StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_data_with_knows(), meta_shacl=False, rule_set=rule_set)
 

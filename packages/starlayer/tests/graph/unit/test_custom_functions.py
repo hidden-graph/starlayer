@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarLayerDataset, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarDataset, StarGraph
 from tests.support.errors import raises_kind
 
 UP = "urn:fn:upper"
@@ -26,13 +26,13 @@ class _Join:
         return ox.Literal("|".join(sorted(self.parts)))
 
 
-def _graph(cls=StarLayerGraph):
+def _graph(cls=StarGraph):
     g = cls()
     g.parse(data='<urn:a> <urn:p> "x", "y" . <urn:b> <urn:p> "z" .', format="turtle")
     return g
 
 
-@pytest.mark.parametrize("cls", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("cls", [StarGraph, StarDataset])
 def test_a_custom_function_is_called_from_the_query(cls):
     rows = _graph(cls).query(f'SELECT (<{UP}>(?o) AS ?u) WHERE {{ <urn:a> <urn:p> ?o }}', custom_functions={UP: _upper})
     assert sorted(r.u.value for r in rows) == ["X", "Y"]
@@ -67,7 +67,7 @@ def test_update_can_call_a_custom_function():
 
 
 def test_update_on_a_default_union_dataset_can_call_a_custom_function():
-    d = StarLayerDataset(default_union=True)
+    d = StarDataset(default_union=True)
     d.update('INSERT DATA { GRAPH <urn:g> { <urn:a> <urn:p> "x" } }')
     d.update(f'INSERT {{ GRAPH <urn:g> {{ <urn:a> <urn:q> ?v }} }} WHERE {{ <urn:a> <urn:p> ?o BIND(<{UP}>(?o) AS ?v) }}', custom_functions={UP: _upper})
     assert [t[2].value for t in d.triples((ox.NamedNode("urn:a"), ox.NamedNode("urn:q"), None))] == ["X"]

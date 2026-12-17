@@ -24,7 +24,7 @@ import pyoxigraph as ox
 import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 from .corpus import PRELUDE
 from .helpers import StarRuleSet
@@ -400,14 +400,14 @@ data_triples = st.lists(
 XSD_INTEGER = ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")
 
 
-def _to_graph(triples) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _to_graph(triples) -> StarGraph:
+    g = StarGraph()
     for s, p, o in triples:
         g.add((ox.NamedNode(EX + s), ox.NamedNode(EX + p), ox.Literal(str(o), datatype=XSD_INTEGER) if isinstance(o, int) else ox.NamedNode(EX + o)))
     return g
 
 
-def _from_graph(graph: StarLayerGraph) -> set:
+def _from_graph(graph: StarGraph) -> set:
     def term(t):
         return int(t.value) if isinstance(t, ox.Literal) else t.value[len(EX):]
 

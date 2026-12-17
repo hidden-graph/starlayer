@@ -5,9 +5,9 @@ accept a node expression as the value of ``sh:targetNode``, and a rule condition
 
 from __future__ import annotations
 
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
 from tests.support.terms import NamedNode, Namespace
 
@@ -21,8 +21,8 @@ PREFIXES = (
 )
 
 
-def g(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle")
+def g(text: str) -> StarGraph:
+    return StarGraph().parse(data=PREFIXES + text, format="turtle")
 
 
 DATA = """
@@ -48,7 +48,7 @@ FORMS = {
 }
 
 
-def _validated_focus_nodes(data: StarLayerGraph, shapes: StarLayerGraph) -> set:
+def _validated_focus_nodes(data: StarGraph, shapes: StarGraph) -> set:
     result = validate(data, shapes)
     return {o for _, _, o in result.report_graph.triples((None, SH.focusNode, None))}
 

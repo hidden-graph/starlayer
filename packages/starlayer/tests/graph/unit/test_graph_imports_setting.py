@@ -10,7 +10,7 @@ import pickle
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -23,8 +23,8 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def ontology(iri: ox.NamedNode, *more: tuple) -> StarLayerGraph:
-    g = StarLayerGraph()
+def ontology(iri: ox.NamedNode, *more: tuple) -> StarGraph:
+    g = StarGraph()
     g.add((iri, RDF_TYPE, ONTOLOGY))
     for t in more:
         g.add(t)
@@ -41,8 +41,8 @@ class Loader:
         return self.graphs.get(iri)
 
 
-def importing(*iris: ox.NamedNode, **kw) -> StarLayerGraph:
-    g = StarLayerGraph(**kw)
+def importing(*iris: ox.NamedNode, **kw) -> StarGraph:
+    g = StarGraph(**kw)
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n("root"), IMPORTS, iri))
@@ -57,7 +57,7 @@ def lib() -> Loader:
 
 
 def test_defaults_no_loader_not_ignored():
-    g = StarLayerGraph()
+    g = StarGraph()
     assert g.imports_loader is None and g.ignore_imports is False
     assert g.resolved_imports() == frozenset()
 
@@ -75,7 +75,7 @@ def test_constructor_setting_and_property():
 
 
 def test_dataset_constructor_and_property():
-    ds = StarLayerDataset(imports_loader=lib(), ignore_imports=False)
+    ds = StarDataset(imports_loader=lib(), ignore_imports=False)
     ds.add((n("root"), IMPORTS, n("lib")))
     assert FACT in ds.resolved_imports()
     ds.imports_loader = None
@@ -86,7 +86,7 @@ def test_dataset_constructor_and_property():
 
 def test_loader_must_be_callable():
     with pytest.raises(TypeError):
-        StarLayerGraph(imports_loader="not callable")
+        StarGraph(imports_loader="not callable")
 
 
 def test_per_call_override_of_loader_and_flag():
@@ -212,25 +212,25 @@ def test_builtin_import_needs_no_loader():
 def test_copies_and_set_operations_keep_the_setting():
     loader = lib()
     g = importing(n("lib"), imports_loader=loader, ignore_imports=False)
-    for c in (g.copy(), copy.copy(g), copy.deepcopy(g), g + StarLayerGraph(), g - StarLayerGraph(), g.empty_like()):
+    for c in (g.copy(), copy.copy(g), copy.deepcopy(g), g + StarGraph(), g - StarGraph(), g.empty_like()):
         assert c.imports_loader is loader
     ig = importing(n("lib"), ignore_imports=True)
-    assert ig.copy().ignore_imports and (ig + StarLayerGraph()).ignore_imports
-    assert (StarLayerGraph() + g).imports_loader is None  # the left operand's setting
+    assert ig.copy().ignore_imports and (ig + StarGraph()).ignore_imports
+    assert (StarGraph() + g).imports_loader is None  # the left operand's setting
 
 
 def test_pickle_keeps_the_flag_not_the_loader():
     g = importing(n("lib"), imports_loader=lib(), ignore_imports=True)
     h = pickle.loads(pickle.dumps(g))
     assert h.ignore_imports is True and h.imports_loader is None
-    ds = StarLayerDataset(imports_loader=lib(), ignore_imports=True)
+    ds = StarDataset(imports_loader=lib(), ignore_imports=True)
     d2 = pickle.loads(pickle.dumps(ds))
     assert d2.ignore_imports is True and d2.imports_loader is None
 
 
 def test_dataset_views_and_copies_carry_the_setting():
     loader = lib()
-    ds = StarLayerDataset(imports_loader=loader)
+    ds = StarDataset(imports_loader=loader)
     assert ds.copy().imports_loader is loader
     assert ds.graph("urn:g:1").imports_loader is loader
     assert ds.default_graph.imports_loader is loader
@@ -241,7 +241,7 @@ def test_dataset_views_and_copies_carry_the_setting():
 def test_dataset_union_reads_all_graphs_and_default_only_otherwise():
     for union, expect_load in ((True, True), (False, False)):
         loader = lib()
-        ds = StarLayerDataset(default_union=union, imports_loader=loader)
+        ds = StarDataset(default_union=union, imports_loader=loader)
         ds.graph("urn:g:1").add((n("root"), IMPORTS, n("lib")))
         if expect_load:
             assert FACT in ds.resolved_imports()
@@ -253,7 +253,7 @@ def test_dataset_union_reads_all_graphs_and_default_only_otherwise():
 
 def test_a_named_graph_is_resolved_per_graph():
     loader = lib()
-    ds = StarLayerDataset(imports_loader=loader)
+    ds = StarDataset(imports_loader=loader)
     ds.graph("urn:g:1").add((n("root"), IMPORTS, n("lib")))
     ds.graph("urn:g:2").add((n("other"), n("p"), n("q")))
     assert ds.graph("urn:g:2").resolved_imports() == frozenset()
@@ -274,11 +274,11 @@ def test_resolve_imports_uses_the_graph_setting_and_the_call_overrides():
 def test_two_wrappers_of_one_store_share_the_cache_per_loader():
     loader = lib()
     g = importing(n("lib"), imports_loader=loader)
-    h = StarLayerGraph(g.store, imports_loader=loader)
+    h = StarGraph(g.store, imports_loader=loader)
     g.resolved_imports()
     h.resolved_imports()
     assert len(loader.calls) == 1
-    h2 = StarLayerGraph(g.store, imports_loader=lib())  # another loader is another answer
+    h2 = StarGraph(g.store, imports_loader=lib())  # another loader is another answer
     h2.resolved_imports()
     assert len(loader.calls) == 1
 

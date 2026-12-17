@@ -1,6 +1,6 @@
 """SPARQL Update confined to one graph of a store.
 
-``scope_update(text, scope)`` is the text a ``StarLayerGraph`` may run: what the update leaves unqualified is aimed at ``scope``, and
+``scope_update(text, scope)`` is the text a ``StarGraph`` may run: what the update leaves unqualified is aimed at ``scope``, and
 what it names must be ``scope``. The update is parsed (``sparql.parse_sparql.parse_sparql_update``), checked, edited on the tree and
 written back as text (``render_sqe_tree``); an update that needs no edit is returned as written.
 
@@ -34,7 +34,7 @@ class _Scoper:
         self.changed = False
 
     def refuse(self, what: str) -> ValueError:
-        return ValueError(f"this StarLayerGraph holds graph {self.scope}; update cannot {what}")
+        return ValueError(f"this StarGraph holds graph {self.scope}; update cannot {what}")
 
     def own_iri(self, iri: Any, what: str = "act on graph") -> None:
         if not (self.named and iri == self.scope):

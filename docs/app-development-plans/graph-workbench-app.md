@@ -46,7 +46,7 @@ Stack follows the repo-wide starting assumptions: FastAPI/Starlette + Jinja2 + H
 - `StarShaclProcessor.validate` / `starlayer.shacl.validate` → `ValidationReport` (focus node, path, constraint component, message) to place errors on fields.
 - `starlayer.shacl.target_nodes` → which nodes a shape targets (root nodes, and which shape(s) apply to a selected node).
 - `starlayer.shacl.extract_subgraph` → shape-scoped neighbourhood (for scoped validation and a future "export this node" action).
-- `StarLayerGraph` (rdf-1.1 default; rdf-1.2 + Oxigraph for native triple terms), `StarLayerDataset`, RDFC hashing for change detection.
+- `StarGraph` (rdf-1.1 default; rdf-1.2 + Oxigraph for native triple terms), `StarDataset`, RDFC hashing for change detection.
 - Guide `docs/guides/05.07-shacl-ui.ipynb` for the intended semantics.
 
 ## Architecture
@@ -81,7 +81,7 @@ Layering rule: `tree.py`, `forms.py`, `edits.py`, `validation.py` have no web im
 - **Inverse edges**: toggle "show incoming" to add inverse predicate groups (`^p`), off by default.
 - **Labels**: `shui:LabelRole` property value → `rdfs:label`/`skos:prefLabel`/`schema:name` → qname → IRI tail; blank nodes show `_:b` + class/first property.
 - **Error badges**: each row shows a count of violations on its own focus node; ancestor rows show a rolled-up count computed lazily from the ValidationIndex (cheap because results are indexed by focus node; roll-up only for rows already rendered).
-- The `TreeService` takes a small `GraphAccess` interface (`out_edges(node, page)`, `in_edges`, `count`), implemented first over the in-memory `StarLayerGraph`, later over a SPARQL store (Oxigraph/Fuseki) so large graphs never load fully.
+- The `TreeService` takes a small `GraphAccess` interface (`out_edges(node, page)`, `in_edges`, `count`), implemented first over the in-memory `StarGraph`, later over a SPARQL store (Oxigraph/Fuseki) so large graphs never load fully.
 
 ### 2. Edit/view panel driven by SHACL UI
 - On selecting a row, `GET /panel?path=…&role=editor|viewer&shape=…`.

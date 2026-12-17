@@ -8,15 +8,15 @@ include every satisfying candidate rather than picking an arbitrary one,
 and only real stored triples are ever included).
 """
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor, extract_subgraph
 from starlayer.shacl.engine.terms import RDF, text
 
 RDF_TYPE = RDF.type
 
 
-def _graph(data: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(data: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=data, format="turtle")
     return g
 
@@ -494,12 +494,12 @@ class TestWholeShapesGraphExtraction:
 
 def test_a_dataset_is_refused_and_one_of_its_graphs_is_accepted() -> None:
     import pytest
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     prefixes = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.parse(data=prefixes + "ex:a a ex:P ; ex:v 1 .", format="turtle")
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data=prefixes + "ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:v ; sh:minCount 1 ] .", format="turtle"
     )

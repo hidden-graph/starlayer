@@ -2,7 +2,7 @@
 
 Branch `mig-wrapper` (from `shacl-engine`), 2026-10-31. New files only: `packages/starlayer/starlayer/graph/oxgraph/` and
 `packages/starlayer/tests/graph/unit/`, plus `packages/starlayer/benchmarks/graph/bench_oxgraph_wrapper.py`. Nothing existing
-was edited. The names are working names; at the switch they become `StarLayerGraph` and `StarLayerDataset`.
+was edited. The names are working names; at the switch they become `StarGraph` and `StarDataset`.
 Decisions followed: `graph-oxigraph-migration-plan.md` sections 1 and 5.
 
 ## What it is
@@ -65,7 +65,7 @@ reuses `graph/query/direct.py` (`_guard`) and `graph/backends/native.py` (`check
   `OxGraph`: 268 passed, 8 expected failures (the same four Oxigraph-literal-normalization entries as `test_w3c_engine_core_oxigraph.py`,
   strict xfails, issue #190).
 
-## Differences from the old `StarLayerGraph` (conformance)
+## Differences from the old `StarGraph` (conformance)
 
 `tests/graph/unit/conformance.py` defines 26 scenarios run on both classes: add / remove / len / contains, triple patterns with
 wildcards, literals through `add` and through a Turtle parse, parse and serialize round trips (turtle, nt, rdf/xml, json-ld, n3, trig,
@@ -106,7 +106,7 @@ quads, then clears a graph, reopens as an `OxGraph` and checks the default graph
 
 `benchmarks/graph/bench_oxgraph_wrapper.py` (100,000 triples; median of 3 runs; seconds). One run on the development machine (macOS, Python 3.10, pyoxigraph 0.5.13), in seconds:
 
-| Operation | `StarLayerGraph` | `OxGraph` | bare `Store` | old / wrapper |
+| Operation | `StarGraph` | `OxGraph` | bare `Store` | old / wrapper |
 |---|---:|---:|---:|---:|
 | load 100,000 triples, N-Triples text | 25.1 | 2.22 | 1.56 | 11x |
 | 20,000 `add` calls | 3.20 | 1.91 | 0.78 | 1.7x |
@@ -123,14 +123,14 @@ a `Quad` / tuple in Python. Not tuned further.
 ## StarLayer helpers (branch `mig-helpers`)
 
 Code in `oxgraph/helpers/` (`entailment.py`, `shapes.py`, `imports.py`, `rewrite.py`, `qnames.py`); `core.py` has one-line delegating
-methods on `OxGraph` and `OxDataset`. Tests: `tests/graph/unit/test_helpers_conformance.py` (198 cases, old `StarLayerGraph` against
+methods on `OxGraph` and `OxDataset`. Tests: `tests/graph/unit/test_helpers_conformance.py` (198 cases, old `StarGraph` against
 `OxGraph`, triple sets compared up to blank-node isomorphism with `rdfc_native.isomorphic`, inputs taken from `test_infer.py`,
 `test_resolve_imports.py`, `test_shape_derivation.py`, `test_dataset.py`, `test_leftovers_72_75_83.py`).
 
 | Capability | How | Conformance |
 |---|---|---|
 | `infer(entailment, mode, target_graph, engine, timeout)` | RDF regime native on pyoxigraph terms; RDFS, OWL-RL and RDFS+OWL-RL through owlrl on an rdflib copy (`_rdflib_bridge.py`, the one module that converts), run to a fixpoint as before, delta converted back, generalized triples dropped. `ENTAILMENT` constants as `NamedNode`s (`str` and `NamedNode` accepted as regimes). OWL-Direct calls the old `owl_dl.classify_owl_dl` / `owl_dl_rustdl.classify_owl_dl_rustdl` on the rdflib copy: same optional-dependency errors and the same subprocess timeout wrapper | 9 data sets x 6 regime sets x full/delta, in-place, 8 error cases, constants, default timeout: all agree |
-| `derive_shape` | stage-1 bridge: data and template copied to a `StarLayerGraph`, the old `shape_derivation.derive_shape` runs, the shapes graph is copied into a new `OxGraph` | 6 fresh, 5 template, ignored-property options: all agree |
+| `derive_shape` | stage-1 bridge: data and template copied to a `StarGraph`, the old `shape_derivation.derive_shape` runs, the shapes graph is copied into a new `OxGraph` | 6 fresh, 5 template, ignored-property options: all agree |
 | `owl_imports`, `has_import_locally`, `resolve_imports`, `can_resolve_import` | native; the loader may return a wrapper or an old graph | 7 registries x 3 modes (same loader calls in the same order), error cases: all agree |
 | `skolemize`, `de_skolemize` | native, rdflib's skolem IRI scheme, triple terms rewritten consistently | exact equality of triple sets with same blank-node ids (with and without triple terms), `bnode=`, `authority=`, `basepath=`, round trip |
 | `cbd` | native, rdflib's algorithm (statements, blank-node closure, `rdf:subject`-style reifications); dataset honours `default_union` | 5 resources x with/without reifications, triple term, target graph, dataset union |
@@ -183,7 +183,7 @@ Differences from the old writer (11 fixture cases compared byte for byte; 3 iden
 
 ## Migration gaps (branch `mig-b1-gaps`, 2026-11-06)
 
-Owner decision of 2026-11-06: fidelity to the old rdflib `StarLayerGraph` is not a goal; Oxigraph's canonical lexical forms are
+Owner decision of 2026-11-06: fidelity to the old rdflib `StarGraph` is not a goal; Oxigraph's canonical lexical forms are
 accepted. Tests: `tests/graph/unit/test_migration_gaps.py` and `test_oxigraph_deviations.py`.
 
 - **Pickle and copy (O2).** `pickle`, `copy.copy` and `copy.deepcopy` work on `OxGraph` and `OxDataset` (`pyoxigraph.Store` is not

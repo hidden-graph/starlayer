@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from pyoxigraph import NamedNode as URIRef
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_engine
 from starlayer.shacl import ShapeError, StarShaclProcessor
@@ -29,8 +29,8 @@ EX = Namespace("http://example.org/")
 PRE = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PRE + ttl, format="turtle")
     return g
 
@@ -240,7 +240,7 @@ _PAPER_CASES, _FOCUS, _PREFIXES = _paper_cases()
 def test_paper_cases_agree_with_old_and_conform(name) -> None:
     focus, shapes_ttl, data_ttl = _PAPER_CASES[name]
     for shapes_src in (shapes_ttl, _FOCUS(shapes_ttl, focus)):
-        shapes, data = StarLayerGraph(), StarLayerGraph()
+        shapes, data = StarGraph(), StarGraph()
         shapes.parse(data=_PREFIXES + shapes_src, format="turtle")
         data.parse(data=_PREFIXES + data_ttl, format="turtle")
         _same(data, shapes)
@@ -264,7 +264,7 @@ def test_rejects_str_arguments_and_unknown_shapes() -> None:
     with pytest.raises(TypeError):
         extract_subgraph(g, g, focus_node="http://example.org/je1")
     with pytest.raises(ValueError, match="not a shape"):
-        extract_subgraph(StarLayerGraph(), _g(JE_SHAPE), shape=EX.Nope, focus_node=EX.x)
+        extract_subgraph(StarGraph(), _g(JE_SHAPE), shape=EX.Nope, focus_node=EX.x)
 
 
 def test_does_not_mutate_the_shapes_graph() -> None:

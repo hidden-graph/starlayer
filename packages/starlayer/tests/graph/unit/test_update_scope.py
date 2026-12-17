@@ -1,11 +1,11 @@
-"""SPARQL Update on a ``StarLayerGraph`` stays within its graph: the unqualified is aimed at it, a graph named by IRI must be it."""
+"""SPARQL Update on a ``StarGraph`` stays within its graph: the unqualified is aimed at it, a graph named by IRI must be it."""
 
 from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import NamedNode, StarLayerDataset
+from starlayer.graph import NamedNode, StarDataset
 from starlayer.graph.execution.update_scope import scope_update
 
 G, OTHER = NamedNode("http://e/g"), NamedNode("http://e/other")
@@ -14,7 +14,7 @@ S, P, O1, O2 = NamedNode("http://e/s"), NamedNode("http://e/p"), NamedNode("http
 
 @pytest.fixture
 def pair():
-    d = StarLayerDataset()
+    d = StarDataset()
     g, other = d.graph(G), d.graph(OTHER)
     g.add((S, P, O1))
     other.add((S, P, O2))
@@ -99,7 +99,7 @@ def test_the_graph_named_by_its_own_iri_is_fine(pair):
 
 
 def test_a_default_graph_stays_with_the_default_graph():
-    d = StarLayerDataset()
+    d = StarDataset()
     default, other = d.default_graph, d.graph(OTHER)
     default.add((S, P, O1))
     other.add((S, P, O2))

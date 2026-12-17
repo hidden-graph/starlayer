@@ -9,7 +9,7 @@ import rdflib
 import pyoxigraph as ox
 
 warnings.simplefilter("ignore")
-from starlayer.graph.oxgraph import StarLayerGraph
+from starlayer.graph.oxgraph import StarGraph
 from starlayer.sparql.parse_srl import parse_srl
 from starlayer.sparql.srl import SRLError, parse_ruleset
 from starlayer.sparql.srl_eval import StratificationError
@@ -24,7 +24,7 @@ def path_of(iri):
 
 
 def load_ttl(p):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=Path(p).read_text(), format="turtle", publicID=Path(p).resolve().as_uri())
     return g
 
@@ -99,7 +99,7 @@ for man in sorted(ROOT.glob("*/manifest.ttl")):
                     outcome, detail = "FAIL", f"other error: {type(e).__name__}: {str(e)[:100]}"
             elif kind == "RulesEvalTest":
                 expected_path = path_of(next(mg.objects(s, MF.result)))
-                dg = load_ttl(path_of(data)) if data is not None else StarLayerGraph()
+                dg = load_ttl(path_of(data)) if data is not None else StarGraph()
                 rs = parse_ruleset(text, validate=False)
                 inferred = rs.infer(dg)
                 got_new = canon(triples(inferred))

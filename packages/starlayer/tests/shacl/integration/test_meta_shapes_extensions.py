@@ -23,7 +23,7 @@ from build_meta_shapes import (
     load_wg_shapes,
 )
 from starlayer.errors import reraise_unless
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import (
@@ -927,12 +927,12 @@ class TestNodeExpressionWellFormedness:
         # rdf12_node_expression_function.ttl, in SHACL 1.2 forms), run through the
         # full apply_rules() pipeline with meta_shacl=True, confirming the
         # new well-formedness rule doesn't reject real, working shapes.
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:says \"hello\" .", format="turtle")
 
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data=_FUNCTION_CALL_SHAPES, format="turtle")
 
         processor = StarShaclProcessor(shacl_graph=shapes)

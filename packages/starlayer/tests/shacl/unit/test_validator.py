@@ -2,7 +2,7 @@
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError
 from starlayer.shacl.validator import (
     StarShaclProcessor,
@@ -25,8 +25,8 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
     tests call the bare functions directly, with no StarShaclProcessor
     instance involved anywhere, confirming step 1 stands on its own."""
 
-    def _shapes(self) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _shapes(self) -> StarGraph:
+        g = StarGraph()
         g.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -40,7 +40,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
         return g
 
     def test_bare_validate_conforms_true(self) -> None:
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Person ; ex:name \"Bob\" .", format="turtle")
 
         result = validate(data, self._shapes(), meta_shacl=False)
@@ -48,7 +48,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
         assert result.conforms is True
 
     def test_bare_validate_conforms_false(self) -> None:
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
         result = validate(data, self._shapes(), meta_shacl=False)
@@ -57,7 +57,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
 
     def test_bare_validate_matches_schema_method_result(self) -> None:
         shapes = self._shapes()
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
         bare_result = validate(data, shapes, meta_shacl=False)
@@ -67,11 +67,11 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
 
     def test_bare_validate_each(self) -> None:
         shapes = self._shapes()
-        conforming = StarLayerGraph()
+        conforming = StarGraph()
         conforming.parse(
             data="@prefix ex: <http://example.org/> . ex:bob a ex:Person ; ex:name \"Bob\" .", format="turtle"
         )
-        violating = StarLayerGraph()
+        violating = StarGraph()
         violating.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
         results = validate_each(dataset_of({ox.NamedNode("urn:test:violating"): violating, ox.NamedNode("urn:test:conforming"): conforming}), shapes, meta_shacl=False)
@@ -80,7 +80,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
         assert results[ox.NamedNode("urn:test:conforming")].conforms is True
 
     def test_bare_evaluate_computes_sh_values(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -95,7 +95,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data="@prefix ex: <http://example.org/> . ex:carol a ex:Person ; ex:friend ex:dave, ex:erin .",
             format="turtle",
@@ -116,7 +116,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
 def test_module_level_validate_each_matches_starlayershacl_method() -> None:
     from starlayer.shacl import validate_each
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
         @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -126,12 +126,12 @@ def test_module_level_validate_each_matches_starlayershacl_method() -> None:
         """,
         format="turtle",
     )
-    conforming = StarLayerGraph()
+    conforming = StarGraph()
     conforming.parse(
         data='@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:name "Alice" .',
         format="turtle",
     )
-    violating = StarLayerGraph()
+    violating = StarGraph()
     violating.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Person .", format="turtle")
 
     results = validate_each(dataset_of([conforming, violating]), shacl_graph=shapes)
@@ -185,10 +185,10 @@ def test_module_level_validate_each_matches_starlayershacl_method() -> None:
 
 
 def test_validate_reification_required_violation_when_no_reifier_exists() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.value, lit("A")))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -242,7 +242,7 @@ def test_validate_reifier_shape_violation_survives_advanced_mode() -> None:
     # test_validate_reifier_shape_violation_when_reifier_does_not_conform,
     # differing only by advanced=True. Fixed by
     # validator.py::_patch_rdflib_data_graph_clone_preserves_tt_adapter.
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -251,7 +251,7 @@ def test_validate_reifier_shape_violation_survives_advanced_mode() -> None:
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -285,7 +285,7 @@ def test_validate_reifier_shape_violation_survives_advanced_mode() -> None:
 
 
 def test_validate_reification_required_conforms_when_reifier_exists() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -294,7 +294,7 @@ def test_validate_reification_required_conforms_when_reifier_exists() -> None:
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -317,7 +317,7 @@ def test_validate_reification_required_conforms_when_reifier_exists() -> None:
 
 
 def test_validate_reifier_shape_violation_when_reifier_does_not_conform() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -326,7 +326,7 @@ def test_validate_reifier_shape_violation_when_reifier_does_not_conform() -> Non
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -360,7 +360,7 @@ def test_validate_reifier_shape_violation_when_reifier_does_not_conform() -> Non
 
 
 def test_validate_reifier_shape_conforms_when_reifier_conforms() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -370,7 +370,7 @@ def test_validate_reifier_shape_conforms_when_reifier_conforms() -> None:
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -399,10 +399,10 @@ def test_validate_reifier_shape_conforms_when_reifier_conforms() -> None:
 
 
 def test_validate_hard_fails_when_reification_path_is_not_simple_iri() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.value, lit("A")))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -425,7 +425,7 @@ def test_validate_hard_fails_when_reification_path_is_not_simple_iri() -> None:
 def test_apply_rules_evaluates_shnex_filter_shape_in_a_rule() -> None:
     # shnex:filterShape keeps only the nodes that conform to the shape: only ex:bob
     # (a genuine ex:Adult) is filtered in, excluding ex:carol.
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -435,7 +435,7 @@ def test_apply_rules_evaluates_shnex_filter_shape_in_a_rule() -> None:
         format="turtle",
     )
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -475,8 +475,8 @@ class TestBoundDataGraphAndEntailment:
     same data without repeating it, and without repeating an entailment
     regime either."""
 
-    def _shapes(self) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _shapes(self) -> StarGraph:
+        g = StarGraph()
         g.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -489,8 +489,8 @@ class TestBoundDataGraphAndEntailment:
         )
         return g
 
-    def _data(self, name_present: bool) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _data(self, name_present: bool) -> StarGraph:
+        g = StarGraph()
         triples = "ex:alice a ex:Person ." + (' ex:alice ex:name "Alice" .' if name_present else "")
         g.parse(data=f"@prefix ex: <http://example.org/> . {triples}", format="turtle")
         return g
@@ -527,7 +527,7 @@ class TestBoundDataGraphAndEntailment:
     def test_entailment_bound_at_construction_feeds_validate(self) -> None:
         from starlayer.graph.entailment import ENTAILMENT
 
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -565,15 +565,15 @@ class TestInputsAndHelpers:
         "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] ."
     )
 
-    def _graph(self, ttl: str) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _graph(self, ttl: str) -> StarGraph:
+        g = StarGraph()
         g.parse(data=ttl, format="turtle")
         return g
 
     def test_apply_rules_rejects_a_data_graph_that_is_not_a_starlayer_graph(self) -> None:
         from starlayer.shacl import apply_rules
 
-        with pytest.raises(TypeError, match=r"data_graph must be an StarLayerGraph"):
+        with pytest.raises(TypeError, match=r"data_graph must be a StarGraph"):
             apply_rules(((EX.s, EX.p, EX.o),))
 
     def test_the_schema_accepts_entailment_per_call_and_refuses_an_unknown_keyword(self) -> None:

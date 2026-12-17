@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_engine
 from starlayer.sparql import srl, validate_sparql_tree
 from starlayer.sparql.srl import StarRuleSet
@@ -26,7 +26,7 @@ def _o(local):
 
 
 def _base():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data=f"""@prefix ex: <{EX}> .
         ex:frontend ex:dependsOn ex:app . ex:app ex:dependsOn ex:db . ex:db ex:hasVulnerability ex:vuln1 .""",

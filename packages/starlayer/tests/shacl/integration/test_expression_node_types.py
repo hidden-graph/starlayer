@@ -6,7 +6,7 @@ argument lists had none, so a tool that finds shapes by target found nothing for
 
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.shape_types import infer_types
 from tests.support.terms import RDF, BlankNode, Namespace
@@ -21,8 +21,8 @@ PREFIXES = (
 )
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
@@ -56,7 +56,7 @@ def test_the_cells_of_the_argument_lists_are_typed_rdf_list() -> None:
 
 def test_every_node_under_sh_values_has_a_shape_that_targets_it_once_typed() -> None:
     graph = _graph(EXAMPLE)
-    typed = StarLayerGraph()
+    typed = StarGraph()
     for triple in graph:
         typed.add(triple)
     for triple in infer_types(graph):

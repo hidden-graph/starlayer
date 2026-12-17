@@ -1,7 +1,7 @@
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
-from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarGraph as Graph
+from starlayer.graph.core import StarDataset, StarGraph
 from starlayer.shacl.normalization import (
     normalize_graph_inputs,
     normalize_to_starlayer_graph,
@@ -12,7 +12,7 @@ EX = Namespace("http://example.org/")
 
 
 def test_normalize_returns_the_same_oxgraph() -> None:
-    graph = StarLayerGraph()
+    graph = StarGraph()
 
     out = normalize_to_starlayer_graph(graph, name="data_graph")
 
@@ -20,7 +20,7 @@ def test_normalize_returns_the_same_oxgraph() -> None:
 
 
 def test_normalize_returns_the_same_oxdataset() -> None:
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
 
     assert normalize_to_starlayer_graph(dataset, name="data_graph") is dataset
 
@@ -31,7 +31,7 @@ def test_normalize_wraps_a_bare_store_in_an_oxdataset() -> None:
 
     out = normalize_to_starlayer_graph(store, name="data_graph")
 
-    assert isinstance(out, StarLayerDataset)
+    assert isinstance(out, StarDataset)
     assert (ox.NamedNode("http://example.org/s"), ox.NamedNode("http://example.org/p"), ox.Literal("x")) in out
 
 
@@ -48,6 +48,6 @@ def test_normalize_graph_inputs_handles_optional_graphs() -> None:
 
     out_data, out_shapes, out_ont = normalize_graph_inputs(data, shapes, None)
 
-    assert isinstance(out_data, StarLayerGraph)
-    assert isinstance(out_shapes, StarLayerGraph)
+    assert isinstance(out_data, StarGraph)
+    assert isinstance(out_shapes, StarGraph)
     assert out_ont is None

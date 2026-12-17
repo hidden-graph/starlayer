@@ -549,7 +549,7 @@ def extract_subgraph(
     entailment: Any,
     include_targets: bool,
 ) -> Any:
-    """``extract_subgraph()`` on the engine (an ``StarLayerGraph``)."""
+    """``extract_subgraph()`` on the engine (an ``StarGraph``)."""
     from starlayer.shacl.engine.subgraph import extract_subgraph as engine_extract
 
     return engine_extract(

@@ -13,7 +13,7 @@ All figures were measured on a snapshot of `main` (769bdf06) on the author's cur
 | `sh:sparql` queries the pre-binding does not narrow, at 4 times the data | per-call cost grows: `?this` only in a `FILTER` 2.5x, aggregate sub-select 3.4x, property path 3.4x (total time quadratic) |
 | Queries narrowed by the pre-binding (bound triple, two-hop join, `NOT EXISTS`, `OPTIONAL`) | flat per-call cost |
 | Meta check (`shacl_shacl`) | 0.17 to 0.25 ms per triple, 20 to 30 times the core path; 8.4k shape triples take 1.45 s; SPARQL is only about 5% of it |
-| Meta check profile | `shacl_list` re-reads and re-validates an RDF list on every visit: 16,405 calls for 8,801 focus visits, about 23% of the profile; 13.5 shape visits per focus node; `stringify_node` about 10% (22,840 calls); shapes-graph reads through `StarLayerGraph._quads` / `_terms` about a third |
+| Meta check profile | `shacl_list` re-reads and re-validates an RDF list on every visit: 16,405 calls for 8,801 focus visits, about 23% of the profile; 13.5 shape visits per focus node; `stringify_node` about 10% (22,840 calls); shapes-graph reads through `StarGraph._quads` / `_terms` about a third |
 | Rules, recursive reachability on chains of 20, 40, 80 | inferred triples 210, 820, 3,240 (4x each step); time 0.06, 0.17, 0.84 s (2.8x, then 4.9x): a naive fixpoint re-runs every rule on every focus node each iteration |
 | Plan building, focus selection, report building | under 3% (October profile, not re-measured): not worth touching |
 
@@ -66,7 +66,7 @@ Each stage is committed on its own, tested with targeted tests, and gives the sa
 - Expected: removes the growth beyond the size of the output seen in the chain test.
 
 **Stage 4. The meta check, after 1 and 2.**
-- Re-profile the meta check. Then trace who calls `stringify_node` (10% of the profile) and whether message text is built for checks that only ask "does it conform" (`sh:or`, `sh:xone`, `sh:not`, `sh:node` through `conforms`); trace whether reads of the shapes graph can use the faster engine view instead of `StarLayerGraph._quads` / `_terms`.
+- Re-profile the meta check. Then trace who calls `stringify_node` (10% of the profile) and whether message text is built for checks that only ask "does it conform" (`sh:or`, `sh:xone`, `sh:not`, `sh:node` through `conforms`); trace whether reads of the shapes graph can use the faster engine view instead of `StarGraph._quads` / `_terms`.
 - These two are unverified guesses until traced.
 
 **Stage 5 (decision, not yet planned). Batch SPARQL per shape.**
@@ -417,7 +417,7 @@ A person shape with six property shapes (datatype, pattern, `sh:in`, `sh:languag
 1. `sh:pattern` compiled its regex for every value (`core_string_pair.pattern`: now once per shape per run, `ctx.cache`); `sh:languageIn` parsed its ranges each time (cached per list head).
 2. `sh:in` rebuilt its member list for every value (`core_value.in_`: a frozenset per list head); the count parameters went through `_count_of`, an `lru_cache` on the value tuple.
 3. `Namespace` used `__slots__` and a `__getattr__` that built the term on every access (`SH.minCount` in a hot path); a term is now stored on the instance on first access.
-4. A path step read the values through `objects()` (a generator over `_terms` and `_quads`, with a detach wrapper), 5.6 µs for a 2.2 µs store lookup. `StarLayerGraph._objects_list` and `_subjects_list` call the store once and return a list (plain nodes and predicates, not a union; anything else takes the general path); `paths._step` uses them when the graph has them. 52.7 to 47.2 µs a person.
+4. A path step read the values through `objects()` (a generator over `_terms` and `_quads`, with a detach wrapper), 5.6 µs for a 2.2 µs store lookup. `StarGraph._objects_list` and `_subjects_list` call the store once and return a list (plain nodes and predicates, not a union; anything else takes the general path); `paths._step` uses them when the graph has them. 52.7 to 47.2 µs a person.
 
 Checks: `tests/graph/test_lean_reads.py` (the lean reads against `objects` and `subjects` for every node kind and for a union; the union guard removed is caught); the SHACL and graph trees pass.
 

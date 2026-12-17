@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.shacl import StarShaclProcessor, apply_rules
 from starlayer.shacl import validate as public_validate
@@ -22,8 +22,8 @@ SHAPES = (
 DATA = 'ex:a a ex:C ; ex:age "x" . [ a ex:C ; ex:age "y" ; ex:note [ ex:deep "z" ] ] .'
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
@@ -134,7 +134,7 @@ def test_diagnostics_count_the_graph_and_write_it() -> None:
 
 def test_a_report_takes_the_graph_and_the_diagnostics_as_values_or_functions() -> None:
     built = []
-    lazy = ValidationReport(True, lambda: built.append(1) or StarLayerGraph(), "t", None, lambda: None)
+    lazy = ValidationReport(True, lambda: built.append(1) or StarGraph(), "t", None, lambda: None)
     assert built == [] and lazy.report_graph is lazy.report_graph and built == [1]
     plain = ValidationReport(True, {"a": 1}, "t")
     assert plain.report_graph == {"a": 1}

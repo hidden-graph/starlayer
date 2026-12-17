@@ -11,7 +11,7 @@ import warnings
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph import ordinals as ord_
 from starlayer.graph.rdfc import rdfc10_hash
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
@@ -182,7 +182,7 @@ def test_a_blank_node_under_two_parents_is_rejected_and_a_named_one_is_accepted(
     # the triple pattern of the first query is also put into the second one: one blank node, two parents
     first_root = next(graph.subjects(RDF_TYPE, SQE.Query))
     pattern = ord_.ordered_items(graph, first_root, SQE.where)[0]
-    both = StarLayerGraph(prefixes={})
+    both = StarGraph(prefixes={})
     both.extend(list(graph))
     both.extend(list(other))
     second_root = next(s for s in other.subjects(RDF_TYPE, SQE.Query))
@@ -253,7 +253,7 @@ ex:ship3 ex:shipDate "2026-03-01"^^xsd:date ; ex:receivedDate "2026-03-04"^^xsd:
 
 
 def _b1():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(data=B1_SHARED, format="turtle")
     return graph
 
@@ -261,7 +261,7 @@ def _b1():
 def test_b1_two_queries_share_one_named_filter_through_a_tree_item():
     graph = _b1()
     assert validate_sparql_tree(graph).conforms
-    shipments = StarLayerGraph()
+    shipments = StarGraph()
     shipments.parse(data=SHIPMENTS, format="turtle")
     names = {}
     for key in ("shippedSinceCutoff", "receivedSinceCutoff"):

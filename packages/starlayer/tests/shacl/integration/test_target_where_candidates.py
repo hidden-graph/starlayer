@@ -5,7 +5,7 @@ that full scan (the candidate function switched off)."""
 
 import pytest
 from starlayer.graph import ENTAILMENT, NamedNode
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import target_nodes
 from starlayer.shacl.engine import executor, targets
 

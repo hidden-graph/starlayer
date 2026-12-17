@@ -1,6 +1,6 @@
 import pytest
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import StarShaclProcessor, profiling
 from tests.support.terms import RDF, RDFS, NamedNode, Namespace, lit
 
@@ -33,14 +33,14 @@ _UNDECLARED_PROFILES = (
 )
 
 
-def _valid_data() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _valid_data() -> StarGraph:
+    data = StarGraph()
     data.add((EX.alice, EX.age, lit(30)))
     return data
 
 
-def _shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -91,7 +91,7 @@ def test_declared_conformance_profile_says_why_the_ui_profile_is_not_claimed() -
 
 
 def test_declared_conformance_profile_returns_independent_copies() -> None:
-    first = profiling.declared_conformance_profile()  # the StarLayerGraph itself: adding to it must not reach the next call
+    first = profiling.declared_conformance_profile()  # the StarGraph itself: adding to it must not reach the next call
     first.add((_LIBRARY_IRI, DCTERMS.conformsTo, NamedNode("http://www.w3.org/ns/shacl/profile/ui")))
 
     second = profiling.declared_conformance_profile()

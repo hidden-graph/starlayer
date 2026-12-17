@@ -1,7 +1,7 @@
 """``meta_validate`` keeps the meta graph and compiled plan of a check with extra graphs or parameter-value shapes."""
 
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.cache import content_fingerprint
 from starlayer.shacl.engine import meta
 from starlayer.shacl.engine.meta import meta_validate

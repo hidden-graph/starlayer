@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from starlayer import StarLayerGraph
+from starlayer import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import RDF, Namespace, lit
 
@@ -19,7 +19,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def test_datatype_annotation_severity_overrides_shape_default() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -30,7 +30,7 @@ def test_datatype_annotation_severity_overrides_shape_default() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # focus node itself is the target; no extra data needed
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -41,7 +41,7 @@ def test_datatype_annotation_severity_overrides_shape_default() -> None:
 
 
 def test_datatype_annotation_deactivated_skips_that_constraint() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -52,7 +52,7 @@ def test_datatype_annotation_deactivated_skips_that_constraint() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -65,7 +65,7 @@ def test_property_reference_annotation_deactivated_skips_only_that_reference() -
     shape's own constraints generically - a shape referenced via a second,
     non-annotated sh:property elsewhere would still be checked there.
     """
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -78,7 +78,7 @@ def test_property_reference_annotation_deactivated_skips_only_that_reference() -
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # no ex:requiredProp at all
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -89,7 +89,7 @@ def test_property_reference_annotation_deactivated_skips_only_that_reference() -
 def test_property_reference_without_annotation_still_conforms_normally() -> None:
     # Confirms the annotation-filtering doesn't accidentally suppress a
     # genuinely non-deactivated sh:property reference.
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -102,7 +102,7 @@ def test_property_reference_without_annotation_still_conforms_normally() -> None
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
 
     result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
@@ -206,9 +206,9 @@ def _shapes(case: str, annotation: str, shape_extra: str = "") -> str:
 
 
 def _run(shapes: str, data: str = BASE_DATA, extra_data: str = "") -> Any:
-    sg = StarLayerGraph()
+    sg = StarGraph()
     sg.parse(data=shapes, format="turtle")
-    dg = StarLayerGraph()
+    dg = StarGraph()
     dg.parse(data=data + "\n" + extra_data, format="turtle")
     return StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False)
 
@@ -376,7 +376,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "vendor" / "shacl12-test-suite"
 
 
 def _fixture_result(name: str) -> Any:
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(FIXTURES / f"{name}.ttl", format="turtle")
     return StarShaclProcessor(shacl_graph=graph).validate(data_graph=graph, meta_shacl=False)
 

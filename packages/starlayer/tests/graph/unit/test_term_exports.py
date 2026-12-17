@@ -7,7 +7,7 @@ from starlayer.graph import (
     BlankNode,
     Literal,
     NamedNode,
-    StarLayerGraph,
+    StarGraph,
     Triple,
 )
 
@@ -18,7 +18,7 @@ def test_the_term_classes_are_pyoxigraphs_own():
 
 
 def test_a_term_built_from_the_export_is_the_term_the_graph_holds():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((NamedNode("urn:a"), NamedNode("urn:p"), Literal("x", language="ar", direction=BaseDirection.RTL)))
     g.add((BlankNode("b"), NamedNode("urn:q"), Triple(NamedNode("urn:s"), NamedNode("urn:p"), NamedNode("urn:o"))))
     assert (ox.NamedNode("urn:a"), ox.NamedNode("urn:p"), ox.Literal("x", language="ar", direction=ox.BaseDirection.RTL)) in g

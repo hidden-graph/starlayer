@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import evaluate, extract_subgraph, validate
 
 
@@ -43,8 +43,8 @@ ex:Full a sh:PropertyShape ; sh:path ex:fullName ; sh:minCount 1 ;
 """
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
@@ -77,15 +77,15 @@ class TestConformanceUsesComputedValues:
         import sys
 
         code = (
-            "from starlayer.graph import StarLayerGraph\n"
+            "from starlayer.graph import StarGraph\n"
             "from starlayer.shacl import extract_subgraph\n"
             "import pyoxigraph as ox\n"
             "class N:\n"
             "    def __getattr__(self, n): return ox.NamedNode('http://example.org/' + n)\n"
             "EX = N()\n"
             f"P = {PREFIXES!r}\n"
-            f"s = StarLayerGraph(); s.parse(data=P + {ISSUE_202_SHAPES!r}, format='turtle')\n"
-            f"d = StarLayerGraph(); d.parse(data=P + {DATA!r}, format='turtle')\n"
+            f"s = StarGraph(); s.parse(data=P + {ISSUE_202_SHAPES!r}, format='turtle')\n"
+            f"d = StarGraph(); d.parse(data=P + {DATA!r}, format='turtle')\n"
             "print(len(extract_subgraph(d, s, shape=EX.S, focus_node=EX.a)))\n"
         )
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

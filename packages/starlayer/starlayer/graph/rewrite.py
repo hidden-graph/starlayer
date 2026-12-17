@@ -1,6 +1,6 @@
 """``skolemize`` / ``de_skolemize`` (Oxigraph has none), ``cbd`` (concise bounded description) and ``empty_like``.
 
-Ported from rdflib's ``Graph.skolemize`` / ``de_skolemize`` / ``cbd`` as ``StarLayerGraph`` and ``StarLayerDataset`` use them.
+Ported from rdflib's ``Graph.skolemize`` / ``de_skolemize`` / ``cbd`` as ``StarGraph`` and ``StarDataset`` use them.
 ``skolemize`` needs the caller's ``authority`` and makes ``<authority>/.well-known/genid/<bnode id>``. ``skolem_iri`` without arguments, which
 the endpoint writers use, makes rdflib's IRI, ``https://rdflib.github.io/.well-known/genid/rdflib/<bnode id>``, and ``de_skolemize`` restores
 that one's original id.
@@ -26,25 +26,25 @@ _SUBJECT, _PREDICATE, _OBJECT = (ox.NamedNode(_RDF + n) for n in ("subject", "pr
 
 def _need_graph(target: Any, what: str) -> None:
     if not (hasattr(target, "extend") and hasattr(target, "store")):
-        raise TypeError(f"{what}() target graph must be an StarLayerGraph or StarLayerDataset, not {type(target).__name__}.")
+        raise TypeError(f"{what}() target graph must be a StarGraph or StarDataset, not {type(target).__name__}.")
 
 
 def empty_like(g: Any) -> Any:
-    """A new, empty, in-memory graph of the same kind (``StarLayerGraph`` -> ``StarLayerGraph``, ``StarLayerDataset`` -> ``StarLayerDataset`` with the same
+    """A new, empty, in-memory graph of the same kind (``StarGraph`` -> ``StarGraph``, ``StarDataset`` -> ``StarDataset`` with the same
     ``default_union``) with a copy of the namespace bindings and the same import settings."""
-    from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+    from starlayer.graph.core import StarDataset, StarGraph
 
     prefixes = dict(g.prefixes)
-    if isinstance(g, StarLayerDataset):
-        return StarLayerDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
-    return StarLayerGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
+    if isinstance(g, StarDataset):
+        return StarDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
+    return StarGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
 
 
 def _new_graph_like(g: Any) -> Any:
-    """The default target of ``cbd`` / ``skolemize``: a plain ``StarLayerGraph`` with the source's prefixes (also for a dataset)."""
-    from starlayer.graph.core import StarLayerGraph
+    """The default target of ``cbd`` / ``skolemize``: a plain ``StarGraph`` with the source's prefixes (also for a dataset)."""
+    from starlayer.graph.core import StarGraph
 
-    return StarLayerGraph(prefixes=dict(g.prefixes))
+    return StarGraph(prefixes=dict(g.prefixes))
 
 
 # ---- skolemization ----------------------------------------------------------------------------------------------------
@@ -84,7 +84,7 @@ def _rewrite(g: Any, target: Any, fn: Callable[[Any], Any]) -> Any:
 
 def skolemize(g: Any, *, authority: str, new_graph: Any = None, bnode: Any = None, basepath: str = SKOLEM_GENID) -> Any:
     """Blank nodes of subjects and objects (inside triple terms too) as skolem IRIs, into ``new_graph`` (default a new
-    ``StarLayerGraph``). With ``bnode`` only that blank node is replaced.
+    ``StarGraph``). With ``bnode`` only that blank node is replaced.
 
     Args:
         authority: the web address of a domain the caller controls (``http://example.org``); there is no default, because a skolem
@@ -131,7 +131,7 @@ def de_skolemize(g: Any, new_graph: Any = None, uriref: Any = None) -> Any:
 def cbd(g: Any, resource: Any, *, target_graph: Any = None, include_reifications: bool = True) -> Any:
     """The Concise Bounded Description of ``resource`` (W3C member submission): its statements, recursively those of blank-node
     objects, and (``include_reifications``) the description of each ``rdf:Statement`` node reifying one of them. Returns
-    ``target_graph`` (default a new ``StarLayerGraph``)."""
+    ``target_graph`` (default a new ``StarGraph``)."""
     if target_graph is None:
         target_graph = _new_graph_like(g)
     else:

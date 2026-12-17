@@ -22,14 +22,14 @@ from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tre
 
 from .corpus import CASES
 from .helpers import (
+    StarRuleSet,
+    _ruleset_to_tree,
     as_stored,
     canonical_blank_nodes,
     expression_results,
     isomorphic,
-    StarRuleSet,
     parsed,
     ruleset_to_text,
-    _ruleset_to_tree,
     tree_of,
 )
 from .known_failures import CORPUS_FAILURES

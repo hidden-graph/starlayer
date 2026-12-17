@@ -2,7 +2,7 @@
 constraints forbid is ill-formed; StarLayer raises ShapeError kind "compile" when the plan is compiled instead of running the component."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor, validate
 
 PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -11,13 +11,13 @@ PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org
 DATA = PREFIXES + "ex:a ex:score 80 ."
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 
-def shapes(parameter: str, given: str, optional_second: bool = False) -> StarLayerGraph:
+def shapes(parameter: str, given: str, optional_second: bool = False) -> StarGraph:
     second = "sh:parameter [ sh:path ex:other ; sh:optional true ] ;" if optional_second else ""
     return graph(f"""
     ex:C a sh:ConstraintComponent ; sh:parameter [ sh:path ex:p ; {parameter} ] ; {second}

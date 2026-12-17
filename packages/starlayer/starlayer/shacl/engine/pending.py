@@ -142,7 +142,7 @@ class PendingView:
 
     # -- SPARQL: through a combined copy
     def materialised(self) -> Any:
-        """A ``StarLayerGraph`` holding the base without the deleted triples and with the inserted ones (built once)."""
+        """A ``StarGraph`` holding the base without the deleted triples and with the inserted ones (built once)."""
         if self._mat is None:
             from starlayer.shacl.engine.graphs import new_graph
 

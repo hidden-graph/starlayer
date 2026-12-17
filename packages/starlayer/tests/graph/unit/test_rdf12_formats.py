@@ -2,13 +2,13 @@
 Unit tests for RDF 1.2 format parsing and serialization.
 
 Covers N-Triples 1.2 (nt12), N-Quads 1.2 (nq12), and TriG 1.2 (trig12)
-via StarLayerGraph.parse() and StarLayerGraph.serialize().
+via StarGraph.parse() and StarGraph.serialize().
 """
 
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 
@@ -59,7 +59,7 @@ def ex(local):
 def round_trip(g, fmt):
     """Serialize g to fmt, parse into a fresh graph, return both serialized text and new graph."""
     text = g.serialize(format=fmt)
-    g2 = StarLayerGraph()
+    g2 = StarGraph()
     g2.parse(data=text, format=fmt)
     return text, g2
 
@@ -71,39 +71,39 @@ def round_trip(g, fmt):
 class TestNT12Parse:
     def test_plain_triple(self):
         nt = '<http://example.org/s> <http://example.org/p> <http://example.org/o> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert (ex('s'), ex('p'), ex('o')) in g
 
     def test_literal_object(self):
         nt = '<http://example.org/s> <http://example.org/p> "hello" .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert Literal('hello') in list(g.objects(ex('s'), ex('p')))
 
     def test_typed_literal(self):
         nt = f'<{EX}s> <{EX}age> "42"^^<{XSD.integer}> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         objs = list(g.objects(ex('s'), ex('age')))
         assert any(o.value == '42' for o in objs)
 
     def test_lang_tagged_literal(self):
         nt = f'<{EX}s> <{EX}label> "hello"@en .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         objs = list(g.objects(ex('s'), ex('label')))
         assert any(getattr(o, 'language', None) == 'en' for o in objs)
 
     def test_bnode_subject(self):
         nt = '_:b0 <http://example.org/p> <http://example.org/o> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert len(g) == 1
 
     def test_triple_term_object(self):
         nt = f'<{EX}stmt1> <{RDF_REIFIES.value}> <<( <{EX}alice> <{EX}knows> <{EX}bob> )>> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
@@ -112,13 +112,13 @@ class TestNT12Parse:
 
     def test_comment_lines_ignored(self):
         nt = f'# This is a comment\n<{EX}p> <{EX}q> <{EX}r> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert len(g) == 1
 
     def test_escape_in_literal(self):
         nt = f'<{EX}s> <{EX}p> "line1\\nline2" .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         objs = list(g.objects(ex('s'), ex('p')))
         assert any('\n' in o.value for o in objs)
@@ -130,7 +130,7 @@ class TestNT12Parse:
 
 class TestNT12Serialize:
     def test_plain_triple(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='nt')
         assert f'<{EX}s>' in text
@@ -139,7 +139,7 @@ class TestNT12Serialize:
         assert text.endswith('\n')
 
     def test_triple_term_as_object(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         text = g.serialize(format='nt')
@@ -147,13 +147,13 @@ class TestNT12Serialize:
         assert f'<{EX}alice>' in text
 
     def test_literal_serialized_with_datatype(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), Literal('hello')))
         text = g.serialize(format='nt')
         assert '"hello"' in text  # N-Triples writes an xsd:string literal plain (the old writer spelled the datatype out)
 
     def test_bnode_serialized(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         bn = BNode()
         g.add((bn, ex('p'), ex('o')))
         text = g.serialize(format='nt')
@@ -166,13 +166,13 @@ class TestNT12Serialize:
 
 class TestNT12RoundTrip:
     def test_plain_triple_roundtrip(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         _, g2 = round_trip(g, 'nt')
         assert (ex('s'), ex('p'), ex('o')) in g2
 
     def test_triple_term_object_roundtrip(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'nt')
@@ -180,7 +180,7 @@ class TestNT12RoundTrip:
         assert tt in objs
 
     def test_length_preserved(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         g.add((ex('stmt1'), ex('confidence'), Literal('0.9')))
@@ -195,16 +195,16 @@ class TestNT12RoundTrip:
 
 class TestNQ12:
     def test_parse_single_named_graph_is_refused_by_a_graph_view(self):
-        """The old class dropped a single graph's name; an StarLayerGraph refuses any named graph (parse into an StarLayerDataset)."""
+        """The old class dropped a single graph's name; a StarGraph refuses any named graph (parse into a StarDataset)."""
         nq = (
             f'<{EX}s> <{EX}p> <{EX}o> <{EX}graph1> .\n'
             f'<{EX}a> <{EX}b> <{EX}c> <{EX}graph1> .\n'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(ValueError, match='named graphs'):
             g.parse(data=nq, format='nq')
         assert len(g) == 0
-        ds = StarLayerDataset().parse(data=nq, format='nq')
+        ds = StarDataset().parse(data=nq, format='nq')
         assert {q[3].value for q in ds.quads()} == {EX + 'graph1'}
 
     def test_parse_multiple_distinct_graphs_into_a_dataset_keeps_them_apart(self):
@@ -213,8 +213,8 @@ class TestNQ12:
             f'<{EX}a> <{EX}b> <{EX}c> <{EX}graph2> .\n'
         )
         with pytest.raises(ValueError, match='named graphs'):
-            StarLayerGraph().parse(data=nq, format='nq')
-        ds = StarLayerDataset().parse(data=nq, format='nq')
+            StarGraph().parse(data=nq, format='nq')
+        ds = StarDataset().parse(data=nq, format='nq')
         assert {(q[0].value, q[3].value) for q in ds.quads()} == {(EX + 's', EX + 'graph1'), (EX + 'a', EX + 'graph2')}
 
     def test_parse_triple_term_in_nquads(self):
@@ -223,19 +223,19 @@ class TestNQ12:
             f'<<( <{EX}alice> <{EX}knows> <{EX}bob> )>> '
             f'<{EX}graph1> .\n'
         )
-        g = StarLayerDataset()
+        g = StarDataset()
         g.parse(data=nq, format='nq')
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g
 
     def test_serialize_includes_graph_name(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='nq')
         assert f'<{EX}mygraph>' in text
         assert f'<{EX}s>' in text
 
     def test_serialize_triple_term_nquads(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         text = g.serialize(format='nq')
@@ -243,12 +243,12 @@ class TestNQ12:
         assert f'<{EX}mygraph>' in text
 
     def test_roundtrip_nquads(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         g.add((ex('a'), ex('b'), ex('c')))
         text = g.serialize(format='nq')
-        g2 = StarLayerDataset()
+        g2 = StarDataset()
         g2.parse(data=text, format='nq')
         assert (ex('a'), ex('b'), ex('c')) in g2.graph(ex('mygraph'))
         assert (None, None, (ex('s'), ex('p'), ex('o'))) in g2
@@ -261,7 +261,7 @@ class TestNQ12:
 class TestTriG12Parse:
     def test_default_graph_triple(self):
         trig = f'<{EX}s> <{EX}p> <{EX}o> .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=trig, format='trig')
         assert (ex('s'), ex('p'), ex('o')) in g
 
@@ -272,9 +272,9 @@ class TestTriG12Parse:
             f'  ex:s ex:p ex:o .\n'
             f'}}\n'
         )
-        with pytest.raises(ValueError, match='named graphs'):  # an StarLayerGraph refuses named graphs (the old one flattened one)
-            StarLayerGraph().parse(data=trig, format='trig')
-        g = StarLayerDataset()
+        with pytest.raises(ValueError, match='named graphs'):  # a StarGraph refuses named graphs (the old one flattened one)
+            StarGraph().parse(data=trig, format='trig')
+        g = StarDataset()
         g.parse(data=trig, format='trig')
         assert (ex('s'), ex('p'), ex('o')) in g.graph(ex('g1'))
 
@@ -286,7 +286,7 @@ class TestTriG12Parse:
             f'  ex:stmt1 rdf:reifies <<( ex:alice ex:knows ex:bob )>> .\n'
             f'}}\n'
         )
-        g = StarLayerDataset()
+        g = StarDataset()
         g.parse(data=trig, format='trig')
         assert (None, None, (ex('alice'), ex('knows'), ex('bob'))) in g.graph(ex('g1'))
 
@@ -300,7 +300,7 @@ class TestTriG12Parse:
             f'  ex:x ex:y ex:z .\n'
             f'}}\n'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(ValueError, match='named graphs'):
             g.parse(data=trig, format='trig')
         assert len(g) == 0
@@ -313,7 +313,7 @@ class TestTriG12Parse:
             f'  ex:named ex:graph ex:triple .\n'
             f'}}\n'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(ValueError, match='named graphs'):
             g.parse(data=trig, format='trig')
         assert len(g) == 0
@@ -325,20 +325,20 @@ class TestTriG12Parse:
 
 class TestTriG12Serialize:
     def test_default_graph_is_plain_turtle(self):
-        g = StarLayerGraph()  # default BNode identifier
+        g = StarGraph()  # default BNode identifier
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='trig')
         assert 'GRAPH' not in text
         assert f'<{EX}' in text
 
     def test_named_graph_wrapped(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='trig')
         assert f'<{EX}mygraph> {{' in text  # Oxigraph's TriG writer has no GRAPH keyword
 
     def test_triple_term_in_trig(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         text = g.serialize(format='trig')
@@ -346,7 +346,7 @@ class TestTriG12Serialize:
         assert f'<{EX}mygraph> {{' in text  # Oxigraph's TriG writer has no GRAPH keyword
 
     def test_prefixes_before_graph_block(self):
-        g = StarLayerGraph(identifier=ex('mygraph'))
+        g = StarGraph(identifier=ex('mygraph'))
         g.bind('ex', EX)
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='trig')
@@ -364,13 +364,13 @@ class TestTriG12Serialize:
 
 class TestTriG12RoundTrip:
     def test_plain_triple_roundtrip(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         _, g2 = round_trip(g, 'trig')
         assert (ex('s'), ex('p'), ex('o')) in g2
 
     def test_triple_term_roundtrip(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'trig')
@@ -379,7 +379,7 @@ class TestTriG12RoundTrip:
         assert tt in objs
 
     def test_length_preserved(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         g.add((ex('stmt1'), ex('confidence'), Literal('0.9')))
@@ -394,20 +394,20 @@ class TestTriG12RoundTrip:
 
 class TestVersionDeclarationNT12:
     def test_emitted_when_triple_terms_present(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='nt')
         assert text.startswith('VERSION "1.2"')
 
     def test_not_emitted_for_plain_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='nt')
         assert 'VERSION' not in text
 
     def test_version_line_before_triples(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='nt')
@@ -415,16 +415,16 @@ class TestVersionDeclarationNT12:
         assert lines[0].startswith('VERSION')
 
     def test_parser_skips_version_line(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='nt')
-        g2 = StarLayerGraph()
+        g2 = StarGraph()
         g2.parse(data=text, format='nt')
         assert (None, None, (ex('s'), ex('p'), ex('o'))) in g2
 
     def test_round_trip_preserves_triple_term(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'nt')
@@ -433,29 +433,29 @@ class TestVersionDeclarationNT12:
 
 class TestVersionDeclarationNQ12:
     def test_emitted_when_triple_terms_present(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='nq')
         assert text.startswith('VERSION "1.2"')
 
     def test_not_emitted_for_plain_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='nq')
         assert 'VERSION' not in text
 
     def test_parser_skips_version_line(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='nq')
-        g2 = StarLayerGraph()
+        g2 = StarGraph()
         g2.parse(data=text, format='nq')
         assert (None, None, (ex('s'), ex('p'), ex('o'))) in g2
 
     def test_round_trip_preserves_triple_term(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'nq')
@@ -464,20 +464,20 @@ class TestVersionDeclarationNQ12:
 
 class TestVersionDeclarationTriG12:
     def test_emitted_when_triple_terms_present(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         text = g.serialize(format='trig')
         assert '@version "1.2" .' in text
 
     def test_not_emitted_for_plain_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         text = g.serialize(format='trig')
         assert '@version' not in text
 
     def test_version_before_prefix_declarations(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind('ex', EX)
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
@@ -496,12 +496,12 @@ class TestVersionDeclarationTriG12:
             f'@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n'
             f'ex:stmt rdf:reifies <<( ex:s ex:p ex:o )>> .\n'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=trig, format='trig')
         assert (None, None, (ex('s'), ex('p'), ex('o'))) in g
 
     def test_round_trip_preserves_triple_term(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt1'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'trig')
@@ -522,7 +522,7 @@ class TestRDFXML12Parse:
             f'<ex:p rdf:resource="{EX}o"/>'
             '</rdf:Description></rdf:RDF>'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=xml, format='xml')
         assert (ex('s'), ex('p'), ex('o')) in g
 
@@ -537,27 +537,27 @@ class TestRDFXML12Parse:
             '<ex:age rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">42</ex:age>'
             '</rdf:Description></rdf:RDF>'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=xml, format='xml')
         assert (ex('s'), ex('age'), Literal(42, datatype=XSD.integer)) in g
 
 
 class TestRDFXML12Serialize:
     def test_plain_triple_in_output(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         out = g.serialize(format='xml')
         assert f'{EX}s' in out
         assert f'{EX}o' in out
 
     def test_xml_declaration(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         out = g.serialize(format='xml')
         assert out.startswith('<?xml')
 
     def test_rdf_namespace_declared(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         out = g.serialize(format='xml')
         assert 'http://www.w3.org/1999/02/22-rdf-syntax-ns#' in out
@@ -565,7 +565,7 @@ class TestRDFXML12Serialize:
     def test_triple_term_object_emitted(self):
         # RDF 1.2 XML Syntax sec 2.19: a triple term is rdf:parseType="Triple"
         # wrapping a single <rdf:Description>, not an invented element name.
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         out = g.serialize(format='xml')
@@ -576,13 +576,13 @@ class TestRDFXML12Serialize:
 
 class TestRDFXML12RoundTrip:
     def test_plain_triple(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         _, g2 = round_trip(g, 'xml')
         assert (ex('s'), ex('p'), ex('o')) in g2
 
     def test_triple_term_object(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('alice'), ex('knows'), ex('bob'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         _, g2 = round_trip(g, 'xml')
@@ -590,19 +590,19 @@ class TestRDFXML12RoundTrip:
         assert tt in list(g2.objects(ex('stmt'), RDF_REIFIES))
 
     def test_typed_literal(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), Literal(42, datatype=XSD.integer)))
         _, g2 = round_trip(g, 'xml')
         assert (ex('s'), ex('p'), Literal(42, datatype=XSD.integer)) in g2
 
     def test_lang_literal(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), Literal('bonjour', lang='fr')))
         _, g2 = round_trip(g, 'xml')
         assert (ex('s'), ex('p'), Literal('bonjour', lang='fr')) in g2
 
     def test_length_preserved(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         tt = TripleTerm(ex('s'), ex('p'), ex('o'))
         g.add((ex('stmt'), RDF_REIFIES, tt))
         g.add((ex('stmt'), ex('confidence'), Literal('0.9')))
@@ -615,7 +615,7 @@ class TestRDFXML12RoundTrip:
         # rdf:parseType="Triple" nesting (an extrapolation beyond the spec's
         # single-level example, since RDF 1.2's abstract model permits nesting
         # and nothing in the XML grammar forbids it).
-        g = StarLayerGraph()
+        g = StarGraph()
         inner = TripleTerm(ex('bob'), ex('knows'), ex('dave'))
         outer = TripleTerm(ex('alice'), ex('believes'), inner)
         g.add((ex('r'), ex('about'), outer))
@@ -647,7 +647,7 @@ class TestRDFXML12SpecInterop:
             '<ex:prop>foo</ex:prop>'
             '</rdf:Description></rdf:RDF>'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=xml, format='xml')
         base = URIRef('http://example.org/')
         prop = URIRef('http://example.org/stuff/1.0/prop')
@@ -672,7 +672,7 @@ class TestRDFXML12SpecInterop:
             '<ex:prop>foo</ex:prop>'
             '</rdf:Description></rdf:RDF>'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=xml, format='xml')
         base = URIRef('http://example.org/')
         prop = URIRef('http://example.org/stuff/1.0/prop')
@@ -689,17 +689,17 @@ class TestRDFXML12SpecInterop:
 
 class TestN3AliasGraph:
     def test_parse_plain_triples(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=f'@prefix ex: <{EX}> . ex:s ex:p ex:o .', format='n3')
         assert (ex('s'), ex('p'), ex('o')) in g
 
     def test_parse_text_n3_mimetype_alias(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=f'@prefix ex: <{EX}> . ex:s ex:p ex:o .', format='text/n3')
         assert (ex('s'), ex('p'), ex('o')) in g
 
     def test_parse_triple_term_content(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(
             data=(
                 f'@prefix ex: <{EX}> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . '
@@ -714,18 +714,18 @@ class TestN3AliasGraph:
             f'@prefix ex: <{EX}> . '
             '{ ?x ex:parent ?y . ?y ex:parent ?z } => { ?x ex:grandparent ?z } .'
         )
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(FormatError):
             g.parse(data=n3_rule, format='n3')
 
     def test_serialize_default(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         out = g.serialize(format='n3')
         assert f'<{EX}' in out
 
     def test_serialize_triple_term_as_turtle12_syntax(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('claim'), RDF_REIFIES, TripleTerm(ex('bob'), ex('knows'), ex('carol'))))
         out = g.serialize(format='n3')
         assert '<<(' in out
@@ -736,7 +736,7 @@ class TestN3AliasGraph:
 
 
 def round_trip_graph_with_tt(format):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ex('claim'), RDF_REIFIES, TripleTerm(ex('bob'), ex('knows'), ex('carol'))))
     text, g2 = round_trip(g, format)
     return text, g2
@@ -744,12 +744,12 @@ def round_trip_graph_with_tt(format):
 
 class TestN3AliasDataset:
     def test_parse_lands_in_default_graph(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(data=f'@prefix ex: <{EX}> . ex:s ex:p ex:o .', format='n3')
         assert (ex('s'), ex('p'), ex('o')) in ds.default_graph
 
     def test_parse_triple_term_content(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(
             data=(
                 f'@prefix ex: <{EX}> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . '
@@ -760,7 +760,7 @@ class TestN3AliasDataset:
         assert (None, None, (ex('bob'), ex('knows'), ex('carol'))) in ds.default_graph
 
     def test_serialize_flattens_like_turtle12(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.default_graph.add((ex('s'), ex('p'), ex('o')))
         out = ds.serialize(format='n3')
         assert f'<{EX}' in out
@@ -770,9 +770,9 @@ class TestN3AliasDataset:
             f'@prefix ex: <{EX}> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . '
             'ex:claim rdf:reifies <<( ex:bob ex:knows ex:carol )>> .'
         )
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(data=n3_text, format='n3')
         out = ds.serialize(format='n3')
-        ds2 = StarLayerDataset()
+        ds2 = StarDataset()
         ds2.parse(data=out, format='n3')
         assert (None, None, (ex('bob'), ex('knows'), ex('carol'))) in ds2.default_graph

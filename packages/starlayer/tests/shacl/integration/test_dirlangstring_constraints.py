@@ -1,5 +1,5 @@
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -8,7 +8,7 @@ from ._rdflib_view import rd
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
 # RDF 1.2's rdf:dirLangString (direction-tagged language strings, added to
-# starlayer.graph this session via StarLayerGraph's DirLangString) exposed a
+# starlayer.graph this session via StarGraph's DirLangString) exposed a
 # hard crash and three real correctness bugs once wired into starShacl:
 #
 # 1. Any data graph containing a DirLangString value crashed validate()
@@ -40,14 +40,14 @@ def _violation_components(result) -> list:
     return [o for _, _, o in rd(result.report_graph).triples((None, SH.sourceConstraintComponent, None))]
 
 
-def _data(ttl: str) -> StarLayerGraph:
-    data = StarLayerGraph()
+def _data(ttl: str) -> StarGraph:
+    data = StarGraph()
     data.parse(data=ttl, format="turtle")
     return data
 
 
-def _shapes(ttl: str) -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes(ttl: str) -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(data=ttl, format="turtle")
     return shapes
 

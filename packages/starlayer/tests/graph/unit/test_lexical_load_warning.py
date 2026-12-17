@@ -6,8 +6,7 @@ import warnings
 
 import pyoxigraph as ox
 import pytest
-
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.lexical import rewritten_count, stored_form
 from starlayer.shacl.engine.terms import StarLayerFidelityWarning
 
@@ -32,7 +31,7 @@ def _triple(literal):
 
 
 def test_parse_warns_once_and_names_the_rewritten_literals():
-    g = StarLayerGraph()
+    g = StarGraph()
     (w,) = _fidelity(lambda: g.parse(data=PFX + 'ex:a ex:p "04"^^xsd:integer, "1"^^xsd:boolean, "4.50"^^xsd:decimal, "x" , 7 .', format="turtle"))
     text = str(w.message)
     assert text.startswith("3 literals were stored in a different form than written")
@@ -41,26 +40,26 @@ def test_parse_warns_once_and_names_the_rewritten_literals():
 
 
 def test_parse_warns_at_the_callers_line():
-    g = StarLayerGraph()
+    g = StarGraph()
     (w,) = _fidelity(lambda: g.parse(data=PFX + 'ex:a ex:p "04"^^xsd:integer .', format="turtle"))
     assert w.filename == __file__
 
 
 def test_parse_of_literals_that_are_already_canonical_does_not_warn():
-    g = StarLayerGraph()
+    g = StarGraph()
     assert _fidelity(lambda: g.parse(data=PFX + 'ex:a ex:p 4, true, 4.5, "x", "x"@en, "2026-01-01"^^xsd:date, <http://example.org/b> .', format="turtle")) == []
     assert rewritten_count(g.store) == 0
 
 
 def test_a_derived_integer_type_is_reported_as_retyped():
-    g = StarLayerGraph()
+    g = StarGraph()
     (w,) = _fidelity(lambda: g.parse(data=PFX + 'ex:a ex:p "300"^^xsd:byte .', format="turtle"))
     assert '"300"^^xsd:byte as "300"^^xsd:integer' in str(w.message)
 
 
 @pytest.mark.parametrize("write", ["add", "extend", "addN"])
 def test_add_extend_and_addN_warn(write):
-    g = StarLayerGraph()
+    g = StarGraph()
     triple = _triple(_lit("05"))
     calls = {
         "add": lambda: g.add(triple),
@@ -72,20 +71,20 @@ def test_add_extend_and_addN_warn(write):
 
 
 def test_the_count_adds_up_over_several_loads():
-    g = StarLayerGraph()
+    g = StarGraph()
     _fidelity(lambda: g.add(_triple(_lit("05"))))
     _fidelity(lambda: g.add(_triple(_lit("06"))))
     assert rewritten_count(g.store) == 2
 
 
 def test_a_dataset_load_warns():
-    d = StarLayerDataset()
+    d = StarDataset()
     (w,) = _fidelity(lambda: d.parse(data=PFX + 'ex:a ex:p "04"^^xsd:integer .', format="turtle"))
     assert "1 literal was stored" in str(w.message)
 
 
 def test_the_warning_is_filterable():
-    g = StarLayerGraph()
+    g = StarGraph()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("ignore", StarLayerFidelityWarning)
         g.parse(data=PFX + 'ex:a ex:p "04"^^xsd:integer .', format="turtle")
@@ -93,7 +92,7 @@ def test_the_warning_is_filterable():
 
 
 def test_a_shapes_graph_load_warns_too():
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     (w,) = _fidelity(lambda: shapes.parse(data=PFX + '@prefix sh: <http://www.w3.org/ns/shacl#> . ex:S sh:property [ sh:hasValue "1"^^xsd:boolean ] .', format="turtle"))
     assert '"1"^^xsd:boolean as "true"' in str(w.message)
 

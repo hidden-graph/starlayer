@@ -7,7 +7,7 @@ import threading
 import warnings
 
 import pytest
-from starlayer import StarLayerGraph
+from starlayer import StarGraph
 from starlayer.errors import ShapeError
 from starlayer.shacl import apply_rules, validate
 
@@ -15,7 +15,7 @@ PRE = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <urn:ex:> .\n"
 
 
 def _graph(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 

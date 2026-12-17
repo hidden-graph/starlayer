@@ -83,11 +83,11 @@ def _same(path: Path, before: bytes | None) -> bool:
 def _trig_isomorphic(a: bytes, b: bytes) -> bool:
     import pyoxigraph as ox
     from codekg import BUILD_GRAPH_IRI
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
     from starlayer.graph.rdfc_native import isomorphic
 
     def graphs(data: bytes) -> dict:
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(data=data.decode("utf-8"), format="trig")
         # The build stamp (time, commit) differs on every build by design; it is not part of what was extracted.
         out = {}

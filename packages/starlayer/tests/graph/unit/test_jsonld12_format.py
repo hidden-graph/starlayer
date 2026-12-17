@@ -16,7 +16,7 @@ silent failure mode.
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 EX = 'http://example.org/'
 
@@ -27,23 +27,23 @@ def ex(local):
 
 class TestJsonld12IsRejectedAsUnrecognized:
     def test_graph_serialize_rejects(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), ex('o')))
         with pytest.raises(ValueError):
             g.serialize(format='jsonld12')
 
     def test_graph_parse_rejects(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(ValueError):
             g.parse(data='{}', format='jsonld12')
 
     def test_dataset_serialize_rejects(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.default_graph.add((ex('s'), ex('p'), ex('o')))
         with pytest.raises(ValueError):
             ds.serialize(format='jsonld12')
 
     def test_dataset_parse_rejects(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         with pytest.raises(ValueError):
             ds.parse(data='{}', format='jsonld12')

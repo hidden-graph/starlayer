@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from starlayer.graph import StarLayerDataset as Dataset
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarDataset as Dataset
+from starlayer.graph import StarGraph as Graph
 from tests.support.terms import RDF, RDFS, NamedNode, lit
 
 

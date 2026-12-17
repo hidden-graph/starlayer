@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import OWL, RDF, BNode, URIRef
 from starlayer.graph.manchester.parser import parse_manchester
@@ -30,7 +30,7 @@ UNORDERED_LIST_PREDICATES = (
 # Order *is* significant here: owl:propertyChainAxiom is left as a real rdf:List.
 
 
-Graph = StarLayerGraph
+Graph = StarGraph
 
 
 def to_graph(triples) -> Graph:

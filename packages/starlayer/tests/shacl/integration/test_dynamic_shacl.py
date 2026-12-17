@@ -5,7 +5,7 @@ Each parameter is checked against a static twin: the shape that writes the value
 
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import validate
 from starlayer.shacl.engine.dynamic import Dynamic
 from starlayer.shacl.engine.terms import engine_view
@@ -19,13 +19,13 @@ PREFIXES = """
 """
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
 
-def shape(body: str, target: str = "sh:targetClass ex:Person") -> StarLayerGraph:
+def shape(body: str, target: str = "sh:targetClass ex:Person") -> StarGraph:
     return graph(f"ex:S a sh:NodeShape ; {target} ; sh:property [ sh:path ex:v ; {body} ] .")
 
 
@@ -34,7 +34,7 @@ def outcome(report) -> list:
 
 
 # Two countries state the limit; a person's limit is the one their country states.
-def people(rows: list, limits: dict) -> StarLayerGraph:
+def people(rows: list, limits: dict) -> StarGraph:
     lines = [f"ex:{c} ex:limit {lim} ." for c, lim in limits.items()]
     for name, country, values in rows:
         lines.append(f"ex:{name} a ex:Person ; ex:country ex:{country} ; " + " ; ".join(f"ex:v {v}" for v in values) + " .")
@@ -285,9 +285,9 @@ def test_the_value_type_parameters_pass_the_meta_check_when_computed(parameter, 
 
 
 def _form(shapes_ttl: str, data_ttl: str, node: str | None):
+    from rdflib import URIRef
     from starlayer.graph.rdflib_bridge import foreign_to_engine
     from starlayer.shacl import build_form
-    from rdflib import URIRef
 
     form = build_form(node_shape=foreign_to_engine(URIRef("http://example.org/PS")), shapes_graph=graph(shapes_ttl), data_graph=graph(data_ttl))
     if node is not None:
@@ -326,9 +326,9 @@ def test_a_form_of_a_shape_with_no_expression_says_nothing_computed():
 
 
 def test_the_fragment_keeps_what_a_computed_parameter_reads():
-    from starlayer.shacl import extract_subgraph
-    from starlayer.graph.rdflib_bridge import foreign_to_engine
     from rdflib import URIRef
+    from starlayer.graph.rdflib_bridge import foreign_to_engine
+    from starlayer.shacl import extract_subgraph
 
     data = graph("ex:X ex:minAge 18 . ex:X ex:note \"unrelated\" . ex:a a ex:Person ; ex:country ex:X ; ex:v 20 ; ex:other 1 .")
     shapes = shape("sh:minInclusive [ shnex:pathValues ( ex:country ex:minAge ) ]")

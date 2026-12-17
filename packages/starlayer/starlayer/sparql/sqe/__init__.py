@@ -8,7 +8,7 @@ FROM NAMED, SERVICE and VERSION, and SPARQL Update (``sqe:UpdateRequest``).
 
 This package holds the vocabulary (``sqe.SQE``) and the pieces behind the public functions, which live in
 ``starlayer.sparql`` and cover SPARQL, Update and SRL alike: ``sparql_to_tree`` (text to tree), ``tree_to_sparql`` (tree to text; run
-the text with ``StarLayerGraph.query()``) and ``validate_sparql_tree`` (SHACL, then each tree that conforms is written out as text and read back with the library's own parser; nothing is run). ``to_text.render_sqe_tree`` and ``shapes.validate_tree`` are the pieces
+the text with ``StarGraph.query()``) and ``validate_sparql_tree`` (SHACL, then each tree that conforms is written out as text and read back with the library's own parser; nothing is run). ``to_text.render_sqe_tree`` and ``shapes.validate_tree`` are the pieces
 those two call.
 
 No separate ``ontology_graph()``/``shapes_graph()`` of its own either -
@@ -22,7 +22,7 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-# Names are imported on first use (PEP 562), so ``import starlayer.sparql.sqe`` stays cheap. The trees are ``StarLayerGraph``s of
+# Names are imported on first use (PEP 562), so ``import starlayer.sparql.sqe`` stays cheap. The trees are ``StarGraph``s of
 # pyoxigraph terms and nothing here needs rdflib.
 _LAZY = {
     "SQE": "vocab",

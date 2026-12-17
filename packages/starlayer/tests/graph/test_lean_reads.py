@@ -1,9 +1,8 @@
-"""``StarLayerGraph._objects_list`` / ``_subjects_list`` (the SHACL engine's path reads) give what ``objects`` / ``subjects`` give."""
+"""``StarGraph._objects_list`` / ``_subjects_list`` (the SHACL engine's path reads) give what ``objects`` / ``subjects`` give."""
 
 import pyoxigraph as ox
 import pytest
-
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 A, B, C, P, Q = (ox.NamedNode(f"urn:x:{n}") for n in "abcpq")
 BN = ox.BlankNode("bn")
@@ -11,7 +10,7 @@ LIT = ox.Literal("v")
 
 
 def _graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     for t in [(A, P, B), (A, P, LIT), (A, P, BN), (A, Q, C), (BN, P, B), (C, P, B)]:
         g.add(t)
     return g
@@ -32,7 +31,7 @@ def test_subjects_list_matches_subjects(obj, predicate):
 
 
 def test_a_union_counts_a_triple_held_by_two_graphs_once():
-    ds = StarLayerDataset(default_union=True)
+    ds = StarDataset(default_union=True)
     for name in (ox.NamedNode("urn:g:1"), ox.NamedNode("urn:g:2")):
         ds.store.add(ox.Quad(A, P, B, name))
     assert list(ds._objects_list(A, P)) == list(ds.objects(A, P)) == [B]

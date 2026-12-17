@@ -14,7 +14,7 @@ pytest -q tests/integration
 
 ## 2. Verify the contract
 
-- Confirm the graph contract is enforced: `StarLayerGraph` or plain `rdflib.Graph` accepted (auto-normalized), anything else rejected.
+- Confirm the graph contract is enforced: `StarGraph` or plain `rdflib.Graph` accepted (auto-normalized), anything else rejected.
 - Confirm diagnostics fields are present in validation/rules results.
 
 ## 3. Check docs are current

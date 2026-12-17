@@ -1,5 +1,5 @@
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -14,14 +14,14 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 # that itself conforms to ex:ProvenanceShape (has an ex:date and ex:author).
 
 
-def _shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_reification_person_age.ttl"), format="turtle")
     return shapes
 
 
 def test_conforms_when_reifier_has_full_provenance() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -42,7 +42,7 @@ def test_conforms_when_reifier_has_full_provenance() -> None:
 
 
 def test_violates_when_no_reifier_present() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -63,7 +63,7 @@ def test_violates_when_no_reifier_present() -> None:
 
 
 def test_violates_when_reifier_missing_required_provenance_property() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -91,7 +91,7 @@ def test_reification_required_string_literal_false_is_rejected_not_silently_enab
     sh:reificationRequired "false" was silently *enabling* the check
     instead of disabling it. Now raises a clean ShapeError instead.
     """
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -101,7 +101,7 @@ def test_reification_required_string_literal_false_is_rejected_not_silently_enab
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .

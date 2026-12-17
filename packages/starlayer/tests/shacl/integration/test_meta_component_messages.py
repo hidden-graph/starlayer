@@ -3,8 +3,7 @@ generic wording ("Needs at least 1 value", "violates sh:node", "violates sh:or")
 ``sh:labelTemplate`` that no parameter has is reported."""
 
 import pytest
-
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import ShapeError
 from starlayer.shacl.meta_shapes import meta_validate
 

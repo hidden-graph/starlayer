@@ -5,7 +5,7 @@ import warnings
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.srl import StarRuleSet
 from tests.support.terms import NamedNode, lit
 

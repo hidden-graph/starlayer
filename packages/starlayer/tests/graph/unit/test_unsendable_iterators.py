@@ -12,12 +12,12 @@ import pytest
 SCRIPT = textwrap.dedent(
     """
     import gc, sys, threading
-    from starlayer import StarLayerGraph, StarLayerDataset
+    from starlayer import StarGraph, StarDataset
 
     N = int(sys.argv[1])
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="@prefix ex: <http://example.org/> . " + " ".join(f"ex:s{i} ex:p ex:o{i} ." for i in range(N)), format="turtle")
-    d = StarLayerDataset()
+    d = StarDataset()
     d.parse(data="@prefix ex: <http://example.org/> . " + " ".join(f"ex:s{i} ex:p ex:o{i} ." for i in range(N)), format="turtle")
     view = g.engine_view()
     box = []
@@ -62,8 +62,8 @@ def test_unexhausted_readers_dropped_by_another_thread_do_not_crash(size):
 REPRO = textwrap.dedent(
     """
     import threading, gc
-    from starlayer import StarLayerGraph
-    g = StarLayerGraph(); g.parse(data="@prefix ex: <http://example.org/> . " + " ".join(f"ex:s{i} ex:p ex:o{i} ." for i in range(200)), format="turtle")
+    from starlayer import StarGraph
+    g = StarGraph(); g.parse(data="@prefix ex: <http://example.org/> . " + " ".join(f"ex:s{i} ex:p ex:o{i} ." for i in range(200)), format="turtle")
     box = []
     def make():
         for _ in range(200):

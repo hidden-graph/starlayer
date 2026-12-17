@@ -3,7 +3,7 @@
 import warnings
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, evaluate
 from tests.support.terms import XSD, Namespace, lit
 
@@ -16,12 +16,12 @@ PREFIXES = (
 
 
 def _values(expression: str, data: str = "ex:a ex:in 0 ."):
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:out ; sh:values {expression} ] .",
         format="turtle",
     )
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(data=PREFIXES + data, format="turtle")
     result = evaluate(graph, shapes)
     return sorted(result.objects(EX.a, EX.out), key=str)
@@ -76,9 +76,9 @@ def test_order_by_over_mixed_types_does_not_crash_and_sorts_numbers_first():
 def _conforms(shapes_ttl, data_ttl):
     from starlayer.shacl import validate
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=PREFIXES + shapes_ttl, format="turtle")
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=PREFIXES + data_ttl, format="turtle")
     return validate(data, shapes, meta_shacl=False).conforms
 

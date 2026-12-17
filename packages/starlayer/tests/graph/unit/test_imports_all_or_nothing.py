@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.imports import ImportProblems, graph_imports
 from starlayer.shacl import StarShaclProcessor, validate
 from starlayer.sparql import srl
@@ -26,16 +26,16 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def importing(root: str, *iris: ox.NamedNode, **kw) -> StarLayerGraph:
-    g = StarLayerGraph(**kw)
+def importing(root: str, *iris: ox.NamedNode, **kw) -> StarGraph:
+    g = StarGraph(**kw)
     g.add((n(root), RDF_TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n(root), IMPORTS, iri))
     return g
 
 
-def ontology(iri: ox.NamedNode, *more: tuple) -> StarLayerGraph:
-    g = StarLayerGraph()
+def ontology(iri: ox.NamedNode, *more: tuple) -> StarGraph:
+    g = StarGraph()
     g.add((iri, RDF_TYPE, ONTOLOGY))
     for t in more:
         g.add(t)
@@ -125,16 +125,16 @@ def test_resolution_happens_before_any_reasoning(monkeypatch):
 
 def test_a_rule_sets_imports_are_resolved_before_the_regime_runs(monkeypatch):
     calls = []
-    real = StarLayerGraph.infer
+    real = StarGraph.infer
 
     def spy(self, *a, **k):
         calls.append(1)
         return real(self, *a, **k)
 
-    monkeypatch.setattr(StarLayerGraph, "infer", spy)
+    monkeypatch.setattr(StarGraph, "infer", spy)
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     with pytest.raises(ExecutionError):
-        ruleset.infer(StarLayerGraph(), entailment=ENTAILMENT.RDFS)
+        ruleset.infer(StarGraph(), entailment=ENTAILMENT.RDFS)
     assert calls == []
 
 
@@ -150,7 +150,7 @@ def test_ignore_imports_skips_every_kind():
     data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
-    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=True, imports_loader=loader))
+    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=True, imports_loader=loader))
     assert loader.calls == []
 
 
@@ -212,7 +212,7 @@ def test_a_loader_that_returns_the_wrong_kind_gets_the_named_error():
     assert "expected a graph or None for a graph import" in str(caught.value)
 
     def returns_graph(iri):
-        return StarLayerGraph()
+        return StarGraph()
 
     with pytest.raises(ExecutionError) as caught:
         srl.resolve_imports(StarRuleSet(f"IMPORTS <{EX}r>\n"), returns_graph)
@@ -226,7 +226,7 @@ def test_an_ont_graphs_imports_are_resolved_for_infer_and_query(regime):
     schema = ontology(n("schema"), (n("Dog"), RDFS_SUBCLASS, n("Animal")))
     loader = Loader({n("schema"): schema})
     ont = importing("ont", n("schema"))
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((n("rex"), RDF_TYPE, n("Dog")))
     inferred = data.infer(entailment=StarEntailment(regime, ont_graph=ont, imports_loader=loader))
     assert (n("rex"), RDF_TYPE, n("Animal")) in inferred
@@ -236,7 +236,7 @@ def test_an_ont_graphs_imports_are_resolved_for_infer_and_query(regime):
 
 
 def test_an_ont_graphs_unresolved_import_is_an_error_for_infer_and_query():
-    data = StarLayerGraph()
+    data = StarGraph()
     ont = importing("ont", n("schema"))
     for call in (lambda: data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)), lambda: data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))):
         with pytest.raises(ExecutionError) as caught:
@@ -247,14 +247,14 @@ def test_an_ont_graphs_unresolved_import_is_an_error_for_infer_and_query():
 def test_an_ont_graph_given_as_triples_has_its_imports_resolved_too():
     triples = [(n("ont"), IMPORTS, n("schema"))]
     with pytest.raises(ExecutionError) as caught:
-        StarLayerGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=triples))
+        StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=triples))
     assert caught.value.unresolved == (n("schema"),)
 
 
 def test_the_ont_graph_uses_its_own_loader_then_the_data_graphs():
     schema = ontology(n("schema"))
     own, data_loader = Loader({n("schema"): schema}), Loader({n("schema"): schema})
-    data = StarLayerGraph(imports_loader=data_loader)
+    data = StarGraph(imports_loader=data_loader)
     data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema"), imports_loader=own)))
     assert own.calls == [n("schema")] and data_loader.calls == []
     data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("ont", n("schema"))))
@@ -289,7 +289,7 @@ def test_a_star_query_loader_beats_the_graph_and_a_call_beats_the_star_query():
 def test_a_processor_loader_beats_the_graph_and_a_call_beats_the_processor():
     call, bound, graph = _loaders()
     shapes = importing("shapes", n("schema"), imports_loader=graph)
-    data = StarLayerGraph()
+    data = StarGraph()
     StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(imports_loader=bound)).validate(data)
     assert bound.calls == [n("schema")] and graph.calls == []
     shapes2 = importing("shapes", n("schema"), imports_loader=graph)
@@ -301,7 +301,7 @@ def test_a_rule_sets_bound_loader_is_used_and_a_calls_beats_it():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
     ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", entailment=StarEntailment(imports_loader=lambda iri: seen.append("bound") or docs, ignore_imports=True))
-    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs))
+    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs))
     assert seen == ["call"]  # a call's object replaces the bound one as a whole: the bound loader is not asked
-    ruleset.infer(StarLayerGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=ruleset.entailment.imports_loader))
+    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=ruleset.entailment.imports_loader))
     assert seen == ["call", "bound"]

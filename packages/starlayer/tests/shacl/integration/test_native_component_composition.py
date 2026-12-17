@@ -17,7 +17,7 @@ merge-after behavior.
 """
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import NS as Namespace
 
@@ -37,13 +37,13 @@ def _validate(data_ttl: str, shapes_ttl: str, **kwargs):
 
 def _validate_rdf12(data_ttl12: str, shapes_ttl: str, **kwargs):
     # sh:reifierShape/sh:reificationRequired need real RDF-1.2 triple-term
-    # identity (rdf:reifies), which only StarLayerGraph's turtle12 parser
+    # identity (rdf:reifies), which only StarGraph's turtle12 parser
     # produces - a plain rdflib.Graph can't represent it.
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=data_ttl12, format="turtle")
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=shapes_ttl, format="turtle")
     return StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False, **kwargs)
 

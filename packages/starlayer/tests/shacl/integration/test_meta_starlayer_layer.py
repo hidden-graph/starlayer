@@ -5,7 +5,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer import starontology
 from starlayer.errors import ShapeError, reraise_unless
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ExecutionError, ShapeError, StarShaclProcessor
 from starlayer.shacl.engine.api import validate as engine_validate

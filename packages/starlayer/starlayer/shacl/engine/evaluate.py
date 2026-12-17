@@ -22,7 +22,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from starlayer.shacl.engine import components  # noqa: F401  (registers the constraint components)
+from starlayer.shacl.engine import (
+    components,  # noqa: F401  (registers the constraint components)
+)
 from starlayer.shacl.engine.deactivation import deactivated_at
 from starlayer.shacl.engine.executor import Context, _deactivated
 from starlayer.shacl.engine.plan import SH, Plan
@@ -50,7 +52,7 @@ def evaluate(
     shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
     of those predicates. ``validate`` makes the evaluation conformance-gated (module docstring). Returns a new graph (an
-    ``StarLayerGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
+    ``StarGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
     the object's ``imports_loader`` and ``ignore_imports`` override them).
     """
     from starlayer.graph.entailment import star_entailment

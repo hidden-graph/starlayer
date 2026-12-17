@@ -4,9 +4,9 @@ engine raises ``ShapeError``. SPARQL's REGEX disagrees with the engine on valid 
 asks a function instead."""
 
 import pyoxigraph as ox
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import meta_validate
 

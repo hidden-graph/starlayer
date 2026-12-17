@@ -13,7 +13,7 @@ import pickle
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError, ShapeError
-from starlayer.graph import StarLayerGraph, unresolved_imports
+from starlayer.graph import StarGraph, unresolved_imports
 from starlayer.graph.imports import is_builtin_import, resolve_or_raise
 
 EX = "http://example.org/"
@@ -28,16 +28,16 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def ontology(iri: ox.NamedNode, *more: tuple) -> StarLayerGraph:
-    g = StarLayerGraph()
+def ontology(iri: ox.NamedNode, *more: tuple) -> StarGraph:
+    g = StarGraph()
     g.add((iri, RDF_TYPE, ONTOLOGY))
     for t in more:
         g.add(t)
     return g
 
 
-def importing(*iris: ox.NamedNode) -> StarLayerGraph:
-    g = StarLayerGraph()
+def importing(*iris: ox.NamedNode) -> StarGraph:
+    g = StarGraph()
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n("root"), IMPORTS, iri))
@@ -115,7 +115,7 @@ def test_a_loader_that_returns_none_is_the_error_not_a_skip():
 
 def test_a_loader_that_returns_a_graph_without_the_iri_as_a_subject_is_the_error():
     g = importing(n("a"))
-    other = StarLayerGraph()
+    other = StarGraph()
     other.add((n("x"), n("p"), n("y")))
     with pytest.raises(ExecutionError) as caught:
         g.resolve_imports(imports_loader=lambda iri: other)
@@ -229,7 +229,7 @@ def test_a_self_import_terminates_and_needs_no_loader():
 
 
 def test_an_import_object_that_is_not_an_iri_is_a_format_error_of_kind_owl_for_a_graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((n("root"), IMPORTS, ox.Literal("not an iri")))
     with pytest.raises(FormatError) as caught:
         g.resolve_imports()
@@ -240,7 +240,7 @@ def test_an_import_object_that_is_not_an_iri_is_a_format_error_of_kind_owl_for_a
 
 
 def test_resolve_or_raise_takes_the_error_for_a_malformed_declaration_from_the_caller():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((n("root"), IMPORTS, ox.Literal("x")))
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile"):
         resolve_or_raise(g, None, False, malformed=lambda term: ShapeError("bad", kind="compile"))

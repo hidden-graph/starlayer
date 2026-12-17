@@ -5,7 +5,7 @@ still conforms in its fragment."""
 from __future__ import annotations
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import extract_subgraph, validate
 
 PREFIXES = """
@@ -15,8 +15,8 @@ PREFIXES = """
 A = ox.NamedNode("http://example.org/a")
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

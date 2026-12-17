@@ -79,7 +79,12 @@ def prefixed_path(shapes: Any, node: Any, data: Any | None = None) -> str:
 def path_forms(shapes: Any, node: Any, data: Any | None = None) -> set[str]:
     """Every text that names the path ``node``: the canonical key, the prefixed Turtle of :func:`prefixed_path` (with the prefixes of ``shapes`` alone,
     and with those of ``data`` as well), and the two SPARQL writings (full IRIs, prefixed), which a caller may give in place of Turtle."""
-    from starlayer.shacl.engine.paths import canonical_path_text, canonical_sparql_path_text, parse_path, path_text
+    from starlayer.shacl.engine.paths import (
+        canonical_path_text,
+        canonical_sparql_path_text,
+        parse_path,
+        path_text,
+    )
     from starlayer.shacl.engine.text import Words
 
     try:
@@ -95,11 +100,11 @@ def path_forms(shapes: Any, node: Any, data: Any | None = None) -> set[str]:
 
 def path_from_text(shapes: Any, given: str) -> str | None:
     """The canonical key of the path ``given`` writes in Turtle (with the prefixes of ``shapes``), or ``None`` when it is not a Turtle path."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl.engine.paths import canonical_path_text, parse_path
 
     prefixes = "".join(f"@prefix {prefix}: <{namespace}> .\n" for prefix, namespace in shapes.namespaces() if prefix)
-    holder = StarLayerGraph()
+    holder = StarGraph()
     try:
         holder.parse(data=f"{prefixes}@prefix sh: <http://www.w3.org/ns/shacl#> .\n[] sh:path {given} .", format="turtle")
         node = next(iter(holder.objects(None, SH.path)))

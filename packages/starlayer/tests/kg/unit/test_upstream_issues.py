@@ -13,7 +13,7 @@ from codekg import (
     CURATED_GRAPH_IRI,
     get_codekg_dataset,
 )
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from tests.support.terms import DCTERMS, RDF, lit, set_triple
 from tests.support.terms import text as term_text
 

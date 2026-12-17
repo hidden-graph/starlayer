@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.execution.sparql_text import strip_version_directive
 from starlayer.sparql.parse_sparql import parse_sparql as prepare_query_12
 from starlayer.sparql.parse_sparql import parse_sparql_update as prepare_update_12
@@ -89,27 +89,27 @@ def _data_format(entry) -> str:
 
 
 # A fixture's data may define named graphs (TriG/N-Quads) - those need a
-# real multi-graph StarLayerDataset, not a single StarLayerGraph (which
+# real multi-graph StarDataset, not a single StarGraph (which
 # raises "You performed a query operation requiring a dataset" the moment a
 # query uses GRAPH against data that was never loaded into any graph at all
-# - a lone StarLayerGraph has no notion of a graph name other than its own).
+# - a lone StarGraph has no notion of a graph name other than its own).
 # Same convention already used by starlayer.graph's own
 # tests/w3c_sparql12/test_w3c_sparql12_eval.py::_new_graph - this harness
-# previously always constructed a plain StarLayerGraph() regardless of the
+# previously always constructed a plain StarGraph() regardless of the
 # data file's actual format, confirmed a real, reproducible false failure
 # for every eval-triple-terms fixture backed by data-4.trig (graphs-1,
 # graphs-2, expr-1): querying a GRAPH clause against data that was silently
-# merged into one ungraphed StarLayerGraph instead of a real multi-graph
+# merged into one ungraphed StarGraph instead of a real multi-graph
 # Dataset gave wrong (usually empty) results, misattributed at the time to
 # a starlayer.graph in-memory-backend or algebra-round-trip bug - neither was at
 # fault, this harness was simply loading the data into the wrong container.
 _DATASET_FORMATS = {"trig", "nq"}
 
 
-def _new_graph(entry) -> StarLayerGraph | StarLayerDataset:
+def _new_graph(entry) -> StarGraph | StarDataset:
     if entry.data_file and _data_format(entry) in _DATASET_FORMATS:
-        return StarLayerDataset()
-    return StarLayerGraph()
+        return StarDataset()
+    return StarGraph()
 
 
 
@@ -126,7 +126,7 @@ def _stored_form(term):
     if isinstance(term, RdfLiteral) and str(term.datatype) in (xsd + "decimal", xsd + "double"):
         # the Turtle numeric token of the same value, parsed the way the test data is
         token = str(term) if str(term.datatype) == xsd + "decimal" else f"{term}e0"
-        graph = StarLayerGraph()
+        graph = StarGraph()
         graph.parse(data=f"<urn:s> <urn:p> {token} .", format="turtle")
         stored = next(iter(graph.triples((None, None, None))))[2]
         return RdfLiteral(stored.value, datatype=URIRef(str(term.datatype)), normalize=False)

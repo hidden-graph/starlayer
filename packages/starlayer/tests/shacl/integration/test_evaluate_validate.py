@@ -8,7 +8,7 @@ checked as validate() does (computed sh:values included, #202).
 from __future__ import annotations
 
 import pytest
-from starlayer import StarLayerGraph
+from starlayer import StarGraph
 from starlayer.shacl import StarShaclProcessor, validate
 from starlayer.shacl import evaluate as _evaluate
 from tests.support.terms import Namespace, lit, py
@@ -31,8 +31,8 @@ PREFIXES = """
 COUNT = "sh:values [ shnex:count [ shnex:pathValues ex:friend ] ]"
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
@@ -134,13 +134,13 @@ class TestComputedValueDecidesConformance:
         import sys
 
         code = (
-            "from starlayer.graph import StarLayerGraph\n"
+            "from starlayer.graph import StarGraph\n"
             "from starlayer.shacl import evaluate\n"
             f"P = {PREFIXES!r}\n"
-            "s = StarLayerGraph(); s.parse(data=P + '''"
+            "s = StarGraph(); s.parse(data=P + '''"
             "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property "
             "[ sh:path ex:full ; sh:minCount 1 ; sh:values \"v\" ] .''', format='turtle')\n"
-            "d = StarLayerGraph(); d.parse(data=P + 'ex:a a ex:Person .', format='turtle')\n"
+            "d = StarGraph(); d.parse(data=P + 'ex:a a ex:Person .', format='turtle')\n"
             "print(len(evaluate(d, s, validate=True)))\n"
         )
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

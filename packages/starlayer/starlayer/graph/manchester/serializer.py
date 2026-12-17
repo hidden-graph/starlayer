@@ -1,7 +1,7 @@
 """
 starlayer.graph.manchester.serializer
 
-Serialize RDF (a StarLayerGraph) to OWL 2 Manchester Syntax -
+Serialize RDF (a StarGraph) to OWL 2 Manchester Syntax -
 the reverse of starlayer.graph.manchester.parser. A genuinely
 different, harder kind of problem than parsing: parsing is deterministic
 (one syntax, one RDF shape); serializing is *pattern recognition* over a
@@ -892,11 +892,11 @@ def _render_ontology_header(ctx):
 
 
 def serialize_manchester(graph) -> str:
-    """Serialize a StarLayerGraph to OWL 2 Manchester Syntax.
+    """Serialize a StarGraph to OWL 2 Manchester Syntax.
     See this module's docstring for scope and known limitations.
 
     Args:
-        graph: The StarLayerGraph to serialize.
+        graph: The StarGraph to serialize.
 
     Returns:
         The Manchester Syntax serialization of graph.

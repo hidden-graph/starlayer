@@ -155,10 +155,10 @@ def _clip(text: str) -> str:
 
 @functools.lru_cache(maxsize=1)
 def _library():
-    """The stored query library, a ``StarLayerGraph`` (the sqe tree decoders and the SHACL check take it as it is)."""
-    from starlayer.graph import StarLayerGraph
+    """The stored query library, a ``StarGraph`` (the sqe tree decoders and the SHACL check take it as it is)."""
+    from starlayer.graph import StarGraph
 
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(str(LIBRARY_TTL), format="turtle")
     return graph
 
@@ -172,11 +172,11 @@ def _dataset():
 
 @functools.lru_cache(maxsize=1)
 def _kg():
-    """All the code KG's module graphs merged into one ``StarLayerGraph``, plus the curated layer (capabilities and the query library).
+    """All the code KG's module graphs merged into one ``StarGraph``, plus the curated layer (capabilities and the query library).
     Named queries are sent to it as SPARQL text."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.extend(q[:3] for q in _dataset().quads((None, None, None, None)))
     return graph
 
@@ -324,7 +324,7 @@ def validate_library() -> list[str]:
     and checks that it decodes back to SPARQL text.
     """
     import starlayer.shacl
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
     from starlayer.sparql import tree_to_sparql, validate_sparql_tree
 
     library = _library()

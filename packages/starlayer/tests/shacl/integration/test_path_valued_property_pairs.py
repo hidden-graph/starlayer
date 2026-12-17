@@ -1,4 +1,4 @@
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -21,10 +21,10 @@ def _violation_components(result) -> list:
 
 
 def test_path_valued_equals_conforms_via_sequence_path() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_equals.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -41,10 +41,10 @@ def test_path_valued_equals_conforms_via_sequence_path() -> None:
 
 
 def test_path_valued_equals_violates_on_mismatch() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_equals.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -62,10 +62,10 @@ def test_path_valued_equals_violates_on_mismatch() -> None:
 
 
 def test_path_valued_disjoint_violates_when_paths_overlap() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_disjoint.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -83,10 +83,10 @@ def test_path_valued_disjoint_violates_when_paths_overlap() -> None:
 
 
 def test_path_valued_disjoint_conforms_when_no_overlap() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_disjoint.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -103,10 +103,10 @@ def test_path_valued_disjoint_conforms_when_no_overlap() -> None:
 
 
 def test_path_valued_less_than_or_equals_conforms() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_less_than_or_equals.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -123,10 +123,10 @@ def test_path_valued_less_than_or_equals_conforms() -> None:
 
 
 def test_path_valued_less_than_or_equals_allows_equal_values() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_less_than_or_equals.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -143,10 +143,10 @@ def test_path_valued_less_than_or_equals_allows_equal_values() -> None:
 
 
 def test_path_valued_less_than_or_equals_violates() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("shacl12_path_valued_less_than_or_equals.ttl"), format="turtle")
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -166,7 +166,7 @@ def test_path_valued_less_than_or_equals_violates() -> None:
 def test_simple_iri_valued_equals_still_handled_by_pyshacl_directly() -> None:
     # Simple-IRI values (the pre-existing SHACL 1.0/1.1 form) must keep
     # working unchanged - only complex paths are diverted to the native pass.
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -181,7 +181,7 @@ def test_simple_iri_valued_equals_still_handled_by_pyshacl_directly() -> None:
         format="turtle",
     )
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .

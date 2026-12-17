@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import pytest
-from starlayer.graph.core import StarLayerGraph
+from starlayer.graph.core import StarGraph
 from tests.support.skos import skos_validate
 
 _ROOT = pathlib.Path(__file__).resolve().parents[5]
@@ -18,7 +18,7 @@ C = "ex:a a skos:Concept . ex:b a skos:Concept . "
 
 
 def _conforms(body, fmt="turtle"):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=body, format=fmt)
     return skos_validate(g)[0]
 
@@ -61,7 +61,7 @@ def test_ui_baseline_treats_dirlangstring_like_langstring():
 
     t = ("@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
          "@prefix : <http://e/> .\n")
-    sg = StarLayerGraph()
+    sg = StarGraph()
     sg.parse(data=t + ":S a sh:NodeShape ; sh:property [ sh:path :a ; sh:datatype rdf:langString ], "
              "[ sh:path :b ; sh:datatype rdf:dirLangString ] .", format="turtle")
     sh_path = ox.NamedNode("http://www.w3.org/ns/shacl#path")
@@ -170,7 +170,7 @@ def test_registry_descriptions_carry_no_stale_counts():
 
 
 def test_turtle_parts_keeps_a_literal_line_starting_with_at_prefix():
-    from starlayer.graph import StarLayerGraph as Graph
+    from starlayer.graph import StarGraph as Graph
     from starlayer.graph import isomorphic
     from tests.support.terms import NamedNode, lit
 

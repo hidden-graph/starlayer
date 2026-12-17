@@ -255,12 +255,16 @@ def validate(
     if build not in (None, "graph", "text"):
         raise ValueError(f"build must be None, 'graph' or 'text', not {build!r}")
     from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import ontology_graph, resolve_data_view, resolve_run_imports
+    from starlayer.shacl.engine.entailment import (
+        ontology_graph,
+        resolve_data_view,
+        resolve_run_imports,
+    )
 
     cache_key = (id(shapes_graph), shapes_graph_resource) if plan_cache is not None and shapes_graph is not None else None
     if plan is None and cache_key is not None:
         plan = plan_cache.get(cache_key)
-    # the term-model boundary: the inputs are StarLayerGraphs (an rdflib graph is a TypeError); engine terms inside
+    # the term-model boundary: the inputs are StarGraphs (an rdflib graph is a TypeError); engine terms inside
     original_data = data_graph
     data_graph = engine_view(data_graph, "data graph")
     shapes = engine_view(shapes_graph, "shapes graph")

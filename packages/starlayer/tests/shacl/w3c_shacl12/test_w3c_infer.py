@@ -35,7 +35,7 @@ from pathlib import Path
 
 import pytest
 from starlayer.errors import ExecutionError, ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor  # noqa: E402
 
 from .ids import portable_id  # noqa: E402
@@ -80,7 +80,7 @@ def pytest_generate_tests(metafunc):
         )
 
 
-def _resolve_action_graph(entry: ManifestEntry, predicate, new_graph=StarLayerGraph) -> StarLayerGraph:
+def _resolve_action_graph(entry: ManifestEntry, predicate, new_graph=StarGraph) -> StarGraph:
     action = next(entry.graph.objects(entry.iri, MF.action))
     target_iri = next(entry.graph.objects(action, predicate))
     # Fresh copies, not the cached document objects directly - see
@@ -120,7 +120,7 @@ def _same_triples(added: set[tuple], expected: set[tuple]) -> bool:
         return False
     from starlayer.graph.compare import isomorphic
 
-    left, right = StarLayerGraph(), StarLayerGraph()
+    left, right = StarGraph(), StarGraph()
     for triple in added:
         left.add(triple)
     for triple in expected:
@@ -155,5 +155,5 @@ def _check_infer(entry: ManifestEntry, new_graph, known_failures) -> None:
 
 
 def test_w3c_infer(entry: ManifestEntry) -> None:
-    _check_infer(entry, StarLayerGraph, KNOWN_FAILURES)
+    _check_infer(entry, StarGraph, KNOWN_FAILURES)
 

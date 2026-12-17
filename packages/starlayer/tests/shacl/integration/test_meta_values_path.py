@@ -3,9 +3,9 @@ single IRI (GitHub issue #204). Any other path used to derive nothing, silently.
 
 from __future__ import annotations
 
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer import StarLayerGraph
+from starlayer import StarGraph
+from starlayer.errors import reraise_unless
 from starlayer.shacl import ShapeError
 from starlayer.shacl.meta_shapes import meta_validate
 
@@ -25,7 +25,7 @@ PATHS = {
 
 
 def _meta(path: str, predicate: str) -> tuple[bool, str]:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data=PREFIXES
         + f"ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path {path} ; {predicate} 100 ] .",

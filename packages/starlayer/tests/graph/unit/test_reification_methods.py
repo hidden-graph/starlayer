@@ -1,7 +1,7 @@
 """The reification methods all take an optional argument and then answer for everything: reifiers(tt), reified_triples(reifier), annotations(tt)."""
 
 import pyoxigraph as ox
-from starlayer.graph import Namespace, StarLayerDataset, StarLayerGraph
+from starlayer.graph import Namespace, StarDataset, StarGraph
 
 EX = Namespace("http://example.org/")
 T1 = ox.Triple(EX.a, EX.p, EX.b)
@@ -9,7 +9,7 @@ T2 = ox.Triple(EX.a, EX.q, EX.b)
 
 
 def _graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add_reification(EX.r1, T1)
     g.add_reification(EX.r2, T1)
     g.add_reification(EX.r2, T2)
@@ -41,7 +41,7 @@ def test_annotations_of_a_triple_term_and_of_all():
 
 
 def test_the_dataset_versions_keep_the_graph_each_triple_came_from():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.graph(EX.g1).extend(_graph().triples())
     ds.graph(EX.g2).add_reification(EX.r3, T2)
     assert len(ds.reified_triples()) == 4  # r1 and r2 reify T1, r2 and r3 reify T2: four rdf:reifies triples

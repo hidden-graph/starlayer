@@ -1,16 +1,16 @@
 """
 Unit tests for rdf:dirLangString (RDF 1.2 base-direction-tagged literals).
 
-Covers the DirLangString value type, StarLayerGraph read/write interception,
+Covers the DirLangString value type, StarGraph read/write interception,
 Turtle/N-Triples/N-Quads/TriG/RDF-XML/TriX/JSON-LD 1.2 parser and serializer
 round-trips, and the SPARQL 1.2 base-direction functions.
 """
 
 import pyoxigraph as ox
 import pytest
-from starlayer.errors import FormatError
 from rdflib import Literal, URIRef
-from starlayer.graph import StarLayerGraph
+from starlayer.errors import FormatError
+from starlayer.graph import StarGraph
 from starlayer.graph.interop import DIRLANG_NS
 from starlayer.graph.rdflib_model.dirlangstring import (
     DirLangString,
@@ -29,7 +29,7 @@ def ex(local):
 
 
 def dls(value, lang, direction):
-    """A directional language-tagged literal as a pyoxigraph term (what StarLayerGraph stores and returns)."""
+    """A directional language-tagged literal as a pyoxigraph term (what StarGraph stores and returns)."""
     return ox.Literal(value, language=lang, direction=ox.BaseDirection.LTR if direction == "ltr" else ox.BaseDirection.RTL)
 
 
@@ -43,7 +43,7 @@ FALSE = ox.Literal("false", datatype=ox.NamedNode(XSD_BOOL))
 
 def round_trip(g, fmt):
     text = g.serialize(format=fmt)
-    g2 = StarLayerGraph()
+    g2 = StarGraph()
     g2.parse(data=text, format=fmt)
     return text, g2
 
@@ -105,44 +105,44 @@ class TestEncodeDecode:
 
 
 # ---------------------------------------------------------------------------
-# StarLayerGraph read/write
+# StarGraph read/write
 # ---------------------------------------------------------------------------
 
 class TestOxGraphIntegration:
     def test_add_and_read_back(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d = dls('Hello', 'en', 'ltr')
         g.add((ex('a'), ex('greets'), d))
         results = list(g.triples((ex('a'), ex('greets'), None)))
         assert results == [(ex('a'), ex('greets'), d)]
 
     def test_contains(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d = dls('Hello', 'en', 'ltr')
         g.add((ex('a'), ex('greets'), d))
         assert (ex('a'), ex('greets'), d) in g
         assert (ex('a'), ex('greets'), dls('Hello', 'en', 'rtl')) not in g
 
     def test_len_counts_it_once(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('a'), ex('greets'), dls('Hello', 'en', 'ltr')))
         assert len(g) == 1
 
     def test_remove(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d = dls('Hello', 'en', 'ltr')
         g.add((ex('a'), ex('greets'), d))
         g.remove((ex('a'), ex('greets'), d))
         assert len(g) == 0
 
     def test_subject_position_rejected(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d = dls('Hello', 'en', 'ltr')
         with pytest.raises(TypeError):  # a literal subject is a TypeError (O5); the old wrapper raised ValueError
             g.add((d, ex('p'), ex('o')))
 
     def test_triples_choices(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d1 = dls('Hello', 'en', 'ltr')
         d2 = dls('Bonjour', 'fr', 'ltr')
         g.add((ex('a'), ex('greets'), d1))
@@ -152,7 +152,7 @@ class TestOxGraphIntegration:
 
     def test_nested_in_triple_term_object(self):
         d = dls('Hello', 'en', 'ltr')
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('alice'), ex('says'), (ex('bob'), ex('greets'), d)))
         results = list(g.triples((ex('alice'), ex('says'), None)))
         assert len(results) == 1
@@ -160,7 +160,7 @@ class TestOxGraphIntegration:
         assert outer.object == d
 
     def test_init_bindings_matches_registered_value(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         d = dls('Hello', 'en', 'ltr')
         g.add((ex('a'), ex('greets'), d))
         r = g.query(
@@ -176,24 +176,24 @@ class TestOxGraphIntegration:
 
 class TestTurtle12:
     def test_parse_ltr(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--ltr .', format='turtle')
         results = list(g.triples((None, None, None)))
         assert results == [(ex('s'), ex('p'), dls('hello', 'en', 'ltr'))]
 
     def test_parse_rtl_non_ascii(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=f'<{EX}s> <{EX}p> "HTML היא שפת סימון"@he--rtl .', format='turtle')
         obj = next(g.objects(ex('s'), ex('p')))
         assert obj == dls('HTML היא שפת סימון', 'he', 'rtl')
 
     def test_invalid_direction_raises(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         with pytest.raises(FormatError, match="ltr.*rtl"):  # Oxigraph raises FormatError (O5)
             g.parse(data=f'<{EX}s> <{EX}p> "hello"@en--sideways .', format='turtle')
 
     def test_round_trip_turtle12(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
         text, g2 = round_trip(g, 'turtle')
         assert '"hello"@en--ltr' in text
@@ -204,7 +204,7 @@ class TestTurtle12:
     def test_version_directive_emitted_even_without_triple_terms(self):
         # A graph with only a DirLangString (no TripleTerm at all) must still
         # get the @version "1.2" directive - it's new RDF 1.2 syntax too.
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
         text = g.serialize(format='turtle')
         assert '@version "1.2" .' in text
@@ -217,12 +217,12 @@ class TestTurtle12:
 class TestNTriples12:
     def test_parse(self):
         nt = f'<{EX}s> <{EX}p> "hello"@en--ltr .\n'
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(data=nt, format='nt')
         assert list(g.triples((None, None, None))) == [(ex('s'), ex('p'), dls('hello', 'en', 'ltr'))]
 
     def test_round_trip_nt12(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
         text, g2 = round_trip(g, 'nt')
         assert '"hello"@en--ltr' in text
@@ -230,7 +230,7 @@ class TestNTriples12:
         assert list(g2.triples((None, None, None))) == list(g.triples((None, None, None)))
 
     def test_round_trip_nq12(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
         text, g2 = round_trip(g, 'nq')
         assert '"hello"@en--ltr' in text
@@ -238,14 +238,14 @@ class TestNTriples12:
 
 
 # ---------------------------------------------------------------------------
-# TriG 1.2 (via StarLayerDataset)
+# TriG 1.2 (via StarDataset)
 # ---------------------------------------------------------------------------
 
 class TestTrig12:
     def test_round_trip(self):
-        from starlayer.graph import StarLayerDataset
+        from starlayer.graph import StarDataset
 
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(data=f'''
             @prefix : <{EX}> .
             GRAPH :g1 {{ :s :p "hello"@en--ltr . }}
@@ -253,7 +253,7 @@ class TestTrig12:
         text = ds.serialize(format='trig')
         assert '"hello"@en--ltr' in text
 
-        ds2 = StarLayerDataset()
+        ds2 = StarDataset()
         ds2.parse(data=text, format='trig')
         quads = list(ds2.quads((None, None, None)))
         assert any(o == dls('hello', 'en', 'ltr') for _, _, o, _ in quads)
@@ -266,7 +266,7 @@ class TestTrig12:
 class TestOtherFormats:
     @pytest.mark.parametrize('fmt', ['xml'])
     def test_round_trip(self, fmt):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('s'), ex('p'), dls('hello', 'en', 'ltr')))
         text, g2 = round_trip(g, fmt)
         assert list(g2.triples((None, None, None))) == [(ex('s'), ex('p'), dls('hello', 'en', 'ltr'))]
@@ -279,7 +279,7 @@ class TestOtherFormats:
 class TestSparqlFunctions:
     @pytest.fixture
     def g(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((ex('dir'),   ex('title'), dls('HTML page', 'en', 'ltr')))
         g.add((ex('lang'),  ex('title'), ox.Literal('plain lang', language='en')))
         g.add((ex('plain'), ex('title'), olit('no lang at all')))

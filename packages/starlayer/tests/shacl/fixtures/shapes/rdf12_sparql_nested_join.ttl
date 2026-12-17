@@ -5,7 +5,7 @@
 # fixtures (a single WHERE pattern extracting a triple-term accessor), this
 # constraint chains a triple-term OBJECT() extraction into a SECOND,
 # unrelated join against the rest of the graph (ex:age), confirming
-# StarLayerGraph.query() handles a multi-pattern nested join correctly, not
+# StarGraph.query() handles a multi-pattern nested join correctly, not
 # just a single flat pattern.
 
 ex:NestedJoinShape a sh:NodeShape ;

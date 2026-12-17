@@ -10,7 +10,7 @@ copy, rewriting a data node's identity inside the results.
 """
 
 import pytest
-from starlayer.graph.core import StarLayerGraph
+from starlayer.graph.core import StarGraph
 from starlayer.shacl.validator import _find_genuine_report_node
 from tests.support.terms import RDF, XSD, BlankNode, NamedNode, lit
 
@@ -23,7 +23,7 @@ def _report(order: str):
     *incidental* ValidationReport-typed data node. `order` decides which of the
     two typed nodes is added to the graph first."""
     genuine, incidental, result = BlankNode("genuine"), BlankNode("incidental"), BlankNode("result")
-    g = StarLayerGraph()
+    g = StarGraph()
 
     def add_genuine():
         g.add((genuine, RDF.type, NamedNode(SH + "ValidationReport")))
@@ -49,7 +49,7 @@ def test_genuine_report_is_chosen_whatever_the_insertion_order(order):
 
 
 def test_a_graph_with_one_or_no_report_is_unchanged():
-    g = StarLayerGraph()
+    g = StarGraph()
     assert _find_genuine_report_node(g) is None
     only = BlankNode("only")
     g.add((only, RDF.type, NamedNode(SH + "ValidationReport")))

@@ -48,7 +48,7 @@ _SPARQL_STRUCTURE_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
 
 def parameter_value_shapes(shapes_graph: Any) -> Any:
-    """Shapes that check what a shapes graph gives for the parameters of its constraint components, as an ``StarLayerGraph``.
+    """Shapes that check what a shapes graph gives for the parameters of its constraint components, as an ``StarGraph``.
 
     SPARQL Extensions 4.2.1: "Shapes that do not conform with the constraints declared for the parameters are ill-formed." A parameter
     of a ``sh:ConstraintComponent`` is a property shape (``sh:datatype``, ``sh:nodeKind``, ``sh:class``, ``sh:in``, ...) for the values a
@@ -176,7 +176,7 @@ def load_meta_shapes_graph(meta_shapes_extra: Iterable[Any] = ()) -> Any:
 
     The private layer ``shacl_shacl_starlayer`` (the two checks that call StarLayer-internal SPARQL functions) is merged in; ``shacl_shacl`` alone
     holds only standard SHACL and SPARQL. The files are parsed once per process by ``starontology`` and cached there;
-    each call returns a fresh ``StarLayerGraph`` copy, so ``meta_shapes_extra`` can be added (plain
+    each call returns a fresh ``StarGraph`` copy, so ``meta_shapes_extra`` can be added (plain
     triple addition) without affecting later calls.
     """
     # Lazy: starontology must finish importing before this module reads it.
@@ -213,7 +213,7 @@ def meta_validate(
     a Warning shape if a use case needs the construct, not to ignore it; pySHACL's meta check is strict too. An Info result is a note, not a
     defect (for example, that StarLayer provides no custom rule processor): it never makes the shapes graph invalid and is in the report. The results of every severity are in the
     error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes. The report graph is
-    a ``StarLayerGraph``.
+    a ``StarGraph``.
 
     ``add`` and ``remove`` (triples) propose an edit that is checked before it is made: the check runs on the graph as it would be
     after the edit and ``shapes_graph`` is not changed. The library chooses the extent itself, a fraction of a second against seconds
@@ -422,9 +422,9 @@ def sparql_text_problem(predicate: Any, query_text: str, prefixes: dict[str, str
     if cached is not None:
         conforms, report_text = cached
     else:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        encoded_graph = StarLayerGraph(prefixes={})
+        encoded_graph = StarGraph(prefixes={})
         encoded_graph.extend(ast_to_triples(query)[0])
         report = _validate_shapes(encoded_graph)
         conforms, report_graph, report_text = report.conforms, report.report_graph, report.report_text

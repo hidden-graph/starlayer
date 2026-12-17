@@ -1,5 +1,5 @@
 """``StarQuery`` - binds a SPARQL query (syntax-checked once) plus every per-call
-option ``StarLayerGraph.query()`` otherwise takes, so the same query can be
+option ``StarGraph.query()`` otherwise takes, so the same query can be
 run against several different graphs without re-passing the same
 ``entailment=``/``initNs=``/etc. arguments every time.
 
@@ -17,7 +17,7 @@ the same way; SPARQL allows extension functions named by an IRI, so the syntax c
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
 
 Oxigraph runs the query text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
-entailment regimes rewrite the text on each run, inside ``StarLayerGraph.query()``.
+entailment regimes rewrite the text on each run, inside ``StarGraph.query()``.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custo
 @showable
 class StarQuery:
     """A SPARQL query, prepared once, bound with the options
-    ``StarLayerGraph.query()`` otherwise takes per call - run it against as
+    ``StarGraph.query()`` otherwise takes per call - run it against as
     many graphs as you like via :meth:`run`.
 
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
@@ -52,7 +52,7 @@ class StarQuery:
         graph: Any | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
-        ``StarLayerGraph.query()`` option alongside it.
+        ``StarGraph.query()`` option alongside it.
 
         Args:
             text: The SPARQL query text (SPARQL 1.2, including RDF 1.2
@@ -62,7 +62,7 @@ class StarQuery:
                 rather than repeated on every :meth:`run` call.
             initBindings: Initial variable bindings, bound once.
             entailment: What to apply on every :meth:`run` call, unless overridden per call: a ``StarEntailment`` or the shorthand
-                for one (a regime or an iterable of regimes), as for ``StarLayerGraph.query()``. Every other entailment setting
+                for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
                 (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``) lives on the object,
                 which is held by reference: changing it changes this query, and runs sharing it share its kept copy.
             custom_functions: Python functions for function IRIs used in
@@ -70,7 +70,7 @@ class StarQuery:
                 no function bound fails only when the query runs.
             custom_aggregate_functions: Python aggregate classes for
                 function IRIs used in the query, bound once; as for
-                ``StarLayerGraph.query()``. When given, the construction-time
+                ``StarGraph.query()``. When given, the construction-time
                 syntax check is skipped, because StarLayer's parser does not
                 yet know a custom aggregate and rejects its GROUP BY use.
             graph: A graph or dataset to run against when :meth:`run` is
@@ -142,10 +142,10 @@ class StarQuery:
         Args:
             graph: The graph to query for this call only, the bound graph
                 being kept; omit it to use the graph bound at construction.
-                A ``StarLayerGraph``, a dataset or a bare store. A
+                A ``StarGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
             **overrides: Any of ``initNs``/``initBindings``/``entailment``/``base``/``custom_functions``/
-                ``custom_aggregate_functions``, overriding the bound value (or ``StarLayerGraph.query()``'s own default) for this
+                ``custom_aggregate_functions``, overriding the bound value (or ``StarGraph.query()``'s own default) for this
                 call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
 
         Returns:
@@ -171,7 +171,7 @@ class StarQuery:
 
         graph = as_oxigraph(graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
         # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
-        # the entailment object keeps (see StarLayerGraph.query), where a misuse of its settings raises.
+        # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
         return graph.query(
             self._text,
             initNs=kwargs["initNs"],

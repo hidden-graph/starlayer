@@ -60,14 +60,14 @@ def test_all_matches_actual_module_exports() -> None:
 
 
 def test_graph_and_validator_work_together_through_the_single_import() -> None:
-    from starlayer import StarLayerGraph, StarShaclProcessor
+    from starlayer import StarGraph, StarShaclProcessor
     from tests.support.terms import Namespace
 
     ex = Namespace("http://example.org/")
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((ex.alice, ex.knows, ex.bob))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .

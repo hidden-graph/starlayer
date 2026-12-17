@@ -9,7 +9,7 @@ import warnings
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer_reasoning import _timeout
 from tests.support.errors import raises_kind
 
@@ -25,7 +25,7 @@ def _N(x):
 
 
 def _g(ttl, fmt="turtle"):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PRE + ttl, format=fmt)
     return g
 
@@ -76,7 +76,7 @@ def test_hermit_in_place_does_not_clone_blank_nodes():  # bug 5
 
 @hermit
 def test_hermit_in_place_adds_no_triple_term_fragment():  # bug 6
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((_N("A"), ox.NamedNode(RDF + "type"), ox.NamedNode(OWLNS + "Class")))
     g.add((_N("x"), ox.NamedNode(RDF + "type"), _N("A")))
     g.add((_N("r"), ox.NamedNode(RDF + "reifies"), ox.Triple(_N("x"), _N("q"), _N("y"))))
@@ -120,7 +120,7 @@ def test_subclass_chain_and_equivalence_are_closed(engine):  # bug 13
 
 
 def test_owl_rl_query_sees_entailment_in_named_graph():  # bug 4
-    d = StarLayerDataset(default_union=True)
+    d = StarDataset(default_union=True)
     d.graph("http://e/g1").parse(data=PRE + ":A rdfs:subClassOf :B . :x a :A .", format="turtle")
     q = "ASK { GRAPH <http://e/g1> { <http://e/x> a <http://e/B> } }"
     assert bool(d.query(q, entailment=ENTAILMENT.RDFS))
@@ -136,7 +136,7 @@ def test_direct_delta_has_no_triple_the_graph_holds(engine):  # bug 8
 
 @hermit
 def test_hermit_empty_graph_has_empty_delta():  # bug 9
-    assert len(StarLayerGraph().infer(mode="delta", entailment=StarEntailment(DIRECT, engine="hermit"))) == 0
+    assert len(StarGraph().infer(mode="delta", entailment=StarEntailment(DIRECT, engine="hermit"))) == 0
 
 
 def _sleep_then_mark(marker, queue):
@@ -178,7 +178,7 @@ def test_native_is_not_promised_by_the_regime_docs():  # bug 11
     from starlayer.graph import entailment as entailment_regimes
 
     with pytest.raises(ExecutionError):
-        StarLayerGraph().query("ASK {}", entailment="native")
+        StarGraph().query("ASK {}", entailment="native")
     assert '"native"' not in (entailment_regimes.__doc__ or "")
 
 
@@ -189,7 +189,7 @@ def test_rustdl_types_anonymous_individuals():  # bug 15
 
 
 def test_entailment_copy_keeps_empty_named_graphs():  # bug 16
-    d = StarLayerDataset()
+    d = StarDataset()
     d.graph("http://e/empty")
     d.graph("http://e/full").parse(data="<http://e/a> <http://e/p> <http://e/b> .", format="turtle")
     q = "SELECT ?g WHERE { GRAPH ?g { } }"
@@ -202,7 +202,7 @@ def test_entailment_copy_keeps_empty_named_graphs():  # bug 16
 
 
 def test_rdf_entailment_types_only_real_container_membership_properties():  # bug 17
-    g = StarLayerGraph()
+    g = StarGraph()
     for n in ("_0", "_01", "_1", "_²", "_٣"):
         g.add((_N("a"), _N("p"), ox.NamedNode(RDF + n)))
     d = g.infer(ENTAILMENT.RDF, mode="delta")

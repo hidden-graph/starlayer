@@ -1,10 +1,10 @@
-"""Migrated from tests/sparql/unit/test_entailment_rdfs.py: the same tests, on an ``StarLayerGraph``, with the query-time rewrite of
+"""Migrated from tests/sparql/unit/test_entailment_rdfs.py: the same tests, on an ``StarGraph``, with the query-time rewrite of
 ``starlayer.sparql.sqe.entailment`` (text in, text out, Oxigraph evaluates) instead of the rdflib-algebra rewrite. Differences from
 the original are listed in the module docstring of ``tests/graph/test_entailment_query.py``.
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.sqe.entailment import rewrite_for_entailment
 from tests.support.terms import RDF, RDFS, Namespace, lit
@@ -50,7 +50,7 @@ def prepareQuery(text, initNs=None):  # noqa: N802
 
 
 def Graph():  # noqa: N802
-    return StarLayerGraph()
+    return StarGraph()
 
 
 def _run(graph, text, regime, ns):
@@ -77,7 +77,7 @@ def _materialize(*triples) -> Graph:
         to_rdflib_triples,
     )
 
-    g = rdflib.Graph()  # owlrl works on an rdflib graph; the closure is copied into an StarLayerGraph and queried there
+    g = rdflib.Graph()  # owlrl works on an rdflib graph; the closure is copied into a StarGraph and queried there
     for t in to_rdflib_triples(triples):
         g.add(t)
     owlrl.DeductiveClosure(owlrl.RDFS_Semantics).expand(g)

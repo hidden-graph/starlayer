@@ -138,10 +138,10 @@ def _version_problem(text: str) -> QueryProblem | None:
 
 def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: dict[str, Any]) -> QueryProblem | None:
     """What Oxigraph says about a query run on an empty graph. Oxigraph has no prepare-only call."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
     try:
-        StarLayerGraph(prefixes=dict(prefixes or {})).query(text, **functions)
+        StarGraph(prefixes=dict(prefixes or {})).query(text, **functions)
     except FormatError as error:
         if error.context == "VERSION":
             return None  # reported as a version problem
@@ -158,13 +158,13 @@ def _shape_problems(ast: Any) -> list[QueryProblem]:
     """The findings of the ``sqe:`` shapes on the query tree, as warnings."""
     import warnings
 
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl.engine.terms import StarLayerFidelityWarning
     from starlayer.sparql.parse_sparql import ast_to_triples
     from starlayer.sparql.sqe.shapes import _validate_shapes
 
     triples, _ = ast_to_triples(ast)
-    tree = StarLayerGraph(prefixes={})
+    tree = StarGraph(prefixes={})
     tree.extend(triples)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", StarLayerFidelityWarning)

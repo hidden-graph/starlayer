@@ -196,7 +196,7 @@ class OxigraphOverlay(InferredView):
         s, p, o = triple
         return next(iter(self._store_quads(s, p, o)), None) is not None
 
-    # -- SPARQL: the materialised union is an StarLayerGraph (the store normalises its literals, as for any query on a store)
+    # -- SPARQL: the materialised union is a StarGraph (the store normalises its literals, as for any query on a store)
     def materialised(self) -> Any:
         """The base plus inferred triples as one graph for SPARQL, cached between calls.
 

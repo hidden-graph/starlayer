@@ -8,7 +8,7 @@ triples of a layer are removed when the layer ends. Each test below fails with p
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.engine.terms import RDF as OXRDF
 from starlayer.shacl.engine.terms import text, to_engine
@@ -27,8 +27,8 @@ PREFIXES = """
 """
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def _graph(turtle: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PREFIXES + turtle, format="turtle")
     return graph
 

@@ -4,7 +4,7 @@ starlayer_reasoning.owl_dl
 OWL 2 Direct Semantics reasoning via owlready2 + Java HermiT - a genuinely
 different computational model (tableau-based DL reasoning, with real
 disjunctive case-splitting and sound-and-complete consistency checking)
-from every other entailment regime StarLayerGraph.infer() supports, all of which run
+from every other entailment regime StarGraph.infer() supports, all of which run
 owlrl's forward-chaining rule engine. See infer()'s own docstring for the
 entailment=ENTAILMENT['OWL-Direct'] contract; this module is the bridge that makes it work.
 
@@ -55,7 +55,7 @@ def _require_owlready2():
         import owlready2
     except ImportError as exc:
         raise ImportError(
-            "StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='hermit') "
+            "StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='hermit') "
             "requires the optional owlready2 package - install it with "
             "`pip install starlayer-reasoning[hermit]` (or `pip install "
             "owlready2` directly), then retry."
@@ -71,7 +71,7 @@ def _require_java() -> None:
     """
     if shutil.which("java") is None:
         raise ExecutionError(
-            "StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct']) requires a Java runtime "
+            "StarGraph.infer(entailment=ENTAILMENT['OWL-Direct']) requires a Java runtime "
             "on PATH - owlready2's HermiT reasoner is a Java program, not a "
             "pure-Python one. Install a JRE/JDK (e.g. `brew install openjdk` "
             "on macOS, or your platform's package manager) and confirm "
@@ -134,7 +134,7 @@ def classify_owl_dl(graph, timeout: float | None = _timeout.DEFAULT_TIMEOUT_SECO
     "inference" when Java is missing or broken or the subprocess crashes.
 
     Args:
-        graph: A StarLayerGraph, or an iterable of pyoxigraph (s, p, o) triples.
+        graph: A StarGraph, or an iterable of pyoxigraph (s, p, o) triples.
         timeout: Wall-clock budget in seconds for the actual HermiT call
             (default `_timeout.DEFAULT_TIMEOUT_SECONDS`, 120s) - the call
             runs in its own subprocess/process group so it can be forcibly
@@ -181,7 +181,7 @@ def classify_owl_dl(graph, timeout: float | None = _timeout.DEFAULT_TIMEOUT_SECO
             # `_require_java()` uses, so "Java missing" and "Java present but
             # broken" are one failure to catch, not two.
             raise ExecutionError(
-                "StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct']) found `java` on PATH, "
+                "StarGraph.infer(entailment=ENTAILMENT['OWL-Direct']) found `java` on PATH, "
                 "but it failed to run HermiT - the JVM itself is broken or "
                 f"misconfigured, not just missing. {message}",
                 kind="inference",
@@ -226,7 +226,7 @@ _PF_PREDICATES = frozenset((interop.PF_SUBJECT, interop.PF_PREDICATE, interop.PF
 
 
 def triples_of(graph: Any) -> list[Triple]:
-    """The (s, p, o) triples of a StarLayerGraph, or of any iterable of triples."""
+    """The (s, p, o) triples of a StarGraph, or of any iterable of triples."""
     items = graph.triples() if hasattr(graph, "triples") else graph
     return [(s, p, o) for s, p, o in items]
 

@@ -5,7 +5,7 @@ cannot colour the answer."""
 
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     ShapeError,
     StarShaclProcessor,
@@ -22,8 +22,8 @@ EX = Namespace("http://example.org/")
 P = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=ttl, format="turtle")
     return graph
 

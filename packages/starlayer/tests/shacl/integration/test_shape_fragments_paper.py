@@ -17,7 +17,7 @@ import pyoxigraph as ox
 import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import extract_subgraph, validate
 from starlayer.shacl.engine.terms import NS as Namespace
 from starlayer.shacl.engine.terms import RDF, RDFS
@@ -29,8 +29,8 @@ PREFIXES = (
 )
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PREFIXES + ttl, format="turtle")
     return graph
 
@@ -40,7 +40,7 @@ def _with_focus_targets(shapes: str, focus: list[str]) -> str:
     return re.sub(r"sh:targetClass :\w+", "sh:targetNode " + ", ".join(f":{f}" for f in focus), shapes)
 
 
-def _conforms(data: StarLayerGraph, shapes: StarLayerGraph) -> bool:
+def _conforms(data: StarGraph, shapes: StarGraph) -> bool:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return validate(data, shapes, meta_shacl=False).conforms

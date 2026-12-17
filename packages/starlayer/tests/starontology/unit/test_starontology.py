@@ -18,12 +18,12 @@ test_srl_shapes.py).
 import pyoxigraph as ox
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
-from starlayer.graph.core import StarLayerGraph
+from starlayer.graph import StarGraph as Graph
+from starlayer.graph.core import StarGraph
 
 
 def _rdflib(graph):
-    """A copy of a StarLayerGraph, for asserting with the test vocabulary."""
+    """A copy of a StarGraph, for asserting with the test vocabulary."""
     out = Graph()
     for triple in graph.triples((None, None, None)):
         out.add(triple)
@@ -98,7 +98,7 @@ class TestGetOntologyGraph:
     ])
     def test_every_registered_name_loads_and_parses(self, name):
         g = starontology.get_ontology_graph(name)
-        assert isinstance(g, StarLayerGraph)
+        assert isinstance(g, StarGraph)
         assert len(g) > 0
 
     def test_unknown_name_raises_keyerror_naming_choices(self):
@@ -112,9 +112,9 @@ class TestGetOntologyGraph:
 
     def test_shacl_shacl_is_an_oxgraph_like_every_other_entry(self):
         """The meta-shapes build returns a plain rdflib.Graph, so this entry needs converting to keep the same
-        return type as every other entry: an StarLayerGraph, whatever the entry."""
+        return type as every other entry: a StarGraph, whatever the entry."""
         for name in ("shacl_shacl", "skos_shacl", "manchester_owl"):
-            assert type(starontology.get_ontology_graph(name)) is StarLayerGraph
+            assert type(starontology.get_ontology_graph(name)) is StarGraph
 
 
 _SLP = "https://github.com/hidden-graph/starlayer/ns/profile#"
@@ -350,7 +350,7 @@ class TestPublishedFiles:
         from starlayer.shacl.profiling import derive_conforms_to
         from tests.support.terms import DCTERMS, NamedNode
 
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data="""
                 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -392,7 +392,7 @@ _TTL_FILENAME = {
 
 
 class TestLocalLoader:
-    """starontology.local_loader() - an StarLayerGraph.resolve_imports()-
+    """starontology.local_loader() - a StarGraph.resolve_imports()-
     compatible loader that only ever reads this package's own bundled
     files. The real motivating case: sqe_shapes.ttl/srl_shapes.ttl both
     owl:imports spexpr:ShapesGraph (salg:ShapesGraph before 2026-10-10 -

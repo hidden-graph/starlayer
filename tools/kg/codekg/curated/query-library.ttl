@@ -854,7 +854,7 @@ ql:capability-of-symbol a slkg:NamedQuery ;
     slkg:queryParameter [
         a slkg:QueryParameter ;
         rdfs:comment "dotted identifier of the implementing symbol" ;
-        slkg:paramExample "starlayer.graph.core.StarLayerGraph" ;
+        slkg:paramExample "starlayer.graph.core.StarGraph" ;
         slkg:paramName "symbol" ;
         slkg:paramRequired true
     ] ;
@@ -1592,7 +1592,7 @@ ql:members-of-class a slkg:NamedQuery ;
     slkg:queryParameter [
         a slkg:QueryParameter ;
         rdfs:comment "dotted identifier of a class" ;
-        slkg:paramExample "starlayer.graph.core.StarLayerGraph" ;
+        slkg:paramExample "starlayer.graph.core.StarGraph" ;
         slkg:paramName "symbol" ;
         slkg:paramRequired true
     ] ;
@@ -3341,7 +3341,7 @@ ql:who-instantiates a slkg:NamedQuery ;
     slkg:queryParameter [
         a slkg:QueryParameter ;
         rdfs:comment "dotted identifier of a class" ;
-        slkg:paramExample "starlayer.graph.core.StarLayerGraph" ;
+        slkg:paramExample "starlayer.graph.core.StarGraph" ;
         slkg:paramName "symbol" ;
         slkg:paramRequired true
     ] ;

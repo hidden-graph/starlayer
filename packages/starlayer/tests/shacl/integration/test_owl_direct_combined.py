@@ -11,7 +11,7 @@ import shutil
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
@@ -54,17 +54,17 @@ SHAPES = (
 )
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
 
-def data() -> StarLayerGraph:
+def data() -> StarGraph:
     return g(DATA)
 
 
-def shapes(extra: str = "") -> StarLayerGraph:
+def shapes(extra: str = "") -> StarGraph:
     return g(SHAPES + extra)
 
 

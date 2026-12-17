@@ -13,7 +13,7 @@ Two directions get tested:
 
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph, ordinals
+from starlayer.graph import StarGraph, ordinals
 from starlayer.graph.manchester._ox_terms import RDF, BNode
 from starlayer.starontology import manchester as ms
 from starlayer.starontology.manchester import MANCH, manchester_to_tree
@@ -46,7 +46,7 @@ def _encode_data_prop_range():
         '    Domain: Person\n'
         '    Range: xsd:integer\n'
     )
-    return manchester_to_tree(text, tree_graph=StarLayerGraph())  # edited below
+    return manchester_to_tree(text, tree_graph=StarGraph())  # edited below
 
 
 def test_wrong_item_type_under_data_prop_range_clause_fails():
@@ -80,7 +80,7 @@ def test_misc_axiom_item_of_wrong_family_fails():
         'Prefix: : <http://example.org/>\n'
         'EquivalentClasses: Cat, Feline\n'
     )
-    graph = manchester_to_tree(text, tree_graph=StarLayerGraph())  # edited below
+    graph = manchester_to_tree(text, tree_graph=StarGraph())  # edited below
     misc = next(graph.subjects(RDF.type, MANCH.MiscEquivalentClassesAxiom))
     bad = BNode()  # the wrong family, in the first position (the Item that held the first class name goes)
     graph.add((bad, RDF.type, MANCH.Inverse))

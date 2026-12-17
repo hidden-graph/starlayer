@@ -122,7 +122,7 @@ whose value is a triple term raised `AssertionError: Object <<( ... )>> must be 
 (`integration/test_hunt2_shacl_fixes.py::test_node_kind_of_a_triple_term[...]`,
 `integration/test_report_fidelity.py::test_report_decodes_triple_term_value_node`,
 `integration/test_hunt3_shacl_fastpath.py::TestTripleTermValueNodes::...`). The plugin retries with a
-`StarLayerGraph` report (`report_graph_patched: true`) and those 22 calls then agree. Fix in the engine: use a graph
+`StarGraph` report (`report_graph_patched: true`) and those 22 calls then agree. Fix in the engine: use a graph
 that holds triple terms for the report.
 
 ### 9. Report content for blank-node values and focus nodes (4 differ)
@@ -203,7 +203,7 @@ Remaining differences and their disposition (after the round-2 fixes the affecte
   (1); shapes-graph-only `rdfs:subClassOf` for implicit class targets (1); legacy `sh:`-namespaced expression forms (1);
   malformed `sh:uniqueValuesFor` accepted under meta_shacl=False (1).
 - **Fixed in round 2:** the three alternate-boolean-lexical-form differs were a harness artifact (`copy.deepcopy` of a
-  StarLayerGraph normalised `"1"^^xsd:boolean` to `"true"`; the plugin snapshot now copies term for term). A `sh:targetNode`
+  StarGraph normalised `"1"^^xsd:boolean` to `"true"`; the plugin snapshot now copies term for term). A `sh:targetNode`
   expression is evaluated with the shape as focus (Core 3.1.3.1); the engine now does this. List-parameter functions are
   callable by IRI from `sh:select`/`sh:ask` queries (SPARQL 7.3).
 - **Old-validator deviations (engine follows the draft):** ASK validators pre-bind `$this` and `$value`, so `sh:value` is the

@@ -11,8 +11,8 @@ from starlayer.graph import (
     SKOS,
     GraphDelta,
     Namespace,
-    StarLayerDataset,
-    StarLayerGraph,
+    StarDataset,
+    StarGraph,
     diff,
     literal,
 )
@@ -21,25 +21,25 @@ EX = Namespace("http://e/")
 
 
 def test_add_list_writes_cells_and_items_reads_them_back():
-    g = StarLayerGraph()
+    g = StarGraph()
     head = g.add_list([EX.a, literal(2), (EX.s, EX.p, EX.o)])
     assert isinstance(head, ox.BlankNode) and len(g) == 6
     assert list(g.items(head)) == [EX.a, literal(2), ox.Triple(EX.s, EX.p, EX.o)]
 
 
 def test_the_empty_list_is_nil_and_writes_nothing():
-    g = StarLayerGraph()
+    g = StarGraph()
     assert g.add_list([]) == RDF.nil and len(g) == 0
 
 
 def test_a_named_head():
-    g = StarLayerGraph()
+    g = StarGraph()
     assert g.add_list([EX.a, EX.b], head=EX.cell) == EX.cell
     assert list(g.items(EX.cell)) == [EX.a, EX.b]
 
 
 def test_remove_list_removes_the_cells_and_nothing_else():
-    g = StarLayerGraph()
+    g = StarGraph()
     head = g.add_list([EX.a, EX.b])
     g.add((EX.x, EX.p, head))
     g.add((EX.a, EX.label, literal("kept")))
@@ -48,7 +48,7 @@ def test_remove_list_removes_the_cells_and_nothing_else():
 
 
 def test_a_list_with_a_cycle_or_a_broken_cell_is_a_value_error():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add_list([EX.a, EX.b], head=EX.c1)
     (rest,) = list(g.objects(EX.c1, RDF.rest))
     g.remove((rest, RDF.rest, None))
@@ -60,7 +60,7 @@ def test_a_list_with_a_cycle_or_a_broken_cell_is_a_value_error():
 
 
 def test_set_list_replaces_what_was_there():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.set_list(EX.x, EX.p, [EX.a, EX.b])
     before = len(g)
     head = g.set_list(EX.x, EX.p, [EX.c])
@@ -70,7 +70,7 @@ def test_set_list_replaces_what_was_there():
 
 
 def test_set_keeps_one_value():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.set((EX.a, EX.name, literal("one")))
     g.set((EX.a, EX.name, literal("two")))
     g.set((EX.a, EX.other, literal("x")))
@@ -78,7 +78,7 @@ def test_set_keeps_one_value():
 
 
 def test_transitive_walks_include_the_start_and_end_on_a_cycle():
-    g = StarLayerGraph()
+    g = StarGraph()
     for a, b in [(EX.a, EX.b), (EX.b, EX.c), (EX.c, EX.a), (EX.c, EX.d)]:
         g.add((a, RDFS.subClassOf, b))
     down = list(g.transitive_objects(EX.a, RDFS.subClassOf))
@@ -89,7 +89,7 @@ def test_transitive_walks_include_the_start_and_end_on_a_cycle():
 
 
 def test_a_dataset_has_the_same_methods():
-    d = StarLayerDataset()
+    d = StarDataset()
     d.set((EX.a, EX.p, literal(1)))
     d.set((EX.a, EX.p, literal(2)))
     assert [t[2] for t in d.triples((EX.a, EX.p, None))] == [literal(2)]
@@ -103,13 +103,13 @@ def test_namespace_membership_and_equality():
 
 
 def test_a_delta_turns_one_graph_into_another_and_back():
-    old, new = StarLayerGraph(), StarLayerGraph()
+    old, new = StarGraph(), StarGraph()
     old.extend([(EX.a, EX.p, EX.b), (EX.a, EX.q, EX.b)])
     new.extend([(EX.a, EX.p, EX.c), (EX.a, EX.q, EX.b)])
     delta = diff(old, new)
     assert delta.added == {(EX.a, EX.p, EX.c)} and delta.removed == {(EX.a, EX.p, EX.b)} and delta and len(delta) == 2
     preview = delta.applied_to(old)  # a copy with the change made: old is left alone
-    assert isinstance(preview, StarLayerGraph) and preview is not old
+    assert isinstance(preview, StarGraph) and preview is not old
     assert set(preview.triples()) == set(new.triples()) and len(old) == 2 and set(old.triples()) != set(new.triples())
     assert set(delta.apply(old).triples()) == set(new.triples())
     assert set(delta.inverse().apply(old).triples()) == {(EX.a, EX.p, EX.b), (EX.a, EX.q, EX.b)}
@@ -132,13 +132,13 @@ def test_a_triple_in_both_sets_is_no_change():
 
 def test_a_delta_refuses_a_dataset_and_works_on_one_graph_of_it():
     import pytest
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     t = (EX.a, EX.p, EX.b)
-    d1, d2 = StarLayerDataset(), StarLayerDataset()
+    d1, d2 = StarDataset(), StarDataset()
     d1.graph(EX.g).add(t)
     d2.graph(EX.h).add(t)  # the same triple in another graph: a triple-based diff would see no difference
-    for call in (lambda: diff(d1, d2), lambda: diff(StarLayerGraph(), d1), lambda: diff(d1, StarLayerGraph())):
+    for call in (lambda: diff(d1, d2), lambda: diff(StarGraph(), d1), lambda: diff(d1, StarGraph())):
         with pytest.raises(TypeError, match="not a dataset"):
             call()
     delta = GraphDelta(added=[(EX.x, EX.p, EX.y)])

@@ -1,5 +1,5 @@
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -76,10 +76,10 @@ ex:FunctionExprShape a sh:NodeShape ;
 
 
 def test_node_expression_path_carries_triple_term_value() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=PATH_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -92,11 +92,11 @@ def test_node_expression_path_carries_triple_term_value() -> None:
 
 
 def test_node_expression_union_carries_mixed_values() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
     data.add((EX.alice, EX.notes, EX.plain_value))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=UNION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -108,12 +108,12 @@ def test_node_expression_union_carries_mixed_values() -> None:
 
 
 def test_node_expression_intersection_carries_triple_term_value() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
     data.add((EX.alice, EX.says, EX.plain_value))
     data.add((EX.alice, EX.notes, (EX.bob, EX.knows, EX.carol)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -131,12 +131,12 @@ def test_node_expression_intersection_carries_triple_term_value() -> None:
 
 
 def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, EX.commonval))
     data.add((EX.alice, EX.notes, EX.commonval))
     data.add((EX.alice, EX.notes, EX.otherval))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -148,10 +148,10 @@ def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
 
 
 def test_node_expression_shacl_function_carries_triple_term_value() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.alice, EX.says, (EX.bob, EX.knows, EX.carol)))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=FUNCTION_SHAPE, format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)

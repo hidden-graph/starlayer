@@ -199,7 +199,7 @@ def align_blank_nodes(graph: Any, to: Any, *, min_overlap: float = 0.5, max_chan
     lack, whatever the fraction: a node with three edges that loses one is 0.67 of itself, which a ``min_overlap`` of 0.75 would refuse, and
     ``max_changes=1`` still pairs. ``max_changes=0`` leaves it to ``min_overlap``. Nodes that are exactly alike are always paired.
 
-    ``graph`` and ``to`` are ``StarLayerGraph`` objects. The result's ``graph`` is a new ``StarLayerGraph`` with the prefixes of ``graph``. A blank
+    ``graph`` and ``to`` are ``StarGraph`` objects. The result's ``graph`` is a new ``StarGraph`` with the prefixes of ``graph``. A blank
     node inside a triple term is handled through the RDF 1.1 basic encoding.
 
     Raises:
@@ -207,10 +207,10 @@ def align_blank_nodes(graph: Any, to: Any, *, min_overlap: float = 0.5, max_chan
         ValueError: ``min_overlap`` outside 0 to 1, or a negative ``max_changes``.
     """
     from starlayer.graph import interop
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    if not isinstance(graph, StarLayerGraph) or not isinstance(to, StarLayerGraph):
-        raise TypeError("align_blank_nodes takes two StarLayerGraph objects")
+    if not isinstance(graph, StarGraph) or not isinstance(to, StarGraph):
+        raise TypeError("align_blank_nodes takes two StarGraph objects")
     if not 0 <= min_overlap <= 1:
         raise ValueError("min_overlap must be between 0 and 1")
     if max_changes < 0:
@@ -233,7 +233,7 @@ def align_blank_nodes(graph: Any, to: Any, *, min_overlap: float = 0.5, max_chan
     if encode:
         restored = interop.from_basic([ox.Quad(s, p, o, ox.DefaultGraph()) for s, p, o in relabelled])
         relabelled = [(q.subject, q.predicate, q.object) for q in restored]
-    aligned = StarLayerGraph(prefixes=dict(graph.prefixes))
+    aligned = StarGraph(prefixes=dict(graph.prefixes))
     aligned.extend(relabelled)
     original = {n for t in graph.triples((None, None, None)) for n in (t[0], t[2]) if _is_blank(n)}
     return Alignment(aligned, [p for n, p in sorted(pairs.items(), key=lambda kv: str(kv[0])) if n in original])

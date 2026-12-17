@@ -10,7 +10,7 @@ if inconsistency were only reported (an inconsistent closure holds its ``err:Err
 texts, so a call that raises on inconsistency raises them again from a kept copy. A larger regime set is never used for a smaller one. At
 most ``MAX_ENTRIES`` entries are kept per object and store, the least recently used one is dropped first.
 
-The copy is a ``StarLayerGraph`` / ``StarLayerDataset`` of its own store, so it is read-only for the callers: nothing may write to it.
+The copy is a ``StarGraph`` / ``StarDataset`` of its own store, so it is read-only for the callers: nothing may write to it.
 """
 
 from __future__ import annotations
@@ -48,9 +48,9 @@ def clear(graph: Any) -> None:
 
 def _view_key(graph: Any) -> tuple:
     """What a wrapper reads of its store: its graph, or the whole store with the default graph alone or as the union."""
-    from starlayer.graph.core import StarLayerDataset
+    from starlayer.graph.core import StarDataset
 
-    if isinstance(graph, StarLayerDataset):
+    if isinstance(graph, StarDataset):
         return ("dataset", graph.default_union)
     return ("graph", graph.identifier)
 
@@ -96,7 +96,7 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
 
     def entailed(of: Any) -> set[tuple[Any, Any, Any]]:
         if ont:
-            combined = core.StarLayerGraph()
+            combined = core.StarGraph()
             combined.extend(list(of.triples()))
             combined.extend(ont)
             of = combined
@@ -110,14 +110,14 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
     store.extend(graph.store)
     for name in graph.ox.named_graphs():
         store.add_graph(name)
-    if isinstance(graph, core.StarLayerDataset):
-        copy: Any = core.StarLayerDataset(store=store, default_union=graph.default_union, prefixes=dict(graph.prefixes))
+    if isinstance(graph, core.StarDataset):
+        copy: Any = core.StarDataset(store=store, default_union=graph.default_union, prefixes=dict(graph.prefixes))
         for name in graph.ox.named_graphs():
-            view = core._sharing(core.StarLayerGraph(graph.store, identifier=name), graph)
+            view = core._sharing(core.StarGraph(graph.store, identifier=name), graph)
             if len(view):
                 store.extend(copy._quad(t, name) for t in entailed(view))
     else:
-        copy = core.StarLayerGraph(store=store, identifier=graph.identifier, prefixes=dict(graph.prefixes))
+        copy = core.StarGraph(store=store, identifier=graph.identifier, prefixes=dict(graph.prefixes))
     g = copy._add_graph()
     store.extend(copy._quad(t, g) for t in delta)  # not copy.extend(): that counts as a write
     return copy

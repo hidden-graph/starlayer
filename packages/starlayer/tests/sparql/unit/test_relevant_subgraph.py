@@ -16,7 +16,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql.relevant import (
     relevant_quads,
     relevant_subgraph,
@@ -26,13 +26,13 @@ from starlayer.sparql.relevant import (
 PROLOGUE = "PREFIX : <http://e/> "
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data="@prefix : <http://e/> . " + ttl, format="turtle")
     return g
 
 
-def _answer(graph: StarLayerGraph, query: str, bindings: dict | None = None):
+def _answer(graph: StarGraph, query: str, bindings: dict | None = None):
     result = graph.query(query, initBindings=bindings or {})
     if isinstance(result, bool):
         return result
@@ -41,7 +41,7 @@ def _answer(graph: StarLayerGraph, query: str, bindings: dict | None = None):
     return sorted(repr(row) for row in result)
 
 
-def _same_answer(graph: StarLayerGraph, query: str, bindings: dict | None = None) -> StarLayerGraph:
+def _same_answer(graph: StarGraph, query: str, bindings: dict | None = None) -> StarGraph:
     fragment = relevant_subgraph(graph, query, bindings)
     assert set(fragment) <= set(graph), "the subgraph holds a triple that is not in the graph"
     assert _answer(fragment, query, bindings) == _answer(graph, query, bindings), f"{query}\n{sorted(map(str, fragment))}"
@@ -109,7 +109,7 @@ FALLBACK = {
 }
 
 
-def _exact(graph: StarLayerGraph, query: str) -> bool:
+def _exact(graph: StarGraph, query: str) -> bool:
     return relevant_triples(graph, PROLOGUE + query, {}, lambda text: graph.query(text))[1]
 
 
@@ -203,9 +203,9 @@ TRIG = """@prefix : <http://e/> .
 
 
 def _dataset(default_union: bool):
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    dataset = StarLayerDataset(default_union=default_union)
+    dataset = StarDataset(default_union=default_union)
     dataset.parse(data=TRIG, format="trig")
     return dataset
 
@@ -222,7 +222,7 @@ def test_a_dataset_gives_a_dataset_of_quads_with_the_same_default_union() -> Non
     for default_union in (True, False):
         source = _dataset(default_union)
         result = source.relevant_subgraph(PROLOGUE + "SELECT ?o WHERE { :a :p ?o }")
-        assert type(result).__name__ == "StarLayerDataset" and result.default_union is default_union
+        assert type(result).__name__ == "StarDataset" and result.default_union is default_union
         assert _rows(result, PROLOGUE + "SELECT ?o WHERE { :a :p ?o }") == _rows(source, PROLOGUE + "SELECT ?o WHERE { :a :p ?o }")
 
 
@@ -250,9 +250,9 @@ GRAPHS = """@prefix : <http://e/> .
 
 
 def _graphs_dataset():
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.parse(data=GRAPHS, format="trig")
     return dataset
 

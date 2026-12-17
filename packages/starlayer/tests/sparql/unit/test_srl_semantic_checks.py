@@ -8,7 +8,7 @@ running the rule set raises a `FormatError` (kind "srl") from the Python check (
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import RDF, StarLayerGraph
+from starlayer.graph import RDF, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree
@@ -22,7 +22,7 @@ def _assert_well_formed(text):
     ruleset = StarRuleSet(PREFIX + text)
     report = validate_sparql_tree(_ruleset_to_tree(ruleset)[0])
     assert report.conforms, report.report_text
-    ruleset.infer(StarLayerGraph())
+    ruleset.infer(StarGraph())
 
 
 def _classes(tree, node):
@@ -44,7 +44,7 @@ def _assert_violation(text, kind, variable, element="TriplePattern"):
         assert f"{variable}" in report.report_text  # the message names it
     assert element in _classes(tree, focus)
     with pytest.raises(FormatError) as excinfo:  # and it is not run
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())
     assert kind in str(excinfo.value) and (variable is None or str(variable) in str(excinfo.value))
 
 
@@ -155,7 +155,7 @@ def test_aggregate_inside_filter_or_set_is_reported_by_validate_and_not_run(body
     assert _classes(tree, aggregates[0]) & {"Filter", "Bind"}  # the offending element
     assert "cannot contain an aggregate" in report.report_text
     with pytest.raises(FormatError, match="aggregate_in_expression"):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())
 
 
 # ---- one rule set per condition, breaking only that one: the shape's result, its focus node and its message ----------------

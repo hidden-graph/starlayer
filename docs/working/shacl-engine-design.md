@@ -35,7 +35,7 @@ A small protocol, not rdflib types:
 - Entailment and rule output are layers over a graph (a view), never mutations of the caller's graph.
 - Capability flags: `preserves_lexical_forms` (needed for datatype and pattern checks; see the parked literal issue),
   `native_sparql` (can run SPARQL itself).
-- Implementations: StarLayerGraph/rdflib (first), Oxigraph (second), later Rust.
+- Implementations: StarGraph/rdflib (first), Oxigraph (second), later Rust.
 
 ## Plan format
 Plain data (dataclasses now, serializable to JSON so the Rust executor can read it): `Plan { shapes, rule_sets,

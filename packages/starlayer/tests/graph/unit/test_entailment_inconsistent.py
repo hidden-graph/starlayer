@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 
 import pytest
-from starlayer.graph import StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.star_query import StarQuery
 from tests.support.errors import raises_kind
@@ -33,8 +33,8 @@ _GOOD = "@prefix ex: <http://e/> . ex:fido a ex:Dog ."
 _Q = "SELECT ?s WHERE { ?s a <http://e/Dog> }"
 
 
-def _g(data: str = _BAD) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(data: str = _BAD) -> StarGraph:
+    g = StarGraph()
     g.parse(data=data, format="turtle")
     return g
 
@@ -106,7 +106,7 @@ class TestOwlRl:
             list(_g().query(_Q, entailment=StarEntailment(RL, cache="drop")))
 
     def test_a_dataset_raises(self):
-        d = StarLayerDataset()
+        d = StarDataset()
         d.parse(data=_BAD, format="turtle")
         with raises_kind("inconsistent"):
             list(d.query(_Q, entailment=RL))
@@ -152,7 +152,7 @@ class TestShaclKeepsItsOldBehaviour:
     def _validate(self, data, regime):
         from starlayer.shacl import validate
 
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . "
                           "ex:S a sh:NodeShape ; sh:targetClass ex:Dog .", format="turtle")
         return validate(data, shapes, entailment=regime)

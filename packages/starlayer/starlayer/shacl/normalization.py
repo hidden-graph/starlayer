@@ -6,31 +6,31 @@ from typing import Any
 
 
 def normalize_to_starlayer_graph(value: Any, *, name: str, force_default_union: bool = False) -> Any:
-    """Normalize an input graph to an Oxigraph-backed graph (``StarLayerGraph`` / ``StarLayerDataset``).
+    """Normalize an input graph to an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``).
 
-    An ``StarLayerGraph`` or ``StarLayerDataset`` is returned as it is; a bare ``pyoxigraph.Store`` becomes an ``StarLayerDataset`` over it. An
-    rdflib graph is a ``TypeError``: convert it first with ``StarLayerGraph.from_rdflib``.
+    An ``StarGraph`` or ``StarDataset`` is returned as it is; a bare ``pyoxigraph.Store`` becomes an ``StarDataset`` over it. An
+    rdflib graph is a ``TypeError``: convert it first with ``StarGraph.from_rdflib``.
 
     Args:
         value: The graph to normalize.
         name: The parameter name to use in a TypeError message, so callers get an error naming their own argument.
         force_default_union: Whether a dataset's named graphs must all be visible (the ontology graph: its axioms count wherever
-            they sit). An ``StarLayerDataset`` without ``default_union`` is viewed through one that has it (the caller's object is not
+            they sit). An ``StarDataset`` without ``default_union`` is viewed through one that has it (the caller's object is not
             changed); a rdflib dataset has ``default_union`` set on it, as before.
 
     Raises:
         TypeError: If ``value`` is not a graph the library accepts.
     """
-    from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+    from starlayer.graph.core import StarDataset, StarGraph
 
     if value is None:
-        raise TypeError(f"{name} must be a graph (StarLayerGraph, StarLayerDataset or rdflib.Graph). Got None.")
-    if isinstance(value, StarLayerDataset):
+        raise TypeError(f"{name} must be a graph (StarGraph, StarDataset or rdflib.Graph). Got None.")
+    if isinstance(value, StarDataset):
         if force_default_union and not value.default_union:
-            return StarLayerDataset(store=value.store, prefixes=value.prefixes,
+            return StarDataset(store=value.store, prefixes=value.prefixes,
                                     imports_loader=value.imports_loader, ignore_imports=value.ignore_imports)
         return value
-    if isinstance(value, StarLayerGraph):
+    if isinstance(value, StarGraph):
         return value
     if force_default_union and hasattr(value, "default_union") and hasattr(value, "graphs"):  # an rdflib Dataset
         value.default_union = True
@@ -41,7 +41,7 @@ def normalize_to_starlayer_graph(value: Any, *, name: str, force_default_union: 
     except TypeError as exc:
         if not hasattr(value, "triples"):
             raise TypeError(
-                f"{name} must be an StarLayerGraph, StarLayerDataset, StarLayerGraph or rdflib.Graph. Got {type(value).__name__}."
+                f"{name} must be a StarGraph, StarDataset, StarGraph or rdflib.Graph. Got {type(value).__name__}."
             ) from exc
         raise
 

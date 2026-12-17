@@ -1,7 +1,7 @@
 """
 benchmarks/bench_http.py
 
-Phase 2 performance benchmarks: StarLayerGraph against HTTP backends.
+Phase 2 performance benchmarks: StarGraph against HTTP backends.
 
 Compares rdf-1.1 and rdf-1.2 (Fuseki 5.5+ and Oxigraph) modes at
 the same scale points used in bench_inmemory.py.
@@ -28,7 +28,7 @@ from rdflib import URIRef
 from rdflib.plugins.stores.sparqlstore import SPARQLUpdateStore
 
 sys.path.insert(0, '.')
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.rdflib_model.triple import TripleTerm
 
 EX          = 'http://example.org/'
@@ -125,7 +125,7 @@ def _make_graph(cfg):
         update_endpoint=cfg['update_url'],
         auth=cfg['auth'],
     )
-    return StarLayerGraph(store=store, identifier=GRAPH_URI, backend=cfg['backend'])
+    return StarGraph(store=store, identifier=GRAPH_URI, backend=cfg['backend'])
 
 
 def timeit(fn, repeats=REPEATS):
@@ -235,7 +235,7 @@ def run_backend(cfg, triple_fn, label_suffix):
 
 
 if __name__ == '__main__':
-    print('StarLayerGraph HTTP backend performance benchmarks')
+    print('StarGraph HTTP backend performance benchmarks')
     print(f'Python {sys.version}')
     print(f'Repeats per measurement: {REPEATS} (median reported)')
 

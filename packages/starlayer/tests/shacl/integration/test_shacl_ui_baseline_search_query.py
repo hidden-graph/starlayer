@@ -3,7 +3,7 @@ catalog (``shacl_ui_baseline``) scores AutoCompleteEditor 4 for a property shape
 defaults (3)."""
 
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui.widget_selection import SHUI
 
@@ -15,8 +15,8 @@ PREFIXES = (
 from ._widgets import select_widget
 
 
-def _shapes(extra: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _shapes(extra: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + f"ex:P sh:path ex:assignee ; sh:class ex:Person {extra} .", format="turtle")
     return g
 
@@ -40,7 +40,7 @@ def test_a_search_query_makes_it_an_auto_complete():
 def _problems(query: str):
     from starlayer.shacl.meta_shapes import sparql_query_problems
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PREFIXES + f'ex:P a sh:PropertyShape ; sh:path ex:p ; shui:searchQuery """{query}""" .', format="turtle")
     return [message for _node, _predicate, message in sparql_query_problems(g)]
 
@@ -68,7 +68,7 @@ def test_other_unbound_variables_in_a_search_query_are_still_reported():
 def _violations(shapes_ttl: str) -> set[str]:
     from starlayer.shacl import validate
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data=PREFIXES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n" + shapes_ttl, format="turtle")
     result = validate(data, starontology.get_ontology_graph("shacl_shacl_ui"), meta_shacl=False)
     comments = {str(m) for m in result.report_graph.objects(None, NS("http://www.w3.org/ns/shacl#").resultMessage)}

@@ -141,7 +141,7 @@ Link and file-name rewrites: 40
 In-text rewrites it is sure about: 0
 
 Needs a decision (not written unless --with-proposals, and only where a proposal exists): 3
-- [known-fix] cell f5b00004: `see section 2.1)`. Proposal: `see section 05.01.2)`. Sentence: # (StarLayerGraphs, see section 2.1); the StarLayerGraph inputs are built by parsing Turtle.
+- [known-fix] cell f5b00004: `see section 2.1)`. Proposal: `see section 05.01.2)`. Sentence: # (StarGraphs, see section 2.1); the StarGraph inputs are built by parsing Turtle.
 - [section-other-guide] cell c0f90001: `section 12`. Proposal: `05.06.12`. Sentence: [05.06] (05.06-shacl-inference-rules.ipynb), section 12
 - [section-other-guide] cell c0f90001: `section 12`. Proposal: `05.06.12`. Sentence: [05.06] (05.06-shacl-inference-rules.ipynb), section 12
 
@@ -464,7 +464,7 @@ Link and file-name rewrites: 2
 In-text rewrites it is sure about: 0
 
 Needs a decision (not written unless --with-proposals, and only where a proposal exists): 1
-- [known-fix] cell f5a00004: `see section 2.1)`. Proposal: `see section 05.01.2)`. Sentence: # (StarLayerGraphs, see section 2.1); the StarLayerGraph inputs are built by parsing Turtle.
+- [known-fix] cell f5a00004: `see section 2.1)`. Proposal: `see section 05.01.2)`. Sentence: # (StarGraphs, see section 2.1); the StarGraph inputs are built by parsing Turtle.
 
 Deferred (the referent guide is in a chapter that is not renamed yet): 0
 
@@ -707,7 +707,7 @@ Cells that change in the primary guides: 149. Cells that change in referrer guid
 - [file-name] line 38: `| Building on SHACL: `infer_types`, `shapes_graph_members`, `sparql_query_problems`, `path_values`, `is_inverse`, `ev...` -> `| Building on SHACL: `infer_types`, `shapes_graph_members`, `sparql_query_problems`, `path_values`, `is_inverse`, `ev...`
 - FLAG [letter-id] line 12: - `05c`: said a graph has no `set`; it has one now. `02b`, `03a`: say that OWL-RL needs `starlayer-reasoning`. `05`: a typo in a heading.
 - FLAG [letter-id] line 31: RDF 1.2 terms, reifiers, annotations and directional literals (`02`); datasets and the store boundary (`02a`, `02d`); RDFS, OWL-RL and OWL-DL inference and q...
-- FLAG [letter-id] line 3: Method: every name in `starlayer.graph.__all__`, `starlayer.shacl.__all__` and `starlayer.sparql.__all__`, and every public method of `StarLayerGraph`, was s...
+- FLAG [letter-id] line 3: Method: every name in `starlayer.graph.__all__`, `starlayer.shacl.__all__` and `starlayer.sparql.__all__`, and every public method of `StarGraph`, was s...
 - FLAG [letter-id] line 31: RDF 1.2 terms, reifiers, annotations and directional literals (`02`); datasets and the store boundary (`02a`, `02d`); RDFS, OWL-RL and OWL-DL inference and q...
 - FLAG [letter-id] line 67: Nothing from this review. The list of names that stay out of the guides on purpose is above; `05d` is run again after the next push, when the URLs it fetches...
 
