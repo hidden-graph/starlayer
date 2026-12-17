@@ -389,3 +389,136 @@ class TestCustomFunctions:
 
         with pytest.raises(TypeError):
             self._q().run(_graph(self.DATA), custom_function={})
+
+
+class TestUpdateText:
+    """``StarQuery`` holds SPARQL Update text as well: ``update()`` runs it, ``run()`` refuses it."""
+
+    INSERT = "PREFIX ex: <http://example.org/> INSERT DATA { ex:a ex:p ex:b }"
+
+    def test_is_update_tells_the_form(self):
+        assert StarQuery(self.INSERT).is_update is True
+        assert StarQuery("SELECT * WHERE { ?s ?p ?o }").is_update is False
+
+    def test_update_on_a_stargraph_returns_none(self):
+        g = StarGraph()
+        assert StarQuery(self.INSERT).update(g) is None
+        assert len(g) == 1
+
+    def test_same_update_on_two_graphs(self):
+        q = StarQuery(self.INSERT)
+        g1, g2 = StarGraph(), StarGraph()
+        q.update(g1)
+        q.update(g2)
+        assert len(g1) == len(g2) == 1
+
+    def test_dataset_named_graph_clear_and_drop(self):
+        from starlayer.graph import StarDataset
+
+        ds = StarDataset()
+        StarQuery("INSERT DATA { GRAPH <urn:g1> { <urn:a> <urn:p> <urn:b> } GRAPH <urn:g2> { <urn:c> <urn:p> <urn:d> } }").update(ds)
+        assert len(ds) == 2
+        StarQuery("CLEAR GRAPH <urn:g1>").update(ds)
+        assert len(ds) == 1
+        StarQuery("DROP GRAPH <urn:g2>").update(ds)
+        assert len(ds) == 0
+
+    def test_several_operations_separated_by_semicolons(self):
+        g = StarGraph()
+        StarQuery("INSERT DATA { <urn:a> <urn:p> <urn:b> } ; INSERT DATA { <urn:c> <urn:p> <urn:d> } ; DELETE DATA { <urn:a> <urn:p> <urn:b> }").update(g)
+        assert len(g) == 1
+
+    def test_bound_graph_is_the_default_and_a_per_call_graph_does_not_bind(self):
+        bound, other = StarGraph(), StarGraph()
+        q = StarQuery(self.INSERT, data_graph=bound)
+        q.update()
+        assert (len(bound), len(other)) == (1, 0)
+        q.update(other)
+        assert len(other) == 1 and q.data_graph is bound
+
+    def test_no_graph_is_a_type_error(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="needs a graph"):
+            StarQuery(self.INSERT).update()
+
+    def test_a_bare_store_is_taken_as_a_dataset(self):
+        import pyoxigraph as ox
+
+        store = ox.Store()
+        StarQuery("INSERT DATA { <urn:a> <urn:p> <urn:b> }").update(store)
+        assert len(store) == 1
+
+    def test_prefix_sources(self):
+        g = StarGraph()
+        g.bind("ex", EX)
+        StarQuery("INSERT DATA { ex:a ex:p ex:b }", data_graph=g).update()  # the bound graph's prefix
+        StarQuery("INSERT DATA { ex:c ex:p ex:d }", initNs={"ex": EX}).update(g)  # initNs
+        StarQuery("PREFIX ex: <http://example.org/> INSERT DATA { ex:e ex:p ex:f }").update(g)  # the text's own
+        assert len(g) == 3
+
+    def test_undeclared_prefix_raises_at_creation(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery("INSERT DATA { ex:a ex:p ex:b }")
+
+    def test_syntax_error_raises_when_made(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError):
+            StarQuery("INSERT DATA { <urn:a> <urn:p> }")
+        with pytest.raises(FormatError):
+            StarQuery("")
+
+    def test_custom_function_in_an_insert_where(self):
+        import pyoxigraph as ox
+
+        def shout(term):
+            return ox.Literal(term.value.upper())
+
+        q = StarQuery(
+            "INSERT { ?s <urn:loud> ?u } WHERE { ?s <urn:p> ?n . BIND(<urn:fn:shout>(?n) AS ?u) }",
+            custom_functions={"urn:fn:shout": shout},
+        )
+        g = _graph('<urn:a> <urn:p> "x" .')
+        q.update(g)
+        assert [r.u.value for r in g.query("SELECT ?u WHERE { <urn:a> <urn:loud> ?u }")] == ["X"]
+        h = _graph('<urn:a> <urn:p> "y" .')
+        q.update(h, custom_functions={"urn:fn:shout": lambda t: ox.Literal("!")})  # a per-call override
+        assert [r.u.value for r in h.query("SELECT ?u WHERE { <urn:a> <urn:loud> ?u }")] == ["!"]
+
+    def test_misuse_names_the_other_method(self):
+        import pytest
+
+        from starlayer.errors import ExecutionError
+
+        with pytest.raises(ExecutionError, match=r"call update\(\) instead") as e:
+            StarQuery(self.INSERT).run(StarGraph())
+        assert e.value.kind == "unsupported"
+        with pytest.raises(ExecutionError, match=r"call run\(\) instead") as e:
+            StarQuery("SELECT * WHERE { ?s ?p ?o }").update(StarGraph())
+        assert e.value.kind == "unsupported"
+
+    def test_update_refuses_options_the_graph_update_lacks(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="initBindings"):
+            StarQuery(self.INSERT, initBindings={"x": EX.a})
+        with pytest.raises(TypeError, match="entailment"):
+            StarQuery(self.INSERT, entailment=ENTAILMENT.RDFS)
+        with pytest.raises(TypeError, match="unexpected option"):
+            StarQuery(self.INSERT).update(StarGraph(), entailment=ENTAILMENT.RDFS)
+
+    def test_to_dict_and_to_json_are_unchanged_in_shape(self):
+        import json
+
+        q = StarQuery(self.INSERT, data_graph=StarGraph())
+        shown = q.to_dict()
+        assert set(shown) == TestToDictAndToJson.KEYS
+        assert shown["text"] == self.INSERT and shown["data_graph"] == {"type": "StarGraph", "triples": 0}
+        assert json.loads(q.to_json()) == shown

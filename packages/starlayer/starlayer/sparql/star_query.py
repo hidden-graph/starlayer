@@ -1,7 +1,7 @@
-"""``StarQuery`` - binds a SPARQL query (syntax-checked once) plus every per-call
-option ``StarGraph.query()`` otherwise takes, so the same query can be
+"""``StarQuery`` - binds a SPARQL request (syntax-checked once) plus every per-call
+option ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes, so the same text can be
 run against several different graphs without re-passing the same
-``entailment=``/``initNs=``/etc. arguments every time.
+``entailment=``/``initNs=``/etc. arguments every time. Query text is run with ``run()``, update text with ``update()``.
 
 Mirrors ``starlayer.shacl.StarShaclProcessor``'s own "bind the thing to
 interpret, plus cross-cutting config, once at construction" shape -
@@ -16,7 +16,7 @@ Python functions named by IRI (``custom_functions``, ``custom_aggregate_function
 the same way; SPARQL allows extension functions named by an IRI, so the syntax check accepts a call such as
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
 
-Oxigraph runs the query text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
+Oxigraph runs the text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
 entailment regimes rewrite the text on each run, inside ``StarGraph.query()``.
 """
 
@@ -28,13 +28,14 @@ from typing import Any
 from starlayer.graph.show import plain, showable
 
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
+_UPDATE_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
 
 
 @showable
 class StarQuery:
-    """A SPARQL query, prepared once, bound with the options
-    ``StarGraph.query()`` otherwise takes per call - run it against as
-    many graphs as you like via :meth:`run`.
+    """A SPARQL request, prepared once, bound with the options ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes per
+    call. One object for either form, so a request is kept and reused the same way: :meth:`run` for query text, :meth:`update` for
+    update text, each refusing the other's. :attr:`is_update` says which the text is.
 
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
     """
@@ -55,17 +56,19 @@ class StarQuery:
         ``StarGraph.query()`` option alongside it.
 
         Args:
-            text: The SPARQL query text (SPARQL 1.2, including RDF 1.2
-                triple-term/annotation syntax).
+            text: The SPARQL query or update text (SPARQL 1.2, including RDF 1.2 triple-term/annotation syntax; an update may
+                hold several operations separated by ``;``).
             base: Optional base IRI, passed through to query preparation.
             initNs: Namespace bindings for the query - bound once here
                 rather than repeated on every :meth:`run` call. A prefix is taken from the query's own ``PREFIX`` line first, then
                 from here, then from ``data_graph``'s prefixes.
-            initBindings: Initial variable bindings, bound once.
+            initBindings: Initial variable bindings, bound once. ``StarGraph.update()`` has no such option, so update text refuses
+                it (``TypeError``).
             entailment: What to apply on every :meth:`run` call, unless overridden per call: a ``StarEntailment`` or the shorthand
                 for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
                 (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``) lives on the object,
-                which is held by reference: changing it changes this query, and runs sharing it share its kept copy.
+                which is held by reference: changing it changes this query, and runs sharing it share its kept copy. Update text
+                refuses it (``TypeError``), as ``StarGraph.update()`` takes none.
             custom_functions: Python functions for function IRIs used in
                 the query, bound once. Not needed to construct: an IRI with
                 no function bound fails only when the query runs.
@@ -83,15 +86,23 @@ class StarQuery:
         """
         self._text = text
         self._base = base
-        from .parse_sparql import parse_sparql
+        from .parse_sparql import parse_sparql, parse_sparql_update, sparql_form
+
+        # A prefix the text does not declare comes from initNs, else from the bound graph, as StarGraph.query() resolves it.
+        known = dict(getattr(data_graph, "prefixes", None) or {})
+        known.update({k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+        self._is_update = sparql_form(text, base, known) == "update"
 
         # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
         # Oxigraph then rejects a bad query when it runs.
-        if not custom_aggregate_functions:
-            # A prefix the text does not declare comes from initNs, else from the bound graph, as StarGraph.query() resolves it.
-            known = dict(getattr(data_graph, "prefixes", None) or {})
-            known.update({k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+        if self._is_update:
+            refused = [name for name, v in (("initBindings", initBindings), ("entailment", entailment)) if v is not None]
+            if refused:
+                raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: StarGraph.update() has no such option")
+            if not custom_aggregate_functions:
+                parse_sparql_update(text, base, known)
+        elif not custom_aggregate_functions:
             parse_sparql(text, base, known)
         self.initNs = initNs
         self.initBindings = initBindings
@@ -99,6 +110,11 @@ class StarQuery:
         self.data_graph = data_graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
+
+    @property
+    def is_update(self) -> bool:
+        """``True`` for SPARQL Update text (run with :meth:`update`), ``False`` for a query (run with :meth:`run`)."""
+        return self._is_update
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
@@ -139,7 +155,7 @@ class StarQuery:
         return sorted(resolve(self.entailment).entailment)
 
     def run(self, data_graph: Any = None, **overrides: Any) -> Any:
-        """Run the bound query against ``data_graph``.
+        """Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.
 
         Any option bound at construction can be overridden for just this
         one call via ``**overrides`` - the bound value itself is never
@@ -157,6 +173,8 @@ class StarQuery:
         Returns:
             Whatever ``data_graph.query()`` itself returns for this query.
         """
+        if self._is_update:
+            raise _wrong_method("run", "update")
         kwargs: dict[str, Any] = dict(
             initNs=self.initNs,
             initBindings=self.initBindings,
@@ -187,3 +205,42 @@ class StarQuery:
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )
+
+    def update(self, data_graph: Any = None, **overrides: Any) -> None:
+        """Run the bound SPARQL Update text on ``data_graph``, changing it. Query text raises ``ExecutionError`` (kind
+        ``"unsupported"``) naming :meth:`run`.
+
+        Args:
+            data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
+                ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
+            **overrides: Any of ``initNs``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
+                ``StarGraph.update()`` takes, replacing the bound value for this call only. Any other name raises ``TypeError``.
+        """
+        if not self._is_update:
+            raise _wrong_method("update", "run")
+        unknown = sorted(set(overrides) - _UPDATE_OVERRIDABLE)
+        if unknown:
+            raise TypeError(f"StarQuery.update() got unexpected option(s): {', '.join(unknown)}")
+        kwargs: dict[str, Any] = dict(
+            initNs=self.initNs,
+            base=self._base,
+            custom_functions=self.custom_functions,
+            custom_aggregate_functions=self.custom_aggregate_functions,
+        )
+        kwargs.update(overrides)
+        if data_graph is None:
+            data_graph = self.data_graph
+        if data_graph is None:
+            raise TypeError("StarQuery.update() needs a graph: pass one, or bind data_graph= at construction")
+        from starlayer.graph.inputs import as_oxigraph
+
+        data_graph = as_oxigraph(data_graph)
+        data_graph.update(self._text, **kwargs)
+
+
+def _wrong_method(called: str, instead: str) -> Any:
+    from starlayer.errors import ExecutionError
+
+    form = "SPARQL Update" if called == "run" else "a query"
+    return ExecutionError(f"StarQuery.{called}() was given text that is {form}: call {instead}() instead", kind="unsupported",
+                          context=f"StarQuery.{called}")

@@ -1817,10 +1817,22 @@ def collections_of(text: str) -> list[tuple[int, list[tuple[int, int]], int]]:
     return parser.collections
 
 
-def parse_sparql_update(text: str, base: str | None = None) -> Node:
+def sparql_form(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> str:
+    """``"query"`` for text whose first operation after the prologue is SELECT, ASK, CONSTRUCT or DESCRIBE (and for text with nothing
+    after it, which the query parser then rejects), else ``"update"``. Only the prologue is read, so a body error is left to the parser
+    of the form."""
+    parser = _Parser(text, base)
+    parser.prefixes.update(prefixes or {})
+    parser.parse_prologue()
+    if parser.peek().kind == "EOF" or any(parser.at_kw(k) for k in ("SELECT", "ASK", "CONSTRUCT", "DESCRIBE")):
+        return "query"
+    return "update"
+
+
+def parse_sparql_update(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> Node:
     """Parse a SPARQL 1.2 Update request (``UpdateUnit``) to an AST: a ``UpdateRequest`` node whose ``operations`` are
     ``Load``, ``Clear``, ``Drop``, ``Create``, ``Add``, ``Move``, ``Copy``, ``InsertData``, ``DeleteData``,
-    ``DeleteWhere`` and ``Modify`` nodes. Each carries the prologue written in front of it; the prefixes and ``BASE``
+    ``DeleteWhere`` and ``Modify`` nodes. ``prefixes`` are in force as for :func:`parse_sparql`. Each carries the prologue written in front of it; the prefixes and ``BASE``
     of earlier operations stay in force for later ones.
 
     Raises:
@@ -1828,7 +1840,9 @@ def parse_sparql_update(text: str, base: str | None = None) -> Node:
             blank nodes in DELETE DATA / DELETE WHERE / DELETE templates, a blank node label shared by two basic graph patterns or by the INSERT DATA of two operations).
     """
     try:
-        return _Parser(text, base).parse_update()
+        parser = _Parser(text, base)
+        parser.prefixes.update(prefixes or {})
+        return parser.parse_update()
     except RecursionError:
         raise _too_deep("parse") from None
 
