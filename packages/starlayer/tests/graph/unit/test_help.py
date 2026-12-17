@@ -65,3 +65,30 @@ def test_one_group_can_be_asked_for():
     assert {m.name.rsplit(".", 1)[-1] for m in h.members} == {"add_list", "set_list", "remove_list"}
     with pytest.raises(ValueError, match="no group"):
         StarGraph.help("Nope")
+
+
+def _exported_classes():
+    import starlayer
+    import starlayer.graph
+    import starlayer.shacl
+
+    found = {}
+    for module in (starlayer, starlayer.shacl, starlayer.graph):
+        for name in getattr(module, "__all__", []):
+            obj = getattr(module, name, None)
+            if inspect.isclass(obj) and obj.__module__.startswith("starlayer") and not issubclass(obj, BaseException):
+                found[name] = obj
+    return found
+
+
+#: exported classes with no help: a namespace is a string-like helper; RulesResult has no public methods
+NO_HELP = {"Namespace", "RulesResult"}
+
+
+@pytest.mark.parametrize("name", sorted(set(_exported_classes()) - NO_HELP))
+def test_every_exported_class_has_help_and_every_member_is_described(name):
+    cls = _exported_classes()[name]
+    h = cls.help()
+    assert h.name == name and h.summary
+    assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
+    assert h.to_json()["name"] == name and h.text

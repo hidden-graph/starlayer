@@ -6,12 +6,15 @@ which ones only filter is explained in ``starlayer.shacl.engine.candidates``.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from dataclasses import dataclass
 from typing import Any
 
 from starlayer.graph.show import showable
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class Candidates:

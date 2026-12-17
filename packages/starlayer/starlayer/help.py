@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import inspect
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 
@@ -26,6 +26,7 @@ class Help:
     see: str | None = None
     example: str | None = None
     group: str | None = None
+    group_order: tuple[str, ...] = field(default=(), repr=False)
     members: tuple[Help, ...] = field(default=(), repr=False)
 
     @property
@@ -33,7 +34,7 @@ class Help:
         lines = [f"{self.name}{self.signature}", f"  {self.summary}"] if self.signature else [f"{self.name}: {self.summary}"]
         if self.see:
             lines.append(f"  Guide: {self.see}")
-        if self.detail:
+        if self.detail and not self.members:
             lines += ["", *("  " + ln if ln else "" for ln in self.detail.splitlines())]
         if self.example:
             lines += ["  Example:", *("      " + ln for ln in self.example.splitlines())]
@@ -42,7 +43,10 @@ class Help:
             groups: dict[str, list[Help]] = {}
             for m in self.members:
                 groups.setdefault(m.group or OTHER, []).append(m)
-            for name in sorted(groups, key=lambda g: (g == OTHER, GROUP_ORDER.index(g) if g in GROUP_ORDER else len(GROUP_ORDER), g)):
+            if set(groups) == {OTHER}:
+                lines += ["", *(f"  {_short(m.name):<{width}}  {m.summary}" for m in groups[OTHER])]
+                groups = {}
+            for name in sorted(groups, key=lambda g: (g == OTHER, self.group_order.index(g) if g in self.group_order else len(self.group_order), g)):
                 lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {m.summary}" for m in groups[name])]
         return "\n".join(lines)
 
@@ -94,6 +98,22 @@ def documented(*, group: str | None = None, see: str | None = None, example: str
     return attach
 
 
+def has_help(cls: type | None = None, *, groups: tuple[str, ...] = ()) -> Any:
+    """Class decorator: give a public class ``help()``, as ``StarGraph.help()`` (its methods and settings, in the ``groups`` they name with
+    ``@documented(group=...)``, shown in the order of ``groups``). ``@has_help`` alone gives a flat list."""
+
+    def attach(target: type) -> type:
+        target.help = classmethod(lambda cls, group=None: class_help(cls, group))  # type: ignore[attr-defined]
+        target._help_groups = tuple(groups)  # type: ignore[attr-defined]
+        return target
+
+    return attach(cls) if cls is not None else attach
+
+
+#: ``to_dict`` and the like read the same on every class, so they need no ``group=``
+DEFAULT_GROUPS = {"to_dict": "As data", "to_json": "As data", "to_table": "As data", "to_csv": "As data"}
+
+
 def class_help(cls: type, group: str | None = None) -> Help:
     """The ``Help`` of a class: its summary and one line for each public method and setting, in groups (``group`` shows just that one)."""
     summary, detail = _split(cls.__doc__)
@@ -101,13 +121,14 @@ def class_help(cls: type, group: str | None = None) -> Help:
     for name, member in inspect.getmembers(cls):
         if name.startswith("_") or name == "help":
             continue
-        if inspect.isfunction(member):
-            members.append(help_of(member, cls.__name__))
+        if inspect.isfunction(member) or inspect.ismethod(member):
+            h = help_of(member, cls.__name__)
+            members.append(h if h.group else replace(h, group=DEFAULT_GROUPS.get(name)))
         elif isinstance(member, property):
             text, more = _split(member.fget.__doc__ if member.fget else None)
-            members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group="Settings"))
+            members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group=getattr(member.fget, "_help_extra", {}).get("group") or "Settings"))
     if group is not None:
         members = [m for m in members if (m.group or OTHER) == group]
         if not members:
             raise ValueError(f"{cls.__name__} has no group {group!r}; the groups are {sorted({m.group or OTHER for m in class_help(cls).members})}")
-    return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, None, tuple(members))
+    return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, None, getattr(cls, "_help_groups", ()) or GROUP_ORDER, tuple(members))

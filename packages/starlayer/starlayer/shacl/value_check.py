@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -16,6 +18,7 @@ from starlayer.shacl.report_results import (
 )
 
 
+@has_help
 @dataclass(frozen=True)
 class ValueCheck:
     """What ``check_value()`` found for one value of one field.

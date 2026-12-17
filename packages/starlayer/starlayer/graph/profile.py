@@ -16,6 +16,8 @@ iterates. The profile keeps a copy of the prefixes of the graph it was made from
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from typing import Any, NamedTuple
 
 import pyoxigraph as ox
@@ -24,6 +26,7 @@ from starlayer.graph.show import showable
 from starlayer.graph.terms import RDF_TYPE, term_kind
 
 
+@has_help
 @showable
 class PropertyUse(NamedTuple):
     """How a set of nodes uses one property."""
@@ -35,6 +38,7 @@ class PropertyUse(NamedTuple):
     kinds: frozenset  # a subset of "iri", "blank", "literal", "triple"
 
 
+@has_help
 @showable
 class GraphProfile:
     """The profile of a graph: ``classes``, ``properties``, ``subjects``, ``instances(cls)``, ``types_of(node)``, ``class_properties(cls)``,

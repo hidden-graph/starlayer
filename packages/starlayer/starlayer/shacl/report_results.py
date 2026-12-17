@@ -7,6 +7,8 @@ graph holding ``sh:ValidationReport`` nodes), so the application does not re-rea
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import json
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -55,6 +57,7 @@ def _key(term: Any) -> tuple[str, str]:
     return ("", "") if term is None else (text(term), n3(term))
 
 
+@has_help
 @dataclass(frozen=True)
 class ReportResult:
     """One ``sh:ValidationResult`` of a report, read into plain fields.
@@ -211,6 +214,7 @@ def deduplicate(results: tuple[ReportResult, ...]) -> tuple[ReportResult, ...]:
     return tuple(kept)
 
 
+@has_help
 @dataclass(frozen=True)
 class ReportDiff:
     """The difference between two validations of the same data: ``added`` results are in the new report only, ``fixed`` ones in the old

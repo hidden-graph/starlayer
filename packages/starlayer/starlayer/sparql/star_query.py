@@ -22,6 +22,8 @@ entailment regimes rewrite the text on each run, inside ``StarGraph.query()``.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -30,6 +32,7 @@ from starlayer.graph.show import plain, showable
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 
 
+@has_help
 @showable
 class StarQuery:
     """A SPARQL query, prepared once, bound with the options

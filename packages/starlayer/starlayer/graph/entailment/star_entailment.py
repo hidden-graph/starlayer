@@ -11,6 +11,8 @@ graph that goes away frees its own, ``clear()`` frees the rest, and two callers 
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import threading
 import weakref
 from collections import OrderedDict
@@ -90,6 +92,7 @@ def _check_value(name: str, value: Any) -> Any:
     return value
 
 
+@has_help
 class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
 

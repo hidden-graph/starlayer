@@ -647,6 +647,7 @@ class _Base:
         return None
 
     @classmethod
+    @documented(group="Store and engine")
     def read_only(cls, path: Any, **kw: Any) -> Any:
         """Oxigraph's ``Store.read_only``: open an existing on-disk store for reading (a write raises ``RuntimeError``). Close any writer of the path first.
         ``kw`` is what the class takes besides the store (``identifier=`` or ``prefixes=``; ``default_union=`` or ``prefixes=``)."""
@@ -1230,6 +1231,7 @@ class StarGraph(_Base):
             self._init_store(store, path, prefixes)
 
     @classmethod
+    @documented(group="Parse and write")
     def from_rdflib(cls, graph: Any) -> StarGraph:
         """A new in-memory ``StarGraph`` with the triples, the prefixes its data uses and (when it is an IRI) identifier of an rdflib ``Graph`` or an
         old-style ``StarGraph``; a ``TripleTerm`` becomes a triple term, a directional literal in its datatype-IRI form
@@ -1369,6 +1371,7 @@ class StarDataset(_Base):
         self._overlap = union.Overlap()
 
     @classmethod
+    @documented(group="Parse and write")
     def from_rdflib(cls, dataset: Any) -> StarDataset:
         """A new in-memory ``StarDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / ``StarDataset`` (every graph, empty
         named graphs too, the prefixes its data uses, ``default_union``) or from a plain graph (its triples go to the default graph). Terms as in

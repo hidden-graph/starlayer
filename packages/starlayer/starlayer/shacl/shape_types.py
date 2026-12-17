@@ -21,6 +21,8 @@ says, and the shapes graph is not changed.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -124,6 +126,7 @@ def _term_text(term: Any) -> str:
     return str(JsonTerms(_PREFIXES)(term))
 
 
+@has_help
 @dataclass(frozen=True)
 class TypeReason(Showable):
     """One reason a type is inferred. ``kind`` is one of:
@@ -176,6 +179,7 @@ class TypeReason(Showable):
         return out
 
 
+@has_help
 @dataclass(frozen=True)
 class TypesExplanation(Showable):
     """The result of ``explain_types()``: ``graph`` holds exactly the triples ``infer_types()`` returns, and ``reasons`` maps each of them, as a

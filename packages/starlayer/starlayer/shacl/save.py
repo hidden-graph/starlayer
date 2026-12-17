@@ -17,6 +17,8 @@ reaches the data graph until ``save()``, which does these steps and stops at the
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -34,6 +36,7 @@ CHECKS = ("node", "graph", "none")
 Triple = tuple[Any, Any, Any]
 
 
+@has_help
 @dataclass(frozen=True)
 class SaveResult:
     """What ``StarForm.save()`` (and ``changes()``, which writes nothing) did: ``saved`` (the change was written), ``ok`` (the check allowed it), ``report`` (the validation report

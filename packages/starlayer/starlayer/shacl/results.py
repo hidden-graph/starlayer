@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from starlayer.help import documented, has_help
+
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -41,6 +43,7 @@ class ExecutionDiagnostics:
     recursive shape met a cycle in the data (a (shape, node) pair already being evaluated further up is assumed to conform). 0 for data with no cycle."""
 
 
+@has_help(groups=("Results", "Show", "As data"))
 @dataclass(frozen=True, init=False)
 class ValidationReport:
     """StarLayer's object holding the whole outcome of ``validate()``: ``conforms``, the ``sh:ValidationReport`` as a graph
@@ -94,6 +97,7 @@ class ValidationReport:
         return callable(value) and not hasattr(value, "triples")  # (a graph is a value, even one that can be called)
 
     @property
+    @documented(group="Show")
     def report_graph(self) -> Any:
         """The ``sh:ValidationReport`` as a graph, written on first read and kept."""
         graph = self._report_graph
@@ -103,6 +107,7 @@ class ValidationReport:
         return graph
 
     @property
+    @documented(group="Results")
     def diagnostics(self) -> ExecutionDiagnostics | None:
         """The ``ExecutionDiagnostics`` of the run (``report_triples`` counts the report graph, so reading it writes the graph)."""
         found = self._diagnostics
@@ -112,6 +117,7 @@ class ValidationReport:
         return found
 
     @property
+    @documented(group="Show")
     def report_text(self) -> str:
         """The validation report as text, built on first read and cached."""
         text = self._report_text
@@ -165,21 +171,25 @@ class ValidationReport:
         terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=tabular_full(prefixes, what), blanks=graph_blank_labels(self.report_graph), tagged=not skip_language)
         return write(self.results, terms, annotations=annotations)
 
+    @documented(group="Results")
     def for_node(self, node: Any) -> tuple[ReportResult, ...]:
         """The results whose focus node is ``node``."""
         node = to_engine(node)
         return tuple(r for r in self.results if r.focus == node)
 
+    @documented(group="Results")
     def for_field(self, node: Any, path: Any) -> tuple[ReportResult, ...]:
         """The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI matches a result whose path is that IRI)."""
         node, path = to_engine(node), to_engine(path)
         return tuple(r for r in self.results if r.focus == node and r.path == path)
 
+    @documented(group="Results")
     def node_level(self, node: Any) -> tuple[ReportResult, ...]:
         """The results about ``node`` itself: its focus is ``node`` and they have no ``sh:resultPath``."""
         node = to_engine(node)
         return tuple(r for r in self.results if r.focus == node and r.path is None)
 
+    @documented(group="Results")
     def counts(self) -> dict[str, int]:
         """Top-level results per severity name, in severity order and only for severities present, plus ``"total"``."""
         found: dict[str, int] = {}
@@ -188,6 +198,7 @@ class ValidationReport:
         found["total"] = len(self.results)
         return found
 
+    @documented(group="Results")
     def deduplicated(self) -> tuple[ReportResult, ...]:
         """``results`` without a result that repeats an earlier one (same focus, path, value, component, source shape, severity and
         messages). A property shape that several shapes targeting the same node share is evaluated, and reported, once per
@@ -196,6 +207,7 @@ class ValidationReport:
         return deduplicate(self.results)
 
 
+@has_help
 @dataclass(frozen=True)
 class RulesResult:
     """Result of ``apply_rules()``: what the rules produced, and nothing else (nothing is validated).

@@ -9,6 +9,8 @@ names. A delta holds triples and keeps no graph name, so ``diff`` and ``apply`` 
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
@@ -30,6 +32,7 @@ def _triples(items: Iterable[Any]) -> frozenset[Triple]:
     return frozenset((terms.term(s), terms.term(p), terms.term(o)) for s, p, o in items)
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class GraphDelta:

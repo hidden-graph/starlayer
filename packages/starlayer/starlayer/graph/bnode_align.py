@@ -27,6 +27,8 @@ needs to be, and ``Alignment.pairs`` shows every pairing and its kind, so the on
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
@@ -38,6 +40,7 @@ from starlayer.graph.show import showable
 __all__ = ["Alignment", "BlankNodePair", "align_blank_nodes"]
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class BlankNodePair:
@@ -52,6 +55,7 @@ class BlankNodePair:
     changes: int | None = None
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class Alignment:
