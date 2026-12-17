@@ -16,17 +16,22 @@ Python functions named by IRI (``custom_functions``, ``custom_aggregate_function
 the same way; SPARQL allows extension functions named by an IRI, so the syntax check accepts a call such as
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
 
-Oxigraph runs the text, so construction only checks the syntax (with StarLayer's own parser); the RDF / RDFS
+Oxigraph runs the text, so construction only checks the syntax (with StarLayer's own parser). A prefix the text uses without declaring
+is not a syntax error there: the graph it runs on may declare it, so it is checked when the query runs (a query never run is never
+refused for it); the RDF / RDFS
 entailment regimes rewrite the text on each run, inside ``StarGraph.query()``.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
+from starlayer.errors import FormatError
 from starlayer.graph.show import plain, showable
 
+_UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _UPDATE_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
 
@@ -61,7 +66,9 @@ class StarQuery:
             base: Optional base IRI, passed through to query preparation.
             initNs: Namespace bindings for the query - bound once here
                 rather than repeated on every :meth:`query` call. A prefix is taken from the query's own ``PREFIX`` line first, then
-                from here, then from ``data_graph``'s prefixes.
+                from here (a per-call ``initNs`` replaces it), then from the prefixes of the graph the call runs on. One that none
+                of them declares raises ``FormatError`` ("undeclared prefix") from :meth:`query` / :meth:`update`, not here: the
+                graph is not known until then.
             initBindings: Initial variable bindings, bound once. ``StarGraph.update()`` has no such option, so update text refuses
                 it (``TypeError``).
             entailment: What to apply on every :meth:`query` call, unless overridden per call: a ``StarEntailment`` or the shorthand
@@ -80,18 +87,30 @@ class StarQuery:
             data_graph: A graph or dataset to run against when :meth:`query` is
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
-                run, including after triples are added or removed. Its prefixes are read once, when the query is made, to check
-                the text; assigning ``data_graph`` later does not check again, and a graph passed to :meth:`query` never changes
-                them. ``to_dict()`` does not list them as ``initNs``.
+                run, including after triples are added or removed. Its prefixes, read at each run, declare what the text and ``initNs``
+                do not. ``to_dict()`` does not list them as ``initNs``.
         """
         self._text = text
         self._base = base
         from .parse_sparql import parse_sparql, parse_sparql_update, sparql_form
 
-        # A prefix the text does not declare comes from initNs, else from the bound graph, as StarGraph.query() resolves it.
-        known = dict(getattr(data_graph, "prefixes", None) or {})
-        known.update({k: str(getattr(v, "value", v)) for k, v in (initNs or {}).items()})
+        # A prefix the text does not declare is no error here: StarGraph.query() takes it from the graph the query runs on, which
+        # is not known yet. The parse uses a placeholder namespace and keeps the names, to be resolved at each run.
+        known: dict[str, str] = {}
+        self._undeclared: set[str] = set()
         self._is_update = sparql_form(text, base, known) == "update"
+
+        def parse(parser: Any) -> None:
+            while True:
+                try:
+                    parser(text, base, known)
+                    return
+                except FormatError as error:
+                    match = _UNDECLARED_PREFIX.match(error.why)
+                    if match is None or match[1] in known:
+                        raise
+                    known[match[1]] = f"urn:starlayer:undeclared-prefix:{match[1]}/"
+                    self._undeclared.add(match[1])
 
         # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
@@ -101,9 +120,9 @@ class StarQuery:
             if refused:
                 raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: StarGraph.update() has no such option")
             if not custom_aggregate_functions:
-                parse_sparql_update(text, base, known)
+                parse(parse_sparql_update)
         elif not custom_aggregate_functions:
-            parse_sparql(text, base, known)
+            parse(parse_sparql)
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
@@ -115,6 +134,16 @@ class StarQuery:
     def is_update(self) -> bool:
         """``True`` for SPARQL Update text (run with :meth:`update`), ``False`` for a query (run with :meth:`query`)."""
         return self._is_update
+
+    def _check_prefixes(self, graph: Any, init_ns: Mapping[str, Any] | None, base: str | None) -> None:
+        """Raise the parser's ``FormatError`` for a prefix the text used without declaring, which neither ``initNs`` nor the graph does."""
+        if not self._undeclared:
+            return
+        known = {str(k): str(getattr(v, "value", v)) for k, v in {**(getattr(graph, "prefixes", None) or {}), **(init_ns or {})}.items()}
+        if self._undeclared - known.keys():
+            from .parse_sparql import parse_sparql, parse_sparql_update
+
+            (parse_sparql_update if self._is_update else parse_sparql)(self._text, base, known)  # raises with the line and column
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
@@ -193,7 +222,9 @@ class StarQuery:
             raise TypeError("StarQuery.query() needs a graph: pass one, or bind data_graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
-        data_graph = as_oxigraph(data_graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
+        data_graph = as_oxigraph(data_graph)
+        self._check_prefixes(data_graph, kwargs["initNs"], kwargs.get("base", self._base))
+        # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
         # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
         return data_graph.query(
@@ -235,6 +266,7 @@ class StarQuery:
         from starlayer.graph.inputs import as_oxigraph
 
         data_graph = as_oxigraph(data_graph)
+        self._check_prefixes(data_graph, kwargs["initNs"], kwargs["base"])
         data_graph.update(self._text, **kwargs)
 
 

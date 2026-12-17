@@ -221,23 +221,28 @@ class TestBoundGraph:
         assert self._subjects(q) == {EX.a.value, EX.b.value}
 
 
-class TestBoundGraphPrefixes:
+class TestPrefixResolution:
+    """A prefix the text does not declare is resolved when the query runs: PREFIX line, then initNs, then the graph's prefixes."""
+
     Q = "SELECT ?s WHERE { ?s a ex:Employee }"
     DATA = "@prefix ex: <http://example.org/> . ex:a a ex:Employee ."
 
-    def test_bound_graph_supplies_undeclared_prefix(self):
+    def test_unbound_query_takes_the_graph_prefixes_at_query(self):
+        q = StarQuery(self.Q)  # made with no graph: no error
+        assert {r.s.value for r in q.query(_graph(self.DATA))} == {EX.a.value}
+
+    def test_bound_graph(self):
         q = StarQuery(self.Q, data_graph=_graph(self.DATA))
         assert {r.s.value for r in q.query()} == {EX.a.value}
 
-    def test_unbound_query_still_raises_at_creation(self):
-        import pytest
-
-        from starlayer.errors import FormatError
-
-        with pytest.raises(FormatError, match="undeclared prefix"):
-            StarQuery(self.Q)
-        with pytest.raises(FormatError, match="undeclared prefix"):
-            StarQuery(self.Q, data_graph=StarGraph())
+    def test_bound_initns_and_per_call_override(self):
+        g = StarGraph()
+        g.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
+        g.bind("ex", "http://graph.example/")
+        q = StarQuery(self.Q, initNs={"ex": EX})
+        assert {r.s.value for r in q.query(g)} == {EX.a.value}
+        assert list(q.query(g, initNs={"ex": "http://other.example/"})) == []  # the per-call value wins over the bound one
+        assert {r.s.value for r in StarQuery(self.Q).query(g, initNs={"ex": EX})} == {EX.a.value}
 
     def test_precedence_text_then_initns_then_graph(self):
         g = StarGraph()
@@ -252,23 +257,49 @@ class TestBoundGraphPrefixes:
         )
         assert {r.s.value for r in via_text.query()} == {EX.a.value}
 
-    def test_per_run_graph_does_not_change_prefixes(self):
-        import pytest
-
-        from starlayer.errors import FormatError
-
-        with pytest.raises(FormatError, match="undeclared prefix"):
-            StarQuery(self.Q)  # a graph given only to query() is never consulted at creation
+    def test_per_call_graph_wins_over_bound_graph(self):
+        other = StarGraph()
+        other.parse(data="<http://other.example/a> a <http://other.example/Employee> .", format="turtle")
+        other.bind("ex", "http://other.example/")
         q = StarQuery(self.Q, data_graph=_graph(self.DATA))
-        assert {r.s.value for r in q.query(_graph(self.DATA))} == {EX.a.value}
+        assert {r.s.value for r in q.query(other)} == {"http://other.example/a"}
+        assert {r.s.value for r in q.query()} == {EX.a.value}  # the bound graph is kept
 
-    def test_dataset_as_bound_graph(self):
+    def test_dataset(self):
         from starlayer.graph import StarDataset
 
         ds = StarDataset()
         ds.bind("ex", EX)
         ds.parse(data=self.DATA, format="turtle")
         assert {r.s.value for r in StarQuery(self.Q, data_graph=ds).query()} == {EX.a.value}
+        assert {r.s.value for r in StarQuery(self.Q).query(ds)} == {EX.a.value}
+
+    def test_truly_undeclared_raises_at_query_not_at_creation(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        q = StarQuery(self.Q)
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            q.query(StarGraph())
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery(self.Q, data_graph=StarGraph()).query()
+
+    def test_never_run_is_never_refused(self):
+        StarQuery(self.Q)
+        StarQuery("INSERT DATA { ex:a ex:p ex:b }")
+
+    def test_other_errors_still_raise_at_creation(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError):
+            StarQuery("SELECT ?s WHERE { ?s a ex:Employee ")  # a syntax error beside an undeclared prefix
+        with pytest.raises(FormatError):
+            StarQuery("SELECT ?s WHERE { ?s ?p }")
+        with pytest.raises(TypeError):
+            StarQuery("INSERT DATA { ex:a ex:p ex:b }", entailment="rdfs")  # the form check
 
     def test_to_dict_does_not_show_borrowed_prefixes(self):
         assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["initNs"] is None
@@ -457,13 +488,25 @@ class TestUpdateText:
         StarQuery("PREFIX ex: <http://example.org/> INSERT DATA { ex:e ex:p ex:f }").update(g)  # the text's own
         assert len(g) == 3
 
-    def test_undeclared_prefix_raises_at_creation(self):
+    def test_update_undeclared_prefix_raises_at_update_not_at_creation(self):
         import pytest
 
         from starlayer.errors import FormatError
 
-        with pytest.raises(FormatError, match="undeclared prefix"):
-            StarQuery("INSERT DATA { ex:a ex:p ex:b }")
+        q = StarQuery("INSERT DATA { ex:a ex:p ex:b }")  # no error yet
+        g = StarGraph()
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            q.update(g)
+        assert len(g) == 0
+        q.update(g, initNs={"ex": EX})
+        assert len(g) == 1
+
+    def test_update_takes_the_graph_prefixes_as_graph_update_does(self):
+        g = StarGraph()
+        g.bind("ex", EX)
+        g.update("INSERT DATA { ex:a ex:p ex:b }")  # StarGraph.update uses the graph's own prefixes
+        StarQuery("INSERT DATA { ex:c ex:p ex:d }").update(g)
+        assert len(g) == 2
 
     def test_syntax_error_raises_when_made(self):
         import pytest
