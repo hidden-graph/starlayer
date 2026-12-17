@@ -84,7 +84,7 @@ def help_of(function: Callable[..., Any], owner: str = "") -> Help:
 
 
 def documented(*, group: str | None = None, see: str | None = None, example: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Put a method in a ``group`` of its class's help, add a guide link (``see``) and an example, and give it ``help()``. The method itself is unchanged."""
+    """Put a method in a ``group`` of its class's help, add a guide link (``see``: the guide's number, like ``"03.01"``, checked by ``tests/repo/test_help_guide_links.py``) and an example, and give it ``help()``. The method itself is unchanged."""
 
     def attach(function: Callable[..., Any]) -> Callable[..., Any]:
         function._help_extra = {"group": group, "see": see, "example": example}  # type: ignore[attr-defined]

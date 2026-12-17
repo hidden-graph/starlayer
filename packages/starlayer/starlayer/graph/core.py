@@ -653,7 +653,7 @@ class _Base:
         return cls(store=ox.Store.read_only(os.fspath(path)), **kw)
 
     # ---- parse / serialize --------------------------------------------------------------------------------------
-    @documented(group="Parse and write", see="Loading and saving graphs", example='g.parse(data="<http://e/a> a <http://e/B> .", format="turtle")')
+    @documented(group="Parse and write", see="02.01", example='g.parse(data="<http://e/a> a <http://e/B> .", format="turtle")')
     def parse(self, source: Any = None, format: str | None = None, *, data: Any = None, file: Any = None,  # noqa: A002
               base: str | None = None, publicID: str | None = None, rename_blank_nodes: bool = True,  # noqa: N803
               rdf_version: str | None = None) -> Any:
@@ -895,7 +895,7 @@ class _Base:
         return sorted(out.items())
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
-    @documented(group="SPARQL and inference", see="SPARQL queries", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
+    @documented(group="SPARQL and inference", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:

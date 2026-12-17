@@ -1,5 +1,7 @@
 """Help carried by the objects: StarGraph.help(), StarGraph.query.help() (prototype on query and parse)."""
 
+import inspect
+
 import pytest
 
 from starlayer import StarDataset, StarGraph
@@ -10,7 +12,7 @@ def test_a_decorated_method_has_help_from_its_docstring_and_the_decorator():
     h = StarGraph.query.help()
     assert isinstance(h, Help) and h.name == "query"
     assert h.summary.startswith("Run SPARQL") and h.summary.endswith("as it is.")
-    assert h.see == "SPARQL queries" and "g.query(" in h.example
+    assert h.see == "03.01" and "g.query(" in h.example
     assert "(text" in h.signature and "self" not in h.signature
 
 
@@ -40,10 +42,15 @@ def test_the_decorator_leaves_the_method_unchanged():
     assert f(None, 1, b=2) == 3 and f.help().to_json()["see"] == "x"
 
 
-@pytest.mark.parametrize("method", [StarGraph.query, StarGraph.parse])
-def test_every_example_of_a_documented_method_runs(method):
-    g = StarGraph()
-    exec(method.help().example, {"g": g})  # noqa: S102
+def _documented_methods():
+    return [m for cls in (StarGraph, StarDataset) for _, m in inspect.getmembers(cls, inspect.isfunction) if hasattr(m, "_help_extra")]
+
+
+def test_every_example_of_a_documented_method_runs():
+    examples = [m.help().example for m in _documented_methods() if m.help().example]
+    assert len(examples) >= 2
+    for example in examples:
+        exec(example, {"g": StarGraph()})  # noqa: S102
 
 
 @pytest.mark.parametrize("cls", [StarGraph, StarDataset])
