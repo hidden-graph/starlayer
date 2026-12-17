@@ -223,11 +223,13 @@ def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str],
         raise_inconsistent(messages, regimes, engine)
 
 
-def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", target_graph: Any = None) -> Any:
+def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
-    "in-place" adds the new triples to ``g`` and returns it. ``entailment`` is a ``StarEntailment`` or the shorthand for one with no other
+    "in-place" adds the new triples to ``g`` and returns it. ``entailment=None`` (the default) names no regime, as in ``query()``, so
+    nothing is entailed: "full" returns a new graph equal to ``g``, "delta" an empty graph, "in-place" returns ``g`` unchanged (no import
+    is read). ``entailment`` is otherwise a ``StarEntailment`` or the shorthand for one with no other
     setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an
     ``StarGraph`` / ``StarDataset``.
 
@@ -248,6 +250,18 @@ def infer(g: Any, entailment: Any = ENTAILMENT.RDFS, *, mode: str = "full", targ
     """
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
+    if entailment is None:
+        if target_graph is not None and mode == "in-place":
+            raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
+        if mode == "in-place":
+            return g
+        if target_graph is None:
+            target_graph = g.empty_like()
+        elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
+            raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
+        if mode == "full":
+            target_graph.extend(list(g.triples()))
+        return target_graph
     from starlayer.graph.entailment import star_entailment
 
     settings = star_entailment.resolve(entailment)

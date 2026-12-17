@@ -157,41 +157,41 @@ class StarEntailment(Showable):
         with root._lock:
             root._kept.clear()
 
-    def clear(self, graph: Any = None) -> StarEntailment:
-        """Discard the copies this object holds for ``graph``'s store, or for every store when none is given; the object stays usable. On an
+    def clear(self, data_graph: Any = None) -> StarEntailment:
+        """Discard the copies this object holds for ``data_graph``'s store, or for every store when none is given; the object stays usable. On an
         object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object."""
         root = self._root()
         with root._lock:
-            if graph is None:
+            if data_graph is None:
                 root._kept.clear()
             else:
-                root._kept.pop(union.version_of(graph.store), None)
+                root._kept.pop(union.version_of(data_graph.store), None)
         return self
 
-    def view(self, graph: Any, *, _report_inconsistent: bool = False) -> Any:
-        """``graph`` itself when no regime is set, else the closed read-only copy of its store that this object keeps (made, found or
+    def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
+        """``data_graph`` itself when no regime is set, else the closed read-only copy of its store that this object keeps (made, found or
         built for this call alone as ``cache`` says). Every import is resolved first, with this object's loader and flag only (a graph's
         own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime that finds the data
         inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless ``_report_inconsistent`` is true
         (private: SHACL keeps the ``err:ErrorMessage`` node)."""
         regimes = self.entailment
         if not regimes:
-            return graph
+            return data_graph
         v = self._values
         _check_combination(regimes, v["engine"], v["timeout"], v["cache"])
         from starlayer.graph.entailment import infer as ent
         from starlayer.graph.imports import reasoner_imports
 
-        data_imported, ont_imported = reasoner_imports(graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"])
+        data_imported, ont_imported = reasoner_imports(data_graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"])
         ontology = _cache.ontology_for(v["ont_graph"], data_imported | ont_imported)
         engine, mode = v["engine"], v["cache"]
         timeout = ent.DEFAULT_TIMEOUT if v["timeout"] is None else v["timeout"]
         direct = OWL_DIRECT_REGIME in regimes
-        key = (_cache._view_key(graph), regimes, engine if direct else None)
+        key = (_cache._view_key(data_graph), regimes, engine if direct else None)
         ont_key, ont_stamp, ont_version, ont_held = _cache._ont_identity(ontology)
         key += ont_key
         root = self._root()
-        version = union.version_of(graph.store)
+        version = union.version_of(data_graph.store)
         with root._lock:
             entries = root._kept.get(version)
             if entries is None:
@@ -207,13 +207,13 @@ class StarEntailment(Showable):
                     entries.pop(key)
                 else:
                     entries.move_to_end(key)
-                _cache._share_prefixes(hit.copy, graph)
+                _cache._share_prefixes(hit.copy, data_graph)
                 if hit.errors and not _report_inconsistent:
                     ent.raise_inconsistent(list(hit.errors), regimes, engine)
                 return hit.copy
             errors: list[str] = []
             copy = _cache.build_entailed_copy(
-                graph, regimes, engine=engine, timeout=timeout, ont=None if ontology is None else _cache._ont_triples(ontology, ont_held), errors=errors
+                data_graph, regimes, engine=engine, timeout=timeout, ont=None if ontology is None else _cache._ont_triples(ontology, ont_held), errors=errors
             )
             if mode == "drop":
                 entries.pop(key, None)  # a stale kept copy goes too; this one lives for the one call

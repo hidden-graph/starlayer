@@ -14,7 +14,8 @@ is fetched at most once in one resolution and cycles end.
 ``ignore_imports`` properties), and every consumer asks the graph, once, through ``graph.resolved_imports()`` (``graph_imports`` for any graph
 object): the triples its ``owl:imports`` closure loads, cached per store and kept until the store is written to or the loader or flag
 changes. A per-call ``imports_loader=`` / ``ignore_imports=`` overrides the graph's setting for that
-call. Resolution is lazy: nothing is loaded until an operation that reads imports asks, and a loader is called at most once per cached
+call. ``ignore_imports`` is tri-state on the graph and on ``StarEntailment`` (``None`` unset, ``True``, ``False``): the effective value is the
+call's (the ``StarEntailment``'s) when it is not ``None``, else the graph's when it is not ``None``, else ``False``. Resolution is lazy: nothing is loaded until an operation that reads imports asks, and a loader is called at most once per cached
 result. A cached result is not kept when resolution raises. The imports of a graph are not copied into it (a graph holds only what was
 added to it).
 
@@ -364,7 +365,8 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     """The one accessor every consumer of ``g``'s ``owl:imports`` calls: the triples its import closure loads (``frozenset``, empty
     when nothing is imported; ``g`` itself is not changed and does not hold them), or ``ExecutionError`` kind ``"import"`` (see the
     module docstring). ``imports_loader`` and ``ignore_imports`` override ``g.imports_loader`` / ``g.ignore_imports`` for this call (``None``:
-    the graph's own setting; a graph object that has none, for instance an engine view, has no loader and does not ignore).
+    the graph's own setting; a graph object that has none, for instance an engine view, has no loader and does not ignore). So the effective
+    ``ignore_imports`` is the call's (the ``StarEntailment``'s) when it is not ``None``, else the graph's when that is not ``None``, else ``False``.
 
     A graph of a store (``StarGraph``, ``StarDataset``, an engine view) keeps the result per store, keyed by what it reads
     (its graph, or the dataset and ``default_union``), the loader object and the flag, and valid while the store's write count
@@ -377,7 +379,7 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     if imports_loader is None:
         imports_loader = getattr(g, "imports_loader", None) or fallback_loader
     if ignore_imports is None:
-        ignore_imports = bool(getattr(g, "ignore_imports", False))
+        ignore_imports = getattr(g, "ignore_imports", None)  # unset on the graph too: not ignored
     if ignore_imports:
         return frozenset()
     version = getattr(g, "_version", None)

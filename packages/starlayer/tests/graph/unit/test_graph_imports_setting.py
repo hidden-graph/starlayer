@@ -58,7 +58,8 @@ def lib() -> Loader:
 
 def test_defaults_no_loader_not_ignored():
     g = StarGraph()
-    assert g.imports_loader is None and g.ignore_imports is False
+    assert g.imports_loader is None and g.ignore_imports is None
+    assert StarDataset().ignore_imports is None
     assert g.resolved_imports() == frozenset()
 
 
@@ -291,3 +292,83 @@ def test_threads_asking_together_load_once():
     with ThreadPoolExecutor(8) as pool:
         results = list(pool.map(lambda _: g.resolved_imports(), range(16)))
     assert all(r == results[0] for r in results) and len(loader.calls) == 1
+
+
+# ---- ignore_imports is tri-state, like StarEntailment.ignore_imports ----------------------------------------------------
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_ignore_imports_accepts_true_false_and_none(make):
+    for value in (True, False, None):
+        assert make(ignore_imports=value).ignore_imports is value
+        obj = make()
+        obj.ignore_imports = value
+        assert obj.ignore_imports is value
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+@pytest.mark.parametrize("bad", ["no", 1, 0, "", [], object()])
+def test_ignore_imports_refuses_anything_else_without_coercion(make, bad):
+    with pytest.raises(TypeError, match="ignore_imports"):
+        make(ignore_imports=bad)
+    obj = make(ignore_imports=True)
+    with pytest.raises(TypeError, match="ignore_imports"):
+        obj.ignore_imports = bad
+    assert obj.ignore_imports is True  # a refused value leaves the setting as it was
+
+
+def test_the_value_survives_copy_pickle_and_dataset_views():
+    for value in (True, False, None):
+        g = StarGraph(ignore_imports=value)
+        assert g.copy().ignore_imports is value and copy.deepcopy(g).ignore_imports is value
+        assert pickle.loads(pickle.dumps(g)).ignore_imports is value
+        ds = StarDataset(ignore_imports=value)
+        assert ds.copy().ignore_imports is value and pickle.loads(pickle.dumps(ds)).ignore_imports is value
+        assert ds.default_graph.ignore_imports is value and ds.to_graph().ignore_imports is value
+
+
+def test_graph_value_decides_when_the_entailment_object_leaves_it_none():
+    from starlayer.graph import ENTAILMENT, StarEntailment
+
+    unset = StarEntailment(ENTAILMENT.RDFS)  # ignore_imports None: the graph's own setting
+    assert unset.ignore_imports is None
+    ignoring = importing(n("missing"), ignore_imports=True)
+    assert ignoring.infer(unset, mode="delta") is not None  # nothing is loaded or checked
+    assert ignoring.resolved_imports() == frozenset()
+    for graph in (importing(n("missing")), importing(n("missing"), ignore_imports=False)):  # None and False both resolve, and so fail
+        with pytest.raises(ExecutionError) as e:
+            graph.infer(unset, mode="delta")
+        assert e.value.kind == "import"
+        with pytest.raises(ExecutionError):
+            graph.resolved_imports()
+
+
+def test_a_set_entailment_value_beats_the_graph_either_way():
+    from starlayer.graph import ENTAILMENT, StarEntailment
+
+    skip, resolve = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), StarEntailment(ENTAILMENT.RDFS, ignore_imports=False)
+    for graph_value in (None, False, True):
+        assert importing(n("missing"), ignore_imports=graph_value).infer(skip, mode="delta") is not None
+    with pytest.raises(ExecutionError) as e:
+        importing(n("missing"), ignore_imports=True).infer(resolve, mode="delta")  # an explicit False beats a graph that ignores
+    assert e.value.kind == "import"
+    loader = lib()
+    assert importing(n("lib"), imports_loader=loader, ignore_imports=True).infer(StarEntailment(ENTAILMENT.RDFS, ignore_imports=False, imports_loader=loader), mode="delta") is not None
+    assert loader.calls == [n("lib")]
+
+
+def test_a_call_that_names_the_flag_beats_the_graph_in_resolved_imports():
+    g = importing(n("lib"), imports_loader=lib(), ignore_imports=None)
+    assert FACT in g.resolved_imports()
+    assert g.resolved_imports(ignore_imports=True) == frozenset()
+    h = importing(n("lib"), imports_loader=lib(), ignore_imports=True)
+    assert h.resolved_imports() == frozenset() and FACT in h.resolved_imports(ignore_imports=False)
+
+
+def test_the_loader_annotation_is_the_one_of_star_entailment():
+    import typing
+
+    from starlayer.graph import StarEntailment
+
+    loader_hint = typing.get_type_hints(StarGraph.imports_loader.fget, include_extras=True)["return"]
+    entailment_hint = typing.get_type_hints(StarEntailment.__init__)["imports_loader"]
+    assert loader_hint == entailment_hint

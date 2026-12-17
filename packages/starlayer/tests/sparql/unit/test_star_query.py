@@ -177,12 +177,12 @@ class TestBoundGraph:
 
     def test_bound_graph_used_by_run(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
-        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, graph=g)) == {EX.a.value}
+        assert self._subjects(StarQuery(self.Q, initNs={"ex": EX}, data_graph=g)) == {EX.a.value}
 
     def test_run_other_overrides_for_one_call_only(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
         other = _graph("@prefix ex: <http://example.org/> . ex:b a ex:Employee .")
-        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        q = StarQuery(self.Q, initNs={"ex": EX}, data_graph=g)
         assert self._subjects(q, other) == {EX.b.value}
         assert self._subjects(q) == {EX.a.value}
 
@@ -194,7 +194,7 @@ class TestBoundGraph:
 
     def test_changes_between_runs_are_seen(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:a a ex:Employee .")
-        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g)
+        q = StarQuery(self.Q, initNs={"ex": EX}, data_graph=g)
         assert self._subjects(q) == {EX.a.value}
         g.parse(data="@prefix ex: <http://example.org/> . ex:b a ex:Employee .", format="turtle")
         assert self._subjects(q) == {EX.a.value, EX.b.value}
@@ -203,7 +203,7 @@ class TestBoundGraph:
 
     def test_changes_are_seen_with_rdfs_entailment(self):
         g = _graph("@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Manager rdfs:subClassOf ex:Employee . ex:c a ex:Manager .")
-        q = StarQuery(self.Q, initNs={"ex": EX}, graph=g, entailment=ENTAILMENT.RDFS)
+        q = StarQuery(self.Q, initNs={"ex": EX}, data_graph=g, entailment=ENTAILMENT.RDFS)
         assert self._subjects(q) == {EX.c.value}
         g.parse(data="@prefix ex: <http://example.org/> . ex:d a ex:Manager .", format="turtle")
         assert self._subjects(q) == {EX.c.value, EX.d.value}
@@ -215,14 +215,14 @@ class TestBoundGraph:
 
         d = StarDataset(default_union=True)
         d.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
-        q = StarQuery(self.Q, initNs={"ex": EX}, graph=d)
+        q = StarQuery(self.Q, initNs={"ex": EX}, data_graph=d)
         assert self._subjects(q) == {EX.a.value}
         d.parse(data="<http://example.org/b> a <http://example.org/Employee> .", format="turtle")
         assert self._subjects(q) == {EX.a.value, EX.b.value}
 
 
 class TestToDictAndToJson:
-    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "graph"}
+    KEYS = {"text", "base", "initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph"}
 
     def test_every_option_appears_and_unset_ones_are_null(self):
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
@@ -243,7 +243,7 @@ class TestToDictAndToJson:
             entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=5, imports_loader=shout),
             custom_functions={"urn:fn:shout": shout, "urn:fn:lam": lambda t: t},
             custom_aggregate_functions={"urn:fn:join": TestCustomFunctions._Join},
-            graph=g,
+            data_graph=g,
         )
         shown = q.to_dict()
         assert shown["initNs"] == {"ex": "http://example.org/"}
@@ -253,7 +253,7 @@ class TestToDictAndToJson:
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
-        assert shown["graph"] == {"type": "StarGraph", "triples": 2}
+        assert shown["data_graph"] == {"type": "StarGraph", "triples": 2}
         assert StarQuery("ASK {}", entailment=[ENTAILMENT.RDFS]).to_dict()["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"]  # a shorthand lists its regimes
         assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
 
@@ -264,9 +264,9 @@ class TestToDictAndToJson:
 
         d = StarDataset(default_union=True)
         d.parse(data="<urn:a> <urn:p> <urn:b> .", format="turtle")
-        q = StarQuery("SELECT * WHERE { ?s ?p ?o }", graph=d)
-        assert q.to_dict()["graph"] == {"type": "StarDataset", "quads": 1}
-        assert json.loads(q.to_json())["graph"] == q.to_dict()["graph"]
+        q = StarQuery("SELECT * WHERE { ?s ?p ?o }", data_graph=d)
+        assert q.to_dict()["data_graph"] == {"type": "StarDataset", "quads": 1}
+        assert json.loads(q.to_json())["data_graph"] == q.to_dict()["data_graph"]
 
 
 class TestCustomFunctions:

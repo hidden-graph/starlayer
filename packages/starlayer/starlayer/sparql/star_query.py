@@ -49,7 +49,7 @@ class StarQuery:
         entailment: Any | None = None,
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
-        graph: Any | None = None,
+        data_graph: Any | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarGraph.query()`` option alongside it.
@@ -73,7 +73,7 @@ class StarQuery:
                 ``StarGraph.query()``. When given, the construction-time
                 syntax check is skipped, because StarLayer's parser does not
                 yet know a custom aggregate and rejects its GROUP BY use.
-            graph: A graph or dataset to run against when :meth:`run` is
+            data_graph: A graph or dataset to run against when :meth:`run` is
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed.
@@ -90,7 +90,7 @@ class StarQuery:
         self.initNs = initNs
         self.initBindings = initBindings
         self.entailment = entailment
-        self.graph = graph
+        self.data_graph = data_graph
         self.custom_functions = custom_functions
         self.custom_aggregate_functions = custom_aggregate_functions
 
@@ -119,7 +119,7 @@ class StarQuery:
             "entailment": self._entailment_shown(),
             "custom_functions": functions(self.custom_functions),
             "custom_aggregate_functions": functions(self.custom_aggregate_functions),
-            "graph": graph_size(self.graph),
+            "data_graph": graph_size(self.data_graph),
         }
 
     def _entailment_shown(self) -> Any:
@@ -132,15 +132,15 @@ class StarQuery:
             return self.entailment.to_dict()
         return sorted(resolve(self.entailment).entailment)
 
-    def run(self, graph: Any = None, **overrides: Any) -> Any:
-        """Run the bound query against ``graph``.
+    def run(self, data_graph: Any = None, **overrides: Any) -> Any:
+        """Run the bound query against ``data_graph``.
 
         Any option bound at construction can be overridden for just this
         one call via ``**overrides`` - the bound value itself is never
         changed.
 
         Args:
-            graph: The graph to query for this call only, the bound graph
+            data_graph: The graph to query for this call only, the bound graph
                 being kept; omit it to use the graph bound at construction.
                 A ``StarGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
@@ -149,7 +149,7 @@ class StarQuery:
                 call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
 
         Returns:
-            Whatever ``graph.query()`` itself returns for this query.
+            Whatever ``data_graph.query()`` itself returns for this query.
         """
         kwargs: dict[str, Any] = dict(
             initNs=self.initNs,
@@ -163,16 +163,16 @@ class StarQuery:
             raise TypeError(f"StarQuery.run() got unexpected option(s): {', '.join(unknown)}")
         kwargs.update(overrides)
 
-        if graph is None:
-            graph = self.graph
-        if graph is None:
-            raise TypeError("StarQuery.run() needs a graph: pass one, or bind graph= at construction")
+        if data_graph is None:
+            data_graph = self.data_graph
+        if data_graph is None:
+            raise TypeError("StarQuery.run() needs a graph: pass one, or bind data_graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
-        graph = as_oxigraph(graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
+        data_graph = as_oxigraph(data_graph)  # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
         # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
-        return graph.query(
+        return data_graph.query(
             self._text,
             initNs=kwargs["initNs"],
             initBindings=kwargs["initBindings"],

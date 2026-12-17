@@ -1364,17 +1364,17 @@ def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.T
 class Materialization:
     """The triples a rule set derives from a graph, kept: ask goals of it as often as you like without running the rules again.
 
-    ``ruleset.materialize(graph)`` makes one. It is a snapshot: it does not change when ``graph`` does, ``stale`` says that it
+    ``ruleset.materialize(data_graph)`` makes one. It is a snapshot: it does not change when ``data_graph`` does, ``stale`` says that it
     would, and ``refresh()`` runs the rules again. It holds the base graph and the derived triples in memory until ``close()`` (or
     the object) goes. A rule set with a blank node in a head, or a function such as ``UUID()``, derives different nodes each run, so a
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.StarRuleSet, base_graph, *, entailment=None):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, data_graph, *, entailment=None):
         from starlayer.graph.entailment import star_entailment
 
         self.ruleset = ruleset
-        self._source = base_graph
+        self._source = data_graph
         self._settings = star_entailment.resolve(entailment)
         self._evaluation: _Evaluation | None = None
         self._inferred = None

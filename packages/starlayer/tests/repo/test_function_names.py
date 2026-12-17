@@ -469,3 +469,45 @@ def test_a_rule_set_timeout_default_lives_on_the_object():
     from starlayer.graph import StarEntailment
 
     assert inspect.signature(StarEntailment).parameters["timeout"].default is None
+
+
+def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
+    """The data graph is ``data_graph`` on every Star* object (decided 2026-12-17): no public method of one has a parameter called
+    ``graph``, and a query or rule set built with ``data_graph=`` has no ``graph`` attribute. ``StarGraph`` and ``StarDataset`` are
+    the graphs themselves, not objects that bind one."""
+    import inspect
+
+    import starlayer.graph as graph_package
+    import starlayer.shacl as shacl_package
+    import starlayer.sparql as sparql_package
+    from starlayer.sparql import StarQuery, StarRuleSet, srl
+
+    objects = {}
+    for module in (graph_package, shacl_package, sparql_package, srl):
+        for name in dir(module):
+            member = getattr(module, name)
+            if inspect.isclass(member) and (name.startswith("Star") or name == "Materialization") and name not in ("StarGraph", "StarDataset"):
+                objects[name] = member
+    from starlayer.sparql.srl_eval import Materialization
+
+    objects["Materialization"] = Materialization
+    assert {"StarQuery", "StarRuleSet", "StarShaclProcessor", "StarEntailment"} <= set(objects)
+    offenders = []
+    for name, cls in objects.items():
+        for member_name, member in inspect.getmembers(cls):
+            if (member_name.startswith("_") and member_name != "__init__") or not callable(member):
+                continue
+            try:
+                parameters = inspect.signature(member).parameters
+            except (TypeError, ValueError):
+                continue
+            if "graph" in parameters:
+                offenders.append(f"{name}.{member_name}")
+    assert not offenders, offenders
+    rules_text = "RULE { ?x <urn:p> ?y } WHERE { ?x <urn:q> ?y }"
+    for bound in (StarQuery("ASK { ?s ?p ?o }", data_graph=StarGraph()), StarRuleSet(rules_text, data_graph=StarGraph())):
+        assert not hasattr(bound, "graph") and bound.data_graph is not None
+        assert "graph" not in bound.to_dict() and "data_graph" in bound.to_dict()
+    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", graph=StarGraph()), lambda: StarRuleSet(rules_text, graph=StarGraph())):
+        with pytest.raises(TypeError, match="graph"):
+            call()
