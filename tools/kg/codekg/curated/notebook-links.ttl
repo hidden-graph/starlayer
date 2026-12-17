@@ -12,8 +12,8 @@
 nl:01.01-b8032fd8 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/01.01-getting-started.ipynb" ;
     slkg:cellId "b8032fd8" ;
-    slkg:cellHash "547ce6cdc81d19a5" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "c68d538e9598b733" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "The first cell a reader runs: imports StarGraph and validate and sets up the namespace used to build graphs." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core.StarGraph" .
@@ -31,8 +31,8 @@ nl:01.01-6f4c59ad a slkg:NotebookExample ;
 nl:02.01-3f4f3ecb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "3f4f3ecb" ;
-    slkg:cellHash "ea4c183989aad394" ;
-    slkg:reviewedOn "2026-12-13"^^xsd:date ;
+    slkg:cellHash "4919eb1a140ebe35" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Builds a graph with a triple term and a reifier and shows it serialized, the basic way to see a graph's contents." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.serialize" .
@@ -40,8 +40,8 @@ nl:02.01-3f4f3ecb a slkg:NotebookExample ;
 nl:02.01-7334cc46 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "7334cc46" ;
-    slkg:cellHash "4ab0e5e3551e6bfa" ;
-    slkg:reviewedOn "2026-12-13"^^xsd:date ;
+    slkg:cellHash "67cdf318dc2f8f4a" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists the reifiers of a triple term, the triple terms that have a reifier and a reifier's annotations with reifiers(), reified_triples() and annotations()." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.reifiers",
@@ -51,8 +51,8 @@ nl:02.01-7334cc46 a slkg:NotebookExample ;
 nl:02.02-122b54fa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.02-working-with-datasets.ipynb" ;
     slkg:cellId "122b54fa" ;
-    slkg:cellHash "998a532fe6a2571d" ;
-    slkg:reviewedOn "2026-12-13"^^xsd:date ;
+    slkg:cellHash "99fe35462c941dcf" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Creates a StarDataset and adds two named graphs to it." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core.StarDataset" .
@@ -60,8 +60,8 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
     slkg:cellId "2c6151e0" ;
-    slkg:cellHash "ac1a91fab82db91c" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "7d6dfd985a306b36" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Runs infer() with the RDF entailment regime and shows the graph before and after." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.infer" .
@@ -69,8 +69,8 @@ nl:02.06-2c6151e0 a slkg:NotebookExample ;
 nl:02.07-b87b0ce5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.07-owl-2-dl-reasoning.ipynb" ;
     slkg:cellId "b87b0ce5" ;
-    slkg:cellHash "b7c037b698e732e3" ;
-    slkg:reviewedOn "2026-11-26"^^xsd:date ;
+    slkg:cellHash "e827eeb057276b4b" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Shows the OWL-Direct (OWL-DL) regime raising ExecutionError of kind inconsistent for a contradiction that the rule-based OWL-RDF-Based regime does not report." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.entailment.infer.infer" .
@@ -114,8 +114,8 @@ nl:04.02-d9a10023 a slkg:NotebookExample ;
 nl:05.02-22edd3bd a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.02-shacl-1.2-constraints.ipynb" ;
     slkg:cellId "22edd3bd" ;
-    slkg:cellHash "c63ff64d728f0e79" ;
-    slkg:reviewedOn "2026-11-21"^^xsd:date ;
+    slkg:cellHash "062a059bdea8a5be" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Builds a StarShaclProcessor from a shapes graph and validates data with validate(), including a failing case." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor",
@@ -124,8 +124,8 @@ nl:05.02-22edd3bd a slkg:NotebookExample ;
 nl:05.08-442768db a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.08-shacl-inference-rules.ipynb" ;
     slkg:cellId "442768db" ;
-    slkg:cellHash "91b8d7f3e641f35c" ;
-    slkg:reviewedOn "2026-11-27"^^xsd:date ;
+    slkg:cellHash "524840dbb4230e7d" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Runs sh:rule rules with apply_rules() and materializes the inferred triples." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.apply_rules" .
@@ -142,16 +142,16 @@ nl:05.09-n13-editors a slkg:NotebookExample ;
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "96560f37" ;
-    slkg:cellHash "00505aebd42bee48" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "2940af94405a9808" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Validates against a profile and then calls derive_conforms_to() explicitly to add the conformance statements from the report." ;
     slkg:demonstratesIdentifier "starlayer.shacl.profiling.profiles.derive_conforms_to" .
 
 nl:05.10-c2a7c429 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "c2a7c429" ;
-    slkg:cellHash "ee6c86cd132f8638" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "346454f7160352c8" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Uses extract_shapes_graph() to pull the shapes of one named sh:ShapesGraph out of a larger shapes graph." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph" .
@@ -159,8 +159,8 @@ nl:05.10-c2a7c429 a slkg:NotebookExample ;
 nl:05.11-98caadf5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
     slkg:cellId "98caadf5" ;
-    slkg:cellHash "d756d05c2528330d" ;
-    slkg:reviewedOn "2026-11-04"^^xsd:date ;
+    slkg:cellHash "e619ddac15f8f7d9" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "The basic use of extract_subgraph(): pull the part of a data graph a shape needs and leave out the rest." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.subgraph_extraction.extract_subgraph" .
@@ -168,8 +168,8 @@ nl:05.11-98caadf5 a slkg:NotebookExample ;
 nl:05.11-80d50838 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
     slkg:cellId "80d50838" ;
-    slkg:cellHash "62eb21e780ab2f03" ;
-    slkg:reviewedOn "2026-12-12"^^xsd:date ;
+    slkg:cellHash "fbe372fd7399622c" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Uses close_shape() to turn a production shape into a closed one, so an extraction can be checked as exactly right." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.close_shape" .
@@ -177,8 +177,8 @@ nl:05.11-80d50838 a slkg:NotebookExample ;
 nl:06.02-e00d4c27 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb" ;
     slkg:cellId "e00d4c27" ;
-    slkg:cellHash "a1b813339c95c7f0" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "352a3ac38eb6b82f" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Parses a SPARQL query into an sqe RDF tree with sparql_to_tree(), the first use of the sqe package." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.sqe.__init__" .
@@ -186,8 +186,8 @@ nl:06.02-e00d4c27 a slkg:NotebookExample ;
 nl:07.03-421f2a31 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/07.03-graph-comparison-and-canonical-hashing.ipynb" ;
     slkg:cellId "421f2a31" ;
-    slkg:cellHash "0ba74a96def5e288" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "dfcfea3679c409e6" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Shows two graphs with different blank-node labels being isomorphic and having the same RDFC-1.0 hash." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rdfc.rdfc10_hash",
@@ -205,8 +205,8 @@ nl:07.03-9e831b35 a slkg:NotebookExample ;
 nl:appendix-34b06f8c a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/appendix-b1-named-shared-parts-in-sqe-syntax-trees.ipynb" ;
     slkg:cellId "34b06f8c" ;
-    slkg:cellHash "d80636f70df39b32" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "5981a72774c1ff7a" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Uses cbd() to delete a shared filter and everything hanging from it in a query graph." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.cbd" .
@@ -214,8 +214,8 @@ nl:appendix-34b06f8c a slkg:NotebookExample ;
 nl:06.01-da3100e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.01-starlayer-schemas-and-ontologies.ipynb" ;
     slkg:cellId "da3100e0" ;
-    slkg:cellHash "4121269fb11d25f6" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "02c9d5dd195c440a" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Loads the bundled SKOS shapes graph and validates a SKOS concept scheme against it with a StarShaclProcessor." ;
     slkg:demonstratesIdentifier
         "starlayer.starontology.__init__.get_ontology_graph" .
@@ -232,8 +232,8 @@ nl:06.04-2957fd17 a slkg:NotebookExample ;
 nl:02.08-92f83318 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.08-owl-2-manchester-syntax.ipynb" ;
     slkg:cellId "92f83318" ;
-    slkg:cellHash "c8ba040fdd2660ea" ;
-    slkg:reviewedOn "2026-11-25"^^xsd:date ;
+    slkg:cellHash "c342f3efbe2319c6" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Writes a graph back as Manchester Syntax with serialize(format='manchester'), before and after adding a restriction parsed from Turtle." ;
     slkg:demonstratesIdentifier
         "starlayer.starontology.manchester.__init__" .
@@ -259,8 +259,8 @@ nl:04.02-c0a10006 a slkg:NotebookExample ;
 nl:05.13-88a5feb0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.13-shacl-evaluate.ipynb" ;
     slkg:cellId "88a5feb0" ;
-    slkg:cellHash "aea933b170883afe" ;
-    slkg:reviewedOn "2026-11-22"^^xsd:date ;
+    slkg:cellHash "0a15483a393f12e2" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Evaluates sh:values with StarShaclProcessor.evaluate(), producing a display-only graph and leaving the data graph unchanged." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.evaluate" .
@@ -268,8 +268,8 @@ nl:05.13-88a5feb0 a slkg:NotebookExample ;
 nl:07.02-252791c5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/07.02-where-the-data-lives.ipynb" ;
     slkg:cellId "252791c5" ;
-    slkg:cellHash "7e8ddddc1017efad" ;
-    slkg:reviewedOn "2026-11-04"^^xsd:date ;
+    slkg:cellHash "1fe189aec6ea36c3" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Runs a query with a SERVICE block against a remote SPARQL endpoint on a StarGraph; skips when the endpoint is unreachable." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.query" .
@@ -277,8 +277,8 @@ nl:07.02-252791c5 a slkg:NotebookExample ;
 nl:03.01-b337c254 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
     slkg:cellId "b337c254" ;
-    slkg:cellHash "484e896a49096b89" ;
-    slkg:reviewedOn "2026-11-17"^^xsd:date ;
+    slkg:cellHash "5db801aa248ac9f4" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Runs a SPARQL 1.2 INSERT DATA with a triple term through update() on a StarGraph." ;
     slkg:demonstratesIdentifier "starlayer.graph.core._Base.update" .
 
@@ -312,8 +312,8 @@ nl:02.04-6b0401b3 a slkg:NotebookExample ;
 nl:02.04-b720f67c a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c12" ;
-    slkg:cellHash "45adf83510f35007" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "f7aed917672b3335" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Writes an RDF list with add_list, removes its list nodes with remove_list and replaces it with set_list, reading the members back with items." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rdflist.add_list",
@@ -323,8 +323,8 @@ nl:02.04-b720f67c a slkg:NotebookExample ;
 nl:02.04-a2e50006 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c16" ;
-    slkg:cellHash "b1861cc02157ac6a" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "48072ba82ec455b0" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Follows rdfs:subClassOf through a cycle with transitive_objects and transitive_subjects." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rdflist.transitive_objects" .
@@ -332,8 +332,8 @@ nl:02.04-a2e50006 a slkg:NotebookExample ;
 nl:02.05-86299ef1 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "86299ef1" ;
-    slkg:cellHash "1a1df707aa84bc64" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "b0f8c5d4f43726bb" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Takes the difference of two graphs as a GraphDelta, shows it as JSON, applies it, undoes it and combines it with a later delta." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.delta.diff" .
@@ -341,8 +341,8 @@ nl:02.05-86299ef1 a slkg:NotebookExample ;
 nl:02.04-33753b85 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c19" ;
-    slkg:cellHash "c640ecc22378d12e" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "955487fb4c702b88" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Profiles a graph: classes with counts and the properties their instances use." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.profile.profile" .
@@ -350,8 +350,8 @@ nl:02.04-33753b85 a slkg:NotebookExample ;
 nl:03.03-n303c001 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "n303c001" ;
-    slkg:cellHash "59f1ec8896826937" ;
-    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    slkg:cellHash "68140c87eae8c263" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Passes a Python function to query() as custom_functions, called in a SELECT, a BIND and a FILTER." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.query" .
@@ -386,8 +386,8 @@ nl:05.09-98809341 a slkg:NotebookExample ;
 nl:05.10-352c1708 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "352c1708" ;
-    slkg:cellHash "349b85aefbfb0b11" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "ecd9f43c61c5e5e6" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Finds the shapes a shape refers to and what its rules need besides." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.shapes_graphs.rule_dependencies",
@@ -396,8 +396,8 @@ nl:05.10-352c1708 a slkg:NotebookExample ;
 nl:05.04-30c67e26 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.04-starlayer-shacl-engine.ipynb" ;
     slkg:cellId "30c67e26" ;
-    slkg:cellHash "76e95c170fee261f" ;
-    slkg:reviewedOn "2026-11-22"^^xsd:date ;
+    slkg:cellHash "e0c8e3e3cc2b2f91" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Derives a shape for a class and a shape for a node from data with derive_shape(), and validates the data against the class shape." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.derive.derive_shape" .
@@ -405,8 +405,8 @@ nl:05.04-30c67e26 a slkg:NotebookExample ;
 nl:05.03-57dcbbde a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.03-shacl-1.2-targets-severity-values.ipynb" ;
     slkg:cellId "57dcbbde" ;
-    slkg:cellHash "eb0d43aab3c7b3fa" ;
-    slkg:reviewedOn "2026-12-09"^^xsd:date ;
+    slkg:cellHash "423874ba184a1112" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Validates with a sh:Debug constraint and prints the ValidationReport as JSON with to_json(): conforms is true and the report holds the Debug result." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.validate" .
@@ -414,8 +414,8 @@ nl:05.03-57dcbbde a slkg:NotebookExample ;
 nl:05.01-a9353f25 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
     slkg:cellId "a9353f25" ;
-    slkg:cellHash "e64f1ed5b5df2480" ;
-    slkg:reviewedOn "2026-11-22"^^xsd:date ;
+    slkg:cellHash "80100911ad5d940e" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Validates a dataset as a union with validate(), and each of its graphs on its own with the processor's validate_each()." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.validate_each" .
@@ -423,8 +423,8 @@ nl:05.01-a9353f25 a slkg:NotebookExample ;
 nl:05.01-f41bd5ea a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
     slkg:cellId "f41bd5ea" ;
-    slkg:cellHash "cc6de4fc0f7e0343" ;
-    slkg:reviewedOn "2026-11-27"^^xsd:date ;
+    slkg:cellHash "3028f25361385b31" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Shows ShapeError of kind compile for a misplaced sh:path and of kind meta from meta_shacl=True." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor",
@@ -433,8 +433,8 @@ nl:05.01-f41bd5ea a slkg:NotebookExample ;
 nl:05.01-8c133de1 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
     slkg:cellId "8c133de1" ;
-    slkg:cellHash "570c664dd754f1f1" ;
-    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    slkg:cellHash "0d3098347b8a33a4" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists a shape's target nodes with and without an entailment regime, and validates with the regime bound on the processor, replaced for one call with entailment=, and set with sh:entailment in the shapes." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShaclProcessor.target_nodes" .
@@ -442,8 +442,8 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
 nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c17" ;
-    slkg:cellHash "d230c108596ed6a2" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "065d327d7fe68abf" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and sets the default prefixes of new graphs." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.unbind",
@@ -452,8 +452,8 @@ nl:02.04-a8ec380e a slkg:NotebookExample ;
 nl:02.04-a2e50007 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c18" ;
-    slkg:cellHash "68712ece2858d9e3" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "03e505d4a228a1b8" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists the bound and used prefixes, expands a prefixed name, splits an IRI into its parts and writes a term with the graph's prefixes." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.expand_curie",
@@ -462,8 +462,8 @@ nl:02.04-a2e50007 a slkg:NotebookExample ;
 nl:02.05-a2e5000d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "a2e5000d" ;
-    slkg:cellHash "069d2fd589aaff9b" ;
-    slkg:reviewedOn "2026-11-16"^^xsd:date ;
+    slkg:cellHash "374a60ce7b8fbd6b" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Pairs the blank nodes of a changed graph with those of the original so that diff finds only the real change, and lists how each blank node was paired." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.bnode_align.align_blank_nodes" .
@@ -471,8 +471,8 @@ nl:02.05-a2e5000d a slkg:NotebookExample ;
 nl:02.04-a2e50011 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c20" ;
-    slkg:cellHash "75f6304957acd754" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "860608ee127b86d9" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Profiles a dataset as a whole and lists the profile of each of its graphs, the empty one included." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.profile.GraphProfile.graphs" .
@@ -480,8 +480,8 @@ nl:02.04-a2e50011 a slkg:NotebookExample ;
 nl:02.05-f1925477 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "f1925477" ;
-    slkg:cellHash "96874a6e8e415a7e" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "adb113ecc3ce1b47" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists a graph's owl:imports and resolves them with a loader you supply (merged, as a delta and in place), and shows the error and ignore_imports when a loader cannot supply an import." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.owl_imports",
@@ -490,8 +490,8 @@ nl:02.05-f1925477 a slkg:NotebookExample ;
 nl:02.05-df2eca05 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "df2eca05" ;
-    slkg:cellHash "04c7fa3f5463e9b1" ;
-    slkg:reviewedOn "2026-12-14"^^xsd:date ;
+    slkg:cellHash "481eec63c6eb4eed" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Skolemizes blank nodes into IRIs under an authority you choose, and turns them back into blank nodes with de_skolemize." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rewrite.skolemize",
@@ -500,8 +500,8 @@ nl:02.05-df2eca05 a slkg:NotebookExample ;
 nl:03.03-5da96c84 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "5da96c84" ;
-    slkg:cellHash "dddec5e781eef493" ;
-    slkg:reviewedOn "2026-12-09"^^xsd:date ;
+    slkg:cellHash "7ef662700761cc66" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Checks query text with check_query in its three forms: on its own, with the prefixes of a graph, and with the custom functions the text calls." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.check.check_query" .
@@ -509,8 +509,8 @@ nl:03.03-5da96c84 a slkg:NotebookExample ;
 nl:03.03-a4b5c6d7 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "a4b5c6d7" ;
-    slkg:cellHash "23afa9e9f6f08555" ;
-    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    slkg:cellHash "fe755f308bfc279e" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Takes the triples that the answer to a SELECT query depends on with a graph's relevant_subgraph method, and the quads with a dataset's." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.relevant.relevant_subgraph" .
@@ -527,8 +527,8 @@ nl:05.12-64f05da5 a slkg:NotebookExample ;
 nl:05.12-263cfdfb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "263cfdfb" ;
-    slkg:cellHash "7eeb3b276d065f62" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "32d17beae36cfb3e" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists the members of a sh:ShapesGraph and gets None for an IRI that is not one." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.shapes_graphs.shapes_graph_members" .
@@ -536,8 +536,8 @@ nl:05.12-263cfdfb a slkg:NotebookExample ;
 nl:05.12-f5157b68 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "f5157b68" ;
-    slkg:cellHash "88c21ab4c979ac1a" ;
-    slkg:reviewedOn "2026-11-27"^^xsd:date ;
+    slkg:cellHash "828fa00ca3a5a940" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Checks a shapes graph that holds SPARQL that is not valid, and reads each defect from the report graph of the ShapeError of kind meta." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.meta_shapes.meta_validate" .
@@ -555,8 +555,8 @@ nl:05.12-0cd16b52 a slkg:NotebookExample ;
 nl:05.12-5839b261 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "5839b261" ;
-    slkg:cellHash "18851ae7e30e140e" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "c582662482d78d3d" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Evaluates node expressions for a focus node and lists the functions and operators an expression can call." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.node_expression_api.evaluate_expression",
@@ -565,8 +565,8 @@ nl:05.12-5839b261 a slkg:NotebookExample ;
 nl:05.12-55975daa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "55975daa" ;
-    slkg:cellHash "b8cc964599a49d7d" ;
-    slkg:reviewedOn "2026-12-03"^^xsd:date ;
+    slkg:cellHash "78a440e3a5286ce6" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Selects the editor widget for one field of a node shape, by giving select_widgets a node_shape and the property_shape that names the field." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.ui.widget_selection.select_widgets" .
@@ -574,8 +574,8 @@ nl:05.12-55975daa a slkg:NotebookExample ;
 nl:03.03-32f5f2c6 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb" ;
     slkg:cellId "32f5f2c6" ;
-    slkg:cellHash "4527ade9f494d331" ;
-    slkg:reviewedOn "2026-12-11"^^xsd:date ;
+    slkg:cellHash "7dfc8cfbcffe135c" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Prepares queries once with StarQuery, bound with initNs and initBindings, and runs one against two graphs with and without an entailment override." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery" .
@@ -610,8 +610,8 @@ nl:06.02-df2738a8 a slkg:NotebookExample ;
 nl:01.01-2102b1a6 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/01.01-getting-started.ipynb" ;
     slkg:cellId "2102b1a6" ;
-    slkg:cellHash "df946bb469359d6d" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "b75b722bd15efa37" ;
+    slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Builds a graph, parses Turtle into it (the document's prefixes are bound) and writes it back out." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.parse",

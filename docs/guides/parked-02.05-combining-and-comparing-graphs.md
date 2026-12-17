@@ -8,7 +8,7 @@ Parked 2026-11-16. Section 3 of [02.05](02.05-combining-and-comparing-graphs.ipy
 from starlayer.graph import isomorphic
 
 doc = "@prefix ex: <http://example.org/> . ex:a ex:p [ ex:q 1 ] ."
-x, y = StarLayerGraph(), StarLayerGraph()
+x, y = StarGraph(), StarGraph()
 x.parse(data=doc, format="turtle")
 y.parse(data=doc, format="turtle")
 print("1. the same document parsed twice: the blank nodes get different labels")
@@ -16,7 +16,7 @@ print("   triples of x that are not in y:", len(x - y), "of", len(x))
 print("   but the graphs are isomorphic:", isomorphic(x, y))
 
 doc = "@prefix ex: <http://example.org/> . ex:a ex:p _:n . _:n ex:q 1 ."
-x, y = StarLayerGraph(), StarLayerGraph()
+x, y = StarGraph(), StarGraph()
 x.parse(data=doc, format="turtle", rename_blank_nodes=False)
 y.parse(data=doc, format="turtle", rename_blank_nodes=False)
 print("\n2. rename_blank_nodes=False keeps the label _:n, so the blank nodes match")
@@ -61,7 +61,7 @@ A node that is not paired is reported as removed, and the node it might have bee
 <!-- old cell a2e5000f, code -->
 
 ```python
-lost = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+lost = StarGraph(prefixes={"ex": "http://example.org/"})
 lost.parse(data=prefix + 'ex:alice ex:hasPet [ a ex:Cat ; ex:name "Tabby" ] . ex:bob ex:hasPet [ a ex:Cat ] .', format="turtle")
 
 for min_overlap, max_changes in ((0.75, 0), (0.75, 1)):

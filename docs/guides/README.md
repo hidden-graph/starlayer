@@ -10,8 +10,8 @@ This is the single master index for every guide notebook - every notebook's own 
 
 1. **[Getting Started](01.01-getting-started.ipynb)** - install, first parse, first query, first validate.
 2. **[Graphs](02.01-graphs.ipynb)** - RDF 1.2 triple terms, reifiers, annotations and directional language strings, and the Turtle 1.2 syntax for them.
-   - **02.02 [Working with datasets](02.02-working-with-datasets.ipynb)** - `StarLayerDataset`, multiple named graphs in one store.
-   - **02.03 [The Oxigraph-backed graph](02.03-oxigraph-backed-graph.ipynb)** - `StarLayerGraph` / `StarLayerDataset` hold a `pyoxigraph.Store`: any store method can be called through `.ox` on the graph or dataset (`g.ox.load(...)`), which is better than `.store` because the wrapper records writes (the caching warning); converting to and from rdflib.
+   - **02.02 [Working with datasets](02.02-working-with-datasets.ipynb)** - `StarDataset`, multiple named graphs in one store.
+   - **02.03 [The Oxigraph-backed graph](02.03-oxigraph-backed-graph.ipynb)** - `StarGraph` / `StarDataset` hold a `pyoxigraph.Store`: any store method can be called through `.ox` on the graph or dataset (`g.ox.load(...)`), which is better than `.store` because the wrapper records writes (the caching warning); converting to and from rdflib.
    - **02.04 [Reading and building graph content](02.04-reading-and-building-graph-content.ipynb)** - terms and Python values (`literal`, `to_python`, `parse_term`), RDF lists, single values and walks, prefixes, and `profile()` of a graph or dataset.
    - **02.05 [Combining and comparing graphs](02.05-combining-and-comparing-graphs.ipynb)** - set operations, `diff` and `GraphDelta`, matching blank nodes (`align_blank_nodes`), skolemizing blank nodes, and `owl:imports` with a loader.
    - **02.06 [Inferencing](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb)** - RDF/RDFS/OWL 2 RL reasoning via `owlrl` (and natively for RDF), the full entailment-regime picture (what each regime means, the regime-support status table, which one to use), and a worked example of both the `infer()` and `query(entailment=...)` forms per regime.

@@ -9,7 +9,7 @@ leaves out) were written for an earlier version of `rustdl` and have not been re
 
 # 02c OWL 2 DL Reasoning
 
-The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `infer()`, both backed by `owlrl`, a Python rule engine. `infer()` here is the method of `StarLayerGraph`.
+The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `infer()`, both backed by `owlrl`, a Python rule engine. `infer()` here is the method of `StarGraph`.
 
 This guide covers a third, separate `infer()` entailment regime instead: `entailment=ENTAILMENT['OWL-Direct']`, genuine OWL 2 DL reasoning. OWL DL reasoning requires one of two separate pluggable reasoners: 
 
@@ -44,7 +44,7 @@ This guide assumes StarLayer has been pip installed — see [Getting Started](01
 
 ```python
 from starlayer.graph import ENTAILMENT, NamedNode
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 EX = "http://example.org/"
 RDF_TYPE = NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
@@ -53,7 +53,7 @@ OWL_NOTHING = NamedNode("http://www.w3.org/2002/07/owl#Nothing")
 
 
 def ex(name):
-    """An ex: IRI as a pyoxigraph NamedNode; terms read from a StarLayerGraph are pyoxigraph terms."""
+    """An ex: IRI as a pyoxigraph NamedNode; terms read from a StarGraph are pyoxigraph terms."""
     return NamedNode(EX + name)
 
 
@@ -68,7 +68,7 @@ def local(term):
 
 ## 1. OWL 2 DL entailment
 
-`g.infer(entailment=ENTAILMENT['OWL-Direct'])` runs genuine OWL 2 DL reasoning. The entailed triples come back as `StarLayerGraph` triples.
+`g.infer(entailment=ENTAILMENT['OWL-Direct'])` runs genuine OWL 2 DL reasoning. The entailed triples come back as `StarGraph` triples.
 
 ---
 
@@ -86,7 +86,7 @@ OWL 2 DL can handle complex reasoning. When an analysis identifies a triple that
 # mycar is a Car and known NOT to be FossilFuel (itself Gas-or-Diesel) - ruling
 # out that whole branch leaves only Electric, even though Electric is never
 # asserted directly and Gas/Diesel are never even individually ruled out.
-g_nested = StarLayerGraph()
+g_nested = StarGraph()
 g_nested.bind("ex", EX)
 g_nested.bind("owl", "http://www.w3.org/2002/07/owl#")
 g_nested.bind("rdfs", "http://www.w3.org/2000/01/rdf-schema#")
@@ -167,7 +167,7 @@ Each "rule" is a real subsumption between two restrictions (`[...] rdfs:subClass
 <!-- old cell 9fb7d969, code -->
 
 ```python
-g_puzzle = StarLayerGraph()
+g_puzzle = StarGraph()
 g_puzzle.bind("ex", EX)
 g_puzzle.parse(data="""
     @prefix ex: <http://example.org/> .
@@ -256,7 +256,7 @@ Neither rule is wrong on its own - `PricingTier` alone is perfectly satisfiable.
 # it inherits the allValuesFrom constraint too. ExcellentCredit and
 # PriorDefault are disjoint, so combining the two makes SecondChanceTier
 # unsatisfiable - even though neither rule is wrong in isolation.
-g_unsat = StarLayerGraph()
+g_unsat = StarGraph()
 g_unsat.bind("ex", EX)
 g_unsat.bind("owl", "http://www.w3.org/2002/07/owl#")
 g_unsat.bind("rdfs", "http://www.w3.org/2000/01/rdf-schema#")
@@ -343,13 +343,13 @@ DATA = """
 """
 
 ERR_ERROR = NamedNode("http://www.daml.org/2002/03/agents/agent-ont#error")
-g2 = StarLayerGraph()
+g2 = StarGraph()
 g2.bind("ex", EX)
 g2.parse(data=DATA, format="turtle")
 closed = g2.infer(entailment=ENTAILMENT['OWL-RDF-Based'])
 print("owlrl flags this as an inconsistency:", bool(list(closed.objects(None, ERR_ERROR))))
 
-g3 = StarLayerGraph()
+g3 = StarGraph()
 g3.bind("ex", EX)
 g3.parse(data=DATA, format="turtle")
 try:
@@ -390,7 +390,7 @@ Both engines were introduced above; every example so far ran with the default, `
 # engine="rustdl" instead - reproduces the identical entailment, since it's a
 # disjunctive *class* entailment (mycar's type), not a property assignment.
 try:
-    g_nested_rustdl = StarLayerGraph()
+    g_nested_rustdl = StarGraph()
     g_nested_rustdl.bind("ex", EX)
     g_nested_rustdl.parse(data=g_nested.serialize(format="turtle"), format="turtle")
 
@@ -407,7 +407,7 @@ Output when it was last run:
 
 ```text
 rustdl not installed in this environment - skipping this demo.
-StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
+StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
 ```
 
 ---
@@ -424,7 +424,7 @@ Re-running section 1.2's logic puzzle through `engine="rustdl"` demonstrates the
 
 ```python
 try:
-    g_puzzle_rustdl = StarLayerGraph()
+    g_puzzle_rustdl = StarGraph()
     g_puzzle_rustdl.bind("ex", EX)
     g_puzzle_rustdl.parse(data=g_puzzle.serialize(format="turtle"), format="turtle")
 
@@ -449,7 +449,7 @@ Output when it was last run:
 
 ```text
 rustdl not installed in this environment - skipping this demo.
-StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
+StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
 ```
 
 ---
@@ -469,7 +469,7 @@ The query-time form reasons again when the graph has changed, so for many querie
 ```python
 # Same nested, three-way disjunction as section 1.1 - materialize once with infer(),
 # then query the closure with ordinary SPARQL (no entailment= argument).
-g_live = StarLayerGraph()
+g_live = StarGraph()
 g_live.bind("ex", EX)
 g_live.parse(data=g_nested.serialize(format="turtle"), format="turtle")
 
@@ -500,7 +500,7 @@ Disjunctive *class* entailments (like `mycar`'s type above) work identically und
 
 ```python
 try:
-    g_live_rustdl = StarLayerGraph()
+    g_live_rustdl = StarGraph()
     g_live_rustdl.bind("ex", EX)
     g_live_rustdl.parse(data=g_nested.serialize(format="turtle"), format="turtle")
     closure_rustdl = g_live_rustdl.infer(entailment=ENTAILMENT['OWL-Direct'], engine="rustdl")
@@ -517,7 +517,7 @@ Output when it was last run:
 
 ```text
 rustdl not installed in this environment - skipping this demo.
-StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
+StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires the optional rustdl package - install it with `pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` directly), then retry.
 ```
 
 ---
@@ -533,7 +533,7 @@ StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requi
 <!-- old cell 13829bd5, code -->
 
 ```python
-g_bad_live = StarLayerGraph()
+g_bad_live = StarGraph()
 g_bad_live.bind("ex", EX)
 g_bad_live.parse(data=DATA, format="turtle")
 try:

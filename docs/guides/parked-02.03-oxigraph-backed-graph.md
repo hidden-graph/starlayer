@@ -13,7 +13,7 @@ Not part of the guide, and not run or linked. This is sections 5 (handing a grap
 <!-- old cell af88e21b, code -->
 
 ```python
-t = StarLayerGraph()
+t = StarGraph()
 t.parse(data='''PREFIX ex: <http://example.org/>
 ex:a ex:says <<( ex:b ex:knows ex:c )>> .''', format="turtle")
 print(t.serialize(format="turtle", rdf_version="1.1", bnode_labels="short"))
@@ -68,7 +68,7 @@ Parked 2026-11-15. Removed because the literal normalisation is not specific to 
 <!-- old cell 7be81a16, code -->
 
 ```python
-h = StarLayerGraph()
+h = StarGraph()
 h.parse(data='<http://e/a> <http://e/age> "04"^^<http://www.w3.org/2001/XMLSchema#integer> .', format="turtle")
 print([str(o) for o in h.objects()])
 ```

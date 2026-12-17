@@ -87,7 +87,7 @@ Cross-cutting:
 - Setup cells repeat the `SH` / `set_default_prefixes` boilerplate. `set_default_prefixes` changes a process-wide setting in 05.13 and Appendix C without saying so.
 - Cells in several guides depend on variables from earlier cells (02.03, 04.04, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
-- Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarLayerDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
+- Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
 - `docs/working/notes-on-guides.md`: item 8 (complete the profiling section) is done and can be dropped; item 7 (introduce `StarLayerSchema` when SHACL starts) is not done and the term appears nowhere in the library or the guides; item 9 (inference on a backend) is open; item 11 (registry URLs) is open.
 - Statements found in the review that are not checked against the library or the spec: 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.04 (`sh:maxCount` "recomputed" against "never stricter"); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
 - Spelling and wording were last proofread across all notebooks, the README and the STYLE_GUIDE on 2026-12-11.
@@ -177,13 +177,13 @@ Cross-cutting:
 
 ### 04 SRL
 
-**04.01 SRL (SPARQL Rules)** (High, good). A clean incremental tour with outputs that match the prose: rules, joins, recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. The opening says what SRL is, not what it unlocks; a `StarLayerDataset` input is claimed and not shown; cell 21 prints only qnames so the dict-per-match shape is not shown.
+**04.01 SRL (SPARQL Rules)** (High, good). A clean incremental tour with outputs that match the prose: rules, joins, recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. The opening says what SRL is, not what it unlocks; a `StarDataset` input is claimed and not shown; cell 21 prints only qnames so the dict-per-match shape is not shown.
 
 **04.02 SRL: how a rule set runs** (Medium, good). The plan, run-once rules, rejection cases, errors, `materialize()`, `DATA`, `GROUND` and `IMPORTS`, with a useful reference table. Cell 4 prose uses `:frontend` while the code uses `ex:`; the table row for `validate_sparql_tree()` names no import (06.02.4 has it); a case labelled "a rule that depends on itself" is two rules; "three steps" is followed by a fourth way.
 
 **04.03 SRL: more features** (Medium, minor issues). Triple terms, annotations, provenance, paths, `GROUP`, entailment and `schema=`. Section 04.03.6 (`NOW()`) is two sentences with no code and is not in the opening list; `isomorphic` is imported and unused; a comment in cell 5 points to a "safe" rule in 04.03.4 that is not there.
 
-**04.04 SRL vs. SPARQL** (Medium, minor issues). A thorough comparison, with each construct checked against a `CONSTRUCT` using `isomorphic()`. At 49 cells it is at the size limit. `StarLayerDataset` is imported and unused; the dataset claim (cell 8) and custom functions (cell 49) have no demonstration; the summary lists `INSERT DATA` but the section does not; the same cleanup update appears three times.
+**04.04 SRL vs. SPARQL** (Medium, minor issues). A thorough comparison, with each construct checked against a `CONSTRUCT` using `isomorphic()`. At 49 cells it is at the size limit. `StarDataset` is imported and unused; the dataset claim (cell 8) and custom functions (cell 49) have no demonstration; the summary lists `INSERT DATA` but the section does not; the same cleanup update appears three times.
 
 ### 05 SHACL
 

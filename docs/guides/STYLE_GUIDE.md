@@ -30,7 +30,7 @@ The second cell (right after the Guide Index link) is always:
 
 (`NN.NN` is the guide's number in the master index, as in `# 01.01 Getting Started`; no suffix such as "— User Guide") followed immediately, same cell, by a tagline of **1–3 sentences** stating:
 1. what capability/feature area this covers, and
-2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.11-shacl-shape-scoped-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarLayerGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
+2. at least one concrete thing it unlocks that the reader couldn't do (or would do awkwardly) without it — not just "extends X to support Y." `05.11-shacl-shape-scoped-subgraph-extraction.ipynb`'s opening (a concrete "suppose you record a signed hash of a journal entry..." scenario before any API description) is the model to follow; "`StarGraph` extends rdflib's `Graph` to support RDF 1.2" on its own is not enough.
 
 No exceptions for the entry point: `01.01-getting-started.ipynb` takes the same title format and tagline as every other guide.
 
@@ -77,11 +77,11 @@ All documentation is written in the impersonal third person: "`X` does `Y`," "Th
 - This covers every guide and appendix, the `README` files, `CLAUDE.md` and `AGENTS.md`, design notes, docstrings and error messages. A quoted message or an example string that is an application's own text is not covered.
 - Warnings use the same voice: "Calling `x` before `y` raises ...," not "do not call ...".
 
-## 8. Naming and code formatting: StarLayer, StarLayerGraph, and other identifiers
+## 8. Naming and code formatting: StarLayer, StarGraph, and other identifiers
 
 **`StarLayer`** is the product/project name, not a Python identifier — write it as plain text, never backticked (`StarLayer`, not `` `StarLayer` ``). Capitalization is fixed: one word, capital S, capital L, matching the project README and PyPI listing.
 
-**Real identifiers are always code-formatted, with no exception for the two most-mentioned classes.** `` `StarLayerGraph` `` and `` `StarShaclProcessor` `` get backticks every time they appear — in prose, in a heading, as the subject of a sentence — exactly like any other identifier already is (`` `sh:rule` ``, `` `owl:equivalentClass` ``, `` `apply_rules()` ``).
+**Real identifiers are always code-formatted, with no exception for the two most-mentioned classes.** `` `StarGraph` `` and `` `StarShaclProcessor` `` get backticks every time they appear — in prose, in a heading, as the subject of a sentence — exactly like any other identifier already is (`` `sh:rule` ``, `` `owl:equivalentClass` ``, `` `apply_rules()` ``).
 
 ## 9. The master guide index lives in exactly one place
 
