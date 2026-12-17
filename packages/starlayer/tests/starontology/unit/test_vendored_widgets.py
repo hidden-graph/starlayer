@@ -31,3 +31,60 @@ def test_the_vendored_widget_files_parse_as_turtle():
 
     for path in WIDGETS.rglob("*.ttl"):
         assert sum(1 for _ in pyoxigraph.parse(path.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)) > 0, path
+
+
+def _vendored_graph():
+    from starlayer.graph import StarGraph
+
+    graph = StarGraph()
+    for path in sorted(WIDGETS.rglob("*.ttl")):
+        graph.parse(str(path), format="turtle")
+    return graph
+
+
+def test_shacl_ui_widgets_is_registered_as_a_scoring_catalog():
+    [info] = [i for i in starontology.get_ontology_list() if i.name == "shacl_ui_widgets"]
+    assert info.type == "scoring-catalog"
+
+
+def test_the_registered_graph_is_the_union_of_the_vendored_files():
+    from starlayer.graph import isomorphic
+
+    assert isomorphic(starontology.get_ontology_graph("shacl_ui_widgets"), _vendored_graph())
+
+
+def test_the_registered_graph_has_every_widget_score_and_matcher_the_files_define():
+    from starlayer.graph import StarGraph
+
+    registered = starontology.get_ontology_graph("shacl_ui_widgets")
+    vendored = _vendored_graph()
+    rdf_type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+    shui = "http://www.w3.org/ns/shacl-ui/"
+    for cls in ("SingleEditor", "SingleViewer", "MultiViewer", "WidgetScore", "WidgetAcceptMatcher"):
+        wanted = {str(s.value) for s, p, o in vendored if p.value == rdf_type and o.value == shui + cls}
+        found = {str(s.value) for s, p, o in registered if p.value == rdf_type and o.value == shui + cls}
+        assert wanted and wanted == found, cls
+    assert isinstance(registered, StarGraph)
+
+
+def test_the_stored_widgets_file_is_up_to_date():
+    """scripts/build_starontology.py --check: the stored shacl/shacl-ui-widgets.ttl is the union of the vendored files."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    scripts = Path(__file__).resolve().parents[5] / "scripts"
+    sys.path.insert(0, str(scripts))
+    try:
+        spec = importlib.util.spec_from_file_location("build_starontology", scripts / "build_starontology.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        stored = module._parse(module._WIDGETS_TTL)
+        from starlayer.graph import StarGraph, isomorphic
+
+        union = StarGraph()
+        for source in sorted(module._WIDGETS_SOURCES.rglob("*.ttl")):
+            union += module._parse(source)
+        assert isomorphic(stored, union), "shacl-ui-widgets.ttl is out of date - run scripts/build_starontology.py"
+    finally:
+        sys.path.remove(str(scripts))
