@@ -9,9 +9,9 @@ leaves out) were written for an earlier version of `rustdl` and have not been re
 
 # 02c OWL 2 DL Reasoning
 
-The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `infer()`, both backed by `owlrl`, a Python rule engine. `infer()` here is the method of `StarGraph`.
+The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `StarGraph.infer()`, both backed by `owlrl`, a Python rule engine.
 
-This guide covers a third, separate `infer()` entailment regime instead: `entailment=ENTAILMENT['OWL-Direct']`, genuine OWL 2 DL reasoning. OWL DL reasoning requires one of two separate pluggable reasoners: 
+This guide covers a third, separate `StarGraph.infer()` entailment regime instead: `entailment=ENTAILMENT['OWL-Direct']`, genuine OWL 2 DL reasoning. OWL DL reasoning requires one of two separate pluggable reasoners: 
 
     `engine="hermit"`, the default - [HermiT](http://www.hermit-reasoner.com/), via the `owlready2` library, needs a real Java runtime, or 
 
@@ -23,7 +23,7 @@ This guide covers a third, separate `infer()` entailment regime instead: `entail
 
 **RustDL** takes a different, no-JVM path to the same contract, with real limits of its own: sound throughout, but its own docs describe it as complete by construction only on the EL/Horn fragment - beyond that, empirically near-complete on the cases it's been checked against, not proven so the way HermiT is for all of SROIQ. It also never derives a *disjunctive* property assertion (forcing a property value only by process of elimination, with no single fact pointing at it directly) - the one idiom that needs is a confirmed hang risk, caught pre-flight rather than silently mishandled. Section 4 demonstrates both differences concretely, on the exact same ontologies sections 1-3 already build.
 
-Section 1 (with 1.1 and 1.2, a more elaborate variant) demonstrates entailments `owlrl` cannot derive; section 2 asks a genuinely different kind of question - whether a *class* can ever have any members at all, with no individual involved; section 3 demonstrates an inconsistency that passes through `owlrl` silently but either DL engine correctly rejects; section 4 puts `engine="hermit"` and `engine="rustdl"` side by side on those same examples; section 5 shows how to materialize a closure with `infer()` once and query it many times (the live form, `query(entailment=ENTAILMENT['OWL-Direct'])`, is in the [SPARQL entailment guide](03.04-sparql-entailment.ipynb)). [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) has a much larger worked example - encoding a 20-person constraint-satisfaction problem as an ontology and solving it via consistency-checking alone - kept separate so it doesn't weigh down the core ideas here.
+Section 1 (with 1.1 and 1.2, a more elaborate variant) demonstrates entailments `owlrl` cannot derive; section 2 asks a genuinely different kind of question - whether a *class* can ever have any members at all, with no individual involved; section 3 demonstrates an inconsistency that passes through `owlrl` silently but either DL engine correctly rejects; section 4 puts `engine="hermit"` and `engine="rustdl"` side by side on those same examples; section 5 shows how to materialize a closure with `StarGraph.infer()` once and query it many times (the live form, `StarGraph.query(entailment=ENTAILMENT['OWL-Direct'])`, is in the [SPARQL entailment guide](03.04-sparql-entailment.ipynb)). [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) has a much larger worked example - encoding a 20-person constraint-satisfaction problem as an ontology and solving it via consistency-checking alone - kept separate so it doesn't weigh down the core ideas here.
 
 This is a separate guide from `02b` because the prerequisites are meaningfully heavier: a real Java runtime for the default engine, not just a pip install.
 
@@ -68,7 +68,7 @@ def local(term):
 
 ## 1. OWL 2 DL entailment
 
-`g.infer(entailment=ENTAILMENT['OWL-Direct'])` runs genuine OWL 2 DL reasoning. The entailed triples come back as `StarGraph` triples.
+`StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'])` runs genuine OWL 2 DL reasoning. The entailed triples come back as `StarGraph` triples.
 
 ---
 
@@ -372,12 +372,12 @@ owl-dl: InconsistentOntologyError raised: infer(entailment=ENTAILMENT['OWL-Direc
 
 ## 4. A second engine: `engine="rustdl"`
 
-Both engines were introduced above; every example so far ran with the default, `engine="hermit"`. Now see where the two actually diverge on the same examples already shown. `infer()` also accepts `engine="rustdl"` - [RustDL](https://github.com/MaastrichtU-IDS/rustdl), a pure-Rust SROIQ reasoner with no JVM dependency at all. It is not a drop-in replacement for HermiT, though - a genuine tradeoff, not a strictly-better or strictly-worse alternative:
+Both engines were introduced above; every example so far ran with the default, `engine="hermit"`. Now see where the two actually diverge on the same examples already shown. `StarGraph.infer()` also accepts `engine="rustdl"` - [RustDL](https://github.com/MaastrichtU-IDS/rustdl), a pure-Rust SROIQ reasoner with no JVM dependency at all. It is not a drop-in replacement for HermiT, though - a genuine tradeoff, not a strictly-better or strictly-worse alternative:
 
 - **No Java runtime needed** - the entire reason to reach for it. Just `pip install starlayer-reasoning[rustdl]`.
 - **Sound, but not provably complete on all of SROIQ** - RustDL's own docs describe it as complete by construction only on the EL/Horn fragment; beyond that, empirically near-complete rather than proven so. HermiT's tableau reasoning is sound *and* complete for the whole OWL 2 DL profile.
 - **Disjunctive class entailments still work** - section 1.1's example below reproduces identically under `engine="rustdl"`.
-- **A specific disjunctive-*property* idiom is a confirmed hang risk, rejected before it can hang** - not silently under-approximated, which is what an earlier version of this guide (and of `rustdl` itself) described. Section 1.2's logic puzzle uses a property declared both `owl:FunctionalProperty` and `owl:InverseFunctionalProperty`, restricted via `someValuesFrom`/`owl:oneOf` - the standard OWL 2 idiom for "exactly one of these N named individuals," and the only way to force a genuinely disjunctive property assignment in OWL DL at all. As of the currently-installed `rustdl` version, that exact idiom hangs `materialize_inferred_class_assertions()` indefinitely rather than returning an incomplete-but-sound answer - `infer(engine="rustdl")` now detects this pre-flight (a real SHACL shape, not a guess) and raises `rustdl.UnsupportedAxiomError` immediately instead of hanging. This is demonstrated concretely below, not just asserted.
+- **A specific disjunctive-*property* idiom is a confirmed hang risk, rejected before it can hang** - not silently under-approximated, which is what an earlier version of this guide (and of `rustdl` itself) described. Section 1.2's logic puzzle uses a property declared both `owl:FunctionalProperty` and `owl:InverseFunctionalProperty`, restricted via `someValuesFrom`/`owl:oneOf` - the standard OWL 2 idiom for "exactly one of these N named individuals," and the only way to force a genuinely disjunctive property assignment in OWL DL at all. As of the currently-installed `rustdl` version, that exact idiom hangs `materialize_inferred_class_assertions()` indefinitely rather than returning an incomplete-but-sound answer - `StarGraph.infer(engine="rustdl")` now detects this pre-flight (a real SHACL shape, not a guess) and raises `rustdl.UnsupportedAxiomError` immediately instead of hanging. This is demonstrated concretely below, not just asserted.
 
 `engine="rustdl"` raises the same `starlayer.graph.entailment.owl_dl.InconsistentOntologyError` for inconsistent data that `engine="hermit"` does - that contract doesn't change between engines.
 
@@ -416,7 +416,7 @@ StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires t
 
 ### 4.1 The disjunctive-property idiom, rejected pre-flight
 
-Re-running section 1.2's logic puzzle through `engine="rustdl"` demonstrates the point above concretely: the puzzle needs a genuinely disjunctive property assignment (no individual fact forces Alice into Doctor except by process of elimination across the whole nominal set), which needs the `FunctionalProperty`+`InverseFunctionalProperty`+`someValuesFrom`/`oneOf` idiom - exactly the pattern confirmed to hang RustDL, so `infer()` rejects it before ever calling into the hanging function.
+Re-running section 1.2's logic puzzle through `engine="rustdl"` demonstrates the point above concretely: the puzzle needs a genuinely disjunctive property assignment (no individual fact forces Alice into Doctor except by process of elimination across the whole nominal set), which needs the `FunctionalProperty`+`InverseFunctionalProperty`+`someValuesFrom`/`oneOf` idiom - exactly the pattern confirmed to hang RustDL, so `StarGraph.infer()` rejects it before ever calling into the hanging function.
 
 ---
 
@@ -458,9 +458,9 @@ StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires t
 
 ## 5. Materialize once, query many times
 
-`query()` also accepts `entailment=ENTAILMENT['OWL-Direct']` (and `engine=`), the live query-time counterpart to `infer(entailment=ENTAILMENT['OWL-Direct'])`; the [SPARQL entailment guide](03.04-sparql-entailment.ipynb) covers it.
+`StarGraph.query()` also accepts `entailment=ENTAILMENT['OWL-Direct']` (and `engine=`), the live query-time counterpart to `StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'])`; the [SPARQL entailment guide](03.04-sparql-entailment.ipynb) covers it.
 
-The query-time form reasons again when the graph has changed, so for many queries on unchanging data it is cheaper to materialize the closure with `infer()` and query the result, as below. This is genuine tableau DL reasoning, not `owlrl`'s cheap forward-chaining, so run `infer()` once and query the closure many times (see [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) for how steeply the cost grows with the individual count). `engine="hermit"` (default) or `engine="rustdl"` selects the reasoner on `infer()`.
+The query-time form reasons again when the graph has changed, so for many queries on unchanging data it is cheaper to materialize the closure with `StarGraph.infer()` and query the result, as below. This is genuine tableau DL reasoning, not `owlrl`'s cheap forward-chaining, so run `StarGraph.infer()` once and query the closure many times (see [Appendix B2](appendix-b2-complex-dl-reasoning-example.ipynb) for how steeply the cost grows with the individual count). `engine="hermit"` (default) or `engine="rustdl"` selects the reasoner on `StarGraph.infer()`.
 
 ---
 
@@ -492,7 +492,7 @@ mycar's entailed types: ['Car', 'Electric', 'cf2f0da851358923112fadc21a58e6f6']
 
 ### 5.1 Same approach, `engine="rustdl"`
 
-Disjunctive *class* entailments (like `mycar`'s type above) work identically under `engine="rustdl"` when the closure is materialized with `infer(..., engine="rustdl")`, as section 4 shows - the same caveat from section 4 still applies, though: section 1.2's puzzle (a forced *property* assignment via the `FunctionalProperty`+`InverseFunctionalProperty`+`someValuesFrom`/`oneOf` idiom) raises `rustdl.UnsupportedAxiomError` pre-flight, not a silently incomplete answer.
+Disjunctive *class* entailments (like `mycar`'s type above) work identically under `engine="rustdl"` when the closure is materialized with `StarGraph.infer(..., engine="rustdl")`, as section 4 shows - the same caveat from section 4 still applies, though: section 1.2's puzzle (a forced *property* assignment via the `FunctionalProperty`+`InverseFunctionalProperty`+`someValuesFrom`/`oneOf` idiom) raises `rustdl.UnsupportedAxiomError` pre-flight, not a silently incomplete answer.
 
 ---
 
@@ -526,7 +526,7 @@ StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') requires t
 
 ### 5.2 Inconsistency
 
-`infer(entailment=ENTAILMENT['OWL-Direct'])` raises `InconsistentOntologyError` (section 3) rather than returning an empty or misleading closure. Because a query over the closure only happens after `infer()` returns, inconsistent data never reaches the query step. (The query-time form raises it from `query()` in the same way.)
+`StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'])` raises `InconsistentOntologyError` (section 3) rather than returning an empty or misleading closure. Because a query over the closure only happens after `StarGraph.infer()` returns, inconsistent data never reaches the query step. (The query-time form raises it from `StarGraph.query()` in the same way.)
 
 ---
 

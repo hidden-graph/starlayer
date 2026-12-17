@@ -40,10 +40,10 @@ Output:
 
 Two blank nodes are the same when they have the same content and the same context. Content alone is not enough: if Alice and Bob each have a cat named Tabby, the two cats have the same content, but they are two cats, and what tells them apart is who they belong to.
 
-`align_blank_nodes(graph, to=reference)` pairs the blank nodes of `graph` with those of `reference` and returns an `Alignment`:
+`starlayer.graph.align_blank_nodes(graph, to=reference)` pairs the blank nodes of `graph` with those of `reference` and returns an `Alignment`:
 
-- `alignment.graph` is a copy of `graph` in which the blank nodes that were paired carry the labels of their partners in `reference`. Use it in place of `graph`: `diff(reference, alignment.graph)`, `reference - alignment.graph` and so on. A delta made this way is written in the reference's labels, so it applies to the reference.
-- `alignment.pairs` has one entry for each blank node of `graph`, with how it was paired: `exact` (the same content and context), `ambiguous` (several blank nodes that cannot be told apart, such as identical siblings, so any pairing gives the same result), `approximate` (not the same, but alike enough: see below) or `unmatched` (a new blank node). `alignment.of_kind("approximate")` lists the pairs of one kind.
+- `alignment.graph` is a copy of `graph` in which the blank nodes that were paired carry the labels of their partners in `reference`. Use it in place of `graph`: `starlayer.graph.diff(reference, alignment.graph)`, `reference - alignment.graph` and so on. A delta made this way is written in the reference's labels, so it applies to the reference.
+- `alignment.pairs` has one entry for each blank node of `graph`, with how it was paired: `exact` (the same content and context), `ambiguous` (several blank nodes that cannot be told apart, such as identical siblings, so any pairing gives the same result), `approximate` (not the same, but alike enough: see below) or `unmatched` (a new blank node). `Alignment.of_kind("approximate")` lists the pairs of one kind.
 
 In the example, Bob's cat is renamed.
 
