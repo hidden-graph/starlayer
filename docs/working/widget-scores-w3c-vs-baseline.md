@@ -156,3 +156,49 @@ Build `shacl_ui_baseline` as the W3C graph plus a small file of ours, and read t
 4. **Keep AutoCompleteEditor for `shui:searchQuery`, with a score above 20** (the W3C's IRIEditor), since the W3C files have no search rule; at 4 it loses.
 5. **Do not raise the baseline as a whole**: the +100 run hides the W3C's RichText, Hyperlink, Image, HTMLViewer, BlankNode and Details widgets. An application that wants a preference adds its own scores above 30, as the baseline file already says.
 6. Decide separately: DetailsEditor / DetailsViewer score 0 for every IRI or blank node (they tie with InstancesSelectEditor and win on name). If a stable `sh:class` default is wanted, give InstancesSelectEditor a score above 0 in our file.
+
+## Stage 2 result
+
+Decided 2026-12-16 and built on branch `feat-widgets2`. Three layers: (1) the W3C widgets and scores (`shacl_ui_widgets`), always in the catalog; (2) `shacl_ui_baseline`, rebuilt so that it defines no widget and only changes scores of W3C widgets; (3) an application's layers. `scoring_graph` is one graph or a list/tuple of graphs; `widget_selection._catalog` merges `shacl_ui_widgets` first, then the graphs in the order given, into the one graph the scoring reads. With none given the group is `[shacl_ui_baseline]`. An empty graph or group means no extra layers (the W3C scores still apply). A score or matcher with several `shui:shapesGraphShape` / `shui:dataGraphShape` values needs all of them to hold. A tie falls to widget IRI order (kept).
+
+The rebuilt baseline keeps: TextFieldEditor and LiteralViewer at 1, LangStringViewer at 2 and LabelViewer at 3 (shape level, for a template with no value), InstancesSelectEditor at 5 for `sh:class` (the W3C's 0 would lose to the text field with no value), AutoCompleteEditor at 25 for `shui:searchQuery` (above the W3C's IRIEditor 20). It drops number, boolean, date, dateTime, langString editors, `sh:in`, `sh:nodeKind sh:IRI` and the old tier-3 IRIEditor.
+
+Before (main, old default) and after (branch, new default), the same 20 properties, `select_widgets` with the default catalog; each cell is "no value / one value". Changed rows are marked `*`.
+
+| property | editor before | editor after | viewer before | viewer after |
+|---|---|---|---|---|
+| xsd:string | TextField | TextField | Literal | Literal |
+| rdf:langString | TextFieldWithLang | TextFieldWithLang | LangString | LangString |
+| rdf:dirLangString | TextFieldWithLang | TextFieldWithLang | LangString | LangString |
+| xsd:integer | NumberField | NumberField | Literal | Literal |
+| xsd:decimal | NumberField | NumberField | Literal | Literal |
+| xsd:boolean | Boolean | Boolean | Literal | Literal |
+| xsd:date | DatePicker | DatePicker | Literal | Literal |
+| xsd:dateTime | DateTimePicker | DateTimePicker | Literal | Literal |
+| nodeKind IRI | IRI | IRI | Label | Label |
+| nodeKind IRI, value a.PNG * | IRI | IRI | Label | Label/Image |
+| sh:in | EnumSelect | EnumSelect | Literal | Literal |
+| sh:class | InstancesSelect | InstancesSelect | Label | Label |
+| sh:rootClass * | TextField | TextField | Literal | Literal/Label |
+| sh:node * | TextField | TextField/BlankNode | Literal | Literal/BlankNode |
+| nodeKind BlankNode * | TextField | TextField/BlankNode | Literal | Literal/BlankNode |
+| nodeKind IRI + searchQuery | AutoComplete | AutoComplete | Label | Label |
+| no constraints | TextField | TextField | Literal | Literal |
+| rdf:HTML * | TextField | RichText | Literal | Literal/HTML |
+| xsd:anyURI * | TextField | TextField | Literal | Literal/Hyperlink |
+| string + singleLine false * | TextField | TextArea | Literal | Literal |
+
+Why each pick changed (all are the W3C's rules now applying; none is worse than before):
+- `.PNG` value, viewer: ImageViewer (W3C 20, value ends in an image extension) instead of LabelViewer.
+- `sh:rootClass`, viewer with a value: LabelViewer (W3C 10 for an IRI value); with no value the baseline's LiteralViewer.
+- `sh:node` and `sh:nodeKind sh:BlankNode` with a blank-node value: BlankNodeEditor / BlankNodeViewer (W3C 1; ties with the baseline's 1 and wins on IRI order); with no value the text field / literal viewer, as before.
+- `rdf:HTML`: RichTextEditor and HTMLViewer (W3C), instead of text field and literal viewer.
+- `xsd:anyURI` viewer with a value: HyperlinkViewer (W3C 20); editor stays the text field (no W3C editor rule).
+- `sh:singleLine false` editor: TextAreaEditor (W3C 30 / 0 and its accept matcher).
+- Unchanged: string, langString, dirLangString, numbers, boolean, date, dateTime, IRI, `sh:in`, `sh:class` (InstancesSelect), `shui:searchQuery` (AutoComplete), no constraints.
+- Not in the table: a property with `sh:class` and `sh:nodeKind sh:IRI` now gets AutoCompleteEditor (W3C 10) instead of InstancesSelectEditor.
+
+Findings that are not baseline matters:
+- The W3C accept matchers are shared by every layer: EnumSelectEditor needs `sh:in` on the property shape and InstancesSelectEditor needs `sh:class`. The `shacl_shacl_ui_scores` layer scores them (40) for `sh:severity` (now IRIEditor, was EnumSelectEditor) and for `sh:class`, `sh:datatype`, `sh:ignoredProperties` (now TextFieldEditor, were InstancesSelectEditor). A fix belongs in that layer (give those shapes the constraint the matcher reads, or pick a widget with no such matcher); reported, not changed.
+- `per="shape"`: every W3C score reads the value, so every choice needs data and `resolve()` asks more conditions per node than before.
+- Timing (30 string/integer/date/boolean properties, median of 15): `build_form` 44 ms on main, 60 ms here; `select_widgets` with a caller's layer 25 ms, 72 ms. The merge itself is cached (0 ms for the default and for an unchanged group); the rest is scoring the W3C's ~100 scores.
