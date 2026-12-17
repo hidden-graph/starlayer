@@ -139,12 +139,13 @@ def _paths_by_widget(scores) -> dict:
     return out
 
 
-def test_the_scores_layer_is_nine_editor_scores_at_forty(scores) -> None:
+def test_the_scores_layer_is_thirteen_editor_scores_at_forty(scores) -> None:
     entries = list(scores.subjects(RDF.type, SHUI.WidgetScore))
-    assert len(entries) == 9
+    assert len(entries) == 13  # the 9 W3C editors, plus the 4 custom editors of the layer (stsh:)
     assert {int(next(scores.objects(score, SHUI.score)).value) for score in entries} == {40}
     widgets = {next(scores.objects(score, SHUI.widget)) for score in entries}
-    assert {_ox(w) for w in widgets} <= uws._BUILTIN_EDITORS and len(widgets) == 9, "an application layer uses standard shui widgets only"
+    custom = {w for w in widgets if str(_ox(w).value).startswith("https://github.com/hidden-graph/starlayer/ns/shacl#")}
+    assert len(custom) == 4 and {_ox(w) for w in widgets - custom} <= uws._BUILTIN_EDITORS and len(widgets) == 13, "the layer uses standard shui widgets and its own four editors"
     assert not list(scores.subjects(RDF.type, SHUI.WidgetAcceptMatcher))
 
 
@@ -165,11 +166,9 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
     generic, with_layer = by_path(baseline), by_path(stacked)
     assert with_layer[SH.closed] == SHUI.BooleanEditor
     assert with_layer[SH.minInclusive] == SHUI.NumberFieldEditor
-    # (sh:severity is not an EnumSelectEditor any more: the W3C accept matcher of that widget needs sh:in on the property shape, and the layer's score does not add one)
-    assert with_layer[SH.severity] == SHUI.IRIEditor
-    # sh:class (and sh:datatype, sh:ignoredProperties, which the layer also gives InstancesSelectEditor) lose to the text field: the W3C accept matcher of
-    # InstancesSelectEditor needs sh:class on the property shape being edited, which these shacl_shacl property shapes do not have (a matcher is shared by every layer)
-    assert with_layer[SH["class"]] == SHUI.TextFieldEditor
+    # the W3C accept matchers of EnumSelectEditor (sh:in) and InstancesSelectEditor (sh:class) turn these fields down, so the layer has custom editors for them
+    assert with_layer[SH.severity] == NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#SeverityEditor")
+    assert with_layer[SH["class"]] == NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#ClassPickerEditor")
     assert with_layer[SH.memberShape] == SHUI.DetailsEditor
     # IRI-valued targets get the IRI editor; sh:targetNode may hold a literal (SHACL 1.0 section 2.1.3), so a text field
     for iri_only in (SH.targetClass, SH.targetSubjectsOf, SH.targetObjectsOf):

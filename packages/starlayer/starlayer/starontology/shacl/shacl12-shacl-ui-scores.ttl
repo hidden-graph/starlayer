@@ -3,8 +3,13 @@
 # (which only adjusts W3C scores), and adds scores at 40, above the Working Group's own (30 at most), so these win.
 # The W3C accept matchers apply to every layer: a score here for EnumSelectEditor takes effect only on a field whose shape has
 # sh:in, one for InstancesSelectEditor only on a field whose shape has sh:class. The form fields of sh:severity, sh:class,
-# sh:rootClass and sh:datatype have neither (a severity may be any IRI; a class or datatype need not be declared), so the W3C
-# rules give them IRIEditor, and sh:ignoredProperties (a list) the text field; the workbench edits those with its own editors.
+# sh:rootClass and sh:datatype have neither (a severity may be any IRI; a class or datatype need not be declared), and
+# sh:ignoredProperties is a list, so a W3C widget that rejects such a field is the wrong widget for it (decided 2026-12-16: the forms
+# are not made stricter). This layer defines four CUSTOM editors of its own, in stsh:, scored at 40 on the field's path. They have no
+# shui:WidgetAcceptMatcher, so the Accept Function accepts them (a widget with none is accepted) on exactly the fields the scores name:
+#   stsh:SeverityEditor, stsh:ClassPickerEditor, stsh:DatatypePickerEditor, stsh:PropertyListEditor (their rdfs:comment says what each offers).
+# An application that does not implement one passes implemented= without it and gets the W3C pick (IRIEditor, TextFieldEditor); with the
+# default implemented=EVERY_WIDGET it gets the custom widget, so an application must list what it implements.
 #
 # This is an APPLICATION layer that ships with starlayer because shacl_shacl is part of starlayer. It knows about SHACL; the
 # generic catalog does not. The same pattern is meant for the other vocabularies in starontology (sqe, srl, manch, ...): a
@@ -75,7 +80,7 @@ stsh:PathsEditedWithDetailsEditor a sh:NodeShape ;
 
 stsh:PathsEditedWithEnumSelectEditor a sh:NodeShape ;
     sh:property [ sh:path sh:path ; sh:minCount 1 ;
-        sh:in ( sh:nodeKind sh:severity ) ] .
+        sh:in ( sh:nodeKind ) ] .
 
 stsh:PathsEditedWithIRIEditor a sh:NodeShape ;
     sh:property [ sh:path sh:path ; sh:minCount 1 ;
@@ -83,7 +88,7 @@ stsh:PathsEditedWithIRIEditor a sh:NodeShape ;
 
 stsh:PathsEditedWithInstancesSelectEditor a sh:NodeShape ;
     sh:property [ sh:path sh:path ; sh:minCount 1 ;
-        sh:in ( sh:class sh:datatype sh:filterShape sh:group sh:ignoredProperties sh:rootClass ) ] .
+        sh:in ( sh:filterShape sh:group ) ] .
 
 stsh:PathsEditedWithNumberFieldEditor a sh:NodeShape ;
     sh:property [ sh:path sh:path ; sh:minCount 1 ;
@@ -100,3 +105,45 @@ stsh:PathsEditedWithTextFieldEditor a sh:NodeShape ;
 stsh:PathsEditedWithTextFieldWithLangEditor a sh:NodeShape ;
     sh:property [ sh:path sh:path ; sh:minCount 1 ;
         sh:in ( sh:description sh:name rdfs:label ) ] .
+
+# ---- custom editors of SHACL (stsh:), scored at 40 on the path of the field they edit ----
+
+stsh:SeverityEditor a shui:SingleEditor ;
+    rdfs:label "Severity Editor"@en ;
+    rdfs:comment "Picks the severity of a shape or constraint: suggests the built-in severities (sh:Info, sh:Warning, sh:Violation) and accepts any IRI, since custom severities are allowed."@en .
+
+stsh:ClassPickerEditor a shui:SingleEditor ;
+    rdfs:label "Class Picker Editor"@en ;
+    rdfs:comment "Picks a class from those known (the shapes graph, the data graph, the SHACL vocabulary and the other classes declared in the graphs) and accepts any IRI, since a class need not be declared."@en .
+
+stsh:DatatypePickerEditor a shui:SingleEditor ;
+    rdfs:label "Datatype Picker Editor"@en ;
+    rdfs:comment "Picks a datatype from the XSD and rdf: datatypes and any declared in the graphs, and accepts any IRI, since a datatype need not be declared."@en .
+
+stsh:PropertyListEditor a shui:SingleEditor ;
+    rdfs:label "Property List Editor"@en ;
+    rdfs:comment "Edits an RDF list of property IRIs (the value of sh:ignoredProperties): add, remove and reorder the members, each a property IRI."@en .
+
+stsh:score40SeverityEditor a shui:WidgetScore ; shui:widget stsh:SeverityEditor ; shui:score 40 ;
+    shui:shapesGraphShape stsh:PathsEditedWithSeverityEditor .
+
+stsh:score40ClassPickerEditor a shui:WidgetScore ; shui:widget stsh:ClassPickerEditor ; shui:score 40 ;
+    shui:shapesGraphShape stsh:PathsEditedWithClassPickerEditor .
+
+stsh:score40DatatypePickerEditor a shui:WidgetScore ; shui:widget stsh:DatatypePickerEditor ; shui:score 40 ;
+    shui:shapesGraphShape stsh:PathsEditedWithDatatypePickerEditor .
+
+stsh:score40PropertyListEditor a shui:WidgetScore ; shui:widget stsh:PropertyListEditor ; shui:score 40 ;
+    shui:shapesGraphShape stsh:PathsEditedWithPropertyListEditor .
+
+stsh:PathsEditedWithSeverityEditor a sh:NodeShape ;
+    sh:property [ sh:path sh:path ; sh:minCount 1 ; sh:in ( sh:severity ) ] .
+
+stsh:PathsEditedWithClassPickerEditor a sh:NodeShape ;
+    sh:property [ sh:path sh:path ; sh:minCount 1 ; sh:in ( sh:class sh:rootClass ) ] .
+
+stsh:PathsEditedWithDatatypePickerEditor a sh:NodeShape ;
+    sh:property [ sh:path sh:path ; sh:minCount 1 ; sh:in ( sh:datatype ) ] .
+
+stsh:PathsEditedWithPropertyListEditor a sh:NodeShape ;
+    sh:property [ sh:path sh:path ; sh:minCount 1 ; sh:in ( sh:ignoredProperties ) ] .
