@@ -394,8 +394,7 @@ def build_form(
     the shapes graph: a stored value that only these graphs hold is not editable (reason ``"graph"``). ``shui:hidden`` and ``shui:readOnly`` of a property shape or group are read
     as SHACL UI says: a hidden field is not in the form, a read-only one is, with ``read_only`` set and its values not editable (reason ``"read_only"``); a node expression is
     settled when a node is loaded.
-    ``scoring_graph`` (``None``: no scoring catalog, as for ``select_widgets``, so only widgets the
-    shapes name) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
+    ``scoring_graph`` (a layer added to the W3C widget scores, as for ``select_widgets``; ``None``: ``shacl_ui_baseline``) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
     ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
     come with ``load_data``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
     (``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
@@ -1089,8 +1088,8 @@ class StarShaclProcessor:
             value_node: With a ``property_shape``, one value to answer for (it need not be in the data). Not with ``focus_node``.
             role: ``"editor"`` or ``"viewer"``.
             data_graph: The graph holding ``focus_node`` or ``value_node``; the bound one when one of them is given and this is not.
-            scoring_graph: Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (default: the bound one; pass an
-                empty graph to ignore a bound catalog for one call).
+            scoring_graph: Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (a layer added to the W3C widget scores; default: the bound
+                one, and with none bound ``shacl_ui_baseline``).
             shapes_graph_resource: A named ``sh:ShapesGraph`` module of the bound shapes graph.
             per: ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a
                 ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``.

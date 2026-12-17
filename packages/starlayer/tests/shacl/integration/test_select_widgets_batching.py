@@ -4,6 +4,7 @@ seconds for a shape with a few dozen properties). The answers must not change, s
 one-property-at-a-time ``select_widget()`` and against the widget expected by hand."""
 
 import pytest
+from starlayer import starontology
 from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as ui_widget_selection
@@ -96,7 +97,8 @@ def test_each_matcher_shape_is_asked_once_and_no_full_validation_runs(graphs, mo
     monkeypatch.setattr(ui_widget_selection, "_conforming_nodes", counting)
     monkeypatch.setattr("starlayer.shacl.validator.validate", lambda *a, **k: pytest.fail("a conformance question must not run a full validate()"))
     without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor"))
-    matcher_shapes = 6
+    w3c = starontology.get_ontology_graph("shacl_ui_widgets")  # (always in the catalog: the shapes its scores and matchers name are asked too)
+    matcher_shapes = 6 + len(set(w3c.objects(None, SHUI.shapesGraphShape)))
     assert len(calls) <= matcher_shapes  # was one per (property, matcher) check: 7 properties x up to 6 matchers
     assert len(calls) == len(set(calls))
 

@@ -6,10 +6,11 @@ from starlayer.shacl.ui.widget_selection import (
     select_widgets as _library_select_widgets,
 )
 
-from ._widgets import explain_widgets, select_widget, select_widgets, without_value
+from ._widgets import above_w3c, explain_widgets, select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
 SHUI = NS("http://www.w3.org/ns/shacl-ui/")
+BORN = ox.Literal("1990-01-01", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#date"))  # the value of ex:birthDate: the W3C accept matchers read the value node
 
 # SHACL 1.2 User Interfaces (https://www.w3.org/TR/shacl12-ui/) Section 3
 # "Scoring System" - the widget *selection* algorithm, built entirely on
@@ -52,7 +53,7 @@ def test_explicit_widget_with_no_matcher_is_accepted_unconditionally() -> None:
     shapes = _graph(_SHAPES_EXPLICIT_WIDGET)
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=shapes, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
@@ -76,7 +77,7 @@ def test_explicit_widget_rejected_by_matcher_falls_back_to_scoring() -> None:
     """)
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
@@ -93,7 +94,7 @@ def test_score_ranking_with_multiple_candidates_picks_the_highest() -> None:
     """)
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
@@ -118,7 +119,7 @@ def test_lower_ranked_candidate_wins_when_higher_ranked_is_rejected() -> None:
     """)
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
@@ -140,22 +141,22 @@ def test_matcher_with_more_than_one_shui_widget_value_still_resolves() -> None:
     """)
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor",
     )
     assert widget == SHUI.TextFieldEditor
 
 
-def test_no_candidates_returns_none() -> None:
+def test_a_layer_that_scores_nothing_leaves_the_w3c_scores_to_decide() -> None:
     data = _graph(_DATA)
     shapes = _graph(_SHAPES_NO_EXPLICIT_WIDGET)
     empty_scoring = _graph("@prefix ex: <http://example.org/> . ex:nothing ex:here ex:atAll .")
 
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice,
+        property_shape=EX.BirthDateProp, value_node=BORN,
         data_graph=data, shapes_graph=shapes, scoring_graph=empty_scoring, role="editor",
     )
-    assert widget is None
+    assert widget == SHUI.DatePickerEditor  # the W3C layer is always there: a date value gets the date picker (20)
 
 
 # select_widgets() - the batch sibling: walks a NodeShape's own sh:property
@@ -257,7 +258,7 @@ def test_scoring_graph_is_optional_when_widgets_are_fixed() -> None:
     shapes = StarGraph()
     shapes.parse(data=_SHAPES_EXPLICIT_WIDGET, format="turtle")
     widget = select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor",
+        property_shape=EX.BirthDateProp, value_node=BORN, data_graph=data, shapes_graph=shapes, role="editor",
     )
     assert widget == SHUI.DatePickerEditor
     assignments = without_value(select_widgets(
@@ -266,17 +267,17 @@ def test_scoring_graph_is_optional_when_widgets_are_fixed() -> None:
     assert assignments.get(EX.BirthDateProp) == SHUI.DatePickerEditor
 
 
-def test_with_an_empty_scoring_graph_a_property_with_no_explicit_widget_gets_none() -> None:
+def test_with_an_empty_scoring_graph_the_w3c_scores_still_apply() -> None:
     data = StarGraph()
     data.parse(data=_DATA, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=_SHAPES_NO_EXPLICIT_WIDGET, format="turtle")
     assert select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor", scoring_graph=StarGraph(),
-    ) is None
+        property_shape=EX.BirthDateProp, value_node=BORN, data_graph=data, shapes_graph=shapes, role="editor", scoring_graph=StarGraph(),
+    ) == SHUI.DatePickerEditor  # an empty graph is "no extra layer", not "no scoring"
     assert without_value(select_widgets(
-        node_shape=EX.PersonShape, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, role="editor", scoring_graph=StarGraph(),
-    )) == {EX.BirthDateProp: None}
+        node_shape=EX.PersonShape, shapes_graph=shapes, role="editor", scoring_graph=StarGraph(),
+    )) == {EX.BirthDateProp: None}  # with no value the W3C has no score for a property that names no datatype
 
 
 
@@ -293,7 +294,7 @@ def test_focus_node_without_data_graph_is_rejected() -> None:
     shapes = StarGraph()
     shapes.parse(data=_SHAPES_EXPLICIT_WIDGET, format="turtle")
     with pytest.raises(ValueError):
-        select_widget(property_shape=EX.BirthDateProp, value_node=EX.alice, shapes_graph=shapes, role="editor")
+        select_widget(property_shape=EX.BirthDateProp, value_node=BORN, shapes_graph=shapes, role="editor")
 
 
 def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only_score_rejects() -> None:
@@ -326,7 +327,7 @@ def test_without_a_focus_node_a_data_only_accept_matcher_accepts_and_a_data_only
     ) == SHUI.TextFieldEditor
     # with a focus node the same score accepts
     assert select_widget(
-        property_shape=EX.BirthDateProp, value_node=EX.alice, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=on_score, role="editor",
+        property_shape=EX.BirthDateProp, value_node=BORN, data_graph=_graph(_DATA), shapes_graph=shapes, scoring_graph=on_score, role="editor",
     ) == SHUI.DatePickerEditor
 
 
@@ -416,7 +417,7 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
     assert without_value(schema.select_widgets(
         node_shape=EX.PersonShape, role="editor", scoring_graph=other
     ))[EX.BirthDateProp] == SHUI.TextAreaEditor
-    # an empty graph switches the bound catalog off for one call
+    # an empty graph is no extra layer: the bound catalog is not used for this call (and the W3C scores have no rule for this property)
     assert without_value(schema.select_widgets(
         node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph()
     ))[EX.BirthDateProp] is None
@@ -440,7 +441,7 @@ def test_schema_data_graph_can_be_overridden_per_call() -> None:
     """)
     short = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Al" .')
     long = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Alexander the Great" .')
-    schema = StarShaclProcessor(shapes, data_graph=short, scoring_graph=catalog)
+    schema = StarShaclProcessor(shapes, data_graph=short, scoring_graph=above_w3c(catalog))
     call = dict(node_shape=EX.PersonShape, focus_node=EX.p, role="editor")
     short_field = schema.select_widgets(**call)[EX.NameProp]
     assert (short_field.default_widget, short_field.value_dependence, short_field.value_widgets) == (SHUI.TextFieldEditor, "same", {})  # "Al" gets the default
@@ -590,7 +591,7 @@ def test_a_field_carries_its_shapes_and_path_and_is_keyed_by_the_canonical_path_
     assert bio is result[EX.Bio]  # a property shape finds the field
     assert bio.path == "ex:bio" and bio.property_shapes == (EX.Bio,)
     assert not hasattr(bio, "name") and not hasattr(bio, "order")  # labels and layout are the shapes graph's and build_form()'s
-    assert (bio.default_widget, bio.value_dependence, bio.value_widgets) == (None, "none", {})  # no widget, and no data condition applies
+    assert (bio.default_widget, bio.value_dependence, bio.value_widgets) == (None, "unchecked", {})  # no widget; the W3C scores read the value, so with none given the default is provisional
 
 
 def test_a_per_shape_choice_has_the_same_keys_and_path() -> None:
@@ -839,7 +840,7 @@ def test_explain_widgets_names_a_field_like_select_widgets_does() -> None:
         explain_widgets(property_shape=EX.MailA, path="ex:nick", **call)
     with pytest.raises(ValueError, match="give a node_shape and a path or property_shape"):
         explain_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor")
-    processor = StarShaclProcessor(shapes, scoring_graph=_graph(_SAME_PATH_CATALOG))
+    processor = StarShaclProcessor(shapes, scoring_graph=above_w3c(_graph(_SAME_PATH_CATALOG)))
     bound = processor.explain_widgets(node_shape=EX.PersonShape, property_shape=EX.MailA, role="editor")  # its own copy of the scoring graph: compare what it says
     rows = lambda trace: [(c.widget, c.score, c.outcome, c.property_shape) for c in trace.candidates]  # noqa: E731
     assert rows(bound) == rows(by_path) and bound.selected == by_path.selected

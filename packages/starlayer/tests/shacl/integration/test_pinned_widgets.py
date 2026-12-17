@@ -7,7 +7,7 @@ import pytest
 from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 
-from ._widgets import explain_widgets, select_widget, select_widgets, without_value
+from ._widgets import above_w3c, explain_widgets, scored_by, select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
 SHUI = NS("http://www.w3.org/ns/shacl-ui/")
@@ -23,7 +23,7 @@ ex:long ex:note "a note that is a good deal longer than twenty characters" .
 ex:short ex:note "short" ."""
 SCORES = PREFIXES + """
 [] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-[] a shui:WidgetScore ; shui:widget shui:RichTextEditor ; shui:score 99 ."""
+[] a shui:WidgetScore ; shui:widget shui:TextFieldWithLangEditor ; shui:score 99 ."""
 LONG = PREFIXES + "ex:Long a sh:NodeShape ; sh:property [ sh:path ex:note ; sh:minLength 20 ] ."
 NOT_A_NUMBER = PREFIXES + "ex:Num a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] ."
 
@@ -55,7 +55,7 @@ def test_a_pinned_widget_wins_over_every_score(shapes):
 
 def test_a_pinned_widget_the_shape_condition_of_its_matcher_rejects_falls_back_to_the_scores(shapes):
     matcher = NOT_A_NUMBER + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num ."
-    assert _select(shapes, SCORES + matcher) == SHUI.RichTextEditor, "rejected: the highest score decides"
+    assert _select(shapes, SCORES + matcher) == SHUI.TextFieldWithLangEditor, "rejected: the highest score decides"
     accepted = PREFIXES + "ex:Str a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:string ] ." \
         "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Str ."
     assert _select(shapes, SCORES + accepted) == SHUI.TextAreaEditor
@@ -65,23 +65,23 @@ def test_the_data_condition_of_a_pinned_widgets_matcher_decides_for_each_node(sh
     matcher = LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long ."
     scoring = SCORES + matcher
     assert _select(shapes, scoring, value_node=EX.long, data_graph=data) == SHUI.TextAreaEditor
-    assert _select(shapes, scoring, value_node=EX.short, data_graph=data) == SHUI.RichTextEditor
+    assert _select(shapes, scoring, value_node=EX.short, data_graph=data) == SHUI.TextFieldWithLangEditor
     assert _select(shapes, scoring) == SHUI.TextAreaEditor, "no focus node: a matcher with only a data condition accepts"
 
 
 def test_a_pinned_widget_the_application_does_not_implement_is_listed_and_the_scores_decide(shapes):
     result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor",
-                            implemented=[SHUI.TextFieldEditor, SHUI.RichTextEditor])
-    assert result[EX.Note].default_widget == SHUI.RichTextEditor
+                            implemented=[SHUI.TextFieldEditor, SHUI.TextFieldWithLangEditor])
+    assert result[EX.Note].default_widget == SHUI.TextFieldWithLangEditor
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
-    assert result.unimplemented == ()
+    assert scored_by(_graph(SCORES), result.unimplemented) == ()
 
 
 def test_nothing_implemented_lists_the_pinned_widget_apart_from_the_scored_ones(shapes):
     result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor", implemented=[SHUI.IRIEditor])
     assert result[EX.Note].default_widget is None
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
-    assert result.unimplemented == (SHUI.RichTextEditor, SHUI.TextFieldEditor)
+    assert scored_by(_graph(SCORES), result.unimplemented) == (SHUI.TextFieldEditor, SHUI.TextFieldWithLangEditor)  # (the W3C widgets it also scores are unimplemented too)
 
 
 def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_condition(shapes, data):
@@ -103,8 +103,8 @@ def test_the_trace_agrees_with_the_choice(shapes):
 def test_the_processor_method_passes_implemented_through(shapes):
     from starlayer.shacl import StarShaclProcessor
 
-    processor = StarShaclProcessor(shapes, scoring_graph=_graph(SCORES))
+    processor = StarShaclProcessor(shapes, scoring_graph=above_w3c(_graph(SCORES)))
     result = processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor])
     assert without_value(result)[EX.Note] == SHUI.TextFieldEditor
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
-    assert result.unimplemented == (SHUI.RichTextEditor,)
+    assert scored_by(_graph(SCORES), result.unimplemented) == (SHUI.TextFieldWithLangEditor,)

@@ -21,8 +21,8 @@ ex:Plain sh:path ex:plain ; sh:datatype xsd:string .
 ex:Iri sh:path ex:iri ; sh:nodeKind sh:IRI .
 ex:Both sh:path ex:both ; sh:nodeKind sh:IRI ; sh:class ex:C ."""
 SCORES = PREFIXES + """
-[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-[] a shui:WidgetScore ; shui:widget shui:IRIEditor ; shui:score 5 ; shui:shapesGraphShape ex:IsIri, ex:NoClass .
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 50 .
+[] a shui:WidgetScore ; shui:widget shui:IRIEditor ; shui:score 100 ; shui:shapesGraphShape ex:IsIri, ex:NoClass .
 ex:IsIri a sh:NodeShape ; sh:property [ sh:path sh:nodeKind ; sh:hasValue sh:IRI ] .
 ex:NoClass a sh:NodeShape ; sh:property [ sh:path sh:class ; sh:maxCount 0 ] ."""
 DATA = PREFIXES + 'ex:n ex:plain "a" ; ex:iri ex:x .'
@@ -53,8 +53,8 @@ def test_explain_widgets_agrees_with_selection() -> None:
 
 
 DATA_SCORES = PREFIXES + """
-[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-[] a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 5 ; shui:dataGraphShape ex:IsInt, ex:Small .
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 50 .
+[] a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 100 ; shui:dataGraphShape ex:IsInt, ex:Small .
 ex:IsInt a sh:NodeShape ; sh:datatype xsd:integer .
 ex:Small a sh:NodeShape ; sh:maxInclusive 10 ."""
 NUMBERS = PREFIXES + "ex:n ex:a 5 ; ex:b 50 ; ex:c 5.5 ."
