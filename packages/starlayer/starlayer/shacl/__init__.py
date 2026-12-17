@@ -12,15 +12,13 @@ from starlayer.shacl.errors import (
     FormatError,
     ShapeError,
 )
-from starlayer.shacl.save import SaveResult
-from starlayer.shacl.search import SearchResult, SearchValue
 from starlayer.shacl.form import (
     DEPTH_LIMIT,
     FormAlert,
     FormChoice,
-    FormTemplate,
     FormField,
     FormGroup,
+    FormTemplate,
     FormValue,
     StarForm,
     StarFormData,
@@ -44,7 +42,14 @@ from starlayer.shacl.report_results import (
     report_results,
 )
 from starlayer.shacl.results import RulesResult, ValidationReport
-from starlayer.shacl.shape_types import TypeReason, TypesExplanation, explain_types, infer_types
+from starlayer.shacl.save import SaveResult
+from starlayer.shacl.search import SearchResult, SearchValue
+from starlayer.shacl.shape_types import (
+    TypeReason,
+    TypesExplanation,
+    explain_types,
+    infer_types,
+)
 from starlayer.shacl.shapes_graphs import (
     close_shape,
     extract_shapes_graph,
@@ -55,8 +60,8 @@ from starlayer.shacl.shapes_graphs import (
 from starlayer.shacl.subgraph_extraction import extract_subgraph
 from starlayer.shacl.ui.widget_selection import (
     EVERY_WIDGET,
-    WidgetCondition,
     WidgetAnswer,
+    WidgetCondition,
     WidgetField,
     WidgetSelection,
     WidgetTrace,
@@ -67,9 +72,9 @@ from starlayer.shacl.ui.widget_selection import (
 from starlayer.shacl.validator import (
     StarShaclProcessor,
     apply_rules,
+    build_form,
     candidate_values,
     check_value,
-    build_form,
     evaluate,
     target_nodes,
     target_shapes,

@@ -58,9 +58,9 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts/build.py"), "--only", "codekg", "kg"], cwd=ROOT, check=True)
 
     sys.path.insert(0, str(ROOT / "packages/starlayer"))
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    kg = StarLayerDataset()
+    kg = StarDataset()
     kg.parse(str(TRIG), format="trig")
     graphs = [g for g in map(kg.graph, kg.graph_names()) if len(g)]
     info = {

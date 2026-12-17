@@ -1,6 +1,6 @@
 # StarEntailment: one settings object that owns the kept closure (design, 2026-12-16)
 
-Design only; no code changed. Builds on stages 1 to 4 of `entailment-and-imports-unification-design-2026-12-16.md` (merged). Read: `graph/entailment/closure.py`, `cache.py`, `graph/imports.py`, `StarLayerGraph.query/infer/clear_entailment_cache` in `graph/core.py`, `sparql/star_query.py`, `shacl/validator.py` (`SLOPT_NAMES`, processor), `tests/repo/test_function_names.py`, the guide notebooks. No tests were run (nothing to run); `shacl/form.py` and `shacl/engine/report.py` were only grepped, not read in full (not verified).
+Design only; no code changed. Builds on stages 1 to 4 of `entailment-and-imports-unification-design-2026-12-16.md` (merged). Read: `graph/entailment/closure.py`, `cache.py`, `graph/imports.py`, `StarGraph.query/infer/clear_entailment_cache` in `graph/core.py`, `sparql/star_query.py`, `shacl/validator.py` (`SLOPT_NAMES`, processor), `tests/repo/test_function_names.py`, the guide notebooks. No tests were run (nothing to run); `shacl/form.py` and `shacl/engine/report.py` were only grepped, not read in full (not verified).
 
 ## (a) Summary and recommendation
 
@@ -85,8 +85,8 @@ Public entry points (all take `entailment=` and none of the other six; each star
 
 | entry point | does |
 |---|---|
-| `StarLayerGraph.query` | `resolve("query")`; imports; closed view if OWL, or an ontology/import is present, or the rewrite is inexact |
-| `infer_module.infer`, `StarLayerGraph.infer` | `resolve("infer")`; imports; reasoner delta; never reads or writes a kept copy |
+| `StarGraph.query` | `resolve("query")`; imports; closed view if OWL, or an ontology/import is present, or the rewrite is inexact |
+| `infer_module.infer`, `StarGraph.infer` | `resolve("infer")`; imports; reasoner delta; never reads or writes a kept copy |
 | `StarQuery(...)`, `.run(**overrides)` | stores the object; `run(entailment=...)` replaces it; calls `graph.query(entailment=e)` |
 | `StarShaclProcessor(...)` and `.validate, .validate_each, .apply_rules, .evaluate, .target_nodes, .target_shapes, .extract_subgraph, .select_widgets` | bind or take the object; `resolve("shacl", extra_regimes=shapes' sh:entailment)`; `closed_view` in `shacl/engine/entailment.py` |
 | `shacl.validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph` | the same, with no bound object |
@@ -105,12 +105,12 @@ Private (not exported): `resolve`, `closed_view`, `ontology`, `of`, the interned
 
 `ont_graph` interaction: unchanged in meaning. The reasoner reads the data graph's imports, `ont_graph`'s own `owl:imports` (resolved by the same loader and `ignore_imports`), and `ont_graph`'s triples; imported triples are read, never added to the result. They are folded by `e.ontology(graph)` into one cache key (content fingerprint of what was read), so an import whose content changes makes a new copy. `ignore_imports=True` loads and checks nothing, the ontology graph's included.
 
-Not touched: `StarLayerGraph(imports_loader=...)`, its attributes, `resolved_imports(imports_loader=, ignore_imports=)` and `resolve_imports(...)`. They apply no regime. Recommend leaving them (open question 7).
+Not touched: `StarGraph(imports_loader=...)`, its attributes, `resolved_imports(imports_loader=, ignore_imports=)` and `resolve_imports(...)`. They apply no regime. Recommend leaving them (open question 7).
 
 ## (f) Breaking changes (no aliases)
 
 Removed keywords `ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `ignore_imports`, from every signature in `_applying_signatures()` of `tests/repo/test_function_names.py`:
-- `StarLayerGraph.query`, `StarLayerGraph.infer` (via `**kw`), `infer_module.infer` (all six; `mode`, `target_graph` stay).
+- `StarGraph.query`, `StarGraph.infer` (via `**kw`), `infer_module.infer` (all six; `mode`, `target_graph` stay).
 - `StarQuery(...)` and `StarQuery.run(**overrides)` (`_OVERRIDABLE` loses six names; `entailment` stays and takes the object).
 - `StarShaclProcessor(...)` and its methods `validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph, select_widgets`; module functions `shacl.validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph`; the closed option sets in `_adapter.py` (`VALIDATE_OPTIONS`, `RULES_OPTIONS`), `_SETTINGS_OPTIONS` and `_CONSTRUCTOR_OPTIONS` in `validator.py`.
 - `StarRuleSet(...)`, `.infer`, `.query`, `.materialize`.
@@ -139,7 +139,7 @@ That is 8 notebooks, 15 code cells. Notebooks with only `entailment=<bare regime
 ## (g) Staged plan
 
 1. **The class, beside the old path.** Add `starlayer/graph/entailment/settings.py` (class, `of()`, interning, `resolve`, `closed_view`, per-object map, `StoreVersion.entailments`), export `StarEntailment`; the old keywords still work. New `tests/graph/unit/test_star_entailment.py`: construct, setters and validation, equality, copy, pickle, to_dict/to_json, context manager, the three modes, weak release (collect the graph, copies gone), build-once under threads, interned defaults frozen. Green because nothing else uses it.
-2. **Graph and SPARQL.** `StarLayerGraph.query`, `infer`, `infer_module.infer`, `StarQuery`, `StarQuery.run`, `clear_entailment_cache` take only `entailment=`; copies move to the object. `cache.entailed_store_view` stays as a thin shim over the interned object so SHACL (still old) and SPARQL keep sharing. Targeted: `tests/graph` entailment and imports files, `tests/sparql/unit/test_star_query*`.
+2. **Graph and SPARQL.** `StarGraph.query`, `infer`, `infer_module.infer`, `StarQuery`, `StarQuery.run`, `clear_entailment_cache` take only `entailment=`; copies move to the object. `cache.entailed_store_view` stays as a thin shim over the interned object so SHACL (still old) and SPARQL keep sharing. Targeted: `tests/graph` entailment and imports files, `tests/sparql/unit/test_star_query*`.
 3. **SHACL and rules.** `StarShaclProcessor`, module functions, `StarRuleSet`, `form.py`, `include_used_configuration`/`SLOPT_NAMES`, the `to_dict`s. Targeted: `tests/shacl` entailment and profile tests, `test_star_rule_set_entailment_options.py`.
 4. **Remove the old path.** Delete `EntailmentCache`/`cache_of`/`clear`, the shim, `EntailmentOptions`, `normalise`; rewrite the guard tests and remaining tests per (f); edit the 8 notebooks through staging and add the 03.04 section; Appendix D gets kind `"closed"`; update `graph/CLAUDE.md` and `sparql/CLAUDE.md`. Targeted: `tests/repo/test_function_names.py`, `scripts/check_notebook_links.py`; then one agreed full run (ask the user first).
 

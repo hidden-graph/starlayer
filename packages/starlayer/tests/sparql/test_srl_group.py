@@ -9,16 +9,16 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
-from starlayer.sparql.srl import StarRuleSet, ruleset_to_text, _tree_to_ruleset
+from starlayer.sparql.srl import StarRuleSet, _tree_to_ruleset, ruleset_to_text
 
 P = "PREFIX : <http://e/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
 
 
-def _graph(ttl: str = "") -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str = "") -> StarGraph:
+    g = StarGraph()
     g.parse(data="@prefix : <http://e/> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n" + ttl, format="turtle")
     return g
 
@@ -219,7 +219,7 @@ def test_the_grammar_rejects(text):
 def test_the_well_formedness_conditions(rules, kind):
     ruleset = StarRuleSet(P + rules)  # it loads; running it is where §4.2 is required
     with pytest.raises(FormatError, match=kind):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())
 
 
 def test_a_key_bound_before_the_group_is_visible_in_its_pattern_filter():

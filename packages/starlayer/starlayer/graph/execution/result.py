@@ -2,7 +2,7 @@
 
 SELECT: iterate rows (``Row``, a tuple that is also readable by variable name), ``.vars`` (list of ``pyoxigraph.Variable``),
 ``.bindings`` (list of ``{name: term}`` dicts, unbound variables absent). ASK: ``.askAnswer`` and ``bool(result)``.
-CONSTRUCT / DESCRIBE: iterate ``(s, p, o)`` tuples, ``.graph`` (an ``StarLayerGraph`` over a fresh store).
+CONSTRUCT / DESCRIBE: iterate ``(s, p, o)`` tuples, ``.graph`` (an ``StarGraph`` over a fresh store).
 
 ``serialize(destination=None, format=None)`` writes the result as SPARQL Results JSON, XML, CSV or TSV (SELECT, ASK) or as an RDF
 syntax (CONSTRUCT, DESCRIBE), after or before the rows are read.
@@ -256,12 +256,12 @@ class Result:
 
     @property
     def graph(self) -> Any:
-        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarLayerGraph``, built once. It carries the prefixes the query ran with (the
+        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarGraph``, built once. It carries the prefixes the query ran with (the
         queried graph's, ``initNs`` and the ``PREFIX`` lines of the query text), so Turtle abbreviates with them."""
         if self._graph is None:
-            from starlayer.graph.core import StarLayerGraph
+            from starlayer.graph.core import StarGraph
 
-            g = StarLayerGraph(prefixes=_query_prefixes(self._prefixes, self._text) or None)
+            g = StarGraph(prefixes=_query_prefixes(self._prefixes, self._text) or None)
             g.extend(self.triples)
             self._graph = g
         return self._graph
@@ -331,7 +331,7 @@ class Result:
 
         SELECT and ASK: SPARQL Query Results ``"json"`` (default), ``"xml"``, ``"csv"`` or ``"tsv"`` (a name, a media type such as
         ``"text/csv"``, a file extension or a ``pyoxigraph.QueryResultsFormat``); Oxigraph writes them. CONSTRUCT and DESCRIBE:
-        any RDF format of ``StarLayerGraph.serialize`` (Turtle by default), and ``options`` are its options (``prefixes=``, ...).
+        any RDF format of ``StarGraph.serialize`` (Turtle by default), and ``options`` are its options (``prefixes=``, ...).
 
         ``destination`` is a file path, a file object, or ``None``, which returns the text. A SELECT is read from the one-shot
         stream first (the same rows as ``rows``), so this works before or after reading them."""

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import rules as rules_module
 from starlayer.shacl.engine import sparql_support
 from starlayer.shacl.engine.rules import InferredView, apply_rules
@@ -13,17 +13,17 @@ DECLARE = 'sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/"^^xsd
 ADULT = "CONSTRUCT { $this ex:isAdult true } WHERE { $this ex:age ?a FILTER (?a >= 18) }"
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
 
-def shapes(construct: str = ADULT, extra: str = "") -> StarLayerGraph:
+def shapes(construct: str = ADULT, extra: str = "") -> StarGraph:
     return graph(f'ex:S a sh:NodeShape ; sh:targetClass ex:Person ; {DECLARE} ; sh:rule [ a sh:SPARQLRule ; sh:prefixes ex:S ; sh:construct """{construct}""" ] . {extra}')
 
 
-def people(n: int = 10) -> StarLayerGraph:
+def people(n: int = 10) -> StarGraph:
     return graph(" ".join(f"ex:p{i} a ex:Person ; ex:age {10 + i * 3} ." for i in range(n)))
 
 

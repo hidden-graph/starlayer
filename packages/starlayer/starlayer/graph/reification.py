@@ -1,5 +1,5 @@
-"""RDF 1.2 reifier helpers over ``rdf:reifies``, as thin functions on a wrapper (``StarLayerGraph`` / ``StarLayerDataset``) or a bare
-``pyoxigraph.Store`` (treated as a union dataset). Same contract as the methods of the old ``StarLayerGraph``
+"""RDF 1.2 reifier helpers over ``rdf:reifies``, as thin functions on a wrapper (``StarGraph`` / ``StarDataset``) or a bare
+``pyoxigraph.Store`` (treated as a union dataset). Same contract as the methods of the old ``StarGraph``
 (``graph/entailment/starlayer_graph.py``: ``add_reification``, ``reifiers``, ``reified_triples``, ``annotations``), with pyoxigraph terms:
 a triple term is a ``pyoxigraph.Triple``.
 """
@@ -17,9 +17,9 @@ from starlayer.graph.terms import RDF_REIFIES
 
 def _view(g: Any) -> Any:
     if isinstance(g, ox.Store):
-        from starlayer.graph.core import StarLayerDataset
+        from starlayer.graph.core import StarDataset
 
-        return StarLayerDataset(g)
+        return StarDataset(g)
     return g
 
 

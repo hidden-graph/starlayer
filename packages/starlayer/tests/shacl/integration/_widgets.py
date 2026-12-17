@@ -4,7 +4,7 @@ The library names a field by a ``node_shape`` with a ``path`` or a ``property_sh
 so the wrappers below find the node shape that has it (or give it one) and then call the library, which keeps those tests about the widget and not the setup.
 """
 
-from starlayer.shacl.engine.terms import SH, NS
+from starlayer.shacl.engine.terms import NS, SH
 from starlayer.shacl.ui import widget_selection as _library
 from starlayer.shacl.ui.widget_selection import EVERY_WIDGET
 

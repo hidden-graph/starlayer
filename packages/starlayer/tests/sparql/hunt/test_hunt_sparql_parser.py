@@ -108,23 +108,23 @@ def test_two_base_declarations_in_one_prologue_encode(text):
 
 
 def test_star_query_run_rejects_an_unknown_override():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.sparql.star_query import StarQuery
 
     q = StarQuery("SELECT * WHERE { ?s ?p ?o }")
     with pytest.raises(TypeError):
-        q.run(StarLayerGraph(), procesor="x")
+        q.run(StarGraph(), procesor="x")
 
 
 def test_entailment_rewrite_of_very_deep_nesting_is_a_nesting_error():
     from starlayer.errors import ExecutionError
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.graph.entailment import ENTAILMENT
 
     depth = 400
     text = "SELECT * WHERE { " + "{ " * depth + "?s a ?c" + " }" * depth + " }"
     try:
-        StarLayerGraph().query(text, entailment=ENTAILMENT["RDFS"])
+        StarGraph().query(text, entailment=ENTAILMENT["RDFS"])
     except ExecutionError as e:
         assert e.kind == "limit"
     except Exception as e:  # a parse-depth limit is an acceptable clean error too

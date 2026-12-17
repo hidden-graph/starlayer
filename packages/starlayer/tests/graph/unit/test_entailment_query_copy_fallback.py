@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarEntailment, StarLayerGraph
+from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.sqe.entailment import rewrite_for_entailment, rewrite_is_exact
@@ -35,8 +35,8 @@ PATH_QUERIES = [
 ]
 
 
-def _graph() -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph() -> StarGraph:
+    g = StarGraph()
     g.parse(data=DATA, format="turtle")
     return g
 

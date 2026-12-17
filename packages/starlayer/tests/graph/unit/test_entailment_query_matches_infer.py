@@ -10,7 +10,7 @@ object of an ``rdfs:subPropertyOf`` triple ``rdf:Property`` even if nothing uses
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 
 PREFIXES = """@prefix ex: <http://example.org/> .
@@ -73,7 +73,7 @@ def _key(term):
 
 
 def _graph(turtle):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PREFIXES + turtle, format="turtle")
     return g
 

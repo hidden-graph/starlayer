@@ -13,7 +13,7 @@ these build on.
 """
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import NamedNode, Namespace, lit
 
@@ -30,8 +30,8 @@ def _source_rule_for(graph, triple_term) -> set:
     return values
 
 
-def _two_rule_shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _two_rule_shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -60,8 +60,8 @@ def _two_rule_shapes() -> StarLayerGraph:
     return shapes
 
 
-def _two_rule_data() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _two_rule_data() -> StarGraph:
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -105,7 +105,7 @@ def test_source_rule_provenance_attributes_each_triple_to_its_own_rule() -> None
 
 
 def test_source_rule_provenance_covers_global_sparql_rules_too() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -119,7 +119,7 @@ def test_source_rule_provenance_covers_global_sparql_rules_too() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -146,7 +146,7 @@ def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
     clause here specifically looks for any sh:sourceRule triple - if
     provenance were added mid-execution rather than deferred to the very
     end, this rule would spuriously fire and produce ex:Leak."""
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -173,7 +173,7 @@ def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -209,9 +209,9 @@ def _reifiers(graph) -> dict:
 
 
 def _run(shapes_ttl: str, data_ttl: str):
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <http://example.org/> .\n" + shapes_ttl, format="turtle")
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\n" + data_ttl, format="turtle")
     return StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False, include_source_rule_provenance=True)
 

@@ -4,7 +4,7 @@ unary minus, function calls by IRI, IF, BNODE and the RDF 1.2 builtins."""
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.expr_text import render_expression
 from starlayer.sparql.srl import StarRuleSet, ruleset_to_text
 

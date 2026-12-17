@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.terms import NS as Namespace
 from starlayer.shacl.engine.terms import text

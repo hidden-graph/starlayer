@@ -90,6 +90,7 @@ import re
 import struct
 from urllib.parse import urljoin
 
+from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph.manchester._ox_terms import (
     OWL,
     RDF,
@@ -101,7 +102,7 @@ from starlayer.graph.manchester._ox_terms import (
     lexical,
 )
 from starlayer.graph.manchester._ox_terms import is_valid_langtag as _is_valid_langtag
-from starlayer.errors import ExecutionError, FormatError
+
 
 def _syntax_error(why, text, pos=0, line=None, *, doc_offset=False, context=None):
     """The ``FormatError`` (kind ``"manchester"``) for malformed Manchester text, with rdflib-``BadSyntax`` styling: the line and a ``^``

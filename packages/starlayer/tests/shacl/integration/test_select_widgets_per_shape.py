@@ -6,7 +6,7 @@ a node's data. The answer must not change, so each is checked against ``select_w
 
 import pytest
 from starlayer import StarShaclProcessor, starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as uws
 from starlayer.shacl.ui.widget_selection import (
@@ -15,7 +15,8 @@ from starlayer.shacl.ui.widget_selection import (
     check_data_matchers,
     select_widgets,
 )
-from ._widgets import without_value, select_widget
+
+from ._widgets import select_widget, without_value
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -63,19 +64,19 @@ CATALOGS = {
 }
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 
 
 @pytest.fixture(scope="module")
-def shapes() -> StarLayerGraph:
+def shapes() -> StarGraph:
     return _graph(SHAPES)
 
 
 @pytest.fixture(scope="module")
-def data() -> StarLayerGraph:
+def data() -> StarGraph:
     return _graph(DATA)
 
 

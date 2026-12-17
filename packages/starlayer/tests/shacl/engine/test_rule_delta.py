@@ -6,7 +6,7 @@ import random
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import rules as rules_module
 from starlayer.shacl.engine.delta import delta_plan, rows_for, variant_text
 from starlayer.shacl.engine.rules import InferredView, apply_rules
@@ -16,8 +16,8 @@ DECLARE = 'sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/"^^xsd
 Q = "PREFIX ex: <http://example.org/> "
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
@@ -96,14 +96,14 @@ def shape(name: str, construct: str, target: str = "sh:targetClass ex:Node") -> 
     return f'ex:{name} a sh:NodeShape ; {target} ; sh:rule [ a sh:SPARQLRule ; sh:prefixes ex:P ; sh:construct """{construct}""" ] . '
 
 
-def shapes(*parts: str) -> StarLayerGraph:
+def shapes(*parts: str) -> StarGraph:
     return graph(f"ex:P a sh:NodeShape ; {DECLARE} . " + "".join(parts))
 
 
 CHAIN = "CONSTRUCT { $this ex:reach ?z } WHERE { { $this ex:next ?z } UNION { $this ex:reach ?y . ?y ex:next ?z } }"
 
 
-def chain(n: int) -> StarLayerGraph:
+def chain(n: int) -> StarGraph:
     return graph(" ".join(f"ex:n{i} a ex:Node ; ex:next ex:n{i + 1} ." for i in range(n)) + f" ex:n{n} a ex:Node .")
 
 
@@ -254,7 +254,7 @@ RULES = [  # (construct, target class), over the static ex:a and ex:b and the de
 ]
 
 
-def random_case(seed: int) -> tuple[StarLayerGraph, StarLayerGraph]:
+def random_case(seed: int) -> tuple[StarGraph, StarGraph]:
     rnd = random.Random(seed)
     n = rnd.randint(5, 12)
     statements = []

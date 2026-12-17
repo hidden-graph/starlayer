@@ -44,10 +44,10 @@ def test_unknown_attribute_still_raises():
 
 def test_validate_through_the_new_name():
 
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
         @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> .
@@ -56,7 +56,7 @@ def test_validate_through_the_new_name():
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:a a ex:P . ex:b a ex:P ; ex:name 'b' .", format="turtle")
     result = StarShaclProcessor(shacl_graph=shapes).validate(data)
     assert result.conforms is False

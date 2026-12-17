@@ -4,9 +4,10 @@ added by a higher layer is never blocked by a condition in a lower one (which a 
 shared by every layer, would do)."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui.widget_selection import SHUI
+
 from ._widgets import select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
@@ -24,14 +25,14 @@ BASE = PREFIXES + """
 ex:Numeric a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:in ( xsd:integer ) ; sh:minCount 1 ] ."""
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 
 
 @pytest.fixture(scope="module")
-def shapes() -> StarLayerGraph:
+def shapes() -> StarGraph:
     return _graph(SHAPES)
 
 

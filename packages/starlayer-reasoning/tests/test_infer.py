@@ -1,7 +1,7 @@
 """
 tests/unit/test_infer.py
 
-Coverage for StarLayerGraph.infer(), which formalizes the manual
+Coverage for StarGraph.infer(), which formalizes the manual
 owlrl.DeductiveClosure workflow shown in docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb
 into real API. Per this project's own testing discipline (starlayer.sparql/CLAUDE.md:
 "any new query/update shape needs an execution-comparison test, not just a
@@ -17,7 +17,7 @@ import pytest
 from pyoxigraph import NamedNode
 from rdflib import Graph
 from starlayer.errors import ExecutionError
-from starlayer.graph import OWL, RDF, RDFS, Namespace, StarLayerGraph
+from starlayer.graph import OWL, RDF, RDFS, Namespace, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 
 try:
@@ -42,7 +42,7 @@ from starlayer.graph.rdflib_bridge import foreign_to_engine  # noqa: E402
 def _expand_to_fixpoint(semantics, graph):
     """owlrl to a fixpoint. One pass is not a closure (its axiomatic triples are typed rdfs:Resource only on the next
     pass), and infer() repeats it until nothing changes (GitHub issue #97)."""
-    expanded = graph if isinstance(graph, Graph) else graph.to_rdflib()  # owlrl speaks rdflib; a StarLayerGraph gets the closure copied back
+    expanded = graph if isinstance(graph, Graph) else graph.to_rdflib()  # owlrl speaks rdflib; a StarGraph gets the closure copied back
     for _ in range(8):
         size = len(expanded)
         owlrl.DeductiveClosure(semantics).expand(expanded)
@@ -52,8 +52,8 @@ def _expand_to_fixpoint(semantics, graph):
         graph.extend([tuple(foreign_to_engine(term) for term in triple) for triple in expanded])
 
 
-def _rdfs_graph() -> StarLayerGraph:
-    g = StarLayerGraph()
+def _rdfs_graph() -> StarGraph:
+    g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.Dog, RDFS.subClassOf, EX.Animal))
     g.add((EX.fido, RDF.type, EX.Dog))
@@ -84,11 +84,11 @@ class TestInferRdfs:
 
         assert set(g) == before
         assert closed is not g
-        assert isinstance(closed, StarLayerGraph)
+        assert isinstance(closed, StarGraph)
 
     def test_target_graph_receives_entailed_triples_without_being_cleared(self) -> None:
         g = _rdfs_graph()
-        target = StarLayerGraph()
+        target = StarGraph()
         target.bind("ex", EX)
         target.add((EX.someone, EX.marker, EX.value))
 
@@ -99,7 +99,7 @@ class TestInferRdfs:
         assert (EX.fido, RDF.type, EX.Animal) in result
 
     def test_target_graph_must_be_a_starlayergraph(self) -> None:
-        with pytest.raises(TypeError, match="StarLayerGraph"):
+        with pytest.raises(TypeError, match="StarGraph"):
             _rdfs_graph().infer(target_graph=Graph())
 
     def test_unsupported_entailment_raises(self) -> None:
@@ -119,7 +119,7 @@ class TestInferRdf:
     """
 
     def test_every_used_predicate_gets_property_typed(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
@@ -128,7 +128,7 @@ class TestInferRdf:
         assert (EX.knows, RDF.type, RDF.Property) in closed
 
     def test_does_not_duplicate_an_already_asserted_property_type(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
         g.add((EX.knows, RDF.type, RDF.Property))
@@ -146,7 +146,7 @@ class TestInferRdf:
         assert delta == {(RDF.type, RDF.type, RDF.Property)}
 
     def test_axiomatic_triples_only_for_terms_actually_present(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.list1, RDF.first, EX.a))
         g.add((EX.list1, RDF.rest, RDF.nil))
@@ -169,7 +169,7 @@ class TestInferRdf:
         assert (REIFIES, RDF.type, RDF.Property) not in delta
 
     def test_returns_a_new_graph_original_untouched(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
         before = set(g)
@@ -180,7 +180,7 @@ class TestInferRdf:
         assert closed is not g
 
     def test_in_place_mutates_self(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
@@ -196,7 +196,7 @@ class TestInferOwlRl:
         # owl:equivalentClass is an OWL construct with no RDFS-only analogue -
         # a plain "rdfs" entailment run should not entail fido's Animal
         # membership through it, but "owl-rl" should.
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.Dog, OWL.equivalentClass, EX.Canine))
         g.add((EX.fido, RDF.type, EX.Canine))
@@ -208,7 +208,7 @@ class TestInferOwlRl:
         assert (EX.fido, RDF.type, EX.Dog) in owl_rl
 
     def test_matches_owlrl_run_directly(self) -> None:
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.Dog, OWL.equivalentClass, EX.Canine))
         g.add((EX.fido, RDF.type, EX.Canine))
@@ -245,7 +245,7 @@ class TestInferDelta:
 
     def test_target_graph_receives_only_delta_without_being_cleared(self) -> None:
         g = _rdfs_graph()
-        target = StarLayerGraph()
+        target = StarGraph()
         target.bind("ex", EX)
         target.add((EX.someone, EX.marker, EX.value))
 
@@ -278,7 +278,7 @@ class TestInferDelta:
             oracle_after.add(t)
         _expand_to_fixpoint(owlrl.RDFS_Semantics, oracle_after)
         oracle_before_set = set(oracle_before)
-        oracle_delta = StarLayerGraph()
+        oracle_delta = StarGraph()
         # entailments about the synthetic triple-term placeholders are not entailments about the user's graph
         for t in drop_decomposition((t for t in oracle_after if t not in oracle_before_set), decomposition_nodes(oracle_before)):
             oracle_delta.add(tuple(foreign_to_engine(term) for term in t))
@@ -350,7 +350,7 @@ class TestInferWithTripleTerms:
             oracle_after.add(t)
         _expand_to_fixpoint(owlrl.RDFS_Semantics, oracle_after)
         oracle_before_set = set(oracle_before)
-        oracle_delta = StarLayerGraph()
+        oracle_delta = StarGraph()
         # entailments about the synthetic triple-term placeholders are not entailments about the user's graph
         for t in drop_decomposition((t for t in oracle_after if t not in oracle_before_set), decomposition_nodes(oracle_before)):
             oracle_delta.add(tuple(foreign_to_engine(term) for term in t))
@@ -371,7 +371,7 @@ class TestInferWithTripleTerms:
         closure = g.infer(mode="full")
         delta = g.infer(mode="delta")
 
-        union = StarLayerGraph()
+        union = StarGraph()
         for t in g:
             union.add(t)
         for t in delta:
@@ -383,8 +383,8 @@ class TestInferWithTripleTerms:
 
 @owlrl_extra
 class TestInferCombinedRegime:
-    def _domain_graph(self) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _domain_graph(self) -> StarGraph:
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.a, EX.p, EX.b))
         g.add((EX.p, RDFS.domain, EX.C))
@@ -424,8 +424,8 @@ class TestInferCombinedWithRdf:
     owlrl side alone would not, not a trivially-already-equal result.
     """
 
-    def _list_and_subclass_graph(self) -> StarLayerGraph:
-        g = StarLayerGraph()
+    def _list_and_subclass_graph(self) -> StarGraph:
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.list1, RDF.first, EX.a))
         g.add((EX.list1, RDF.rest, RDF.nil))
@@ -472,7 +472,7 @@ class TestInferCombinedWithRdf:
         # regimes == {ENTAILMENT.RDF} alone must still behave exactly as
         # it did before this combining logic was added - no owlrl import,
         # no merge step.
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
@@ -502,7 +502,7 @@ class TestInferInPlace:
 
     def test_target_graph_with_in_place_raises(self) -> None:
         g = _rdfs_graph()
-        target = StarLayerGraph()
+        target = StarGraph()
         with pytest.raises(ValueError, match="target_graph"):
             g.infer(mode="in-place", target_graph=target)
 

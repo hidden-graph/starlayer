@@ -393,9 +393,9 @@ class _Builder:
         # says what is stored
         self.data = data
         if node is not None and inferred is not None and any(True for _ in inferred.triples((None, None, None))):
-            from starlayer.graph import StarLayerGraph
+            from starlayer.graph import StarGraph
 
-            self.data = StarLayerGraph()
+            self.data = StarGraph()
             self.data.extend(list(data.triples((None, None, None))) + list(inferred.triples((None, None, None))))
         data = self.data
         self.labels = Labels(shapes, self.data, languages, label_preference)
@@ -976,7 +976,7 @@ def node_labels(
     the ``shui:Configuration`` of the shapes graph is read the same way). It is for the nodes a list, a tree or a picker names with no form open for them;
     the node a form is about and the values of its fields are labelled by the form (``StarFormData.label``, ``FormValue.label``). A node may be given as an
     engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind). Nothing is validated and nothing is written."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl import _adapter
 
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
@@ -988,7 +988,7 @@ def node_labels(
     def context() -> Context:
         if "ctx" not in lazy:
             lazy["plan"] = Plan(shapes_graph=shapes_g)
-            lazy["ctx"] = Context(data=data if data is not None else StarLayerGraph(), plan=lazy["plan"], subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+            lazy["ctx"] = Context(data=data if data is not None else StarGraph(), plan=lazy["plan"], subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
         return lazy["ctx"]
 
     def compute(prop: Any, node: Any) -> list:
@@ -1430,7 +1430,7 @@ class StarForm:
         return self.data
 
     def other_shape(self, focus_node: Any, *, data_graph: Any | None = None, inbound: bool = False) -> Any:
-        """The shape that gives ``focus_node``'s other properties their fields: a new ``StarLayerGraph`` (the shapes graph's prefixes plus ``sh``) of triples that add, to this form's node shape,
+        """The shape that gives ``focus_node``'s other properties their fields: a new ``StarGraph`` (the shapes graph's prefixes plus ``sh``) of triples that add, to this form's node shape,
         one ``sh:property`` for each predicate the node has that no field of the form covers (a hidden field's predicate counts as covered). Each property shape holds only its ``sh:path`` and an
         ``sh:order`` after the form's own fields, so it has no constraints and takes the scoring's default widget. The graph is not applied: add its triples to the shapes graph (or a copy) and build the form
         again, and the properties are ordinary fields. Nothing in the shapes graph or the form changes.
@@ -1449,9 +1449,9 @@ class StarForm:
             paths = sorted({p for _s, p, _o in data.triples((None, None, node)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
         else:
             paths = sorted({p for _s, p, _o in data.triples((node, None, None)) if isinstance(p, ox.NamedNode)} - covered, key=_key)
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        out = StarLayerGraph(prefixes=dict(setup.shapes.prefixes))
+        out = StarGraph(prefixes=dict(setup.shapes.prefixes))
         out.prefixes.setdefault("sh", "http://www.w3.org/ns/shacl#")
         integer = ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")
         for number, path in enumerate(paths):
@@ -1731,11 +1731,11 @@ def _group_dicts(words: Any, items: tuple, parent: Any = None) -> list[dict[str,
 
 def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool = False) -> FormTemplate:
     """The form of ``setup.node_shape``: the template when ``node`` is None, else the form read for that node of the data graph."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl import _adapter
 
     shapes_g, role, host = setup.shapes, setup.role, setup.node_shape
-    data = setup.data if setup.data is not None else StarLayerGraph()
+    data = setup.data if setup.data is not None else StarGraph()
     inferred = setup.inferred
     builder = _Builder(shapes_g, data, node, role=role, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, inferred=inferred, floor=setup.floor, languages=setup.languages, read_only_graphs=setup.read_only_graphs, label_preference=setup.label_preference, default_order=setup.default_order, default_namespace=setup.default_namespace, time_zone=setup.time_zone)
     builder.have_data = setup.data is not None

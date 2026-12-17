@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.manchester._ox_terms import OWL, RDF, RDFS, URIRef
 
 from .known_failures import ORPHAN_ONTOLOGY_TERMS
@@ -22,8 +22,8 @@ LIVE = HERE.parent.parent.parent / "starlayer" / "starontology"
 MANCH = "https://github.com/hidden-graph/starlayer/ns/graph/manchester-ast#"
 
 
-def _load(path: Path) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _load(path: Path) -> StarGraph:
+    g = StarGraph()
     g.parse(data=path.read_text(encoding="utf-8"), format="turtle")
     return g
 

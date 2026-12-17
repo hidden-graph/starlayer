@@ -19,7 +19,7 @@ docstring for why those specific reconstructions aren't attempted.
 
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import OWL, RDF, RDFS, URIRef
 from starlayer.graph.manchester._ox_terms import lexical as Literal
@@ -35,7 +35,7 @@ def ex(name):
 
 
 def parse(body):
-    g = StarLayerGraph()
+    g = StarGraph()
     for t in parse_manchester(HEADER + body):
         g.add(t)
     g.bind('', EX)
@@ -47,7 +47,7 @@ def round_trip(body):
     reparsed_graph) so callers can assert on all three."""
     g1 = parse(body)
     text = serialize_manchester(g1)
-    g2 = StarLayerGraph()
+    g2 = StarGraph()
     for t in parse_manchester(text):
         g2.add(t)
     return g1, text, g2
@@ -298,7 +298,7 @@ class TestPrefixesAndNames:
         assert ':Animal' in text
 
     def test_unbound_namespace_falls_back_to_full_iri(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.add((URIRef('http://unbound.example/X'), RDF.type, OWL.Class))
         text = serialize_manchester(g)
         assert '<http://unbound.example/X>' in text
@@ -307,7 +307,7 @@ class TestPrefixesAndNames:
 class TestErrors:
     def test_unrecognized_blank_node_raises(self):
         from starlayer.graph.manchester._ox_terms import BNode
-        g = StarLayerGraph()
+        g = StarGraph()
         subject = ex('Weird')
         blank = BNode()
         g.add((subject, RDF.type, OWL.Class))

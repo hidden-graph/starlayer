@@ -1,10 +1,10 @@
-"""StarLayerDataset fixes from the third hunt (GitHub issue #99)."""
+"""StarDataset fixes from the third hunt (GitHub issue #99)."""
 
 import warnings
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 
@@ -39,7 +39,7 @@ E = lambda n: URIRef("http://e/" + n)  # noqa: E731
 
 
 def _with_graph():
-    ds = StarLayerDataset(default_union=False)
+    ds = StarDataset(default_union=False)
     ds.graph(E("g")).add((E("a"), E("p"), E("b")))
     return ds
 
@@ -73,7 +73,7 @@ def test_a_removed_graph_can_be_recreated():
     ],
 )
 def test_rdflib_names_of_the_multi_graph_formats_parse(fmt, data):
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.parse(data=data, format=fmt)
     assert (E("a"), E("p"), E("b")) in ds.graph(E("g"))
     assert _graph_rows(ds) == 1
@@ -84,13 +84,13 @@ def test_contains_for_triples_and_quads():
     assert (E("a"), E("p"), E("b"), E("g")) in ds
     assert (E("a"), E("p"), E("b"), E("other")) not in ds
     assert (E("a"), E("p"), E("b")) not in ds  # default_union is off: only the default graph is searched
-    union = StarLayerDataset(default_union=True)
+    union = StarDataset(default_union=True)
     union.graph(E("g")).add((E("a"), E("p"), E("b")))
     assert (E("a"), E("p"), E("b")) in union
 
 
 def test_len_does_not_count_the_triple_term_encoding():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.graph(E("g")).add((E("a"), E("p"), TripleTerm(E("x"), E("y"), E("z"))))
     assert len(ds) == 1
     ds.graph(E("h")).add((E("a"), E("q"), E("b")))
@@ -98,7 +98,7 @@ def test_len_does_not_count_the_triple_term_encoding():
 
 
 def test_add_and_remove_take_quads():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.add((E("s"), E("p"), E("o"), E("h")))
     assert (E("s"), E("p"), E("o")) in ds.graph(E("h"))
     assert len(ds) == 1
@@ -107,12 +107,12 @@ def test_add_and_remove_take_quads():
 
 
 def test_remove_of_a_triple_follows_default_union():
-    union = StarLayerDataset(default_union=True)
+    union = StarDataset(default_union=True)
     union.graph(E("g")).add((E("a"), E("p"), E("b")))
     union.add((E("a"), E("p"), E("b")))
     union.remove((E("a"), E("p"), E("b")))
     assert len(union) == 0
-    isolated = StarLayerDataset(default_union=False)
+    isolated = StarDataset(default_union=False)
     isolated.graph(E("g")).add((E("a"), E("p"), E("b")))
     isolated.remove((E("a"), E("p"), E("b")))
     assert len(isolated.graph(E("g"))) == 1  # only the default graph was touched (len() of a non-union dataset counts the default graph only)
@@ -120,12 +120,12 @@ def test_remove_of_a_triple_follows_default_union():
 
 @pytest.mark.parametrize("fmt", ["trig", "nq"])
 def test_default_graph_is_written_without_a_name_and_read_back_as_default(fmt):
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.add((E("a"), E("p"), E("b")))
     ds.graph(E("g")).add((E("c"), E("p"), E("d")))
     text = ds.serialize(format=fmt)
     assert "urn:x-rdflib:default" not in text
-    again = StarLayerDataset()
+    again = StarDataset()
     again.parse(data=text, format=fmt)
     assert (E("a"), E("p"), E("b")) in again.default_graph
     assert (E("c"), E("p"), E("d")) in again.graph(E("g"))

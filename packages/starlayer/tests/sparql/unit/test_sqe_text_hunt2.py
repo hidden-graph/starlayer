@@ -5,7 +5,7 @@ import warnings
 import pyoxigraph as ox
 import pytest
 from rdflib import Graph, Literal, URIRef
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import sparql_to_tree, sqe, tree_to_sparql
 
 warnings.simplefilter("ignore")
@@ -69,7 +69,7 @@ def test_nested_path_modifiers_round_trip_with_the_same_meaning(path):
     query = f"SELECT * WHERE {{ ?s {path} ?o }}"
     text = _text(query)
     # Oxigraph is the oracle: the rdflib evaluator patches that made rdflib agree on negated sets were deleted at D1
-    data = StarLayerGraph()
+    data = StarGraph()
     q, r = ox.NamedNode("urn:q"), ox.NamedNode("urn:r")
     for a, p, b in [("a", q, "b"), ("b", q, "c"), ("c", r, "a"), ("b", r, "d")]:
         data.add((ox.NamedNode(f"urn:{a}"), p, ox.NamedNode(f"urn:{b}")))

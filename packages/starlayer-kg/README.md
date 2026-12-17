@@ -8,7 +8,7 @@ curated files, so installing it needs no build and no checkout.
 ```python
 import starlayer_kg
 
-kg = starlayer_kg.load()          # a StarLayerDataset with default_union=True
+kg = starlayer_kg.load()          # a StarDataset with default_union=True
 starlayer_kg.build_info()         # {"starlayer_version", "commit", "built", "triples", "named_graphs"}
 starlayer_kg.path()               # the TriG file itself, for any other RDF library
 ```

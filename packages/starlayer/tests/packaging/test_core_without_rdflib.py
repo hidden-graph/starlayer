@@ -36,7 +36,7 @@ def ok(code: str) -> str:
 def test_imports():
     ok("""
         import starlayer, starlayer.graph, starlayer.shacl, starlayer.sparql, starlayer.starontology
-        from starlayer import StarLayerGraph, StarLayerDataset, StarShaclProcessor, StarQuery
+        from starlayer import StarGraph, StarDataset, StarShaclProcessor, StarQuery
         from starlayer.graph import ENTAILMENT, isomorphic, interop, setops, rdfc_native
         from starlayer.shacl import validate, apply_rules, evaluate, extract_subgraph
         import starlayer.shacl.profiling.conformance
@@ -45,20 +45,20 @@ def test_imports():
 
 def test_parse_serialize_and_isomorphism():
     out = ok("""
-        from starlayer.graph import StarLayerGraph, StarLayerDataset, isomorphic
+        from starlayer.graph import StarGraph, StarDataset, isomorphic
         ttl = '@prefix : <http://e/> . :s :p "x", :o ; :q <<( :a :b :c )>> .'
-        g = StarLayerGraph(); g.parse(data=ttl, format="turtle")
+        g = StarGraph(); g.parse(data=ttl, format="turtle")
         assert len(g) == 3
         for fmt in ("turtle", "nt"):
-            h = StarLayerGraph(); h.parse(data=g.serialize(format=fmt), format=fmt)
+            h = StarGraph(); h.parse(data=g.serialize(format=fmt), format=fmt)
             assert isomorphic(g, h), fmt
-        pretty = StarLayerGraph(); pretty.parse(data=g.serialize(format="turtle"), format="turtle")
+        pretty = StarGraph(); pretty.parse(data=g.serialize(format="turtle"), format="turtle")
         assert isomorphic(g, pretty)
-        d = StarLayerDataset(); d.parse(data='<http://e/s> <http://e/p> <http://e/o> <http://e/g> .', format="nquads")
+        d = StarDataset(); d.parse(data='<http://e/s> <http://e/p> <http://e/o> <http://e/g> .', format="nquads")
         trig = d.serialize(format="trig")
-        d2 = StarLayerDataset(); d2.parse(data=trig, format="trig")
+        d2 = StarDataset(); d2.parse(data=trig, format="trig")
         assert isomorphic(d, d2)
-        assert not isomorphic(g, StarLayerGraph())
+        assert not isomorphic(g, StarGraph())
         print("done")
     """)
     assert "done" in out
@@ -66,8 +66,8 @@ def test_parse_serialize_and_isomorphism():
 
 def test_query_and_update():
     out = ok("""
-        from starlayer.graph import StarLayerGraph, StarLayerDataset
-        g = StarLayerGraph()
+        from starlayer.graph import StarGraph, StarDataset
+        g = StarGraph()
         g.update('INSERT DATA { <http://e/s> <http://e/p> "v", 1 ; <http://e/q> <<( <http://e/a> <http://e/b> <http://e/c> )>> }')
         rows = list(g.query("SELECT ?o WHERE { <http://e/s> <http://e/p> ?o }"))
         assert len(rows) == 2
@@ -76,7 +76,7 @@ def test_query_and_update():
         assert len(built) == 2
         g.update("DELETE WHERE { ?s <http://e/p> ?o }")
         assert len(g) == 1
-        d = StarLayerDataset()
+        d = StarDataset()
         d.update('INSERT DATA { GRAPH <http://e/g> { <http://e/s> <http://e/p> <http://e/o> } }')
         assert len(list(d.query("SELECT * WHERE { GRAPH ?g { ?s ?p ?o } }"))) == 1
         print("done")
@@ -86,15 +86,15 @@ def test_query_and_update():
 
 def test_shacl_validate_and_rules():
     out = ok("""
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
         from starlayer.shacl import validate, apply_rules, StarShaclProcessor
-        shapes = StarLayerGraph(); shapes.parse(format="turtle", data='''
+        shapes = StarGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
                sh:property [ sh:path :p ; sh:minCount 1 ] ;
                sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate :derived ; sh:object :yes ] .
         ''')
-        data = StarLayerGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
+        data = StarGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
         result = validate(data, shapes)
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
         rules = apply_rules(data, shapes)
@@ -108,16 +108,16 @@ def test_shacl_validate_and_rules():
 
 def test_shacl_sparql_constraints_and_exists_queries():
     out = ok("""
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
         from starlayer.shacl import validate
-        shapes = StarLayerGraph(); shapes.parse(format="turtle", data='''
+        shapes = StarGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
                sh:sparql [ sh:message "no friend" ; sh:prefixes :decl ;
                   sh:select "SELECT $this WHERE { FILTER NOT EXISTS { $this :knows ?x } }" ] .
             :decl sh:declare [ sh:prefix "" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
         ''')
-        data = StarLayerGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :knows :a .')
+        data = StarGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :knows :a .')
         result = validate(data, shapes)
         assert not result.conforms
         rows = list(data.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C FILTER NOT EXISTS { ?s :knows ?o } }"))
@@ -130,10 +130,10 @@ def test_shacl_sparql_constraints_and_exists_queries():
 def test_widget_selection_runs_without_rdflib():
     out = ok("""
         import pyoxigraph as ox
-        from starlayer import StarLayerGraph
+        from starlayer import StarGraph
         from starlayer.shacl import select_widgets
 
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(format="turtle", data='''
             @prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
             :S a sh:NodeShape ; sh:property :P , :Q .
@@ -151,16 +151,16 @@ def test_widget_selection_runs_without_rdflib():
 
 def test_canonical_hashing_and_isomorphism_run_without_rdflib():
     out = ok("""
-        from starlayer import StarLayerGraph
+        from starlayer import StarGraph
         from starlayer.errors import ExecutionError
         from starlayer.graph.rdfc import rdfc10_hash, to_canonical_nquads
         from starlayer.graph import isomorphic
 
-        a, b = StarLayerGraph(), StarLayerGraph()
+        a, b = StarGraph(), StarGraph()
         a.parse(format="turtle", data="<http://e/a> <http://e/p> [ <http://e/q> 1 ] .")
         b.parse(format="turtle", data="<http://e/a> <http://e/p> [ <http://e/q> 1 ] .")
         assert isomorphic(a, b) and rdfc10_hash(a) == rdfc10_hash(b)
-        ring = StarLayerGraph()
+        ring = StarGraph()
         ring.parse(format="turtle", data="".join(f"_:b{i} <http://e/p> _:b{j} . " for i in range(10) for j in range(10) if i != j))
         try:
             to_canonical_nquads(ring)
@@ -201,16 +201,16 @@ MANCHESTER = """
 def test_manchester_parse_and_serialize_round_trip():
     out = ok("""
         import pyoxigraph as ox
-        from starlayer.graph import StarLayerGraph, isomorphic
+        from starlayer.graph import StarGraph, isomorphic
         from starlayer.graph.manchester.parser import parse_manchester
         from starlayer.graph.manchester.serializer import serialize_manchester
         text = __TEXT__
-        g = StarLayerGraph(); g.parse(data=text, format="manchester")
+        g = StarGraph(); g.parse(data=text, format="manchester")
         assert len(g) > 10 and all(isinstance(t[0], (ox.NamedNode, ox.BlankNode)) for t in g)
         assert all(isinstance(t, tuple) and isinstance(t[1], ox.NamedNode) for t in parse_manchester(text))
         out = g.serialize(format="manchester")
         assert out == serialize_manchester(g)
-        h = StarLayerGraph(); h.parse(data=out, format="manchester")
+        h = StarGraph(); h.parse(data=out, format="manchester")
         assert isomorphic(g, h), out
         print("done")
     """.replace("__TEXT__", repr(MANCHESTER)))
@@ -219,15 +219,15 @@ def test_manchester_parse_and_serialize_round_trip():
 
 def test_manchester_syntax_tree_round_trip():
     out = ok("""
-        from starlayer.graph import StarLayerGraph, isomorphic
+        from starlayer.graph import StarGraph, isomorphic
         from starlayer.starontology.manchester import (
             manchester_to_tree, tree_to_owl, tree_to_manchester,
         )
         text = __TEXT__
         tree = manchester_to_tree(text)
-        assert isinstance(tree, StarLayerGraph)
+        assert isinstance(tree, StarGraph)
         owl = tree_to_owl(tree)
-        direct = StarLayerGraph(); direct.parse(data=text, format="manchester")
+        direct = StarGraph(); direct.parse(data=text, format="manchester")
         assert isomorphic(owl, direct)
         again = manchester_to_tree(tree_to_manchester(tree))
         assert isomorphic(tree_to_owl(again), direct)
@@ -239,15 +239,15 @@ def test_manchester_syntax_tree_round_trip():
 def test_rdfs_inference_and_infer_types_run_without_rdflib():
     out = ok("""
         import sys
-        from starlayer import StarLayerGraph
+        from starlayer import StarGraph
         from starlayer.graph import ENTAILMENT
         from starlayer.shacl import infer_types, validate
 
-        g = StarLayerGraph()
+        g = StarGraph()
         g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :A rdfs:subClassOf :B . :x a :A .")
         delta = g.infer(ENTAILMENT.RDFS, mode="delta")
         assert any(str(o) == "<http://e/B>" for _s, _p, o in delta.triples()), "subclass typing missing"
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(format="turtle", data="@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . :S sh:property [ sh:path :p ; sh:group :G ] .")
         types = infer_types(shapes)
         got = {(s.value, o.value) for s, _p, o in types.triples()}
@@ -263,11 +263,11 @@ def test_nothing_in_the_core_imports_rdflib():
     # With rdflib importable, the core surface must still not load it.
     code = """
         import sys
-        from starlayer.graph import StarLayerGraph, StarLayerDataset
+        from starlayer.graph import StarGraph, StarDataset
         from starlayer.shacl import validate
-        g = StarLayerGraph(); g.parse(data='Prefix: : <http://e/>\\nClass: A\\n', format='manchester'); g.serialize(format='manchester')
+        g = StarGraph(); g.parse(data='Prefix: : <http://e/>\\nClass: A\\n', format='manchester'); g.serialize(format='manchester')
         import starlayer.starontology.manchester as m; m.tree_to_owl(m.manchester_to_tree('Class: <http://e/A>\\n'))
-        g = StarLayerGraph(); g.update('INSERT DATA { <http://e/s> <http://e/p> 1 }')
+        g = StarGraph(); g.update('INSERT DATA { <http://e/s> <http://e/p> 1 }')
         list(g.query('SELECT * WHERE { ?s ?p ?o }'))
         print([m for m in sys.modules if m == 'rdflib' or m.startswith('rdflib.')][:3])
     """
@@ -282,7 +282,7 @@ def test_nothing_in_the_core_imports_rdflib():
 SQE_CODE = """
     from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tree
     from starlayer.sparql.sqe.rewrite import rewrite_exists_text
-    from starlayer.graph import ENTAILMENT, StarLayerGraph
+    from starlayer.graph import ENTAILMENT, StarGraph
 
     QUERIES = [
         'PREFIX : <http://e/> SELECT ?s (COUNT(?o) AS ?n) WHERE { ?s :p ?o . FILTER(?o > 1 && lang(?o) != "en") } GROUP BY ?s',
@@ -299,7 +299,7 @@ def test_sqe_parse_render_and_validate_work_without_rdflib():
     out = ok(SQE_CODE + """
     for q in QUERIES:
         graph, root = sparql_to_tree(q)
-        assert type(graph).__name__ == "StarLayerGraph"
+        assert type(graph).__name__ == "StarGraph"
         assert validate_sparql_tree(graph).conforms  # nothing is run: a relative IRI is valid SPARQL syntax, though Oxigraph cannot run it
         text = tree_to_sparql(graph, root)
         graph2, root2 = sparql_to_tree(text)
@@ -319,7 +319,7 @@ def test_the_exists_rewrite_and_the_entailment_rewrite_work_without_rdflib():
     assert rewrite_for_entailment(plain, ENTAILMENT.RDF) == plain  # RDF entailment only widens rdf:Property tests
     assert rewrite_for_entailment("SELECT ?s WHERE { ?s a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> }", ENTAILMENT.RDF) != plain
     assert rewrite_for_entailment(plain, ENTAILMENT.RDFS) != plain
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :D rdfs:subClassOf :C . :a a :D .")
     rows = list(g.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C }", entailment=ENTAILMENT.RDFS))
     assert len(rows) == 1
@@ -342,7 +342,7 @@ def test_the_syntax_checks_of_a_star_query_work_without_rdflib():
 
 
 SRL_CODE = """
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.sparql import srl, sparql_to_tree, tree_to_sparql, validate_sparql_tree
 
     RULES = '''PREFIX : <http://e/>
@@ -360,10 +360,10 @@ SRL_CODE = """
 def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     out = ok(SRL_CODE + """
     rules = srl.StarRuleSet(RULES)  # parses
-    g = StarLayerGraph()
+    g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :b :parent :c . :a :age 20 . :c :banned 1 . :c :age 5 }')
     inferred = rules.infer(g)
-    assert type(inferred).__name__ == "StarLayerGraph"
+    assert type(inferred).__name__ == "StarGraph"
     rows = {tuple(t.value if hasattr(t, "value") else str(t) for t in triple) for triple in inferred}
     anc = "http://e/anc"
     assert ("http://e/a", anc, "http://e/c") in rows
@@ -400,12 +400,12 @@ def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     code = SRL_CODE + """
     import sys
     rules = srl.StarRuleSet(RULES)
-    g = StarLayerGraph()
+    g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :a :age 20 }')
     rules.infer(g); rules.query(rules.rules[0].head[0], g)
     tree, root = srl._ruleset_to_tree(rules); validate_sparql_tree(tree); srl._tree_to_ruleset(tree, root)
     from starlayer.shacl.meta_shapes import sparql_query_problems
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data='@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:sparql [ sh:prefixes ex: ; sh:select "SELECT $this WHERE { $this ex:p ?o }" ] . ex: sh:declare [ sh:prefix "ex" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .', format="turtle")
     assert list(sparql_query_problems(shapes)) == []
     from starlayer.sparql import StarQuery
@@ -429,7 +429,7 @@ def test_srl_on_a_graph_that_is_not_a_starlayer_graph_is_a_type_error():
         srl.StarRuleSet("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").infer(Foreign())
     """)
     assert result.returncode != 0
-    assert "must be a StarLayerGraph" in result.stderr
+    assert "must be a StarGraph" in result.stderr
 
 
 def test_the_sqe_text_path_loads_no_rdflib_module():
@@ -450,11 +450,11 @@ def test_the_sqe_text_path_loads_no_rdflib_module():
 @pytest.mark.parametrize(
     "code",
     [
-        "from starlayer.graph import StarLayerGraph; StarLayerGraph().to_rdflib()",
-        "from starlayer.graph import StarLayerGraph; StarLayerGraph.from_rdflib(None)",
-        "from starlayer.graph import StarLayerGraph, ENTAILMENT; g = StarLayerGraph(); "
+        "from starlayer.graph import StarGraph; StarGraph().to_rdflib()",
+        "from starlayer.graph import StarGraph; StarGraph.from_rdflib(None)",
+        "from starlayer.graph import StarGraph, ENTAILMENT; g = StarGraph(); "
         "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.infer(entailment=ENTAILMENT['OWL-RDF-Based'])",
-        "from starlayer.graph import StarLayerGraph, ENTAILMENT; g = StarLayerGraph(); "
+        "from starlayer.graph import StarGraph, ENTAILMENT; g = StarGraph(); "
         "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.infer(entailment=[ENTAILMENT.RDFS, ENTAILMENT['OWL-RDF-Based']])",
     ],
 )

@@ -1,7 +1,7 @@
 """
 tests/unit/test_infer_owl_dl_rustdl.py
 
-Coverage for StarLayerGraph.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl") -
+Coverage for StarGraph.infer(entailment=ENTAILMENT["OWL-Direct"], engine="rustdl") -
 OWL 2 DL reasoning via RustDL, the second engine alongside engine="hermit"
 (test_infer_owl_dl.py). `rustdl` is an optional extra of this package
 (`pip install starlayer-reasoning[rustdl]`), not a core dependency - the
@@ -28,7 +28,7 @@ engine="hermit", not a bug to chase down here.
 
 import pytest
 from reasoning_kinds import raises_kind
-from starlayer.graph import RDF, Namespace, StarEntailment, StarLayerGraph
+from starlayer.graph import RDF, Namespace, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 
 try:
@@ -56,7 +56,7 @@ class TestOwlDlRustdlDisjunctiveClassEntailment:
     """
 
     def _disjunctive_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -89,7 +89,7 @@ class TestOwlDlRustdlDisjunctiveClassEntailment:
 @rustdl_extra
 class TestOwlDlRustdlSubClassClosure:
     def test_multi_hop_subclass_entailment(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -106,7 +106,7 @@ class TestOwlDlRustdlSubClassClosure:
 @rustdl_extra
 class TestOwlDlRustdlInconsistency:
     def test_inconsistent_ontology_raises(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -118,7 +118,7 @@ class TestOwlDlRustdlInconsistency:
             g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
 
     def test_consistent_ontology_does_not_raise(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -141,7 +141,7 @@ class TestOwlDlRustdlHangRisk:
     timeout) rather than let the caller hang."""
 
     def _hang_pattern_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -175,7 +175,7 @@ class TestOwlDlRustdlHangRisk:
         g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="hermit"))  # should not raise
 
     def test_ordinary_ontology_is_unaffected_by_the_preflight_check(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -190,7 +190,7 @@ class TestOwlDlRustdlHangRisk:
 @rustdl_extra
 class TestOwlDlRustdlModes:
     def test_mode_in_place_mutates_and_returns_self(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -212,7 +212,7 @@ class TestOwlDlRustdlTimeout:
     using synthetic workers, not real RustDL calls."""
 
     def _simple_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -244,7 +244,7 @@ class TestOwlDlRustdlTimeout:
             g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=60))
 
     def _hang_pattern_graph(self):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.bind("ex", EX)
         g.parse(data="""
             @prefix ex: <http://example.org/> .
@@ -290,7 +290,7 @@ def test_an_inconsistent_status_from_the_rustdl_child_becomes_an_execution_error
     monkeypatch.setattr(owl_dl_rustdl, "_require_rustdl", lambda: None)
     monkeypatch.setattr(owl_dl_rustdl, "_check_rustdl_hang_risk", lambda triples: None)
     monkeypatch.setattr(owl_dl_rustdl._timeout, "run_with_timeout", lambda target, args, timeout: ("inconsistent", None))
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((EX.alice, RDF.type, EX.Person))
     with raises_kind("inconsistent"):
         owl_dl_rustdl.classify_owl_dl_rustdl(g)

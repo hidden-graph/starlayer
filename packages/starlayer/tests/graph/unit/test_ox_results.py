@@ -1,4 +1,4 @@
-"""Every library function that takes a graph and returns one gives an ``StarLayerGraph`` (pyoxigraph terms), whatever class went in
+"""Every library function that takes a graph and returns one gives an ``StarGraph`` (pyoxigraph terms), whatever class went in
 (a plain rdflib graph input is converted; nothing returns an rdflib graph).
 
 Covers every library function that takes a graph and returns one (or a result holding one): SHACL ``validate`` /
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from tests.support.datasets import dataset_of
 
@@ -36,14 +36,14 @@ def _load(cls, text):
     return g
 
 
-def _ox(text, cls=StarLayerGraph):
+def _ox(text, cls=StarGraph):
     return _load(cls, text)
 
 
 
 
 def assert_ox(graph, *, max_prefixes=8):
-    assert isinstance(graph, StarLayerGraph), type(graph)
+    assert isinstance(graph, StarGraph), type(graph)
     assert len(graph.prefixes) <= max_prefixes, sorted(graph.prefixes)
     for s, p, o in graph:
         assert isinstance(s, (ox.NamedNode, ox.BlankNode, ox.Triple))
@@ -55,7 +55,7 @@ def assert_ox(graph, *, max_prefixes=8):
 # SHACL
 
 
-@pytest.mark.parametrize("cls", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("cls", [StarGraph, StarDataset])
 def test_validate_report_graph(cls):
     from starlayer.shacl import validate
 
@@ -88,10 +88,10 @@ def test_schema_validate_and_validate_each():
 
     schema = StarShaclProcessor(shacl_graph=_ox(SHAPES))
     assert_ox(schema.validate(data_graph=_ox(DATA)).report_graph)
-    assert all(isinstance(r.report_graph, StarLayerGraph) for r in schema.validate_each(dataset_of([_ox(DATA)])).values())
+    assert all(isinstance(r.report_graph, StarGraph) for r in schema.validate_each(dataset_of([_ox(DATA)])).values())
 
 
-@pytest.mark.parametrize("cls", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("cls", [StarGraph, StarDataset])
 def test_apply_rules_inferred_and_report_graphs(cls):
     from starlayer.shacl import StarShaclProcessor, apply_rules
 
@@ -174,7 +174,7 @@ def test_declared_conformance_profile_and_expr_validation_getters():
 
 
 def test_ontology_graph_validates_as_data():
-    """An ontology got as an StarLayerGraph is an ordinary StarLayerGraph: it can be the data or the shapes of a validation."""
+    """An ontology got as a StarGraph is an ordinary StarGraph: it can be the data or the shapes of a validation."""
     from starlayer import starontology
     from starlayer.shacl import validate
 
@@ -190,7 +190,7 @@ def test_ontology_graph_validates_as_data():
 def test_sqe_tree_and_validate():
     from starlayer.sparql import sparql_to_tree, validate_sparql_tree
 
-    graph, root = sparql_to_tree("SELECT * WHERE { ?s ?p ?o }", StarLayerGraph())
+    graph, root = sparql_to_tree("SELECT * WHERE { ?s ?p ?o }", StarGraph())
     assert_ox(graph)
     assert isinstance(root, ox.BlankNode)
     outcome = validate_sparql_tree(graph)
@@ -198,18 +198,18 @@ def test_sqe_tree_and_validate():
     report = outcome.report_graph
     assert ok is True
     assert_ox(report)
-    graph, root = sparql_to_tree("SELECT * WHERE { ?s ?p ?o }", tree_graph=StarLayerGraph())
+    graph, root = sparql_to_tree("SELECT * WHERE { ?s ?p ?o }", tree_graph=StarGraph())
     assert_ox(graph)
     assert isinstance(root, ox.BlankNode)
     default_graph, _ = sparql_to_tree("SELECT * WHERE { ?s ?p ?o }")
-    assert isinstance(default_graph, StarLayerGraph)  # the tree builders default to an StarLayerGraph
+    assert isinstance(default_graph, StarGraph)  # the tree builders default to a StarGraph
 
 
 def test_srl_tree_and_validate():
     from starlayer.sparql import sparql_to_tree, validate_sparql_tree
 
     text = "RULE { ?x <http://e/q> ?y } WHERE { ?x <http://e/p> ?y }"
-    graph, root = sparql_to_tree(text, tree_graph=StarLayerGraph())
+    graph, root = sparql_to_tree(text, tree_graph=StarGraph())
     assert_ox(graph)
     assert isinstance(root, ox.BlankNode)
     outcome = validate_sparql_tree(graph)
@@ -217,7 +217,7 @@ def test_srl_tree_and_validate():
     report = outcome.report_graph
     assert_ox(report)
     default_graph, _ = sparql_to_tree(text)
-    assert isinstance(default_graph, StarLayerGraph)  # the default is a StarLayerGraph (pyoxigraph terms)
+    assert isinstance(default_graph, StarGraph)  # the default is a StarGraph (pyoxigraph terms)
     assert_ox(validate_sparql_tree(default_graph).report_graph, max_prefixes=40)
 
 
@@ -240,7 +240,7 @@ MANCHESTER = "Class: <http://e/A> SubClassOf: <http://e/B>"
 def test_manchester_tree_functions():
     from starlayer.starontology import manchester
 
-    tree = manchester.manchester_to_tree(MANCHESTER, tree_graph=StarLayerGraph())
+    tree = manchester.manchester_to_tree(MANCHESTER, tree_graph=StarGraph())
     assert_ox(tree)
     assert "manch" in tree.prefixes
     owl = manchester.tree_to_owl(tree)
@@ -252,7 +252,7 @@ def test_manchester_tree_functions():
     assert ok is True
     assert_ox(report, max_prefixes=10)  # the report names the shared tree: shapes too, which adds the prefix tree
     default_tree = manchester.manchester_to_tree(MANCHESTER)
-    assert isinstance(default_tree, StarLayerGraph)  # the default is an StarLayerGraph
+    assert isinstance(default_tree, StarGraph)  # the default is a StarGraph
     assert manchester.tree_to_manchester(tree) == manchester.tree_to_manchester(default_tree)
 
 
@@ -265,7 +265,7 @@ def test_skos_validate():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# already StarLayerGraph: the graph/ helpers (guard against regressions)
+# already StarGraph: the graph/ helpers (guard against regressions)
 
 
 def test_graph_helpers_return_ox():

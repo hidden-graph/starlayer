@@ -1,4 +1,4 @@
-"""The conversion between pyoxigraph terms and rdflib terms: ``StarLayerGraph.from_rdflib`` / ``to_rdflib``, and the OWL reasoners of
+"""The conversion between pyoxigraph terms and rdflib terms: ``StarGraph.from_rdflib`` / ``to_rdflib``, and the OWL reasoners of
 ``starlayer-reasoning`` (``owlrl`` for OWL-RL and the combined regimes, HermiT through owlready2 and rustdl for OWL-DL), which work on
 rdflib graphs. A graph is copied to rdflib terms, the reasoner runs, and what it adds is converted back to pyoxigraph
 terms. rdflib cannot hold a triple term, so the copy replaces each one with a synthetic reification fragment (``decompose``) and a
@@ -154,7 +154,7 @@ def decompose(graph: Any) -> Any:
     return out
 
 def to_rdflib_rdf11(value: Any, *, bnode_prefix: str | None = None, direction_policy: str = "datatype") -> Any:
-    """A snapshot of an ``StarLayerGraph`` as a plain ``rdflib.Graph`` (identifier and prefixes kept), of an ``StarLayerDataset`` / bare ``Store``
+    """A snapshot of an ``StarGraph`` as a plain ``rdflib.Graph`` (identifier and prefixes kept), of an ``StarDataset`` / bare ``Store``
     as an ``rdflib.Dataset`` (named graphs, also empty ones; ``default_union`` kept). RDF 1.2 is presented as RDF 1.1
     (``interop.to_rdf11``): a triple term becomes a blank node described by the ``rdf:PropositionForm`` basic encoding, a
     base-direction literal the datatype-IRI form. ``from_rdflib`` restores the directional literals, not the triple terms
@@ -162,16 +162,16 @@ def to_rdflib_rdf11(value: Any, *, bnode_prefix: str | None = None, direction_po
     from rdflib import BNode, Dataset, Graph, URIRef
 
     from starlayer.graph import interop
-    from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+    from starlayer.graph.core import StarDataset, StarGraph
 
     if isinstance(value, ox.Store):
-        value = StarLayerDataset(store=value)
+        value = StarDataset(store=value)
     quads = interop.to_rdf11([ox.Quad(*q) for q in value.quads()], bnode_prefix=bnode_prefix, direction_policy=direction_policy)
 
     def name(g: Any) -> Any:
         return None if isinstance(g, ox.DefaultGraph) else URIRef(g.value) if isinstance(g, ox.NamedNode) else BNode(g.value)
 
-    if isinstance(value, StarLayerGraph):
+    if isinstance(value, StarGraph):
         ident = name(value.identifier)
         out: Any = Graph(identifier=ident) if ident is not None else Graph()
         for q in quads:
@@ -357,7 +357,7 @@ def _iris_of(term: Any) -> Iterator[str]:
 
 
 def keep_used_prefixes(graph: Any) -> None:
-    """Drop the prefixes of ``graph`` (a ``StarLayerGraph`` or ``StarLayerDataset``) whose namespace no IRI in its data starts with. rdflib binds about
+    """Drop the prefixes of ``graph`` (a ``StarGraph`` or ``StarDataset``) whose namespace no IRI in its data starts with. rdflib binds about
     thirty prefixes to every graph, used or not; a graph converted from rdflib keeps the ones its data uses."""
     iris: set[str] = set()
     for q in graph.store:
@@ -369,7 +369,7 @@ def keep_used_prefixes(graph: Any) -> None:
 
 
 def graph_from_rdflib(value: Any, *, restore_directions: bool = False) -> Any:
-    """A new ``StarLayerGraph`` from an rdflib ``Graph``, with the prefixes its data uses and, when it has an IRI identifier, that identifier.
+    """A new ``StarGraph`` from an rdflib ``Graph``, with the prefixes its data uses and, when it has an IRI identifier, that identifier.
 
     A term that is not an RDF term (a relative IRI ...) raises a ``FormatError`` (kind ``"rdf"``, context says it is a term); a generalized triple (a literal subject, a predicate
     that is not an IRI, as owlrl makes) is left out. Oxigraph normalises some literals on insert (``"04"^^xsd:integer`` becomes
@@ -377,10 +377,10 @@ def graph_from_rdflib(value: Any, *, restore_directions: bool = False) -> Any:
     back into a real one."""
     from rdflib import URIRef
 
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
     ident = getattr(value, "identifier", None)
-    out = StarLayerGraph(identifier=foreign_to_engine(ident)) if type(ident) is URIRef else StarLayerGraph()
+    out = StarGraph(identifier=foreign_to_engine(ident)) if type(ident) is URIRef else StarGraph()
     for prefix, ns in value.namespaces():
         out.bind(prefix, str(ns))
     convert = from_rdflib_term if restore_directions else foreign_to_engine
@@ -390,12 +390,12 @@ def graph_from_rdflib(value: Any, *, restore_directions: bool = False) -> Any:
 
 
 def dataset_from_rdflib(value: Any) -> Any:
-    """A new ``StarLayerDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / StarLayer dataset (every graph, empty named graphs
+    """A new ``StarDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / StarLayer dataset (every graph, empty named graphs
     too, ``default_union`` kept) or from a plain graph (its triples go to the default graph, whatever its identifier). Terms are
     converted and checked as in ``graph_from_rdflib``, and a decomposed directional literal is restored. The prefixes the data uses are copied."""
-    from starlayer.graph.core import StarLayerDataset
+    from starlayer.graph.core import StarDataset
 
-    if isinstance(value, (StarLayerDataset, ox.Store)) or not hasattr(value, "namespaces"):
+    if isinstance(value, (StarDataset, ox.Store)) or not hasattr(value, "namespaces"):
         raise TypeError(f"expected an rdflib Dataset, ConjunctiveGraph or Graph; got {type(value).__name__}")
     if hasattr(value, "graphs") or hasattr(value, "contexts"):
         import warnings
@@ -410,7 +410,7 @@ def dataset_from_rdflib(value: Any) -> Any:
         union = bool(getattr(value, "default_union", True))
     else:
         graphs, default_id, union = [value], value.identifier, True
-    out = StarLayerDataset(default_union=union)
+    out = StarDataset(default_union=union)
     for prefix, ns in value.namespaces():
         out.bind(prefix, str(ns))
     for g in graphs:

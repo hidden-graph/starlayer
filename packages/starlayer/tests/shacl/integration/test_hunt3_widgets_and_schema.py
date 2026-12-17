@@ -2,10 +2,11 @@
 a malformed score or an ``owl:imports`` in the catalog does not stop the selection; ``StarShaclProcessor`` sees edits
 made to the graphs it was given."""
 
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import RDF, XSD, Namespace
+
 from ._widgets import select_widget, select_widgets, without_value
 
 EX = Namespace("http://ex/")
@@ -19,7 +20,7 @@ PRE = (
 
 
 def graph(text):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PRE + text, format="turtle")
     return g
 
@@ -144,14 +145,14 @@ def test_extract_subgraph_with_unknown_shape_is_a_value_error():
 
     sg = graph("ex:S a sh:NodeShape ; sh:targetClass ex:C .")
     with pytest.raises(ValueError, match="not a shape"):
-        extract_subgraph(StarLayerGraph(), sg, shape=EX.Nope, focus_node=EX.x)
+        extract_subgraph(StarGraph(), sg, shape=EX.Nope, focus_node=EX.x)
 
 
 def test_shacl_shacl_ui_scores_languagein_and_path_are_not_iri_editors():
     from starlayer.starontology import get_ontology_graph
 
     ui = get_ontology_graph("shacl_shacl_ui")
-    catalog = StarLayerGraph()
+    catalog = StarGraph()
     catalog += get_ontology_graph("shacl_ui_baseline")
     catalog += get_ontology_graph("shacl_shacl_ui_scores")
     chosen = {}

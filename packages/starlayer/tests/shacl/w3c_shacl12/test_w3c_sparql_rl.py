@@ -22,7 +22,7 @@ from pathlib import Path
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
@@ -89,8 +89,8 @@ def pytest_generate_tests(metafunc):
     metafunc.parametrize("entry", params or [pytest.param(None, marks=pytest.mark.skip(reason="the SPARQL-RL suite is not vendored"))])
 
 
-def _graph(path: Path | None) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(path: Path | None) -> StarGraph:
+    g = StarGraph()
     if path is not None:
         g.parse(data=path.read_text(), format="turtle", publicID=path.resolve().as_uri())
     return g

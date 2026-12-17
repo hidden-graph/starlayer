@@ -1,6 +1,6 @@
 """One contract suite for the engine's ``GraphView`` protocol, run over every implementation.
 
-Implementations: ``StarLayerGraph`` and ``OxigraphGraph`` (both over an Oxigraph store; ``preserves_lexical_forms = False``:
+Implementations: ``StarGraph`` and ``OxigraphGraph`` (both over an Oxigraph store; ``preserves_lexical_forms = False``:
 Oxigraph normalizes literals on storage, oxigraph/oxigraph#526). Terms are pyoxigraph terms throughout.
 """
 
@@ -11,7 +11,7 @@ import pytest
 import rdflib
 from pyoxigraph import BlankNode as BNode
 from pyoxigraph import Literal
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_ox
 from starlayer.graph.rdflib_bridge import foreign_to_engine
 from starlayer.graph.rdflib_model.dirlangstring import DirLangString
@@ -54,7 +54,7 @@ TRIPLES = [
 
 
 def _starlayer(triples):
-    g = StarLayerGraph()
+    g = StarGraph()
     for t in triples:
         g.add(t)
     return g
@@ -68,9 +68,9 @@ def _oxigraph(triples):
     return OxigraphGraph.from_graph(_starlayer(triples))
 
 
-@pytest.fixture(params=["StarLayerGraph", "OxigraphGraph"])
+@pytest.fixture(params=["StarGraph", "OxigraphGraph"])
 def view(request):
-    return (_oxgraph if request.param == "StarLayerGraph" else _oxigraph)(TRIPLES)
+    return (_oxgraph if request.param == "StarGraph" else _oxigraph)(TRIPLES)
 
 
 def test_satisfies_protocol(view):

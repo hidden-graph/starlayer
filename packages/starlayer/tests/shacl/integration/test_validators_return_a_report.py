@@ -6,7 +6,7 @@ unpack the old ``(conforms, report_graph, report_text)`` triple.
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ValidationReport, meta_validate
 from starlayer.sparql import sparql_to_tree, validate_sparql_tree
 from starlayer.sparql.sqe.vocab import LIMIT, PROJECTION
@@ -103,4 +103,4 @@ def test_meta_validate_still_raises_for_invalid_shapes_with_the_same_problems():
 
 
 def _shapes(text):
-    return StarLayerGraph().parse(data=text, format="turtle")
+    return StarGraph().parse(data=text, format="turtle")

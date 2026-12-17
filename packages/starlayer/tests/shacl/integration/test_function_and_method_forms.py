@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
-    select_widgets,
     StarShaclProcessor,
+    build_form,
     candidate_values,
     check_value,
     close_shape,
     explain_widgets,
     extract_shapes_graph,
     extract_subgraph,
-    build_form,
+    select_widgets,
     value_form,
 )
 from starlayer.shacl.engine.terms import NS
@@ -25,8 +25,8 @@ PFX = (
 )
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def _graph(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 def _triples(graph) -> set:

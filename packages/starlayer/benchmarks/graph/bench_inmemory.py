@@ -1,7 +1,7 @@
 """
 benchmarks/bench_inmemory.py
 
-Phase 1 performance benchmarks: StarLayerGraph in-memory mode.
+Phase 1 performance benchmarks: StarGraph in-memory mode.
 
 Measures insert throughput, query latency, and memory footprint at
 increasing graph sizes to find where in-memory performance degrades.
@@ -21,7 +21,7 @@ import tracemalloc
 from pyoxigraph import NamedNode, Triple
 
 sys.path.insert(0, '.')
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 EX          = 'http://example.org/'
 RDF_REIFIES = NamedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies')
@@ -96,7 +96,7 @@ def bench_insert(triples, use_addN=False):
     g = [None]
 
     def run():
-        g[0] = StarLayerGraph()
+        g[0] = StarGraph()
         if use_addN:
             g[0].addN((s, p, o, g[0]) for s, p, o in triples)
         else:
@@ -266,7 +266,7 @@ def run_tt_phase():
 
 
 if __name__ == '__main__':
-    print('StarLayerGraph in-memory performance benchmarks')
+    print('StarGraph in-memory performance benchmarks')
     print(f'Python {sys.version}')
     print(f'Repeats per measurement: {REPEATS} (median reported)')
 

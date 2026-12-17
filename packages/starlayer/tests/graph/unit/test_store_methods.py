@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import NamedNode, StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import NamedNode, StarDataset, StarEntailment, StarGraph
 from starlayer.graph.execution import union
 
 TTL = b"<http://e/s> <http://e/p> <http://e/o> ."
@@ -17,7 +17,7 @@ OTHER_QUAD = ox.Quad(S, P, OBJ, OTHER)
 
 @pytest.fixture
 def pair():
-    d = StarLayerDataset()
+    d = StarDataset()
     return d, d.graph(G)
 
 
@@ -53,7 +53,7 @@ def test_a_graph_will_not_load_into_another_graph_or_a_quad_format(pair):
 
 
 def test_a_default_graph_loads_without_naming_it():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.ox.load(TTL, ox.RdfFormat.TURTLE)
     assert len(g) == 1
 
@@ -159,18 +159,18 @@ def test_query_on_a_graph_reads_that_graph_only(pair):
 
 
 def test_persistence_methods_work_from_a_graph(tmp_path):
-    g = StarLayerGraph(path=str(tmp_path / "db"))
+    g = StarGraph(path=str(tmp_path / "db"))
     g.add((S, P, OBJ))
     g.ox.flush()
     g.ox.optimize()
     g.ox.backup(tmp_path / "copy")
-    assert len(StarLayerGraph(path=str(tmp_path / "copy"))) == 1
+    assert len(StarGraph(path=str(tmp_path / "copy"))) == 1
 
 
 def test_a_write_through_ox_refreshes_a_cached_entailment():
     from starlayer.graph import ENTAILMENT
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.ox.load(b"<http://e/A> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://e/B> . <http://e/x> a <http://e/A> .", ox.RdfFormat.TURTLE)
     q = "ASK { <http://e/x> a <http://e/C> }"
     assert not g.query(q, entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto")).askAnswer
@@ -196,7 +196,7 @@ def test_only_oxigraphs_store_methods_are_on_ox(pair):
     with pytest.raises(AttributeError):
         _ = d.ox.nope
     with pytest.raises(AttributeError):
-        _ = d.ox.read_only  # makes a store: StarLayerDataset.read_only(path)
+        _ = d.ox.read_only  # makes a store: StarDataset.read_only(path)
     assert "load" in dir(d.ox) and "triples" not in dir(d.ox)
     for name in ("load", "bulk_load", "bulk_extend", "contains_named_graph", "quads_for_pattern", "dump", "flush", "optimize", "backup"):
         assert not hasattr(d, name), name
@@ -204,16 +204,16 @@ def test_only_oxigraphs_store_methods_are_on_ox(pair):
 
 def test_read_only_opens_an_existing_store_for_reading(tmp_path):
     path = str(tmp_path / "db")
-    w = StarLayerGraph(path=path)
+    w = StarGraph(path=path)
     w.add((S, P, OBJ))
     w.ox.flush()
     del w
-    r = StarLayerGraph.read_only(path)
+    r = StarGraph.read_only(path)
     assert len(r) == 1
     with pytest.raises(RuntimeError):
         r.add((S, P, NamedNode("http://e/d")))
     del r
-    ds = StarLayerDataset.read_only(path)
+    ds = StarDataset.read_only(path)
     assert len(ds.default_graph) == 1
 
 
@@ -232,7 +232,7 @@ def test_graph_level_forms_of_the_graph_methods(pair):
     assert len(d.default_graph) == 0
     assert bumps(lambda: g.remove_graph())
     assert not d.has_graph(G) and d.has_graph(OTHER)
-    plain = StarLayerGraph()
+    plain = StarGraph()
     plain.add((S, P, OBJ))
     plain.remove_graph()
     assert len(plain) == 0

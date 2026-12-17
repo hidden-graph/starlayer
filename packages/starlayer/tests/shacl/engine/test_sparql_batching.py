@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import sparql_support
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.oxigraph_view import OxigraphGraph, inject_everywhere
@@ -13,20 +13,20 @@ PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 NO_OWNER = "SELECT $this WHERE { FILTER NOT EXISTS { $this <http://example.org/owner> ?o } }"
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
 
-def shapes(select: str, on: str = "node") -> StarLayerGraph:
+def shapes(select: str, on: str = "node") -> StarGraph:
     constraint = f'sh:sparql [ sh:select """{select}""" ; sh:message "no owner" ]'
     if on == "node":
         return graph(f"ex:S a sh:NodeShape ; sh:targetClass ex:C ; {constraint} .")
     return graph(f"ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:owner ; {constraint} ] .")
 
 
-def dogs(n: int = 10) -> StarLayerGraph:
+def dogs(n: int = 10) -> StarGraph:
     return graph(" ".join(f"ex:n{i} a ex:C" + (f" ; ex:owner ex:o{i % 3} ." if i % 2 else " .") for i in range(n)))
 
 

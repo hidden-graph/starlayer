@@ -6,7 +6,7 @@ messages and invalid ``sh:pattern``."""
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     ShapeError,
     StarShaclProcessor,
@@ -28,8 +28,8 @@ PREFIXES = (
 TRIPLE_TERM_NOISE = " ex:z ex:r <<( ex:a ex:b ex:c )>> ."
 
 
-def g(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle")
+def g(text: str) -> StarGraph:
+    return StarGraph().parse(data=PREFIXES + text, format="turtle")
 
 
 class TestNativeFastPathDefersToPyShacl:
@@ -120,7 +120,7 @@ class TestTripleTermValueNodes:
     DATA = "ex:a ex:p <<( ex:s ex:q 'hello' )>> ."
 
     @staticmethod
-    def shapes(constraint: str) -> StarLayerGraph:
+    def shapes(constraint: str) -> StarGraph:
         return g(f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; {constraint} ] .")
 
     @pytest.mark.parametrize("constraint", ["sh:node [ sh:closed true ]", "sh:node [ sh:closed sh:ByTypes ]"])

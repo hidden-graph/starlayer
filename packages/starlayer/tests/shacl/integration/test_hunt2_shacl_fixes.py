@@ -5,8 +5,8 @@ import warnings
 import pyoxigraph as ox
 import pytest
 import starlayer.shacl as shacl
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.paths import path_values
 from tests.support.terms import NamedNode
@@ -20,7 +20,7 @@ EX = lambda name: NamedNode("http://ex/" + name)  # noqa: E731
 
 
 def _graph(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 
@@ -155,10 +155,10 @@ DATA = ":a :p :b . :b :q :c . :c :p :d . :d :p :a . :x :p :b ."
 )
 @pytest.mark.parametrize("focus", ["a", "b", "c", "d"])
 def test_inverse_of_a_composite_path_matches_sparql(sparql_path, shacl_path, focus):
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix : <http://e/> . " + DATA, format="turtle")
     oracle = Graph().parse(data="@prefix : <http://e/> . " + DATA, format="turtle")
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> . :S sh:path " + shacl_path + " .",
         format="turtle",

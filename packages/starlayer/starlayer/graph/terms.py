@@ -57,7 +57,7 @@ def graph_name(x: Any) -> Any:
         return ox.DefaultGraph()
     if isinstance(x, str):
         return to_iri(x, "graph name")
-    ident = getattr(x, "identifier", None)  # an StarLayerGraph
+    ident = getattr(x, "identifier", None)  # a StarGraph
     if ident is not None:
         return ident
     return term(x)

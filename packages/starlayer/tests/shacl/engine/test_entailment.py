@@ -4,9 +4,8 @@ import time
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarEntailment
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarEntailment, StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl.engine import entailment as _entailment
 from starlayer.shacl.engine.api import validate as engine_validate
@@ -27,8 +26,8 @@ SHAPES = PFX + "ex:EmployeeShape a sh:NodeShape ; sh:targetClass ex:Employee ; s
 DOMAIN = PFX + "ex:worksAt rdfs:domain ex:Employee . ex:alice ex:worksAt ex:Acme ."
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _g(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 

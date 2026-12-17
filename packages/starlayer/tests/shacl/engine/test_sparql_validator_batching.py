@@ -4,11 +4,15 @@ value node) pairs (an ASK validator), and give the results the one-by-one run gi
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import executor, sparql_support
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.oxigraph_view import OxigraphGraph
-from starlayer.shacl.engine.sparql_support import BATCH_FALLBACKS, _ask_as_select, batch_blocker
+from starlayer.shacl.engine.sparql_support import (
+    BATCH_FALLBACKS,
+    _ask_as_select,
+    batch_blocker,
+)
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . "
 COMPONENTS = (
@@ -19,17 +23,17 @@ COMPONENTS = (
 )
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
 
-def shapes(constraint: str) -> StarLayerGraph:
+def shapes(constraint: str) -> StarGraph:
     return graph(COMPONENTS + f"ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:name ; {constraint} ] .")
 
 
-def data(n: int = 10, values: int = 3) -> StarLayerGraph:
+def data(n: int = 10, values: int = 3) -> StarGraph:
     return graph(" ".join(
         f"ex:n{i} a ex:C ; ex:name " + ", ".join(f'"a-long-value-{i}-{j}"' if (i + j) % 4 == 0 else f'"v{j}"' for j in range(values)) + " ."
         for i in range(n)

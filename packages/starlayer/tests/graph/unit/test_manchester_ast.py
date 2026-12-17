@@ -18,7 +18,7 @@ shape (``test_decoded_document_is_a_plain_namedtuple_tree``).
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester.parser import parse_manchester
 from starlayer.starontology.manchester import (
@@ -127,7 +127,7 @@ DOCUMENTS = [
 
 
 def _graph(triples):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend(list(triples))
     return g
 
@@ -164,7 +164,7 @@ def test_decoded_document_is_a_plain_namedtuple_tree():
     tree-RDF, not this intermediate object - see the module's own
     docstring), but this still verifies its internal shape directly."""
     text = HEADER + 'Class: Cat\n    SubClassOf: Animal\n'
-    graph = manchester_to_tree(text, tree_graph=StarLayerGraph())
+    graph = manchester_to_tree(text, tree_graph=StarGraph())
     document = _tree_to_document(graph, _find_root(graph))
 
     assert document.frames[0].kind == 'Class'
@@ -175,6 +175,6 @@ def test_decoded_document_is_a_plain_namedtuple_tree():
 def test_tree_to_owl_matches_compiling_the_text_directly(text):
     graph = manchester_to_tree(text)
     # both sides as OxGraphs: Oxigraph stores a literal in canonical form, so an rdflib-term list would differ lexically
-    expected = StarLayerGraph()
+    expected = StarGraph()
     expected.extend(list(parse_manchester(text)))
     assert isomorphic(tree_to_owl(graph), expected)

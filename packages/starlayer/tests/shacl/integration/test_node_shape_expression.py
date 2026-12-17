@@ -4,12 +4,11 @@ A shape with sh:expression and no sh:path is a node shape (Core: a node shape is
 sh:path). The meta-shapes used to forbid sh:expression on a node shape; the W3C test suite's own
 node-expr/constraints/expression-001 uses `sh:expression false` on a node shape."""
 
-from starlayer.errors import reraise_unless
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
-from starlayer.shacl import ShapeError
-from starlayer.shacl import StarShaclProcessor
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph as Graph
+from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import meta_validate
 from tests.support.terms import Namespace
 

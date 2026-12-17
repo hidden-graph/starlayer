@@ -7,10 +7,11 @@ written per role."""
 import pyoxigraph as ox
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as uws
 from starlayer.shacl.ui.widget_selection import SHUI
+
 from ._widgets import select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
@@ -20,8 +21,8 @@ ex:S a sh:NodeShape ; sh:property ex:P . ex:P a sh:PropertyShape ; sh:path ex:ni
 PREFIX = "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . @prefix ex: <http://example.org/> .\n"
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIX + ttl, format="turtle")
     return g
 

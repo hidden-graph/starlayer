@@ -17,7 +17,7 @@ check on the asserted graph.
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph import ordinals
 from starlayer.graph.manchester._ox_terms import RDF, BNode, URIRef, Vocab
 from starlayer.graph.manchester._ox_terms import lexical as Literal

@@ -24,8 +24,8 @@ from starlayer.sparql._srl_ast import (
     _NegationElement as NegationElement,
 )
 from starlayer.sparql.srl import (
-    TriplePattern,
     StarRuleSet,
+    TriplePattern,
 )
 
 BNode, Literal, URIRef, Variable = ox.BlankNode, ox.Literal, ox.NamedNode, ox.Variable

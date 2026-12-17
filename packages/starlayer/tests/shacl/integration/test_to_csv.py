@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import diff_reports, validate
 
 SHAPES = """
@@ -17,8 +17,8 @@ SHAPES = """
 """
 
 
-def graph(text: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(text: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data="@prefix ex: <http://example.org/> . " + text, format="turtle")
     return g
 

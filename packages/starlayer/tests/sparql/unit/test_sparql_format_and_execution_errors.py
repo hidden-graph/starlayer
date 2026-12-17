@@ -10,7 +10,7 @@ import string
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError, StarLayerError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import check, sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
 
@@ -80,7 +80,7 @@ def test_a_query_that_breaks_the_sqe_shapes_loads_and_validate_sparql_tree_repor
 def test_an_oxigraph_syntax_rejection_through_query_is_a_format_error():
     # the text must get past the wrapper's own checks, so the failure is Oxigraph's
     with pytest.raises(FormatError) as caught:
-        StarLayerGraph().query("SELEC * WHERE { ?s ?p ?o }")
+        StarGraph().query("SELEC * WHERE { ?s ?p ?o }")
     error = caught.value
     assert error.kind == "sparql" and error.context == "Oxigraph query" and "error at" in str(error)
     assert isinstance(error.__cause__, SyntaxError)
@@ -94,13 +94,13 @@ def test_an_oxigraph_syntax_rejection_through_update_is_a_format_error():
         run.update(ox.Store(), "INSERT DATA { x }", prefixes=None)
     assert caught.value.kind == "sparql" and caught.value.context == "Oxigraph update"
     with pytest.raises(FormatError) as through_the_graph:
-        StarLayerGraph().update("INSERT DATA { x }")
+        StarGraph().update("INSERT DATA { x }")
     assert through_the_graph.value.kind == "sparql"
 
 
 def test_an_oxigraph_runtime_failure_is_an_execution_error_of_kind_query():
     with pytest.raises(ExecutionError) as caught:
-        StarLayerGraph().query("SELECT ?x WHERE { ?x <urn:p> ?y } ORDER BY <urn:nope>(?y)")
+        StarGraph().query("SELECT ?x WHERE { ?x <urn:p> ?y } ORDER BY <urn:nope>(?y)")
     error = caught.value
     assert error.kind == "query" and error.context == "Oxigraph query"
     assert "The custom function <urn:nope> is not supported" in str(error)
@@ -109,12 +109,12 @@ def test_an_oxigraph_runtime_failure_is_an_execution_error_of_kind_query():
 
 def test_an_oxigraph_runtime_failure_through_update_is_an_execution_error_of_kind_query():
     with pytest.raises(ExecutionError) as caught:
-        StarLayerGraph().update("INSERT { ?s <urn:q> ?o } WHERE { ?s <urn:p> ?o FILTER(<urn:nope>(?o)) }")
+        StarGraph().update("INSERT { ?s <urn:q> ?o } WHERE { ?s <urn:p> ?o FILTER(<urn:nope>(?o)) }")
     assert caught.value.kind == "query" and caught.value.context == "Oxigraph update"
 
 
 def test_the_projection_fallback_for_init_bindings_still_works():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.update("INSERT DATA { <urn:a> <urn:p> <urn:b> . <urn:c> <urn:p> <urn:d> }")
     rows = list(graph.query("SELECT ?o WHERE { ?s <urn:p> ?o }", initBindings={"s": ox.NamedNode("urn:a")}))
     assert len(rows) == 1
@@ -122,7 +122,7 @@ def test_the_projection_fallback_for_init_bindings_still_works():
 
 def test_a_version_mismatch_is_a_sparql_format_error_with_the_version_context():
     with pytest.raises(FormatError) as caught:
-        StarLayerGraph().query('VERSION "9.9" SELECT * WHERE { ?s ?p ?o }')
+        StarGraph().query('VERSION "9.9" SELECT * WHERE { ?s ?p ?o }')
     assert caught.value.kind == "sparql" and caught.value.context == "VERSION"
 
 

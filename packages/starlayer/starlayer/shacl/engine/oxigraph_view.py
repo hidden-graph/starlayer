@@ -324,7 +324,7 @@ class OxigraphGraph:
     def _run(self, text: str, init_bindings: dict[str, Any] | None, base_iri: str | None, custom_functions: Any) -> Any:
         """The raw pyoxigraph result. Pre-bound variables use ``substitutions``; Oxigraph requires a substituted variable to
         be projected, so for one that is not, the binding goes in as ``VALUES`` (a blank node, which cannot be written there,
-        is added to the projection and dropped again): the same fallback as ``StarLayerGraph.query``."""
+        is added to the projection and dropped again): the same fallback as ``StarGraph.query``."""
         subs = {ox.Variable(str(k).lstrip("?$")): to_ox(v) for k, v in (init_bindings or {}).items()} or None
         store, kwargs = self._target(base_iri, custom_functions)
         from starlayer.graph.execution import run as oxrun

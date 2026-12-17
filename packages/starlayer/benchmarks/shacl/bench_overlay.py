@@ -3,7 +3,7 @@
 Generated data (``bench_engine_vs_old.make_data``) plus an RDFS hierarchy (subClassOf, subPropertyOf, domain), and a rules
 shapes graph (shape-level SPARQLRule, two global copying SPARQLRules, a TripleRule). Stages timed, best of ``--reps``:
 
-* ``entailed_view`` (rdfs): split into combined copy / owlrl closure (``StarLayerGraph.infer``) / overlay fill;
+* ``entailed_view`` (rdfs): split into combined copy / owlrl closure (``StarGraph.infer``) / overlay fill;
 * ``apply_rules`` over the entailed view;
 * ``validate`` on the finished overlay (``rules=False``), and the whole ``validate(..., entailment=ENTAILMENT.RDFS, rules=True)``;
 * a lookup micro-benchmark: triples/objects/subjects/__contains__ on the finished overlay.
@@ -76,13 +76,13 @@ def timed(fn, reps: int):
 
 def entailed_split(data):
     """The three phases inside ``entailed_view``: copy to combined, owlrl closure, fill the overlay."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.graph.entailment import ENTAILMENT
     from starlayer.graph.rdflib_bridge import legal_rdf_triples
     from starlayer.shacl.engine.rules import new_overlay
 
     t0 = time.perf_counter()
-    combined = StarLayerGraph()
+    combined = StarGraph()
     for t in data.triples((None, None, None)):
         combined.add(t)
     t1 = time.perf_counter()
@@ -169,7 +169,7 @@ def profile_full(triples: int, top: int):
     total = st.total_tt
     print("cumulative time of selected entry points (inclusive, overlapping):")
     wanted = {
-        "owlrl closure   StarLayerGraph.infer": ("infer",),
+        "owlrl closure   StarGraph.infer": ("infer",),
         "overlay.materialised": ("materialised",),
         "overlay.construct": ("construct",),
         "overlay.sparql_query": ("sparql_query",),

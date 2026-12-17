@@ -56,7 +56,7 @@ def _copy(graph: Any) -> Any:
 
 
 def infer_types(shapes_graph: Any) -> Any:
-    """The ``rdf:type`` triples ``shapes_graph``'s structure entails and it does not already state, as an ``StarLayerGraph``.
+    """The ``rdf:type`` triples ``shapes_graph``'s structure entails and it does not already state, as an ``StarGraph``.
 
     ``shapes_graph`` is read as data and left unchanged. Its ``owl:imports`` are not resolved, whatever the graph's own import settings: the types
     of the file's own nodes do not depend on what it imports, and a file that names an import it cannot resolve is still typed.

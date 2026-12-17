@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 
 from . import CODEKG_NS, CURATED_DIR
 from .terms import RDF, RDFS, Namespace

@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
 from starlayer.sparql import StarQuery
 
@@ -23,8 +23,8 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def graph() -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph() -> StarGraph:
+    g = StarGraph()
     g.add((n("Dog"), SUB, n("Animal")))
     g.add((n("rex"), TYPE, n("Dog")))
     return g
@@ -75,8 +75,8 @@ class TestShorthandAndObject:
         assert len(builds) == 1  # a graph with imports to read is not the rewrite
 
 
-def _ontology(iri) -> StarLayerGraph:
-    lib = StarLayerGraph()
+def _ontology(iri) -> StarGraph:
+    lib = StarGraph()
     lib.add((iri, TYPE, ox.NamedNode(OWL + "Ontology")))
     return lib
 
@@ -112,9 +112,9 @@ class TestSharedCopies:
 
 class TestPerCallReplacement:
     def test_a_run_object_replaces_the_bound_one_as_a_whole(self):
-        ont = StarLayerGraph()
+        ont = StarGraph()
         ont.add((n("Dog"), SUB, n("Animal")))
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((n("rex"), TYPE, n("Dog")))
         q = StarQuery(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert rows(q.run(data)) == {EX + "rex"}
@@ -123,7 +123,7 @@ class TestPerCallReplacement:
         assert rows(q.run(data)) == {EX + "rex"}  # and the bound one is unchanged
 
     def test_the_bound_loader_does_not_fall_through_either(self):
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         data.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
         q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_ontology))
@@ -136,7 +136,7 @@ class TestPerCallReplacement:
 
 
 class TestImports:
-    def _importing(self) -> StarLayerGraph:
+    def _importing(self) -> StarGraph:
         g = graph()
         g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))

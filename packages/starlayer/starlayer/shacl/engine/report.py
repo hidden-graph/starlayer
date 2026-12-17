@@ -1,4 +1,4 @@
-"""Result records -> ``sh:ValidationReport`` graph (an ``StarLayerGraph``)."""
+"""Result records -> ``sh:ValidationReport`` graph (an ``StarGraph``)."""
 
 from __future__ import annotations
 
@@ -191,7 +191,7 @@ def collect_report(
 
 
 def write_report(content: ReportContent) -> Any:
-    """The report as an ``StarLayerGraph``, from what ``collect_report`` gathered."""
+    """The report as an ``StarGraph``, from what ``collect_report`` gathered."""
     g = new_graph()
     g.bind("sh", str(SH))
     for found in content.prefixes:
@@ -208,6 +208,6 @@ def write_report(content: ReportContent) -> Any:
 def build_report(
     results: list[Result], shapes: Any, data: Any, conformance_disallows: Any = None, messages_for: Any = None
 ) -> Any:
-    """The report as an ``StarLayerGraph``. ``messages_for(result)``, when given, supplies the ``sh:resultMessage`` values of a
+    """The report as an ``StarGraph``. ``messages_for(result)``, when given, supplies the ``sh:resultMessage`` values of a
     result in place of its own."""
     return write_report(collect_report(results, shapes, data, conformance_disallows, messages_for))

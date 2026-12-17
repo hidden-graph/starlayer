@@ -4,7 +4,6 @@ form's fields, generated at build time from the overlay and checked for complete
 The build is a build-time tool, not part of the library: it lives in scripts/, which pytest puts on sys.path.
 """
 
-from starlayer.errors import reraise_unless
 import pytest
 from build_meta_shapes import build_meta_shapes_graph
 from build_shacl_ui import (
@@ -17,13 +16,14 @@ from build_shacl_ui import (
     missing_fields,
 )
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph import isomorphic
 from starlayer.shacl.ui.widget_selection import select_widgets
 from tests.support.terms import RDF, XSD, NamedNode, lit
-from ._widgets import without_value
 
 from ._rdflib_view import rd
+from ._widgets import without_value
 
 
 def _onto(name):

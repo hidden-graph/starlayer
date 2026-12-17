@@ -1,6 +1,6 @@
 # Non-spec and non-fidelity behaviour after the move to Oxigraph (running list)
 
-Started 2026-11-06. Owner decision: fidelity to how the old rdflib-based StarLayerGraph behaved is not a goal. When the migration
+Started 2026-11-06. Owner decision: fidelity to how the old rdflib-based StarGraph behaved is not a goal. When the migration
 is complete, this list is summarised and each item is either **addressed** (a fix in StarLayer, or upstream) or **documented** as a
 known limit. Nothing here is posted to any outside forum. Add items as they are found; say where each comes from.
 

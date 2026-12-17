@@ -25,9 +25,13 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 from starlayer.shacl.engine.components.core_shape_based import _lists, _roots
-from starlayer.shacl.engine.components.core_value import alternatives, in_members, is_expression_value
+from starlayer.shacl.engine.components.core_value import (
+    alternatives,
+    in_members,
+    is_expression_value,
+)
 from starlayer.shacl.engine.executor import Context, validate_shape_at
 from starlayer.shacl.engine.plan import SH, Plan, Shape
 from starlayer.shacl.engine.report import conforms
@@ -194,7 +198,7 @@ def candidates(
 
 def _valid(data: Any, plan: Plan, shape: Shape, focus: Any, values: tuple, subclass_of: bool, floor: Any) -> tuple:
     """The values that, as the only value of the property of ``focus`` in a scratch copy of the data, leave ``shape`` conforming."""
-    if isinstance(data, StarLayerDataset):
+    if isinstance(data, StarDataset):
         data = data.to_graph()
     scratch = data.copy()
     _link(shape, focus, focus)  # a path that cannot be written is refused before any work

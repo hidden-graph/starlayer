@@ -697,7 +697,11 @@ class StarRuleSet:
         one ``imports_loader`` of ``settings`` serves them all, else the graph's own; its ``ignore_imports`` (``None``: the graph's own setting for
         its imports, false for the ``IMPORTS``) skips them all. What a graph's imports load is read by the reasoner only, never part of the data the
         rules run on."""
-        from starlayer.graph.imports import ImportProblems, graph_imports, ontology_imports
+        from starlayer.graph.imports import (
+            ImportProblems,
+            graph_imports,
+            ontology_imports,
+        )
 
         from . import srl_eval
 
@@ -750,11 +754,11 @@ class StarRuleSet:
             graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
             entailment: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*``
-                vocabulary ``StarShaclProcessor``/``StarLayerGraph`` already use; the shared default object of that regime set). Its regimes are
+                vocabulary ``StarShaclProcessor``/``StarGraph`` already use; the shared default object of that regime set). Its regimes are
                 applied to ``graph`` before the rule set runs against it - the same "entailment feeds inference" relationship SHACL's own
                 ``sh:entailment``-before-rules already has; no regime runs against ``graph`` unchanged. Omitted, the object bound at construction is
                 used, so ``None`` also switches a bound object off for one call. The object's other settings: ``ont_graph`` (an ontology kept apart
-                from the data, that the reasoner reads and the rules do not, as for ``StarLayerGraph.query()``; its own ``owl:imports`` are resolved
+                from the data, that the reasoner reads and the rules do not, as for ``StarGraph.query()``; its own ``owl:imports`` are resolved
                 too), ``engine`` (``"hermit"`` or ``"rustdl"``, for OWL-Direct only), ``timeout`` (seconds, for OWL-Direct only; ``None`` is the
                 default, 120), ``cache`` (when the closed copy is made again, as for ``query()``) and ``imports_loader`` / ``ignore_imports`` (the one
                 ``imports_loader``, called with a ``NamedNode`` and ``kind="rules"`` when it declares ``kind``, returning rule-set text or a
@@ -796,7 +800,7 @@ class StarRuleSet:
         resolved_schema = schema if isinstance(schema, StarShaclProcessor) else StarShaclProcessor(shacl_graph=schema)
         # the evaluation graph (base plus inferred): validating the inferred
         # triples alone reported violations for constraints the base graph satisfies (GitHub issue #96)
-        # (an StarLayerGraph with no prefixes of its own, so the report does not carry an old graph's 29 default prefixes)
+        # (a StarGraph with no prefixes of its own, so the report does not carry an old graph's 29 default prefixes)
         from starlayer.shacl.engine.graphs import new_graph
 
         evaluation = new_graph()
@@ -815,7 +819,7 @@ class StarRuleSet:
         return inferred
 
     def _with_own_prefixes(self, graph: Any) -> Any:
-        """Bind this rule set's own ``PREFIX`` declarations on an ``StarLayerGraph`` result (the input graph's prefixes are already
+        """Bind this rule set's own ``PREFIX`` declarations on an ``StarGraph`` result (the input graph's prefixes are already
         there); a prefix the input graph binds differently is left as the input has it."""
         for prefix, namespace in self.prefixes.items():
             graph.bind(prefix, str(namespace), override=False)
@@ -872,7 +876,7 @@ class StarRuleSet:
             entailment: Same meaning as for :meth:`infer`; omitted, the bound object. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
 
         Returns:
-            The same kind of ``Result`` as ``StarLayerGraph.query()``. A goal with variables gives a SELECT result: one row per
+            The same kind of ``Result`` as ``StarGraph.query()``. A goal with variables gives a SELECT result: one row per
             distinct match, the columns the goal's variables in order of first appearance, the rows sorted by the N-Triples text of
             their terms (rules derive sets, so this is the one reproducible order). A goal with no variable gives an ASK result,
             true when the triple holds. Terms print with the prefixes the goal was resolved with.

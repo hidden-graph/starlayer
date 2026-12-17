@@ -16,7 +16,7 @@ above).
 
 import owlrl
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine.terms import NS
 from tests.support import skos as ss
 from tests.support.terms import RDF, SKOS, BlankNode, Namespace, lit, rdf_list

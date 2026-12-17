@@ -20,8 +20,8 @@ import glob
 import os
 
 import pytest
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.parse_sparql import parse_sparql as prepare_query_12
 from tests.support.terms import Namespace
 
@@ -42,7 +42,7 @@ def _parse_ttl(path: str) -> Graph:
         return g
     except Exception:
         pass
-    sl = StarLayerGraph()
+    sl = StarGraph()
     sl.parse(path, format="turtle")
     return sl
 

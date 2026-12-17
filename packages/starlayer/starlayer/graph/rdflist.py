@@ -1,4 +1,4 @@
-"""RDF lists and graph walks, as thin functions on a graph (bound as methods of ``StarLayerGraph`` / ``StarLayerDataset``).
+"""RDF lists and graph walks, as thin functions on a graph (bound as methods of ``StarGraph`` / ``StarDataset``).
 A list is a chain of list nodes: blank nodes that each have one ``rdf:first`` (the member) and one ``rdf:rest`` (the next list node, or
 ``rdf:nil``); its head is the first list node, and ``rdf:nil`` alone is the empty list.
 ``add_list`` writes the list nodes of a list (``rdf:first`` / ``rdf:rest`` on fresh blank nodes), ``remove_list`` takes them away,
@@ -14,7 +14,6 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import FormatError
-
 from starlayer.graph import terms
 from starlayer.graph.terms import RDF_FIRST, RDF_NIL, RDF_REST
 

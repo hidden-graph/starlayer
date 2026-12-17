@@ -1,7 +1,7 @@
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import NamedNode, Namespace, lit
@@ -22,8 +22,8 @@ COMPANY = NamedNode("http://example.com/shapes/company")
 BASE = NamedNode("http://example.com/shapes/base")
 
 
-def _myapp_shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _myapp_shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -102,7 +102,7 @@ def _loader(iri):
 
 
 def test_transitive_import_closure_with_version_iri_redirect_enforces_imported_constraints() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -134,7 +134,7 @@ def test_without_loader_or_ignore_imports_raises() -> None:
     was skipped. Now raises by default instead, since that silent
     incompleteness is a real risk, not hypothetical (see the test below
     for exactly the case this was protecting against)."""
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=_myapp_shapes())
@@ -146,7 +146,7 @@ def test_without_loader_or_ignore_imports_raises() -> None:
 
 
 def test_ignore_imports_true_restores_the_old_silent_pass_through() -> None:
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -173,7 +173,7 @@ def test_bare_validate_function_raises_too() -> None:
     needed the identical fix."""
     from starlayer.shacl import validate
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
     with pytest.raises(ExecutionError, match="owl:imports") as caught:
@@ -188,7 +188,7 @@ def test_pre_resolved_imports_are_satisfied_without_a_loader() -> None:
     pre_resolved = _myapp_shapes().resolve_imports(imports_loader=_loader, mode="full")
     assert COMPANY_V2 in {i for i in pre_resolved.owl_imports()}
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -204,7 +204,7 @@ def test_pre_resolved_imports_are_satisfied_without_a_loader() -> None:
 
 
 def test_unresolvable_import_raises_even_with_a_loader() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -220,7 +220,7 @@ def test_unresolvable_import_raises_even_with_a_loader() -> None:
         format="turtle",
     )
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
     with pytest.raises(ExecutionError) as caught:  # a loader that returns None: not satisfied (the processor says so when it is built)
@@ -233,7 +233,7 @@ def test_unresolvable_import_raises_even_with_a_loader() -> None:
 
 
 def test_self_importing_graph_does_not_infinite_loop() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -260,7 +260,7 @@ def test_self_importing_graph_does_not_infinite_loop() -> None:
         )
         return graph
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person ; ex:name \"Bob\" .", format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -304,7 +304,7 @@ def test_multi_hop_import_chain_without_any_version_iri_redirect() -> None:
             return _base_graph()
         return None
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -320,7 +320,7 @@ def test_multi_hop_import_chain_without_any_version_iri_redirect() -> None:
         format="turtle",
     )
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -355,7 +355,7 @@ def test_imports_already_co_located_in_shacl_graph_need_no_loader_and_do_not_rai
     this would incorrectly raise (nothing was ever actually missing)."""
     from tests.support.terms import OWL, RDF
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.add((EX.ModuleA, OWL.imports, EX.ModuleB))
     shapes.add((EX.ModuleA, RDF.type, SH.ShapesGraph))
     shapes.add((EX.PersonShape, RDF.type, SH.NodeShape))
@@ -373,7 +373,7 @@ def test_imports_already_co_located_in_shacl_graph_need_no_loader_and_do_not_rai
     shapes.add((EX.NameProp2, SH.path, EX.name))
     shapes.add((EX.NameProp2, SH.minCount, lit(1)))
 
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="@prefix ex: <http://example.org/> .\nex:bob a ex:Person .\nex:acme a ex:Company .",
         format="turtle",
@@ -395,8 +395,8 @@ def test_imports_already_co_located_in_shacl_graph_need_no_loader_and_do_not_rai
 _PERSON_DATA = "@prefix ex: <http://example.org/> .\nex:Bob a ex:Person ."
 
 
-def _data() -> StarLayerGraph:
-    return StarLayerGraph().parse(data=_PERSON_DATA, format="turtle")
+def _data() -> StarGraph:
+    return StarGraph().parse(data=_PERSON_DATA, format="turtle")
 
 
 def test_a_loader_that_raises_is_wrapped_with_the_original_as_cause() -> None:
@@ -422,8 +422,8 @@ def test_the_application_reads_unresolved_imports_and_validates_again_with_a_loa
 def test_the_imports_of_the_ontology_graph_are_resolved_or_raise() -> None:
     from starlayer.shacl import validate
 
-    shapes = StarLayerGraph().parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> . ex:S a sh:NodeShape ; sh:targetClass ex:Person .", format="turtle")
-    ont = StarLayerGraph()
+    shapes = StarGraph().parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> . ex:S a sh:NodeShape ; sh:targetClass ex:Person .", format="turtle")
+    ont = StarGraph()
     ont.add((NamedNode("http://example.org/ont"), NamedNode("http://www.w3.org/2002/07/owl#imports"), NamedNode("http://example.org/ont-lib")))
     with pytest.raises(ExecutionError) as caught:
         validate(_data(), shapes, entailment=StarEntailment(ont_graph=ont), meta_shacl=False)
@@ -432,13 +432,13 @@ def test_the_imports_of_the_ontology_graph_are_resolved_or_raise() -> None:
 
 
 def test_apply_rules_and_validate_each_resolve_or_raise_too() -> None:
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
     from starlayer.shacl import apply_rules
 
     with pytest.raises(ExecutionError) as caught:
         apply_rules(_data(), _myapp_shapes())
     assert caught.value.kind == "import"
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.add_graph(NamedNode("http://example.org/g1")).extend(list(_data().triples()))
     with pytest.raises(ExecutionError):
         StarShaclProcessor(shacl_graph=_myapp_shapes()).validate_each(dataset)

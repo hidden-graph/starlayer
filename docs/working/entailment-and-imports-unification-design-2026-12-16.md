@@ -43,9 +43,9 @@ R recompute, L imports_loader, I ignore_imports.
 
 | Place | Options taken | Code path | K? | Differs |
 |---|---|---|---|---|
-| `StarLayerGraph.query` (`graph/core.py` ~819) | E O G T R L I | `rewrite_is_exact` -> RDF/RDFS rewrite in `execution/run.query`; else `cache.entailed_store_view([regime])`, then `copy.query`. One regime only. | yes (OWL always; RDF/RDFS only with imports, `ont_graph`, or an inexact rewrite) | `engine`/`timeout` `ValueError` unless OWL-Direct; `timeout` defaults `None` here, `120.0` in `infer` |
+| `StarGraph.query` (`graph/core.py` ~819) | E O G T R L I | `rewrite_is_exact` -> RDF/RDFS rewrite in `execution/run.query`; else `cache.entailed_store_view([regime])`, then `copy.query`. One regime only. | yes (OWL always; RDF/RDFS only with imports, `ont_graph`, or an inexact rewrite) | `engine`/`timeout` `ValueError` unless OWL-Direct; `timeout` defaults `None` here, `120.0` in `infer` |
 | `StarQuery` (`sparql/star_query.py`) | all of the above, bound at construction, per-run overrides (`_OVERRIDABLE`) | forwards to `graph.query` | via query | the only bound-options object with `timeout` sentinel `_TIMEOUT_NOT_BOUND` |
-| `StarLayerGraph.infer` (`graph/core.py` 216 -> `entailment/infer.py`) | E, `mode`, `target_graph`, G, T, L, I, O (no R) | `_with_imports` + `_with_ontology` build a combined graph; `_delta_for`; `_check_delta` raises on inconsistency; in-place extends the graph | **no** (always recomputes, never reads or fills the cache) | one regime only for OWL-Direct (combinations rejected here, allowed in SHACL); `timeout` default `120.0` with a check that rejects any other value for non-Direct regimes |
+| `StarGraph.infer` (`graph/core.py` 216 -> `entailment/infer.py`) | E, `mode`, `target_graph`, G, T, L, I, O (no R) | `_with_imports` + `_with_ontology` build a combined graph; `_delta_for`; `_check_delta` raises on inconsistency; in-place extends the graph | **no** (always recomputes, never reads or fills the cache) | one regime only for OWL-Direct (combinations rejected here, allowed in SHACL); `timeout` default `120.0` with a check that rejects any other value for non-Direct regimes |
 | `entailed_store_view` (`entailment/cache.py`) | regimes (set), G, T, O, R | key = (view key, regime set, engine if Direct, ontology identity); build via `build_entailed_copy`; inconsistency texts kept in the entry | the cache itself | `_report_inconsistent` private flag: SHACL keeps OWL-RL error nodes as data |
 | SHACL `entailed_view`/`resolve_data_view` (`shacl/engine/entailment.py`) | E (set, plus `sh:entailment` of the shapes), O, G, T, R | normalises regimes, `_check_run_options` (duplicates query's checks), `entailed_store_view(..., _report_inconsistent=not Direct)` | yes, shared with query | RDF/RDFS are a copy here, never the rewrite; imports are resolved earlier (below) and handed in as `ont_graph` triples |
 | `validate`/`validate_each`/`apply_rules`/`evaluate`/`target_nodes` (`shacl/validator.py`, `_adapter.py`, `engine/api.py`) | E O G T R L I, plus many validate-only options | `resolve_inputs` (imports) then `resolve_data_view` | yes | `_adapter.VALIDATE_OPTIONS` is a closed set that repeats the names; `engine/api.py` has its own `_owl_direct_options` |
@@ -120,11 +120,11 @@ What each entry point calls:
 
 | Entry point | Calls | Notes |
 |---|---|---|
-| `StarLayerGraph.query` | `normalise`, then the rewrite fast path if `rewrite_is_exact`, else `closed_view(...).query(...)` | rewrite stays private to `sparql/sqe/entailment.py`; `inputs` still runs first, so a graph with unresolved imports fails identically with or without the fast path (today: `copy_needed` is decided after `resolved_imports`, equal) |
+| `StarGraph.query` | `normalise`, then the rewrite fast path if `rewrite_is_exact`, else `closed_view(...).query(...)` | rewrite stays private to `sparql/sqe/entailment.py`; `inputs` still runs first, so a graph with unresolved imports fails identically with or without the fast path (today: `copy_needed` is decided after `resolved_imports`, equal) |
 | `StarQuery` | forwards the seven options to `query()` | unchanged apart from names |
 | SHACL (`engine/api.py`, `_adapter.py`) | `normalise`, `inputs(kinds=("graph",))` for data, ont, shapes; `closed_view(..., report_inconsistent=not Direct)` | `resolve_data_view` and `entailed_view` shrink to a union with `sh:entailment`; `_check_run_options` and `_owl_direct_options` are deleted |
 | `StarRuleSet.infer/query/materialize` | `closed_view(graph, opts)` (read-only view) then `_srl_infer` on it | the first big win: no full copy per call, kept copy shared with query and SHACL; `inputs(kinds=("graph","rules"))` resolves data imports and `IMPORTS` together |
-| `StarLayerGraph.infer` | `closed_graph(...)`: `mode="full"` copies view triples into the target; `"delta"` = view minus data; `"in-place"` computes delta and `g.extend` (does not use the kept copy: it writes, and the write moves the stamp) | stays public and keeps its `mode`/`target_graph` |
+| `StarGraph.infer` | `closed_graph(...)`: `mode="full"` copies view triples into the target; `"delta"` = view minus data; `"in-place"` computes delta and `g.extend` (does not use the kept copy: it writes, and the write moves the stamp) | stays public and keeps its `mode`/`target_graph` |
 | `select_widgets`, `derive_shape` | `closed_view` via the processor options (derive: `inputs` only) | no behaviour change |
 
 Is one path feasible? Yes for everything except the three special cases: (1) the **RDF/RDFS rewrite** returns no copy and never builds a closure; it is
@@ -172,7 +172,7 @@ whose own flag is set; `None` = the object's own setting. Built-in ontologies an
 
 ```python
 imports_loader(iri: NamedNode, *, kind: str) -> graph | str | StarRuleSet | None
-# kind == "graph": data, ontology and shapes imports. Return a StarLayerGraph/StarLayerDataset (or any object with triples(pattern)) that has iri as a subject, else None.
+# kind == "graph": data, ontology and shapes imports. Return a StarGraph/StarDataset (or any object with triples(pattern)) that has iri as a subject, else None.
 # kind == "rules": SRL IMPORTS. Return rule-set text (parsed with base=iri), a StarRuleSet, or None.
 ```
 
@@ -184,7 +184,7 @@ user said all-or-nothing and one loader, and two parameters need two `ignore_*`)
 cases (SRL's string is dropped; `iri.value` is the text). Backward compatibility is not kept (no aliases): a one-argument loader fails with
 `TypeError` at the first call and the error is wrapped into the import error with `__cause__`, whose message says "the loader must accept kind=".
 
-**Binding.** The loader and flag are properties of: `StarLayerGraph`/`StarLayerDataset` (as today), `StarShaclProcessor`, `StarRuleSet`, `StarQuery`. Precedence, highest first: the call's
+**Binding.** The loader and flag are properties of: `StarGraph`/`StarDataset` (as today), `StarShaclProcessor`, `StarRuleSet`, `StarQuery`. Precedence, highest first: the call's
 keyword; the object's binding (processor/rule set/query); the graph's own setting (per graph read: data, shapes, ontology each use their own). The `_BOUND` sentinel pattern of
 `StarRuleSet` and the "`imports_loader=None` on a call drops the bound loader" rule of the processor are unified on the sentinel: omitted = bound value, `None` = no loader.
 
@@ -201,9 +201,9 @@ def loader(iri, *, kind):
     path = LOCAL.get(iri.value)
     if path is None:
         return None
-    return path.read_text() if kind == "rules" else StarLayerGraph().parse(path)
+    return path.read_text() if kind == "rules" else StarGraph().parse(path)
 
-g = StarLayerGraph(imports_loader=loader)                     # data imports (kind="graph")
+g = StarGraph(imports_loader=loader)                     # data imports (kind="graph")
 g.query(q, entailment=RDFS)                                    # data + ontology imports resolved first
 StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, imports_loader=loader).validate(data)   # shapes + ontology + data imports
 StarRuleSet(text, imports_loader=loader).infer(g, entailment=RDFS)   # IMPORTS (rules) AND g's owl:imports (graph), one pass

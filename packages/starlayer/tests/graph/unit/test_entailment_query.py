@@ -1,5 +1,5 @@
-"""Query-time entailment on ``StarLayerGraph`` / ``StarLayerDataset`` / ``StarQuery``, migrated from ``tests/graph/unit/test_entailment.py``,
-``test_entailment_hunt2.py`` and ``test_entailment_direct.py`` (which ran on the old class and now run on ``StarLayerGraph``).
+"""Query-time entailment on ``StarGraph`` / ``StarDataset`` / ``StarQuery``, migrated from ``tests/graph/unit/test_entailment.py``,
+``test_entailment_hunt2.py`` and ``test_entailment_direct.py`` (which ran on the old class and now run on ``StarGraph``).
 
 RDF and RDFS are a rewrite of the query (``starlayer.sparql.sqe.entailment``); the OWL regimes run the query on a temporary copy
 of the store that ``infer()`` has closed. Differences from the originals:
@@ -19,7 +19,7 @@ import shutil
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.graph.execution import union
 from starlayer.sparql.sqe.entailment import (
@@ -58,8 +58,8 @@ _QUERY = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Employee }"
 _PREFIXES = "PREFIX ex: <http://example.org/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> "
 
 
-def _graph(data: str = _DATA) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(data: str = _DATA) -> StarGraph:
+    g = StarGraph()
     g.parse(data=data, format="turtle")
     return g
 
@@ -299,7 +299,7 @@ class TestQueryShapes:
 
 class TestDataset:
     def _ds(self, union=True):
-        ds = StarLayerDataset(default_union=union)
+        ds = StarDataset(default_union=union)
         ds.graph(N(EX + "g1")).parse(data="@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:M rdfs:subClassOf ex:E . ex:alice a ex:M .", format="turtle")
         ds.graph(N(EX + "g2")).parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:M .", format="turtle")
         return ds
@@ -640,14 +640,14 @@ class TestEntailedCopyFollowsItsOwnStore:
     def test_a_write_to_another_store_does_not_make_it_again(self, monkeypatch):
         g, rl, builds = self._kept(monkeypatch)
         _graph().add(_add_bob())
-        StarLayerDataset().add((N(EX + "s"), N(EX + "p"), N(EX + "o"), N(EX + "g")))
+        StarDataset().add((N(EX + "s"), N(EX + "p"), N(EX + "o"), N(EX + "g")))
         assert _col(g.query(_QUERY, entailment=rl)) == _alice()
         assert len(builds) == 1
 
     def test_a_write_through_another_wrapper_of_the_same_store_makes_it_again(self, monkeypatch):
-        dataset = StarLayerDataset()
+        dataset = StarDataset()
         dataset.parse(data=_DATA, format="turtle")
-        graph = StarLayerGraph(dataset.as_store())
+        graph = StarGraph(dataset.as_store())
         builds = self._count_builds(monkeypatch)
         rl = ENTAILMENT["OWL-RDF-Based"]
         assert _col(graph.query(_QUERY, entailment=rl)) == _alice()
@@ -682,7 +682,7 @@ class TestStarQueryOnOxGraph:
         assert set(_col(q.run(_graph()), "p")) == {RDF_TYPE, RDFS_SUBCLASS}
 
     def test_works_on_a_dataset(self):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.parse(data=_DATA, format="turtle")
         assert _col(StarQuery(_QUERY, entailment=ENTAILMENT.RDFS).run(ds)) == _alice()
 

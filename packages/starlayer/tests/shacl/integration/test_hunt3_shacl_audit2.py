@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, apply_rules, validate
 from tests.support.terms import NamedNode, Namespace
@@ -20,8 +20,8 @@ PREFIXES = (
 )
 
 
-def g(text: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PREFIXES + text, format="turtle")
+def g(text: str) -> StarGraph:
+    return StarGraph().parse(data=PREFIXES + text, format="turtle")
 
 
 # --- #136 -----------------------------------------------------------------------------------------------------------

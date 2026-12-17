@@ -1,4 +1,4 @@
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
@@ -22,13 +22,13 @@ _PERSON_DATA = """
 """
 
 
-def _dataset_with_named_graph(data: str) -> "StarLayerDataset":
-    ds = StarLayerDataset(default_union=False)  # StarLayerDataset is a union by default; the old class was not
+def _dataset_with_named_graph(data: str) -> "StarDataset":
+    ds = StarDataset(default_union=False)  # StarDataset is a union by default; the old class was not
     ds.graph(EX.g1).parse(data=data, format="turtle")
     return ds
 
 
-class TestStarLayerDatasetDefaultUnion:
+class TestStarDatasetDefaultUnion:
     def test_default_union_false_still_validates_the_union_of_all_graphs(self) -> None:
         # SHACL validates one data graph, and a dataset is the union of its graphs whatever its own default_union says (as pySHACL
         # does). The data and the shapes sit in a named graph here, the default graph is empty, and ex:bob (missing ex:age) is found.
@@ -43,10 +43,10 @@ class TestStarLayerDatasetDefaultUnion:
         assert "ex:bob" in result.report_text
 
     def test_default_union_true_sees_named_graph_content(self) -> None:
-        data = StarLayerDataset(default_union=True)
+        data = StarDataset(default_union=True)
         data.graph(EX.g1).parse(data=_PERSON_DATA, format="turtle")
 
-        shapes = StarLayerDataset(default_union=True)
+        shapes = StarDataset(default_union=True)
         shapes.graph(EX.g1).parse(data=_PERSON_SHAPE, format="turtle")
 
         result = StarShaclProcessor(shacl_graph=shapes).validate(
@@ -57,11 +57,11 @@ class TestStarLayerDatasetDefaultUnion:
         assert "ex:bob" in result.report_text
 
     def test_data_in_default_graph_validates_without_default_union(self) -> None:
-        data = StarLayerDataset(default_union=False)
+        data = StarDataset(default_union=False)
         data.add((EX.alice, EX.age, lit(30)))
         data.add((EX.alice, EX.age, lit(31)))  # extra unrelated triple
 
-        shapes = StarLayerDataset(default_union=False)
+        shapes = StarDataset(default_union=False)
         shapes.graph(EX.shapes).parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -93,7 +93,7 @@ class TestOntGraphDatasetAutoUnion:
     """
 
     def test_ont_graph_named_graph_content_visible_without_explicit_default_union(self) -> None:
-        ont = StarLayerDataset(default_union=False)
+        ont = StarDataset(default_union=False)
         ont.graph(EX.ctx1).parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -103,13 +103,13 @@ class TestOntGraphDatasetAutoUnion:
             format="turtle",
         )
 
-        data = StarLayerDataset()
+        data = StarDataset()
         data.default_graph.parse(
             data="@prefix ex: <http://example.org/> .\nex:rex a ex:Dog .",
             format="turtle",
         )
 
-        shapes = StarLayerDataset()
+        shapes = StarDataset()
         shapes.default_graph.parse(
             data="""
                 @prefix ex: <http://example.org/> .

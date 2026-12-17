@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import SearchResult, build_form
 from starlayer.shacl import search as search_module
 from starlayer.shacl.engine.terms import NS
@@ -18,8 +18,8 @@ PFX = (
 )
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 NAMES = ["Abbott Analytics", "Acme Corporation Ltd", "Aldridge and Sons", "Alpine Logistics", "Apex Biotech", "Bayside Logistics", "Northern Logistics Ltd"]

@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
-    ShapeError,
     ReportDiff,
     ReportResult,
+    ShapeError,
     diff_reports,
     meta_validate,
     report_results,
@@ -26,8 +26,8 @@ PRE = (
 )
 
 
-def graph(turtle: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(turtle: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PRE + turtle, format="turtle")
     return g
 
@@ -42,7 +42,7 @@ ex:S a sh:NodeShape ; sh:targetClass ex:C ;
 DATA = 'ex:a a ex:C ; ex:age "x" ; ex:nick "Alexander" . ex:b a ex:C ; ex:note "long" ; ex:extra 1 .'
 
 
-def run(data: str = DATA, shapes: str | StarLayerGraph = SHAPES):
+def run(data: str = DATA, shapes: str | StarGraph = SHAPES):
     """Validate; pass one parsed shapes graph to compare two runs (a blank property shape has a new label in every parse)."""
     if isinstance(shapes, str):
         shapes = graph("@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . " + shapes)
@@ -79,7 +79,7 @@ def test_results_are_sorted_most_severe_first_and_stable_across_calls_and_repars
     )
     first = [(r.focus, r.path, r.component) for r in report.results]
     assert first == [(r.focus, r.path, r.component) for r in report_results(report.report_graph)]
-    reparsed = StarLayerGraph()
+    reparsed = StarGraph()
     reparsed.parse(data=report.report_graph.serialize(format="turtle"), format="turtle")
     # blank labels change in a re-parse; focus, path and component are named terms here
     assert first == [(r.focus, r.path, r.component) for r in report_results(reparsed)]
@@ -274,7 +274,7 @@ def test_a_report_is_conforms_and_its_results_and_to_json_indents_by_default():
 
 def test_a_result_read_from_a_graph_without_prefixes_names_an_iri_in_angle_brackets():
     report = run()
-    bare = StarLayerGraph()
+    bare = StarGraph()
     bare += report.report_graph
     assert bare.prefixes == {}
     assert json.loads(report_results(bare)[0].to_json())["focus"] == "<http://example.org/a>"

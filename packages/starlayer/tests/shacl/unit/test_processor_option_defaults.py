@@ -7,7 +7,7 @@ import inspect
 
 import pytest
 from starlayer.errors import ExecutionError, reraise_unless
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.shacl.integration._shape_loader import load_shape
@@ -22,8 +22,8 @@ PFX = (
 )
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
@@ -155,16 +155,16 @@ def test_constructor_loader_and_ignore_imports_in_validate_each() -> None:
 # --- max_iterations (apply_rules only) -------------------------------------------------------------------------
 
 
-def linear_chain(length: int) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def linear_chain(length: int) -> StarGraph:
+    graph = StarGraph()
     for i in range(length):
         graph.add((EX[f"n{i}"], EX.base, EX[f"n{i + 1}"]))
         graph.add((EX[f"n{i}"], EX.reach, EX[f"n{i + 1}"]))
     return graph
 
 
-def linear_shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def linear_shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_linear_sparql.ttl"), format="turtle")
     return shapes
 

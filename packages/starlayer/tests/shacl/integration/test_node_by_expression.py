@@ -5,7 +5,7 @@ fixtures (at both node-shape and property-shape level) - pySHACL has no
 notion of this predicate at all.
 """
 
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.terms import Namespace
 
@@ -14,7 +14,7 @@ from ._rdflib_view import rd
 EX = Namespace("http://example.org/")
 SH = Namespace("http://www.w3.org/ns/shacl#")
 def test_node_by_expression_at_node_shape_violates_when_value_does_not_conform() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -27,7 +27,7 @@ def test_node_by_expression_at_node_shape_violates_when_value_does_not_conform()
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -48,7 +48,7 @@ def test_node_by_expression_at_node_shape_violates_when_value_does_not_conform()
 
 
 def test_node_by_expression_at_property_shape_violates_when_value_does_not_conform() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -63,7 +63,7 @@ def test_node_by_expression_at_property_shape_violates_when_value_does_not_confo
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -83,7 +83,7 @@ def test_node_by_expression_at_property_shape_violates_when_value_does_not_confo
 
 
 def test_node_by_expression_conforms_when_value_conforms() -> None:
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -96,7 +96,7 @@ def test_node_by_expression_conforms_when_value_conforms() -> None:
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(
         data="""
             @prefix ex: <http://example.org/> .

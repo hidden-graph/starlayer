@@ -6,10 +6,10 @@ The ``sh:pattern`` check is the engine's own compile, not a shape: see ``test_me
 import re
 
 import pyoxigraph as ox
-from starlayer.errors import reraise_unless
 import pytest
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import ShapeError
 from starlayer.shacl.meta_shapes import meta_validate
 

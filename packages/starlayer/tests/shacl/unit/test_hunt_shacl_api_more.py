@@ -5,7 +5,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph.core import StarLayerGraph
+from starlayer.graph.core import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import validate
 
@@ -19,7 +19,7 @@ PFX = (
 
 
 def g(text, identifier=None):
-    x = StarLayerGraph(identifier=identifier) if identifier is not None else StarLayerGraph()
+    x = StarGraph(identifier=identifier) if identifier is not None else StarGraph()
     x.parse(data=PFX + text, format="turtle")
     return x
 

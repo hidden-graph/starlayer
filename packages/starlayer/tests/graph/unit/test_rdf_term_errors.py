@@ -6,7 +6,15 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError, StarLayerError
-from starlayer.graph import StarLayerDataset, StarLayerGraph, literal, parse_term, qnames, terms, to_python
+from starlayer.graph import (
+    StarDataset,
+    StarGraph,
+    literal,
+    parse_term,
+    qnames,
+    terms,
+    to_python,
+)
 from starlayer.graph.interop import from_basic
 from starlayer.sparql.triple_term import TripleTermNode
 
@@ -17,7 +25,7 @@ BAD_DOCUMENTS = [("turtle", "<a> <b> ."), ("nt", "<a> <b> <c> ."), ("xml", "<rdf
 @pytest.mark.parametrize("fmt,text", BAD_DOCUMENTS)
 def test_a_malformed_document_is_a_format_error_of_kind_rdf(fmt, text):
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data=text, format=fmt)
+        StarGraph().parse(data=text, format=fmt)
     assert info.value.kind == "rdf" and isinstance(info.value, StarLayerError)
     assert not isinstance(info.value, (SyntaxError, ValueError))
     assert isinstance(info.value.__cause__, SyntaxError)
@@ -25,19 +33,19 @@ def test_a_malformed_document_is_a_format_error_of_kind_rdf(fmt, text):
 
 def test_a_dataset_parse_is_the_same_error():
     with pytest.raises(FormatError) as info:
-        StarLayerDataset().parse(data="<a> <b> .", format="turtle")
+        StarDataset().parse(data="<a> <b> .", format="turtle")
     assert info.value.kind == "rdf"
 
 
 def test_the_position_is_the_one_the_parser_gives_as_attributes():
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data="\n\n<a> <b> <c> <d> .", format="turtle")
+        StarGraph().parse(data="\n\n<a> <b> <c> <d> .", format="turtle")
     assert (info.value.line, info.value.col) == (3, 1)
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data="<a> <b> <c> .\nVERSION 1.2\n", format="nt")
+        StarGraph().parse(data="<a> <b> <c> .\nVERSION 1.2\n", format="nt")
     assert (info.value.line, info.value.col) == (2, 1)
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data="<rdf", format="xml")
+        StarGraph().parse(data="<rdf", format="xml")
     assert (info.value.line, info.value.col) == (None, None)  # the XML parser gives none: nothing is read out of its message
 
 
@@ -45,12 +53,12 @@ def test_the_source_is_the_context(tmp_path):
     path = tmp_path / "bad.ttl"
     path.write_text("<a> <b> .")
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(str(path))
+        StarGraph().parse(str(path))
     assert info.value.context == str(path)
 
 
 def test_a_failed_parse_keeps_the_graph_as_it_was():
-    graph = StarLayerGraph().parse(data="<urn:a> <urn:p> <urn:o> .")
+    graph = StarGraph().parse(data="<urn:a> <urn:p> <urn:o> .")
     with pytest.raises(FormatError):
         graph.parse(data="<urn:a> <urn:p> <urn:o2> . broken")
     assert len(graph) == 1
@@ -58,21 +66,21 @@ def test_a_failed_parse_keeps_the_graph_as_it_was():
 
 def test_what_is_not_a_malformed_document_keeps_its_class(tmp_path):
     with pytest.raises(FileNotFoundError):  # an unreadable file is an I/O failure, there is no document to be malformed
-        StarLayerGraph().parse(str(tmp_path / "missing.ttl"))
+        StarGraph().parse(str(tmp_path / "missing.ttl"))
     with pytest.raises(ValueError, match="unknown RDF format"):
-        StarLayerGraph().parse(data="", format="no-such-format")
+        StarGraph().parse(data="", format="no-such-format")
     with pytest.raises(ValueError, match="named graphs"):  # the wrong target for a quad document: an argument
-        StarLayerGraph().parse(data="<urn:g> { <urn:a> <urn:p> <urn:o> }", format="trig")
+        StarGraph().parse(data="<urn:g> { <urn:a> <urn:p> <urn:o> }", format="trig")
     with pytest.raises(ValueError):
-        StarLayerGraph().parse()
+        StarGraph().parse()
     with pytest.raises(TypeError):
-        StarLayerGraph().parse(data=5)
+        StarGraph().parse(data=5)
     with pytest.raises(ValueError, match="unknown RDF format"):
-        StarLayerGraph().serialize(format="no-such-format")
+        StarGraph().serialize(format="no-such-format")
 
 
 def test_an_rdf_list_that_is_not_one_is_kind_rdf():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     a, b = ox.BlankNode("a"), ox.BlankNode("b")
     first, rest = ox.NamedNode(terms.RDF_FIRST.value), ox.NamedNode(terms.RDF_REST.value)
     for node, other in ((a, b), (b, a)):
@@ -84,7 +92,7 @@ def test_an_rdf_list_that_is_not_one_is_kind_rdf():
     with pytest.raises(FormatError):
         graph.remove_list(a)
     with pytest.raises(FormatError):
-        list(StarLayerGraph().items(ox.BlankNode("nowhere")))
+        list(StarGraph().items(ox.BlankNode("nowhere")))
 
 
 def test_the_basic_encoding_of_a_damaged_proposition_form_is_kind_rdf():
@@ -141,7 +149,7 @@ def test_a_chosen_direction_is_a_value_error_and_the_same_text_in_a_parsed_value
     with pytest.raises(ValueError, match="direction"):
         literal("x", lang="sv", direction="up")
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data='<http://a> <http://b> "x"@sv--up .', format="turtle")
+        StarGraph().parse(data='<http://a> <http://b> "x"@sv--up .', format="turtle")
     assert info.value.kind == "rdf"
     with pytest.raises(FormatError) as info:
         parse_term('"x"@sv--up')
@@ -171,7 +179,7 @@ def test_a_triple_term_nested_in_subject_position_is_kind_term():
 def test_an_rdflib_term_that_rdf_rejects_is_kind_term():
     rdflib = pytest.importorskip("rdflib")
     with pytest.raises(FormatError) as info:
-        StarLayerGraph.from_rdflib(_rdflib_graph(rdflib, "not an iri"))
+        StarGraph.from_rdflib(_rdflib_graph(rdflib, "not an iri"))
     assert info.value.kind == "rdf"
 
 
@@ -185,7 +193,7 @@ def test_json_ld_cannot_hold_a_triple_term_and_that_is_unsupported_not_an_os_err
     """Review decision Q8 (2026-11-26): valid data the chosen format cannot represent is ``unsupported``; real I/O errors stay ``OSError``."""
     from starlayer.errors import ExecutionError
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((ox.NamedNode("http://a"), ox.NamedNode("http://b"), ox.Triple(ox.NamedNode("http://x"), ox.NamedNode("http://y"), ox.NamedNode("http://z"))))
     with pytest.raises(ExecutionError) as info:
         g.serialize(format="json-ld")
@@ -203,22 +211,22 @@ QUAD_DOCS = {
 @pytest.mark.parametrize("fmt", sorted(QUAD_DOCS))
 def test_a_quad_document_into_a_single_graph_is_decided_by_its_quads(fmt):
     plain, named, broken = QUAD_DOCS[fmt]
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(data=plain, format=fmt)  # no named graph: loads
     assert len(graph) == 1
-    with pytest.raises(ValueError, match="the document has named graphs; parse it into a StarLayerDataset"):
+    with pytest.raises(ValueError, match="the document has named graphs; parse it into a StarDataset"):
         graph.parse(data=named, format=fmt)
     assert len(graph) == 1  # nothing of the refused document was added, not even its default-graph triple
     with pytest.raises(FormatError) as info:
-        StarLayerGraph().parse(data=broken, format=fmt)
+        StarGraph().parse(data=broken, format=fmt)
     assert info.value.kind == "rdf"
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     dataset.parse(data=named, format=fmt)
     assert len(list(dataset.named_graphs())) == 1
 
 
 def test_a_refused_quad_document_leaves_a_named_graph_view_unchanged():
-    dataset = StarLayerDataset()
+    dataset = StarDataset()
     view = dataset.graph(ox.NamedNode("urn:v"))
     with pytest.raises(ValueError, match="named graphs"):
         view.parse(data=QUAD_DOCS["trig"][1], format="trig")

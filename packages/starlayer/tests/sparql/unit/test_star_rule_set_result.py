@@ -1,4 +1,4 @@
-"""``StarRuleSet.query`` and ``Materialization.query`` answer with the ``Result`` that ``StarLayerGraph.query()`` returns: SELECT for a goal
+"""``StarRuleSet.query`` and ``Materialization.query`` answer with the ``Result`` that ``StarGraph.query()`` returns: SELECT for a goal
 with variables, ASK for one without."""
 
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.execution.result import Result
 from starlayer.sparql import StarRuleSet
 
@@ -18,8 +18,8 @@ RULES = (
 )
 
 
-def _graph(data: str = "ex:alice ex:parentOf ex:bob . ex:bob ex:parentOf ex:carol .") -> StarLayerGraph:
-    g = StarLayerGraph(prefixes={"ex": EX})
+def _graph(data: str = "ex:alice ex:parentOf ex:bob . ex:bob ex:parentOf ex:carol .") -> StarGraph:
+    g = StarGraph(prefixes={"ex": EX})
     g.parse(data=f"@prefix ex: <{EX}> . " + data, format="turtle")
     return g
 
@@ -64,7 +64,7 @@ def test_the_table_is_printed_with_the_prefixes_the_goal_was_resolved_with():
 
 
 def test_the_rule_sets_prefixes_are_used_when_the_graph_has_none():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     g.parse(data=f"<{EX}alice> <{EX}parentOf> <{EX}bob> .", format="ntriples")
     assert StarRuleSet(RULES).query("?who ex:ancestorOf ex:bob", g).to_table() == "who\n--------\nex:alice"
 

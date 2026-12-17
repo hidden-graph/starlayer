@@ -6,8 +6,7 @@ Recommendation says "should" and a Warning would make a valid shapes graph inval
 from __future__ import annotations
 
 import pytest
-
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl import ShapeError, meta_validate
 
 PRE = (

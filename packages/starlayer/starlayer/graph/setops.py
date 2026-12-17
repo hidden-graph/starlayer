@@ -1,11 +1,11 @@
 """Set operations on graphs and datasets: ``union``, ``intersection``, ``difference``, ``symmetric_difference``.
 
 Oxigraph's ``Store`` and ``Dataset`` have no set operators, so StarLayer provides them as functions, and wires them to the operators
-``+``, ``-``, ``&`` and ``^`` of the Oxigraph-backed ``StarLayerGraph`` and ``StarLayerDataset``.
+``+``, ``-``, ``&`` and ``^`` of the Oxigraph-backed ``StarGraph`` and ``StarDataset``.
 
-The operands are ``pyoxigraph.Store`` / ``pyoxigraph.Dataset`` objects, or two ``StarLayerGraph`` / two ``StarLayerDataset`` objects (combined as
-their stores, giving a ``StarLayerGraph`` / ``StarLayerDataset`` back, so the functions and the operators agree). An rdflib graph is a
-``TypeError``: convert it with ``StarLayerGraph.from_rdflib`` first.
+The operands are ``pyoxigraph.Store`` / ``pyoxigraph.Dataset`` objects, or two ``StarGraph`` / two ``StarDataset`` objects (combined as
+their stores, giving a ``StarGraph`` / ``StarDataset`` back, so the functions and the operators agree). An rdflib graph is a
+``TypeError``: convert it with ``StarGraph.from_rdflib`` first.
 
 Semantics:
 
@@ -39,9 +39,9 @@ __all__ = ["difference", "intersection", "symmetric_difference", "union"]
 def _check(x: Any) -> None:
     if not isinstance(x, (ox.Store, ox.Dataset)):
         raise TypeError(
-            f"set operations take a pyoxigraph Store/Dataset or two StarLayerGraph / StarLayerDataset operands, not {type(x).__name__}"
+            f"set operations take a pyoxigraph Store/Dataset or two StarGraph / StarDataset operands, not {type(x).__name__}"
             + (" (an OxigraphGraph view: pass its .store)" if type(x).__name__ == "OxigraphGraph" else "")
-            + (" (an rdflib graph: convert it with StarLayerGraph.from_rdflib)" if type(x).__module__.startswith("rdflib") else "")
+            + (" (an rdflib graph: convert it with StarGraph.from_rdflib)" if type(x).__module__.startswith("rdflib") else "")
         )
 
 
@@ -81,22 +81,22 @@ def _prepare(a: Any, b: Any, into: Any) -> tuple[Any, Any, Any, Any]:
 
 
 def _wrapped(fn: Any) -> Any:
-    """Let ``fn`` take ``StarLayerGraph`` / ``StarLayerDataset`` operands: run it on their stores and wrap the result the way the operators do."""
+    """Let ``fn`` take ``StarGraph`` / ``StarDataset`` operands: run it on their stores and wrap the result the way the operators do."""
 
     @functools.wraps(fn)
     def run(a: Any, b: Any, *, into: Any = None) -> Any:
-        from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+        from starlayer.graph.core import StarDataset, StarGraph
 
-        wrappers = (StarLayerGraph, StarLayerDataset)
+        wrappers = (StarGraph, StarDataset)
         if not any(isinstance(x, wrappers) for x in (a, b, into)):
             return fn(a, b, into=into)
         if type(a) is not type(b) or not isinstance(a, wrappers):
-            raise TypeError(f"cannot combine a {type(a).__name__} with a {type(b).__name__}: pass two StarLayerGraph or two StarLayerDataset operands")
+            raise TypeError(f"cannot combine a {type(a).__name__} with a {type(b).__name__}: pass two StarGraph or two StarDataset operands")
         if into is not None and type(into) is not type(a):
             raise TypeError(f"`into` is a {type(into).__name__}, not a {type(a).__name__}")
 
         def as_ox(x: Any) -> Any:
-            if isinstance(x, StarLayerDataset):
+            if isinstance(x, StarDataset):
                 return x.store
             store = ox.Store()
             store.extend(ox.Quad(*t, ox.DefaultGraph()) for t in x.triples())
@@ -104,12 +104,12 @@ def _wrapped(fn: Any) -> Any:
 
         result = fn(as_ox(a), as_ox(b))
         if into is not None:
-            into.extend(result if isinstance(into, StarLayerDataset) else (q.triple for q in result))
+            into.extend(result if isinstance(into, StarDataset) else (q.triple for q in result))
             return into
-        if isinstance(a, StarLayerDataset):
-            wrapped: Any = StarLayerDataset(store=result, default_union=a._union)
+        if isinstance(a, StarDataset):
+            wrapped: Any = StarDataset(store=result, default_union=a._union)
         else:
-            wrapped = StarLayerGraph(store=result)
+            wrapped = StarGraph(store=result)
         wrapped.prefixes.update({**b.prefixes, **a.prefixes})
         return wrapped
 

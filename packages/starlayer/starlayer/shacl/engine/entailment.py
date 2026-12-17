@@ -1,6 +1,6 @@
 """Entailment regimes for the SHACL engine: ``run_settings``, ``entailed_view`` and ``resolve_data_view``.
 
-The closure is the project's own (``StarLayerGraph.infer``: the RDFS closure native on pyoxigraph, the OWL 2 RL fragment by ``owl:rl``
+The closure is the project's own (``StarGraph.infer``: the RDFS closure native on pyoxigraph, the OWL 2 RL fragment by ``owl:rl``
 for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus the settings' ``ont_graph``.
 The settings are one ``StarEntailment`` (``graph/entailment/star_entailment.py``) and the result is the entailed copy that object keeps for
 the data's store: every class given the same object (``query()``, a processor, a ``StarRuleSet``) finds the copy another made. The copy
@@ -28,8 +28,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.entailment import regime_name, unsupported_regimes
-from starlayer.graph.entailment import star_entailment
+from starlayer.graph.entailment import regime_name, star_entailment, unsupported_regimes
 from starlayer.graph.entailment.infer import OWL_DIRECT_REGIME
 from starlayer.shacl.engine.terms import (
     RDF,

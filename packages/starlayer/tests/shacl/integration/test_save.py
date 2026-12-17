@@ -7,7 +7,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.shacl import SaveResult, build_form
 from starlayer.shacl.engine.pending import PendingView, stored_form
 from starlayer.shacl.engine.terms import NS
@@ -20,8 +20,8 @@ PFX = (
 )
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 SHAPES = """
@@ -33,14 +33,14 @@ ex:PNick sh:path ex:nick ; sh:name "Nick" ; sh:datatype xsd:string ; sh:maxLengt
 DATA = 'ex:ada a ex:Person ; ex:name "Ada Lovelace" ; ex:email "ada@example.com" ; ex:nick "ada" .'
 
 
-def person(data: StarLayerGraph | None = None, shapes: str = SHAPES, **options):
+def person(data: StarGraph | None = None, shapes: str = SHAPES, **options):
     data = data if data is not None else g(DATA)
     form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=data, **options)
     form.load_data(EX.ada)
     return form, data
 
 
-def values_of(data: StarLayerGraph, predicate) -> list[str]:
+def values_of(data: StarGraph, predicate) -> list[str]:
     return sorted(t[2].value for t in data.triples((None, predicate, None)))
 
 
@@ -126,7 +126,7 @@ def test_a_field_or_value_that_cannot_be_edited_cannot_be_changed():
 
 
 def test_a_value_that_only_a_read_only_graph_holds_cannot_be_removed_and_a_new_value_goes_to_the_write_graph():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.graph(EX.own.value).parse(data=PFX + 'ex:ada a ex:Person ; ex:name "Ada" ; ex:nick "mine" .', format="turtle")
     ds.graph(EX.hr.value).parse(data=PFX + 'ex:ada ex:nick "from hr" .', format="turtle")
     shapes = SHAPES + "ex:Config a shui:Configuration ; shui:readOnlyGraph ( ex:hr ) . "
@@ -146,7 +146,7 @@ def test_a_value_that_only_a_read_only_graph_holds_cannot_be_removed_and_a_new_v
 def test_a_failure_while_writing_puts_back_what_was_done(monkeypatch):
     form, data = person()
     form.data.field("ex:email").replace_value("ada@example.com", "new@example.com")
-    real_add = StarLayerGraph.add
+    real_add = StarGraph.add
 
     calls = []
 
@@ -156,10 +156,10 @@ def test_a_failure_while_writing_puts_back_what_was_done(monkeypatch):
             raise RuntimeError("disk full")  # the first insert fails; putting back the delete works
         return real_add(self, triple)
 
-    monkeypatch.setattr(StarLayerGraph, "add", broken)
+    monkeypatch.setattr(StarGraph, "add", broken)
     with pytest.raises(RuntimeError, match="disk full"):
         form.save()
-    monkeypatch.setattr(StarLayerGraph, "add", real_add)
+    monkeypatch.setattr(StarGraph, "add", real_add)
     assert values_of(data, EX.email) == ["ada@example.com"]  # the delete was undone
 
 
@@ -284,7 +284,7 @@ def test_a_blank_node_can_be_the_focus_node_of_a_form_and_its_values_are_saved()
 
 
 def test_a_dataset_with_two_editable_graphs_takes_a_deleted_triple_out_of_each_graph_that_holds_it():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     for name in ("a", "b"):
         ds.graph(EX[name].value).parse(data=PFX + 'ex:ada a ex:Person ; ex:name "Ada" ; ex:nick "shared" .', format="turtle")
     ds.graph(EX.b.value).parse(data=PFX + 'ex:ada ex:nick "only b" .', format="turtle")

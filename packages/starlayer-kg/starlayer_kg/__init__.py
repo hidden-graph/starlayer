@@ -31,9 +31,9 @@ def build_info() -> dict:
 
 
 def load():
-    """An ``StarLayerDataset`` (``default_union=True``) holding the whole graph."""
-    from starlayer.graph import StarLayerDataset
+    """An ``StarDataset`` (``default_union=True``) holding the whole graph."""
+    from starlayer.graph import StarDataset
 
-    kg = StarLayerDataset(default_union=True)
+    kg = StarDataset(default_union=True)
     kg.parse(str(path()), format="trig")
     return kg

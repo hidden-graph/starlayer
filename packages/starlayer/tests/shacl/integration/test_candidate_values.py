@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import Candidates, StarShaclProcessor, candidate_values
 from starlayer.shacl.engine.terms import NS, literal
 
@@ -16,8 +16,8 @@ PFX = (
 )
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 SHAPES = """

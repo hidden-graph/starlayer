@@ -12,8 +12,8 @@ from starlayer.graph import (
     GraphProfile,
     Namespace,
     PropertyUse,
-    StarLayerDataset,
-    StarLayerGraph,
+    StarDataset,
+    StarGraph,
     profile,
 )
 
@@ -27,7 +27,7 @@ ex:d ex:name "Untyped" .
 """
 
 
-def _graph(cls=StarLayerGraph):
+def _graph(cls=StarGraph):
     g = cls()
     g.parse(data=TTL, format="turtle")
     return g
@@ -76,7 +76,7 @@ def test_properties_of_any_set_of_nodes():
 def test_the_method_and_a_dataset():
     g = _graph()
     assert g.profile().classes == profile(g).classes
-    d = StarLayerDataset(default_union=True)
+    d = StarDataset(default_union=True)
     d.parse(data="<http://e/a> a <http://e/Person> .", format="turtle")
     d.update("INSERT DATA { GRAPH <urn:g> { <http://e/b> a <http://e/Person> } }")
     assert d.profile().classes == {EX.Person: 2}
@@ -91,10 +91,10 @@ def test_it_is_a_snapshot():
 
 # ---- a dataset's profile lists its graphs ------------------------------------------------------------------------------
 def _dataset(default_union: bool):
-    from starlayer.graph import RDF, StarLayerDataset
+    from starlayer.graph import RDF, StarDataset
 
     ex = lambda name: ox.NamedNode("http://example.org/" + name)  # noqa: E731
-    d = StarLayerDataset(default_union=default_union)
+    d = StarDataset(default_union=default_union)
     d.default_graph.add((ex("d1"), RDF.type, ex("Thing")))
     d.graph(ex("g")).add((ex("a"), RDF.type, ex("Person")))
     d.graph(ex("g")).add((ex("a"), ex("name"), ex("n1")))
@@ -117,9 +117,9 @@ def test_a_dataset_profile_has_the_profile_of_every_graph_whatever_default_union
 
 
 def test_a_triple_held_by_several_graphs_counts_once_in_a_dataset_profile():
-    from starlayer.graph import RDF, StarLayerDataset
+    from starlayer.graph import RDF, StarDataset
 
-    d = StarLayerDataset(default_union=False)
+    d = StarDataset(default_union=False)
     a, thing = ox.NamedNode("http://example.org/a"), ox.NamedNode("http://example.org/Thing")
     for name in ("g", "h"):
         d.graph(ox.NamedNode("http://example.org/" + name)).add((a, RDF.type, thing))
@@ -129,12 +129,12 @@ def test_a_triple_held_by_several_graphs_counts_once_in_a_dataset_profile():
 
 
 def test_a_graph_profile_has_itself_under_its_own_name():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    g = StarLayerGraph(identifier=ox.NamedNode("http://example.org/g"))
+    g = StarGraph(identifier=ox.NamedNode("http://example.org/g"))
     p = g.profile()
     assert list(p.graphs) == [ox.NamedNode("http://example.org/g")] and p.graphs[ox.NamedNode("http://example.org/g")] is p
-    assert list(StarLayerGraph().profile().graphs) == [ox.DefaultGraph()]
+    assert list(StarGraph().profile().graphs) == [ox.DefaultGraph()]
 
 
 # ---- to_dict() and to_json() write the whole profile --------------------------------------------------------------------
@@ -148,7 +148,7 @@ ex:b a ex:Person ; ex:name "Bob", "Robert" .
 """
 
 
-def _people(cls=StarLayerGraph):
+def _people(cls=StarGraph):
     g = cls()
     g.parse(data=PEOPLE, format="turtle")
     return g
@@ -175,7 +175,7 @@ def test_the_json_has_every_key_and_the_instances_types_and_property_uses():
 
 
 def test_iris_are_abbreviated_with_the_prefixes_of_the_graph_the_profile_came_from():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<http://example.org/a> a <http://example.org/Person> .", format="turtle")
     assert _shown(g.profile())["classes"] == {"<http://example.org/Person>": 1}  # no prefix bound: the whole IRI in angle brackets
     g.bind("ex", "http://example.org/")
@@ -213,7 +213,7 @@ def test_to_dict_is_the_typed_full_json_and_has_whole_iris():
 
 
 def test_kinds_and_datatypes_of_a_language_literal_a_blank_node_and_a_triple_term():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='@prefix ex: <http://example.org/> . ex:a a ex:T ; ex:note "x"@en ; ex:child [ ex:v 1 ] ; ex:claim <<( ex:a ex:v 1 )>> .', format="turtle")
     whole = _agrees(g.profile())
     uses = {u["property"]: u for u in whole["class_properties"]["http://example.org/T"]}
@@ -223,7 +223,7 @@ def test_kinds_and_datatypes_of_a_language_literal_a_blank_node_and_a_triple_ter
 
 
 def test_a_blank_node_has_the_label_the_graph_writes_for_it():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="@prefix ex: <http://example.org/> . [ a ex:T ] .", format="turtle")
     (node,) = [s for s, _p, _o in g.triples((None, RDF.type, ox.NamedNode("http://example.org/T")))]
     label = g.qname_term(node)
@@ -233,7 +233,7 @@ def test_a_blank_node_has_the_label_the_graph_writes_for_it():
 
 
 def test_a_dataset_profile_writes_each_graph_in_full():
-    d = StarLayerDataset(default_union=False)
+    d = StarDataset(default_union=False)
     d.bind("ex", "http://example.org/")
     d.parse(data='@prefix ex: <http://example.org/> . ex:a a ex:Person . GRAPH ex:g { ex:b a ex:Person ; ex:name "Bob"@en . ex:c a ex:Agent }', format="trig")
     d.ox.add_graph(ox.NamedNode("http://example.org/empty"))
@@ -253,6 +253,6 @@ def test_a_dataset_profile_writes_each_graph_in_full():
 
 def test_the_output_does_not_depend_on_the_order_the_triples_were_read():
     reordered = "@prefix ex: <http://example.org/> .\n" + "\n".join(reversed([line for line in PEOPLE.splitlines() if line.startswith("ex:")]))
-    other = StarLayerGraph()
+    other = StarGraph()
     other.parse(data=reordered, format="turtle")
     assert _people().profile().to_json() == other.profile().to_json()

@@ -6,7 +6,7 @@ import json
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import GraphDelta, StarLayerGraph, align_blank_nodes
+from starlayer.graph import GraphDelta, StarGraph, align_blank_nodes
 from starlayer.graph.config import DEFAULT_PREFIXES, set_default_prefixes
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import build_form, candidate_values, select_widgets
@@ -31,8 +31,8 @@ def BASELINE():
     return starontology.get_ontology_graph("shacl_ui_baseline")
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 def node(name: str) -> ox.NamedNode:
@@ -126,7 +126,7 @@ def test_a_namespace_and_an_error_write_themselves_and_an_endpoint_says_its_head
     error = ExecutionError("too many", kind="limit", context="rule ex:R")
     assert error.to_dict() == {"error": "ExecutionError", "message": "too many", "kind": "limit", "context": "rule ex:R"}
     try:
-        StarLayerGraph().parse(data="not turtle", format="turtle")
+        StarGraph().parse(data="not turtle", format="turtle")
     except FormatError as caught:
         shown = json.loads(caught.to_json())
         assert shown["error"] == "FormatError" and shown["kind"] == "rdf" and shown["line"] == 1
@@ -178,7 +178,7 @@ def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv()
 
 
 def test_a_result_writes_the_cells_of_its_table_as_csv():
-    graph = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+    graph = StarGraph(prefixes={"ex": "http://example.org/"})
     graph.parse(data='@prefix ex: <http://example.org/> . ex:a ex:name "a, \\"b\\"" ; ex:n 1 .', format="turtle")
     found = graph.query("SELECT ?s ?n WHERE { ?s ex:name ?n }")
     assert found.to_csv() == 's,n\nex:a,"a, ""b"""\n'

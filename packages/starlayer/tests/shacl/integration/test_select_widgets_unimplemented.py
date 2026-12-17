@@ -4,13 +4,14 @@ implementation does not implement matches, or when no widget matches, the implem
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
+from starlayer.shacl.ui import widget_selection as _library
 from starlayer.shacl.ui.widget_selection import (
     EVERY_WIDGET,
     SHUI,
 )
-from starlayer.shacl.ui import widget_selection as _library
+
 from ._widgets import select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
@@ -35,7 +36,7 @@ RICH_TEXT = SHUI.RichTextEditor
 
 
 def _g(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 

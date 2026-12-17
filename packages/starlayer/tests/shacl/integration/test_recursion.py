@@ -10,7 +10,7 @@ import warnings
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import text
@@ -22,8 +22,8 @@ RECURSIVE = (
 )
 
 
-def _graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PREFIXES + ttl, format="turtle")
     return g
 

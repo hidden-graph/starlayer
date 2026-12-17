@@ -8,7 +8,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import StarRuleSet, srl
 
@@ -21,13 +21,13 @@ LIB_TEXT = P + "RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }"
 WITH_IMPORT = f"IMPORTS <{LIB}>\n" + P + "RULE { ?x ex:known ?y } WHERE { ?x ex:anc ?y }"
 
 
-def _graph(data: str = "ex:a ex:parent ex:b .") -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(data: str = "ex:a ex:parent ex:b .") -> StarGraph:
+    g = StarGraph()
     g.parse(data=f"@prefix ex: <{EX}> . " + data, format="turtle")
     return g
 
 
-def _animals() -> StarLayerGraph:
+def _animals() -> StarGraph:
     return _graph("@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Dog rdfs:subClassOf ex:Animal . ex:rex a ex:Dog .")
 
 
@@ -232,9 +232,9 @@ class TestDatasetInput:
     DATA = "@prefix ex: <http://example.org/> . ex:alice ex:parentOf ex:bob . ex:fam { ex:bob ex:parentOf ex:carol }"
 
     def _dataset(self, default_union):
-        from starlayer.graph import StarLayerDataset
+        from starlayer.graph import StarDataset
 
-        ds = StarLayerDataset(default_union=default_union)
+        ds = StarDataset(default_union=default_union)
         ds.parse(data=self.DATA, format="trig")
         return ds
 

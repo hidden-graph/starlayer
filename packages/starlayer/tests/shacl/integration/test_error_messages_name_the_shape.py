@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.engine.naming import describe
 
@@ -11,8 +11,8 @@ PFX = ("@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sh
        "@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .\n")
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def _graph(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 DATA = "ex:a a ex:T ."

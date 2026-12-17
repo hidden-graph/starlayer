@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import srl, validate_sparql_tree
 from starlayer.sparql.srl import StarRuleSet
 from tests.support.terms import NamedNode, lit
@@ -22,7 +22,7 @@ def _u(local):
 
 
 def _base():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data=f"""
         @prefix ex: <{EX}> .
@@ -78,7 +78,7 @@ def test_a_head_triple_term_is_created_in_the_output():
         + "RULE { ?w ex:says <<( ?p ex:age ?n )>> } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
     inferred = rules.infer(_base())
-    assert isinstance(inferred, StarLayerGraph)
+    assert isinstance(inferred, StarGraph)
     assert (
         _u("alice"),
         _u("says"),
@@ -88,7 +88,7 @@ def test_a_head_triple_term_is_created_in_the_output():
 
 
 def test_a_nested_triple_term_is_matched_and_created():
-    base = StarLayerGraph()
+    base = StarGraph()
     base.parse(
         data=f"@prefix ex: <{EX}> . ex:a ex:p <<( ex:b ex:q <<( ex:c ex:r ex:d )>> )>> .",
         format="turtle",
@@ -132,7 +132,7 @@ def test_a_data_block_triple_term_is_in_the_output_and_matched_by_rules():
         + "DATA { ex:erin ex:believes <<( ex:bob ex:age 7 )>> . }\n"
         + "RULE { ?w ex:thinksAbout ?p } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
-    inferred = rules.infer(StarLayerGraph())
+    inferred = rules.infer(StarGraph())
     assert (
         _u("erin"),
         _u("believes"),
@@ -149,7 +149,7 @@ def test_a_starlayer_base_graph_with_triple_terms_works_with_rules_that_do_not_u
 
 def test_a_head_triple_term_that_would_be_invalid_rdf_is_skipped():
     """A literal cannot be the subject of a triple term (RDF 1.2), so no triple is created."""
-    base = StarLayerGraph()
+    base = StarGraph()
     base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:age 130 .", format="turtle")
     rules = StarRuleSet(
         P + "RULE { ex:x ex:says <<( ?n ex:p ex:o )>> } WHERE { ?w ex:age ?n }"
@@ -221,7 +221,7 @@ def test_a_head_variable_that_nothing_binds_inside_a_triple_term_is_rejected():
         + "RULE { ?w ex:says <<( ?p ex:age ?z )>> } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
     with pytest.raises(FormatError, match="unbound_head_variable"):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())
 
 
 @pytest.mark.parametrize(
@@ -235,7 +235,7 @@ def test_a_head_variable_that_nothing_binds_inside_a_triple_term_is_rejected():
 def test_a_triple_term_as_a_subject_is_rejected(text):
     ruleset = StarRuleSet(P + text)  # it loads; running it is refused
     with pytest.raises(FormatError, match="triple_term_in_subject"):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())
 
 
 def test_a_body_triple_term_depends_on_the_rule_that_can_produce_it():
@@ -259,7 +259,7 @@ def test_a_head_triple_term_containing_a_variable_makes_a_run_once_rule():
 
 
 def _annotated_base():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data=f"""
         @prefix ex: <{EX}> .
@@ -319,7 +319,7 @@ def test_an_annotation_block_in_a_head_creates_the_triple_its_reifier_and_the_an
 
 def test_a_reified_triple_in_a_data_block():
     rules = StarRuleSet(P + "DATA { << ex:a ex:p ex:b >> ex:certainty 0.9 . }")
-    inferred = rules.infer(StarLayerGraph())
+    inferred = rules.infer(StarGraph())
     assert (
         len(list(inferred.triples((None, RDF_REIFIES, _tt(_u("a"), _u("p"), _u("b"))))))
         == 1
@@ -342,4 +342,4 @@ def test_a_blank_node_property_list_and_a_collection():
 def test_a_variable_in_a_data_block_is_rejected():
     ruleset = StarRuleSet(P + "DATA { ?x ex:p ex:o . }")  # it loads; running it is refused
     with pytest.raises(FormatError, match="variable_in_data"):
-        ruleset.infer(StarLayerGraph())
+        ruleset.infer(StarGraph())

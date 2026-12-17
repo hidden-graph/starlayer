@@ -8,7 +8,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     StarShaclProcessor,
     apply_rules,
@@ -25,8 +25,8 @@ EX = Namespace("http://example.org/")
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
@@ -36,7 +36,7 @@ SHAPES = "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI ."
 REMOVED = ("max_validation_depth",)
 
 
-def chain(n: int) -> StarLayerGraph:
+def chain(n: int) -> StarGraph:
     return g(
         "ex:S0 a sh:NodeShape ; sh:targetNode ex:a ; sh:node ex:S1 .\n"
         + "".join(f"ex:S{i} a sh:NodeShape ; sh:node ex:S{i + 1} .\n" for i in range(1, n))
@@ -44,16 +44,16 @@ def chain(n: int) -> StarLayerGraph:
     )
 
 
-def linear_chain(length: int) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def linear_chain(length: int) -> StarGraph:
+    graph = StarGraph()
     for i in range(length):
         graph.add((EX[f"n{i}"], EX.base, EX[f"n{i + 1}"]))
         graph.add((EX[f"n{i}"], EX.reach, EX[f"n{i + 1}"]))
     return graph
 
 
-def linear_shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def linear_shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_linear_sparql.ttl"), format="turtle")
     return shapes
 

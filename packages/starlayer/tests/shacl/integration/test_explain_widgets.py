@@ -2,7 +2,7 @@
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import WidgetTrace
 from starlayer.shacl.engine.terms import NS
 
@@ -13,6 +13,7 @@ PREFIXES = (
     "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
 )
 from ._widgets import explain_widgets, select_widget
+
 SHAPES = PREFIXES + """
 ex:S a sh:NodeShape ; sh:property ex:Note, ex:Age, ex:Pinned .
 ex:Note sh:path ex:note ; sh:datatype xsd:string .
@@ -32,7 +33,7 @@ SHORT = ox.Literal("short")
 
 
 def _graph(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=ttl, format="turtle")
     return g
 

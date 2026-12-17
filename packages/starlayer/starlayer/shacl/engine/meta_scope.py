@@ -278,10 +278,10 @@ def after_edit(graph: Any, add: list, remove: list) -> Any:
     No edit: ``graph`` itself."""
     if not add and not remove:
         return graph
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
     from starlayer.shacl.engine.graphs import new_graph
 
-    if isinstance(graph, StarLayerGraph):
+    if isinstance(graph, StarGraph):
         view = graph.copy()
     else:  # a union view of a dataset: its triples as one graph
         view = new_graph(graph)

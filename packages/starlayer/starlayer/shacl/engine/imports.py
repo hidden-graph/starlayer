@@ -1,9 +1,9 @@
 """``owl:imports`` resolution of a shapes graph (SHACL 1.2 Core): the generic rule of ``starlayer.graph.imports`` (``resolve_or_raise``).
 
 ``resolve_imports(shapes_graph, imports_loader, ignore_imports)`` returns the graph to validate against. The caller's graph is
-never modified: the result is the caller's graph itself when nothing is added (a ``StarLayerGraph``), else a new ``StarLayerGraph`` (a copy of the caller's triples plus the imported ones).
+never modified: the result is the caller's graph itself when nothing is added (a ``StarGraph``), else a new ``StarGraph`` (a copy of the caller's triples plus the imported ones).
 
-The settings come from the graph itself (``StarLayerGraph.imports_loader`` / ``ignore_imports``, ``graph.imports.graph_imports``); a
+The settings come from the graph itself (``StarGraph.imports_loader`` / ``ignore_imports``, ``graph.imports.graph_imports``); a
 ``imports_loader`` or ``ignore_imports`` argument overrides them for the call. ``resolve_inputs`` does this for the three graphs of a run.
 
 Every declared ``owl:imports`` must be satisfied (the IRI is a subject of the resulting graph, or a built-in ontology: ``sh:``, SHACL UI,
@@ -24,8 +24,8 @@ from starlayer.graph.imports import (
     SHACL_VOCABULARY,
     ImportProblems,
     builtin_import_keys,
-    is_builtin_import,
     graph_imports,
+    is_builtin_import,
 )
 from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.terms import OWL, engine_view, text
@@ -49,7 +49,7 @@ def _imports_of(graph: Any, imports_loader: Loader | None, ignore_imports: bool 
                 collect: ImportProblems | None = None) -> frozenset:
     return graph_imports(
         graph, imports_loader, ignore_imports, fallback_loader=fallback, collect=collect,
-        view=lambda g: engine_view(g, "imported graph"),  # a loader may return a StarLayerGraph or StarLayerDataset, not an rdflib graph
+        view=lambda g: engine_view(g, "imported graph"),  # a loader may return a StarGraph or StarDataset, not an rdflib graph
         malformed=_malformed, loader_name="imports_loader",
     )
 

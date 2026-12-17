@@ -4,10 +4,11 @@ seconds for a shape with a few dozen properties). The answers must not change, s
 one-property-at-a-time ``select_widget()`` and against the widget expected by hand."""
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as ui_widget_selection
 from starlayer.shacl.ui.widget_selection import SHUI
+
 from ._widgets import select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
@@ -62,7 +63,7 @@ EXPECTED = {
 
 @pytest.fixture(scope="module")
 def graphs():
-    shapes, catalog = StarLayerGraph(), StarLayerGraph()
+    shapes, catalog = StarGraph(), StarGraph()
     shapes.parse(data=SHAPES, format="turtle")
     catalog.parse(data=CATALOG, format="turtle")
     return shapes, catalog
@@ -112,7 +113,7 @@ def test_a_wrong_batch_answer_would_be_noticed(graphs, monkeypatch):
 
 def test_a_data_matcher_with_a_focus_node_still_works(graphs):
     shapes, catalog = graphs
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:age 3 .", format="turtle")
     result = select_widgets(
         node_shape=EX.S, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor"

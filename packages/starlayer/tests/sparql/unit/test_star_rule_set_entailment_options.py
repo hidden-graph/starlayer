@@ -10,7 +10,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache, star_entailment
 from starlayer.graph.execution import union
 from starlayer.sparql import StarRuleSet
@@ -33,8 +33,8 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def _animals(imports: tuple[str, ...] = ()) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _animals(imports: tuple[str, ...] = ()) -> StarGraph:
+    g = StarGraph()
     g.add((n("Dog"), ox.NamedNode(RDFS_NS + "subClassOf"), n("Animal")))
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     for name in imports:
@@ -43,7 +43,7 @@ def _animals(imports: tuple[str, ...] = ()) -> StarLayerGraph:
     return g
 
 
-def _entries(g: StarLayerGraph, settings) -> int:
+def _entries(g: StarGraph, settings) -> int:
     """How many copies of ``g``'s store the object ``settings`` keeps (the shorthand: the shared default object of that regime)."""
     kept = star_entailment.resolve(settings)._kept.get(union.version_of(g.store))
     return len(kept) if kept else 0
@@ -71,7 +71,7 @@ class TestOptionsBoundAndOverridden:
         shown = rules.to_dict()
         assert rules.entailment is settings
         assert shown["entailment"] == {
-            "regimes": [OWL_RL.value], "ont_graph": {"type": "StarLayerGraph", "triples": 2}, "engine": "hermit", "timeout": None,
+            "regimes": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
             "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"], "ignore_imports": True,
         }
         assert shown["entailment"]["imports_loader"].endswith("<lambda>")
@@ -102,7 +102,7 @@ class TestOptionsBoundAndOverridden:
         assert rules.entailment is mine
 
     def test_an_ont_graph_of_the_object_gives_the_reasoner_the_ontology(self):
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
         bound = StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
@@ -191,9 +191,9 @@ class TestTheKeptCopy:
         assert len(rules.infer(g)) == 2 and len(builds) == 4  # "auto" sees the write
 
     def test_a_materialization_refreshes_on_the_same_view_and_is_stale_after_an_ontology_write(self, builds):
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
-        ont = StarLayerGraph()
+        ont = StarGraph()
         rules = StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         kept = rules.materialize(data)
         assert not kept.stale and not len(kept.inferred) and len(builds) == 1
@@ -212,7 +212,7 @@ class TestImportsThroughTheRuleSetsLoader:
             asked.append((iri.value, kind))
             if kind == "rules":
                 return SEEN
-            lib = StarLayerGraph()
+            lib = StarGraph()
             lib.add((iri, RDF_TYPE, ONTOLOGY))
             return lib
 
@@ -238,7 +238,7 @@ class TestImportsThroughTheRuleSetsLoader:
         assert len(StarRuleSet(SEEN, entailment=StarEntailment(ignore_imports=True)).infer(g)) == 0
 
     def test_one_error_lists_the_data_ontology_and_rule_text_imports_together(self):
-        ont = StarLayerGraph()
+        ont = StarGraph()
         ont.add((n("ont"), RDF_TYPE, ONTOLOGY))
         ont.add((n("ont"), IMPORTS, n("ont-lib")))
         g = _animals(("lib",))
@@ -261,7 +261,7 @@ class TestImportsThroughTheRuleSetsLoader:
         def loader(iri, *, kind):
             if kind == "rules":
                 return SEEN
-            lib = StarLayerGraph()
+            lib = StarGraph()
             lib.add((iri, RDF_TYPE, ONTOLOGY))
             return lib
 
@@ -271,7 +271,7 @@ class TestImportsThroughTheRuleSetsLoader:
 
 
 def _lib(iri):
-    lib = StarLayerGraph()
+    lib = StarGraph()
     lib.add((iri, RDF_TYPE, ONTOLOGY))
     return lib
 
@@ -297,7 +297,7 @@ class TestAgreesWithGraphInfer:
         assert set(StarRuleSet(self.TAG).infer(g).triples()) == {(n("rex"), n("in"), n("Dog"))}  # no regime: the graph as it is
 
     def test_the_same_with_an_ont_graph(self):
-        data = StarLayerGraph()
+        data = StarGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
         expected = self._tags(data.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)))

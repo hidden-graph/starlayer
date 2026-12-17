@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ExecutionError, StarLayerError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     ExecutionError,
     ShapeError,
@@ -23,8 +23,8 @@ PFX = (
 )
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 

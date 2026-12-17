@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.execution import union
 
 EX = "http://example.org/"
@@ -28,8 +28,8 @@ def scans(monkeypatch) -> list:
     return calls
 
 
-def _overlapping_dataset() -> StarLayerDataset:
-    ds = StarLayerDataset(default_union=True)
+def _overlapping_dataset() -> StarDataset:
+    ds = StarDataset(default_union=True)
     for g in ("g1", "g2"):
         ds.add((_n("s"), _n("p"), _n("o"), _n(g)))
     return ds
@@ -41,8 +41,8 @@ def test_a_write_to_another_store_does_not_scan_again(scans):
     assert overlap.overlapping(ds.store)
     copy = overlap.store(ds.store)
     assert len(scans) == 1
-    StarLayerDataset().add((_n("a"), _n("b"), _n("c"), _n("g")))
-    StarLayerGraph().add((_n("a"), _n("b"), _n("c")))
+    StarDataset().add((_n("a"), _n("b"), _n("c"), _n("g")))
+    StarGraph().add((_n("a"), _n("b"), _n("c")))
     assert overlap.overlapping(ds.store)
     assert overlap.store(ds.store) is copy
     assert len(scans) == 1
@@ -53,7 +53,7 @@ def test_a_write_through_another_wrapper_of_the_same_store_scans_again(scans):
     overlap = union.Overlap()
     assert overlap.overlapping(ds.store)
     copy = overlap.store(ds.store)
-    StarLayerGraph(ds.as_store(), identifier=_n("g1")).remove((_n("s"), _n("p"), _n("o")))
+    StarGraph(ds.as_store(), identifier=_n("g1")).remove((_n("s"), _n("p"), _n("o")))
     assert not overlap.overlapping(ds.store)
     assert len(scans) == 2
     assert overlap.store(ds.store) is ds.store

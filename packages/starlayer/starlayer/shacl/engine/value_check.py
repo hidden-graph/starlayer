@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from starlayer.graph import StarLayerDataset
+from starlayer.graph import StarDataset
 from starlayer.shacl.engine.candidates import _existing, _link, _property_shape
 from starlayer.shacl.engine.executor import Context, validate_shape_at
 from starlayer.shacl.engine.plan import Plan
@@ -40,7 +40,7 @@ def check_value(
     triple = _link(shape, focus, value)  # a path that cannot be written is refused before any work
     if isinstance(value, Literal) and shape.path.kind == "inverse":
         raise ValueError("a literal cannot be the value of an inverse path: it would be the subject of the triple")
-    if isinstance(data, StarLayerDataset):
+    if isinstance(data, StarDataset):
         data = data.to_graph()
     scratch = data.copy()
     for pattern in _existing(shape, focus):

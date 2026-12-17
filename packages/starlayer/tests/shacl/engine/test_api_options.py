@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import Literal
 from pyoxigraph import NamedNode as URIRef
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import validate as old_validate
@@ -17,8 +17,8 @@ PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 EX = "http://example.org/"
 
 
-def g(ttl: str, ident: str | None = None) -> StarLayerGraph:
-    graph = StarLayerGraph(identifier=URIRef(ident)) if ident else StarLayerGraph()
+def g(ttl: str, ident: str | None = None) -> StarGraph:
+    graph = StarGraph(identifier=URIRef(ident)) if ident else StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
@@ -252,10 +252,10 @@ ex:S a sh:NodeShape ; sh:targetClass ex:C ;
 
 
 def _run_rules_case(**options):
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl import validate
 
-    shapes, data = StarLayerGraph(), StarLayerGraph()
+    shapes, data = StarGraph(), StarGraph()
     shapes.parse(data=_RULE_SHAPES, format="turtle")
     data.parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
     return validate(data, shacl_graph=shapes, meta_shacl=False, **options).conforms

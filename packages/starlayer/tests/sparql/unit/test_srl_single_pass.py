@@ -8,7 +8,7 @@ import random
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.sparql import srl, srl_eval
 
@@ -51,9 +51,9 @@ def _has_blank_node(term) -> bool:
     return isinstance(term, ox.BlankNode)
 
 
-def _graph(seed: int, nodes: int = 6, edges: int = 9) -> StarLayerGraph:
+def _graph(seed: int, nodes: int = 6, edges: int = 9) -> StarGraph:
     rng = random.Random(seed)
-    g = StarLayerGraph()
+    g = StarGraph()
     names = [ox.NamedNode(f"{EX}n{i}") for i in range(nodes)]
     integer = ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")
     for _ in range(edges):
@@ -154,7 +154,7 @@ def test_the_size_of_the_evaluation_graph_is_right_after_every_way_of_adding_to_
 
 def test_a_blank_node_is_new_for_each_solution_and_shared_within_one():
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["a blank node in the head, shared by the head's triples"])
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :edge :b , :c . :b :edge :c .", format="turtle")
     inferred = ruleset.infer(g)
     assert len(inferred) == 6
@@ -179,7 +179,7 @@ def test_an_expression_that_is_new_each_time_is_new_for_each_solution():
 
 def test_what_the_base_graph_has_is_not_inferred_by_a_direct_insert():
     ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :p ?b }")
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b , :c . :a :q :b .", format="turtle")
     inferred = ruleset.infer(g)
     assert set(inferred) == {(ox.NamedNode(EX + "a"), ox.NamedNode(EX + "q"), ox.NamedNode(EX + "c"))}
@@ -187,7 +187,7 @@ def test_what_the_base_graph_has_is_not_inferred_by_a_direct_insert():
 
 def test_the_rule_sets_own_data_is_inferred_only_when_the_graph_lacks_it():
     ruleset = srl.StarRuleSet(PRELUDE + "DATA { :a :p :b . :a :p :new }\nRULE { ?a :q ?b } WHERE { ?a :p ?b }")
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b .", format="turtle")
     local = lambda triples: {tuple(term.value.removeprefix(EX) for term in t) for t in triples}  # noqa: E731
     assert local(ruleset.infer(g)) == {("a", "p", "new"), ("a", "q", "b"), ("a", "q", "new")}

@@ -50,7 +50,7 @@ TREE_CASES = [c for c in CASES if c.id in {
 
 
 def _salg_terms(graph) -> set[str]:
-    """Every ``salg:`` IRI (or literal datatype) in a graph of rdflib terms or of pyoxigraph terms (an ``StarLayerGraph``)."""
+    """Every ``salg:`` IRI (or literal datatype) in a graph of rdflib terms or of pyoxigraph terms (an ``StarGraph``)."""
     import pyoxigraph as ox
 
     found = set()

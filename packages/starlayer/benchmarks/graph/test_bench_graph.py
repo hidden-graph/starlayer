@@ -1,7 +1,7 @@
 """
 benchmarks/graph/test_bench_graph.py
 
-pytest-benchmark regression guards for StarLayerGraph's hot paths. These
+pytest-benchmark regression guards for StarGraph's hot paths. These
 live outside `testpaths` (packages/starlayer/tests), so a bare `pytest`
 run never collects them - invoke explicitly:
 
@@ -21,13 +21,13 @@ import pytest
 pytest.importorskip("pytest_benchmark", reason='needs the benchmark extra: pip install -e ".[benchmark]"')
 
 from bench_inmemory import plain_triples, tt_triples
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 N = 2000
 
 
 def _insert(triples):
-    g = StarLayerGraph()
+    g = StarGraph()
     for t in triples:
         g.add(t)
     return g

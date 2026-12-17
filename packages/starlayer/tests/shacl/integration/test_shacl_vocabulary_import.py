@@ -5,15 +5,15 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def _graph(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 SHAPES = "ex:Shapes a owl:Ontology ; owl:imports sh: . ex:Person a sh:ShapeClass ; sh:property [ sh:path ex:name ; sh:minCount 1 ] ."
@@ -66,7 +66,7 @@ BUILT_IN = sorted(
 )
 
 
-def _importing(iri: str) -> StarLayerGraph:
+def _importing(iri: str) -> StarGraph:
     return _graph(f"ex:Shapes a owl:Ontology ; owl:imports <{iri}> . ex:Person a sh:ShapeClass ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
 
 

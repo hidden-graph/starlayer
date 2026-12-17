@@ -53,19 +53,19 @@ def test_checked_inference_result_is_a_rules_result_with_a_validation() -> None:
 def test_validate_builds_report_text_only_when_read(monkeypatch) -> None:
     """``report_text`` is the costly part of a result (about half of a ``validate()`` call on small data); callers that read ``conforms`` or
     the report graph never pay for it, and the text is built once."""
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
     from starlayer.shacl import validate
     from starlayer.shacl.engine import text as engine_text
 
     calls = []
     original = engine_text.report_text
     monkeypatch.setattr(engine_text, "report_text", lambda *a, **k: calls.append(1) or original(*a, **k))
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> . ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .",
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     result = validate(data, shapes)
     assert result.conforms is False and result.report_graph is not None
     assert calls == []

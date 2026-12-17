@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from starlayer.errors import ExecutionError, ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine.imports import declared_imports, resolve_imports
 from starlayer.shacl.engine.meta import META_ERROR_PREFIX, meta_validate
 from starlayer.shacl.engine.terms import OWL, RDF
@@ -13,8 +13,8 @@ from starlayer.shacl.engine.terms import OWL, RDF
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
 
 
-def _g(ttl: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + ttl, format="turtle")
+def _g(ttl: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + ttl, format="turtle")
 
 
 GOOD = [
@@ -87,7 +87,7 @@ def test_engine_validate_is_injectable():
 APP, V2, COMPANY, BASE = (URIRef(f"http://example.com/shapes/{n}") for n in ("myapp", "company/v2", "company", "base"))
 
 
-def _app() -> StarLayerGraph:
+def _app() -> StarGraph:
     return _g("<http://example.com/shapes/myapp> owl:imports <http://example.com/shapes/company/v2> . ex:A a sh:NodeShape .")
 
 
@@ -175,10 +175,10 @@ def test_declared_imports_dedups_in_order():
 
 
 def test_the_error_names_the_shape_and_property_of_each_problem():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.shacl.engine.meta import meta_validate
 
-    shapes = StarLayerGraph().parse(
+    shapes = StarGraph().parse(
         data="""@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
         ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:datatype xsd:string, xsd:integer ] .""",
         format="turtle",

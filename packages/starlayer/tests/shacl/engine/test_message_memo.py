@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import text
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.executor import Result
@@ -21,8 +21,8 @@ SHAPES = (
 DATA = " ".join(f'ex:n{i} a ex:C ; ex:age "x{i % 2}" ; ex:flag true .' for i in range(6))
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 

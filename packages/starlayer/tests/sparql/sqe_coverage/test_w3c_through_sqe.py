@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 import pytest
-from starlayer.graph import StarLayerGraph, isomorphic
+from starlayer.graph import StarGraph, isomorphic
 from starlayer.graph.execution.sparql_text import strip_version_directive
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_engine
 from starlayer.sparql import sparql_to_tree, tree_to_sparql
@@ -77,7 +77,7 @@ def run_entry(entry) -> None:
         data.parse(data=entry.read(entry.data_file), format=_data_format(entry))
     result_text = entry.read(entry.result_file)
     if entry.result_file.endswith(".ttl"):
-        expected = StarLayerGraph()
+        expected = StarGraph()
         expected.parse(data=result_text, format="turtle")
         actual = data.query(regenerated).graph
         assert isomorphic(actual, expected)

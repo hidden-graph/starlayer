@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph, ordinals
+from starlayer.graph import StarGraph, ordinals
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import RDF, BNode, URIRef
 from starlayer.graph.manchester.parser import parse_manchester
@@ -46,13 +46,13 @@ EquivalentClasses: A, B
 """
 
 
-def _graph(text: str = TEXT) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(text: str = TEXT) -> StarGraph:
+    g = StarGraph()
     g.extend(list(manchester_to_tree(text)))
     return g
 
 
-def _types(g: StarLayerGraph, cls: URIRef):
+def _types(g: StarGraph, cls: URIRef):
     return sorted(g.subjects(RDF.type, cls), key=str)
 
 
@@ -154,7 +154,7 @@ def _roundtrips(g) -> str:
 
 def test_append_to_the_subclassof_clause_is_the_guide_edit():
     """Guide 06.03.3: ``hasWheelCount some xsd:integer`` becomes the second superclass of ``Car``."""
-    g = manchester_to_tree(GUIDE, tree_graph=StarLayerGraph())
+    g = manchester_to_tree(GUIDE, tree_graph=StarGraph())
     ordinals.append(g, _car_clause(g), MANCH.items, _some(g))
     text = _roundtrips(g)
     assert f"SubClassOf: <{EX}Vehicle>, <{EX}hasWheelCount> some <http://www.w3.org/2001/XMLSchema#integer>" in text
@@ -163,7 +163,7 @@ def test_append_to_the_subclassof_clause_is_the_guide_edit():
 
 
 def test_insert_remove_and_replace_render_and_reparse():
-    g = manchester_to_tree(GUIDE, tree_graph=StarLayerGraph())
+    g = manchester_to_tree(GUIDE, tree_graph=StarGraph())
     clause = _car_clause(g)
     ordinals.insert_at(g, clause, MANCH.items, 0, _some(g, "first"))
     text = tree_to_manchester(g)

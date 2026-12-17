@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.shacl import StarShaclProcessor
 from tests.support.datasets import dataset_of
@@ -32,8 +32,8 @@ SHAPES = PERSON_SHAPE
 A, REX = ox.NamedNode(EX + "a"), ox.NamedNode(EX + "b")  # REX: the RDFS-entailed Person; A: the OWL-only one
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 

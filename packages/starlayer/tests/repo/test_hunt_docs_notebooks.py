@@ -44,7 +44,7 @@ def test_no_guide_describes_a_rename_to_itself():
 def test_guide_01_names_the_class_and_does_not_call_it_a_working_name():
     t = _text("01.01-getting-started.ipynb")
     assert "working name" not in t
-    assert "`StarLayerGraph`" in t
+    assert "`StarGraph`" in t
 
 
 def test_guide_05a_names_an_existing_validation_function():
@@ -63,10 +63,10 @@ def test_guides_have_no_empty_code_span_and_registry_functions_return_one_class(
     import inspect
 
     from starlayer import starontology as so
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
     assert list(inspect.signature(so.get_ontology_graph).parameters) == ["name"]
-    assert isinstance(so.get_ontology_graph("skos_owl"), StarLayerGraph)
+    assert isinstance(so.get_ontology_graph("skos_owl"), StarGraph)
     assert "keyword to ask for" not in _text("05.10-shacl-profiling.ipynb")
 
 
@@ -75,10 +75,10 @@ def test_guide_04_does_not_say_node_kind_delegates_to_pyshacl():
 
 
 def test_guides_02b_02c_do_not_say_query_entailment_raises():
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
     from starlayer.graph import ENTAILMENT
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data="@prefix ex: <http://e.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:A rdfs:subClassOf ex:B . ex:x a ex:A .",
         format="turtle",
@@ -103,11 +103,11 @@ def test_guide_04_names_the_rule_error_class_that_exists():
 
 
 def test_guide_06b_service_silent_row_claim_matches_behaviour():
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        rows = list(StarLayerGraph().query("SELECT ?p WHERE { SERVICE SILENT <http://localhost:1/query> { ?p a <http://e.org/P> } }"))
+        rows = list(StarGraph().query("SELECT ?p WHERE { SERVICE SILENT <http://localhost:1/query> { ?p a <http://e.org/P> } }"))
     assert len(rows) == 1 and rows[0][0] is None
     assert "returns no rows" not in _text("07.02-where-the-data-lives.ipynb")
 
@@ -123,10 +123,10 @@ def test_guide_05_09_section_references_point_at_the_right_sections():
 
 
 def test_guide_05b_scope_matches_what_the_encoder_accepts():
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
     from starlayer.sparql import sqe
 
     for q in ("DESCRIBE <urn:a>", "INSERT DATA { <urn:a> <urn:p> <urn:b> }", "CLEAR ALL"):
-        tree, root = sparql_to_tree(q, StarLayerGraph())
+        tree, root = sparql_to_tree(q, StarGraph())
         assert tree_to_sparql(tree, root).startswith(q.split()[0])
     assert "does not cover `DESCRIBE`" not in _text("06.02-sparql-queries-updates-and-rules-as-rdf.ipynb")

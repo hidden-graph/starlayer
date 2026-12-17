@@ -25,8 +25,8 @@ from starlayer import starontology
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 
 from .._oxterms import RDF
-from .vocab import SQE
 from ..expr_validation import rdfs_entailed_copy, rdfs_schema
+from .vocab import SQE
 
 if TYPE_CHECKING:
     from starlayer.shacl.results import ValidationReport
@@ -53,7 +53,7 @@ def _entailed_copy(data_graph: Any) -> Any:
 
 @functools.lru_cache(maxsize=1)
 def _shapes_graph() -> Any:
-    """The ``StarLayerGraph`` combining ``sqe:``'s own shapes with the shared expression shapes (``spexpr:``; see
+    """The ``StarGraph`` combining ``sqe:``'s own shapes with the shared expression shapes (``spexpr:``; see
     ``..expr_validation``), built once: validation never changes its shapes graph. Nothing here comes from ``salg:``."""
     from ..expr_validation import shapes_graph as spexpr_shapes_graph
 
@@ -66,7 +66,7 @@ _PLANS: dict = {}  # the parsed Plan of ``_shapes_graph()``, kept across calls (
 
 
 def _ontology_graph() -> Any:
-    """A fresh ``StarLayerGraph`` combining ``sqe:``'s own RDFS ontology with the shared ``spexpr:`` one, which
+    """A fresh ``StarGraph`` combining ``sqe:``'s own RDFS ontology with the shared ``spexpr:`` one, which
     the RDFS-subclass entailment behind ``sh:node spexpr:ExpressionShape`` depends on."""
     from ..expr_validation import ontology_graph as spexpr_ontology_graph
 
@@ -212,14 +212,14 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
     rules in the document, and an imported rule can add a dependency that makes them unorderable.
 
     Args:
-        tree_graph: The ``sqe:`` RDF graph (a ``StarLayerGraph``) to validate.
+        tree_graph: The ``sqe:`` RDF graph (a ``StarGraph``) to validate.
 
     Returns:
         The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with any text or ordering problem added; it is
         not iterable, so read ``conforms``, ``report_text`` and the rest by name.
     """
-    from ._memtree import as_engine_graph
     from ..srl import _rule_set_problems
+    from ._memtree import as_engine_graph
 
     report = _tolerate_unresolved_imports(_validate_shapes(tree_graph))
     if any(shape not in _WELL_FORMEDNESS_SHAPES for shape in _violated_shapes(report)):

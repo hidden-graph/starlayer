@@ -35,7 +35,7 @@ sys.path[:0] = [str(REPO_ROOT / "packages/starlayer"), str(REPO_ROOT / "tools/kg
 
 from _docs_ref import REPO_BLOB  # noqa: E402
 from starlayer.graph import RDF, RDFS, Namespace  # noqa: E402
-from starlayer.graph import StarLayerDataset as Dataset  # noqa: E402
+from starlayer.graph import StarDataset as Dataset  # noqa: E402
 
 CODEKG_PATH = REPO_ROOT / "tools/kg/codekg/codekg.trig"
 OUT_DIR = REPO_ROOT / "docs/generated"

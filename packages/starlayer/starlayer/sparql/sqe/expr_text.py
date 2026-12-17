@@ -2,7 +2,7 @@
 text, working straight from the RDF tree.
 
 The tree is read through the graph methods ``predicate_objects``, ``objects``, ``value``, ``items`` and ``in``, so the graph is
-a ``StarLayerGraph`` or a ``TreeIndex``; terms are pyoxigraph terms. The earlier route through rdflib's ``translateAlgebra``
+a ``StarGraph`` or a ``TreeIndex``; terms are pyoxigraph terms. The earlier route through rdflib's ``translateAlgebra``
 had no rendering for aggregates, EXISTS bodies, the SPARQL 1.2 builtins or unary operators.
 """
 

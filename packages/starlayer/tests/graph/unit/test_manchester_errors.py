@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError, StarLayerError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.manchester._ox_terms import OWL, RDF, RDFS
 from starlayer.graph.manchester.parser import parse_manchester
 from starlayer.graph.manchester.serializer import serialize_manchester
@@ -62,11 +62,11 @@ def test_a_second_document_is_a_value_error():
 
 def test_graph_without_a_document_is_a_value_error():
     with pytest.raises(ValueError, match='manch:OntologyDocument'):
-        M.tree_to_manchester(StarLayerGraph())
+        M.tree_to_manchester(StarGraph())
 
 
 def test_unrecognized_class_expression_is_an_owl_format_error():
-    g = StarLayerGraph()
+    g = StarGraph()
     a = ox.NamedNode('http://e/A')
     g.add((a, RDF.type, OWL.Class))
     g.add((a, RDFS.subClassOf, ox.BlankNode()))
@@ -76,7 +76,7 @@ def test_unrecognized_class_expression_is_an_owl_format_error():
 
 
 def test_restriction_without_property_is_an_owl_format_error():
-    g = StarLayerGraph()
+    g = StarGraph()
     a, r = ox.NamedNode('http://e/A'), ox.BlankNode()
     g.add((a, RDF.type, OWL.Class))
     g.add((a, RDFS.subClassOf, r))
@@ -87,7 +87,7 @@ def test_restriction_without_property_is_an_owl_format_error():
 
 
 def test_render_gap_is_an_unsupported_execution_error():
-    g = StarLayerGraph()
+    g = StarGraph()
     a = ox.NamedNode('http://e/A')
     g.add((a, RDF.type, OWL.Class))
     g.add((a, RDFS.label, ox.Literal('x', language='en', direction=ox.BaseDirection.LTR)))

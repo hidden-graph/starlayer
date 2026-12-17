@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph, ordinals
+from starlayer.graph import StarGraph, ordinals
 from starlayer.graph.rdfc import rdfc10_hash
 
 EX = "http://example.org/"
@@ -26,14 +26,14 @@ def _int(n) -> ox.Literal:
 
 
 def _three():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     nodes = [_node(g) for _ in range(3)]
     ordinals.write_ordered(g, PARENT, P, nodes)
     return g, nodes
 
 
 def test_write_and_read_in_order_with_literals_and_named_nodes_wrapped():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     a, b = _node(g), _node(g)
     members = [b, ox.Literal("x"), ox.NamedNode(EX + "n"), a]
     ordinals.write_ordered(g, PARENT, P, members)
@@ -44,11 +44,11 @@ def test_write_and_read_in_order_with_literals_and_named_nodes_wrapped():
 
 
 def test_no_children_is_an_empty_list():
-    assert ordinals.ordered_items(StarLayerGraph(prefixes={}), PARENT, P) == []
+    assert ordinals.ordered_items(StarGraph(prefixes={}), PARENT, P) == []
 
 
 def test_order_is_ascending_ordinal_whatever_the_insertion_order():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     nodes = [_node(g) for _ in range(3)]
     for n, number in zip(nodes, (7, 2, 40), strict=True):
         g.add((PARENT, P, n))
@@ -57,7 +57,7 @@ def test_order_is_ascending_ordinal_whatever_the_insertion_order():
 
 
 def test_a_tie_raises_a_format_error_and_is_not_broken_by_label():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     for _ in range(2):
         n = _node(g)
         g.add((PARENT, P, n))
@@ -68,7 +68,7 @@ def test_a_tie_raises_a_format_error_and_is_not_broken_by_label():
 
 
 def test_a_missing_ordinal_raises():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     n = _node(g)
     g.add((PARENT, P, n))
     with pytest.raises(FormatError, match="0 tree:ord"):
@@ -77,7 +77,7 @@ def test_a_missing_ordinal_raises():
 
 @pytest.mark.parametrize("bad", [ox.Literal("x"), ox.Literal("1.5", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#decimal")), _int(-1)])
 def test_a_non_integer_or_negative_ordinal_raises(bad):
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     n = _node(g)
     g.add((PARENT, P, n))
     g.add((n, ordinals.ORD, bad))
@@ -86,11 +86,11 @@ def test_a_non_integer_or_negative_ordinal_raises(bad):
 
 
 def test_a_named_node_that_is_not_in_an_item_and_an_item_without_a_value_raise():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     g.add((PARENT, P, ox.NamedNode(EX + "n")))
     with pytest.raises(FormatError, match="Item"):
         ordinals.ordered_items(g, PARENT, P)
-    h = StarLayerGraph(prefixes={})
+    h = StarGraph(prefixes={})
     item = ox.BlankNode()
     h.add((PARENT, P, item))
     h.add((item, ordinals.RDF_TYPE, ordinals.ITEM))
@@ -117,7 +117,7 @@ def test_append_insert_remove_replace():
 
 
 def test_edits_on_an_empty_sequence_and_items():
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     ordinals.append(g, PARENT, P, ox.Literal("x"))
     ordinals.insert_at(g, PARENT, P, 0, ox.NamedNode(EX + "n"))
     assert ordinals.ordered_items(g, PARENT, P) == [ox.NamedNode(EX + "n"), ox.Literal("x")]
@@ -154,7 +154,7 @@ def test_renumber_dense_refuses_a_node_with_two_parents_and_a_tie():
 def test_a_tree_and_its_renumbered_copy_hash_equal_and_a_gap_changes_the_hash():
     """Removing a middle child leaves a gap, so the hash differs from the tree written fresh; renumbering restores equality."""
     def build(kind):
-        g = StarLayerGraph(prefixes={})
+        g = StarGraph(prefixes={})
         parent = ox.NamedNode(EX + "parent")
         members = [ox.Literal(str(i)) for i in range(3)] if kind != "short" else [ox.Literal("0"), ox.Literal("2")]
         ordinals.write_ordered(g, parent, P, members)

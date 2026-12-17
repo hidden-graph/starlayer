@@ -808,7 +808,7 @@ def derive_shape(
 ) -> Any:
     """Derive one closed ``sh:NodeShape`` from the data: a StarLayer feature, not part of SHACL. It exists so that a shape can be
     started from the data that is already there and then edited, instead of written from nothing. Returns a new
-    ``StarLayerGraph`` with ``graph``'s prefixes plus ``sh`` and nothing but that shape (and its property shapes); ``graph`` is
+    ``StarGraph`` with ``graph``'s prefixes plus ``sh`` and nothing but that shape (and its property shapes); ``graph`` is
     never changed.
 
     Without a template give exactly one of ``cls`` and ``node``. With ``cls`` the shape has ``sh:targetClass`` and describes all instances of the
@@ -868,10 +868,9 @@ def derive_shape(
         TypeError: a term is an rdflib term or of a kind the argument does not take, or a graph is not a StarLayer graph.
     """
     data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph")
+    from starlayer.graph.entailment import star_entailment
     from starlayer.graph.imports import ImportProblems
     from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
-
-    from starlayer.graph.entailment import star_entailment
 
     settings = star_entailment.resolve(entailment)
     imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
@@ -912,9 +911,9 @@ def derive_shape(
     elif not any(True for _ in data.triples((target.term, None, None))):
         raise ValueError(f"no triples with {target.term} as subject in the graph")
 
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    out = StarLayerGraph(prefixes=dict(graph.prefixes))
+    out = StarGraph(prefixes=dict(graph.prefixes))
     out.prefixes.setdefault("sh", _SH_NS)
     mint = _Minter(f"{target.kind}|{target.term}")
     if template is not None:

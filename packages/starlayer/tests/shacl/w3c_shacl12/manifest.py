@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import pyoxigraph as ox
-from starlayer.graph import RDF, StarLayerGraph
+from starlayer.graph import RDF, StarGraph
 from tests.support.lexical_graph import LexicalGraph
 
 from .namespaces import MF
@@ -45,7 +45,7 @@ def uri_to_path(iri: URIRef) -> Path:
 def load_document(path: Path) -> Graph:
     """Parse ``path`` as Turtle 1.2, cached, with its own file:// IRI as base.
 
-    Uses ``format="turtle"`` (StarLayerGraph's own RDF-1.2-aware parser,
+    Uses ``format="turtle"`` (StarGraph's own RDF-1.2-aware parser,
     ``starlayer.graph.manchester.turtle_parser.StarLayerTurtleParser``), not plain
     ``"turtle"`` - confirmed empirically that several suite fixtures use
     genuine RDF 1.2 Turtle syntax plain rdflib's parser rejects outright:
@@ -62,7 +62,7 @@ def load_document(path: Path) -> Graph:
     path = path.resolve()
     if path not in _DOCUMENT_CACHE:
         # Parsed with pyoxigraph's parser directly and kept as pyoxigraph terms in a LexicalGraph: the parser keeps the lexical forms as written
-        # ("4.0"^^xsd:decimal), which an StarLayerGraph would rewrite on storage; a W3C expected report must be read as written.
+        # ("4.0"^^xsd:decimal), which a StarGraph would rewrite on storage; a W3C expected report must be read as written.
         graph = LexicalGraph()
         for quad in ox.parse(path=str(path), format=ox.RdfFormat.TURTLE, base_iri=file_uri(path).value):
             graph.add((quad.subject, quad.predicate, quad.object))
@@ -70,11 +70,11 @@ def load_document(path: Path) -> Graph:
     return _DOCUMENT_CACHE[path]
 
 
-def clone_graph(source: Graph, new_graph=StarLayerGraph) -> StarLayerGraph:
-    """Return an independent copy of a StarLayerGraph.
+def clone_graph(source: Graph, new_graph=StarGraph) -> StarGraph:
+    """Return an independent copy of a StarGraph.
 
     ``new_graph`` is the factory for the empty graph copied into - the default
-    in-memory ``StarLayerGraph`` unless a suite is being run through another
+    in-memory ``StarGraph`` unless a suite is being run through another
     store (see stores.py).
 
     Round-trips through the public ``.triples()`` view (real, decoded

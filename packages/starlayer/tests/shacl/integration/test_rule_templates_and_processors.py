@@ -7,7 +7,7 @@ named after the local name of its ``sh:path``. A required parameter without a va
 """
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.errors import raises_kind
 from tests.support.terms import Namespace, lit
@@ -22,8 +22,8 @@ PREFIXES = """
 """
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def _graph(turtle: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PREFIXES + turtle, format="turtle")
     return graph
 
@@ -216,9 +216,9 @@ class TestRuleProcessor:
 
 def test_a_rule_processor_does_not_stop_the_shapes_from_being_checked_or_validated() -> None:
     """The shapes are correct: the meta check only notes (Info) that StarLayer has no processor, and validation without rules runs."""
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
         @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> .
@@ -227,7 +227,7 @@ def test_a_rule_processor_does_not_stop_the_shapes_from_being_checked_or_validat
         """,
         format="turtle",
     )
-    data = StarLayerGraph()
+    data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:x a ex:T .", format="turtle")
     processor = StarShaclProcessor(shacl_graph=shapes)
     assert processor.validate(data_graph=data, meta_shacl=True, rules=False).conforms

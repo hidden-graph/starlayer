@@ -1,5 +1,5 @@
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import to_engine
 from tests.support.terms import Namespace
@@ -9,16 +9,16 @@ from ._shape_loader import load_shape
 EX = Namespace("http://example.org/")
 
 
-def _build_reach_graph() -> StarLayerGraph:
-    g = StarLayerGraph()
+def _build_reach_graph() -> StarGraph:
+    g = StarGraph()
     g.add((EX.a, EX.reach, EX.b))
     g.add((EX.b, EX.reach, EX.c))
     g.add((EX.c, EX.reach, EX.d))
     return g
 
 
-def _build_reach_shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _build_reach_shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_sparql.ttl"), format="turtle")
     return shapes
 
@@ -43,13 +43,13 @@ def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
     # triple-term identity (the same (s, ex:reach, o) fact re-derived across
     # iterations must collapse to the same content-addressed value, not
     # duplicate or grow without bound).
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.a, EX.reach, EX.b))
     data.add((EX.b, EX.reach, EX.c))
     data.add((EX.c, EX.reach, EX.d))
     data.add((EX.d, EX.reach, EX.a))
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_witness_triple_term.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
@@ -72,7 +72,7 @@ def test_rule_iteration_converges_on_non_cyclic_multi_branch_diamond() -> None:
     # cycle also holds for ordinary branching/merging structure with no
     # cycle at all, and that a-reaches-d (derivable via two distinct paths)
     # appears exactly once, not duplicated per path.
-    data = StarLayerGraph()
+    data = StarGraph()
     data.add((EX.a, EX.reach, EX.b))
     data.add((EX.a, EX.reach, EX.c))
     data.add((EX.b, EX.reach, EX.d))
@@ -90,8 +90,8 @@ def test_rule_iteration_converges_on_non_cyclic_multi_branch_diamond() -> None:
     assert len(list(data.triples((EX.a, EX.reach, EX.d)))) == 1
 
 
-def _build_linear_chain(length: int) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _build_linear_chain(length: int) -> StarGraph:
+    g = StarGraph()
     for i in range(length):
         g.add((EX[f"n{i}"], EX.base, EX[f"n{i + 1}"]))
         g.add((EX[f"n{i}"], EX.reach, EX[f"n{i + 1}"]))
@@ -106,7 +106,7 @@ def _build_linear_chain(length: int) -> StarLayerGraph:
 def _linear_rules(data, max_iterations=1000, max_triples=None):
     from starlayer.shacl.engine.rules import apply_rules
 
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_linear_sparql.ttl"), format="turtle")
     return apply_rules(data, shapes, max_iterations=max_iterations, max_triples=max_triples)
 

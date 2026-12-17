@@ -181,8 +181,8 @@ def report_results(report_graph: Any) -> tuple[ReportResult, ...]:
     """The top-level results of every ``sh:ValidationReport`` in ``report_graph`` (its ``sh:result`` values), most severe first, then by
     focus, path, component, value and source shape text, so the order never depends on how the store enumerates.
 
-    ``report_graph`` is a ``StarLayerGraph``, ``StarLayerDataset`` or store, as for the other entry points (an rdflib graph is a
-    ``TypeError`` naming ``StarLayerGraph.from_rdflib``); it is not changed. Nested ``sh:detail`` results are in ``ReportResult.details``
+    ``report_graph`` is a ``StarGraph``, ``StarDataset`` or store, as for the other entry points (an rdflib graph is a
+    ``TypeError`` naming ``StarGraph.from_rdflib``); it is not changed. Nested ``sh:detail`` results are in ``ReportResult.details``
     and are not listed here."""
     graph = engine_view(report_graph, "report graph")
     nodes = {

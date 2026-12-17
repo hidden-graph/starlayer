@@ -7,7 +7,7 @@ import json
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
 DATA = '<urn:a> <urn:p> "x"@en--rtl, "y"@fr, 5, <<( <urn:s> <urn:p> <urn:o> )>>, _:b, "q\\"u,o\\nte" .'
 SELECT = "SELECT ?s ?o ?u WHERE { ?s <urn:p> ?o OPTIONAL { ?s <urn:zz> ?u } }"
@@ -15,7 +15,7 @@ SELECT = "SELECT ?s ?o ?u WHERE { ?s <urn:p> ?o OPTIONAL { ?s <urn:zz> ?u } }"
 
 @pytest.fixture
 def g():
-    graph = StarLayerGraph()
+    graph = StarGraph()
     graph.parse(data=DATA, format="turtle")
     return graph
 
@@ -109,7 +109,7 @@ def test_reading_rows_or_triples_of_the_wrong_query_form_is_a_value_error(g):
 
 
 def _people():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='@prefix ex: <http://example.org/> . ex:alice ex:knows ex:bob ; ex:name "Alice"@en .', format="turtle")
     return g
 
@@ -124,7 +124,7 @@ def test_a_select_result_is_its_variables_and_rows_as_text_to_dict_with_whole_ir
 
 
 def test_a_row_is_its_bound_variables_and_an_unprefixed_iri_is_in_angle_brackets():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<http://nowhere.test/a> <http://nowhere.test/p> <http://nowhere.test/b> .", format="turtle")
     row = g.query("SELECT ?o WHERE { ?s ?p ?o }").rows[0]
     assert row.to_dict() == {"o": "http://nowhere.test/b"}
@@ -160,7 +160,7 @@ def test_prefixes_true_adds_the_prefixes_used_and_only_those():
 
 
 def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='@prefix ex: <http://example.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ex:a ex:p 5, "x", "hi"@en--ltr .', format="turtle")
     rows = json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(typed=True))["rows"]
     assert {"o": {"value": "5", "datatype": "xsd:integer"}} in rows
@@ -187,7 +187,7 @@ def test_an_ask_result_is_true_or_false_and_a_construct_result_is_a_table_of_tri
 
 
 def test_a_line_break_in_a_literal_is_shown_as_backslash_n_so_the_columns_stay_aligned():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data='<urn:a> <urn:p> "one\\ntwo" .', format="turtle")
     assert g.query("SELECT ?o WHERE { ?s ?p ?o }").to_table().splitlines()[-1] == "one\\ntwo"
 

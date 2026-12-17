@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import (
     DEPTH_LIMIT,
     FormField,
@@ -33,8 +33,8 @@ PFX = (
 )
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 SHAPES = """
@@ -812,9 +812,9 @@ READ_ONLY_GRAPHS = "ex:S a sh:NodeShape ; sh:property ex:Mail . ex:Mail sh:path 
 
 
 def _dataset():
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.graph("http://example.org/own").parse(data=PFX + 'ex:ada ex:mail "own@x" .', format="turtle")
     ds.graph("http://example.org/hr").parse(data=PFX + 'ex:ada ex:mail "hr@x", "own@x" .', format="turtle")
     return ds

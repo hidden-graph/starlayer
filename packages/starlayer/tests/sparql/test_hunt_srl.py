@@ -3,15 +3,15 @@
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import srl
 
 PRE = "PREFIX : <http://e/>\n"
 XSD = "http://www.w3.org/2001/XMLSchema#"
 
 
-def _data(update: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _data(update: str) -> StarGraph:
+    g = StarGraph()
     g.update(PRE + "INSERT DATA { " + update + " }")
     return g
 
@@ -21,7 +21,7 @@ def _lit(value, datatype):
 
 
 def _g(*triples):
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     for s, p, o in triples:
         g.add((ox.NamedNode("http://e/" + s), ox.NamedNode("http://e/" + p), o))
     return g
@@ -185,7 +185,7 @@ def test_a_triple_term_with_a_triple_term_subject_is_rejected():
     for text in ("RULE { ?x :q " + nested + " } WHERE { ?x :p ?y }", "DATA { :a :p <<( <<( :a :b :c )>> :p :b )>> }"):
         rs = srl.StarRuleSet(PRE + text)  # it loads; running it is refused
         with pytest.raises(FormatError):
-            rs.infer(StarLayerGraph())
+            rs.infer(StarGraph())
 
 
 def test_a_nested_triple_term_in_object_position_is_fine():
@@ -196,7 +196,7 @@ def test_a_data_triple_with_a_literal_subject_is_an_srl_error():
     # the srl: shapes reject it at parse; with validate=False it is still caught when the rules run
     rs = srl.StarRuleSet(PRE + "DATA { \"a\" :p :b }")
     with pytest.raises((ExecutionError, FormatError)):
-        rs.infer(StarLayerGraph())
+        rs.infer(StarGraph())
 
 
 # ---- evaluation robustness ------------------------------------------------------
@@ -224,7 +224,7 @@ def test_a_variable_named_like_the_internal_target_evaluates():
 def test_a_variable_name_above_the_bmp_is_refused_when_the_rules_run():
     rs = srl.StarRuleSet(PRE + "RULE { ?s :r ?\U00010000 } WHERE { ?s :p ?\U00010000 }")  # it loads
     with pytest.raises(FormatError, match="unsupported_variable_name"):
-        rs.infer(StarLayerGraph())
+        rs.infer(StarGraph())
 
 
 # ---- rdflib graphs and direction-tagged literals ----------------------------------
@@ -239,7 +239,7 @@ def test_every_single_triple_deletion_decodes_or_raises_a_decode_or_format_error
     g, root = srl._ruleset_to_tree(rs)
     triples = list(g)
     for dropped in triples:
-        g2 = StarLayerGraph()
+        g2 = StarGraph()
         g2.extend([t for t in triples if t != dropped])
         try:
             srl._tree_to_ruleset(g2, root)

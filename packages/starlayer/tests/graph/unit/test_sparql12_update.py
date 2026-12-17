@@ -1,5 +1,5 @@
 """
-Integration tests for StarLayerGraph.update() with SPARQL 1.2 triple-term syntax.
+Integration tests for StarGraph.update() with SPARQL 1.2 triple-term syntax.
 
 Covers:
   U1 — DELETE WHERE with triple term in WHERE clause
@@ -11,9 +11,9 @@ Covers:
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 
-# StarLayerGraph stores and returns pyoxigraph terms; the expected values below are written the same way.
+# StarGraph stores and returns pyoxigraph terms; the expected values below are written the same way.
 NamedNode = ox.NamedNode
 TripleTerm = ox.Triple
 
@@ -35,7 +35,7 @@ DATASET = """
 
 @pytest.fixture
 def g():
-    sg = StarLayerGraph()
+    sg = StarGraph()
     sg.parse(data=DATASET, format='turtle')
     return sg
 
@@ -227,7 +227,7 @@ class TestU4DeletingOneReifierLeavesTheOthers:
 
     @pytest.fixture
     def shared(self):
-        sg = StarLayerGraph()
+        sg = StarGraph()
         sg.parse(data=SHARED, format='turtle')
         return sg
 

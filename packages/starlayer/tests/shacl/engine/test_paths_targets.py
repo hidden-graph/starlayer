@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pyoxigraph import Literal
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import paths as _paths
 from starlayer.shacl.engine import targets as _targets
 from starlayer.shacl.engine.terms import NS as Namespace
@@ -25,11 +25,11 @@ PFX = """@prefix ex: <http://example.com/ns#> . @prefix sh: <http://www.w3.org/n
 @prefix owl: <http://www.w3.org/2002/07/owl#> . """
 
 
-def g(ttl: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + ttl, format="turtle")
+def g(ttl: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + ttl, format="turtle")
 
 
-def path_of(shapes: StarLayerGraph):
+def path_of(shapes: StarGraph):
     return parse_path(shapes, next(shapes.objects(EX.s, SH.path)))
 
 

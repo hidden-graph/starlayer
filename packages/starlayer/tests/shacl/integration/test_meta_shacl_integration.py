@@ -1,17 +1,17 @@
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from tests.support.terms import Namespace, lit
 
 EX = Namespace("http://example.org/")
 
 
-def _ill_formed_case() -> tuple[StarLayerGraph, StarLayerGraph]:
-    data = StarLayerGraph()
+def _ill_formed_case() -> tuple[StarGraph, StarGraph]:
+    data = StarGraph()
     data.add((EX.alice, EX.age, lit(30)))
 
     # Intentionally ill-formed: property shape is missing required sh:path.
-    shapes = StarLayerGraph()
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .

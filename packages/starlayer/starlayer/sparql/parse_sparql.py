@@ -55,7 +55,7 @@ from starlayer.sparql import _oxterms as T
 from starlayer.sparql._oxterms import RDF, XSD
 
 if TYPE_CHECKING:
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
 Variable = ox.Variable
 
@@ -2226,8 +2226,8 @@ def _encode_ast(q: Node, root, triple_order) -> list:
     return list(sink)
 
 
-def ast_to_tree(q: Node, graph: StarLayerGraph | None = None, root=None, *, triple_order=None) -> tuple[StarLayerGraph, object]:
-    """Encode a parsed query or update as ``sqe:`` RDF in ``graph`` (a fresh ``StarLayerGraph`` when none is given) and return
+def ast_to_tree(q: Node, graph: StarGraph | None = None, root=None, *, triple_order=None) -> tuple[StarGraph, object]:
+    """Encode a parsed query or update as ``sqe:`` RDF in ``graph`` (a fresh ``StarGraph`` when none is given) and return
     ``(graph, root)``. ``triple_order``: an optional callback that reorders a run of patterns (the differential tests use it).
 
     The graph is an Oxigraph store, which rewrites some literal lexical forms (``"007"^^xsd:integer`` is stored as ``"7"``);
@@ -2236,10 +2236,10 @@ def ast_to_tree(q: Node, graph: StarLayerGraph | None = None, root=None, *, trip
     Raises:
         ExecutionError: (kind "limit") The query is nested too deeply to encode within the Python stack.
     """
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
     triples, root = ast_to_triples(q, root, triple_order=triple_order)
     if graph is None:
-        graph = StarLayerGraph(prefixes={})
+        graph = StarGraph(prefixes={})
     graph.extend(triples)
     return graph, root

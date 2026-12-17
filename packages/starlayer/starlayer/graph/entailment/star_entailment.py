@@ -17,7 +17,11 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
-from starlayer.graph.entailment import OWL_DIRECT_REGIME, regime_name, unsupported_regimes
+from starlayer.graph.entailment import (
+    OWL_DIRECT_REGIME,
+    regime_name,
+    unsupported_regimes,
+)
 from starlayer.graph.entailment import cache as _cache
 from starlayer.graph.execution import union
 from starlayer.graph.show import Showable

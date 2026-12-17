@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph import imports as graph_imports_module
 from starlayer.shacl import StarShaclProcessor, apply_rules, validate, validate_each
 from starlayer.sparql import srl
@@ -42,7 +42,7 @@ def test_the_old_loader_keyword_is_left_nowhere_in_the_package_the_tests_or_the_
 @pytest.mark.parametrize(
     "function",
     [
-        StarLayerGraph.resolved_imports,
+        StarGraph.resolved_imports,
         graph_imports_module.resolve_imports,
         graph_imports_module.can_resolve_import,
         validate,

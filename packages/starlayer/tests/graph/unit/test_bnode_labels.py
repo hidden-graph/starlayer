@@ -3,13 +3,13 @@
 import re
 
 import pytest
-from starlayer.graph import StarLayerDataset, StarLayerGraph, isomorphic
+from starlayer.graph import StarDataset, StarGraph, isomorphic
 
 TTL = "@prefix ex: <http://example.org/> . ex:a ex:p _:x . _:x ex:q ex:b . ex:c ex:p _:x . ex:d ex:r [ ex:s 1 ] ."
 
 
 def _graph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=TTL, format="turtle")
     return g
 
@@ -36,23 +36,23 @@ def test_the_default_keeps_the_long_ids_and_the_graph_is_not_changed():
 
 def test_the_output_is_the_same_graph_up_to_blank_node_names():
     g = _graph()
-    again = StarLayerGraph()
+    again = StarGraph()
     again.parse(data=g.serialize(format="turtle", bnode_labels="short"), format="turtle")
     assert isomorphic(g, again)
 
 
 def test_pretty_and_datasets_and_blank_nodes_inside_triple_terms():
     assert set(_labels(_graph().serialize(format="turtle", bnode_labels="short"))) <= {"b0", "b1"}
-    d = StarLayerDataset()
+    d = StarDataset()
     d.parse(data="<urn:g> { _:x <urn:p> _:y }", format="trig")
     assert _labels(d.serialize(format="flat", bnode_labels="short")) == ["b0", "b1"]
-    t = StarLayerGraph()
+    t = StarGraph()
     t.parse(data="_:x <urn:p> <<( _:y <urn:q> <urn:o> )>> .", format="turtle")
     assert _labels(t.serialize(format="flat", bnode_labels="short")) == ["b0", "b1"]
 
 
 def test_a_graph_without_blank_nodes_is_written_as_before_and_other_values_are_refused():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<urn:a> <urn:p> <urn:b> .", format="turtle")
     assert g.serialize(format="nt", bnode_labels="short") == g.serialize(format="nt")
     with pytest.raises(ValueError, match="bnode_labels"):
@@ -60,7 +60,7 @@ def test_a_graph_without_blank_nodes_is_written_as_before_and_other_values_are_r
 
 
 def test_the_blank_nodes_of_the_basic_encoding_get_short_labels_too():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data="<urn:a> <urn:says> <<( <urn:b> <urn:knows> <urn:c> )>> .", format="turtle")
     flat = g.serialize(format="nt", rdf_version="1.1", bnode_labels="short")
     assert _labels(flat) == ["b0"]

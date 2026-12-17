@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import rules as rules_module
 from starlayer.shacl.engine.rules import InferredView, apply_rules
 from starlayer.shacl.engine.sparql_support import query_reads
@@ -12,8 +12,8 @@ PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 DECLARE = 'sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/"^^xsd:anyURI ]'
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
@@ -22,11 +22,11 @@ def rule(construct: str, target: str = "sh:targetClass ex:Person", name: str = "
     return f'ex:{name} a sh:NodeShape ; {target} ; sh:rule [ a sh:SPARQLRule ; sh:prefixes ex:P ; sh:construct """{construct}""" {extra} ] . '
 
 
-def shapes(*rules: str) -> StarLayerGraph:
+def shapes(*rules: str) -> StarGraph:
     return graph(f"ex:P a sh:NodeShape ; {DECLARE} . " + "".join(rules))
 
 
-def people(n: int = 12) -> StarLayerGraph:
+def people(n: int = 12) -> StarGraph:
     return graph(" ".join(f"ex:p{i} a ex:Person ; ex:age {10 + i * 3} ." for i in range(n)))
 
 

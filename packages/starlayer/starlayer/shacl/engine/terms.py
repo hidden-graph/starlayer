@@ -23,8 +23,17 @@ _DIRECTIONS = {"ltr": ox.BaseDirection.LTR, "rtl": ox.BaseDirection.RTL}
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 
 
-from starlayer.graph.namespaces import DCTERMS, OWL, RDF, RDFS, SH, XSD  # noqa: E402,F401  (shared vocabularies)
-from starlayer.graph.namespaces import Namespace as NS  # noqa: E402,F401  (the public namespace class)
+from starlayer.graph.namespaces import (  # noqa: E402,F401  (shared vocabularies)
+    DCTERMS,
+    OWL,
+    RDF,
+    RDFS,
+    SH,
+    XSD,
+)
+from starlayer.graph.namespaces import (
+    Namespace as NS,  # noqa: E402,F401  (the public namespace class)
+)
 
 # ---- kind tests and text ----------------------------------------------------------------------------------------------
 
@@ -133,7 +142,7 @@ class StarLayerFidelityWarning(UserWarning):
 def to_engine(term: Any) -> Any:
     """A term as a pyoxigraph term. ``None`` stays ``None``; a pyoxigraph term is returned as it is; a 3-tuple is a triple term.
     Anything else, an rdflib term above all, is a ``TypeError``: StarLayer takes pyoxigraph terms (``pyoxigraph.NamedNode``,
-    ``Namespace`` from ``starlayer.graph``); a whole rdflib graph is converted explicitly with ``StarLayerGraph.from_rdflib()``."""
+    ``Namespace`` from ``starlayer.graph``); a whole rdflib graph is converted explicitly with ``StarGraph.from_rdflib()``."""
     if term is None or isinstance(term, (ox.NamedNode, ox.BlankNode, ox.Literal, ox.Triple)):
         return term
     if type(term) is tuple and len(term) == 3:
@@ -141,7 +150,7 @@ def to_engine(term: Any) -> Any:
     module = type(term).__module__.split(".")[0]
     hint = (
         f"an rdflib term ({type(term).__name__}) is not accepted: use a pyoxigraph term (pyoxigraph.NamedNode(...), "
-        "pyoxigraph.Literal(...)) or starlayer.graph.Namespace; convert a whole rdflib graph with StarLayerGraph.from_rdflib(graph)"
+        "pyoxigraph.Literal(...)) or starlayer.graph.Namespace; convert a whole rdflib graph with StarGraph.from_rdflib(graph)"
         if module == "rdflib"
         else f"expected a pyoxigraph term (NamedNode, BlankNode, Literal or Triple), not {type(term).__name__}: {term!r}"
     )
@@ -154,9 +163,9 @@ def to_engine_triple(t: tuple[Any, Any, Any]) -> tuple[Any, Any, Any]:
 
 
 def engine_view(graph: Any, where: str = "graph") -> Any:
-    """The engine's term view of ``graph``: an Oxigraph-backed graph (``StarLayerGraph``, ``StarLayerDataset``, ``OxigraphGraph``) as it
-    is; a bare ``pyoxigraph.Store`` as an ``StarLayerDataset``. An rdflib graph is a ``TypeError``: convert it first with
-    ``StarLayerGraph.from_rdflib``. A dataset is its union (``_union_view``)."""
+    """The engine's term view of ``graph``: an Oxigraph-backed graph (``StarGraph``, ``StarDataset``, ``OxigraphGraph``) as it
+    is; a bare ``pyoxigraph.Store`` as an ``StarDataset``. An rdflib graph is a ``TypeError``: convert it first with
+    ``StarGraph.from_rdflib``. A dataset is its union (``_union_view``)."""
     if graph is None:
         return graph
     if getattr(graph, "engine_terms", False):
@@ -170,9 +179,9 @@ def _union_view(graph: Any) -> Any:
     """SHACL validates one data graph, and a dataset is that graph's union of all its graphs (as pySHACL does, which sets
     ``default_union`` on a multi-graph data graph). A dataset whose own ``default_union`` is off is seen through a view of the same
     store with it on; every other graph is returned as it is."""
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    if isinstance(graph, StarLayerDataset) and not graph.default_union:
-        return StarLayerDataset(store=graph.store, default_union=True, prefixes=dict(graph.prefixes),
+    if isinstance(graph, StarDataset) and not graph.default_union:
+        return StarDataset(store=graph.store, default_union=True, prefixes=dict(graph.prefixes),
                                 imports_loader=graph.imports_loader, ignore_imports=graph.ignore_imports)
     return graph

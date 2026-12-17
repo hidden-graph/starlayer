@@ -10,7 +10,7 @@ import warnings
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 
 warnings.simplefilter("ignore")
 P = "PREFIX : <http://e/> "
@@ -18,9 +18,9 @@ DEFAULT = "DEFAULT"
 
 
 def _dataset(kind, default_union):
-    # `kind` was "mem" (the in-memory rdflib store) or "ox" (an Oxigraph store under the old class); an StarLayerDataset is
+    # `kind` was "mem" (the in-memory rdflib store) or "ox" (an Oxigraph store under the old class); a StarDataset is
     # always an Oxigraph store, so only "mem" remains.
-    return StarLayerDataset(default_union=default_union)
+    return StarDataset(default_union=default_union)
 
 
 def _quads(ds):
@@ -148,21 +148,21 @@ def test_graph_management_of_a_missing_graph_is_an_error_without_silent(kind, up
 
 
 def test_clearing_an_existing_empty_graph_is_not_an_error():
-    ds = StarLayerDataset()
+    ds = StarDataset()
     ds.update(P + "INSERT DATA { GRAPH :g1 { :a :p :b } }")
     ds.update(P + "CLEAR GRAPH :g1")
     ds.update(P + "CLEAR GRAPH :g1")
 
 
 @pytest.mark.parametrize("text", ["", "   ", "# nothing", "PREFIX : <http://e/>"])
-@pytest.mark.parametrize("make", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_an_empty_update_does_nothing(make, text):
     obj = make()
     assert obj.update(text) is None
     assert len(obj) == 0
 
 
-@pytest.mark.parametrize("make", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_one_blank_node_label_in_two_operations_is_rejected(make):
     with pytest.raises(FormatError, match="shared by multiple blocks|already used"):  # Oxigraph's wording, or the parser's on a graph (update_scope.py)
         make().update("INSERT DATA { _:a <http://e/p> 1 } ; INSERT DATA { _:a <http://e/p> 3 }")
@@ -172,7 +172,7 @@ def test_one_blank_node_label_in_two_operations_is_rejected(make):
     assert len(set(g.subjects())) == 2
 
 
-@pytest.mark.parametrize("make", [StarLayerGraph, StarLayerDataset])
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
 @pytest.mark.parametrize("text", ["DELETE WHERE { _:a <http://e/p> ?o }", "DELETE DATA { _:a <http://e/p> 1 }", "DELETE { _:a <http://e/p> ?o } WHERE { ?s <http://e/p> ?o }"])
 def test_blank_nodes_in_a_delete_are_rejected(make, text):
     with pytest.raises(FormatError):
@@ -182,11 +182,11 @@ def test_blank_nodes_in_a_delete_are_rejected(make, text):
 _RACE = textwrap.dedent(
     """
     import concurrent.futures as cf, sys
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
     from starlayer.sparql import srl
 
     def update(i):
-        g = StarLayerGraph()
+        g = StarGraph()
         g.update("DELETE { ?s <urn:p> ?o } INSERT { ?s <urn:q> ?o } WHERE { ?s <urn:p> ?o FILTER(?o > 0) OPTIONAL { ?s <urn:r> ?x } }")
 
     def rules(i):

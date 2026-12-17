@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import executor
 from starlayer.shacl.engine.api import validate
 from starlayer.shacl.engine.executor import Context
@@ -13,8 +13,8 @@ PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 NO_STREET = 'sh:sparql [ sh:select "SELECT $this WHERE { FILTER NOT EXISTS { $this <http://example.org/street> ?s } }" ]'
 
 
-def graph(ttl: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(ttl: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PFX + ttl, format="turtle")
     return g
 
@@ -27,7 +27,7 @@ def people(n: int = 12) -> str:
     return " ".join(f"ex:p{i} a ex:Person ; ex:address ex:a{i} ." for i in range(n))
 
 
-def shapes(reference: str, extra: str = "") -> StarLayerGraph:
+def shapes(reference: str, extra: str = "") -> StarGraph:
     return graph(f"ex:Person a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:address ; {reference} ] . ex:Addr a sh:NodeShape ; {NO_STREET} . {extra}")
 
 

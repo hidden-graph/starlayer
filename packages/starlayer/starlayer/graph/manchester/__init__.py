@@ -1,4 +1,4 @@
-"""Manchester syntax for ``StarLayerGraph.parse`` / ``serialize``: the parser and the serializer.
+"""Manchester syntax for ``StarGraph.parse`` / ``serialize``: the parser and the serializer.
 
 Malformed text is a ``FormatError`` of kind ``"manchester"`` (``why``, ``line``; ``col`` and ``pos`` where known), RDF that is not valid OWL a
 ``FormatError`` of kind ``"owl"``, a class expression nested too deeply an ``ExecutionError`` of kind ``"limit"``, and a graph Manchester

@@ -4,7 +4,7 @@ only the text changes: the report graph keeps its own messages and terms."""
 from __future__ import annotations
 
 import pyoxigraph as ox
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import validate
 
 _EX = "http://example.org/"
@@ -17,9 +17,9 @@ _BODY = """
 """
 
 
-def _shapes(ex_prefix: str | None = "ex", bob: str = "<http://other.example/bob>") -> StarLayerGraph:
+def _shapes(ex_prefix: str | None = "ex", bob: str = "<http://other.example/bob>") -> StarGraph:
     """Shapes parsed from Turtle; with ``ex_prefix=None`` they use full IRIs and the graph binds no prefix for the example namespace."""
-    g = StarLayerGraph(prefixes={})
+    g = StarGraph(prefixes={})
     if ex_prefix is None:
         ttl = _full_iri_ttl(bob)
     else:
@@ -37,8 +37,8 @@ def _full_iri_ttl(bob: str) -> str:
     )
 
 
-def _data(prefixes: dict, value: ox.Literal | ox.NamedNode = _OLD, bob: bool = False) -> StarLayerGraph:
-    g = StarLayerGraph(prefixes=prefixes)
+def _data(prefixes: dict, value: ox.Literal | ox.NamedNode = _OLD, bob: bool = False) -> StarGraph:
+    g = StarGraph(prefixes=prefixes)
     g.add((_ALICE, _AGE, value))
     if bob:
         g.add((ox.NamedNode("http://other.example/bob"), _AGE, ox.Literal("old")))
@@ -112,7 +112,7 @@ def test_report_graph_is_unchanged_by_the_text_abbreviation():
 
 
 def test_literals_and_blank_nodes_are_unchanged():
-    data = StarLayerGraph(prefixes={})
+    data = StarGraph(prefixes={})
     data.add((_ALICE, _AGE, ox.Literal("12", language="en")))
     data.add((_ALICE, _AGE, ox.Literal("x", datatype=ox.NamedNode(_EX + "T"))))
     blank = ox.BlankNode("b1")
@@ -126,7 +126,7 @@ def test_literals_and_blank_nodes_are_unchanged():
 
 
 def test_sh_detail_nested_result_is_abbreviated():
-    shapes = StarLayerGraph(prefixes={})
+    shapes = StarGraph(prefixes={})
     shapes.parse(
         data=f"""
         @prefix ex: <{_EX}> . @prefix sh: <{_SH}> .

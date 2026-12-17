@@ -9,7 +9,7 @@ import shutil
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerDataset, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache, star_entailment
 from starlayer.graph.entailment.star_entailment import resolve
 from tests.support.errors import raises_kind
@@ -37,8 +37,8 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def graph() -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph() -> StarGraph:
+    g = StarGraph()
     g.add((n("Dog"), SUB, n("Animal")))
     g.add((n("rex"), TYPE, n("Dog")))
     return g
@@ -280,7 +280,7 @@ class TestValue:
         e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, ignore_imports=False)
         expected = {
             "regimes": sorted([RL.value, RDFS.value]),
-            "ont_graph": {"type": "StarLayerGraph", "triples": 2},
+            "ont_graph": {"type": "StarGraph", "triples": 2},
             "engine": "hermit",
             "timeout": None,
             "cache": "auto",
@@ -352,7 +352,7 @@ class TestCache:
 
     def test_at_most_max_entries_per_store_least_recently_used_first(self, builds, monkeypatch):
         monkeypatch.setattr(cache, "MAX_ENTRIES", 2)
-        ds = StarLayerDataset()
+        ds = StarDataset()
         names = [n("g1"), n("g2"), n("g3")]
         for name in names:
             ds.add((n("Dog"), SUB, n("Animal"), name))
@@ -370,7 +370,7 @@ class TestCache:
         assert e.view(g) is v1 and e.with_extra_regimes(RDF).view(g) is v2 and len(builds) == 2
 
     def test_a_view_of_a_dataset_and_of_a_graph_on_one_store_are_separate_keys_of_one_object(self, builds):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.add((n("Dog"), SUB, n("Animal"), ox.DefaultGraph()))
         ds.add((n("rex"), TYPE, n("Dog"), ox.DefaultGraph()))
         e = StarEntailment(RDFS)
@@ -380,7 +380,7 @@ class TestCache:
 
     def test_a_graph_and_a_dataset_on_one_store_share_the_store_entry_map(self, builds):
         g = graph()
-        ds = StarLayerDataset(store=g.store)
+        ds = StarDataset(store=g.store)
         e = StarEntailment(RDFS)
         e.view(g)
         e.view(ds)
@@ -395,7 +395,7 @@ class TestCache:
         assert e.view(g) is not v
 
 
-OWLRL_BAD = StarLayerGraph()
+OWLRL_BAD = StarGraph()
 OWLRL_BAD.parse(data="@prefix ex: <http://e/> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:Dog owl:disjointWith ex:Cat . ex:fido a ex:Dog, ex:Cat .", format="turtle")
 
 
@@ -428,10 +428,10 @@ class TestInconsistent:
 
 class TestSharing:
     def test_a_graph_and_a_dataset_hold_one_copy_for_one_view_key(self, builds):
-        ds = StarLayerDataset()
+        ds = StarDataset()
         ds.add((n("Dog"), SUB, n("Animal"), ox.DefaultGraph()))
         ds.add((n("rex"), TYPE, n("Dog"), ox.DefaultGraph()))
-        again = StarLayerDataset(store=ds.store)  # a second wrapper of one store
+        again = StarDataset(store=ds.store)  # a second wrapper of one store
         e = StarEntailment(RDFS)
         assert e.view(ds) is e.view(again) and len(builds) == 1
 
@@ -485,8 +485,8 @@ class TestWithExtraRegimes:
 
 # ---- imports through the object's loader ------------------------------------------------------------------------------------
 
-def importing(root: str, *iris: ox.NamedNode) -> StarLayerGraph:
-    g = StarLayerGraph()
+def importing(root: str, *iris: ox.NamedNode) -> StarGraph:
+    g = StarGraph()
     g.add((n(root), TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n(root), IMPORTS, iri))
@@ -503,7 +503,7 @@ class TestImports:
         assert builds == []
 
     def test_a_loader_on_the_object_resolves_and_is_read_by_the_reasoner(self, builds):
-        ontology = StarLayerGraph()
+        ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         ontology.add((n("Dog"), SUB, n("Animal")))
         data = importing("data", n("imp"))
@@ -520,7 +520,7 @@ class TestImports:
             StarEntailment(RDFS).view(data)
 
     def test_the_object_has_no_loader_so_the_graphs_own_is_the_fallback(self):
-        ontology = StarLayerGraph()
+        ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         data = importing("data", n("imp"))
         data.imports_loader = lambda iri: ontology
@@ -534,7 +534,7 @@ class TestImports:
         assert e.imports_loader is loader and e.ignore_imports is True
 
     def test_a_changed_import_is_a_new_copy(self, builds):
-        ontology = StarLayerGraph()
+        ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         data = importing("data", n("imp"))
         data.add((n("rex"), TYPE, n("Dog")))

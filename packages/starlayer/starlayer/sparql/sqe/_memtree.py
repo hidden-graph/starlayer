@@ -2,7 +2,7 @@
 triples held in memory.
 
 ``render_sqe_tree`` reads a tree through those graph methods (``ordered_items`` of ``graph/ordinals.py`` reads the ordered children through ``objects`` and ``in``). The query rewrites (``rewrite.py``, ``entailment.py``) render a
-tree they have just built from a parsed query; going through a ``StarLayerGraph`` would cost a store write per triple and an
+tree they have just built from a parsed query; going through a ``StarGraph`` would cost a store write per triple and an
 Oxigraph store rewrites some literal lexical forms, which a query that is about to be run must not suffer. A ``TreeIndex``
 answers the same calls from a dict and changes nothing.
 """
@@ -50,7 +50,7 @@ class TreeIndex:
 
 
 def as_engine_graph(graph: Any, root: Any = None) -> tuple[Any, Any]:
-    """``(graph, root)`` with pyoxigraph terms: a ``StarLayerGraph`` or ``TreeIndex`` passes as it is; an rdflib graph is a ``TypeError``."""
+    """``(graph, root)`` with pyoxigraph terms: a ``StarGraph`` or ``TreeIndex`` passes as it is; an rdflib graph is a ``TypeError``."""
     if graph is None or getattr(graph, "engine_terms", False) or isinstance(graph, TreeIndex):
         return graph, root
     from starlayer.shacl.engine.terms import engine_view, to_engine

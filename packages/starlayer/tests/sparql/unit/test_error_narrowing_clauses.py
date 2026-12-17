@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.errors import ExecutionError, ShapeError
 from starlayer.sparql import check
 from starlayer.sparql.sqe import entailment, rewrite
@@ -89,7 +89,7 @@ def _query_raises(monkeypatch, exc):
     def fail(self, *_a, **_k):
         raise exc
 
-    monkeypatch.setattr(StarLayerGraph, "query", fail)
+    monkeypatch.setattr(StarGraph, "query", fail)
 
 
 @pytest.mark.parametrize("exc", [ExecutionError("evaluation failed", kind="query"), FormatError("bad", kind="sparql"), NotImplementedError("no")])

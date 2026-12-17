@@ -1,8 +1,8 @@
 """A graph or a dataset held by a SPARQL endpoint (Oxigraph server, Fuseki), over the SPARQL 1.1 Protocol.
 
 ``Endpoint`` is the client: ``query`` (SELECT / ASK / CONSTRUCT, parsed by pyoxigraph into the types ``Store.query`` gives) and
-``update``, over plain HTTP. ``BackedStore`` stands in for the ``pyoxigraph.Store`` of a ``StarLayerGraph(endpoint=...)`` (one graph of
-the endpoint: the default graph, or the named graph the ``StarLayerGraph`` holds) or of a ``StarLayerDataset(endpoint=...)`` (all
+``update``, over plain HTTP. ``BackedStore`` stands in for the ``pyoxigraph.Store`` of a ``StarGraph(endpoint=...)`` (one graph of
+the endpoint: the default graph, or the named graph the ``StarGraph`` holds) or of a ``StarDataset(endpoint=...)`` (all
 of its graphs), and keeps a **full local copy**:
 
 * The copy is pulled when the object is made, as a stream (the response is parsed as it arrives, never held whole).
@@ -173,7 +173,7 @@ def _chunks(items: list[Any], size: int) -> Iterator[list[Any]]:
 
 
 class BackedStore:
-    """The ``pyoxigraph.Store`` of an endpoint-backed ``StarLayerGraph`` (``dataset=False``: one graph) or ``StarLayerDataset``
+    """The ``pyoxigraph.Store`` of an endpoint-backed ``StarGraph`` (``dataset=False``: one graph) or ``StarDataset``
     (``dataset=True``): reads go to the local copy, writes to the endpoint first (see the module docstring)."""
 
     def __init__(

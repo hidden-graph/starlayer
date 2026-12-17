@@ -1,8 +1,8 @@
-"""D1 is done: the rdflib-based ``StarLayerGraph`` / ``StarLayerDataset`` and the modules only they used are deleted.
+"""D1 is done: the rdflib-based ``StarGraph`` / ``StarDataset`` and the modules only they used are deleted.
 
 This test keeps it that way. It requires that the modules D1 deleted do not exist, and walks every module of
 ``starlayer/``, ``scripts/``, ``tools/`` and ``packages/starlayer-kg`` with ``ast`` (lazy imports inside functions
-included) to require that nothing imports them. ``StarLayerGraph`` / ``StarLayerDataset`` now name the Oxigraph-backed
+included) to require that nothing imports them. ``StarGraph`` / ``StarDataset`` now name the Oxigraph-backed
 classes of ``starlayer.graph.core``. See ``docs/working/archive/d1-readiness.md``.
 """
 
@@ -113,11 +113,11 @@ def test_nothing_imports_a_deleted_module() -> None:
 def test_the_scan_sees_an_importer_of_a_deleted_module(tmp_path: Path) -> None:
     sample = tmp_path / "sample.py"
     sample.write_text(
-        "from starlayer.graph.entailment.starlayer_graph import StarLayerGraph\n"
+        "from starlayer.graph.entailment.starlayer_graph import StarGraph\n"
         "def f():\n    from starlayer.graph.manchester.turtle_parser import _join\n"
         "from starlayer.graph.manchester.parser import parse_manchester\n"
         "from starlayer.graph.query import sparql_api\n"
-        "from starlayer.graph import StarLayerGraph\n",
+        "from starlayer.graph import StarGraph\n",
         encoding="utf-8",
     )
     assert deleted_imports(sample) == {

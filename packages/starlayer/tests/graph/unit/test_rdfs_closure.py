@@ -5,7 +5,7 @@ import warnings
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import ENTAILMENT, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
 from starlayer_reasoning import owl_rl
 
@@ -19,7 +19,7 @@ def _oracle(g):
 
 
 def _graph(ttl):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PRE + ttl, format="turtle")
     return g
 
@@ -52,7 +52,7 @@ def test_native_closure_equals_owlrl(name):
 def test_the_shacl_vocabulary_and_a_shapes_graph_close_identically():
     from starlayer import starontology
 
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend(list(starontology.get_ontology_graph("shacl_vocabulary").triples((None, None, None))))
     g.parse(
         data=PRE
@@ -88,7 +88,7 @@ _PREDS = _NAMES + _SCHEMA[:4] + _RDFT[:1] + _RDFT[2:]
 @pytest.mark.parametrize("seed", range(300))
 def test_random_graphs_close_identically(seed):
     rng = random.Random(seed)
-    g = StarLayerGraph()
+    g = StarGraph()
     rows = [(rng.choice(_NODES), rng.choice(_PREDS), rng.choice(_NODES)) for _ in range(rng.randint(0, 14))]
     g.extend([t for t in rows if not isinstance(t[0], ox.Literal)])
     _assert_same(g)

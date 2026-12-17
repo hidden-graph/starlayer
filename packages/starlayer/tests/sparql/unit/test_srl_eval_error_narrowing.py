@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import srl_eval
 from starlayer.sparql.srl import StarRuleSet
 from tests.support.terms import NamedNode, lit
@@ -37,7 +37,7 @@ def test_the_join_message_is_recognised_only_for_a_runtime_error():
 
 
 def test_the_engine_refusing_to_join_a_literal_into_a_triple_term_still_falls_back_to_the_slow_path():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data=f"@prefix ex: <{EX}> . ex:a ex:p \"lit\" . ex:w ex:q <<( ex:z ex:r ex:o )>> . ex:a ex:p ex:z .",
         format="turtle",

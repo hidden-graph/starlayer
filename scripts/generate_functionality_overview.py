@@ -19,7 +19,7 @@ sys.path.insert(0, str(REPO_ROOT / "packages/starlayer"))
 
 from _docs_ref import REPO_BLOB  # noqa: E402
 from starlayer.graph import RDF, RDFS, Namespace  # noqa: E402
-from starlayer.graph import StarLayerGraph as Graph  # noqa: E402
+from starlayer.graph import StarGraph as Graph  # noqa: E402
 
 PKG_ROOT = REPO_ROOT / "packages/starlayer/starlayer"
 CURATED_PATH = REPO_ROOT / "tools/kg/codekg/curated/functionality.ttl"

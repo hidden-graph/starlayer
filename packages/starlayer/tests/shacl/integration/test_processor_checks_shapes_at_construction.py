@@ -6,7 +6,7 @@ that point too, and ``meta_shacl=True`` at construction runs the SHACL-for-SHACL
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     ShapeError,

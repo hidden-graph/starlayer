@@ -1,6 +1,6 @@
 """A small in-memory graph of pyoxigraph terms that keeps every literal exactly as written.
 
-``StarLayerGraph`` stores through Oxigraph, which normalizes lexical forms ("4.0"^^xsd:decimal stays, "04"^^xsd:integer becomes "4");
+``StarGraph`` stores through Oxigraph, which normalizes lexical forms ("4.0"^^xsd:decimal stays, "04"^^xsd:integer becomes "4");
 the W3C expected reports and manifests must be read as written, so the test harness holds them here. It implements the engine's
 ``GraphView`` surface plus the few helpers the tests use (``value``, ``items``, ``add``).
 """

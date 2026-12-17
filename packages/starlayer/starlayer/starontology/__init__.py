@@ -39,7 +39,7 @@ vocabulary is data only: a SKOS graph, for example, is validated with
 ``validate(data, shacl_graph=get_ontology_graph("skos_shacl"), allow_infos=True)``. See the submodule's own docstring for its
 circular-import discipline.
 
-**What the loaders return.** ``get_ontology_graph(name)`` and ``get_conformance_profiles()`` return a fresh `StarLayerGraph` (pyoxigraph
+**What the loaders return.** ``get_ontology_graph(name)`` and ``get_conformance_profiles()`` return a fresh `StarGraph` (pyoxigraph
 terms; only the prefixes the graph's IRIs use). None of the registered entries carries RDF 1.2 content (triple terms,
 direction-tagged literals): they are ordinary RDF 1.1 vocabulary and shape definitions. The files are parsed once by Oxigraph
 and cached; each call copies the cached triples. The ``starlayer.graph`` import stays lazy (deferred inside the loader
@@ -121,7 +121,7 @@ entry is one ``.ttl`` file in a folder per vocabulary (``manchester/``, ``skos/`
 ``shacl/``: the ontology and its shapes together), and the profiles document (see below) is ``starlayer-profiles.ttl``
 in this directory. Those files are the source; ``_sources/`` holds what the generated ones are built from (not shipped). ``get_ontology_graph()`` parses
 only the file it is asked for, once, and caches it (``_file_graph()``);
-``_named_graph(context_iri)`` copies its triples into a fresh ``StarLayerGraph`` per
+``_named_graph(context_iri)`` copies its triples into a fresh ``StarGraph`` per
 call, which is what every public function below returns. Each entry's
 identity is the GitHub-blob-URL resource IRI ``get_resource_iri()`` mints
 for it, which is also its ``.../<folder>/<filename>`` file, so every
@@ -472,16 +472,16 @@ _file_graph_cache: dict[str, tuple[Any, dict[str, str]]] = {}
 
 
 def _file_graph(filename: str) -> tuple[Any, dict[str, str]]:
-    """The parsed contents of one bundled Turtle file (an ``StarLayerGraph``) and the ``_PREFIXES`` its IRIs use, read once and cached.
+    """The parsed contents of one bundled Turtle file (an ``StarGraph``) and the ``_PREFIXES`` its IRIs use, read once and cached.
 
-    Never mutated and never handed to a caller directly: ``_named_graph()`` copies the triples into a fresh ``StarLayerGraph``
+    Never mutated and never handed to a caller directly: ``_named_graph()`` copies the triples into a fresh ``StarGraph``
     first, so no caller can see or corrupt another caller's view of the cached one.
     """
     cached = _file_graph_cache.get(filename)
     if cached is None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        graph = StarLayerGraph(prefixes={})
+        graph = StarGraph(prefixes={})
         graph.parse(str(_HERE / filename), format="turtle")
         cached = (graph, _used_prefixes(graph))
         _file_graph_cache[filename] = cached
@@ -520,24 +520,24 @@ def _used_prefixes(graph: Any) -> dict[str, str]:
 
 
 def _named_graph(context_iri: Any) -> Any:
-    """A fresh, independent ``StarLayerGraph`` with the triples of the entry whose resource IRI is ``context_iri`` (the IRI is
+    """A fresh, independent ``StarGraph`` with the triples of the entry whose resource IRI is ``context_iri`` (the IRI is
     ``_GITHUB_BLOB_BASE`` plus the entry's filename), its identifier that IRI and its prefixes those its IRIs use."""
     import pyoxigraph as ox
 
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
     iri = getattr(context_iri, "value", str(context_iri))
     filename = iri[len(_GITHUB_BLOB_BASE) :]
     source, used = _file_graph(filename)
-    graph = StarLayerGraph(prefixes=dict(used), identifier=ox.NamedNode(iri))
+    graph = StarGraph(prefixes=dict(used), identifier=ox.NamedNode(iri))
     graph.extend(list(source))
     return graph
 
 
 def _load(name: str) -> Any:
-    """A fresh ``StarLayerGraph`` of the named entry, its identifier the entry's resource IRI: without it a caller who forgot to pass
+    """A fresh ``StarGraph`` of the named entry, its identifier the entry's resource IRI: without it a caller who forgot to pass
     ``validate(..., shapes_graph_resource=...)`` gets no ``sh:usedShapesGraph`` / ``sh:conformsToShapesGraph`` / ``dcterms:conformsTo`` at all
-    (``validate()``'s own ``.identifier`` fallback recovers it from the graph). The import of ``StarLayerGraph`` is lazy (inside
+    (``validate()``'s own ``.identifier`` fallback recovers it from the graph). The import of ``StarGraph`` is lazy (inside
     ``_named_graph``) so that importing ``starontology`` first cannot deadlock on the ``starlayer.graph`` package."""
     return _named_graph(_resource_iri(name))
 
@@ -550,11 +550,11 @@ _PRIVATE_FILENAME_BY_NAME: dict[str, str] = {
 
 
 def _load_private(name: str) -> Any:
-    """A fresh ``StarLayerGraph`` of a private file, read as ``_load`` reads a registered one but with no resource IRI of its own."""
-    from starlayer.graph.core import StarLayerGraph
+    """A fresh ``StarGraph`` of a private file, read as ``_load`` reads a registered one but with no resource IRI of its own."""
+    from starlayer.graph.core import StarGraph
 
     source, used = _file_graph(_PRIVATE_FILENAME_BY_NAME[name])
-    graph = StarLayerGraph(prefixes=dict(used))
+    graph = StarGraph(prefixes=dict(used))
     graph.extend(list(source))
     return graph
 
@@ -570,7 +570,7 @@ def get_ontology_list() -> tuple[OntologyInfo, ...]:
 
 
 def get_ontology_graph(name: str) -> Any:
-    """A fresh ``StarLayerGraph`` of the named ontology/shapes file (pyoxigraph terms; only the prefixes the graph's IRIs use; its
+    """A fresh ``StarGraph`` of the named ontology/shapes file (pyoxigraph terms; only the prefixes the graph's IRIs use; its
     identifier is the resource IRI).
 
     Raises ``KeyError`` (naming every valid choice) for an unknown name,
@@ -720,7 +720,7 @@ def get_conformance_profiles(url: str | None = None) -> Any:
     specification (see ``starlayer.shacl.derive_conforms_to()``).
 
     Loads the bundled copy by default. Pass ``url=`` to load a different
-    local path or ``http(s)://`` location instead - ``StarLayerGraph.parse()``
+    local path or ``http(s)://`` location instead - ``StarGraph.parse()``
     handles both - e.g. a community-hosted canonical copy, or a
     local override for testing, without needing a new ``starontology``
     release to pick up a change. An override is read as a plain Turtle
@@ -741,12 +741,12 @@ def get_conformance_profiles(url: str | None = None) -> Any:
     mutable graph object across callers" convention (see
     ``starlayer.shacl.profiling.declared_conformance_profile()``).
 
-    Returns an ``StarLayerGraph`` (pyoxigraph terms, only the prefixes its IRIs use), as ``get_ontology_graph()`` does.
+    Returns an ``StarGraph`` (pyoxigraph terms, only the prefixes its IRIs use), as ``get_ontology_graph()`` does.
     """
     if url is not None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        graph = StarLayerGraph(prefixes={})
+        graph = StarGraph(prefixes={})
         graph.parse(url, format="turtle")
         for prefix, namespace in _used_prefixes(graph).items():
             graph.bind(prefix, namespace)

@@ -14,7 +14,7 @@ to take effect - a real, not vacuous, exercise of this feature.
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor, target_nodes
@@ -40,14 +40,14 @@ DATA = """
 """
 
 
-def _shapes() -> StarLayerGraph:
-    g = StarLayerGraph()
+def _shapes() -> StarGraph:
+    g = StarGraph()
     g.parse(data=SHAPES, format="turtle")
     return g
 
 
-def _data() -> StarLayerGraph:
-    g = StarLayerGraph()
+def _data() -> StarGraph:
+    g = StarGraph()
     g.parse(data=DATA, format="turtle")
     return g
 
@@ -104,7 +104,7 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
     rule *fire* in the first place."""
 
     def test_rule_targeting_entailed_class_fires(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -135,7 +135,7 @@ class TestGlobalRuleOutputIsChecked:
     ``validate(rules=True)`` then checks (apply_rules() itself validates nothing)."""
 
     def test_a_shape_violated_only_by_global_rule_output(self) -> None:
-        shapes = StarLayerGraph()
+        shapes = StarGraph()
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -154,7 +154,7 @@ class TestGlobalRuleOutputIsChecked:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -199,7 +199,7 @@ class TestTargetNodesRespectsEntailment:
 
     def test_neither_data_graph_nor_ont_graph_is_mutated(self) -> None:
         data = _data()
-        ont = StarLayerGraph()
+        ont = StarGraph()
         before_data, before_ont = set(data), set(ont)
 
         target_nodes(
@@ -213,7 +213,7 @@ class TestTargetNodesRespectsEntailment:
         assert set(ont) == before_ont
 
     def test_starshaclschema_method_threads_its_own_bound_ont_graph(self) -> None:
-        ont = StarLayerGraph()
+        ont = StarGraph()
         ont.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -222,7 +222,7 @@ class TestTargetNodesRespectsEntailment:
             """,
             format="turtle",
         )
-        data = StarLayerGraph()
+        data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:worksAt ex:Acme .", format="turtle")
 
         schema = StarShaclProcessor(shacl_graph=_shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarEntailment, StarLayerGraph
+from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 
 EX = "http://example.org/"
@@ -15,7 +15,7 @@ ALICE_EMPLOYEE = (f"{EX}alice", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type
 
 
 def graph(text):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=text, format="turtle")
     return g
 

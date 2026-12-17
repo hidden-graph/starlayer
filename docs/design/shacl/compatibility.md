@@ -6,15 +6,15 @@ This is the compatibility contract for starshacl: what inputs are supported, wha
 
 ## Graph Contract
 
-- `data_graph`, `shacl_graph`, and `ont_graph` each accept a `StarLayerGraph` or a plain `rdflib.Graph`. A plain `rdflib.Graph` is normalized to `StarLayerGraph` at the API boundary. Any other type is rejected at runtime.
-- `rdflib.Dataset` / `StarLayerDataset` are also accepted at the type check (rdflib's `Dataset` is a Python subclass of `Graph`), but starshacl validates it as a single graph, not as a collection of named graphs.
+- `data_graph`, `shacl_graph`, and `ont_graph` each accept a `StarGraph` or a plain `rdflib.Graph`. A plain `rdflib.Graph` is normalized to `StarGraph` at the API boundary. Any other type is rejected at runtime.
+- `rdflib.Dataset` / `StarDataset` are also accepted at the type check (rdflib's `Dataset` is a Python subclass of `Graph`), but starshacl validates it as a single graph, not as a collection of named graphs.
   - For `data_graph` and `shacl_graph`: the dataset's default graph is used, unless it was built with `default_union=True` or a specific graph is passed directly (e.g. `ds.get_context(uri)`). Named-graph-only data is otherwise silently invisible - no error, just a partial or empty result.
   - For `ont_graph`: starshacl always treats it as the union of all named graphs, regardless of the dataset's own `default_union` setting - matching pySHACL's own native behavior when given a raw `Dataset` as `ont_graph`. This is intentionally asymmetric with `data_graph`/`shacl_graph` above.
   - See `packages/starlayer/tests/shacl/integration/test_starlayergraph_dataset_input.py`.
 
 ## Backend Compatibility
 
-`data_graph`/`shacl_graph` can be a `StarLayerGraph` in any combination of two independent axes - **Representation** (`backend='rdf-1.1'` default tt:HASH-encoded, or `backend='rdf-1.2'` native) and **Transport** (in-process, or a real remote SPARQL endpoint via `store=SPARQLUpdateStore(...)`) - see `docs/design/graph/starlayergraph.md`'s own "Terminology" section for the full three-axis picture (the third axis, Persistence, doesn't affect anything in this table). Confirmed live, current status across all four real combinations:
+`data_graph`/`shacl_graph` can be a `StarGraph` in any combination of two independent axes - **Representation** (`backend='rdf-1.1'` default tt:HASH-encoded, or `backend='rdf-1.2'` native) and **Transport** (in-process, or a real remote SPARQL endpoint via `store=SPARQLUpdateStore(...)`) - see `docs/design/graph/starlayergraph.md`'s own "Terminology" section for the full three-axis picture (the third axis, Persistence, doesn't affect anything in this table). Confirmed live, current status across all four real combinations:
 
 | Operation | In-process, `rdf-1.1` (default `Memory` store) | Remote, `rdf-1.1` | Remote, `rdf-1.2` native | In-process, `rdf-1.2` native (`OxigraphStore`) |
 | --- | --- | --- | --- | --- |
@@ -24,13 +24,13 @@ This is the compatibility contract for starshacl: what inputs are supported, wha
 
 **Plain blank-node read/write against a remote store required real fixes in `starlayergraph` itself** (not starshacl) - see `docs/design/graph/starlayergraph.md`'s "Blank nodes against a remote store" section for the full mechanism in each representation.
 
-**`apply_rules()`/`validate()` against an in-process, `rdf-1.2`-native graph (`oxrdflib`'s `OxigraphStore`), including a BNode focus/value node anywhere in the report (real data or the shapes/rules graph's own internal structure, e.g. a `sh:rule [ a sh:TripleRule ; ... ]` blank node): confirmed live, works under any `meta_shacl` setting.** `validator.py`'s `_patch_stringify_for_native_backend_bnodes()` (a workaround for pySHACL's own `find_node_named_graph`) discovers graphs through `starlayer.graph.backends.native.execute_select()`, the same transport-agnostic dispatcher `StarLayerGraph` uses internally, and also searches the store's default graph - a `StarLayerGraph` built with no explicit identifier lives there, where a `GRAPH ?g` query can't see it. Covered by `tests/shacl/integration/test_native_backend_oxigraph_store.py`; see `starlayer/graph/CLAUDE.md`'s 2026-10-16 entry.
+**`apply_rules()`/`validate()` against an in-process, `rdf-1.2`-native graph (`oxrdflib`'s `OxigraphStore`), including a BNode focus/value node anywhere in the report (real data or the shapes/rules graph's own internal structure, e.g. a `sh:rule [ a sh:TripleRule ; ... ]` blank node): confirmed live, works under any `meta_shacl` setting.** `validator.py`'s `_patch_stringify_for_native_backend_bnodes()` (a workaround for pySHACL's own `find_node_named_graph`) discovers graphs through `starlayer.graph.backends.native.execute_select()`, the same transport-agnostic dispatcher `StarGraph` uses internally, and also searches the store's default graph - a `StarGraph` built with no explicit identifier lives there, where a `GRAPH ?g` query can't see it. Covered by `tests/shacl/integration/test_native_backend_oxigraph_store.py`; see `starlayer/graph/CLAUDE.md`'s 2026-10-16 entry.
 
-**`meta_shacl=True` against a remote store: fixed by never running it against the remote store at all.** Meta-shacl checks `shacl_graph`'s own structural well-formedness against a bundled meta-shapes graph - it never reads `data_graph`, and has no legitimate need for live remote-store behavior. Chasing individual pySHACL-internal code paths that broke on a bound blank node (a class-membership check, report-stringification for a blank-node focus node, and a `query(initBindings=...)` call in the `sh:sparql`-based constraint evaluator were each found, with no sign of converging on one root cause) was abandoned in favor of a much simpler fix: `meta_validate()` (`starshacl/meta_shapes.py`) now snapshots `shacl_graph` into a plain in-memory `StarLayerGraph` before running meta-shacl at all, whenever the original is remote-store-backed (`StarLayerGraph._needs_bnode_skolemization`). A one-time snapshot is the right shape for a one-time structural preflight - there is no matrix exception left to work around.
+**`meta_shacl=True` against a remote store: fixed by never running it against the remote store at all.** Meta-shacl checks `shacl_graph`'s own structural well-formedness against a bundled meta-shapes graph - it never reads `data_graph`, and has no legitimate need for live remote-store behavior. Chasing individual pySHACL-internal code paths that broke on a bound blank node (a class-membership check, report-stringification for a blank-node focus node, and a `query(initBindings=...)` call in the `sh:sparql`-based constraint evaluator were each found, with no sign of converging on one root cause) was abandoned in favor of a much simpler fix: `meta_validate()` (`starshacl/meta_shapes.py`) now snapshots `shacl_graph` into a plain in-memory `StarGraph` before running meta-shacl at all, whenever the original is remote-store-backed (`StarGraph._needs_bnode_skolemization`). A one-time snapshot is the right shape for a one-time structural preflight - there is no matrix exception left to work around.
 
 ## RDF / SHACL Version Support
 
-- **RDF 1.2** (triple terms, `rdf:dirLangString` direction-tagged literals) is a first-class value type, not an add-on: `StarLayerGraph` carries these natively, and they round-trip through validation and rules unchanged.
+- **RDF 1.2** (triple terms, `rdf:dirLangString` direction-tagged literals) is a first-class value type, not an add-on: `StarGraph` carries these natively, and they round-trip through validation and rules unchanged.
 - **RDF 1.1 / SHACL 1.0-1.1** inputs are fully supported through the same code path - there are no separate 1.1/1.2 runtime modes.
 
 **"SHACL 1.2" spans six separate W3C documents**, each with its own status and coverage below. All are still Working Drafts, not Candidate Recommendations - see `docs/design/shacl/shacl12-gap-matrix.md` for full per-document detail and how to track upstream spec changes.
@@ -104,7 +104,7 @@ starshacl follows Semantic Versioning.
 
 - Python: 3.10+
 - `rdflib`: >=7.0
-- `starlayergraph` (`StarLayerGraph`/`StarLayerDataset`): >=0.1.0
+- `starlayergraph` (`StarGraph`/`StarDataset`): >=0.1.0
 - `pyshacl`: >=0.30.0 declared as installable, but the specific pySHACL bugs and workarounds in the table above are verified against **pySHACL 0.40.0**. The workarounds are defensive (they detect a mismatched internal API shape and fail with a clear error rather than silently misbehaving - see `starshacl/validator.py::_patch_shape_validate_for_filter_shape`), but correctness against pySHACL versions other than 0.40.0 has not been separately confirmed. Pin to 0.40.0 if exact behavior matters.
 
 ## Upgrade Guidance

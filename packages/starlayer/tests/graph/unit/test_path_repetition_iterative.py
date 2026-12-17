@@ -5,8 +5,8 @@ import random
 
 import pytest
 from rdflib.paths import MulPath
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from tests.support.terms import NamedNode
 
 E = "http://e/"
@@ -17,7 +17,7 @@ def _u(x):
 
 
 def _chain(n):
-    g = StarLayerGraph()
+    g = StarGraph()
     for i in range(n):
         g.add((_u(f"n{i}"), _u("next"), _u(f"n{i + 1}")))
     return g

@@ -1,9 +1,9 @@
 """No ``import rdflib`` (or a reasoner) anywhere in the ``starlayer`` package.
 
-The terms are pyoxigraph terms and the graphs are Oxigraph-backed (``StarLayerGraph``). rdflib, ``owlrl`` and the OWL-DL engines live in
+The terms are pyoxigraph terms and the graphs are Oxigraph-backed (``StarGraph``). rdflib, ``owlrl`` and the OWL-DL engines live in
 the ``starlayer-reasoning`` package, which the core reaches only through ``starlayer.graph.entailment.infer._reasoning``. The one
 exception is the rdflib conversion (``graph/rdflib_bridge.py`` and ``graph/rdflib_model/``): it imports rdflib inside its functions,
-and ``StarLayerGraph.from_rdflib`` / ``to_rdflib`` reach it only when called. This test walks the AST of every other module
+and ``StarGraph.from_rdflib`` / ``to_rdflib`` reach it only when called. This test walks the AST of every other module
 (function-level imports included) and fails on any import of them.
 """
 

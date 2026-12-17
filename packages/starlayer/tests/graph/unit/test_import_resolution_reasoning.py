@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import ENTAILMENT, StarEntailment, StarLayerGraph
+from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -20,16 +20,16 @@ def n(local: str) -> ox.NamedNode:
     return ox.NamedNode(EX + local)
 
 
-def ontology(iri: ox.NamedNode, *more: tuple) -> StarLayerGraph:
-    g = StarLayerGraph()
+def ontology(iri: ox.NamedNode, *more: tuple) -> StarGraph:
+    g = StarGraph()
     g.add((iri, RDF_TYPE, ONTOLOGY))
     for t in more:
         g.add(t)
     return g
 
 
-def importing(*iris: ox.NamedNode, **kw) -> StarLayerGraph:
-    g = StarLayerGraph(**kw)
+def importing(*iris: ox.NamedNode, **kw) -> StarGraph:
+    g = StarGraph(**kw)
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n("root"), IMPORTS, iri))
@@ -99,7 +99,7 @@ def test_query_with_an_owl_regime_raises_for_an_unresolved_import():
 SUBCLASS = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
 
 
-def _dog_world(**kw) -> tuple[StarLayerGraph, Loader]:
+def _dog_world(**kw) -> tuple[StarGraph, Loader]:
     loader = Loader({n("a"): ontology(n("a"), (n("fido"), RDF_TYPE, n("Dog")))})
     g = importing(n("a"), **kw)
     g.add((n("Dog"), SUBCLASS, n("Animal")))

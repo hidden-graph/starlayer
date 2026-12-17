@@ -5,7 +5,7 @@ with ``result.inferred_graph`` against any shapes."""
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import RulesResult, StarShaclProcessor, apply_rules, validate
 
@@ -27,12 +27,12 @@ OTHER_SHAPES = "ex:Other a sh:NodeShape ; sh:targetClass ex:Person ; sh:property
 DATA = "ex:alice a ex:Person ; ex:name 'Alice' ."
 
 
-def g(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
-def union(*graphs: StarLayerGraph) -> StarLayerGraph:
-    out = StarLayerGraph()
+def union(*graphs: StarGraph) -> StarGraph:
+    out = StarGraph()
     for graph in graphs:
         out.extend(list(graph.triples((None, None, None))))
     return out

@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.terms import NS as Namespace
 from starlayer.shacl.engine.terms import text
@@ -22,21 +22,21 @@ PREFIXES = """
 
 
 def run(shapes: str, data: str = ""):
-    s, d = StarLayerGraph(), StarLayerGraph()
+    s, d = StarGraph(), StarGraph()
     s.parse(data=PREFIXES + shapes, format="turtle")
     d.parse(data=PREFIXES + data, format="turtle")
     return validate(d, s)
 
 
 def test_report_holds_a_triple_term_value():
-    s, d = StarLayerGraph(), StarLayerGraph()
+    s, d = StarGraph(), StarGraph()
     s.parse(data=PREFIXES + "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:nodeKind sh:IRI ] .", format="turtle")
     d.add((EX.a, EX.p, ox.Triple(EX.x, EX.y, EX.z)))
     out = validate(d, s)
     assert not out.conforms
     values = list(out.report_graph.objects(None, SH.value))
     assert values == [ox.Triple(EX.x, EX.y, EX.z)]
-    assert isinstance(out.report_graph, StarLayerGraph)
+    assert isinstance(out.report_graph, StarGraph)
 
 
 @pytest.mark.parametrize(

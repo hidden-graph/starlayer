@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import validate
 
 _HEADER = """
@@ -126,7 +126,7 @@ CASES: dict[str, tuple[str, str, list[str]]] = {
 
 
 def _run(shapes: str, data: str):
-    s, d = StarLayerGraph(), StarLayerGraph()
+    s, d = StarGraph(), StarGraph()
     s.parse(data=_HEADER + shapes, format="turtle")
     d.parse(data=_HEADER + data, format="turtle")
     return validate(d, s)

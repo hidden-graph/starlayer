@@ -7,7 +7,7 @@ import hashlib
 
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerDataset, StarLayerGraph
+from starlayer.graph import StarDataset, StarGraph
 from starlayer.graph.rdfc import (
     rdfc10_hash,
     to_canonical_nquads,
@@ -16,8 +16,8 @@ from starlayer.graph.rdfc import (
 EX = "@prefix ex: <http://example.org/> . "
 
 
-def _graph(text: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(text: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=EX + text, format="turtle")
     return g
 
@@ -42,7 +42,7 @@ def test_sha384_and_unsupported_algorithms():
 
 
 def test_a_dataset_hash_counts_graph_names():
-    a, b = StarLayerDataset(), StarLayerDataset()
+    a, b = StarDataset(), StarDataset()
     line = "<http://example.org/s> <http://example.org/p> <http://example.org/o> <http://example.org/%s> ."
     a.parse(data=line % "g1", format="nquads")
     b.parse(data=line % "g2", format="nquads")

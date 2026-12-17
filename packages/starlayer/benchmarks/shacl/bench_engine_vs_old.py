@@ -1,6 +1,6 @@
 """Benchmark the native SHACL 1.2 engine (starlayer.shacl.engine) against the pyshacl-backed validator.
 
-Configurations: (a) old validator on StarLayerGraph, (b) new engine on StarLayerGraph, (c) new engine on OxigraphGraph.
+Configurations: (a) old validator on StarGraph, (b) new engine on StarGraph, (c) new engine on OxigraphGraph.
 Every measurement runs in its own subprocess so peak RSS (``resource.getrusage``) is per configuration. Best of 3 for
 data up to ``--repeat-max`` triples, one run above that. Sizes stop growing once a run exceeds ``--stop-after`` seconds.
 
@@ -55,10 +55,10 @@ def make_data(triples: int):
     """~PER_PERSON triples per person; every 33rd person gets a violation of some kind."""
     from rdflib import RDF, RDFS, Literal, Namespace
     from rdflib.namespace import XSD
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
 
     ex = Namespace("http://example.org/")
-    g = StarLayerGraph()
+    g = StarGraph()
     for sub, sup in ((ex.Employee, ex.Person), (ex.Manager, ex.Employee), (ex.Company, ex.Org), (ex.Startup, ex.Company)):
         g.add((sub, RDFS.subClassOf, sup))
     for i in range(10):
@@ -87,9 +87,9 @@ def make_data(triples: int):
 def make_shapes(unique: bool = True):
     """The full shapes set; ``unique=False`` drops the sh:uniqueValuesFor shape (the new engine compares every focus node
     with every other, so it is quadratic and dominates everything else from ~10k triples up)."""
-    from starlayer import StarLayerGraph
+    from starlayer import StarGraph
 
-    s = StarLayerGraph()
+    s = StarGraph()
     ttl = SHAPES_TTL if unique else SHAPES_TTL.replace("sh:uniqueValuesFor ex:id", "sh:closed false")
     s.parse(data=ttl, format="turtle")
     return s

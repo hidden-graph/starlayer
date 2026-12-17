@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph, ordinals
+from starlayer.graph import StarGraph, ordinals
 from starlayer.graph.rdfc import rdfc10_hash
 from starlayer.sparql import sparql_to_tree, srl, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.vocab import SQE as _SQE
@@ -156,7 +156,7 @@ def test_a_40_rule_tree_hashes_and_a_renumbered_copy_hashes_equal():
     long_graph, long_root = _tree(_many(40))
     digest = rdfc10_hash(long_graph)
     assert digest == rdfc10_hash(_tree(_many(40))[0])  # two parses (other blank node labels) hash equal
-    copy = StarLayerGraph(prefixes={})
+    copy = StarGraph(prefixes={})
     copy.extend(long_graph.triples((None, None, None)))
     assert rdfc10_hash(ordinals.renumber_dense(copy)) == digest  # already dense: nothing changes
 

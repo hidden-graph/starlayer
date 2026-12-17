@@ -3,9 +3,9 @@ once per process, not on every call (a call used to rebuild about 160 shapes, 50
 
 from __future__ import annotations
 
-from starlayer.errors import reraise_unless
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.errors import reraise_unless
+from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, validate
 from starlayer.shacl.engine import builder, meta
 from starlayer.sparql import sparql_to_tree, sqe, srl
@@ -15,8 +15,8 @@ QUERY = "PREFIX ex: <http://example.org/> SELECT * WHERE { ?s ex:p ?v }"
 RULES = "PREFIX : <http://example.org/> RULE { ?a :r ?b } WHERE { ?a :e ?b }"
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 

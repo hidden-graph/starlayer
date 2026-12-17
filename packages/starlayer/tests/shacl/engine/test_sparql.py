@@ -6,8 +6,8 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.interface import Solutions
 from starlayer.shacl.engine.plan import Path
@@ -25,7 +25,7 @@ ex: a owl:Ontology ; sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.
 """
 
 
-def run(shapes: str, data: str = "", graph_cls=StarLayerGraph):
+def run(shapes: str, data: str = "", graph_cls=StarGraph):
     s = graph_cls()
     s.parse(data=PREFIXES + shapes, format="turtle")
     d = graph_cls()
@@ -162,7 +162,7 @@ def test_plain_rdflib_data_graph_works():
 
 
 def test_data_graph_native_sparql_query_takes_precedence():
-    class Native(StarLayerGraph):
+    class Native(StarGraph):
         calls = 0
 
         def sparql_query(self, text, init_bindings=None, custom_functions=None):
@@ -180,7 +180,7 @@ def test_data_graph_native_sparql_query_takes_precedence():
 
 
 def test_oxgraph_sparql_query_solutions():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=PREFIXES + "ex:a ex:p 1 .", format="turtle")
     sel = g.sparql_query("SELECT $this ?o WHERE { $this <http://example.com/p> ?o }", {"this": EX.a})
     assert sel == Solutions(variables=("this", "o"), rows=({"this": EX.a, "o": integer(1)},))  # engine terms in and out

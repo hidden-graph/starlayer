@@ -7,8 +7,8 @@ import pyoxigraph as ox
 import pytest
 from rdflib.collection import Collection
 from starlayer import starontology
-from starlayer.graph import StarLayerGraph
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph
+from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import meta_validate
@@ -236,8 +236,8 @@ VIEWERS = {
 
 
 @pytest.fixture(scope="module")
-def shapes() -> StarLayerGraph:
-    g = StarLayerGraph()
+def shapes() -> StarGraph:
+    g = StarGraph()
     g.parse(data=SHAPES, format="turtle")
     return g
 
@@ -253,7 +253,7 @@ def test_a_widget_a_shape_names_wins_over_the_baseline(shapes, baseline) -> None
 
 
 def test_with_an_empty_scoring_graph_a_property_that_names_no_widget_gets_none(shapes) -> None:
-    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", scoring_graph=StarLayerGraph()))[EX.age] is None
+    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", scoring_graph=StarGraph()))[EX.age] is None
 
 
 def test_without_a_scoring_graph_the_baseline_is_used(shapes) -> None:

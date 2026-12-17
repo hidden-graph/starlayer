@@ -1,4 +1,4 @@
-"""``validate(StarLayerDataset, StarLayerDataset)`` over the W3C SHACL 1.2 core Validate entries: the fixtures are parsed straight into the
+"""``validate(StarDataset, StarDataset)`` over the W3C SHACL 1.2 core Validate entries: the fixtures are parsed straight into the
 wrapper (no rdflib graph in between), which the engine accepts as a data and a shapes graph through its ``GraphView``
 protocol plus ``engine_terms`` / ``sparql_query``. Known failures are the Oxigraph literal normalization ones
 (starlayer #190), the same four as ``test_w3c_engine_core_oxigraph.py``; they are strict xfails.
@@ -16,18 +16,22 @@ if _TESTS not in sys.path:
     sys.path.insert(0, _TESTS)
 
 from shacl.w3c_shacl12.closure import node_closure  # noqa: E402
-from shacl.w3c_shacl12.comparison import conforms_of, find_report_node, result_multiset  # noqa: E402
+from shacl.w3c_shacl12.comparison import (  # noqa: E402
+    conforms_of,
+    find_report_node,
+    result_multiset,
+)
 from shacl.w3c_shacl12.ids import portable_id  # noqa: E402
 from shacl.w3c_shacl12.manifest import file_uri, uri_to_path  # noqa: E402
 from shacl.w3c_shacl12.namespaces import MF, SH, SHT  # noqa: E402
 from shacl.w3c_shacl12.test_w3c_engine_core import _ENTRIES  # noqa: E402
 from shacl.w3c_shacl12.test_w3c_engine_core_oxigraph import KNOWN_FAILURES  # noqa: E402
 from shacl.w3c_shacl12.test_w3c_validate import VENDOR_ROOT  # noqa: E402
-from starlayer.graph import StarLayerDataset, StarLayerGraph  # noqa: E402
+from starlayer.graph import StarDataset, StarGraph  # noqa: E402
 from starlayer.shacl.engine import validate  # noqa: E402
 
 
-def _load(entry, predicate, cls=StarLayerDataset):
+def _load(entry, predicate, cls=StarDataset):
     action = next(entry.graph.objects(entry.iri, MF.action))
     path = uri_to_path(next(entry.graph.objects(action, predicate))).resolve()
     g = cls()
@@ -63,8 +67,8 @@ def _run(entry, cls):
 
 
 def test_validate_oxdataset(entry) -> None:
-    _run(entry, StarLayerDataset)
+    _run(entry, StarDataset)
 
 
 def test_validate_oxgraph(entry) -> None:
-    _run(entry, StarLayerGraph)
+    _run(entry, StarGraph)

@@ -6,7 +6,7 @@ faithful parser; `turtle12` stays as an alias.
 ## What each format did before, and does now
 
 Probe: one document per syntax with `"04"^^xsd:integer`, `"1"^^xsd:boolean`, `"none"^^xsd:boolean`, `"4.0"^^xsd:decimal`,
-`"+1.50"^^xsd:double`, `"2020-01-01T00:00:00Z"^^xsd:dateTime`, read back from a `StarLayerGraph` and a `StarLayerDataset`.
+`"+1.50"^^xsd:double`, `"2020-01-01T00:00:00Z"^^xsd:dateTime`, read back from a `StarGraph` and a `StarDataset`.
 
 | Format name | Parser before | Lexical forms before | Now |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ How the RDF/XML case was made faithful without touching rdflib's global `NORMALI
 `normalize=False` only while a thread-local depth counter is above zero. Outside the `with` block, and on other threads, the wrapper is
 exactly `Literal`. A test (`test_plain_rdflib_in_the_same_process_still_normalises`) checks plain rdflib still normalises afterwards.
 
-Routing rules (`starlayer_graph.py::_faithful_parse_format`, used by `StarLayerGraph.parse` and `StarLayerDataset.parse`):
+Routing rules (`starlayer_graph.py::_faithful_parse_format`, used by `StarGraph.parse` and `StarDataset.parse`):
 - A URL source or location is left to rdflib's fetcher (we do not fetch), so it still normalises. Documented in the docstring.
 - `format=None` with an existing local file: the format is guessed from the extension with `rdflib.util.guess_format`, then routed.
 - A document read by the plain `turtle`/`nt` name still adopts the RDF 1.2 basic encoding (`rdf:reifies` + `rdf:PropositionForm`)

@@ -171,7 +171,7 @@ def _ruleset_to_tree(ruleset: srl_ast.StarRuleSet, graph: Any = None, *, root: A
 
     Args:
         ruleset: The StarRuleSet to encode.
-        graph: The ``StarLayerGraph`` to add the encoding to; a fresh one if not given.
+        graph: The ``StarGraph`` to add the encoding to; a fresh one if not given.
         root: The node to use as the rule set's root (an IRI or blank node), a fresh blank node when not given.
 
     Returns:
@@ -180,9 +180,9 @@ def _ruleset_to_tree(ruleset: srl_ast.StarRuleSet, graph: Any = None, *, root: A
     sink = _Sink()
     root = _Writer(sink).ruleset(ruleset, root)
     if graph is None:
-        from starlayer.graph.core import StarLayerGraph
+        from starlayer.graph.core import StarGraph
 
-        graph = StarLayerGraph(prefixes={})
+        graph = StarGraph(prefixes={})
     graph.extend(list(sink))
     return graph, root
 
@@ -446,7 +446,7 @@ def ruleset_to_text(ruleset: srl_ast.StarRuleSet, namespace_manager: Any = None)
 
     Args:
         ruleset: The StarRuleSet to render.
-        namespace_manager: If given (a prefix -> namespace ``dict`` or a ``StarLayerGraph`` (its ``prefixes``)), render prefixed names instead of full
+        namespace_manager: If given (a prefix -> namespace ``dict`` or a ``StarGraph`` (its ``prefixes``)), render prefixed names instead of full
             ``<...>`` IRIs wherever a match exists - purely cosmetic, the
             resulting text still parses identically either way.
 
@@ -461,7 +461,7 @@ def ruleset_to_text(ruleset: srl_ast.StarRuleSet, namespace_manager: Any = None)
 
 
 def _prefixes_of(source) -> dict[str, str]:
-    """``source`` as a prefix -> namespace dict: a dict, a ``StarLayerGraph`` (its ``prefixes``) or anything with
+    """``source`` as a prefix -> namespace dict: a dict, a ``StarGraph`` (its ``prefixes``) or anything with
     ``namespaces()`` (an rdflib ``NamespaceManager``); ``None`` is no prefixes."""
     if source is None:
         return {}

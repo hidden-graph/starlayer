@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import ShapeError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl.engine import validate
 from starlayer.shacl.engine.terms import text
 
@@ -14,7 +14,7 @@ PRE = """@prefix ex: <http://example.com/> . @prefix sh: <http://www.w3.org/ns/s
 
 def run(shape_body: str, data: str):
     """One property shape on ex:p targeting ex:a; ``shape_body`` holds its extra constraint triples."""
-    sg, dg = StarLayerGraph(), StarLayerGraph()
+    sg, dg = StarGraph(), StarGraph()
     sg.parse(data=PRE + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; {shape_body} ] .", format="turtle")
     dg.parse(data=PRE + data, format="turtle")
     return validate(dg, sg)

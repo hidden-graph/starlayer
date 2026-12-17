@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("pyoxigraph")
 
-from starlayer.graph import StarLayerGraph  # noqa: E402
+from starlayer.graph import StarGraph  # noqa: E402
 from starlayer.shacl.engine import api  # noqa: E402
 from starlayer.shacl.engine.oxigraph_view import OxigraphGraph  # noqa: E402
 from starlayer.shacl.engine.terms import StarLayerFidelityWarning  # noqa: E402
@@ -73,7 +73,7 @@ def test_warns_for_oxgraph_input():
     def make(t):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", StarLayerFidelityWarning)
-            return StarLayerGraph().parse(data=t, format="turtle")
+            return StarGraph().parse(data=t, format="turtle")
 
     outcome, caught = _validate(make(INT_DATA), make(_shape("sh:pattern '^[0-9]+$' ; sh:in (4)")))
     assert len(caught) == 1 and outcome.warnings == (str(caught[0].message),)

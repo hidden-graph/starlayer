@@ -7,7 +7,7 @@ import random
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.sparql import srl, srl_eval
 from starlayer.sparql._srl_ast import goal_from_text
@@ -72,8 +72,8 @@ def _rule(rng: random.Random) -> str:
     return "RULE { " + " ".join(head) + " } WHERE { " + " ".join(body) + " }"
 
 
-def _graph(rng: random.Random) -> StarLayerGraph:
-    g = StarLayerGraph()
+def _graph(rng: random.Random) -> StarGraph:
+    g = StarGraph()
     for _ in range(rng.randrange(4, 14)):
         o = ox.NamedNode(EX + rng.choice(NODES)) if rng.random() < 0.65 else ox.Literal(str(rng.randrange(1, 4)), datatype=INTEGER)
         g.add((ox.NamedNode(EX + rng.choice(NODES)), ox.NamedNode(EX + rng.choice(PREDICATES)), o))
@@ -130,7 +130,7 @@ def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
         inferred = ruleset.infer(graph)
     except Exception as error:  # noqa: BLE001
         pytest.skip(f"does not run: {type(error).__name__}")
-    everything = StarLayerGraph(prefixes={})
+    everything = StarGraph(prefixes={})
     everything.extend(list(graph) + list(inferred))
     goals = [f"?s :{p} ?o" for p in (*PREDICATES, "h")] + [f":{NODES[0]} :{PREDICATES[0]} ?o", "?s ?p :n1"]
     for goal in goals:

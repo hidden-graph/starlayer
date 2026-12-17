@@ -25,7 +25,9 @@ import json
 import sys
 from typing import Any
 
-from starlayer.shacl.engine import components  # noqa: F401  (registers the constraint components)
+from starlayer.shacl.engine import (
+    components,  # noqa: F401  (registers the constraint components)
+)
 from starlayer.shacl.engine.components.registry import REGISTRY
 from starlayer.shacl.engine.expressions import OPERATORS, SHNEX, SPARQL_NS
 from starlayer.shacl.engine.plan import SH

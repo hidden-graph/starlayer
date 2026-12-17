@@ -2,8 +2,7 @@
 the shapes graph has no prefix for with the data graph's prefix."""
 
 import pytest
-
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import SH, build_form, node_label, node_labels, select_widgets
 
 PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
@@ -11,8 +10,8 @@ PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org
 EX = "http://example.org/"
 
 
-def graph(body: str, prefixes: str = PREFIXES) -> StarLayerGraph:
-    return StarLayerGraph().parse(format="turtle", data=prefixes + "\n" + body)
+def graph(body: str, prefixes: str = PREFIXES) -> StarGraph:
+    return StarGraph().parse(format="turtle", data=prefixes + "\n" + body)
 
 
 DATA = graph(

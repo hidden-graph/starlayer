@@ -25,7 +25,7 @@ from .expr_families import _EXPR_NODE_FAMILY
 
 
 def _merge_into(dst, src):
-    """``dst += src`` for graphs of either kind (the ontology loaders return whatever class ``StarLayerGraph`` is)."""
+    """``dst += src`` for graphs of either kind (the ontology loaders return whatever class ``StarGraph`` is)."""
     dst.extend(list(iter(src)))
 
 
@@ -53,11 +53,11 @@ def expression_shapes_turtle() -> str:
 
 
 def shapes_graph() -> Any:
-    """A fresh ``StarLayerGraph`` of the ``spexpr:`` shapes: the stored ``spexpr_shacl`` plus the generated per-builtin
+    """A fresh ``StarGraph`` of the ``spexpr:`` shapes: the stored ``spexpr_shacl`` plus the generated per-builtin
     shapes and the shared ``tree:`` shapes for ordered children. Callers get their own copy, because a shapes graph may be modified while validating."""
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    graph = StarLayerGraph(prefixes={})
+    graph = StarGraph(prefixes={})
     graph.parse(data=expression_shapes_turtle(), format="turtle")
     _merge_into(graph, starontology.get_ontology_graph("spexpr_shacl"))
     _merge_into(graph, starontology.get_ontology_graph("tree_shacl"))  # the shapes of the ordered children (``tree:ord``) the expression shapes use
@@ -65,7 +65,7 @@ def shapes_graph() -> Any:
 
 
 def ontology_graph() -> Any:
-    """A fresh ``StarLayerGraph`` of the ``spexpr:`` RDFS ontology (the subclass axioms behind ``sh:class spexpr:Expression``
+    """A fresh ``StarGraph`` of the ``spexpr:`` RDFS ontology (the subclass axioms behind ``sh:class spexpr:Expression``
     and the variable and path classes)."""
     graph = starontology.get_ontology_graph("spexpr_owl")
     _merge_into(graph, starontology.get_ontology_graph("tree_owl"))
@@ -92,7 +92,7 @@ def _closure(pairs: dict) -> dict:
 
 
 def rdfs_schema(ontology: Any) -> tuple[dict, dict, dict, dict]:
-    """``(super-properties, super-classes, domains, ranges)`` of ``ontology`` (a ``StarLayerGraph``), the first two
+    """``(super-properties, super-classes, domains, ranges)`` of ``ontology`` (a ``StarGraph``), the first two
     transitively closed (RDFS rules 5, 11 as maps; 2, 3, 7, 9 are applied by :func:`rdfs_entailed_copy`)."""
     sub_prop: dict = {}
     sub_class: dict = {}

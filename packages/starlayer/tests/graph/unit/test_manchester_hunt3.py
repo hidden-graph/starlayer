@@ -8,7 +8,7 @@ one ontology per document, ``languageTag`` non-empty, ``description2List`` with 
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import XSD, URIRef
 from starlayer.graph.manchester._ox_terms import lexical as Literal
@@ -107,9 +107,9 @@ def test_single_member_misc_axiom_is_a_syntax_error(line):
 
 def test_empty_graph_is_not_a_bare_stopiteration():
     with pytest.raises(ValueError, match='manch:OntologyDocument'):
-        tree_to_manchester(StarLayerGraph())
+        tree_to_manchester(StarGraph())
     with pytest.raises(ValueError, match='manch:OntologyDocument'):
-        tree_to_owl(StarLayerGraph())
+        tree_to_owl(StarGraph())
 
 
 def test_deeply_nested_expression_is_a_nesting_execution_error():
@@ -128,10 +128,10 @@ def test_deeply_nested_expression_is_a_nesting_execution_error():
 # --- serializer: data fillers --------------------------------------------------------------------
 
 def _round_trip(text):
-    g1 = StarLayerGraph()
+    g1 = StarGraph()
     g1.parse(data=text, format='manchester')
     out = g1.serialize(format='manchester')
-    g2 = StarLayerGraph()
+    g2 = StarGraph()
     g2.parse(data=out, format='manchester')
     assert isomorphic(g1, g2), out
     return out

@@ -237,7 +237,7 @@ def _update(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, i
     if base:
         kwargs["base_iri"] = base
     kwargs.update(custom_function_kwargs(custom_functions, custom_aggregate_functions))
-    if scope is not None:  # a StarLayerGraph: the update stays within its graph (update_scope.py)
+    if scope is not None:  # a StarGraph: the update stays within its graph (update_scope.py)
         from starlayer.graph.execution.update_scope import scope_update
 
         text = scope_update(text, scope, base=base, prefixes=pfx)

@@ -54,8 +54,8 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
 
     Args:
         text: The SPARQL query, SPARQL Update or SRL text to encode.
-        tree_graph: The graph to add the tree to: a ``StarLayerGraph`` (pyoxigraph terms), or an rdflib graph (filled with rdflib
-            terms; rdflib is then needed). Defaults to a fresh ``StarLayerGraph``. A graph may hold several trees; give each its
+        tree_graph: The graph to add the tree to: a ``StarGraph`` (pyoxigraph terms), or an rdflib graph (filled with rdflib
+            terms; rdflib is then needed). Defaults to a fresh ``StarGraph``. A graph may hold several trees; give each its
             own ``root`` to tell them apart.
         root: The node to use as the root of the tree: any ``NamedNode`` or ``BlankNode``. Defaults to a fresh blank node. An IRI
             makes the tree findable by that identity later.
@@ -65,7 +65,7 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
     as it is), so that the tree prints with short names.
 
     Returns:
-        A ``(tree_graph, root)`` tuple, the tree not checked against the shapes; with no ``tree_graph`` given, a ``StarLayerGraph``
+        A ``(tree_graph, root)`` tuple, the tree not checked against the shapes; with no ``tree_graph`` given, a ``StarGraph``
         and a pyoxigraph ``root``.
 
     Raises:
@@ -108,9 +108,9 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
         if ast is None:
             raise max(failures, key=lambda e: (e.pos or 0, e is failures[0])) from None  # the grammar that read furthest; a tie is the query's
     triples, root = ast_to_triples(ast, root)
-    from starlayer.graph.core import StarLayerGraph
+    from starlayer.graph.core import StarGraph
 
-    tree = StarLayerGraph(prefixes={}) if tree_graph is None else tree_graph
+    tree = StarGraph(prefixes={}) if tree_graph is None else tree_graph
     tree.extend(triples)
     _bind_tree_prefixes(tree)
     return tree, root
@@ -136,7 +136,7 @@ def _roots(graph: Any) -> list[Any]:
 def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     """Write a tree made by :func:`sparql_to_tree` back as text: SPARQL query text, SPARQL Update text or SRL rule-set text by the
     class of ``root`` (``sqe:SelectQuery`` and the other query forms, ``sqe:UpdateRequest``, ``sqe:RuleSet``). A query is written
-    with the ``PREFIX`` declarations kept on its root wherever one matches. Run the text with ``StarLayerGraph.query()`` or
+    with the ``PREFIX`` declarations kept on its root wherever one matches. Run the text with ``StarGraph.query()`` or
     ``update()``.
 
     Args:
@@ -159,7 +159,7 @@ def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     from .sqe._memtree import as_engine_graph
     from .sqe.to_text import render_sqe_tree
     from .sqe.vocab import RULE_SET
-    from .srl import ruleset_to_text, _tree_to_ruleset
+    from .srl import _tree_to_ruleset, ruleset_to_text
 
     graph, root = as_engine_graph(tree_graph, root)
     if root is None:
@@ -196,7 +196,7 @@ def validate_sparql_tree(tree_graph: Any) -> ValidationReport:
     Goes through ``starlayer.shacl`` (the native SHACL 1.2 engine): a tree may embed genuine RDF 1.2 content (a triple term).
 
     Args:
-        tree_graph: The tree graph (a ``StarLayerGraph``) to validate.
+        tree_graph: The tree graph (a ``StarGraph``) to validate.
 
     Returns:
         The ``ValidationReport`` ``starlayer.shacl.validate()`` gives, with the engine and ordering findings added; it is not

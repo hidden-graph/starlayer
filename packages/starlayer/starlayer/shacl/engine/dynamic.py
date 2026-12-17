@@ -16,7 +16,10 @@ from __future__ import annotations
 from typing import Any
 
 from starlayer.errors import ExecutionError
-from starlayer.shacl.engine.components.core_value import ComputedList, is_expression_value
+from starlayer.shacl.engine.components.core_value import (
+    ComputedList,
+    is_expression_value,
+)
 from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import RDF, BlankNode, text

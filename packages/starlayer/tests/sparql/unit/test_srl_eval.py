@@ -12,7 +12,7 @@ independent reference implementation.
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.srl import StarRuleSet
 from starlayer.sparql.srl_eval import (
     _build_dependency_graph,
@@ -229,9 +229,9 @@ class TestQueryGoalText:
     """
 
     def _base(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        base = StarLayerGraph()
+        base = StarGraph()
         base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:p ex:b . ex:b ex:p ex:c .", format="turtle")
         return base
 
@@ -250,9 +250,9 @@ class TestQueryGoalText:
         assert ruleset.query("ex:c ex:anc ex:a", base).askAnswer is False
 
     def test_rule_set_prefix_when_the_graph_has_none(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        base = StarLayerGraph(prefixes={})
+        base = StarGraph(prefixes={})
         base.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="ntriples")
         assert StarRuleSet(self.RULES).query("ex:a ex:anc ?y", base)
 
@@ -268,7 +268,7 @@ class TestQueryGoalText:
 
 
 class TestInferAndQueryEntailmentParameter:
-    """``entailment=`` pre-entails base_graph (via StarLayerGraph.infer())
+    """``entailment=`` pre-entails base_graph (via StarGraph.infer())
     before the rule set runs against it - a per-call parameter, not stored
     on StarRuleSet itself (see StarRuleSet.infer()'s own docstring for why)."""
 
@@ -278,9 +278,9 @@ class TestInferAndQueryEntailmentParameter:
     """
 
     def _base_with_subclass_only(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        base = StarLayerGraph()
+        base = StarGraph()
         base.parse(
             data=f"""
             @prefix : <{EX}> .
@@ -618,10 +618,10 @@ class TestQueryRunsOnlyWhatTheGoalNeeds:
         assert srl_eval._rules_for_goal(ruleset, goal_from_text("?x ?p ?y", ruleset.prefixes)) is ruleset  # a variable predicate
 
     def test_a_rule_outside_the_cone_is_not_run(self, monkeypatch):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
         from starlayer.sparql import srl_eval
 
-        base = StarLayerGraph()
+        base = StarGraph()
         base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:p ex:b . ex:b ex:p ex:c . ex:x ex:q ex:y .", format="turtle")
         derived = []
         original = srl_eval._run_to_fixpoint
@@ -640,9 +640,9 @@ class TestQueryRunsOnlyWhatTheGoalNeeds:
             ruleset.query("?x ex:c ?y", self._graph())
 
     def _graph(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        return StarLayerGraph()
+        return StarGraph()
 
 
 class TestMaterialize:
@@ -653,9 +653,9 @@ class TestMaterialize:
     """
 
     def _base(self):
-        from starlayer.graph import StarLayerGraph
+        from starlayer.graph import StarGraph
 
-        base = StarLayerGraph()
+        base = StarGraph()
         base.parse(data=f"@prefix ex: <{EX}> . ex:a ex:p ex:b . ex:b ex:p ex:c .", format="turtle")
         return base
 
@@ -690,10 +690,10 @@ class TestMaterialize:
         assert not kept.stale
 
     def test_a_write_to_the_store_of_the_graph_makes_it_stale_through_any_wrapper_of_it(self):
-        from starlayer.graph import StarLayerDataset, StarLayerGraph
+        from starlayer.graph import StarDataset, StarGraph
 
-        dataset = StarLayerDataset()
-        graph = StarLayerGraph(dataset.as_store(), identifier=ox.NamedNode(EX + "g"))
+        dataset = StarDataset()
+        graph = StarGraph(dataset.as_store(), identifier=ox.NamedNode(EX + "g"))
         graph.add((_p("a"), _p("p"), _p("b")))
         kept = StarRuleSet(self.RULES).materialize(graph)
         assert not kept.stale
@@ -718,9 +718,9 @@ class TestMaterialize:
         assert kept.query("?x ex:anc ?y")
 
     def test_entailment_is_applied_to_the_base_graph_first(self):
-        from starlayer.graph import ENTAILMENT, StarLayerGraph
+        from starlayer.graph import ENTAILMENT, StarGraph
 
-        base = StarLayerGraph()
+        base = StarGraph()
         base.parse(
             data=f"@prefix ex: <{EX}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Dog rdfs:subClassOf ex:Animal . ex:rex a ex:Dog .",
             format="turtle",

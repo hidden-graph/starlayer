@@ -32,9 +32,9 @@ from typing import Any, Literal, NamedTuple
 
 import pyoxigraph as ox
 
-from starlayer.graph.core import StarLayerDataset, StarLayerGraph
+from starlayer.graph.core import StarDataset, StarGraph
 
-# The terms are pyoxigraph terms. The graphs are read as they are (``StarLayerGraph`` / ``StarLayerDataset`` / ``pyoxigraph.Store``), with
+# The terms are pyoxigraph terms. The graphs are read as they are (``StarGraph`` / ``StarDataset`` / ``pyoxigraph.Store``), with
 # no copy; an rdflib graph or term is a ``TypeError``.
 from starlayer.graph.namespaces import SHUI  # noqa: E402,F401
 from starlayer.graph.show import showable
@@ -212,14 +212,14 @@ _OX_TERMS = (ox.NamedNode, ox.BlankNode, ox.Literal, ox.Triple)
 
 
 def _as_ox_graph(value: Any) -> Any:
-    """``value`` as something this module reads: ``StarLayerGraph`` / ``StarLayerDataset`` as they are, a ``pyoxigraph.Store`` as a
+    """``value`` as something this module reads: ``StarGraph`` / ``StarDataset`` as they are, a ``pyoxigraph.Store`` as a
     dataset, ``None`` as an empty graph. An rdflib graph is a ``TypeError``."""
     if value is None:
-        return StarLayerGraph()
-    if isinstance(value, (StarLayerGraph, StarLayerDataset)):
+        return StarGraph()
+    if isinstance(value, (StarGraph, StarDataset)):
         return value
     if isinstance(value, ox.Store):
-        return StarLayerDataset(store=value)
+        return StarDataset(store=value)
     from starlayer.graph.inputs import as_oxigraph
 
     return as_oxigraph(value)  # raises the TypeError that points to from_rdflib

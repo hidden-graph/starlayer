@@ -14,9 +14,9 @@ nl:01.01-b8032fd8 a slkg:NotebookExample ;
     slkg:cellId "b8032fd8" ;
     slkg:cellHash "547ce6cdc81d19a5" ;
     slkg:reviewedOn "2026-11-13"^^xsd:date ;
-    rdfs:comment "The first cell a reader runs: imports StarLayerGraph and validate and sets up the namespace used to build graphs." ;
+    rdfs:comment "The first cell a reader runs: imports StarGraph and validate and sets up the namespace used to build graphs." ;
     slkg:demonstratesIdentifier
-        "starlayer.graph.core.StarLayerGraph" .
+        "starlayer.graph.core.StarGraph" .
 
 nl:01.01-6f4c59ad a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/01.01-getting-started.ipynb" ;
@@ -53,9 +53,9 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
     slkg:cellId "122b54fa" ;
     slkg:cellHash "998a532fe6a2571d" ;
     slkg:reviewedOn "2026-12-13"^^xsd:date ;
-    rdfs:comment "Creates a StarLayerDataset and adds two named graphs to it." ;
+    rdfs:comment "Creates a StarDataset and adds two named graphs to it." ;
     slkg:demonstratesIdentifier
-        "starlayer.graph.core.StarLayerDataset" .
+        "starlayer.graph.core.StarDataset" .
 
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
@@ -270,7 +270,7 @@ nl:07.02-252791c5 a slkg:NotebookExample ;
     slkg:cellId "252791c5" ;
     slkg:cellHash "7e8ddddc1017efad" ;
     slkg:reviewedOn "2026-11-04"^^xsd:date ;
-    rdfs:comment "Runs a query with a SERVICE block against a remote SPARQL endpoint on a StarLayerGraph; skips when the endpoint is unreachable." ;
+    rdfs:comment "Runs a query with a SERVICE block against a remote SPARQL endpoint on a StarGraph; skips when the endpoint is unreachable." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.query" .
 
@@ -279,7 +279,7 @@ nl:03.01-b337c254 a slkg:NotebookExample ;
     slkg:cellId "b337c254" ;
     slkg:cellHash "484e896a49096b89" ;
     slkg:reviewedOn "2026-11-17"^^xsd:date ;
-    rdfs:comment "Runs a SPARQL 1.2 INSERT DATA with a triple term through update() on a StarLayerGraph." ;
+    rdfs:comment "Runs a SPARQL 1.2 INSERT DATA with a triple term through update() on a StarGraph." ;
     slkg:demonstratesIdentifier "starlayer.graph.core._Base.update" .
 
 nl:02.04-0e389edf a slkg:NotebookExample ;

@@ -99,7 +99,7 @@ The Note's own facet table maps `>=` to `xsd:maxInclusive`, which is backwards; 
 
 `packages/starlayer/starlayer/graph/manchester/serializer.py` (entry point
 `serialize_manchester(graph) -> str`), wired into
-`StarLayerGraph.serialize(format="manchester")` (alias `"omn"`), targets
+`StarGraph.serialize(format="manchester")` (alias `"omn"`), targets
 the same construct coverage as the table above, in reverse - see that
 module's own docstring for the full account, including why serializing is
 a genuinely different (pattern-recognition, not deterministic) problem
@@ -178,12 +178,12 @@ shape conformance, positive and negative).
 
 Parser: `packages/starlayer/starlayer/graph/manchester/parser.py`
 (entry point `parse_manchester(text, base=None) -> list[tuple]`), wired
-into `StarLayerGraph.parse(format="manchester")` (alias `"omn"`). Tests:
+into `StarGraph.parse(format="manchester")` (alias `"omn"`). Tests:
 `packages/starlayer/tests/graph/unit/test_manchester_parser.py` - oracle-free,
 asserting the RDF shapes this document describes directly.
 
 Serializer: `packages/starlayer/starlayer/graph/manchester/serializer.py`,
-wired into `StarLayerGraph.serialize(format="manchester")`. Tests:
+wired into `StarGraph.serialize(format="manchester")`. Tests:
 `packages/starlayer/tests/graph/unit/test_manchester_serializer.py` - also
 oracle-free, checking round-trip isomorphism plus a few direct RDF-shape
 assertions for the reconstructions above.

@@ -6,10 +6,10 @@ The oracle for the serializer is its own documented bar: ``parse_manchester`` ou
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.errors import FormatError
+from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.manchester._ox_terms import OWL
-from starlayer.errors import FormatError
 from starlayer.graph.manchester.parser import parse_manchester
 from starlayer.graph.manchester.serializer import serialize_manchester
 
@@ -17,7 +17,7 @@ P = 'Prefix: : <http://e/o#>\nPrefix: rdfs: <http://www.w3.org/2000/01/rdf-schem
 
 
 def _graph(triples):
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend(triples)
     return g
 

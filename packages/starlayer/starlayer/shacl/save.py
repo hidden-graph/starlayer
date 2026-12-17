@@ -217,12 +217,12 @@ def check_unmoved(form: Any, plan: _Plan) -> None:
 
 def write(form: Any, plan: _Plan) -> None:
     """Take the deleted triples out and put the inserted ones in; a failure puts back what was done."""
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
     setup = form._setup
     data = setup.data
     read_only = set(form._assembly.read_only_graphs)
-    if isinstance(data, StarLayerDataset):
+    if isinstance(data, StarDataset):
         graphs = [(None, data.default_graph)] + [(name, data.graph(name)) for name in data.graph_names()]
         target = data.graph(setup.write_graph) if setup.write_graph is not None else data.default_graph
     else:

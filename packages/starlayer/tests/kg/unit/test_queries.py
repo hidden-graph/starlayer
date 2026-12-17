@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from codekg import CODEKG_NS, queries
-from starlayer.graph import StarLayerGraph as Graph
+from starlayer.graph import StarGraph as Graph
 from tests.support.terms import RDF, RDFS, NamedNode, lit, set_triple
 
 CODEKG_DIR = Path(queries.__file__).parent

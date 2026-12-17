@@ -6,7 +6,7 @@ import random
 
 import pyoxigraph as ox
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.sparql import srl, srl_eval
 
 EX = "http://example.org/"
@@ -58,9 +58,9 @@ def _naive(rules, evaluation):
     evaluation.forget_size()
 
 
-def _graph(seed: int, nodes: int = 7, edges: int = 12) -> StarLayerGraph:
+def _graph(seed: int, nodes: int = 7, edges: int = 12) -> StarGraph:
     rng = random.Random(seed)
-    g = StarLayerGraph()
+    g = StarGraph()
     names = [ox.NamedNode(f"{EX}n{i}") for i in range(nodes)]
     for _ in range(edges):
         g.add((rng.choice(names), ox.NamedNode(EX + "edge"), rng.choice(names)))
@@ -180,7 +180,7 @@ def test_a_filter_before_its_variable_is_bound_keeps_the_in_order_meaning(monkey
     # running a rule set that breaks §4.2 raises; the evaluator's own meaning for such a rule is what is checked here
     monkeypatch.setattr("starlayer.sparql.srl_semantic_checks._check_ruleset", lambda ruleset: [])
     ruleset, _ = _rule("RULE { ?a :q ?b } WHERE { ?a :p ?x . ?a :r ?b . FILTER(?x != ?b) }", filter_first=True)
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :x ; :r :y .", format="turtle")
     assert _inferred(ruleset, g) == set()
     ruleset, _ = _rule("RULE { ?a :q ?b } WHERE { ?a :p ?x . ?a :r ?b . FILTER(?x != ?b) }")
@@ -213,7 +213,7 @@ def test_a_long_chain_is_not_cubic():
     import time
 
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["transitive closure"])
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend((ox.NamedNode(f"{EX}n{i}"), ox.NamedNode(EX + "edge"), ox.NamedNode(f"{EX}n{i + 1}")) for i in range(120))
     start = time.perf_counter()
     inferred = ruleset.infer(g)
@@ -268,7 +268,7 @@ def test_the_rules_that_are_not_such_closures(rules):
 def test_a_long_closure_is_computed_by_the_store_in_one_update():
     """The closure of a chain of 300 takes one update, not 300 rounds: the delta graph is never written."""
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["transitive closure"])
-    g = StarLayerGraph()
+    g = StarGraph()
     g.extend((ox.NamedNode(f"{EX}n{i}"), ox.NamedNode(EX + "edge"), ox.NamedNode(f"{EX}n{i + 1}")) for i in range(300))
     real = srl_eval._Evaluation.commit
     deltas = []

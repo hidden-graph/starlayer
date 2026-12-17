@@ -482,23 +482,23 @@ def extract_subgraph(
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 
-    Same signature and return contract as ``starlayer.shacl.extract_subgraph``: a new ``StarLayerGraph`` that is the
+    Same signature and return contract as ``starlayer.shacl.extract_subgraph``: a new ``StarGraph`` that is the
     union of every conforming pair's extraction, empty (never ``None``) when nothing conforms. ``shacl_graph`` defaults to
     ``data_graph``. ``shape`` alone: that shape's own targets; ``focus_node`` alone: every shape that targets the node;
     both: that pair, whether or not the shape targets the node. ``include_targets`` adds the triples that make each
     focus node a target (class membership, subjects-of / objects-of triples). Raises ``TypeError`` for a ``str``
     ``shape`` / ``focus_node`` and ``ValueError`` for a shape that is not in the shapes graph, ``ShapeError`` for SHACL Advanced Features
     constructs SHACL 1.2 no longer defines (``sh:target``, ``sh:SPARQLTarget``, ``sh:SPARQLFunction``) and ``TypeError`` for a
-    ``StarLayerDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
+    ``StarDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
     the ``entailment`` object's ``imports_loader`` and ``ignore_imports`` override them).
     """
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:  # a bare str is not a term (an rdflib ``URIRef`` is a str subclass)
             raise TypeError(f"{argument} must be an RDF term such as a NamedNode or URIRef, not {type(value).__name__}: {value!r}")
     data_graph = engine_view(data_graph, "data graph")
-    from starlayer.graph import StarLayerDataset
+    from starlayer.graph import StarDataset
 
-    if isinstance(data_graph, StarLayerDataset):
+    if isinstance(data_graph, StarDataset):
         raise TypeError(
             "extract_subgraph takes one data graph, not a dataset: a fragment does not say which graph a triple came from. "
             "Use dataset.default_graph, dataset.graph(name) or dataset.to_graph() (every graph merged)."

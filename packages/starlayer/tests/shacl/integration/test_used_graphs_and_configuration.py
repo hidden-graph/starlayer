@@ -1,5 +1,5 @@
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor
 from starlayer.shacl.engine.terms import text
@@ -49,7 +49,7 @@ def test_the_processor_settings_use_the_names_a_run_records():
 
     processor = StarShaclProcessor(
         _shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True, imports_loader=lambda iri: None), meta_shacl=True,
-        subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarLayerGraph()],
+        subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()],
     )
     report = processor.validate(_valid_data(), include_used_configuration=True)
     recorded = {str(p.value)[len(_OPTION):] for _s, p, _o in report.report_graph if str(p.value).startswith(_OPTION)}
@@ -62,14 +62,14 @@ def test_the_processor_settings_use_the_names_a_run_records():
     assert set(ENTAILMENT_SLOPT_NAMES) <= set(shown["entailment"]) | {"regimes"}
 
 
-def _valid_data() -> StarLayerGraph:
-    data = StarLayerGraph()
+def _valid_data() -> StarGraph:
+    data = StarGraph()
     data.add((EX.alice, EX.age, lit(30)))
     return data
 
 
-def _shapes() -> StarLayerGraph:
-    shapes = StarLayerGraph()
+def _shapes() -> StarGraph:
+    shapes = StarGraph()
     shapes.parse(
         data="""
             @prefix ex: <http://example.org/> .
@@ -136,7 +136,7 @@ def test_activity_report_serialises_with_the_prov_prefix() -> None:
 
 
 def test_non_conforming_run_has_the_activity_but_no_conforms_to_shapes_graph() -> None:
-    bad = StarLayerGraph()
+    bad = StarGraph()
     bad.add((EX.alice, EX.age, lit("old")))
     result = StarShaclProcessor(shacl_graph=_shapes()).validate(
         data_graph=bad, meta_shacl=False, data_graph_iri="http://example.org/d", shapes_graph_resource="http://example.org/s"
@@ -282,9 +282,9 @@ class TestUsedGraphsFallBackToGraphIdentifier:
     shapes_graph_resource= is never overridden by this fallback."""
 
     def test_falls_back_to_identifier_when_a_real_uriref(self) -> None:
-        data = StarLayerGraph(identifier=EX.MyDataGraph)
+        data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
-        shapes = StarLayerGraph(identifier=EX.MyShapesGraph)
+        shapes = StarGraph(identifier=EX.MyShapesGraph)
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -310,7 +310,7 @@ class TestUsedGraphsFallBackToGraphIdentifier:
         assert not any(True for _ in result.report_graph.triples((None, SH.usedShapesGraph, None)))
 
     def test_explicit_iri_is_never_overridden_by_identifier(self) -> None:
-        data = StarLayerGraph(identifier=EX.MyDataGraph)
+        data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
 
         result = StarShaclProcessor(shacl_graph=_shapes()).validate(
@@ -326,7 +326,7 @@ class TestUsedGraphsFallBackToGraphIdentifier:
     def test_bare_validate_function_also_falls_back_to_identifier(self) -> None:
         from starlayer.shacl.validator import validate as bare_validate
 
-        data = StarLayerGraph(identifier=EX.MyDataGraph)
+        data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
 
         result = bare_validate(data, _shapes(), meta_shacl=False)
@@ -377,7 +377,7 @@ class TestAutomaticConformsToDerivation:
         assert not any(True for _ in result.report_graph.triples((None, SH.conformsToShapesGraph, None)))
 
     def test_non_conforming_report_gets_no_conforms_to(self) -> None:
-        bad_shapes = StarLayerGraph()
+        bad_shapes = StarGraph()
         bad_shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -419,9 +419,9 @@ class TestAutomaticConformsToDerivation:
         values, not off whether the caller passed them explicitly - so the
         same-day .identifier fallback (see TestUsedGraphsFallBackToGraphIdentifier
         above) triggers this derivation too, with no extra wiring needed."""
-        data = StarLayerGraph(identifier=EX.MyDataGraph)
+        data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
-        shapes = StarLayerGraph(identifier=EX.MyShapesGraph)
+        shapes = StarGraph(identifier=EX.MyShapesGraph)
         shapes.parse(
             data="""
                 @prefix ex: <http://example.org/> .
@@ -459,7 +459,7 @@ class TestValidateSpecificationGraphParameter:
     PROF = _Namespace("http://www.w3.org/ns/dx/prof/")
 
     def _specification_graph(self, shapes_graph_iri, specification_iri):
-        from starlayer.graph import StarLayerGraph as Graph
+        from starlayer.graph import StarGraph as Graph
 
         graph = Graph()
         graph.add((shapes_graph_iri, self.PROF.isProfileOf, specification_iri))
@@ -467,7 +467,7 @@ class TestValidateSpecificationGraphParameter:
 
     def test_schema_rejects_specification_graph_as_a_construction_kwarg(self) -> None:
         with pytest.raises(TypeError):
-            StarShaclProcessor(shacl_graph=_shapes(), specification_graph=StarLayerGraph())
+            StarShaclProcessor(shacl_graph=_shapes(), specification_graph=StarGraph())
 
     def test_explicit_derive_conforms_to_after_validate_derives_dcterms_conforms_to(self) -> None:
         from starlayer.shacl.profiling import derive_conforms_to

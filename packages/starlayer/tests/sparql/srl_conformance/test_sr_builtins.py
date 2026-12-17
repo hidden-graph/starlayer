@@ -12,7 +12,7 @@ from starlayer.sparql import sparql_to_tree, validate_sparql_tree
 
 from .builtins_table import IN_SPEC, NOT_IN_SPEC
 from .corpus import PRELUDE
-from .helpers import assert_rejected, StarRuleSet
+from .helpers import StarRuleSet, assert_rejected
 from .known_failures import BUILTIN_FAILURES, BUILTIN_LEAKS
 
 

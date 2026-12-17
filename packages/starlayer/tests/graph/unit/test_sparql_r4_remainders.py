@@ -4,7 +4,7 @@ import warnings
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.rdflib_model.triple import TripleTerm
 from starlayer.sparql.parse_sparql import parse_sparql_update as prepare_update_12
 from tests.support.terms import BlankNode, Namespace
@@ -15,13 +15,13 @@ P = "PREFIX : <http://e/>\n"
 
 
 def test_str_of_a_blank_node_is_an_error_so_unbound():
-    g = StarLayerGraph()
+    g = StarGraph()
     rows = list(g.query("SELECT (STR(?b) AS ?x) WHERE { BIND(BNODE() AS ?b) }"))
     assert [r[0] for r in rows] == [None]
 
 
 def test_group_concat_of_str_over_a_blank_node_is_unbound_like_oxigraph():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.add((E.a, E.p, BlankNode("b1")))
     g.add((E.a, E.p, E.o))
     rows = list(g.query(P + "SELECT (GROUP_CONCAT(STR(?o)) AS ?x) WHERE { :a :p ?o }"))
@@ -46,7 +46,7 @@ def test_blank_nodes_are_rejected_in_delete_forms(update):
 
 
 def test_negated_set_and_zero_length_paths_do_not_expose_triple_term_encoding():
-    g = StarLayerGraph()
+    g = StarGraph()
     g.parse(
         data="@prefix : <http://e/> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
         ":a :p :b . :r rdf:reifies <<( :a :p :b )>> . :b :q :c .",

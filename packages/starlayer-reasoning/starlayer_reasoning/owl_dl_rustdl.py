@@ -155,7 +155,7 @@ def _require_rustdl():
         import rustdl
     except ImportError as exc:
         raise ImportError(
-            "StarLayerGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') "
+            "StarGraph.infer(entailment=ENTAILMENT['OWL-Direct'], engine='rustdl') "
             "requires the optional rustdl package - install it with "
             "`pip install starlayer-reasoning[rustdl]` (or `pip install rustdl` "
             "directly), then retry."
@@ -271,7 +271,7 @@ def classify_owl_dl_rustdl(graph, timeout: float | None = _timeout.DEFAULT_TIMEO
     won't reproduce the same way this engine did under HermiT.
 
     Args:
-        graph: A StarLayerGraph, or an iterable of pyoxigraph (s, p, o) triples.
+        graph: A StarGraph, or an iterable of pyoxigraph (s, p, o) triples.
         timeout: Wall-clock budget in seconds for the actual RustDL call
             (default `_timeout.DEFAULT_TIMEOUT_SECONDS`, 120s) -
             defense-in-depth for any hang pattern other than the one

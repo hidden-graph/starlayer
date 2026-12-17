@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.shacl import StarShaclProcessor, target_nodes, target_shapes
 from starlayer.shacl.engine.terms import NS
 
@@ -32,8 +32,8 @@ ex:plain ex:other 1 .
 NODES = ["alice", "bob", "carol", "rex", "plain"]
 
 
-def _graph(turtle: str) -> StarLayerGraph:
-    return StarLayerGraph().parse(data=PFX + turtle, format="turtle")
+def _graph(turtle: str) -> StarGraph:
+    return StarGraph().parse(data=PFX + turtle, format="turtle")
 
 
 @pytest.fixture(scope="module")

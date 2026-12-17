@@ -5,7 +5,7 @@ graph; ``rdf:type`` triples only from the data graph. Default off: the data grap
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph
+from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
@@ -20,8 +20,8 @@ SUBCLASS = "ex:Dog rdfs:subClassOf ex:Animal ."
 TYPE = "ex:rex a ex:Dog ."
 
 
-def g(ttl: str) -> StarLayerGraph:
-    graph = StarLayerGraph()
+def g(ttl: str) -> StarGraph:
+    graph = StarGraph()
     graph.parse(data=PFX + ttl, format="turtle")
     return graph
 
@@ -66,7 +66,7 @@ def conforms_when_subclass_visible(feature: str) -> bool:
     return CASES[feature][2]
 
 
-def snapshot(graph: StarLayerGraph) -> frozenset:
+def snapshot(graph: StarGraph) -> frozenset:
     return frozenset(graph.triples((None, None, None)))
 
 

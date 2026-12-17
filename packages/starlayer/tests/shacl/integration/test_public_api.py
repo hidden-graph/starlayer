@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import pytest
-from starlayer.graph import StarLayerGraph, isomorphic
+from starlayer.graph import StarGraph, isomorphic
 from starlayer.shacl import (
-    StarForm,
-    StarFormData,
     Candidates,
     ReportDiff,
     ReportResult,
+    StarForm,
+    StarFormData,
     ValueCheck,
     build_form,
     candidate_values,
@@ -40,8 +40,8 @@ PRE = (
 )
 
 
-def graph(turtle: str) -> StarLayerGraph:
-    g = StarLayerGraph()
+def graph(turtle: str) -> StarGraph:
+    g = StarGraph()
     g.parse(data=PRE + turtle, format="turtle")
     return g
 
@@ -188,9 +188,9 @@ def test_check_query_flags_distinct_in_an_extension_function_call_in_a_text_oxig
 
 
 def test_a_graph_checks_a_query_with_its_own_prefixes():
-    from starlayer.graph import StarLayerGraph
+    from starlayer.graph import StarGraph
 
-    graph = StarLayerGraph(prefixes={"ex": "http://example.org/"})
+    graph = StarGraph(prefixes={"ex": "http://example.org/"})
     text = "SELECT ?s WHERE { ?s ex:name ?n }"
     assert check_query(text).warnings[0].kind == "prefix"
     assert graph.check_query(text).problems == ()
@@ -234,5 +234,5 @@ def test_the_graph_protocols_the_diagnostics_type_and_the_role_helper_are_intern
     """They are typing aids, the type of ``ValidationReport.diagnostics`` and a helper nothing public uses; they stay importable from their modules."""
     import starlayer.shacl as shacl
 
-    for name in ("StarLayerGraphProtocol", "MutableStarLayerGraphProtocol", "ExecutionDiagnostics", "property_shapes_for_role"):
+    for name in ("StarGraphProtocol", "MutableStarGraphProtocol", "ExecutionDiagnostics", "property_shapes_for_role"):
         assert not hasattr(shacl, name) and name not in shacl.__all__
