@@ -96,7 +96,7 @@ Cross-cutting:
 
 | Guide | Last changed | Last reviewed | Runs clean | Status |
 |---|---|---|---|---|
-| 01.01 Getting started | 2026-12-13 | 2026-12-13 | yes | Signed Off |
+| 01.01 Getting started | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.01 Graphs | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
@@ -145,7 +145,7 @@ Cross-cutting:
 
 ### 01 Getting started
 
-**01.01 Getting started** (High, signed off 2026-12-13). Install, build, query and validate all run and the text matches the output. Reviewed with the maintainer: the opening now says what the library does (manage RDF 1.2 graphs, query them with SPARQL 1.2, validate them with SHACL 1.2); the install cell prints a restart message instead of raising an error, so a run-all completes; `to_csv()` is mentioned for results and reports. The guide deliberately stays at build, query and validate: `update()`, `infer()` and the `sqe:` route are covered in later guides.
+**01.01 Getting started** (High, signed off 2026-12-13). Install, build, query and validate all run and the text matches the output. Reviewed with the maintainer: the opening now says what the library does (manage RDF 1.2 graphs, query them with SPARQL 1.2, validate them with SHACL 1.2); the install cell prints a restart message instead of raising an error, so a run-all completes; `to_csv()` is mentioned for results and reports. The guide deliberately stays at build, query and validate: `update()`, `infer()` and the `sqe:` route are covered in later guides. Updated 2026-12-17: the guide works through the Star objects (`StarGraph`, `StarQuery`, `StarShaclProcessor`), with a section on binding a data graph (01.01.5) and a closing section of rdflib-style, pySHACL-style and Oxigraph-style (`.ox`) calls (01.01.6); methods are written class-first (`StarGraph.parse()`).
 
 ### 02 Graphs
 
