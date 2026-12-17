@@ -214,11 +214,12 @@ class _Base:
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
     def infer(self, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
-        """``starlayer.graph.entailment.infer.infer`` on this graph (RDFS when ``entailment`` is ``None``): the closure as a new graph, or
-        added to this one with ``mode="in-place"``. ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
+        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
+        added to this one with ``mode="in-place"``. ``entailment=None`` (the default) names no regime, exactly like ``query(entailment=None)``:
+        nothing is entailed ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged). ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
         iterable of regimes); every other setting is the object's."""
         from starlayer.graph.entailment import infer as m
-        return m.infer(self, m.ENTAILMENT.RDFS if entailment is None else entailment, mode=mode, target_graph=target_graph)
+        return m.infer(self, entailment, mode=mode, target_graph=target_graph)
 
     def owl_imports(self) -> tuple[Any, ...]:
         from starlayer.graph import imports

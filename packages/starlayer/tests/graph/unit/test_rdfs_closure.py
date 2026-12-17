@@ -92,3 +92,19 @@ def test_random_graphs_close_identically(seed):
     rows = [(rng.choice(_NODES), rng.choice(_PREDS), rng.choice(_NODES)) for _ in range(rng.randint(0, 14))]
     g.extend([t for t in rows if not isinstance(t[0], ox.Literal)])
     _assert_same(g)
+
+
+def test_infer_with_no_entailment_names_no_regime_in_every_mode():
+    g = _graph(GRAPHS["domain_range"])
+    before = set(g.triples())
+    full = g.infer()
+    assert full is not g and set(full.triples()) == before
+    assert len(g.infer(mode="delta")) == 0
+    assert g.infer(mode="in-place") is g and set(g.triples()) == before
+    target = StarLayerGraph()
+    assert g.infer(mode="delta", target_graph=target) is target and len(target) == 0
+    with pytest.raises(ValueError, match="in-place"):
+        g.infer(mode="in-place", target_graph=StarLayerGraph())
+    with pytest.raises(TypeError, match="target_graph"):
+        g.infer(target_graph=object())
+    assert len(g.infer(ENTAILMENT.RDFS, mode="delta")) > 0  # a named regime still entails
