@@ -97,7 +97,7 @@ Cross-cutting:
 | Guide | Last changed | Last reviewed | Runs clean | Status |
 |---|---|---|---|---|
 | 01.01 Getting started | 2026-12-17 | 2026-12-17 | yes | Signed Off |
-| 02.01 Graphs | 2026-12-13 | 2026-12-13 | yes | Signed Off |
+| 02.01 Graphs | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.04 Reading and building graph content | 2026-12-13 | 2026-12-13 | yes | Signed Off |
@@ -149,7 +149,7 @@ Cross-cutting:
 
 ### 02 Graphs
 
-**02.01 Graphs** (High, signed off 2026-12-13). A well-ordered tour of triple terms, reifiers, annotations and Turtle 1.2 syntax with current APIs. Reviewed with the maintainer: a reifier is shown in three labelled, self-contained ways (02.01.1.1 to 02.01.1.3), the methods example builds its own graph, the nested example explains that the inner `<< >>` stands for its reifier and prints the flat form, and 02.01.1.6 points to 07.01.3 for `rdf_version="1.1"`. The imports are in the first cell. The unused `@prefix rdf:` lines in 02.01.2.3 and 02.01.2.6 were left, since removing them changes the printed Turtle.
+**02.01 Graphs** (High, signed off 2026-12-13). A well-ordered tour of triple terms, reifiers, annotations and Turtle 1.2 syntax with current APIs. Reviewed with the maintainer: a reifier is shown in three labelled, self-contained ways (02.01.1.1 to 02.01.1.3), the methods example builds its own graph, the nested example explains that the inner `<< >>` stands for its reifier and prints the flat form, and 02.01.1.6 points to 07.01.3 for `rdf_version="1.1"`. The imports are in the first cell. The unused `@prefix rdf:` lines in 02.01.2.3 and 02.01.2.6 were left, since removing them changes the printed Turtle. Updated 2026-12-17: a closing section 02.01.3 shows reifiers with the Oxigraph store methods (`StarGraph.ox.add()`, `StarGraph.ox.quads_for_pattern()`), and the 07.01.3 reference is a link.
 
 **02.02 Working with datasets** (Medium, signed off 2026-12-13). Correct and compact. Reviewed with the maintainer: the opening says what a dataset is for (facts and provenance in separate graphs, written together as TriG or N-Quads); the bold "3.1" and "3.2" now carry the section numbers 02.02.3.1 and 02.02.3.2; the imports are in the first cell; and a new section 02.02.4 shows parsing TriG into a dataset, `quads()`, `default_union` against `GRAPH ?g` queries, and `remove_graph()`, with a pointer to 02.03.2 for `from_rdflib`. Not covered: iterating the graphs of a dataset beyond `graph_names()`.
 
