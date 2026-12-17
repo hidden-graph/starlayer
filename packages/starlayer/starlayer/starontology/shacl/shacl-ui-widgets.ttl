@@ -2,7 +2,7 @@
 # The W3C Data Shapes WG's SHACL UI widgets and their default scores (registry entry shacl_ui_widgets): the union of the
 # verbatim files in packages/starlayer/starlayer/starontology/_sources/vendor/widgets/ (editors/, viewers/, score-shapes.ttl,
 # score-validator.ttl; source, upstream commit and SHA-256 in VENDORED_FROM.md there). The vocabulary (shui: classes and
-# properties) is not part of it: it is in shacl_vocabulary. Nothing uses this graph by default; pass it as scoring_graph=.
+# properties) is not part of it: it is in shacl_vocabulary. Every call that scores widgets includes it (the W3C layer); scoring_graph= adds a layer on top.
 
 @prefix conformance: <https://github.com/hidden-graph/starlayer/ns/conformance#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .

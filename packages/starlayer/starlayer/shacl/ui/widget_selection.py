@@ -191,9 +191,10 @@ def _widget_roles(widget: Any, *graphs: Any) -> set[str]:
     for graph in graphs:
         if graph is None:
             continue
-        if any((widget, RDF.type, cls) in graph for cls in _EDITOR_CLASSES):
+        types = set(graph.objects(widget, RDF.type))  # one lookup, not one per class
+        if types.intersection(_EDITOR_CLASSES):
             roles.add("editor")
-        if any((widget, RDF.type, cls) in graph for cls in _VIEWER_CLASSES):
+        if types.intersection(_VIEWER_CLASSES):
             roles.add("viewer")
     return roles
 
@@ -247,11 +248,10 @@ class _Boundary:
         self.shape = _term_in(shape)
         self.focus_node = _term_in(focus_node)
         self.shapes_graph = _as_ox_graph(shapes_graph)
-        if scoring_graph is None:
-            from starlayer import starontology
-
-            scoring_graph = starontology.get_ontology_graph("shacl_ui_baseline")  # StarLayer's own default catalog; an empty graph opts out
-        self.scoring_graph = self.shapes_graph if scoring_graph is shapes_graph and scoring_graph is not None else _as_ox_graph(scoring_graph)
+        # None stays None: the catalog is composed (``_catalog``) after the caller's graph has had its imports resolved
+        # a group (list or tuple) stays a tuple of graphs
+        one = lambda g: self.shapes_graph if g is shapes_graph else _as_ox_graph(g)  # noqa: E731
+        self.scoring_graph = None if scoring_graph is None else tuple(one(g) for g in scoring_graph) if isinstance(scoring_graph, (list, tuple)) else one(scoring_graph)
 
     @staticmethod
     def out(term: Any) -> Any:
@@ -260,6 +260,59 @@ class _Boundary:
     @staticmethod
     def choice_out(choice: WidgetChoice) -> WidgetChoice:
         return choice
+
+
+_CATALOGS: dict[str, Any] = {}
+_GROUPS: list = []  # (key, the graphs, their merge), the last few groups
+
+
+def _registered(name: str) -> Any:
+    """The registered graph ``name``, loaded once and never changed (the catalogs below are read, not written)."""
+    if name not in _CATALOGS:
+        from starlayer import starontology
+
+        _CATALOGS[name] = starontology.get_ontology_graph(name)
+    return _CATALOGS[name]
+
+
+def _catalog(layers: Any | None) -> Any:
+    """The ONE merged scoring graph a call scores with: the only place the layers are merged (decided 2026-12-16). ``layers`` is a graph, a
+    list or tuple of graphs, or ``None``. The W3C widgets and scores (``shacl_ui_widgets``) come first and are ALWAYS there, because an
+    application that scores assumes they exist; the given graphs follow in the order given. ``None`` is ``[shacl_ui_baseline]``, the layer
+    for any SHACL editor that only changes W3C scores. An empty graph or group adds no layer: the W3C scores still apply. Only the
+    default is kept for good (two registered graphs that nothing changes). The merge of a group is kept for the last few groups, keyed by each
+    graph's identity and its write count (``_version.stamp()``, which every write made through the package changes), and the key holds the graphs so
+    an identity is not reused: a graph the caller changed through the package is merged again. A write made on a raw store reference is not seen
+    (the rule of ``graph/execution/union.py``)."""
+    if layers is None:
+        if "default" not in _CATALOGS:
+            _CATALOGS["default"] = _union(_registered("shacl_ui_widgets"), _registered("shacl_ui_baseline"))
+        return _CATALOGS["default"]
+    group = tuple(layers) if isinstance(layers, (list, tuple)) else (layers,)
+    versions = [getattr(getattr(g, "_version", None), "stamp", None) for g in group]
+    if not all(versions):
+        return _union(_registered("shacl_ui_widgets"), *group)  # a graph with no write count is not kept
+    key = tuple((id(g), stamp()) for g, stamp in zip(group, versions))
+    for kept_key, kept_group, merged in _GROUPS:
+        if kept_key == key:
+            return merged
+    merged = _union(_registered("shacl_ui_widgets"), *group)
+    _GROUPS.append((key, group, merged))  # (the group is held so that its ids are not reused)
+    del _GROUPS[:-8]
+    return merged
+
+
+def _union(*graphs: Any) -> Any:
+    """A new graph with the triples and prefixes of ``graphs`` (a dataset contributes the triples of all its graphs)."""
+    union = StarGraph()
+    union._composed_catalog = True  # (read-only from here: ``_ranked_scores`` keeps its list on it)
+    for graph in graphs:
+        if isinstance(graph, StarDataset):
+            union.extend({(q.subject, q.predicate, q.object) for q in graph.quads()})
+        else:
+            union.extend(list(graph.triples()))
+        union.prefixes.update({k: v for k, v in graph.prefixes.items() if k not in union.prefixes})
+    return union
 
 
 def _conformance_context(base_graph: Any, shapes_graph: Any) -> Any:
@@ -323,28 +376,36 @@ def _find_matcher(widget: Any, scoring_graph: Any) -> Any | None:
     return None
 
 
+def _condition_shapes(scoring_graph: Any, node: Any, predicate: Any) -> list:
+    """Every value of ``shui:shapesGraphShape`` / ``shui:dataGraphShape`` on ``node`` (a score or a matcher), in a fixed order: a node that names
+    several shapes has all of them to satisfy (the Working Group's iriEditorScore20 names two)."""
+    return sorted(scoring_graph.objects(node, predicate), key=str)
+
+
 def _shape_condition_holds(
     node: Any, *, property_shape: Any, shapes_graph: Any, scoring_graph: Any, batch: _ConformanceBatch | None = None
 ) -> bool:
     """The ``shui:shapesGraphShape`` of ``node`` (a score or a matcher): the shape node is validated in the *shapes
     graph* against it, its definition read from the *scoring graph*. True if ``node`` has none. Independent of the
     focus node, so the answer is the same for every node of the same shape."""
-    shapes_graph_shape = next(scoring_graph.objects(node, SHUI.shapesGraphShape), None)
-    if shapes_graph_shape is None:
-        return True
-    if batch is not None:
-        return batch.conforms(property_shape, shapes_graph_shape)
-    return _node_conforms(property_shape, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
+    for shapes_graph_shape in _condition_shapes(scoring_graph, node, SHUI.shapesGraphShape):
+        if batch is not None:
+            holds = batch.conforms(property_shape, shapes_graph_shape)
+        else:
+            holds = _node_conforms(property_shape, shapes_graph_shape, base_graph=shapes_graph, shapes_graph=scoring_graph)
+        if not holds:
+            return False
+    return True
 
 
 def _data_condition_holds(node: Any, *, value_node: Any, data_graph: Any, scoring_graph: Any) -> bool:
     """The ``shui:dataGraphShape`` of ``node``: the focus node is validated in the *data graph* against it, its definition read from
     the *scoring graph* only (Matcher Function, step 5: the scoring graph is the shapes graph of that validation). True if ``node``
     has none."""
-    data_graph_shape = next(scoring_graph.objects(node, SHUI.dataGraphShape), None)
-    if data_graph_shape is None:
-        return True
-    return _node_conforms(value_node, data_graph_shape, base_graph=data_graph, shapes_graph=scoring_graph)
+    return all(
+        _node_conforms(value_node, data_graph_shape, base_graph=data_graph, shapes_graph=scoring_graph)
+        for data_graph_shape in _condition_shapes(scoring_graph, node, SHUI.dataGraphShape)
+    )
 
 
 def _matcher_accepts(
@@ -383,22 +444,34 @@ def _matcher_accepts(
 
 def _ranked_scores(shapes_graph: Any, scoring_graph: Any, role: str) -> list[tuple[float, Any, Any]]:
     """Every ``shui:WidgetScore`` with a widget and a score whose widget can have this role, as ``(score, widget,
-    score node)``, highest score first and then by widget IRI codepoints (Score Function)."""
-    ranked: list[tuple[float, Any, Any]] = []
-    for score_node in scoring_graph.subjects(RDF.type, SHUI.WidgetScore):
-        widget = next(scoring_graph.objects(score_node, SHUI.widget), None)
-        score_value = next(scoring_graph.objects(score_node, SHUI.score), None)
-        if widget is None or score_value is None:
-            continue
-        roles = _widget_roles(widget, scoring_graph, shapes_graph)
+    score node)``, highest score first and then by widget IRI codepoints (Score Function). The scores of a catalog this module composed
+    (``_catalog``: never changed after it is made) are read once and kept on it; the role filter is applied each time, because the shapes graph can type a widget."""
+    base = getattr(scoring_graph, "_scores_by_rank", None)
+    if base is None:
+        base = []
+        for score_node in scoring_graph.subjects(RDF.type, SHUI.WidgetScore):
+            widget = next(scoring_graph.objects(score_node, SHUI.widget), None)
+            score_value = next(scoring_graph.objects(score_node, SHUI.score), None)
+            if widget is None or score_value is None:
+                continue
+            try:
+                score = _as_float(score_value)
+            except (TypeError, ValueError):
+                continue  # a score that is not a number is skipped, like a score node with no widget or no value
+            base.append((score, widget, score_node))
+        base.sort(key=lambda entry: (-entry[0], entry[1].value))
+        if getattr(scoring_graph, "_composed_catalog", False):
+            scoring_graph._scores_by_rank = base
+    roles_of: dict = {}
+    ranked = []
+    for entry in base:
+        widget = entry[1]
+        if widget not in roles_of:
+            roles_of[widget] = _widget_roles(widget, scoring_graph, shapes_graph)
+        roles = roles_of[widget]
         if roles and role not in roles:
             continue  # a widget known only as the other role is not a candidate (draft, Scoring System and Widget Selection)
-        try:
-            score = _as_float(score_value)
-        except (TypeError, ValueError):
-            continue  # a score that is not a number is skipped, like a score node with no widget or no value
-        ranked.append((score, widget, score_node))
-    ranked.sort(key=lambda entry: (-entry[0], entry[1].value))
+        ranked.append(entry)
     return ranked
 
 
@@ -936,9 +1009,9 @@ def select_widgets(
 
     With no value a ``shui:WidgetAcceptMatcher`` is decided by its ``shui:shapesGraphShape`` alone, and accepts when it has none (Accept Function);
     a ``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function). ``data_graph``, ``shapes_graph`` and
-    ``scoring_graph`` may be the same object: the draft asks for separate *roles*, not separate graphs. ``scoring_graph`` is optional: without it
-    widgets are fixed in the shapes graph, a pinned ``shui:editor`` / ``shui:viewer`` is selected (a matcher in the shapes graph is not read) and
-    a property with none gets ``None``.
+    ``scoring_graph`` may be the same object: the draft asks for separate *roles*, not separate graphs. ``scoring_graph`` is optional: a graph or a list / tuple of graphs, merged in that order
+    as layers on top of the W3C scores: the W3C widgets and scores (``shacl_ui_widgets``) are always in the catalog, with no ``scoring_graph`` the layer is
+    ``shacl_ui_baseline``, and an empty graph adds nothing (it does not turn scoring off; a ``shui:editor`` / ``shui:viewer`` a shape pins still wins).
 
     **``role`` limits the candidates in the scoring catalog to that role.** The draft's Score Function lists every ``shui:WidgetScore`` without a
     type, but an editor is chosen for ``shui:editor`` and a viewer for ``shui:viewer``. A widget counts as an editor if it is one of the draft's
@@ -985,10 +1058,18 @@ def select_widgets(
     problems = ImportProblems()  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
     data_loader = getattr(data_graph, "imports_loader", None)
     shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
-    scoring = shapes if b.scoring_graph is b.shapes_graph else resolve_imports(b.scoring_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
+    if b.scoring_graph is None:
+        extra = None
+    else:
+        group = b.scoring_graph if isinstance(b.scoring_graph, tuple) else (b.scoring_graph,)
+        extra = tuple(
+            shapes if g is b.shapes_graph else resolve_imports(g, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
+            for g in group
+        )
     if data_graph is not None:
         with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports, collect=problems)
     problems.raise_if_any()
+    scoring = _catalog(extra)
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
     if data_graph is not None and (focus_node is not None or value_node is not None):
@@ -1165,7 +1246,7 @@ def explain_widgets(
     if node_shape is None or (property_shape is None and path is None):
         raise ValueError("give a node_shape and a path or property_shape: a field is a path of a node shape")
     b = _Boundary(node_shape, value_node, shapes_graph, scoring_graph)
-    shapes, scoring = b.shapes_graph, b.scoring_graph
+    shapes, scoring = b.shapes_graph, _catalog(b.scoring_graph)
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
     shape_list = tuple(sorted(_fields_scope(shapes, b.shape, property_shape, path, _as_ox_graph(data_graph) if data_graph is not None else None), key=lambda p: _shape_order(shapes, p)))
@@ -1176,8 +1257,8 @@ def explain_widgets(
         return {"property_shape": shape, "value_node": b.focus_node, "data_graph": data_graph, "shapes_graph": shapes, "scoring_graph": scoring}
 
     def condition(rule_type: Any, node: Any, holds: bool, shape: Any) -> WidgetCondition:
-        shape_condition = next(scoring.objects(node, SHUI.shapesGraphShape), None)
-        data_condition = next(scoring.objects(node, SHUI.dataGraphShape), None)
+        shape_condition = next(iter(_condition_shapes(scoring, node, SHUI.shapesGraphShape)), None)  # several: the first in a fixed order is shown, ``shape_holds`` is for all
+        data_condition = next(iter(_condition_shapes(scoring, node, SHUI.dataGraphShape)), None)
         shape_holds = _shape_condition_holds(node, property_shape=shape, shapes_graph=shapes, scoring_graph=scoring) if shape_condition is not None else None
         data_holds = None
         if data_condition is not None and b.focus_node is not None:

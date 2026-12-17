@@ -194,8 +194,9 @@ ex:B sh:path ex:b ; shui:editor shui:NumberFieldEditor .
 def test_widgets_equal_select_widgets_for_the_same_shape(role):
     shapes = g(WIDGETS)
     m = build_form(node_shape=EX.S, shapes_graph=shapes, role=role)
-    m.load_data(EX.x, data_graph=g("ex:x a ex:T ; ex:a 1 ; ex:b 2 ."))
-    expected = select_widgets(node_shape=EX.S, shapes_graph=shapes, role=role)
+    data = g("ex:x a ex:T ; ex:a 1 ; ex:b 2 .")
+    m.load_data(EX.x, data_graph=data)
+    expected = select_widgets(node_shape=EX.S, shapes_graph=shapes, role=role, focus_node=EX.x, data_graph=data)  # (the W3C scores read values, so dependence is judged with them)
     for field in m.fields:
         wanted = next(w for w in expected.values() if w.property_shapes == field.property_shapes)
         assert (field.default_widget, m.data.field(field.path_term).value_dependence) == (wanted.default_widget, wanted.value_dependence)
@@ -220,8 +221,8 @@ NOTE = """
 ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Note, ex:Title .
 ex:Note sh:path ex:note . ex:Title sh:path ex:title .
 ex:LongText a sh:NodeShape ; sh:minLength 11 .
-[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-[] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 9 ; shui:dataGraphShape ex:LongText .
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 101 .  # (above the W3C scores, which are always in the catalog)
+[] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 109 ; shui:dataGraphShape ex:LongText .
 """
 
 
@@ -504,8 +505,8 @@ ex:S a sh:NodeShape ; sh:property ex:Note, ex:Full, ex:Mail .
 ex:Note sh:path ex:note . ex:Full sh:path ex:full ; sh:values [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ex:note ] .
 ex:Mail sh:path ex:mail ; sh:defaultValue "a default mail text that is long" .
 ex:Long a sh:NodeShape ; sh:minLength 11 .
-[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-[] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 9 ; shui:dataGraphShape ex:Long .
+[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 101 .  # (above the W3C scores, which are always in the catalog)
+[] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 109 ; shui:dataGraphShape ex:Long .
 """
 
 

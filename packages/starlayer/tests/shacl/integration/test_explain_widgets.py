@@ -48,6 +48,11 @@ def _trace(graphs, shape, **kw):
     return explain_widgets(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor", **kw)
 
 
+def _own(trace):
+    """The candidates of the test's own catalog: its scores are raised above the W3C's (see ``_widgets.above_w3c``), which are in every trace too."""
+    return [c for c in trace.candidates if c.score is None or c.score >= 100]
+
+
 def _by_widget(trace):
     return {c.widget: c for c in trace.candidates}
 
@@ -56,31 +61,32 @@ def test_only_the_widgets_that_matched_are_listed_and_the_ones_below_the_winner_
     trace = _trace(graphs, EX.Age)
     assert isinstance(trace, WidgetTrace) and trace.property_shapes == (EX.Age,) and trace.role == "editor" and trace.value_node is None
     # the text area's only condition reads data, so with no value it does not match and is not listed
-    assert [(c.widget, c.score, c.outcome) for c in trace.candidates] == [
-        (SHUI.NumberFieldEditor, 2, "selected"), (SHUI.TextFieldEditor, 1, "matched"),
+    assert [(c.widget, c.score, c.outcome) for c in _own(trace)] == [
+        (SHUI.NumberFieldEditor, 102, "selected"), (SHUI.TextFieldEditor, 101, "matched"),
     ]
     assert trace.selected == SHUI.NumberFieldEditor
+    assert len(trace.candidates) > 2  # the W3C scores are candidates too, below the test's
     # a matched widget below the winner was never tried by its accept matcher or the implemented list: only its score condition ran
-    assert [(c.rule_type, c.holds) for c in trace.candidates[1].conditions] == [(SHUI.WidgetScore, True)] and trace.candidates[1].stopped_at is None
+    assert [(c.rule_type, c.holds) for c in _own(trace)[1].conditions] == [(SHUI.WidgetScore, True)] and _own(trace)[1].stopped_at is None
 
 
 def test_a_widget_whose_score_condition_fails_is_not_listed(graphs):
     trace = _trace(graphs, EX.Note)
-    assert [(c.widget, c.outcome) for c in trace.candidates] == [(SHUI.TextFieldEditor, "selected")]
+    assert [(c.widget, c.outcome) for c in _own(trace)] == [(SHUI.TextFieldEditor, "selected")]
     assert [c.widget for c in _trace(graphs, EX.Age).candidates][0] == SHUI.NumberFieldEditor
     selected = _trace(graphs, EX.Age).candidates[0]
-    (condition,) = selected.conditions
-    assert condition.rule_type == SHUI.WidgetScore and condition.shape == EX.Num and condition.shape_holds is True and condition.holds is True
+    (condition,) = [c for c in selected.conditions if c.rule_type == SHUI.WidgetScore]  # (the W3C accept matcher of the widget is the other)
+    assert condition.shape == EX.Num and condition.shape_holds is True and condition.holds is True
 
 
 def test_a_data_condition_matches_only_a_value_that_conforms(graphs):
     _, _, data = graphs
     long = _trace(graphs, EX.Note, value_node=LONG, data_graph=data)
     assert long.value_node == LONG and long.selected == SHUI.TextAreaEditor
-    assert [(c.widget, c.outcome) for c in long.candidates] == [(SHUI.TextAreaEditor, "selected"), (SHUI.TextFieldEditor, "matched")]
+    assert [(c.widget, c.outcome) for c in _own(long)] == [(SHUI.TextAreaEditor, "selected"), (SHUI.TextFieldEditor, "matched")]
     assert long.candidates[0].conditions[0].data_holds is True
     short = _trace(graphs, EX.Note, value_node=SHORT, data_graph=data)
-    assert [(c.widget, c.outcome) for c in short.candidates] == [(SHUI.TextFieldEditor, "selected")]
+    assert [(c.widget, c.outcome) for c in _own(short)] == [(SHUI.TextFieldEditor, "selected")]
 
 
 def test_a_widget_the_shape_pins_comes_first_and_no_score_ranks_above_it(graphs):
@@ -133,7 +139,7 @@ def test_widget_shows_only_that_widget_and_a_widget_that_did_not_match_says_why(
     assert _trace(graphs, EX.Age, widget=SHUI.TextFieldEditor.value).candidates == trace.candidates
     (missed,) = _trace(graphs, EX.Note, widget=SHUI.NumberFieldEditor).candidates
     assert missed.outcome == "not matched" and missed.stopped_at == "matcher" and missed.conditions[0].shape_holds is False
-    assert _trace(graphs, EX.Note, widget=SHUI.DatePickerEditor).candidates == (), "a widget the catalog does not score is not a candidate"
+    assert _trace(graphs, EX.Note, widget=SHUI.SubClassEditor).candidates == (), "a widget the catalog does not score (the W3C scores none for it) is not a candidate"
 
 
 @pytest.mark.parametrize("shape", [EX.Note, EX.Age, EX.Pinned])

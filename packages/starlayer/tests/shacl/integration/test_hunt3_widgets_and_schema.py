@@ -61,21 +61,22 @@ def test_catalog_rule_violated_by_other_node_does_not_veto_single_path():
 
 
 def test_data_condition_ignores_unrelated_shapes_and_nonconforming_data():
+    # (the values are IRIs, so the widget is the IRI editor: the W3C accept matcher of the number field rejects an IRI)
     shapes = graph(
         """ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .
         ex:pa a sh:PropertyShape ; sh:path ex:age ; sh:datatype xsd:integer ."""
     )
     scoring = graph(
         """ex:s1 a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-        ex:s2 a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 50 ; shui:dataGraphShape ex:IsPerson .
+        ex:s2 a shui:WidgetScore ; shui:widget shui:IRIEditor ; shui:score 50 ; shui:dataGraphShape ex:IsPerson .
         ex:IsPerson a sh:NodeShape ; sh:class ex:Person ."""
     )
     data = graph("ex:bob a ex:Person ; ex:age 5 .")  # no ex:name, so the data does not validate
     kw = {"property_shape": EX.pa, "shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
-    assert select_widget(value_node=EX.bob, data_graph=data, **kw) == SHUI.NumberFieldEditor
+    assert select_widget(value_node=EX.bob, data_graph=data, **kw) == SHUI.IRIEditor
     shapes.add((EX.PersonShape, SH.property, EX.pa))
     choice = select_widgets(node_shape=EX.PersonShape, per="shape", shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert choice[EX.pa].resolve(EX.bob, data) == SHUI.NumberFieldEditor
+    assert choice[EX.pa].resolve(EX.bob, data) == SHUI.IRIEditor
     other = graph("ex:rob a ex:Robot .")
     assert select_widget(value_node=EX.rob, data_graph=other, **kw) == SHUI.TextFieldEditor
 
@@ -87,14 +88,14 @@ def test_data_condition_with_unrelated_violated_target_shape():
     )
     scoring = graph(
         """ex:s1 a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1 .
-        ex:s2 a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 50 ; shui:dataGraphShape ex:Big .
+        ex:s2 a shui:WidgetScore ; shui:widget shui:IRIEditor ; shui:score 50 ; shui:dataGraphShape ex:Big .
         ex:Big a sh:NodeShape ; sh:property [ sh:path ex:age ; sh:minInclusive 10 ] ."""
     )
     data = graph('ex:a a ex:C ; ex:age 20 ; ex:name "short" .')
     got = select_widget(
         property_shape=EX.p1, value_node=EX.a, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor"
     )
-    assert got == SHUI.NumberFieldEditor
+    assert got == SHUI.IRIEditor
 
 
 def test_catalog_with_owl_imports_does_not_crash():

@@ -12,7 +12,7 @@ from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as uws
 from starlayer.shacl.ui.widget_selection import SHUI
 
-from ._widgets import select_widget, select_widgets, without_value
+from ._widgets import explain_widgets, select_widget, select_widgets, without_value
 
 EX = NS("http://example.org/")
 SHAPES = """
@@ -124,6 +124,12 @@ def test_every_builtin_widget_is_only_a_candidate_for_its_own_role(shapes):
         catalog = f"[] a shui:WidgetScore ; shui:widget <{widget.value}> ; shui:score 1.0 ."
         own = "editor" if widget in uws._BUILTIN_EDITORS else "viewer"
         other = "viewer" if own == "editor" else "editor"
-        assert (_pick(shapes, catalog, own), _pick(shapes, catalog, other)) == (widget, None), widget
+        # (a W3C accept matcher can reject the widget for this property, e.g. EnumSelectEditor needs sh:in: the question is who is a candidate)
+        def candidates(role):
+            return explain_widgets(
+                node_shape=EX.S, property_shape=EX.P, shapes_graph=shapes, scoring_graph=_graph(catalog), role=role, widget=widget
+            ).candidates
+
+        assert (bool(candidates(own)), candidates(other)) == (True, ()), widget
 
 

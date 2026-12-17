@@ -16,7 +16,16 @@ from starlayer.shacl.ui import widget_selection as uws
 from tests.support.terms import RDF, NamedNode, Namespace
 
 from ._rdflib_view import rd
-from ._widgets import select_widget, select_widgets, without_value
+from . import _widgets
+from ._widgets import without_value
+
+
+def select_widgets(**kw):
+    return _widgets.select_widgets(shift=False, **kw)  # real catalogs keep their own scores
+
+
+def select_widget(**kw):
+    return _widgets.select_widget(shift=False, **kw)
 
 
 def _onto(name):
@@ -130,12 +139,13 @@ def _paths_by_widget(scores) -> dict:
     return out
 
 
-def test_the_scores_layer_is_nine_editor_scores_at_forty(scores) -> None:
+def test_the_scores_layer_is_thirteen_editor_scores_at_forty(scores) -> None:
     entries = list(scores.subjects(RDF.type, SHUI.WidgetScore))
-    assert len(entries) == 9
+    assert len(entries) == 13  # the 9 W3C editors, plus the 4 custom editors of the layer (stsh:)
     assert {int(next(scores.objects(score, SHUI.score)).value) for score in entries} == {40}
     widgets = {next(scores.objects(score, SHUI.widget)) for score in entries}
-    assert {_ox(w) for w in widgets} <= uws._BUILTIN_EDITORS and len(widgets) == 9, "an application layer uses standard shui widgets only"
+    custom = {w for w in widgets if str(_ox(w).value).startswith("https://github.com/hidden-graph/starlayer/ns/shacl#")}
+    assert len(custom) == 4 and {_ox(w) for w in widgets - custom} <= uws._BUILTIN_EDITORS and len(widgets) == 13, "the layer uses standard shui widgets and its own four editors"
     assert not list(scores.subjects(RDF.type, SHUI.WidgetAcceptMatcher))
 
 
@@ -143,7 +153,7 @@ def test_no_predicate_is_scored_by_two_widgets(scores) -> None:
     """Two scores of the same value for one predicate would tie, and a tie goes to the widget IRI."""
     by_widget = _paths_by_widget(scores)
     all_paths = [path for paths in by_widget.values() for path in paths]
-    assert len(all_paths) == 73 and len(set(all_paths)) == 73  # 66, plus the 8 paths of the new fields (issues #91, #105), plus sh:expression, less sh:comment and sh:function (not SHACL terms)
+    assert len(all_paths) == 74 and len(set(all_paths)) == 74  # 66, plus sh:group (2026-12-16: it keeps the instances select under the W3C accept matchers), plus the 8 paths of the new fields (issues #91, #105), plus sh:expression, less sh:comment and sh:function (not SHACL terms)
 
 
 def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stacked) -> None:
@@ -156,15 +166,15 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
     generic, with_layer = by_path(baseline), by_path(stacked)
     assert with_layer[SH.closed] == SHUI.BooleanEditor
     assert with_layer[SH.minInclusive] == SHUI.NumberFieldEditor
-    assert with_layer[SH.severity] == SHUI.EnumSelectEditor
-    assert with_layer[SH["class"]] == SHUI.InstancesSelectEditor
+    # the W3C accept matchers of EnumSelectEditor (sh:in) and InstancesSelectEditor (sh:class) turn these fields down, so the layer has custom editors for them
+    assert with_layer[SH.severity] == NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#SeverityEditor")
+    assert with_layer[SH["class"]] == NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#ClassPickerEditor")
     assert with_layer[SH.memberShape] == SHUI.DetailsEditor
     # IRI-valued targets get the IRI editor; sh:targetNode may hold a literal (SHACL 1.0 section 2.1.3), so a text field
     for iri_only in (SH.targetClass, SH.targetSubjectsOf, SH.targetObjectsOf):
         assert with_layer[iri_only] == SHUI.IRIEditor, iri_only
     assert with_layer[SH.targetNode] == SHUI.TextFieldEditor
-    assert generic[SH.closed] == SHUI.TextFieldEditor  # the layer is what makes the difference
-    assert sum(generic[p] != with_layer[p] for p in generic) >= 10
+    assert sum(generic[p] != with_layer[p] for p in generic) >= 5  # (was 10 before the W3C scores were always in: they already pick numbers, booleans and IRIs)
 
 
 def test_the_layer_does_not_touch_other_shapes_or_viewers(shapes, baseline, stacked) -> None:
@@ -191,21 +201,21 @@ def test_the_baseline_scores_are_well_formed_widget_scores(baseline, shacl_shacl
 
 def test_every_widget_in_the_baseline_has_a_known_role(baseline) -> None:
     widgets = {w for score in baseline.subjects(RDF.type, SHUI.WidgetScore) for w in baseline.objects(score, SHUI.widget)}
-    assert len(widgets) == 13
+    assert len(widgets) == 6
     assert all(uws._widget_roles(_ox(w)) for w in widgets), [w for w in widgets if not uws._widget_roles(_ox(w))]
     assert {w for w in widgets if "editor" in uws._widget_roles(_ox(w))} and {w for w in widgets if "viewer" in uws._widget_roles(_ox(w))}
 
 
-def test_the_baseline_has_four_tiers_and_no_per_widget_matchers(baseline) -> None:
-    """Tier 1 matches everything (no condition), tier 2 is by datatype, tier 3 by a constraint, tier 4 by a declared live search
-    (shui:searchQuery); the conditions sit on the scores, and there is no shui:WidgetAcceptMatcher (a shared gate a layer on top could not undo)."""
+def test_the_baseline_adjusts_six_widgets_with_no_per_widget_matchers(baseline) -> None:
+    """Score 1 (TextFieldEditor, LiteralViewer) has no condition; every other score has exactly one shape condition on the score itself; there is no
+    shui:WidgetAcceptMatcher (a shared gate a layer on top could not undo). The widgets are the W3C's (a test in test_scoring_layers checks)."""
     assert not list(baseline.subjects(RDF.type, SHUI.WidgetAcceptMatcher))
-    by_tier = {1: [], 2: [], 3: [], 4: []}
+    by_score = {}
     for score in baseline.subjects(RDF.type, SHUI.WidgetScore):
-        by_tier[int(next(baseline.objects(score, SHUI.score)).value)].append(score)
-    assert {tier: len(scores) for tier, scores in by_tier.items()} == {1: 2, 2: 6, 3: 4, 4: 1}
-    assert all(not list(baseline.objects(score, SHUI.shapesGraphShape)) for score in by_tier[1])
-    assert all(len(list(baseline.objects(score, SHUI.shapesGraphShape))) == 1 for score in by_tier[2] + by_tier[3] + by_tier[4])
+        by_score.setdefault(int(next(baseline.objects(score, SHUI.score)).value), []).append(score)
+    assert {value: len(scores) for value, scores in by_score.items()} == {1: 2, 2: 1, 3: 1, 5: 1, 25: 1}
+    assert all(not list(baseline.objects(score, SHUI.shapesGraphShape)) for score in by_score[1])
+    assert all(len(list(baseline.objects(score, SHUI.shapesGraphShape))) == 1 for value, scores in by_score.items() if value != 1 for score in scores)
 
 
 SHAPES = """
@@ -224,7 +234,8 @@ ex:pinned sh:path ex:pinned ; shui:editor shui:RichTextEditor ."""
 EDITORS = {
     EX.age: SHUI.NumberFieldEditor, EX.active: SHUI.BooleanEditor, EX.born: SHUI.DatePickerEditor,
     EX.stamp: SHUI.DateTimePickerEditor, EX.kind: SHUI.EnumSelectEditor, EX.boss: SHUI.InstancesSelectEditor,
-    EX.home: SHUI.IRIEditor, EX.both: SHUI.InstancesSelectEditor, EX.note: SHUI.TextFieldEditor,
+    EX.home: SHUI.IRIEditor, EX.both: SHUI.AutoCompleteEditor,  # (the W3C scores AutoCompleteEditor 10 for sh:class with sh:nodeKind sh:IRI; the baseline's 5 for the class is below it)
+    EX.note: SHUI.TextFieldEditor,
     EX.title: SHUI.TextFieldWithLangEditor, EX.pinned: SHUI.RichTextEditor,
 }
 VIEWERS = {
@@ -252,8 +263,8 @@ def test_a_widget_a_shape_names_wins_over_the_baseline(shapes, baseline) -> None
     assert select_widget(property_shape=EX.pinned, shapes_graph=shapes, scoring_graph=baseline, role="editor") == SHUI.RichTextEditor
 
 
-def test_with_an_empty_scoring_graph_a_property_that_names_no_widget_gets_none(shapes) -> None:
-    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", scoring_graph=StarGraph()))[EX.age] is None
+def test_with_an_empty_scoring_graph_the_w3c_scores_still_apply(shapes) -> None:
+    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", scoring_graph=StarGraph()))[EX.age] == SHUI.NumberFieldEditor  # an empty graph is no extra layer: the W3C scores still apply
 
 
 def test_without_a_scoring_graph_the_baseline_is_used(shapes) -> None:

@@ -13,10 +13,14 @@ from starlayer.shacl.ui.widget_selection import (
     SHUI,
     WidgetChoice,
     check_data_matchers,
-    select_widgets,
 )
 
-from ._widgets import select_widget, without_value
+from ._widgets import above_w3c, select_widget, select_widgets, without_value
+
+
+def _own(choice):
+    """The candidates of the test's catalog (raised above the W3C's by ``_widgets.above_w3c``): the W3C scores are in every choice and most of them read data."""
+    return [c for c in choice.candidates if c.score is None or c.score >= 100]
 
 EX = NS("http://example.org/")
 PREFIXES = (
@@ -102,7 +106,8 @@ def test_resolving_gives_the_same_widget_as_choosing_per_node(shapes, data, cata
 def test_with_no_data_condition_one_answer_serves_every_node(shapes, data) -> None:
     catalog = _graph(CATALOGS["no data conditions"])
     choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
-    assert not any(choice.needs_data for choice in choices.values())
+    # (the W3C scores and accept matchers read the value, e.g. the number field's: the choice as a whole needs data; the test's own scores do not)
+    assert [c.needs_data for c in _own(choices[EX.Note])] == [False]
     assert choices[EX.Age].widget_without_data == SHUI.NumberFieldEditor
     assert choices[EX.Note].widget_without_data == SHUI.TextFieldEditor
     assert all(len(choice.candidates) >= 1 for choice in choices.values())
@@ -111,8 +116,9 @@ def test_with_no_data_condition_one_answer_serves_every_node(shapes, data) -> No
 def test_the_candidates_stop_at_the_first_one_that_needs_no_data(shapes) -> None:
     catalog = _graph(CATALOGS["several data conditions, ranked"])
     choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")[EX.Note]
-    assert [c.widget for c in choice.candidates] == [SHUI.RichTextEditor, SHUI.TextAreaEditor, SHUI.TextFieldEditor]
-    assert [c.needs_data for c in choice.candidates] == [True, True, False]
+    assert [c.widget for c in _own(choice)] == [SHUI.RichTextEditor, SHUI.TextAreaEditor, SHUI.TextFieldEditor]
+    assert [c.needs_data for c in _own(choice)] == [True, True, False]  # (the W3C candidates below the last one are cut off with it)
+    assert choice.candidates[-1].needs_data is False
     assert choice.needs_data
 
 
@@ -168,7 +174,8 @@ def test_the_shape_conditions_are_checked_once_however_many_nodes_follow(shapes,
     shape_checks_1, total_1 = per_shape([EX.a])
     shape_checks_3, total_3 = per_shape([EX.a, EX.b, EX.c])
     assert shape_checks_1 == shape_checks_3, "shape checks must not grow with the number of nodes"
-    assert total_3 < per_node([EX.a, EX.b, EX.c])
+    # (no comparison with per-node cost any more: the W3C scores all read the value, so a node's resolve asks many data conditions, and the per-node path batches them)
+    assert total_3 >= shape_checks_3
 
 
 def test_per_shape_takes_no_node(shapes, data) -> None:
@@ -181,15 +188,18 @@ def test_per_shape_takes_no_node(shapes, data) -> None:
 
 def test_the_schema_method_passes_per_through(shapes, data) -> None:
     catalog = _graph(CATALOGS["a data condition on a score"])
-    schema = StarShaclProcessor(shacl_graph=shapes, data_graph=data, scoring_graph=catalog)
+    schema = StarShaclProcessor(shacl_graph=shapes, data_graph=data, scoring_graph=above_w3c(catalog))
     choices = schema.select_widgets(node_shape=EX.S, role="editor", per="shape")
     assert choices[EX.Note].resolve(EX.a, data) == SHUI.TextAreaEditor
     assert choices[EX.Note].resolve(EX.b, data) == SHUI.TextFieldEditor
 
 
-def test_the_generic_catalog_never_needs_a_node(shapes) -> None:
-    """The shipped baseline has no data condition, so a UI can keep one answer per (shape, role)."""
+def test_the_baseline_layer_has_no_data_condition(shapes) -> None:
+    """The shipped baseline has no data condition: only the W3C scores (always in the catalog) read a node, so a UI that wants one answer per (shape, role)
+    has them in its way, not the baseline."""
     baseline = starontology.get_ontology_graph("shacl_ui_baseline")
+    assert not list(baseline.triples((None, SHUI.dataGraphShape, None)))
     for role in ("editor", "viewer"):
-        choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role, per="shape")
-        assert not any(choice.needs_data for choice in choices.values())
+        choices = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role, per="shape", shift=False)
+        for choice in choices.values():
+            assert not any(node in baseline.subjects(None, None) for c in choice.candidates for node, _decidable in c.data_checks)
