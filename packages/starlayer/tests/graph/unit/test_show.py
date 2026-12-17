@@ -155,7 +155,7 @@ def test_a_widget_selection_and_a_trace_are_tables():
     assert "shui:DatePickerEditor" in selection.to_table() and "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_table(prefixes="full")
     trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     rows = [line.split() for line in trace.to_table().splitlines()]
-    assert rows[0] == ["widget", "score", "outcome"] and rows[2] == ["shui:DatePickerEditor", "2", "selected"]
+    assert rows[0] == ["widget", "score", "outcome"] and rows[2] == ["shui:DatePickerEditor", "10", "selected"]  # (the W3C score for a date: the baseline adds none)
     with pytest.raises(ValueError, match="no place for the prefix map"):
         trace.to_table(prefixes=True)
 
@@ -172,7 +172,7 @@ def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv()
     assert rows[0] == ["path", "value", "widget"] and rows[1] == ["ex:birthday", "(any value)", "shui:DatePickerEditor"]
     assert "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_csv(prefixes="full")
     trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
-    assert list(csv.reader(io.StringIO(trace.to_csv())))[:2] == [["widget", "score", "outcome"], ["shui:DatePickerEditor", "2", "selected"]]
+    assert list(csv.reader(io.StringIO(trace.to_csv())))[:2] == [["widget", "score", "outcome"], ["shui:DatePickerEditor", "10", "selected"]]
     with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
         trace.to_csv(prefixes=True)
 

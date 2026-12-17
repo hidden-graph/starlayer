@@ -430,11 +430,11 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
         OntologyInfo(
             name="shacl_ui_baseline",
             description=(
-                "The generic SHACL UI scoring catalog, in three tiers: a default that matches everything "
-                "(score 1), defaults by datatype (2), and defaults by a constraint that lists the answers "
-                "(sh:in, sh:class, sh:nodeKind; 3). Each condition is written on its own score, with no "
-                "per-widget matchers, so a layer on top can add scores freely. One catalog serves both roles. "
-                "Pass it as scoring_graph= to select_widgets; nothing uses it by default."
+                "The scoring layer for any SHACL editor, on top of the W3C widgets (shacl_ui_widgets): it defines no widget and only "
+                "changes the scores of W3C widgets: a text field and a literal viewer at 1 for a property the W3C scores do not cover, "
+                "shape-level viewers for a form template with no value, InstancesSelectEditor for sh:class, and AutoCompleteEditor "
+                "for shui:searchQuery. Used when a call gives no scoring_graph=; a caller who gives layers replaces it (pass it in "
+                "the group to keep it), and shacl_ui_widgets is always included."
             ),
             type="scoring-catalog",
         ),
@@ -447,8 +447,8 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
                 "The W3C Data Shapes Working Group's own SHACL UI widgets and default scores, merged from its "
                 "shacl12-ui/widgets files (verbatim, vendored): each editor and viewer widget with its "
                 "shui:WidgetAcceptMatcher and shui:WidgetScore nodes, and the shui:is... / shui:has... shapes the "
-                "scores name. A scoring catalog, not the vocabulary (that is shacl_vocabulary). Pass it as "
-                "scoring_graph=; nothing uses it by default."
+                "scores name. A scoring catalog, not the vocabulary (that is shacl_vocabulary). Every call "
+                "that scores includes it; scoring_graph= adds a layer on top of it."
             ),
             type="scoring-catalog",
         ),
@@ -460,8 +460,8 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
             description=(
                 "The scoring layer for editing SHACL, built on shacl_ui_baseline: widget scores at 40 that pick "
                 "the editor for each SHACL predicate (a number field for sh:minCount, an enum select for "
-                "sh:nodeKind, ...). An application layer that ships with starlayer; pass it with the generic "
-                "catalog as scoring_graph=. Editors only."
+                "sh:nodeKind, ...). An application layer that ships with starlayer; pass it in the scoring_graph= "
+                "group (the W3C widget scores are always included; add shacl_ui_baseline first for its fallbacks). Editors only."
             ),
             type="scoring-catalog",
         ),
