@@ -704,7 +704,7 @@ class StarRuleSet:
         loader = settings.imports_loader or getattr(graph, "imports_loader", None)
         ignore = settings.ignore_imports
         if ignore is None:
-            ignore = getattr(graph, "ignore_imports", False)
+            ignore = bool(getattr(graph, "ignore_imports", None))
         base = srl_eval.flatten_dataset(graph)
         ont_graph = settings.ont_graph
         problems = ImportProblems()

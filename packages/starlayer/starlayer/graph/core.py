@@ -181,11 +181,11 @@ class _Base:
     store: ox.Store
     prefixes: dict[str, str]
     _path: str | None = None
-    _imports_loader: Callable[[Any], Any] | None = None
-    _ignore_imports: bool = False
+    _imports_loader: Callable[..., Any] | None = None
+    _ignore_imports: bool | None = None
 
     # ---- construction ------------------------------------------------------------------------------------------
-    def _set_imports(self, loader: Callable[[Any], Any] | None, ignore_imports: bool) -> None:
+    def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
         self.imports_loader = loader
         self.ignore_imports = ignore_imports
 
@@ -235,7 +235,7 @@ class _Base:
 
     # ---- the graph's own import settings (``graph/imports.py``) -------------------------------------------------
     @property
-    def imports_loader(self) -> Callable[[Any], Any] | None:
+    def imports_loader(self) -> Callable[..., Any] | None:
         """How this graph's ``owl:imports`` are loaded: ``loader(iri)`` (a ``NamedNode``; ``loader(iri, *, kind)`` is also passed ``kind="graph"``) returns a
         graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
         a subject of the graph nor built in then raises when an operation needs it). Every consumer of the graph's imports (SHACL
@@ -245,22 +245,26 @@ class _Base:
         return self._imports_loader
 
     @imports_loader.setter
-    def imports_loader(self, loader: Callable[[Any], Any] | None) -> None:
+    def imports_loader(self, loader: Callable[..., Any] | None) -> None:
         if loader is not None and not callable(loader):
             raise TypeError(f"imports_loader must be callable or None, not {type(loader).__name__}")
         self._imports_loader = loader
 
     @property
-    def ignore_imports(self) -> bool:
-        """Whether this graph's ``owl:imports`` are skipped: nothing is loaded and nothing is checked (a call can pass ``ignore_imports=``
-        to override it for that call). Carried like ``imports_loader``, and kept by pickling."""
+    def ignore_imports(self) -> bool | None:
+        """Whether this graph's ``owl:imports`` are skipped (nothing is loaded and nothing is checked), as ``StarEntailment.ignore_imports``:
+        ``None`` (the default) says nothing, ``True`` skips them, ``False`` resolves them. The effective value of a consumer is the
+        ``ignore_imports`` of the call's ``StarEntailment`` when that is not ``None``, else this one when it is not ``None``, else ``False``.
+        Anything but ``True``, ``False`` or ``None`` is a ``TypeError``. Carried like ``imports_loader``, and kept by pickling."""
         return self._ignore_imports
 
     @ignore_imports.setter
-    def ignore_imports(self, value: bool) -> None:
-        self._ignore_imports = bool(value)
+    def ignore_imports(self, value: bool | None) -> None:
+        if value is not None and not isinstance(value, bool):
+            raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
+        self._ignore_imports = value
 
-    def resolved_imports(self, *, imports_loader: Callable[[Any], Any] | None = None, ignore_imports: bool | None = None) -> frozenset:
+    def resolved_imports(self, *, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> frozenset:
         """The triples this graph's ``owl:imports`` closure loads, as the one rule of ``starlayer.graph.imports`` resolves them: every
         import must be a subject of the graph, built in or loaded, or ``ExecutionError`` kind ``"import"`` is raised (``error.unresolved``
         lists the IRIs; a loader that raises is wrapped). The imported triples are not added to the graph; ``frozenset()`` when there are
@@ -1111,7 +1115,7 @@ class StarLayerGraph(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: dict[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[[Any], Any] | None = None, ignore_imports: bool = False) -> None:
+                 imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> None:
         """``imports_loader`` / ``ignore_imports`` are the graph's own ``owl:imports`` settings (see the properties of the same names).
         ``endpoint`` (an ``Endpoint``) holds this graph (the default graph, or the named graph ``identifier``) in a SPARQL endpoint;
         the graph keeps a full local copy, in memory or, with ``path``, on disk, in sync with the writes made through this object
@@ -1246,7 +1250,7 @@ class StarLayerDataset(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: dict[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[[Any], Any] | None = None, ignore_imports: bool = False) -> None:
+                 imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> None:
         """``endpoint`` (an ``Endpoint``) holds the whole dataset in a SPARQL endpoint; ``path``, ``max_age`` and ``pull`` are as for
         ``StarLayerGraph`` (see ``endpoint.py``). ``imports_loader`` / ``ignore_imports`` are the dataset's own ``owl:imports`` settings: the
         dataset's imports are those of the triples it reads (the union of its graphs with ``default_union``, else its default graph), and
@@ -1466,13 +1470,13 @@ class StarLayerDataset(_Base):
         return f"<StarLayerDataset ({len(self.store)} quads)>"
 
 
-def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], ignore_imports: bool = False) -> StarLayerGraph:
+def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], ignore_imports: bool | None = None) -> StarLayerGraph:
     g = StarLayerGraph(identifier=identifier, prefixes=prefixes, ignore_imports=ignore_imports)
     g.store.extend(quads)
     return g
 
 
-def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], ignore_imports: bool = False) -> StarLayerDataset:
+def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], ignore_imports: bool | None = None) -> StarLayerDataset:
     d = StarLayerDataset(default_union=default_union, prefixes=prefixes, ignore_imports=ignore_imports)
     d.store.extend(quads)
     for name in names:
