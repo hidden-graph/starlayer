@@ -108,7 +108,7 @@ Cross-cutting:
 | 03.01 SPARQL | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 03.02 SPARQL 1.2 in queries | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 03.03 Extending StarQuery | 2026-12-18 | 2026-12-18 | yes | Signed Off |
-| 03.04 SPARQL entailment | 2026-12-15 | 2026-12-15 | yes | Signed Off |
+| 03.04 SPARQL entailment | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 04.01 SRL (SPARQL Rules) | 2026-12-11 | 2026-12-11 | yes | Good |
 | 04.02 SRL: how a rule set runs | 2026-12-11 | 2026-12-11 | yes | Good |
 | 04.03 SRL: more features | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -173,7 +173,7 @@ Cross-cutting:
 
 **03.03 Extending StarQuery** (High, signed off 2026-12-18; retitled from "Preparing, extending and checking queries", file renamed). Every parameter of a `StarQuery` in one table (`initNs`, `initBindings`, `base`, `data_graph`, `custom_functions`, `custom_aggregate_functions`, and `entailment` with a pointer to 03.04), `to_json()`, `text` and `base` read-only, `copy(text=None, **changes)` for similar queries, assignment checked, changing a parameter for one call, prefixes and bindings (also in updates), relative IRIs with `base`, binding a graph, custom functions and aggregates, `StarQuery.check()`, the rdflib-style and Oxigraph-style names for the same parameters, and `relevant_subgraph` last. Entailment is covered in 03.04 only. Library changes made with it: `StarQuery.run()` became `query()`, `StarQuery.update()`, update text, `initBindings` for updates, prefixes resolved when the query runs, `check()`, `copy()`, `text`/`base`.
 
-**03.04 SPARQL entailment** (Medium, signed off 2026-12-15). Query-time entailment: one copy path for every regime, with a rewrite fast path for RDF and RDFS, caching and `cache=` with a timing demonstration, inconsistencies raised as one error by both OWL regimes (RDF and RDFS never report one), the ontology in a separate graph with `ont_graph=` and `owl:imports`, OWL-Direct, entailment with `StarQuery`, and what is rejected. Reviewed with the maintainer; the saved timings depend on the machine.
+**03.04 SPARQL entailment** (Medium, signed off 2026-12-18; shortened and rebuilt around `StarQuery`). Query-time entailment in four sections: applying a regime to a `StarQuery` in a call (one table per regime, the copy path and the RDF and RDFS fast path), caching with the `cache` setting, binding the regime to a `StarQuery`, and the graph's own `query(entailment=)`. The reasoning itself (regimes, inconsistencies, a separate ontology and imports, every `StarEntailment` setting, OWL-Direct) is left to 02.06 and 02.07, which the guide lists. The setup says that OWL 2 RL needs `starlayer-reasoning`, which a first cell installs, and that OWL-Direct needs a reasoner extra (02.07). Not covered here: inconsistency and ontology examples at query time (02.06.3.5, 02.06.6.1).
 
 ### 04 SRL
 
