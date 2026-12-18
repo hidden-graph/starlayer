@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 22 guides, in the table below.
 
-**Signed Off (13 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04.
+**Signed Off (14 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
 
-**Good (9 of 44):** 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (8 of 44):** 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -109,7 +109,7 @@ Cross-cutting:
 | 03.02 SPARQL 1.2 in queries | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 03.03 Extending StarQuery | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 03.04 SPARQL entailment | 2026-12-18 | 2026-12-18 | yes | Signed Off |
-| 04.01 SRL (SPARQL Rules) | 2026-12-11 | 2026-12-11 | yes | Good |
+| 04.01 SRL (SPARQL Rules) | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 04.02 SRL: how a rule set runs | 2026-12-11 | 2026-12-11 | yes | Good |
 | 04.03 SRL: more features | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 04.04 SRL vs. SPARQL | 2026-12-11 | 2026-12-11 | yes | Minor issues |
@@ -177,7 +177,7 @@ Cross-cutting:
 
 ### 04 SRL
 
-**04.01 SRL (SPARQL Rules)** (High, good). A clean incremental tour with outputs that match the prose: rules, joins, recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. The opening says what SRL is, not what it unlocks; a `StarDataset` input is claimed and not shown; cell 21 prints only qnames so the dict-per-match shape is not shown.
+**04.01 SRL (SPARQL Rules)** (High, signed off 2026-12-18). Rules built up one feature at a time, with outputs that match the prose: rules, joins (with the `WHERE` clause run as a `StarQuery`), recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. Every call names `data_graph=`; prefixes resolve at run time as in 03.01.2; a pointer to `materialize()` in 04.02.
 
 **04.02 SRL: how a rule set runs** (Medium, good). The plan, run-once rules, rejection cases, errors, `materialize()`, `DATA`, `GROUND` and `IMPORTS`, with a useful reference table. Cell 4 prose uses `:frontend` while the code uses `ex:`; the table row for `validate_sparql_tree()` names no import (06.02.4 has it); a case labelled "a rule that depends on itself" is two rules; "three steps" is followed by a fourth way.
 

@@ -86,8 +86,8 @@ nl:03.02-2e4d34f3 a slkg:NotebookExample ;
 nl:04.01-7790f87d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "7790f87d" ;
-    slkg:cellHash "f9bd8ee9e55f5f7f" ;
-    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    slkg:cellHash "388e055e580db68b" ;
+    slkg:reviewedOn "2026-12-18"^^xsd:date ;
     rdfs:comment "Writes a small SRL rule set and builds it with StarRuleSet(), which parses the text." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet" .
@@ -95,8 +95,8 @@ nl:04.01-7790f87d a slkg:NotebookExample ;
 nl:04.01-4d30d29d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "4d30d29d" ;
-    slkg:cellHash "6a11d8253d44e6ef" ;
-    slkg:reviewedOn "2026-12-15"^^xsd:date ;
+    slkg:cellHash "3f5a55d8a89e0a78" ;
+    slkg:reviewedOn "2026-12-18"^^xsd:date ;
     rdfs:comment "Runs a rule set over a graph with infer() and prints the new triples it returns." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRuleSet.infer" .
