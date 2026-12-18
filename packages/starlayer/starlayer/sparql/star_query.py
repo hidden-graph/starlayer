@@ -33,12 +33,12 @@ from starlayer.graph.show import plain, showable
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
-_UPDATE_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
+_UPDATE_OVERRIDABLE = frozenset({"initNs", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
 _READ_ONLY = ("text", "base", "is_update")
-#: the parameters update text cannot take, because ``StarGraph.update()`` has no such option
-_NOT_FOR_UPDATE = ("initBindings", "entailment")
+#: the parameters update text cannot take: an update has no entailment
+_NOT_FOR_UPDATE = ("entailment",)
 
 
 def _check_mapping(name: str, value: Any) -> None:
@@ -59,7 +59,7 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
     if value is None:
         return
     if is_update and name in _NOT_FOR_UPDATE:
-        raise TypeError(f"StarQuery update text does not take {name}: StarGraph.update() has no such option")
+        raise TypeError(f"StarQuery update text does not take {name}: an update has no entailment")
     if name == "entailment":
         from starlayer.graph.entailment.star_entailment import resolve
 
@@ -110,13 +110,13 @@ class StarQuery:
                 from here (a per-call ``initNs`` replaces it), then from the prefixes of the graph the call runs on. One that none
                 of them declares raises ``FormatError`` ("undeclared prefix") from :meth:`query` / :meth:`update`, not here: the
                 graph is not known until then.
-            initBindings: Initial variable bindings, bound once. ``StarGraph.update()`` has no such option, so update text refuses
-                it (``TypeError``).
+            initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
+                (see ``StarGraph.update()``).
             entailment: What to apply on every :meth:`query` call, unless overridden per call: a ``StarEntailment`` or the shorthand
                 for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
                 (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``) lives on the object,
                 which is held by reference: changing it changes this query, and runs sharing it share its kept copy. Update text
-                refuses it (``TypeError``), as ``StarGraph.update()`` takes none.
+                refuses it (``TypeError``): an update has no entailment.
             custom_functions: Python functions for function IRIs used in
                 the query, bound once. Not needed to construct: an IRI with
                 no function bound fails only when the query runs.
@@ -150,7 +150,7 @@ class StarQuery:
         )
         refused = [name for name in _NOT_FOR_UPDATE if self._is_update and given[name] is not None]
         if refused:
-            raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: StarGraph.update() has no such option")
+            raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: an update has no entailment")
         for name, value in given.items():
             _check_setting(name, value, self._is_update)
 
@@ -199,7 +199,7 @@ class StarQuery:
         """A new, separately checked ``StarQuery`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
         which an object never takes by assignment. The mappings are copied shallowly, so the copy and the original do not share them; the
         bound graph and the entailment object are shared by reference, as they are held by reference anyway. Text of the other form is
-        allowed (query to update and back), but a parameter the new text cannot take, an ``initBindings`` or ``entailment`` carried to update
+        allowed (query to update and back), but a parameter the new text cannot take, an ``entailment`` carried to update
         text, raises the constructor's ``TypeError`` and is not dropped silently: pass ``None`` for it in ``changes``."""
         names = ("base", *SETTABLE)
         unknown = sorted(set(changes) - set(names))
@@ -334,7 +334,7 @@ class StarQuery:
         Args:
             data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
                 ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``initNs``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
+            **overrides: Any of ``initNs``/``initBindings``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
                 ``StarGraph.update()`` takes, replacing the bound value for this call only. Any other name raises ``TypeError``.
         """
         if not self._is_update:
@@ -344,6 +344,7 @@ class StarQuery:
             raise TypeError(f"StarQuery.update() got unexpected option(s): {', '.join(unknown)}")
         kwargs: dict[str, Any] = dict(
             initNs=self.initNs,
+            initBindings=self.initBindings,
             base=self._base,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
