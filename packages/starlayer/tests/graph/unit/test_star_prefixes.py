@@ -151,12 +151,26 @@ def _graphs():
 
 
 @pytest.mark.parametrize("value", [{"x": "http://x/"}, StarPrefixes({"x": "http://x/"})])
-def test_prefixes_cannot_be_assigned(value):
+def test_assigning_prefixes_replaces_the_bindings_in_the_same_object(value):
     for g in _graphs():
         before = g.prefixes
-        with pytest.raises(AttributeError, match="read-only.*StarPrefixes"):
-            g.prefixes = value
-        assert g.prefixes is before and "x" not in g.prefixes
+        given = type(value)(value)
+        g.prefixes = given
+        assert g.prefixes is before and dict(g.prefixes) == {"x": "http://x/"}
+        given["y"] = "http://y/"  # the object assigned stays the caller's
+        assert "y" not in g.prefixes
+
+
+def test_a_dataset_view_sees_an_assignment_and_a_bad_value_changes_nothing():
+    d = StarDataset(prefixes={"a": EX})
+    view = d.graph(ox.NamedNode(EX + "g"))
+    view.prefixes = {"b": EX + "b/"}
+    assert dict(d.prefixes) == {"b": EX + "b/"}
+    with pytest.raises(ValueError):
+        d.prefixes = {"ok": EX, "1x": EX}
+    assert dict(view.prefixes) == {"b": EX + "b/"}
+    with pytest.raises(TypeError):
+        d.prefixes = ["not", "a map"]
 
 
 def test_prefixes_are_edited_through_the_star_prefixes_and_a_view_sees_it():

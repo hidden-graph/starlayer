@@ -197,15 +197,19 @@ class _Base:
 
     @property
     def prefixes(self) -> StarPrefixes:
-        """The graph's prefixes, as the live ``StarPrefixes`` (a dataset and the graphs taken from it share one). It cannot be replaced; it is
-        edited in place: ``g.prefixes["ex"] = ...``, ``g.prefixes.bind()``, ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``,
-        ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``. A dict is accepted only when the graph is made (``prefixes=``)."""
+        """The graph's prefixes, as the live ``StarPrefixes`` (a dataset and the graphs taken from it share one). Assigning a ``StarPrefixes`` or a
+        dict replaces the bindings in that object (a copy, so the object assigned stays the caller's and a dataset and its graphs keep sharing),
+        and a prefix or namespace that is not valid is refused before anything changes. It can also be edited in place: ``g.prefixes["ex"] = ...``,
+        ``g.prefixes.bind()``, ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``, ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``."""
         return self._prefixes
 
     @prefixes.setter
     def prefixes(self, value: Any) -> None:
-        raise AttributeError(f"{type(self).__name__}.prefixes is read-only; the prefixes of a graph are changed through its StarPrefixes "
-                             "(g.prefixes[\"ex\"] = ..., g.prefixes.bind(), g.bind(), g.unbind(), g.prefixes.update({...}), del g.prefixes[\"ex\"], g.prefixes.clear())")
+        if not isinstance(value, Mapping):
+            raise TypeError(f"{type(self).__name__}.prefixes takes a StarPrefixes or a dict of prefix to namespace, not {type(value).__name__}")
+        checked = StarPrefixes(value)  # a bad prefix or namespace raises here, before the bindings change
+        self._prefixes.clear()
+        self._prefixes.update(checked)
 
     # ---- construction ------------------------------------------------------------------------------------------
     def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
