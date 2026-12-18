@@ -638,7 +638,10 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
                 continue
             if isinstance(loaded, str):
                 try:
-                    loaded = srl_ast.StarRuleSet(loaded, base=_T.iri_text(import_iri))
+                    # strictly: an imported document knows no graph, so a prefix it does not declare is an error here
+                    from .parse_srl import parse_srl
+
+                    loaded = parse_srl(loaded, _T.iri_text(import_iri))
                 except FormatError as exc:
                     message = f"SRL: the import <{import_iri.value}> is not a valid rule set: {exc}"
                     raise FormatError(message, kind="srl", why=message, context=f"IMPORTS <{import_iri.value}>") from exc

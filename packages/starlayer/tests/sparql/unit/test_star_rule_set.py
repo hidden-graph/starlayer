@@ -279,65 +279,216 @@ class TestText:
         made = StarRuleSet._of(StarRuleSet(ANC).rules)
         assert StarRuleSet(made.text) == made
 
-    def test_new_text_changes_what_infer_derives(self):
+    def test_text_and_base_are_read_only(self):
+        rules = StarRuleSet(ANC, base=EX)
+        for name in ("text", "base"):
+            with pytest.raises(AttributeError, match="copy"):
+                setattr(rules, name, "x")
+        assert rules.base == EX and "anc" in rules.text
+
+    def test_copy_with_new_text_derives_what_the_new_text_says(self):
         rules = StarRuleSet(ANC)
         assert _predicates(rules) == {EX + "anc"}
-        rules.text = KIN
-        assert _predicates(rules) == {EX + "kin"} and len(rules.rules) == 1
+        assert _predicates(rules.copy(KIN)) == {EX + "kin"}
+        assert _predicates(rules) == {EX + "anc"}  # the original is unchanged
 
-    def test_a_bound_graph_is_still_used_afterwards(self):
-        rules = StarRuleSet(ANC, data_graph=_graph())
-        rules.text = KIN
-        assert {t[1].value for t in rules.infer()} == {EX + "kin"}
+    def test_the_base_of_the_rule_set_is_used_for_the_new_text(self):
+        relative = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
+        assert StarRuleSet(ANC, base=EX).copy(relative) == StarRuleSet(relative, base=EX)
 
-    def test_the_bound_options_are_untouched(self):
-        graph = _graph()
-        rules = StarRuleSet(ANC, data_graph=graph, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader))
-        rules.text = SEEN
-        assert rules.data_graph is graph and rules.entailment.imports_loader is _loader and rules.entailment.entailment == StarEntailment(ENTAILMENT.RDFS).entailment
-
-    def test_a_syntax_error_leaves_the_old_rules(self):
+    def test_copy_text_with_a_syntax_error_raises_and_changes_nothing(self):
         rules = StarRuleSet(ANC)
-        before_rules, before = list(rules.rules), _predicates(rules)
         with pytest.raises(FormatError) as raised:
-            rules.text = "RULE { ?x"
-        assert raised.value.kind == "srl"
-        assert rules.rules == before_rules and _predicates(rules) == before and rules.prefixes == {"ex": EX}
-
-    def test_an_import_error_from_the_loader_leaves_the_old_rules(self):
-        rules = StarRuleSet(ANC, entailment=StarEntailment(imports_loader=lambda iri: None))
-        before_rules, before = list(rules.rules), _predicates(rules)
-        with pytest.raises(ExecutionError) as raised:
-            rules.text = WITH_IMPORT
-        assert raised.value.kind == "import"
-        assert rules.rules == before_rules and _predicates(rules) == before and rules.imports == []
+            rules.copy("RULE { ?x")
+        assert raised.value.kind == "srl" and _predicates(rules) == {EX + "anc"}
 
     def test_imports_in_the_new_text_are_resolved_with_the_bound_loader(self):
-        rules = StarRuleSet(SEEN, entailment=StarEntailment(imports_loader=_loader))
-        rules.text = WITH_IMPORT
+        rules = StarRuleSet(SEEN, entailment=StarEntailment(imports_loader=_loader)).copy(WITH_IMPORT)
         assert rules.is_resolved and len(rules.rules) == 2
         assert EX + "known" in _predicates(rules)
 
-    def test_ignore_imports_bound_skips_them(self):
-        rules = StarRuleSet(SEEN, entailment=StarEntailment(imports_loader=_loader, ignore_imports=True))
-        rules.text = WITH_IMPORT
-        assert rules.imports == [ox.NamedNode(LIB)] and len(rules.rules) == 1
 
-    def test_the_old_text_is_not_retained(self):
+class TestAssignment:
+    def test_entailment_is_checked_as_the_constructor_checks_it(self):
         rules = StarRuleSet(ANC)
-        rules.text = SEEN
-        assert "anc" not in rules.text
-        assert not [name for name, value in vars(rules).items() if isinstance(value, str) and name not in ("engine", "cache")]
+        rules.entailment = ENTAILMENT.RDFS
+        assert rules.entailment == StarEntailment(ENTAILMENT.RDFS)
+        with pytest.raises(Exception) as raised:
+            StarRuleSet(ANC, entailment=42)
+        with pytest.raises(type(raised.value)):
+            rules.entailment = 42
+        assert rules.entailment == StarEntailment(ENTAILMENT.RDFS)
 
-    def test_the_base_of_the_constructor_is_used_for_new_text(self):
-        relative = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
+    def test_init_ns_and_data_graph_are_checked_on_assignment(self):
+        rules = StarRuleSet(ANC)
+        with pytest.raises(TypeError, match="initNs"):
+            rules.initNs = 5
+        with pytest.raises(TypeError, match="initNs"):
+            rules.initNs = {1: EX}
+        with pytest.raises(TypeError, match="data_graph"):
+            rules.data_graph = "not a graph"
+        graph = _graph()
+        rules.data_graph, rules.initNs = graph, {"ex": EX}
+        assert rules.data_graph is graph and rules.initNs == {"ex": EX}
+        rules.data_graph = None
+
+    def test_the_same_checks_run_at_construction(self):
+        with pytest.raises(TypeError, match="initNs"):
+            StarRuleSet(ANC, initNs=5)
+        with pytest.raises(TypeError, match="data_graph"):
+            StarRuleSet(ANC, data_graph="not a graph")
+
+    @pytest.mark.parametrize("name", ["rules", "prefixes", "data", "imports", "entailmnet", "base_graph"])
+    def test_any_other_name_is_an_attribute_error_that_lists_the_settable_ones(self, name):
+        rules = StarRuleSet(ANC)
+        with pytest.raises(AttributeError, match=r"initNs.*entailment.*data_graph"):
+            setattr(rules, name, 1)
+        assert not hasattr(rules, "entailmnet")
+
+
+class TestCopy:
+    def test_every_parameter_is_carried_and_replaceable_by_name(self):
+        graph, ns = _graph(), {"ex": EX}
+        mine = StarEntailment(ENTAILMENT.RDFS)
+        rules = StarRuleSet(ANC, base=EX, initNs=ns, entailment=mine, data_graph=graph)
+        same = rules.copy()
+        assert same == rules and same.text == rules.text
+        assert (same.base, same.initNs, same.entailment, same.data_graph) == (EX, ns, mine, graph)
+        changed = rules.copy(base="http://other/", initNs={"o": "http://o/"}, entailment=None, data_graph=None)
+        assert (changed.base, changed.initNs, changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/"}, frozenset(), None)
+
+    def test_the_mapping_is_copied_and_the_graph_shared(self):
+        graph, ns = _graph(), {"ex": EX}
+        rules = StarRuleSet(ANC, initNs=ns, data_graph=graph)
+        copied = rules.copy()
+        assert copied.initNs == ns and copied.initNs is not ns and copied.data_graph is graph
+        copied.initNs["more"] = "http://m/"
+        assert rules.initNs == {"ex": EX}
+
+    def test_an_unknown_name_is_a_type_error(self):
+        with pytest.raises(TypeError, match="rules"):
+            StarRuleSet(ANC).copy(rules=[])
+
+    def test_the_copy_resolves_its_own_prefixes(self):
+        undeclared = "RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }"
+        rules = StarRuleSet(undeclared, initNs={"ex": EX})
+        assert _predicates(rules.copy(), _bound(EX, bind=False, predicate="parent")) == {EX + "anc"}
+        other = StarRuleSet(undeclared.replace("anc", "anc"), initNs={"ex": "http://other/"})
+        assert {t[1].value for t in other.copy().infer(_bound("http://other/", bind=False, predicate="parent"))} == {"http://other/anc"}
+        assert _predicates(rules) == {EX + "anc"}
+
+    def test_copy_is_the_copy_protocol(self):
+        import copy
+
         rules = StarRuleSet(ANC, base=EX)
-        rules.text = relative
-        assert rules == StarRuleSet(relative, base=EX)
+        assert copy.copy(rules) == rules and copy.copy(rules) is not rules
 
-    @pytest.mark.parametrize("value", [None, b"RULE", 5])
-    def test_a_non_string_is_a_type_error(self, value):
-        rules = StarRuleSet(ANC)
-        with pytest.raises(TypeError):
-            rules.text = value
-        assert len(rules.rules) == 1
+
+class TestRepr:
+    def test_the_start_of_the_text_the_rule_count_and_the_names_of_the_parameters_set(self):
+        text = "PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c }"
+        rules = StarRuleSet(text, base=EX, initNs={"ex": EX})
+        assert repr(rules) == "StarRuleSet('PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } W...', 1 rule, base, initNs)"
+
+    def test_a_short_text_is_whole_and_rules_are_counted(self):
+        two = P + "RULE { ?x ex:a ?y } WHERE { ?x ex:b ?y }\nRULE { ?x ex:c ?y } WHERE { ?x ex:d ?y }"
+        assert repr(StarRuleSet(two)).endswith("...', 2 rules)")
+        assert repr(StarRuleSet("")) == "StarRuleSet('', 0 rules)"
+
+    def test_the_names_of_entailment_and_data_graph_when_set_and_no_graph_content(self):
+        shown = repr(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, data_graph=_graph()))
+        assert shown.endswith("1 rule, entailment, data_graph)") and "parent" not in shown.split("1 rule")[1]
+
+
+UNDECLARED = "RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c }"
+PARENTS = "ex:a ex:parentOf ex:b ."
+
+
+def _bound(namespace: str, *, bind: bool = True, predicate: str = "parentOf", bound_to: str | None = None) -> StarGraph:
+    """A graph with one triple in ``namespace``, declaring ``ex:`` as ``bound_to`` (default ``namespace``)."""
+    g = StarGraph()
+    if bind:
+        g.bind("ex", bound_to or namespace)
+    g.add((ox.NamedNode(namespace + "a"), ox.NamedNode(namespace + predicate), ox.NamedNode(namespace + "b")))
+    return g
+
+
+class TestPrefixesResolvedWhenRun:
+    def test_an_undeclared_prefix_is_no_error_when_the_rule_set_is_made(self):
+        rules = StarRuleSet(UNDECLARED)
+        assert len(rules.rules) == 1 and rules.text == UNDECLARED and rules.prefixes == {}
+
+    def test_other_syntax_errors_still_raise_when_it_is_made(self):
+        with pytest.raises(FormatError) as raised:
+            StarRuleSet("RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c ")
+        assert raised.value.kind == "srl" and "undeclared" not in str(raised.value)
+        with pytest.raises(FormatError):
+            StarRuleSet(UNDECLARED + " junk")
+
+    def test_the_bound_graphs_prefixes_resolve_it(self):
+        rules = StarRuleSet(UNDECLARED, data_graph=_bound(EX))
+        assert {t[1].value for t in rules.infer()} == {EX + "childOf"}
+        assert _count(rules.query("?c ex:childOf ?p")) == 1
+
+    def test_the_per_call_graphs_prefixes_resolve_it(self):
+        rules = StarRuleSet(UNDECLARED)
+        assert {t[1].value for t in rules.infer(_bound("http://one/"))} == {"http://one/childOf"}
+        assert {t[1].value for t in rules.infer(_bound("http://two/"))} == {"http://two/childOf"}  # resolved again for the next graph
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://one/")))) == 1
+        assert len(list(rules.materialize(_bound("http://one/")).query("?c ex:childOf ?p"))) == 1
+
+    def test_init_ns_comes_before_the_graph(self):
+        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://bound/"})
+        # the graph declares ex: as http://graph/, its data is in http://bound/: initNs decides
+        assert {t[1].value for t in rules.infer(_bound("http://bound/", bound_to="http://graph/"))} == {"http://bound/childOf"}
+        # a per-call initNs replaces the bound one, and None leaves the graph's prefixes
+        assert {t[1].value for t in rules.infer(_bound("http://call/", bound_to="http://graph/"), initNs={"ex": "http://call/"})} == {"http://call/childOf"}
+        assert {t[1].value for t in rules.infer(_bound("http://graph/"), initNs=None)} == {"http://graph/childOf"}
+
+    def test_a_prefix_line_in_the_text_comes_before_init_ns_and_the_graph(self):
+        text = "PREFIX ex: <http://text/>\n" + UNDECLARED + "\nRULE { ?c ey:kin ?p } WHERE { ?p ey:parentOf ?c }"
+        rules = StarRuleSet(text, initNs={"ex": "http://bound/", "ey": "http://bound-y/"})
+        graph = _bound("http://text/", bound_to="http://graph/")
+        graph.add((ox.NamedNode("http://bound-y/a"), ox.NamedNode("http://bound-y/parentOf"), ox.NamedNode("http://bound-y/b")))
+        assert {t[1].value for t in rules.infer(graph)} == {"http://text/childOf", "http://bound-y/kin"}
+
+    def test_an_nowhere_declared_prefix_raises_from_each_run(self):
+        rules = StarRuleSet(UNDECLARED)
+        plain = StarGraph()
+        for call in (
+            lambda: rules.infer(plain),
+            lambda: rules.query("?c <urn:x> ?p", plain),
+            lambda: rules.materialize(plain),
+            lambda: rules.plan(),
+        ):
+            with pytest.raises(FormatError, match="undeclared prefix 'ex'") as raised:
+                call()
+            assert raised.value.kind == "srl"
+
+    def test_a_graph_that_declares_it_still_works_after_a_failed_run(self):
+        rules = StarRuleSet(UNDECLARED)
+        with pytest.raises(FormatError):
+            rules.infer(StarGraph())
+        assert len(rules.infer(_bound(EX))) == 1
+
+    def test_the_goal_follows_the_same_order(self):
+        rules = StarRuleSet("PREFIX ex: <http://text/>\n" + UNDECLARED)
+        graph = _bound("http://text/")
+        assert len(list(rules.query("?c ex:childOf ?p", graph))) == 1
+        # the rule set's own line comes before initNs and the graph, for the goal as for the rules
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://graph/"), initNs={"ex": "http://call/"}))) == 0
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://text/"), initNs={"ex": "http://call/"}))) == 1
+
+    def test_an_imported_text_is_still_strict_about_its_prefixes(self):
+        loader = StarEntailment(imports_loader=lambda iri: "RULE { ?x ez:p ?y } WHERE { ?x ez:q ?y }")
+        with pytest.raises(FormatError, match="not a valid rule set"):
+            StarRuleSet(f"IMPORTS <{LIB}>\n" + ANC, entailment=loader)
+
+    def test_a_per_call_init_ns_is_checked(self):
+        with pytest.raises(TypeError, match="initNs"):
+            StarRuleSet(ANC).infer(_graph(), initNs=5)
+
+    def test_to_dict_lists_base_and_init_ns(self):
+        shown = StarRuleSet(ANC, base=EX, initNs={"ex": EX}).to_dict()
+        assert shown["base"] == EX and shown["initNs"] == {"ex": EX}
+        assert StarRuleSet(ANC).to_dict()["initNs"] is None

@@ -105,13 +105,15 @@ def test_sparql_rl(entry) -> None:
             parse_srl(text)
         elif kind == "RulesNegativeSyntaxTest":
             # text outside the grammar is a FormatError; text the rule set can still hold (a variable in DATA, an aggregate in a
-            # FILTER) loads, and validate_sparql_tree reports it
+            # FILTER) loads, and validate_sparql_tree reports it; an undeclared prefix loads too and is refused when the rule set runs
             try:
                 ruleset = StarRuleSet(text)
             except FormatError:
                 pass
             else:
-                assert not validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms
+                if validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms:
+                    with pytest.raises(FormatError, match="undeclared prefix"):
+                        ruleset.infer(StarGraph())
         elif kind == "RulesPositiveWellFormednessTest":
             StarRuleSet(text)
         elif kind == "RulesNegativeWellFormednessTest":

@@ -33,6 +33,8 @@ from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
+#: the namespace an undeclared prefix is parsed with until the graph that declares it is known
+_PLACEHOLDER_NAMESPACE = "urn:starlayer:undeclared-prefix:"
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _CHECK_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
 _UPDATE_OVERRIDABLE = frozenset({"initNs", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
@@ -41,6 +43,23 @@ SETTABLE = ("initNs", "initBindings", "entailment", "custom_functions", "custom_
 _READ_ONLY = ("text", "base", "is_update")
 #: the parameters update text cannot take: an update has no entailment
 _NOT_FOR_UPDATE = ("entailment",)
+
+
+def parse_deferring_prefixes(parser: Any, text: str, base: str | None, known: dict[str, str]) -> tuple[Any, set[str]]:
+    """Run ``parser(text, base, known)`` so that a prefix the text uses without declaring is no error yet: it is added to ``known`` with a
+    placeholder namespace and parsing goes on, so every other syntax error still raises. Returns the undeclared prefixes, to be resolved
+    (and the text parsed again) when the graph the text runs on is known. Shared by ``StarQuery`` and ``StarRuleSet``, whose text both
+    may rely on the prefixes of the graph. Returns ``(what parser returned, undeclared)``."""
+    undeclared: set[str] = set()
+    while True:
+        try:
+            return parser(text, base, known), undeclared
+        except FormatError as error:
+            match = _UNDECLARED_PREFIX.match(error.why)
+            if match is None or match[1] in known:
+                raise
+            known[match[1]] = f"{_PLACEHOLDER_NAMESPACE}{match[1]}/"
+            undeclared.add(match[1])
 
 
 def _check_mapping(name: str, value: Any) -> None:
@@ -157,26 +176,14 @@ class StarQuery:
         for name, value in given.items():
             _check_setting(name, value, self._is_update)
 
-        def parse(parser: Any) -> None:
-            while True:
-                try:
-                    parser(text, base, known)
-                    return
-                except FormatError as error:
-                    match = _UNDECLARED_PREFIX.match(error.why)
-                    if match is None or match[1] in known:
-                        raise
-                    known[match[1]] = f"urn:starlayer:undeclared-prefix:{match[1]}/"
-                    self._undeclared.add(match[1])
-
         # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
         # Oxigraph then rejects a bad query when it runs.
         if self._is_update:
             if not custom_aggregate_functions:
-                parse(parse_sparql_update)
+                self._undeclared.update(parse_deferring_prefixes(parse_sparql_update, text, base, known)[1])
         elif not custom_aggregate_functions:
-            parse(parse_sparql)
+            self._undeclared.update(parse_deferring_prefixes(parse_sparql, text, base, known)[1])
         for name, value in given.items():
             object.__setattr__(self, name, value)
 

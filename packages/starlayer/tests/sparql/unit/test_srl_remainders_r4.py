@@ -51,9 +51,10 @@ def test_base_argument_is_the_initial_base():
     assert StarRuleSet(text, base="http://c/").rules[0].head[0].predicate.value == "http://c/q"
 
 
-def test_undeclared_prefix_is_a_format_error():
+def test_undeclared_prefix_is_a_format_error_when_the_rule_set_runs():
+    rules = StarRuleSet("RULE { ?x u:q ?y } WHERE { ?x u:p ?y }")  # the graph it runs on may declare the prefix
     with pytest.raises(FormatError) as info:
-        StarRuleSet("RULE { ?x u:q ?y } WHERE { ?x u:p ?y }")
+        rules.infer(StarGraph())
     assert info.value.kind == "srl" and "undeclared prefix" in str(info.value)
 
 

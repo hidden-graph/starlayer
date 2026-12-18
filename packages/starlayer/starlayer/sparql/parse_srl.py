@@ -300,8 +300,9 @@ class _SrlParser(_Parser):
         return ruleset
 
 
-def parse_srl(text: str, base: str | None = None) -> srl_ast.StarRuleSet:
-    """SRL rule-set text as a ``StarRuleSet`` (no well-formedness or shape check: see ``StarRuleSet``).
+def parse_srl(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> srl_ast.StarRuleSet:
+    """SRL rule-set text as a ``StarRuleSet`` (no well-formedness or shape check: see ``StarRuleSet``). ``prefixes`` are in force
+    before the text starts, so its own ``PREFIX`` lines replace them.
 
     Raises:
         FormatError: (kind "srl") For a syntax error, an undeclared prefix, or a property path SRL does not allow.
@@ -309,7 +310,9 @@ def parse_srl(text: str, base: str | None = None) -> srl_ast.StarRuleSet:
     from .parse_sparql import _syntax_error
 
     try:
-        return _SrlParser(text, base).parse_rules()
+        parser = _SrlParser(text, base)
+        parser.prefixes.update(prefixes or {})
+        return parser.parse_rules()
     except FormatError as exc:
         if exc.kind == "srl":
             raise
