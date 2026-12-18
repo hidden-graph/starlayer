@@ -248,12 +248,12 @@ class StarPrefixes(MutableMapping):
         return qnames.compute_qname(self, iri, generate)
 
     @documented(group="Names")
-    def expand(self, curie: str) -> ox.NamedNode:
+    def expand_curie(self, curie: str) -> ox.NamedNode:
         """The IRI of ``prefix:local``; ``<iri>`` and a name whose prefix is not bound but looks like a scheme are taken as they are. ``FormatError`` for text that is not a CURIE."""
         return qnames.expand_curie(self, curie)
 
     @documented(group="Names")
-    def n3(self, term: Any) -> str:
+    def qname_term(self, term: Any) -> str:
         """The Turtle form of any term with its IRIs abbreviated by this map (``ex:alice``, ``"5"^^xsd:integer``, ``_:b0``); an IRI no namespace fits stays ``<iri>``. The map is never changed."""
         return qnames.n3(self, term)
 

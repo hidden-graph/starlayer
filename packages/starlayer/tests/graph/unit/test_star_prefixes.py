@@ -45,8 +45,8 @@ def test_bind_without_override_keeps_the_old_binding():
 def test_names_are_abbreviated_and_expanded_and_the_map_is_never_changed_by_reading():
     p = StarPrefixes({"ex": EX})
     assert p.qname(EX + "alice") == "ex:alice"
-    assert p.expand("ex:alice") == ox.NamedNode(EX + "alice")
-    assert p.n3(ox.NamedNode("http://elsewhere/x")) == "<http://elsewhere/x>"
+    assert p.expand_curie("ex:alice") == ox.NamedNode(EX + "alice")
+    assert p.qname_term(ox.NamedNode("http://elsewhere/x")) == "<http://elsewhere/x>"
     with pytest.raises(KeyError):
         p.qname("http://elsewhere/x")
     assert dict(p) == {"ex": EX}

@@ -370,7 +370,7 @@ class _Base:
     @documented(group="Prefixes and names")
     def expand_curie(self, curie: str) -> Any:
         """The IRI of a ``prefix:local`` name, using this graph's prefixes."""
-        return self.prefixes.expand(curie)
+        return self.prefixes.expand_curie(curie)
 
     def _blank_labels(self) -> Any:
         """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
@@ -393,7 +393,7 @@ class _Base:
             term = self._blank_labels().relabel(term)
         elif bnode_labels is not None:
             raise ValueError(f"bnode_labels must be 'short' or None, not {bnode_labels!r}")
-        return qnames.n3(self.prefixes, term)
+        return self.prefixes.qname_term(term)
 
     @documented(group="Prefixes and names")
     def namespaces(self) -> Iterator[tuple[str, str]]:
