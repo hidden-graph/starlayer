@@ -666,9 +666,9 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
     """The ``ExecutionError`` (kind ``"import"``, ``unresolved`` the IRIs) for ``IMPORTS`` of a rule set that are not resolved."""
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
-        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass imports_loader= (to StarRuleSet(), "
-        "resolve_imports(), infer(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
-        "resolve them once with srl.resolve_imports(), or pass ignore_imports=True to run the rules of the document alone.",
+        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass entailment=StarEntailment(imports_loader=...) "
+        "(to StarRuleSet(), infer(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
+        "resolve them once with srl.resolve_imports(ruleset, imports_loader=...), or set ignore_imports=True to run the rules of the document alone.",
         kind="import", context=f"IMPORTS {names}", unresolved=iris,
     )
 
