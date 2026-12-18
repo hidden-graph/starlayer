@@ -259,32 +259,40 @@ def _predicates(rules, graph=None) -> set[str]:
 class TestText:
     def test_the_text_reads_back_as_an_equal_rule_set(self):
         rules = StarRuleSet(f"BASE <{EX}>\n" + P + "DATA { ex:a ex:parent ex:b . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y FILTER(?x != ?y) }")
-        again = StarRuleSet(rules.text)
-        assert again == rules and again.prefixes == rules.prefixes and again.data and again.text == rules.text
+        again = StarRuleSet(rules.normal_text())
+        assert again == rules and again.prefixes == rules.prefixes and again.data and again.normal_text() == rules.normal_text()
 
     def test_a_triple_term_in_data_survives_the_round_trip(self):
         rules = StarRuleSet(P + "DATA { ex:a ex:says <<( ex:b ex:p 1 )>> . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
-        assert StarRuleSet(rules.text) == rules
+        assert StarRuleSet(rules.normal_text()) == rules
 
     def test_imports_and_prefixes_survive_the_round_trip(self):
         rules = StarRuleSet(WITH_IMPORT)
-        again = StarRuleSet(rules.text)
+        again = StarRuleSet(rules.normal_text())
         assert again == rules and again.imports == [ox.NamedNode(LIB)] and again.prefixes == {"ex": EX}
 
     def test_a_relative_iri_is_written_absolute(self):
         rules = StarRuleSet("RULE { ?x <p> ?y } WHERE { ?x <q> ?y }", base=EX)
-        assert StarRuleSet(rules.text) == rules
+        assert StarRuleSet(rules.normal_text()) == rules
 
     def test_a_rule_set_made_by_hand_has_text(self):
         made = StarRuleSet._of(StarRuleSet(ANC).rules)
-        assert StarRuleSet(made.text) == made
+        assert made.text == made.normal_text() and StarRuleSet(made.text) == made
+
+    def test_text_is_the_text_as_given_and_normal_text_reads_back(self):
+        given = f"# a comment\nBASE <{EX}>\n" + P + "RULE { ?x <anc> ?y } WHERE { ?x ex:parent ?y }"
+        rules = StarRuleSet(given)
+        assert rules.text == given and rules.normal_text() != given
+        assert StarRuleSet(rules.normal_text()) == rules
+        assert rules.copy().text == given and rules.copy(ANC).text == ANC
+        assert rules.to_dict()["text"] == given
 
     def test_text_and_base_are_read_only(self):
         rules = StarRuleSet(ANC, base=EX)
         for name in ("text", "base"):
             with pytest.raises(AttributeError, match="copy"):
                 setattr(rules, name, "x")
-        assert rules.base == EX and "anc" in rules.text
+        assert rules.base == EX and "anc" in rules.text and rules.text == ANC
 
     def test_copy_with_new_text_derives_what_the_new_text_says(self):
         rules = StarRuleSet(ANC)
@@ -352,7 +360,7 @@ class TestCopy:
         mine = StarEntailment(ENTAILMENT.RDFS)
         rules = StarRuleSet(ANC, base=EX, initNs=ns, entailment=mine, data_graph=graph)
         same = rules.copy()
-        assert same == rules and same.text == rules.text
+        assert same == rules and same.text == rules.text == ANC
         assert (same.base, same.initNs, same.entailment, same.data_graph) == (EX, ns, mine, graph)
         changed = rules.copy(base="http://other/", initNs={"o": "http://o/"}, entailment=None, data_graph=None)
         assert (changed.base, changed.initNs, changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/"}, frozenset(), None)

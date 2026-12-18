@@ -612,13 +612,17 @@ class StarRuleSet:
 
     @property
     def text(self) -> str:
-        """The rules as SRL text, with this rule set's ``PREFIX`` declarations and prefixed names, that ``StarRuleSet(text)`` reads back as an equal rule set.
+        """The text exactly as it was given to the constructor or to ``copy(text=...)``, as ``StarQuery.text`` is. A rule set not made from text
+        (one built by ``StarRuleSet._of``, or decoded from an ``sqe:RuleSet`` tree) has none, and returns :meth:`normal_text`."""
+        return self.normal_text() if self._given_text is None else self._given_text
+
+    def normal_text(self) -> str:
+        """The rules regenerated from the parsed pieces as SRL text, with this rule set's ``PREFIX`` declarations and prefixed names, that
+        ``StarRuleSet(rule_set.normal_text())`` reads back as an equal rule set.
 
         Only what the parsed pieces hold is written: no ``BASE`` (names are already absolute), no comments or layout, and the ``IMPORTS`` already
-        inlined by a bound loader appear as the rules they brought. A text that uses a prefix it does not declare is returned as given, since
-        what was parsed holds only a placeholder for that prefix until a run resolves it. The text as given is kept for :meth:`copy` and
-        ``repr``, which show what was written and not this normal form.
-        """
+        inlined by a bound loader appear as the rules they brought. A text that uses a prefix it does not declare gives the text as given, since
+        what was parsed holds only a placeholder for that prefix until a run resolves it."""
         if self._undeclared:
             return self._given_text
         from . import srl
@@ -640,13 +644,13 @@ class StarRuleSet:
         if isinstance(values["initNs"], Mapping):
             values["initNs"] = dict(values["initNs"])
         if text is None:
-            text = self.text if self._given_text is None else self._given_text
+            text = self.text
         return StarRuleSet(text, **values)
 
     __copy__ = copy
 
     def __repr__(self) -> str:
-        text = " ".join((self.text if self._given_text is None else self._given_text).split())
+        text = " ".join(self.text.split())
         shown = repr(text if len(text) <= 60 else text[:60] + "...")
         count = f"{len(self.rules)} rule{'' if len(self.rules) == 1 else 's'}"
         names = ["base"] if self._base is not None else []
@@ -693,7 +697,7 @@ class StarRuleSet:
         if self._resolved_for is not None and self._resolved_for[0] == key:
             return self._resolved_for[1]
         parsed, _ = self._read(self._given_text, self._base, self._entailment, known, defer=False)
-        resolved = self._copy(rules=parsed.rules, data=parsed.data, imports=parsed.imports, _undeclared=frozenset(), _given_text=None, _resolved_for=None)
+        resolved = self._copy(rules=parsed.rules, data=parsed.data, imports=parsed.imports, _undeclared=frozenset(), _resolved_for=None)
         object.__setattr__(self, "_resolved_for", (key, resolved))
         return resolved
 
@@ -708,7 +712,7 @@ class StarRuleSet:
         return self.prefixes or None
 
     def _show(self, terms: Any) -> dict[str, Any]:
-        """What ``to_dict()`` and ``to_json()`` write: the IRIs it imports, each rule as its position, IRI and SRL text, the triples of its DATA blocks and
+        """What ``to_dict()`` and ``to_json()`` write: the ``text`` as written (as ``StarQuery.to_dict()["text"]``), the IRIs it imports, each rule as its position, IRI and SRL text, the triples of its DATA blocks and
         the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout, cache and imports settings) and the bound
         graph (by its size, never its content)."""
         from . import srl
@@ -722,6 +726,7 @@ class StarRuleSet:
             return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
 
         return {
+            "text": self.text,
             "base": self._base,
             "initNs": None if self.initNs is None else {str(k): str(getattr(v, "value", v)) for k, v in self.initNs.items()},
             "imports": [terms(i) for i in self.imports],
