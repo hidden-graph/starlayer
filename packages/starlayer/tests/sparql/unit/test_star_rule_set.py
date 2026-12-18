@@ -421,10 +421,13 @@ def _bound(namespace: str, *, bind: bool = True, predicate: str = "parentOf", bo
     return g
 
 
-class TestPrefixesResolvedWhenRun:
-    def test_an_undeclared_prefix_is_no_error_when_the_rule_set_is_made(self):
-        rules = StarRuleSet(UNDECLARED)
-        assert len(rules.rules) == 1 and rules.text == UNDECLARED and rules.prefixes == {}
+class TestPrefixesResolvedWhenMade:
+    def test_an_undeclared_prefix_nothing_supplies_is_an_error_when_the_rule_set_is_made(self):
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'") as raised:
+            StarRuleSet(UNDECLARED)
+        assert raised.value.kind == "srl"
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarRuleSet(UNDECLARED, data_graph=StarGraph())
 
     def test_other_syntax_errors_still_raise_when_it_is_made(self):
         with pytest.raises(FormatError) as raised:
@@ -433,51 +436,53 @@ class TestPrefixesResolvedWhenRun:
         with pytest.raises(FormatError):
             StarRuleSet(UNDECLARED + " junk")
 
-    def test_the_bound_graphs_prefixes_resolve_it(self):
-        rules = StarRuleSet(UNDECLARED, data_graph=_bound(EX))
+    def test_the_bound_graphs_prefixes_resolve_it_and_only_the_used_ones_are_kept(self):
+        g = _bound(EX)
+        g.bind("unused", "http://unused.example/")
+        rules = StarRuleSet(UNDECLARED, data_graph=g)
+        assert rules.prefixes == {"ex": EX}
         assert {t[1].value for t in rules.infer()} == {EX + "childOf"}
         assert _count(rules.query("?c ex:childOf ?p")) == 1
 
-    def test_the_per_call_graphs_prefixes_resolve_it(self):
-        rules = StarRuleSet(UNDECLARED)
-        assert {t[1].value for t in rules.infer(_bound("http://one/"))} == {"http://one/childOf"}
-        assert {t[1].value for t in rules.infer(_bound("http://two/"))} == {"http://two/childOf"}  # resolved again for the next graph
-        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://one/")))) == 1
-        assert len(list(rules.materialize(_bound("http://one/")).query("?c ex:childOf ?p"))) == 1
+    def test_the_prefixes_are_fixed_when_the_graph_changes_later(self):
+        g = _bound(EX)
+        rules = StarRuleSet(UNDECLARED, data_graph=g)
+        g.bind("ex", "http://changed/")
+        assert rules.prefixes == {"ex": EX}
+        assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
+
+    def test_a_graph_given_to_a_run_supplies_data_and_no_prefixes(self):
+        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://one/"})
+        assert {t[1].value for t in rules.infer(_bound("http://one/", bound_to="http://other/"))} == {"http://one/childOf"}
 
     def test_init_ns_comes_before_the_graph(self):
-        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://bound/"})
-        # the graph declares ex: as http://graph/, its data is in http://bound/: initNs decides
+        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://bound/"}, data_graph=_bound("http://graph/"))
+        assert rules.prefixes == {"ex": "http://bound/"}
         assert {t[1].value for t in rules.infer(_bound("http://bound/", bound_to="http://graph/"))} == {"http://bound/childOf"}
-        # a per-call initNs replaces the bound one, and None leaves the graph's prefixes
-        assert {t[1].value for t in rules.infer(_bound("http://call/", bound_to="http://graph/"), initNs={"ex": "http://call/"})} == {"http://call/childOf"}
-        assert {t[1].value for t in rules.infer(_bound("http://graph/"), initNs=None)} == {"http://graph/childOf"}
 
     def test_a_prefix_line_in_the_text_comes_before_init_ns_and_the_graph(self):
         text = "PREFIX ex: <http://text/>\n" + UNDECLARED + "\nRULE { ?c ey:kin ?p } WHERE { ?p ey:parentOf ?c }"
-        rules = StarRuleSet(text, initNs={"ex": "http://bound/", "ey": "http://bound-y/"})
+        rules = StarRuleSet(text, initNs={"ex": "http://bound/", "ey": "http://bound-y/"}, data_graph=_bound("http://graph/"))
         graph = _bound("http://text/", bound_to="http://graph/")
         graph.add((ox.NamedNode("http://bound-y/a"), ox.NamedNode("http://bound-y/parentOf"), ox.NamedNode("http://bound-y/b")))
         assert {t[1].value for t in rules.infer(graph)} == {"http://text/childOf", "http://bound-y/kin"}
 
-    def test_an_nowhere_declared_prefix_raises_from_each_run(self):
-        rules = StarRuleSet(UNDECLARED)
-        plain = StarGraph()
-        for call in (
-            lambda: rules.infer(plain),
-            lambda: rules.query("?c <urn:x> ?p", plain),
-            lambda: rules.materialize(plain),
-            lambda: rules.plan(),
-        ):
-            with pytest.raises(FormatError, match="undeclared prefix 'ex'") as raised:
-                call()
-            assert raised.value.kind == "srl"
+    def test_the_default_prefixes_come_last(self):
+        from starlayer.graph import set_default_prefixes
 
-    def test_a_graph_that_declares_it_still_works_after_a_failed_run(self):
-        rules = StarRuleSet(UNDECLARED)
-        with pytest.raises(FormatError):
-            rules.infer(StarGraph())
-        assert len(rules.infer(_bound(EX))) == 1
+        set_default_prefixes({"ex": EX})
+        try:
+            rules = StarRuleSet(UNDECLARED)
+        finally:
+            set_default_prefixes(None)
+        assert rules.prefixes == {"ex": EX}
+        assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
+
+    def test_a_copy_keeps_what_the_original_found(self):
+        g = _bound(EX)
+        rules = StarRuleSet(UNDECLARED, data_graph=g)
+        g.bind("ex", "http://changed/")
+        assert rules.copy().prefixes == {"ex": EX}
 
     def test_the_goal_follows_the_same_order(self):
         rules = StarRuleSet("PREFIX ex: <http://text/>\n" + UNDECLARED)

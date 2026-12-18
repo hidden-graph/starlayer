@@ -31,6 +31,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, ShapeError
+from starlayer.graph.prefixes import StarPrefixes
 from starlayer.graph.show import showable
 from starlayer.shacl.engine.components.core_value import rdf_list
 from starlayer.shacl.engine.paths import canonical_path_text, parse_path
@@ -443,16 +444,8 @@ _PREFIX_DECLARED = re.compile(r"(?im)^\s*PREFIX\s+([A-Za-z][\w.-]*)?\s*:")
 
 
 def _with_prefixes(query: str, *graphs: Any) -> str:
-    """``query`` with a ``PREFIX`` line for each prefix the shapes graph binds, then the data graph (the first graph to bind a prefix wins), that the query does not declare itself."""
+    """``query`` with a ``PREFIX`` line for each prefix the graphs bind (the first graph to bind a prefix wins) that the query does not declare itself.
+    These queries are built here, not written by the caller, so the graphs they run on declare what they use."""
     declared = {m.group(1) or "" for m in _PREFIX_DECLARED.finditer(query)}
-    lines: dict[str, str] = {}
-    for graph in graphs:
-        try:
-            bound = list(graph.namespaces())
-        except Exception:  # noqa: BLE001  (a graph that binds no prefixes adds none)
-            continue
-        for prefix, namespace in bound:
-            name = str(prefix)
-            if name not in declared and name not in lines:
-                lines[name] = f"PREFIX {name}: <{getattr(namespace, 'value', namespace)}>\n"
-    return "".join(lines.values()) + query
+    bound = StarPrefixes.of_graphs(*graphs)
+    return StarPrefixes((p, ns) for p, ns in bound.items() if p not in declared).header() + query

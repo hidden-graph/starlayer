@@ -132,10 +132,15 @@ class StarPrefixes(MutableMapping):
     @staticmethod
     @documented(group="Read")
     def of_graphs(*graphs: Any) -> StarPrefixes:
-        """One map from the prefixes of ``graphs`` (graphs, or prefix maps), the first that binds a prefix winning it. A ``None`` or a value with no prefixes adds nothing."""
+        """One map from the prefixes of ``graphs`` (graphs, views with ``namespaces()``, or prefix maps), the first that binds a prefix winning it. A ``None`` or a value with no prefixes adds nothing."""
         out = StarPrefixes()
         for graph in graphs:
             found = graph if isinstance(graph, Mapping) else getattr(graph, "prefixes", None)
+            if found is None and hasattr(graph, "namespaces"):  # a view of a graph that offers the rdflib-style call only
+                try:
+                    found = dict(graph.namespaces())
+                except (TypeError, ValueError):
+                    found = None
             if found:
                 for prefix, namespace in found.items():
                     if prefix not in out._map:
