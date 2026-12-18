@@ -296,7 +296,7 @@ class _SrlParser(_Parser):
             else:
                 self.err("expected a rule, a DATA block, or a prologue declaration")
         ruleset = srl_ast.StarRuleSet._of(rules, data_blocks, imports)
-        ruleset.prefixes.update(self.prefixes)
+        ruleset._declared.update(self.prefixes)
         return ruleset
 
 

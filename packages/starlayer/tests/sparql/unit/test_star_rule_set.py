@@ -215,7 +215,7 @@ class TestShow:
         assert shown["entailment"] == {
             "entailment": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
         }
-        assert list(shown) == ["text", "base", "initNs", "entailment", "data_graph"]
+        assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph"]
         query_only = {"initBindings", "custom_functions", "custom_aggregate_functions"}
         assert set(shown) == set(StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()) - query_only
 
@@ -340,27 +340,27 @@ class TestAssignment:
 
     def test_init_ns_and_data_graph_are_checked_on_assignment(self):
         rules = StarRuleSet(ANC)
-        with pytest.raises(TypeError, match="initNs"):
-            rules.initNs = 5
-        with pytest.raises(TypeError, match="initNs"):
-            rules.initNs = {1: EX}
+        with pytest.raises(TypeError, match="prefixes"):
+            rules.prefixes = 5
+        with pytest.raises(TypeError, match="prefixes"):
+            rules.prefixes = {1: EX}
         with pytest.raises(TypeError, match="data_graph"):
             rules.data_graph = "not a graph"
         graph = _graph()
-        rules.data_graph, rules.initNs = graph, {"ex": EX}
-        assert rules.data_graph is graph and rules.initNs == {"ex": EX}
+        rules.data_graph, rules.prefixes = graph, {"ex": EX}
+        assert rules.data_graph is graph and rules.prefixes == {"ex": EX}
         rules.data_graph = None
 
     def test_the_same_checks_run_at_construction(self):
-        with pytest.raises(TypeError, match="initNs"):
-            StarRuleSet(ANC, initNs=5)
+        with pytest.raises(TypeError, match="prefixes"):
+            StarRuleSet(ANC, prefixes=5)
         with pytest.raises(TypeError, match="data_graph"):
             StarRuleSet(ANC, data_graph="not a graph")
 
-    @pytest.mark.parametrize("name", ["rules", "prefixes", "data", "imports", "entailmnet", "base_graph"])
+    @pytest.mark.parametrize("name", ["rules", "data", "imports", "entailmnet", "base_graph"])
     def test_any_other_name_is_an_attribute_error_that_lists_the_settable_ones(self, name):
         rules = StarRuleSet(ANC)
-        with pytest.raises(AttributeError, match=r"initNs.*entailment.*data_graph"):
+        with pytest.raises(AttributeError, match=r"prefixes.*entailment.*data_graph"):
             setattr(rules, name, 1)
         assert not hasattr(rules, "entailmnet")
 
@@ -369,20 +369,20 @@ class TestCopy:
     def test_every_parameter_is_carried_and_replaceable_by_name(self):
         graph, ns = _graph(), {"ex": EX}
         mine = StarEntailment(ENTAILMENT.RDFS)
-        rules = StarRuleSet(ANC, base=EX, initNs=ns, entailment=mine, data_graph=graph)
+        rules = StarRuleSet(ANC, base=EX, prefixes=ns, entailment=mine, data_graph=graph)
         same = rules.copy()
         assert same == rules and same.text == rules.text == ANC
-        assert (same.base, same.initNs, same.entailment, same.data_graph) == (EX, ns, mine, graph)
-        changed = rules.copy(base="http://other/", initNs={"o": "http://o/"}, entailment=None, data_graph=None)
-        assert (changed.base, changed.initNs, changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/"}, frozenset(), None)
+        assert (same.base, same.prefixes, same.entailment, same.data_graph) == (EX, ns, mine, graph)
+        changed = rules.copy(base="http://other/", prefixes={"o": "http://o/"}, entailment=None, data_graph=None)
+        assert (changed.base, changed.prefixes, changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/"}, frozenset(), None)
 
     def test_the_mapping_is_copied_and_the_graph_shared(self):
         graph, ns = _graph(), {"ex": EX}
-        rules = StarRuleSet(ANC, initNs=ns, data_graph=graph)
+        rules = StarRuleSet(ANC, prefixes=ns, data_graph=graph)
         copied = rules.copy()
-        assert copied.initNs == ns and copied.initNs is not ns and copied.data_graph is graph
-        copied.initNs["more"] = "http://m/"
-        assert rules.initNs == {"ex": EX}
+        assert copied.prefixes == ns and copied.prefixes is not ns and copied.data_graph is graph
+        copied.prefixes["more"] = "http://m/"
+        assert rules.prefixes == {"ex": EX}
 
     def test_an_unknown_name_is_a_type_error(self):
         with pytest.raises(TypeError, match="rules"):
@@ -390,9 +390,9 @@ class TestCopy:
 
     def test_the_copy_resolves_its_own_prefixes(self):
         undeclared = "RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }"
-        rules = StarRuleSet(undeclared, initNs={"ex": EX})
+        rules = StarRuleSet(undeclared, prefixes={"ex": EX})
         assert _predicates(rules.copy(), _bound(EX, bind=False, predicate="parent")) == {EX + "anc"}
-        other = StarRuleSet(undeclared.replace("anc", "anc"), initNs={"ex": "http://other/"})
+        other = StarRuleSet(undeclared.replace("anc", "anc"), prefixes={"ex": "http://other/"})
         assert {t[1].value for t in other.copy().infer(_bound("http://other/", bind=False, predicate="parent"))} == {"http://other/anc"}
         assert _predicates(rules) == {EX + "anc"}
 
@@ -406,8 +406,8 @@ class TestCopy:
 class TestRepr:
     def test_the_start_of_the_text_the_rule_count_and_the_names_of_the_parameters_set(self):
         text = "PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c }"
-        rules = StarRuleSet(text, base=EX, initNs={"ex": EX})
-        assert repr(rules) == "StarRuleSet('PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } W...', 1 rule, base, initNs)"
+        rules = StarRuleSet(text, base=EX, prefixes={"ex": EX})
+        assert repr(rules) == "StarRuleSet('PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } W...', 1 rule, base, prefixes)"
 
     def test_a_short_text_is_whole_and_rules_are_counted(self):
         two = P + "RULE { ?x ex:a ?y } WHERE { ?x ex:b ?y }\nRULE { ?x ex:c ?y } WHERE { ?x ex:d ?y }"
@@ -451,7 +451,7 @@ class TestPrefixesResolvedWhenMade:
         g = _bound(EX)
         g.bind("unused", "http://unused.example/")
         rules = StarRuleSet(UNDECLARED, data_graph=g)
-        assert rules.prefixes == {"ex": EX}
+        assert rules.found_prefixes == {"ex": EX}
         assert {t[1].value for t in rules.infer()} == {EX + "childOf"}
         assert _count(rules.query("?c ex:childOf ?p")) == 1
 
@@ -459,21 +459,21 @@ class TestPrefixesResolvedWhenMade:
         g = _bound(EX)
         rules = StarRuleSet(UNDECLARED, data_graph=g)
         g.bind("ex", "http://changed/")
-        assert rules.prefixes == {"ex": EX}
+        assert rules.found_prefixes == {"ex": EX}
         assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
 
     def test_a_graph_given_to_a_run_supplies_data_and_no_prefixes(self):
-        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://one/"})
+        rules = StarRuleSet(UNDECLARED, prefixes={"ex": "http://one/"})
         assert {t[1].value for t in rules.infer(_bound("http://one/", bound_to="http://other/"))} == {"http://one/childOf"}
 
     def test_init_ns_comes_before_the_graph(self):
-        rules = StarRuleSet(UNDECLARED, initNs={"ex": "http://bound/"}, data_graph=_bound("http://graph/"))
-        assert rules.prefixes == {"ex": "http://bound/"}
+        rules = StarRuleSet(UNDECLARED, prefixes={"ex": "http://bound/"}, data_graph=_bound("http://graph/"))
+        assert rules.found_prefixes == {}  # the given prefixes are not in it
         assert {t[1].value for t in rules.infer(_bound("http://bound/", bound_to="http://graph/"))} == {"http://bound/childOf"}
 
     def test_a_prefix_line_in_the_text_comes_before_init_ns_and_the_graph(self):
         text = "PREFIX ex: <http://text/>\n" + UNDECLARED + "\nRULE { ?c ey:kin ?p } WHERE { ?p ey:parentOf ?c }"
-        rules = StarRuleSet(text, initNs={"ex": "http://bound/", "ey": "http://bound-y/"}, data_graph=_bound("http://graph/"))
+        rules = StarRuleSet(text, prefixes={"ex": "http://bound/", "ey": "http://bound-y/"}, data_graph=_bound("http://graph/"))
         graph = _bound("http://text/", bound_to="http://graph/")
         graph.add((ox.NamedNode("http://bound-y/a"), ox.NamedNode("http://bound-y/parentOf"), ox.NamedNode("http://bound-y/b")))
         assert {t[1].value for t in rules.infer(graph)} == {"http://text/childOf", "http://bound-y/kin"}
@@ -486,22 +486,22 @@ class TestPrefixesResolvedWhenMade:
             rules = StarRuleSet(UNDECLARED)
         finally:
             DEFAULT_PREFIXES.clear()
-        assert rules.prefixes == {"ex": EX}
+        assert rules.found_prefixes == {"ex": EX}
         assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
 
     def test_a_copy_keeps_what_the_original_found(self):
         g = _bound(EX)
         rules = StarRuleSet(UNDECLARED, data_graph=g)
         g.bind("ex", "http://changed/")
-        assert rules.copy().prefixes == {"ex": EX}
+        assert rules.copy().found_prefixes == {"ex": EX}
 
     def test_the_goal_follows_the_same_order(self):
         rules = StarRuleSet("PREFIX ex: <http://text/>\n" + UNDECLARED)
         graph = _bound("http://text/")
         assert len(list(rules.query("?c ex:childOf ?p", graph))) == 1
-        # the rule set's own line comes before initNs and the graph, for the goal as for the rules
-        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://graph/"), initNs={"ex": "http://call/"}))) == 0
-        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://text/"), initNs={"ex": "http://call/"}))) == 1
+        # the rule set's own line comes before prefixes and the graph, for the goal as for the rules
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://graph/"), prefixes={"ex": "http://call/"}))) == 0
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://text/"), prefixes={"ex": "http://call/"}))) == 1
 
     def test_an_imported_text_is_still_strict_about_its_prefixes(self):
         loader = StarEntailment(imports_loader=lambda iri: "RULE { ?x ez:p ?y } WHERE { ?x ez:q ?y }")
@@ -509,10 +509,10 @@ class TestPrefixesResolvedWhenMade:
             StarRuleSet(f"IMPORTS <{LIB}>\n" + ANC, entailment=loader)
 
     def test_a_per_call_init_ns_is_checked(self):
-        with pytest.raises(TypeError, match="initNs"):
-            StarRuleSet(ANC).infer(_graph(), initNs=5)
+        with pytest.raises(TypeError, match="prefixes"):
+            StarRuleSet(ANC).infer(_graph(), prefixes=5)
 
     def test_to_dict_lists_base_and_init_ns(self):
-        shown = StarRuleSet(ANC, base=EX, initNs={"ex": EX}).to_dict()
-        assert shown["base"] == EX and shown["initNs"] == {"ex": EX}
-        assert StarRuleSet(ANC).to_dict()["initNs"] is None
+        shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}).to_dict()
+        assert shown["base"] == EX and shown["prefixes"] == {"ex": EX}
+        assert StarRuleSet(ANC).to_dict()["prefixes"] is None

@@ -45,7 +45,7 @@ def test_a_plan_and_a_rule_set_are_dict_and_json():
     assert json.loads(plan.to_json())["strata"][0]["general"][0]["id"] == "ex:R1"
     assert json.loads(plan.to_json(typed=True, iris="full")) == plan.to_dict()
     shown = ruleset.to_dict()
-    assert shown["text"] == RULES and list(shown) == ["text", "base", "initNs", "entailment", "data_graph"]  # StarQuery's keys that a rule set has
+    assert shown["text"] == RULES and list(shown) == ["text", "base", "prefixes", "entailment", "data_graph"]  # StarQuery's keys that a rule set has
     assert json.loads(ruleset.to_json(typed=True, iris="full")) == shown
 
 

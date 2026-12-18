@@ -1,7 +1,7 @@
 """``StarQuery`` - binds a SPARQL request (syntax-checked once) plus every per-call
 option ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes, so the same text can be
 run against several different graphs without re-passing the same
-``entailment=``/``initNs=``/etc. arguments every time. Query text is run with ``query()``, update text with ``update()``.
+``entailment=``/``prefixes=``/etc. arguments every time. Query text is run with ``query()``, update text with ``update()``.
 
 Mirrors ``starlayer.shacl.StarShaclProcessor``'s own "bind the thing to
 interpret, plus cross-cutting config, once at construction" shape -
@@ -17,8 +17,8 @@ the same way; SPARQL allows extension functions named by an IRI, so the syntax c
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
 
 Oxigraph runs the text, so construction only checks the syntax and the prefixes (with StarLayer's own parser). A prefix the text uses
-without declaring is looked up when the object is created, in ``initNs``, the bound graph and the default prefixes, and what is found is
-kept on the object (``prefixes``); one nothing has is an error then. The RDF / RDFS entailment regimes rewrite the text on each run,
+without declaring is looked up when the object is created, in ``prefixes``, the bound graph and the default prefixes, and what is found is
+kept on the object (``found_prefixes``); one nothing has is an error then. The RDF / RDFS entailment regimes rewrite the text on each run,
 inside ``StarGraph.query()``.
 """
 
@@ -34,12 +34,12 @@ from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 from starlayer.sparql.prefix_resolution import explicit_map, resolve_prefixes
 
-_OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
-_CHECK_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
-_UPDATE_OVERRIDABLE = frozenset({"initNs", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
+_OVERRIDABLE = frozenset({"prefixes", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
+_CHECK_OVERRIDABLE = frozenset({"prefixes", "base", "custom_functions", "custom_aggregate_functions"})
+_UPDATE_OVERRIDABLE = frozenset({"prefixes", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
-SETTABLE = ("initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
-_READ_ONLY = ("text", "base", "is_update", "prefixes")
+SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
+_READ_ONLY = ("text", "base", "is_update", "found_prefixes")
 #: the parameters update text cannot take: an update has no entailment
 _NOT_FOR_UPDATE = ("entailment",)
 
@@ -48,13 +48,13 @@ def _check_mapping(name: str, value: Any) -> None:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping or None, not {type(value).__name__}: {value!r}")
     for key, item in value.items():
-        if name in ("initNs", "initBindings") and not (isinstance(key, str) or hasattr(key, "value")):
-            what = "prefixes" if name == "initNs" else "variable names"
+        if name in ("prefixes", "initBindings") and not (isinstance(key, str) or hasattr(key, "value")):
+            what = "prefix names" if name == "prefixes" else "variable names"
             raise TypeError(f"{name} keys must be {what} (text), not {type(key).__name__}: {key!r}")
         if name in ("custom_functions", "custom_aggregate_functions") and not callable(item):
             raise TypeError(f"{name} values must be callable, not {type(item).__name__} for {key!r}")
-        if name == "initNs" and not (isinstance(item, str) or hasattr(item, "value")):
-            raise TypeError(f"initNs values must be a namespace IRI (text or a named node), not {type(item).__name__} for {key!r}")
+        if name == "prefixes" and not (isinstance(item, str) or hasattr(item, "value")):
+            raise TypeError(f"prefixes values must be a namespace IRI (text or a named node), not {type(item).__name__} for {key!r}")
 
 
 def _check_setting(name: str, value: Any, is_update: bool) -> None:
@@ -95,7 +95,7 @@ class StarQuery:
         text: str,
         *,
         base: str | None = None,
-        initNs: Mapping[str, Any] | None = None,
+        prefixes: Mapping[str, Any] | None = None,
         initBindings: Mapping[str, Any] | None = None,
         entailment: Any | None = None,
         custom_functions: Mapping[Any, Any] | None = None,
@@ -110,10 +110,10 @@ class StarQuery:
             text: The SPARQL query or update text (SPARQL 1.2, including RDF 1.2 triple-term/annotation syntax; an update may
                 hold several operations separated by ``;``).
             base: Optional base IRI, passed through to query preparation.
-            initNs: Namespace bindings for the query - bound once here
-                rather than repeated on every :meth:`query` call (a per-call ``initNs`` replaces them). A prefix the text uses is taken
+            prefixes: Namespace bindings for the query (a dict, or a ``StarPrefixSet`` held by reference) - bound once here
+                rather than repeated on every :meth:`query` call (a per-call ``prefixes`` replaces them). A prefix the text uses is taken
                 from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from ``data_graph`` and then
-                from ``DEFAULT_PREFIXES``. Those it finds there are copied onto the object now (``prefixes``), so they do not change
+                from ``DEFAULT_PREFIXES``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
                 when the graph or the defaults do; a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
@@ -142,7 +142,7 @@ class StarQuery:
 
         object.__setattr__(self, "_is_update", sparql_form(text, base, {}) == "update")
         given = dict(
-            initNs=initNs,
+            prefixes=prefixes,
             initBindings=initBindings,
             entailment=entailment,
             custom_functions=custom_functions,
@@ -160,7 +160,7 @@ class StarQuery:
         # Oxigraph then rejects a bad query when it runs.
         # With a custom aggregate bound the parser cannot be run (see above), so the prefixes the text uses are read from its tokens.
         parser = None if custom_aggregate_functions else (parse_sparql_update if self._is_update else parse_sparql)
-        resolved = resolve_prefixes(parser, text, base, initNs, carried=_resolved, graph=data_graph)
+        resolved = resolve_prefixes(parser, text, base, prefixes, carried=_resolved, graph=data_graph, parameter="prefixes")
         object.__setattr__(self, "_resolved", resolved)
         for name, value in given.items():
             object.__setattr__(self, name, value)
@@ -194,7 +194,7 @@ class StarQuery:
         if unknown:
             raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")
         values = {"base": self._base, **{name: getattr(self, name) for name in SETTABLE}, **changes}
-        for name in ("initNs", "initBindings", "custom_functions", "custom_aggregate_functions"):
+        for name in ("prefixes", "initBindings", "custom_functions", "custom_aggregate_functions"):
             if isinstance(values[name], Mapping):
                 values[name] = dict(values[name])
         return StarQuery(self._text if text is None else text, **values, _resolved=self._resolved)
@@ -214,13 +214,13 @@ class StarQuery:
         return self._is_update
 
     @property
-    def prefixes(self) -> StarPrefixSet:
-        """The prefixes the text was created with besides its own ``PREFIX`` lines: ``initNs`` and the ones found for the prefixes the text uses
-        (in the bound graph, then the defaults). A copy: changing it changes nothing."""
-        return self._resolved.merged(self.initNs)
+    def found_prefixes(self) -> StarPrefixSet:
+        """The prefixes looked up when the object was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
+        found in ``data_graph`` and then the default prefixes. The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
+        return self._resolved.copy()
 
     def _prefixes_for(self, init_ns: Mapping[str, Any] | None) -> dict[str, str]:
-        """What a run passes as ``initNs``: the prefixes found at creation, under the ``initNs`` of the run."""
+        """What a run passes to the graph as ``initNs``: the prefixes found at creation, under the ``prefixes`` of the run."""
         return {**self._resolved.to_dict(), **explicit_map(init_ns)}
 
     def _show(self, terms: Any) -> dict[str, Any]:
@@ -243,7 +243,7 @@ class StarQuery:
         return {
             "text": self._text,
             "base": self._base,
-            "initNs": None if self.initNs is None else {k: str(getattr(v, "value", v)) for k, v in self.initNs.items()},
+            "prefixes": None if self.prefixes is None else {k: str(getattr(v, "value", v)) for k, v in self.prefixes.items()},
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
             "entailment": self._entailment_shown(),
             "custom_functions": functions(self.custom_functions),
@@ -273,7 +273,7 @@ class StarQuery:
                 being kept; omit it to use the graph bound at construction.
                 A ``StarGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``initNs``/``initBindings``/``entailment``/``base``/``custom_functions``/
+            **overrides: Any of ``prefixes``/``initBindings``/``entailment``/``base``/``custom_functions``/
                 ``custom_aggregate_functions``, overriding the bound value (or ``StarGraph.query()``'s own default) for this
                 call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
 
@@ -283,7 +283,7 @@ class StarQuery:
         if self._is_update:
             raise _wrong_method("query", "update")
         kwargs: dict[str, Any] = dict(
-            initNs=self.initNs,
+            prefixes=self.prefixes,
             initBindings=self.initBindings,
             entailment=self.entailment,
             custom_functions=self.custom_functions,
@@ -306,7 +306,7 @@ class StarQuery:
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
         return data_graph.query(
             self._text,
-            initNs=self._prefixes_for(kwargs["initNs"]),
+            initNs=self._prefixes_for(kwargs["prefixes"]),
             initBindings=kwargs["initBindings"],
             base=kwargs.get("base", self._base),
             entailment=kwargs["entailment"],
@@ -317,17 +317,17 @@ class StarQuery:
     def check(self, **overrides: Any) -> Any:
         """``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
 
-        The prefixes that count as declared are the ones the object was created with (``prefixes``), with ``initNs`` replacing the bound one for this call.
+        The prefixes that count as declared are the ones the object was created with (``found_prefixes``), with ``prefixes`` replacing the bound one for this call.
 
         Args:
-            **overrides: Any of ``initNs``/``base``/``custom_functions``/``custom_aggregate_functions``, replacing the bound value for this
+            **overrides: Any of ``prefixes``/``base``/``custom_functions``/``custom_aggregate_functions``, replacing the bound value for this
                 call only. Any other name raises ``TypeError``.
         """
         unknown = sorted(set(overrides) - _CHECK_OVERRIDABLE)
         if unknown:
             raise TypeError(f"StarQuery.check() got unexpected option(s): {', '.join(unknown)}")
         kwargs: dict[str, Any] = dict(
-            initNs=self.initNs,
+            prefixes=self.prefixes,
             base=self._base,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
@@ -337,7 +337,7 @@ class StarQuery:
 
         return check_query(
             self._text,
-            self._prefixes_for(kwargs["initNs"]),
+            self._prefixes_for(kwargs["prefixes"]),
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
             base=kwargs["base"],
@@ -350,7 +350,7 @@ class StarQuery:
         Args:
             data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
                 ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``initNs``/``initBindings``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
+            **overrides: Any of ``prefixes``/``initBindings``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
                 ``StarGraph.update()`` takes, replacing the bound value for this call only. Any other name raises ``TypeError``.
         """
         if not self._is_update:
@@ -359,7 +359,7 @@ class StarQuery:
         if unknown:
             raise TypeError(f"StarQuery.update() got unexpected option(s): {', '.join(unknown)}")
         kwargs: dict[str, Any] = dict(
-            initNs=self.initNs,
+            prefixes=self.prefixes,
             initBindings=self.initBindings,
             base=self._base,
             custom_functions=self.custom_functions,
@@ -373,7 +373,7 @@ class StarQuery:
         from starlayer.graph.inputs import as_oxigraph
 
         data_graph = as_oxigraph(data_graph)
-        kwargs["initNs"] = self._prefixes_for(kwargs["initNs"])
+        kwargs["initNs"] = self._prefixes_for(kwargs.pop("prefixes"))  # the rdflib-style name the graph's update() takes
         data_graph.update(self._text, **kwargs)
 
 

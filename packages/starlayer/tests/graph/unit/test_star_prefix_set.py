@@ -257,10 +257,10 @@ def test_a_query_and_a_rule_set_resolve_undeclared_prefixes_from_the_defaults_wi
 
     g = StarGraph().parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="nt")
     q = StarQuery("SELECT ?s WHERE { ?s ex:p ex:b }", data_graph=g)
-    assert q.prefixes == {"ex": EX} and [r.s for r in q.query()] == [A]
+    assert q.found_prefixes == {"ex": EX} and [r.s for r in q.query()] == [A]
     assert dict(g.prefixes) == {}
     rules = StarRuleSet("RULE { ?x ex:q ex:b } WHERE { ?x ex:p ex:b }", data_graph=g)
-    assert rules.prefixes == {"ex": EX} and dict(g.prefixes) == {}
+    assert rules.found_prefixes == {"ex": EX} and dict(g.prefixes) == {}
 
 
 def test_the_defaults_are_never_used_when_writing(defaults):
