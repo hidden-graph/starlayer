@@ -16,7 +16,7 @@ iterates. The profile keeps a copy of the prefixes of the graph it was made from
 
 from __future__ import annotations
 
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 from typing import Any, NamedTuple
 
@@ -142,6 +142,7 @@ def _union(dataset: Any) -> Any:
             yield key
 
 
+@documented(see="02.04")
 def profile(graph: Any) -> GraphProfile:
     """Profile ``graph`` (a ``StarGraph`` or ``StarDataset``) in one pass over its triples; a dataset's graphs are profiled one by one as well."""
     from starlayer.graph.core import StarDataset

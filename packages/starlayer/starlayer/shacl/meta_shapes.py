@@ -15,6 +15,8 @@ components (``parameter_value_shapes``) and the checks of the SPARQL text a shap
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 import re
 from collections import OrderedDict
 from collections.abc import Iterable, Iterator
@@ -195,6 +197,7 @@ def load_meta_shapes_graph(meta_shapes_extra: Iterable[Any] = ()) -> Any:
 
 
 
+@documented(see="05.04")
 def meta_validate(
     shapes_graph: Any,
     *,
@@ -229,6 +232,7 @@ def meta_validate(
     return ValidationReport(True, lambda: result.report_graph, result.report_text, diagnostics=lambda: result.diagnostics)
 
 
+@documented(see="05.04")
 def meta_scope(
     shapes_graph: Any,
     *,

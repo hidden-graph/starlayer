@@ -7,7 +7,7 @@ graph holding ``sh:ValidationReport`` nodes), so the application does not re-rea
 
 from __future__ import annotations
 
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 import json
 from dataclasses import dataclass, field, replace
@@ -180,6 +180,7 @@ def _read(graph: Any, node: Any, seen: frozenset = frozenset()) -> ReportResult:
     )
 
 
+@documented(see="05.01")
 def report_results(report_graph: Any) -> tuple[ReportResult, ...]:
     """The top-level results of every ``sh:ValidationReport`` in ``report_graph`` (its ``sh:result`` values), most severe first, then by
     focus, path, component, value and source shape text, so the order never depends on how the store enumerates.
@@ -327,6 +328,7 @@ def _distinct(report: Any) -> dict:
     return found
 
 
+@documented(see="05.12")
 def diff_reports(old: Any, new: Any) -> ReportDiff:
     """Compare two validations by what each result is about (focus, path, value, component, source shape, severity), not by the
     result node's label or the message text; a mistake reported twice counts once. ``old`` and ``new`` are each a ``ValidationReport``

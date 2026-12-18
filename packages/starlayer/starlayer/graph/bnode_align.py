@@ -27,7 +27,7 @@ needs to be, and ``Alignment.pairs`` shows every pairing and its kind, so the on
 
 from __future__ import annotations
 
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -194,6 +194,7 @@ def _match(old: list[tuple[Any, Any, Any]], new: list[tuple[Any, Any, Any]], min
     return result
 
 
+@documented(see="02.05")
 def align_blank_nodes(graph: Any, to: Any, *, min_overlap: float = 0.5, max_changes: int = 1) -> Alignment:
     """``graph`` with its blank nodes relabelled to match the blank nodes of ``to``, and the pairing that did it; see the module docstring.
 

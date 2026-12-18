@@ -10,6 +10,7 @@ For anything not re-exported here, import from the owning subpackage directly (e
 """
 
 from .graph import StarDataset, StarGraph
+from .help import help_index
 from .shacl import StarShaclProcessor
 from .sparql import StarQuery
 
@@ -31,6 +32,7 @@ def __getattr__(name: str):
 __all__ = [
     "StarDataset",
     "StarGraph",
+    "help_index",
     "StarQuery",
     "StarShaclProcessor",
 ]

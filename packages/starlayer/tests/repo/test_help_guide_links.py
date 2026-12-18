@@ -13,6 +13,7 @@ def _links():
     import starlayer
     import starlayer.graph
     import starlayer.shacl
+    import starlayer.sparql
 
     found = {}
     for module in (starlayer, starlayer.shacl, starlayer.graph):
@@ -24,6 +25,12 @@ def _links():
                 see = getattr(method, "_help_extra", {}).get("see")
                 if see:
                     found[f"{class_name}.{name}"] = see
+    for module in (starlayer.shacl, starlayer.graph, starlayer.sparql):
+        for name in getattr(module, "__all__", []):
+            function = getattr(module, name, None)
+            see = getattr(function, "_help_extra", {}).get("see") if inspect.isfunction(function) else None
+            if see:
+                found[f"{module.__name__}.{name}"] = see
     return found
 
 

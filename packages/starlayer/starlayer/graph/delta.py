@@ -9,7 +9,7 @@ names. A delta holds triples and keeps no graph name, so ``diff`` and ``apply`` 
 
 from __future__ import annotations
 
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -83,6 +83,7 @@ class GraphDelta:
         return self.apply(graph.copy())
 
 
+@documented(see="02.05")
 def diff(old: Any, new: Any) -> GraphDelta:
     """The delta that turns ``old`` into ``new``: the triples only ``new`` has are added, the triples only ``old`` has are removed."""
     _refuse_a_dataset(old, new)

@@ -14,6 +14,8 @@ in any of three ways, and all three are honored:
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from typing import Any
 
 from starlayer.shacl.engine import shapes_graphs as _engine
@@ -53,6 +55,7 @@ def module_nodes(graph: Any, shapes_graph: Any) -> set[Any]:
     return _engine.module_nodes(engine_view(graph, "graph"), to_engine(shapes_graph))
 
 
+@documented(see="05.12")
 def shapes_graph_members(graph: Any, shapes_graph: Any) -> frozenset[Any] | None:
     """The elements that belong to ``shapes_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports`` (see the module
     docstring): every kind of element, not only shapes (a property group or a constraint component says ``rdfs:isDefinedBy`` too).
@@ -63,6 +66,7 @@ def shapes_graph_members(graph: Any, shapes_graph: Any) -> frozenset[Any] | None
     return _engine.shapes_graph_members(engine_view(graph, "graph"), to_engine(shapes_graph))
 
 
+@documented(see="05.10")
 def referenced_shapes(graph: Any, starting_points: Any) -> set[Any]:
     """The named shapes that ``starting_points`` refer to, directly or through further shapes: what a self-contained
     extract must also hold (GitHub issue #19).
@@ -75,6 +79,7 @@ def referenced_shapes(graph: Any, starting_points: Any) -> set[Any]:
     return _engine.referenced_shapes(engine_view(graph, "graph"), [to_engine(n) for n in starting_points])
 
 
+@documented(see="05.10")
 def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]:
     """What the rules of ``starting_points`` need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
     ``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes``, ``sh:declare`` and the ``owl:imports`` of those, transitively),
@@ -85,6 +90,7 @@ def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]:
     return _engine.rule_dependencies(engine_view(graph, "graph"), [to_engine(n) for n in starting_points])
 
 
+@documented(see="05.11")
 def close_shape(shapes_graph: Any, shape: Any, *, entailment: Any | None = None) -> Any:
     """A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
@@ -101,6 +107,7 @@ def close_shape(shapes_graph: Any, shape: Any, *, entailment: Any | None = None)
     )
 
 
+@documented(see="05.10")
 def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
     """The ``sh:ShapesGraph`` named ``shapes_graph_iri`` as a standalone graph (its members, with their blank-node closures and the declared
     prefixes), or ``None`` when ``shapes_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the

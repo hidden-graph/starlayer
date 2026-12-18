@@ -45,6 +45,7 @@ def _uses_rdf12(items: Iterable[Any]) -> bool:
     return False
 
 
+@documented(see="07.01")
 def as_store(x: Any) -> ox.Store:
     """The ``pyoxigraph.Store`` behind a wrapper, an ``OxigraphGraph`` view, or a bare store."""
     from starlayer.graph.endpoint import BackedStore

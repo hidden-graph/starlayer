@@ -30,6 +30,7 @@ from starlayer.shacl.validation_modes import ValidationMode
 from starlayer.shacl.value_check import ValueCheck
 
 
+@documented(see="05.01")
 def validate(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -133,6 +134,7 @@ def _each_items(dataset: Any) -> list[tuple[Any, Any]]:
     ]
 
 
+@documented(see="05.01")
 def validate_each(
     dataset: Any,
     shacl_graph: Any | None = None,
@@ -149,6 +151,7 @@ def validate_each(
         return {key: validate(data_graph, shacl_graph, **kwargs) for key, data_graph in items}
 
 
+@documented(see="05.13")
 def evaluate(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -195,6 +198,7 @@ def evaluate(
     )
 
 
+@documented(see="05.08")
 def apply_rules(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -241,6 +245,7 @@ def apply_rules(
     )
 
 
+@documented(see="05.03")
 def target_nodes(
     *,
     data_graph: Any,
@@ -267,6 +272,7 @@ def target_nodes(
     )
 
 
+@documented(see="05.03")
 def target_shapes(
     *,
     data_graph: Any,
@@ -288,6 +294,7 @@ def target_shapes(
     )
 
 
+@documented(see="05.09")
 def candidate_values(
     shapes_graph: Any,
     property_shape: Any,
@@ -314,6 +321,7 @@ def candidate_values(
     )
 
 
+@documented(see="05.09")
 def value_form(shapes_graph: Any, property_shape: Any) -> str:
     """How the value of the field of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
     ``"single-or-list"`` (the shape allows either), read from the shape's own constraints: ``sh:node`` / ``sh:and`` to a shape that
@@ -322,6 +330,7 @@ def value_form(shapes_graph: Any, property_shape: Any) -> str:
     return _adapter.value_form(shacl_graph=shapes_graph, property_shape=property_shape)
 
 
+@documented(see="05.09")
 def check_value(
     shapes_graph: Any,
     property_shape: Any,
@@ -347,6 +356,7 @@ def check_value(
     )
 
 
+@documented(see="05.09")
 def build_form(
     *,
     node_shape: Any,

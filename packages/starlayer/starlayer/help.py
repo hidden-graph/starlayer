@@ -132,3 +132,36 @@ def class_help(cls: type, group: str | None = None) -> Help:
         if not members:
             raise ValueError(f"{cls.__name__} has no group {group!r}; the groups are {sorted({m.group or OTHER for m in class_help(cls).members})}")
     return Help(cls.__name__, summary, "", detail, getattr(cls, "_help_see", None), None, None, getattr(cls, "_help_groups", ()) or GROUP_ORDER, tuple(members))
+
+
+def help_index() -> Help:
+    """What StarLayer exports, by area: each class and function with its one-line summary. ``cls.help()`` and ``function.help()`` say more."""
+    import starlayer
+    import starlayer.graph
+    import starlayer.shacl
+    import starlayer.sparql
+
+    areas = (("Graphs and datasets", (starlayer, starlayer.graph)), ("SHACL", (starlayer.shacl,)), ("SPARQL", (starlayer.sparql,)))
+    seen: set[int] = set()
+    members = []
+    for area, modules in areas:
+        for module in modules:
+            for name in getattr(module, "__all__", []):
+                obj = getattr(module, name, None)
+                owner = getattr(obj, "__module__", "") or ""
+                if obj is help_index or id(obj) in seen or not owner.startswith("starlayer") or not (inspect.isclass(obj) or inspect.isfunction(obj)):
+                    continue
+                if inspect.isclass(obj) and issubclass(obj, BaseException):
+                    continue
+                seen.add(id(obj))
+                summary, _ = _split(obj.__doc__)
+                members.append(Help(name, summary or "(no description yet)", group=_index_area(area, owner)))
+    return Help("StarLayer", "The classes and functions StarLayer exports, by area.", members=tuple(members), group_order=tuple(dict.fromkeys(m.group for m in members if m.group)))
+
+
+def _index_area(default: str, owner: str) -> str:
+    if owner.startswith("starlayer.shacl"):
+        return "SHACL"
+    if owner.startswith("starlayer.sparql"):
+        return "SPARQL"
+    return default

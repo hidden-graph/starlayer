@@ -968,6 +968,7 @@ def _validate_settings(default_order: Any, default_namespace: Any, time_zone: An
             raise ValueError(f"{name} {value!r}: {problem}")
 
 
+@documented()
 def node_labels(
     shapes_graph: Any,
     nodes: Any,
@@ -1031,6 +1032,7 @@ def node_labels(
     return out
 
 
+@documented()
 def node_label(shapes_graph: Any, node: Any, data_graph: Any | None = None, **options: Any) -> Any:
     """The label of one node: ``node_labels(shapes_graph, [node], data_graph, **options)[node]``. Many nodes are cheaper through ``node_labels``."""
     return node_labels(shapes_graph, [node], data_graph, **options)[node]

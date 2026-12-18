@@ -95,3 +95,29 @@ def test_every_exported_class_has_help_and_every_member_is_described(name):
     assert h.name == name and h.summary
     assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
     assert h.to_json()["name"] == name and h.text
+
+
+def _exported_functions():
+    import starlayer.graph
+    import starlayer.shacl
+    import starlayer.sparql
+
+    return {f"{m.__name__}.{n}": getattr(m, n) for m in (starlayer.shacl, starlayer.graph, starlayer.sparql) for n in m.__all__ if inspect.isfunction(getattr(m, n, None))}
+
+
+@pytest.mark.parametrize("name", sorted(_exported_functions()))
+def test_every_exported_function_has_help(name):
+    function = _exported_functions()[name]
+    h = function.help()
+    assert h.name == function.__name__ and h.summary and not h.summary.startswith("(no")
+
+
+def test_the_index_lists_every_exported_class_and_function_by_area():
+    import starlayer
+
+    index = starlayer.help_index()
+    names = {m.name for m in index.members}
+    assert set(_exported_classes()) - {"RulesResult"} <= names, "every exported class (but the one with no public methods) is in it"
+    assert {"StarGraph", "StarShaclProcessor", "validate", "check_query"} <= names
+    assert {m.group for m in index.members} == {"Graphs and datasets", "SHACL", "SPARQL"}
+    assert "validate" in index.text and index.to_json()["members"]

@@ -8,6 +8,8 @@ Terms are pyoxigraph terms.
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from typing import Any
 
 from starlayer.shacl.engine.terms import SH, BlankNode, engine_view, to_engine
@@ -15,6 +17,7 @@ from starlayer.shacl.engine.terms import SH, BlankNode, engine_view, to_engine
 __all__ = ["path_values", "is_inverse"]
 
 
+@documented(see="05.12")
 def path_values(data_graph: Any, focus: Any, path: Any, shapes_graph: Any | None = None) -> frozenset[Any]:
     """The value nodes at the end of ``path``, followed from ``focus`` through ``data_graph``, as pyoxigraph terms.
 
@@ -27,6 +30,7 @@ def path_values(data_graph: Any, focus: Any, path: Any, shapes_graph: Any | None
     return frozenset(eval_path(data, parse_path(shapes, to_engine(path)), to_engine(focus)))
 
 
+@documented(see="05.12")
 def is_inverse(shapes_graph: Any, path: Any) -> bool:
     """Whether ``path`` is an inverse path (``[ sh:inversePath <p> ]``) at its top level. A sequence or alternative that contains
     one is not."""

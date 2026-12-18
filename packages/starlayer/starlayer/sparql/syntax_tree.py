@@ -13,6 +13,8 @@ is held as a tree, write the tree as text with :func:`tree_to_sparql` and parse 
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -32,6 +34,7 @@ _SRL_START = re.compile(r"(?is)\A" + _PROLOGUE + r"(RULE|DATA|IMPORTS)\b")
 _PROLOGUE_ONLY = re.compile(r"(?is)\A" + _PROLOGUE + r"\Z")
 
 
+@documented(see="06.02")
 def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base: str | None = None) -> tuple[Any, Any]:
     """Encode SPARQL query text, SPARQL Update text or SRL rule-set text as RDF.
 
@@ -133,6 +136,7 @@ def _roots(graph: Any) -> list[Any]:
     return sorted({s for cls in (QUERY, UPDATE_REQUEST, RULE_SET) for s in graph.subjects(rdf_type, cls)}, key=str)
 
 
+@documented(see="06.02")
 def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     """Write a tree made by :func:`sparql_to_tree` back as text: SPARQL query text, SPARQL Update text or SRL rule-set text by the
     class of ``root`` (``sqe:SelectQuery`` and the other query forms, ``sqe:UpdateRequest``, ``sqe:RuleSet``). A query is written
@@ -177,6 +181,7 @@ def tree_to_sparql(tree_graph: Any, root: Any = None) -> str:
     return render_sqe_tree(graph, root)
 
 
+@documented(see="06.02")
 def validate_sparql_tree(tree_graph: Any) -> ValidationReport:
     """Validate a tree made by :func:`sparql_to_tree`, or an LLM- or UI-authored one not yet decoded, against the shapes of its
     vocabulary, and run the checks the shapes cannot state.

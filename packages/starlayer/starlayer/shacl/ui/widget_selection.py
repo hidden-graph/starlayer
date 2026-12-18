@@ -27,7 +27,7 @@ reading without needing to change if/when that PR lands.
 
 from __future__ import annotations
 
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NamedTuple
@@ -954,6 +954,7 @@ def _fields_scope(shapes: Any, node_shape: Any, property_shape: Any | None, path
     return properties
 
 
+@documented(see="05.09")
 def select_widgets(
     *,
     node_shape: Any | None = None,
@@ -1229,6 +1230,7 @@ class WidgetTrace:
         return ["widget", "score", "outcome"], rows
 
 
+@documented(see="05.09")
 def explain_widgets(
     *, property_shape: Any | None = None, node_shape: Any | None = None, path: Any | None = None, shapes_graph: Any,
     scoring_graph: Any | None = None, role: Role, value_node: Any | None = None, data_graph: Any | None = None,

@@ -26,6 +26,8 @@ for triple.
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 import hashlib
 import math
 from collections.abc import Iterable
@@ -794,6 +796,7 @@ def _auto_shape_name(target: Any) -> ox.NamedNode | None:
     return ox.NamedNode(iri[:cut] + local[0].upper() + local[1:] + "Shape")
 
 
+@documented(see="05.04")
 def derive_shape(
     graph: Any,
     *,
