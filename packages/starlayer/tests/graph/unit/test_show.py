@@ -7,21 +7,12 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import GraphDelta, StarGraph, align_blank_nodes
-from starlayer.graph.config import DEFAULT_PREFIXES, set_default_prefixes
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import build_form, candidate_values, select_widgets
 from starlayer.sparql import check_query
 
 EX = "http://example.org/"
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
-
-
-@pytest.fixture(autouse=True)
-def prefixes():
-    before = dict(DEFAULT_PREFIXES)
-    set_default_prefixes({"ex": EX, "sh": "http://www.w3.org/ns/shacl#", "xsd": "http://www.w3.org/2001/XMLSchema#"})
-    yield
-    set_default_prefixes(before)
 
 
 def BASELINE():
@@ -48,7 +39,7 @@ def agrees(obj) -> dict:
 def test_a_delta_is_its_added_and_removed_triples():
     delta = GraphDelta(added={(node("a"), node("p"), ox.Literal("v", language="en"))})
     assert agrees(delta) == {"added": [[EX + "a", EX + "p", {"value": "v", "language": "en"}]], "removed": []}
-    assert json.loads(delta.to_json())["added"] == [["ex:a", "ex:p", "v"]]
+    assert json.loads(delta.to_json())["added"] == [["<http://example.org/a>", "<http://example.org/p>", "v"]]
 
 
 def test_a_profile_and_a_property_use_are_counts_and_kinds():
@@ -82,7 +73,7 @@ def test_candidates_and_widget_selection_and_form_parts_are_shown():
     form = build_form(node_shape=node("P"), shapes_graph=shapes, data_graph=data)
     form.load_data(node("ada"))
     field = form.fields[0]
-    assert agrees(field)["property_shapes"] == [EX + "PK"] and json.loads(field.to_json())["property_shapes"] == ["ex:PK"]
+    assert agrees(field)["property_shapes"] == [EX + "PK"] and json.loads(field.to_json())["property_shapes"] == ["<http://example.org/PK>"]
     assert agrees(form.data.field("ex:name"))["values"][0]["term"] == {"value": "Ada"}
 
 

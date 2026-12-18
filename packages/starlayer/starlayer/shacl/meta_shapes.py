@@ -15,7 +15,7 @@ components (``parameter_value_shapes``) and the checks of the SPARQL text a shap
 
 from __future__ import annotations
 
-from starlayer.graph.prefixes import StarPrefixes, prefix_header
+from starlayer.graph.prefixes import StarPrefixSet, prefix_header
 
 from starlayer.help import documented
 
@@ -150,7 +150,7 @@ def _template_unbound_variables(shapes_graph: Any, template: Any) -> list[str]:
     if len(texts) != 1:
         return []
     try:
-        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in StarPrefixes.of_graphs(shapes_graph).items() if p}, **_collect_query_prefixes(shapes_graph, template)})
+        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in StarPrefixSet.of_graphs(shapes_graph).items() if p}, **_collect_query_prefixes(shapes_graph, template)})
         if ast.kind != "ConstructQuery":
             return []
         used_vars: set = set()

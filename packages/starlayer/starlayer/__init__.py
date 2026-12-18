@@ -9,7 +9,7 @@ For anything not re-exported here, import from the owning subpackage directly (e
 ``starlayer.sparql.StarRuleSet``, ``starlayer.shacl.apply_rules``).
 """
 
-from .graph import StarDataset, StarGraph, StarPrefixes
+from .graph import StarDataset, StarGraph, StarPrefixSet
 from .help import has_help, help_index
 from .shacl import StarShaclProcessor
 from .sparql import StarQuery
@@ -38,7 +38,7 @@ for _cls in (_errors.ShapeError, _errors.ExecutionError, _errors.FormatError, _e
 __all__ = [
     "StarDataset",
     "StarGraph",
-    "StarPrefixes",
+    "StarPrefixSet",
     "help_index",
     "StarQuery",
     "StarShaclProcessor",

@@ -20,7 +20,8 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
 from starlayer.graph._detached import detached
 from starlayer.graph._versions import require_supported_pyoxigraph
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.config import DEFAULT_PREFIXES
+from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.sparql.prefix_resolution import explicit_map
 from starlayer.graph.execution import run, union
 from starlayer.graph.execution.result import Result
@@ -175,6 +176,37 @@ def _read_input(data: Any, source: Any, file: Any) -> tuple[dict[str, Any], str 
     raise TypeError(f"cannot read RDF from {type(obj).__name__}")
 
 
+_UNDECLARED_PREFIX = re.compile(r"The prefix (.*?): has not been declared")
+
+
+def _parse_with_default_prefixes(kw: dict[str, Any], fmt: ox.RdfFormat, base: str | None, rename_blank_nodes: bool,
+                                 defaults: Mapping[str, str]) -> tuple[list[Any], Any, lexical.Rewrites, dict[str, str]]:
+    """Read a Turtle or TriG document whole; a prefix it uses without declaring, and ``defaults`` has, is declared in front of it and the document is
+    read again (Oxigraph's parser takes no prefixes, so its error for an undeclared prefix is what finds them). Returns the quads, the parser that
+    read them (its ``prefixes`` include the ones added), the literal rewrites of that read and the prefixes added. Any other error, and one for a prefix
+    ``defaults`` lacks, is raised as it is (a first-line column is moved back by the declarations)."""
+    if "path" in kw:
+        with open(kw["path"], "rb") as handle:
+            data = handle.read()
+    else:
+        raw = kw["input"].read() if hasattr(kw["input"], "read") else kw["input"]
+        data = raw.encode("utf-8") if isinstance(raw, str) else bytes(raw)
+    added: dict[str, str] = {}
+    while True:
+        header = "".join(f"@prefix {p}: <{n}> . " for p, n in added.items())  # on the first line, so no line number moves
+        parser = ox.parse(header.encode("utf-8") + data, format=fmt, base_iri=base, rename_blank_nodes=rename_blank_nodes)
+        rewrites = lexical.Rewrites()
+        try:
+            return list(lexical.watch(parser, rewrites)), parser, rewrites, added
+        except SyntaxError as error:
+            found = _UNDECLARED_PREFIX.search(str(error)) if type(error) is SyntaxError else None
+            if found is None or found[1] in added or found[1] not in defaults:
+                if added and error.lineno == 1 and error.offset:
+                    error.offset = max(1, error.offset - len(header))
+                raise
+            added[found[1]] = str(defaults[found[1]])
+
+
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -190,22 +222,22 @@ class _Base:
         return class_help(cls, group)
 
     store: ox.Store
-    _prefixes: StarPrefixes
+    _prefixes: StarPrefixSet
     _prefix_owner: Any = None  # the dataset a view was taken from, which holds the one map they share
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
     _ignore_imports: bool | None = None
 
     @property
-    def prefixes(self) -> StarPrefixes:
-        """The graph's prefixes, as a ``StarPrefixes`` that is the graph's own and keeps its identity for as long as the graph lives. Given a
-        ``StarPrefixes`` (as ``prefixes=`` or by assignment here), the graph's map follows it: the caller's map is never held or changed by
-        the graph, edits the caller makes to it show in every graph that follows it, and the graph's first edit (``g.bind()``,
-        ``g.prefixes["ex"] = ...``, ``update``, ``del``, ``clear``, or a ``parse()`` that declares a prefix) copies the bindings and ends the
-        following (``g.prefixes.external`` is the followed map, ``None`` once detached). A dict is turned into a map only this graph has. A
-        graph taken from a dataset uses the dataset's map, so an edit through it detaches the dataset's map, and it cannot be given another:
-        assign it on the dataset. A prefix or namespace that is not valid is refused when it is written, and a refused write detaches
-        nothing. ``copy()`` of a graph that follows a map follows the same one; any other copy gets its own bindings."""
+    def prefixes(self) -> StarPrefixSet:
+        """The graph's prefixes. Given a dict, pairs or nothing (``prefixes=`` or by assignment here), the graph has a ``StarPrefixSet`` of its
+        own (INTERNAL) and this is that set, fully editable (also through ``bind()`` and ``unbind()``). Given a ``StarPrefixSet``, the graph
+        holds that very set (SHARED), so any number of graphs and datasets can hold one set and all see every change the caller makes to it;
+        this is then a read-only view of it (``readonly``), and every write through it, ``bind()`` and ``unbind()`` raise ``ExecutionError``
+        kind ``"shared"``. Assigning a view gives the same sharing. A graph taken from a dataset uses the dataset's prefixes (the view
+        too, when the dataset shares a set), and it cannot be given another: assign them on the dataset. ``parse()`` records the prefixes its
+        document declares in an internal set and none in a shared one. ``copy()`` of a graph with a shared set holds the same set; any other
+        copy gets its own bindings. A prefix or namespace that is not valid is a ``ValueError`` and changes nothing."""
         owner = self._prefix_owner
         return self._prefixes if owner is None else owner.prefixes
 
@@ -217,16 +249,16 @@ class _Base:
         self._prefixes = _as_prefixes(value, type(self).__name__ + ".prefixes")
 
     def _carry_prefixes(self, target: Any) -> None:
-        """Give ``target`` (a copy of this graph) the prefixes a copy has: a map following the same external one when this graph follows one, else a copy of the bindings."""
-        external = self.prefixes.external
-        target._prefixes = StarPrefixes._following(external) if external is not None else self.prefixes.copy()
+        """Give ``target`` (a copy of this graph) the prefixes a copy has: the same shared set when this graph shares one, else a copy of the bindings."""
+        held = self.prefixes
+        target._prefixes = held._view() if held.readonly else held.copy()
 
     # ---- construction ------------------------------------------------------------------------------------------
     def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
         self.imports_loader = loader
         self.ignore_imports = ignore_imports
 
-    def _init_store(self, store: Any, path: Any, prefixes: dict[str, str] | None) -> None:
+    def _init_store(self, store: Any, path: Any, prefixes: StarPrefixSet | Mapping[str, str] | None) -> None:
         if store is not None and path is not None:
             raise ValueError("give a store or a path, not both")
         self.store = as_store(store) if store is not None else ox.Store(os.fspath(path) if path is not None else None)
@@ -689,7 +721,9 @@ class _Base:
         """Parse a document into this graph. ``source`` is a path, URL or file object; or give ``data=`` (str / bytes) or
         ``file=``. ``format`` is a name (``formats.py``) or an ``RdfFormat``; omitted it is guessed from the file name, else
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
-        document declares are copied into ``self.prefixes``. A triple format loads into the default graph of a dataset or into
+        document declares are bound into ``self.prefixes`` when the graph has its own set; a graph that shares a ``StarPrefixSet`` records
+        none (the triples load all the same). In Turtle and TriG a prefix the document uses without declaring is taken from
+        ``DEFAULT_PREFIXES`` when that has it (else the error below), and is not bound to the graph. A triple format loads into the default graph of a dataset or into
         this graph; a quad format loads each quad into its graph, and into a single ``StarGraph`` only if it has no named graphs
         (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarDataset``).
         ``rdf_version="1.1"`` reads a document written by ``serialize(rdf_version="1.1")``: the basic encoding of triple terms
@@ -715,11 +749,18 @@ class _Base:
                 base = Path(kw["path"]).resolve().as_uri()
             elif hint and str(hint).lower().startswith(("http://", "https://")):
                 base = str(hint)
-        parser = ox.parse(format=fmt, base_iri=base or publicID, rename_blank_nodes=rename_blank_nodes,
-                          **ntversion.accept_version_directive(kw, fmt))
+        defaults = DEFAULT_PREFIXES if fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG) and DEFAULT_PREFIXES else None
+        whole = whole or defaults is not None  # a document read again with the default prefixes must not have been partly added
+        defaulted: dict[str, str] = {}
         rewrites = lexical.Rewrites()
         try:
-            quads = list(lexical.watch(parser, rewrites)) if whole else None
+            if defaults is not None:
+                quads, parser, rewrites, defaulted = _parse_with_default_prefixes(
+                    kw, fmt, base or publicID, rename_blank_nodes, defaults)
+            else:
+                parser = ox.parse(format=fmt, base_iri=base or publicID, rename_blank_nodes=rename_blank_nodes,
+                                  **ntversion.accept_version_directive(kw, fmt))
+                quads = list(lexical.watch(parser, rewrites)) if whole else None
             if decode:
                 from starlayer.graph import interop
 
@@ -744,7 +785,9 @@ class _Base:
             if type(e) is not SyntaxError:
                 raise
             raise FormatError(str(e), kind="rdf", context=str(hint) if hint else f"{fmt} document", line=e.lineno, col=e.offset) from e
-        self.prefixes.update(parser.prefixes or {})
+        held = self.prefixes
+        if not held.readonly:  # a shared set is changed through the StarPrefixSet the caller holds; the document's are not recorded
+            held.update({p: n for p, n in (parser.prefixes or {}).items() if defaulted.get(p) != n})
         return self
 
     _default_format = "turtle"
@@ -890,7 +933,7 @@ class _Base:
     # ---- prefixes -----------------------------------------------------------------------------------------------
     @documented(group="Prefixes and names")
     def bind(self, prefix: str, namespace: Any, override: bool = True) -> None:
-        """Bind ``prefix`` to ``namespace`` (see ``StarPrefixes.bind``). The prefix must be a valid Turtle PN_PREFIX (``''`` is the empty prefix) and the
+        """Bind ``prefix`` to ``namespace`` (see ``StarPrefixSet.bind``). The prefix must be a valid Turtle PN_PREFIX (``''`` is the empty prefix) and the
         namespace an absolute IRI (text, a ``Namespace`` or a ``NamedNode``); anything else raises ``ValueError`` here, so a bad binding
         cannot make later ``serialize()`` calls fail."""
         self.prefixes.bind(prefix, namespace, override)
@@ -919,7 +962,7 @@ class _Base:
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
-        that neither declares, from this graph's prefixes and then from ``set_default_prefixes``; a prefix none has raises ``FormatError``. ``initBindings``
+        that neither declares, from this graph's prefixes and then from ``DEFAULT_PREFIXES``; a prefix none has raises ``FormatError``. ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
@@ -995,9 +1038,9 @@ class _Base:
     def _query_default_graph(self) -> Any:
         return None
 
-    def _text_prefixes(self, text: str, base: str | None, init_ns: Mapping[Any, Any] | None, update: bool = False) -> StarPrefixes:
+    def _text_prefixes(self, text: str, base: str | None, init_ns: Mapping[Any, Any] | None, update: bool = False) -> StarPrefixSet:
         """The prefixes SPARQL ``text`` uses that its own ``PREFIX`` lines and ``init_ns`` do not declare, with the namespaces this graph, then
-        ``set_default_prefixes``, gives them; ``FormatError`` for one nobody has."""
+        ``DEFAULT_PREFIXES``, gives them; ``FormatError`` for one nobody has."""
         from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
         from starlayer.sparql.prefix_resolution import resolve_prefixes
 
@@ -1241,18 +1284,18 @@ class _Base:
         return OxStore(self)
 
 
-def _as_prefixes(value: Any, what: str = "prefixes") -> StarPrefixes:
-    """The ``StarPrefixes`` a graph holds for ``value``: a new one that follows ``value`` when that is a ``StarPrefixes`` (the caller's map is never held, so
-    a graph's edit cannot change it), else a new one made from a dict or pairs, which checks them."""
-    if isinstance(value, StarPrefixes):
-        return StarPrefixes._following(value)
+def _as_prefixes(value: Any, what: str = "prefixes") -> StarPrefixSet:
+    """What a graph keeps for ``value``: a read-only view of it when it is a ``StarPrefixSet`` (or a view, which is unwrapped to its set), so the graph
+    shares the caller's set and the caller's set is the only way to change it; else a new internal set made from a dict or pairs, which checks them."""
+    if isinstance(value, StarPrefixSet):
+        return value._view()
     if value is not None and not isinstance(value, (Mapping, Iterable)) or isinstance(value, str):
-        raise TypeError(f"{what} takes a StarPrefixes or a dict of prefix to namespace, not {type(value).__name__}")
-    return StarPrefixes(value)
+        raise TypeError(f"{what} takes a StarPrefixSet or a dict of prefix to namespace, not {type(value).__name__}")
+    return StarPrefixSet(value)
 
 
 def _sharing(graph: Any, owner: Any) -> Any:
-    """``graph`` as a view of ``owner``: it reads and writes the dataset's one ``StarPrefixes`` (so replacing the dataset's map reaches every view)
+    """``graph`` as a view of ``owner``: it reads and writes the dataset's one ``StarPrefixSet`` (so replacing the dataset's map reaches every view)
     and has, as made, the dataset's import settings."""
     graph._prefixes = owner._prefixes
     graph._prefix_owner = owner
@@ -1272,7 +1315,7 @@ class StarGraph(_Base):
     """One graph of a store: the default graph (``identifier=None``) or the named graph ``identifier`` (a ``NamedNode``,
     ``BlankNode``, or an IRI string)."""
 
-    def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: dict[str, str] | None = None,
+    def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
                  imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> None:
         """``imports_loader`` / ``ignore_imports`` are the graph's own ``owl:imports`` settings (see the properties of the same names).
@@ -1411,7 +1454,7 @@ class StarDataset(_Base):
     _flat_format = ox.RdfFormat.TRIG
     _default_format = "trig"  # a dataset writes its graphs unless asked for a triple format
 
-    def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: dict[str, str] | None = None,
+    def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
                  imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> None:
         """``endpoint`` (an ``Endpoint``) holds the whole dataset in a SPARQL endpoint; ``path``, ``max_age`` and ``pull`` are as for

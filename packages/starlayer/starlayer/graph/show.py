@@ -15,7 +15,6 @@ from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.config import DEFAULT_PREFIXES
 from starlayer.graph.qnames import JsonTerms, iris_option
 
 _OMIT = object()
@@ -61,13 +60,13 @@ def _record(items: Any, terms: JsonTerms) -> dict[str, Any]:
 def show_dict(obj: Any, iris: str, prefix_map: bool, typed: bool, base: Mapping[str, str] | None = None, blanks: Any = None) -> dict[str, Any]:
     """``obj`` as plain Python values, with the prefix map added when ``prefix_map`` is ``True``; ``blanks`` is the ``BlankLabels`` of the graph the object was read from."""
     full, with_map = iris_option(iris, prefix_map)
-    terms = JsonTerms(DEFAULT_PREFIXES if base is None else base, typed, full, blanks)
+    terms = JsonTerms(base, typed, full, blanks)
     out = plain(obj, terms)
     return {"prefixes": terms.mapping(), **out} if with_map else out
 
 
 class Showable:
-    """Gives an object ``to_dict()`` and ``to_json()``: the public fields of a dataclass (or what ``_show(terms)`` returns), with the default prefixes unless ``_show_prefixes()`` says otherwise and fresh blank-node labels unless ``_show_blanks()`` gives the graph's."""
+    """Gives an object ``to_dict()`` and ``to_json()``: the public fields of a dataclass (or what ``_show(terms)`` returns), with no abbreviation unless ``_show_prefixes()`` gives prefixes and fresh blank-node labels unless ``_show_blanks()`` gives the graph's."""
 
     def _show_prefixes(self) -> Mapping[str, str] | None:
         return None

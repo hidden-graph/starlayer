@@ -12,7 +12,7 @@ The engine's ``validate`` is imported lazily (``api`` may import this module).
 
 from __future__ import annotations
 
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 
 import threading
 from collections.abc import Callable, Iterable
@@ -97,7 +97,7 @@ class MetaResult:
 
 def _bound(graph: Any) -> dict[str, str]:
     """The prefixes ``graph`` binds (none when it binds none)."""
-    return StarPrefixes.of_graphs(graph).to_dict()
+    return StarPrefixSet.of_graphs(graph).to_dict()
 
 
 def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str], meta_prefixes: dict[str, str] | None = None) -> tuple[str, ...]:

@@ -1,7 +1,7 @@
 """Which namespace a prefix in SPARQL or SRL text stands for, decided once when the query or rule set is created.
 
 The text's own ``PREFIX`` lines come first and an explicit ``initNs`` second. A prefix the text uses that neither declares is looked up in
-the graph the object is created on and then in ``set_default_prefixes``, and only those prefixes are copied onto the object: the ones the
+the graph the object is created on and then in ``DEFAULT_PREFIXES``, and only those prefixes are copied onto the object: the ones the
 text uses and nothing else resolved. They are then fixed; changing the graph or the defaults later does not change the object.
 ``resolve_prefixes`` finds the used prefixes with StarLayer's own parser, so a prefix inside a string, an IRI or a comment is not a use.
 """
@@ -16,12 +16,12 @@ import pyoxigraph as ox
 
 from starlayer.errors import FormatError
 from starlayer.graph.config import DEFAULT_PREFIXES
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 #: the namespace an undeclared prefix is parsed with while its real namespace is looked up
 _PLACEHOLDER_NAMESPACE = "urn:starlayer:undeclared-prefix:"
-_LOOKED_IN = "declare it with PREFIX in the text, pass it as initNs, or bind it on the graph the object is created on or in set_default_prefixes"
+_LOOKED_IN = "declare it with PREFIX in the text, pass it as initNs, or bind it on the graph the object is created on or in DEFAULT_PREFIXES"
 
 
 def explicit_map(prefixes: Mapping[Any, Any] | None) -> dict[str, str]:
@@ -70,7 +70,7 @@ def scanned_undeclared_prefixes(text: str, known: Mapping[str, str]) -> list[str
 
 
 def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *, carried: Mapping[str, str] | None = None,
-                     graph: Any = None) -> StarPrefixes:
+                     graph: Any = None) -> StarPrefixSet:
     """The prefixes ``text`` uses that its own ``PREFIX`` lines and ``explicit`` do not resolve, each with the namespace found for it: in ``carried``
     (what an object being copied already resolved), else in the prefixes of ``graph``, else in the default prefixes. A prefix none of them has
     raises ``FormatError`` naming the ways to declare it: the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
@@ -80,7 +80,7 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
         undeclared = scanned_undeclared_prefixes(text, known)
     else:
         undeclared = sorted(parse_deferring_prefixes(parser, text, base, dict(known))[1])
-    found = StarPrefixes()
+    found = StarPrefixSet()
     missing: list[str] = []
     graph_prefixes = getattr(graph, "prefixes", None)
     for name in undeclared:

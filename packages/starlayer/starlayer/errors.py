@@ -38,6 +38,7 @@ one-liners cannot carry:
   ``ignore_imports=True`` skips the whole step. An imported SRL text that is not a valid rule set is a ``FormatError`` of kind ``"srl"``
   instead, and a malformed declaration (an ``owl:imports`` object that is not an IRI) is a ``FormatError`` of kind ``"owl"`` for a graph
   and a ``ShapeError`` of kind ``"compile"`` for a shapes graph.
+* ``"shared"``: a write to the prefixes of a graph or dataset that holds a caller's ``StarPrefixSet`` (``g.prefixes`` is then a read-only view, and ``g.bind()`` / ``g.unbind()`` refuse too).
 * ``"limit"``: a depth limit's ``context`` says what was too deep (a query, tree or class expression nested past the stack, the
   validation path or node expressions nested past ``max_validation_depth`` or the expression depth).
 * ``FormatError`` kind ``"rdf"`` covers an RDF document, a list, an encoding and a term (the smallest piece of RDF text; ``context``
@@ -167,6 +168,7 @@ class ExecutionError(StarLayerError):
         "unsupported": "Valid input that the library or the target notation cannot handle",
         "limit": "Size or complexity cap reached (nesting depth, RDFC-1.0 symmetry, max_iterations, max_triples)",
         "conflict": "A change to write that no longer fits the data: a triple to delete has gone since the form loaded it (StarForm.save)",
+        "shared": "A change to prefixes an object shares with a StarPrefixSet the caller holds: change them through that set, or give the object its own",
     }
 
     def __init__(self, message: str, *, kind: str, context: str | None = None, unresolved: tuple[Any, ...] = ()) -> None:

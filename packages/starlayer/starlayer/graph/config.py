@@ -1,22 +1,14 @@
 """Global settings of the Oxigraph-backed graph wrapper.
 
-``DEFAULT_PREFIXES`` is empty by default. It is not put into graphs: a graph's prefixes are the ones it was given or its data declared.
-It is the last place a query, update or rule set looks for a prefix its text uses and nothing else resolved (its own ``PREFIX`` lines, an
-explicit argument and the graph it is created on come first), and what it finds is copied onto that object at creation, so changing the
-defaults later does not change objects that exist. It also abbreviates the names ``to_json`` shows when no graph does.
+``DEFAULT_PREFIXES`` is a ``StarPrefixSet`` that is empty: the library ships no prefixes. An application binds the ones it wants in place
+(``DEFAULT_PREFIXES.bind(...)``, ``.unbind(...)``, ``.clear()``); the object is never rebound, so ``from starlayer.graph import DEFAULT_PREFIXES``
+stays valid. It is only read to RESOLVE the prefixes of text being read (SPARQL, SRL, Turtle and TriG), as the last place looked after the
+text's own declarations and the object's own prefixes. It is never bound onto a graph or a query and never used when writing
+(``serialize``, ``qname``, ``to_json`` and ``to_table`` use the graph's own prefixes only).
 """
 
 from __future__ import annotations
 
-from starlayer.help import documented
+from starlayer.graph.prefixes import StarPrefixSet
 
-from collections.abc import Mapping
-
-DEFAULT_PREFIXES: dict[str, str] = {}
-
-
-@documented(see="02.04")
-def set_default_prefixes(mapping: Mapping[str, str] | None) -> None:
-    """Replace the global default prefixes (``None`` or an empty mapping clears them)."""
-    DEFAULT_PREFIXES.clear()
-    DEFAULT_PREFIXES.update({str(k): str(v) for k, v in (mapping or {}).items()})
+DEFAULT_PREFIXES: StarPrefixSet = StarPrefixSet()

@@ -443,10 +443,9 @@ nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:cellId "n204c17" ;
     slkg:cellHash "065d327d7fe68abf" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and sets the default prefixes of new graphs." ;
+    rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and sets the default prefixes." ;
     slkg:demonstratesIdentifier
-        "starlayer.graph.core._Base.unbind",
-        "starlayer.graph.config.set_default_prefixes" .
+        "starlayer.graph.core._Base.unbind" .
 
 nl:02.04-a2e50007 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;

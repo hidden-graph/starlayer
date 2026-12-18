@@ -20,7 +20,7 @@ from pyoxigraph import (
 from starlayer.graph import config, reification
 from starlayer.graph.bnode_align import Alignment, BlankNodePair, align_blank_nodes
 from starlayer.graph.compare import isomorphic
-from starlayer.graph.config import DEFAULT_PREFIXES, set_default_prefixes
+from starlayer.graph.config import DEFAULT_PREFIXES
 from starlayer.graph.core import StarDataset, StarGraph, as_store
 from starlayer.graph.delta import GraphDelta, diff
 from starlayer.graph.endpoint import Endpoint, EndpointError
@@ -41,7 +41,7 @@ from starlayer.graph.namespaces import (
     XSD,
     Namespace,
 )
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.graph.profile import GraphProfile, PropertyUse, profile
 from starlayer.graph.terms import literal, parse_term, to_python
 
@@ -60,7 +60,7 @@ __all__ = [
     "FOAF",
     "Literal",
     "Namespace",
-    "StarPrefixes",
+    "StarPrefixSet",
     "NamedNode",
     "OWL",
     "PROV",
@@ -89,7 +89,6 @@ __all__ = [
     "parse_term",
     "profile",
     "reification",
-    "set_default_prefixes",
     "to_python",
     "unresolved_imports",
 ]

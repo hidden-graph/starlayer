@@ -25,7 +25,7 @@ Rules that hold throughout:
 
 from __future__ import annotations
 
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 
 from starlayer.help import documented, has_help
 
@@ -1050,7 +1050,7 @@ def _as_term(value: Any, *graphs: Any) -> Any:
     prefix, colon, local = value.partition(":")
     if colon:
         for graph in graphs:
-            bound = StarPrefixes.of_graphs(graph).to_dict()  # a graph that binds no prefixes expands nothing
+            bound = StarPrefixSet.of_graphs(graph).to_dict()  # a graph that binds no prefixes expands nothing
             if prefix in bound:
                 return ox.NamedNode(str(bound[prefix]) + local)
     return ox.NamedNode(value)

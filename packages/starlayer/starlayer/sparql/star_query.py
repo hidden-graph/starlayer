@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from starlayer.errors import FormatError
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 from starlayer.sparql.prefix_resolution import explicit_map, resolve_prefixes
@@ -113,7 +113,7 @@ class StarQuery:
             initNs: Namespace bindings for the query - bound once here
                 rather than repeated on every :meth:`query` call (a per-call ``initNs`` replaces them). A prefix the text uses is taken
                 from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from ``data_graph`` and then
-                from ``set_default_prefixes``. Those it finds there are copied onto the object now (``prefixes``), so they do not change
+                from ``DEFAULT_PREFIXES``. Those it finds there are copied onto the object now (``prefixes``), so they do not change
                 when the graph or the defaults do; a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
@@ -214,7 +214,7 @@ class StarQuery:
         return self._is_update
 
     @property
-    def prefixes(self) -> StarPrefixes:
+    def prefixes(self) -> StarPrefixSet:
         """The prefixes the text was created with besides its own ``PREFIX`` lines: ``initNs`` and the ones found for the prefixes the text uses
         (in the bound graph, then the defaults). A copy: changing it changes nothing."""
         return self._resolved.merged(self.initNs)

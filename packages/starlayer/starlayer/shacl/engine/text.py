@@ -14,7 +14,7 @@ in pySHACL and by its own IRI local name here.
 
 from __future__ import annotations
 
-from starlayer.graph.prefixes import StarPrefixes
+from starlayer.graph.prefixes import StarPrefixSet
 
 from typing import Any
 from urllib.parse import unquote
@@ -32,7 +32,7 @@ _MAX_DEPTH = 12
 
 
 def _prefixes(graph: Any) -> dict[str, str]:
-    return StarPrefixes.of_graphs(graph).to_dict()
+    return StarPrefixSet.of_graphs(graph).to_dict()
 
 
 class _View:

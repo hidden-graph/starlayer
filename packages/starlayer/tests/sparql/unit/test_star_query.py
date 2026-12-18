@@ -290,9 +290,9 @@ class TestPrefixResolution:
         assert {r.s.value for r in via_text.query()} == {EX.a.value}
 
     def test_the_default_prefixes_come_last(self):
-        from starlayer.graph import set_default_prefixes
+        from starlayer.graph import DEFAULT_PREFIXES
 
-        set_default_prefixes({"ex": "http://example.org/"})
+        DEFAULT_PREFIXES.bind("ex", "http://example.org/")
         try:
             q = StarQuery(self.Q)
             assert q.prefixes == {"ex": "http://example.org/"}
@@ -301,7 +301,7 @@ class TestPrefixResolution:
             g.bind("ex", "http://graph.example/")
             assert StarQuery(self.Q, data_graph=g).prefixes == {"ex": "http://graph.example/"}  # the graph before the defaults
         finally:
-            set_default_prefixes(None)
+            DEFAULT_PREFIXES.clear()
         assert q.prefixes == {"ex": "http://example.org/"}  # fixed
 
     def test_a_dataset(self):
