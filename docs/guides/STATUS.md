@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 22 guides, in the table below.
 
-**Signed Off (12 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.04.
+**Signed Off (13 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04.
 
-**Good (10 of 44):** 03.03, 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (9 of 44):** 04.01, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -107,7 +107,7 @@ Cross-cutting:
 | 02.08 OWL 2 Manchester syntax | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 03.01 SPARQL | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 03.02 SPARQL 1.2 in queries | 2026-12-17 | 2026-12-17 | yes | Signed Off |
-| 03.03 Preparing, extending and checking queries | 2026-12-15 | 2026-12-15 | yes | Good |
+| 03.03 Extending StarQuery | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 03.04 SPARQL entailment | 2026-12-15 | 2026-12-15 | yes | Signed Off |
 | 04.01 SRL (SPARQL Rules) | 2026-12-11 | 2026-12-11 | yes | Good |
 | 04.02 SRL: how a rule set runs | 2026-12-11 | 2026-12-11 | yes | Good |
@@ -171,7 +171,7 @@ Cross-cutting:
 
 **03.02 SPARQL 1.2 in queries** (High, signed off 2026-12-17; every query is a named `StarQuery` run with `StarQuery.query(data_graph=)`, with no `PREFIX` lines because the example graph declares them). Opens with what triple terms and reifiers are, with a pointer to 02.01. Triple functions (`isTRIPLE`, `TRIPLE`, `SUBJECT`, `PREDICATE`, `OBJECT`), triple-term and annotation syntax (`<<( )>>`, `{| |}`, `~`, `<< >>`), language and direction functions and the `VERSION` directive, all against one shared graph, each example introduced by a sentence and printed as a table. The cell labels no longer carry numbers, the unused `EX` and `RDF` are gone, the `VERSION` sentences are merged, and the `STRLANGDIR()` result is a table that keeps the language and direction (`to_table()` and `to_csv()` now write a language-tagged literal as `"hi"@en--ltr`, and `skip_language=True` hides it). `ADJUST()` and `LATERAL` run on Oxigraph but come from the SPARQL Enhancement Proposals SEP-0002 and SEP-0006, not from the SPARQL 1.2 draft, so they are not covered.
 
-**03.03 Preparing, extending and checking queries** (Medium, good). `relevant_subgraph` (SELECT, ASK and CONSTRUCT, with links to 05.11 and 07.03), `StarQuery` (bound options, custom functions and aggregates, a bound graph that changes, `to_json()`), custom functions and aggregates, and `check_query`, each shown working. Reviewed with the maintainer on 2026-12-15 and not yet signed off.
+**03.03 Extending StarQuery** (High, signed off 2026-12-18; retitled from "Preparing, extending and checking queries", file renamed). Every parameter of a `StarQuery` in one table (`initNs`, `initBindings`, `base`, `data_graph`, `custom_functions`, `custom_aggregate_functions`, and `entailment` with a pointer to 03.04), `to_json()`, `text` and `base` read-only, `copy(text=None, **changes)` for similar queries, assignment checked, changing a parameter for one call, prefixes and bindings (also in updates), relative IRIs with `base`, binding a graph, custom functions and aggregates, `StarQuery.check()`, the rdflib-style and Oxigraph-style names for the same parameters, and `relevant_subgraph` last. Entailment is covered in 03.04 only. Library changes made with it: `StarQuery.run()` became `query()`, `StarQuery.update()`, update text, `initBindings` for updates, prefixes resolved when the query runs, `check()`, `copy()`, `text`/`base`.
 
 **03.04 SPARQL entailment** (Medium, signed off 2026-12-15). Query-time entailment: one copy path for every regime, with a rewrite fast path for RDF and RDFS, caching and `cache=` with a timing demonstration, inconsistencies raised as one error by both OWL regimes (RDF and RDFS never report one), the ontology in a separate graph with `ont_graph=` and `owl:imports`, OWL-Direct, entailment with `StarQuery`, and what is rejected. Reviewed with the maintainer; the saved timings depend on the machine.
 

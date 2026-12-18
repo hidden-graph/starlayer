@@ -19,7 +19,7 @@
       "docs/guides/02.08-owl-2-manchester-syntax.ipynb",
       "docs/guides/03.01-sparql.ipynb",
       "docs/guides/03.02-sparql-1.2-in-queries.ipynb",
-      "docs/guides/03.03-preparing-extending-and-checking-queries.ipynb",
+      "docs/guides/03.03-extending-starquery.ipynb",
       "docs/guides/03.04-sparql-entailment.ipynb",
       "docs/guides/04.01-srl-sparql-rules.ipynb",
       "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb",
