@@ -60,7 +60,7 @@ def test_a_row_is_not_repeated():
 def test_the_table_is_printed_with_the_prefixes_the_goal_was_resolved_with():
     result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:carol", _graph())
     assert result.to_table() == "who\n--------\nex:alice\nex:bob"
-    assert result.to_table(prefixes="full").splitlines()[2] == f"{EX}alice"
+    assert result.to_table(iris="full").splitlines()[2] == f"{EX}alice"
 
 
 def test_the_rule_sets_prefixes_are_used_when_the_graph_has_none():

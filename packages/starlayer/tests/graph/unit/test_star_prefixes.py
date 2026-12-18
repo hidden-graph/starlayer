@@ -1,0 +1,125 @@
+"""``StarPrefixes``: a checked prefix map that abbreviates, expands and writes ``PREFIX`` lines."""
+
+import copy
+import pickle
+
+import pyoxigraph as ox
+import pytest
+
+from starlayer import StarDataset, StarGraph, StarPrefixes
+from starlayer.graph import Namespace
+
+EX = "http://example.org/"
+
+
+def test_a_namespace_may_be_text_a_namespace_or_a_named_node():
+    p = StarPrefixes()
+    p.bind("a", EX + "a/")
+    p.bind("b", Namespace(EX + "b/"))
+    p["c"] = ox.NamedNode(EX + "c/")
+    assert dict(p) == {"a": EX + "a/", "b": EX + "b/", "c": EX + "c/"}
+
+
+@pytest.mark.parametrize("prefix", ["1x", "a b", "a:"])
+def test_a_bad_prefix_is_rejected_on_every_write(prefix):
+    p = StarPrefixes()
+    with pytest.raises(ValueError):
+        p[prefix] = EX
+    with pytest.raises(ValueError):
+        p.bind(prefix, EX)
+    with pytest.raises(ValueError):
+        StarPrefixes({prefix: EX})
+
+
+def test_a_bad_namespace_is_rejected():
+    with pytest.raises(ValueError):
+        StarPrefixes()["a"] = "not an iri"
+
+
+def test_bind_without_override_keeps_the_old_binding():
+    p = StarPrefixes({"a": EX})
+    p.bind("a", "http://other/", override=False)
+    assert p["a"] == EX
+
+
+def test_names_are_abbreviated_and_expanded_and_the_map_is_never_changed_by_reading():
+    p = StarPrefixes({"ex": EX})
+    assert p.qname(EX + "alice") == "ex:alice"
+    assert p.expand("ex:alice") == ox.NamedNode(EX + "alice")
+    assert p.n3(ox.NamedNode("http://elsewhere/x")) == "<http://elsewhere/x>"
+    with pytest.raises(KeyError):
+        p.qname("http://elsewhere/x")
+    assert dict(p) == {"ex": EX}
+    assert p.compute_qname("http://elsewhere/x")[0] == "ns1"
+    assert "ns1" in p
+
+
+def test_header_writes_the_prefix_lines():
+    assert StarPrefixes({"a": EX, "": "http://d/"}).header() == f"PREFIX a: <{EX}>\nPREFIX : <http://d/>\n"
+    assert StarPrefixes().header() == ""
+
+
+def test_merged_lets_the_later_map_win_and_leaves_the_first_alone():
+    first = StarPrefixes({"a": "http://1/", "b": "http://b/"})
+    both = first.merged({"a": "http://2/"}, None)
+    assert dict(both) == {"a": "http://2/", "b": "http://b/"} and first["a"] == "http://1/"
+
+
+def test_of_graphs_takes_the_first_graph_that_binds_a_prefix():
+    one, two = StarGraph(prefixes={"a": "http://1/"}), StarGraph(prefixes={"a": "http://2/", "b": "http://b/"})
+    assert dict(StarPrefixes.of_graphs(one, None, two)) == {"a": "http://1/", "b": "http://b/"}
+
+
+def test_copy_and_pickle_are_independent():
+    p = StarPrefixes({"a": EX})
+    q, r = copy.copy(p), pickle.loads(pickle.dumps(p))
+    q["b"] = EX
+    assert dict(r) == {"a": EX} and "b" not in p
+
+
+def test_equals_a_plain_mapping():
+    assert StarPrefixes({"a": EX}) == {"a": EX}
+
+
+def test_a_graph_holds_one_and_a_dataset_shares_it_with_its_graphs():
+    g = StarGraph(prefixes={"a": EX})
+    assert isinstance(g.prefixes, StarPrefixes) and g.prefixes == {"a": EX}
+    d = StarDataset()
+    assert d.graph(ox.NamedNode(EX + "g")).prefixes is d.prefixes
+
+
+def test_a_new_graph_has_no_prefixes_even_when_defaults_are_set():
+    from starlayer.graph import set_default_prefixes
+
+    set_default_prefixes({"ex": EX})
+    try:
+        assert dict(StarGraph().prefixes) == {}
+    finally:
+        set_default_prefixes(None)
+
+
+def test_graph_qname_does_not_bind_but_compute_qname_does():
+    g = StarGraph()
+    with pytest.raises(KeyError):
+        g.qname(EX + "x")
+    assert len(g.prefixes) == 0
+    g.compute_qname(EX + "x")
+    assert len(g.prefixes) == 1
+
+
+def test_a_direct_write_to_a_graphs_prefixes_is_checked():
+    with pytest.raises(ValueError):
+        StarGraph().prefixes["1x"] = EX
+
+
+def test_prefix_header_writes_lines_for_any_map_or_pairs_and_checks_nothing():
+    from starlayer.graph.prefixes import prefix_header
+
+    assert prefix_header({"b": EX + "b/", "a": ox.NamedNode(EX + "a/")}) == f"PREFIX b: <{EX}b/>\nPREFIX a: <{EX}a/>\n"
+    assert prefix_header([("b", EX), ("a", EX)], separator=" ", sort=True) == f"PREFIX a: <{EX}> PREFIX b: <{EX}> "
+    assert prefix_header(None) == "" and prefix_header({}) == ""
+    assert prefix_header({"1x": EX}) == f"PREFIX 1x: <{EX}>\n"  # a checked map is StarPrefixes; this writes what it is given
+
+
+def test_a_custom_prefix_example_in_help_runs():
+    assert StarPrefixes.header.help().summary

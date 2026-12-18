@@ -20,6 +20,8 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
 from starlayer.graph._detached import detached
 from starlayer.graph._versions import require_supported_pyoxigraph
+from starlayer.graph.prefixes import StarPrefixes
+from starlayer.sparql.prefix_resolution import explicit_map
 from starlayer.graph.execution import run, union
 from starlayer.graph.execution.result import Result
 from starlayer.graph.ox_store import OxStore
@@ -188,7 +190,7 @@ class _Base:
         return class_help(cls, group)
 
     store: ox.Store
-    prefixes: dict[str, str]
+    prefixes: StarPrefixes
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
     _ignore_imports: bool | None = None
@@ -203,7 +205,7 @@ class _Base:
             raise ValueError("give a store or a path, not both")
         self.store = as_store(store) if store is not None else ox.Store(os.fspath(path) if path is not None else None)
         self._path = os.fspath(path) if path is not None else None
-        self.prefixes = dict(prefixes) if prefixes is not None else config.new_prefix_dict()
+        self.prefixes = StarPrefixes(prefixes)
         self._hold_version()
 
     def _hold_version(self) -> None:
@@ -330,21 +332,19 @@ class _Base:
 
     @documented(group="Prefixes and names")
     def qname(self, uri: Any) -> str:
-        """The ``prefix:local`` form of an IRI, using this graph's prefixes."""
-        from starlayer.graph import qnames
-        return qnames.qname(self.prefixes, uri)
+        """The ``prefix:local`` form of an IRI, using this graph's prefixes. The graph is never changed: ``KeyError`` when no prefix fits
+        (``compute_qname()`` makes one)."""
+        return self.prefixes.qname(uri)
 
     @documented(group="Prefixes and names")
     def compute_qname(self, uri: Any, generate: bool = True) -> tuple[str, str, str]:
         """``(prefix, namespace, local)`` for an IRI, binding a new prefix when none fits and ``generate`` is true."""
-        from starlayer.graph import qnames
-        return qnames.compute_qname(self.prefixes, uri, generate)
+        return self.prefixes.compute_qname(uri, generate)
 
     @documented(group="Prefixes and names")
     def expand_curie(self, curie: str) -> Any:
         """The IRI of a ``prefix:local`` name, using this graph's prefixes."""
-        from starlayer.graph import qnames
-        return qnames.expand_curie(self.prefixes, curie)
+        return self.prefixes.expand(curie)
 
     def _blank_labels(self) -> Any:
         """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
@@ -864,25 +864,15 @@ class _Base:
     # ---- prefixes -----------------------------------------------------------------------------------------------
     @documented(group="Prefixes and names")
     def bind(self, prefix: str, namespace: Any, override: bool = True) -> None:
-        """Bind ``prefix`` to ``namespace``. The prefix must be a valid Turtle PN_PREFIX (``''`` is the empty prefix) and the
-        namespace an absolute IRI (a ``str`` or a ``NamedNode``); anything else raises ``ValueError`` here, so a bad binding
-        cannot make later ``query()`` / ``update()`` / ``serialize()`` calls fail."""
-        from starlayer.graph.pretty import _IRI_BAD, _PN_PREFIX
-
-        if not isinstance(prefix, str) or not _PN_PREFIX.fullmatch(prefix):
-            raise ValueError(f"{prefix!r} is not a valid prefix name")
-        # rdflib's namespace classes (``OWL``, ``Namespace(...)``) are not all ``str`` but print as their IRI
-        ns = namespace.value if isinstance(namespace, ox.NamedNode) else (None if namespace is None else str(namespace))
-        if not isinstance(ns, str) or not _ABSOLUTE_IRI.match(ns) or _IRI_BAD.search(ns):
-            raise ValueError(f"{namespace!r} is not an absolute IRI, so it cannot be a namespace")
-        if not override and prefix in self.prefixes:
-            return
-        self.prefixes[prefix] = str(ns)
+        """Bind ``prefix`` to ``namespace`` (see ``StarPrefixes.bind``). The prefix must be a valid Turtle PN_PREFIX (``''`` is the empty prefix) and the
+        namespace an absolute IRI (text, a ``Namespace`` or a ``NamedNode``); anything else raises ``ValueError`` here, so a bad binding
+        cannot make later ``serialize()`` calls fail."""
+        self.prefixes.bind(prefix, namespace, override)
 
     @documented(group="Prefixes and names")
     def unbind(self, prefix: str) -> bool:
         """Remove a prefix binding; true when there was one."""
-        return self.prefixes.pop(prefix, None) is not None
+        return self.prefixes.unbind(prefix)
 
     @documented(group="Prefixes and names")
     def used_prefixes(self) -> list[tuple[str, str]]:
@@ -891,7 +881,7 @@ class _Base:
         if not self.prefixes:
             return []
         fmt = ox.RdfFormat.TRIG if isinstance(self, StarDataset) else ox.RdfFormat.TURTLE
-        text = _strip_unused_prefixes(ox.serialize(self._serial_items(fmt), None, fmt, prefixes=self.prefixes).decode("utf-8"))
+        text = _strip_unused_prefixes(ox.serialize(self._serial_items(fmt), None, fmt, prefixes=dict(self.prefixes)).decode("utf-8"))
         import re
 
         out = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^@prefix ([^\s:]*): <([^>]*)> \.$", text)}
@@ -902,7 +892,8 @@ class _Base:
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
-        """Run SPARQL ``text`` on Oxigraph as it is. ``initNs`` overrides the graph's prefixes for this call; ``initBindings``
+        """Run SPARQL ``text`` on Oxigraph as it is. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
+        that neither declares, from this graph's prefixes and then from ``set_default_prefixes``; a prefix none has raises ``FormatError``. ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
@@ -937,6 +928,8 @@ class _Base:
         settings = star_entailment.resolve(entailment)
         regimes = settings.entailment
         copy_needed = False
+        if regimes and isinstance(text, str):  # the rewrite reads the text, so its prefixes are settled first
+            initNs = {**explicit_map(initNs), **self._text_prefixes(text, base, initNs).to_dict()}
         if regimes:
             from starlayer.graph.imports import reasoner_imports
 
@@ -947,14 +940,15 @@ class _Base:
             if not copy_needed and isinstance(text, str):
                 from starlayer.sparql.sqe.entailment import rewrite_is_exact
 
-                copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=run.merge_prefixes(self.prefixes, initNs), base=base)
+                copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=explicit_map(initNs), base=base)
         if copy_needed:
             return settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
                                              custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
-        return run.query(self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=initNs, init_bindings=initBindings, base=base,
-                         default_graph=self._query_default_graph(), union=self._union and not self._merged(),
-                         entailment=next(iter(regimes)) if regimes else None,
-                         custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
+        return self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(
+            self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=ns, init_bindings=initBindings, base=base,
+            default_graph=self._query_default_graph(), union=self._union and not self._merged(),
+            entailment=next(iter(regimes)) if regimes else None,
+            custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions))
 
     @documented(group="SPARQL and inference")
     def clear_entailment_cache(self) -> Any:
@@ -975,15 +969,43 @@ class _Base:
     def _query_default_graph(self) -> Any:
         return None
 
+    def _text_prefixes(self, text: str, base: str | None, init_ns: Mapping[Any, Any] | None, update: bool = False) -> StarPrefixes:
+        """The prefixes SPARQL ``text`` uses that its own ``PREFIX`` lines and ``init_ns`` do not declare, with the namespaces this graph, then
+        ``set_default_prefixes``, gives them; ``FormatError`` for one nobody has."""
+        from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
+        from starlayer.sparql.prefix_resolution import resolve_prefixes
+
+        return resolve_prefixes(parse_sparql_update if update else parse_sparql, text, base, init_ns, graph=self)
+
+    def _with_text_prefixes(self, text: Any, init_ns: Mapping[Any, Any] | None, base: str | None, update: bool, call: Callable[[Any], Any]) -> Any:
+        """``call(prefixes)`` with the explicit ``init_ns``; when the engine refuses the text, the prefixes it uses that ``init_ns`` lacks are found in
+        this graph and the defaults (``_text_prefixes``) and the call is made again, so text that declares everything is never parsed here."""
+        explicit = explicit_map(init_ns)
+        try:
+            return call(explicit or None)
+        except FormatError as error:
+            if error.kind != "sparql" or not isinstance(text, str):
+                raise
+            try:
+                found = self._text_prefixes(text, base, explicit, update)
+            except FormatError as unresolved:
+                if "undeclared prefix" in unresolved.why:
+                    raise unresolved from None
+                raise error
+            if not found:
+                raise error
+            return call({**explicit, **found.to_dict()})
+
     @documented(group="Read triples", see="03.03")
     def relevant_subgraph(
-        self, query: str, init_bindings: Mapping[Any, Any] | None = None, init_ns: Mapping[str, str] | None = None
+        self, query: str, initBindings: Mapping[Any, Any] | None = None, initNs: Mapping[str, str] | None = None  # noqa: N803
     ) -> Any:
         """The triples of this graph that the answer of ``query`` depends on, as a new graph (for a dataset the quads, as a new
-        dataset); the query may use the prefixes, and ``init_ns`` overrides them (see ``starlayer.sparql.relevant``)."""
+        dataset); the query's prefixes are resolved as for ``query()`` (see ``starlayer.sparql.relevant``)."""
         from starlayer.sparql.relevant import relevant_subgraph
 
-        return relevant_subgraph(self, query, init_bindings, {**self.prefixes, **(init_ns or {})})
+        explicit = explicit_map(initNs)
+        return relevant_subgraph(self, query, initBindings, {**explicit, **self._text_prefixes(query, None, explicit).to_dict()})
 
     @documented(group="SPARQL and inference")
     def check_query(
@@ -998,7 +1020,7 @@ class _Base:
 
         return check_query(
             text,
-            prefixes=self.prefixes,
+            prefixes=self.prefixes.to_dict(),
             custom_functions=custom_functions,
             custom_aggregate_functions=custom_aggregate_functions,
         )
@@ -1014,9 +1036,10 @@ class _Base:
         raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union`` dataset the ``WHERE`` of an ``INSERT`` /
         ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see ``run.union_update_text`` for how, and its limits)."""
         try:
-            run.update(self.store, text, prefixes=self.prefixes, init_ns=initNs, base=base, union=self._union,
-                       overlap=self._overlap if self._union else None, custom_functions=custom_functions,
-                       custom_aggregate_functions=custom_aggregate_functions, scope=self._scope(), init_bindings=initBindings)
+            self._with_text_prefixes(text, initNs, base, True, lambda ns: run.update(
+                self.store, text, prefixes=None, init_ns=ns, base=base, union=self._union,
+                overlap=self._overlap if self._union else None, custom_functions=custom_functions,
+                custom_aggregate_functions=custom_aggregate_functions, scope=self._scope(), init_bindings=initBindings))
         finally:
             union.touch(self.store)
 
@@ -1230,7 +1253,7 @@ class StarGraph(_Base):
 
             self.store = BackedStore(endpoint, self._g, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self.prefixes = dict(prefixes) if prefixes is not None else config.new_prefix_dict()
+            self.prefixes = StarPrefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
@@ -1368,7 +1391,7 @@ class StarDataset(_Base):
 
             self.store = BackedStore(endpoint, dataset=True, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self.prefixes = dict(prefixes) if prefixes is not None else config.new_prefix_dict()
+            self.prefixes = StarPrefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)

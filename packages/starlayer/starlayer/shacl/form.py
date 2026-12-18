@@ -25,6 +25,8 @@ Rules that hold throughout:
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import StarPrefixes
+
 from starlayer.help import documented, has_help
 
 import re
@@ -1048,10 +1050,7 @@ def _as_term(value: Any, *graphs: Any) -> Any:
     prefix, colon, local = value.partition(":")
     if colon:
         for graph in graphs:
-            try:
-                bound = {p: getattr(ns, "value", ns) for p, ns in graph.namespaces()} if graph is not None else {}
-            except Exception:  # noqa: BLE001  (a graph that binds no prefixes expands nothing)
-                bound = {}
+            bound = StarPrefixes.of_graphs(graph).to_dict()  # a graph that binds no prefixes expands nothing
             if prefix in bound:
                 return ox.NamedNode(str(bound[prefix]) + local)
     return ox.NamedNode(value)
@@ -1252,7 +1251,7 @@ class StarFormData:
         return _find_field(self.fields, self._shapes, path)
 
     def to_dict(self) -> dict[str, Any]:
-        """The data as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        """The data as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, iris="full")`` writes the same."""
         return self._dict(Shown(None, True))
 
     def _dict(self, words: Any) -> dict[str, Any]:
@@ -1275,9 +1274,9 @@ class StarFormData:
             ],
         }
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The data as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
-        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, prefixes, typed)
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The data as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefix_map=True`` adds the prefixes used; ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns."""
+        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, iris, prefix_map, typed)
 
 
 def _graph_prefixes(words: Any) -> dict[str, str]:
@@ -1670,7 +1669,7 @@ class StarForm:
 
     # -- JSON
     def to_dict(self) -> dict[str, Any]:
-        """The whole form (template and data) as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        """The whole form (template and data) as plain Python values, with whole IRIs and typed literals. ``to_json(typed=True, iris="full")`` writes the same."""
         return self._dict(Shown(None, True))
 
     def _dict(self, words: Any) -> dict[str, Any]:
@@ -1693,10 +1692,10 @@ class StarForm:
             "unimplemented_widgets": [],
         }
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The whole form (template and data) as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The whole form (template and data) as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefix_map=True`` adds the prefixes used; ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns."""
         words = Words(self._setup.shapes, self._setup.shapes)
-        return dump(self._dict, words, lambda: {**_prefixes(self._setup.shapes), **_prefixes(self._setup.data)}, indent, prefixes, typed)
+        return dump(self._dict, words, lambda: {**_prefixes(self._setup.shapes), **_prefixes(self._setup.data)}, indent, iris, prefix_map, typed)
 
 
 def _nested_templates(setup: _Setup, template: FormTemplate) -> dict[Any, FormTemplate]:

@@ -85,6 +85,8 @@ sibling files:
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import StarPrefixes
+
 from typing import TYPE_CHECKING, Any
 
 import pyoxigraph as ox
@@ -463,12 +465,7 @@ def ruleset_to_text(ruleset: srl_ast.StarRuleSet, namespace_manager: Any = None)
 def _prefixes_of(source) -> dict[str, str]:
     """``source`` as a prefix -> namespace dict: a dict, a ``StarGraph`` (its ``prefixes``) or anything with
     ``namespaces()`` (an rdflib ``NamespaceManager``); ``None`` is no prefixes."""
-    if source is None:
-        return {}
-    prefixes = source if isinstance(source, dict) else getattr(source, "prefixes", None)
-    if prefixes is None and hasattr(source, "namespaces"):
-        prefixes = dict(source.namespaces())
-    return {str(k): str(v) for k, v in (prefixes or {}).items()}
+    return StarPrefixes.of_graphs(source).to_dict()
 
 
 def _term_text(term, prefixes: dict) -> str:

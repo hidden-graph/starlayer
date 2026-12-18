@@ -15,7 +15,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
+from starlayer.graph.qnames import JsonTerms, graph_blank_labels, iris_option
 from starlayer.shacl.engine.terms import SH, engine_view, n3, text
 
 _RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
@@ -85,12 +85,12 @@ class ReportResult:
 
     def to_dict(self) -> dict[str, Any]:
         """The whole result as plain Python values: whole IRIs, each literal as a dict with its datatype or language, and the blank-node
-        labels (the result's own node, and a blank source shape or constraint), which differ between runs. ``to_json(typed=True, prefixes="full")``
+        labels (the result's own node, and a blank source shape or constraint), which differ between runs. ``to_json(typed=True, iris="full")``
         writes the same."""
         return self._dict(JsonTerms(getattr(self._graph, "prefixes", None), typed=True, full=True, blanks=graph_blank_labels(self._graph)))
 
-    def _json_dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
-        full, with_map = prefixes_option(prefixes)
+    def _json_dict(self, iris: str, prefix_map: bool, typed: bool) -> dict[str, Any]:
+        full, with_map = iris_option(iris, prefix_map)
         terms = JsonTerms(getattr(self._graph, "prefixes", None), typed, full, graph_blank_labels(self._graph))
         out = self._dict(terms)
         return {"prefixes": terms.mapping(), **out} if with_map else out
@@ -115,10 +115,10 @@ class ReportResult:
             out["annotations"] = [{"predicate": terms(p), "value": terms(o)} for p, o in self.annotations]
         return out
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The result as JSON text for reading, IRIs abbreviated with the prefixes of the report graph. ``prefixes=True`` adds a ``"prefixes"``
-        entry saying what the ones used stand for; ``typed=True`` and ``prefixes="full"`` together write what ``to_dict`` returns."""
-        return json.dumps(self._json_dict(prefixes, typed), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The result as JSON text for reading, IRIs abbreviated with the prefixes of the report graph. ``prefix_map=True`` adds a ``"prefixes"``
+        entry saying what the ones used stand for; ``typed=True`` and ``iris="full"`` together write what ``to_dict`` returns."""
+        return json.dumps(self._json_dict(iris, prefix_map, typed), indent=indent, ensure_ascii=False)
 
     @property
     def severity_name(self) -> str:
@@ -227,34 +227,34 @@ class ReportDiff:
 
     def to_dict(self) -> dict[str, Any]:
         """``added``, ``fixed`` and ``unchanged``, each a list of results as ``ReportResult.to_dict`` writes them. ``to_json(typed=True,
-        prefixes="full")`` writes the same."""
-        return self._dict("full", True)
+        iris="full")`` writes the same."""
+        return self._dict("full", False, True)
 
-    def _dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
-        full, with_map = prefixes_option(prefixes)
+    def _dict(self, iris: str, prefix_map: bool, typed: bool) -> dict[str, Any]:
+        full, with_map = iris_option(iris, prefix_map)
         terms = JsonTerms(results_prefixes(self.added + self.fixed + self.unchanged), typed, full, results_blanks(self.added + self.fixed + self.unchanged))
         out = {name: [r._dict(terms) for r in getattr(self, name)] for name in ("added", "fixed", "unchanged")}
         return {"prefixes": terms.mapping(), **out} if with_map else out
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The difference as JSON text for reading, IRIs abbreviated with the prefixes of the report graphs; ``prefixes=True`` adds the
-        prefix map, and ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
-        return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The difference as JSON text for reading, IRIs abbreviated with the prefixes of the report graphs; ``prefix_map=True`` adds the
+        prefix map, and ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns."""
+        return json.dumps(self._dict(iris, prefix_map, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
+    def to_table(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
         """The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
-        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone."""
-        return self._write(results_table, prefixes, "a table", annotations, skip_language)
+        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone."""
+        return self._write(results_table, iris, "a table", annotations, skip_language)
 
-    def to_csv(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
+    def to_csv(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationReport.to_csv()``."""
-        return self._write(results_csv, prefixes, "a CSV", annotations, skip_language)
+        return self._write(results_csv, iris, "a CSV", annotations, skip_language)
 
-    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool, skip_language: bool = False) -> str:
+    def _write(self, write: Any, iris: str, what: str, annotations: bool, skip_language: bool = False) -> str:
         from starlayer.graph.show import tabular_full
 
         every = self.added + self.fixed + self.unchanged
-        terms = JsonTerms(results_prefixes(every), full=tabular_full(prefixes, what), blanks=results_blanks(every), tagged=not skip_language)
+        terms = JsonTerms(results_prefixes(every), full=tabular_full(iris, what), blanks=results_blanks(every), tagged=not skip_language)
         changes = ["added"] * len(self.added) + ["fixed"] * len(self.fixed) + ["unchanged"] * len(self.unchanged)
         return write(every, terms, ("change", changes), annotations)
 

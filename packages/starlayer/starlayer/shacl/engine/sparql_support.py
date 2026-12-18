@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 import re
 from collections.abc import Iterable, Mapping
 from functools import lru_cache
@@ -77,7 +79,7 @@ def prefixes_for(plan: Plan, holder: Term) -> dict[str, str]:
 
 def with_prefixes(plan: Plan, holder: Term, text: str) -> str:
     """The query text with a ``PREFIX`` header for the prefixes declared for ``holder`` (see ``prefixes_for``)."""
-    header = "".join(f"PREFIX {p}: <{ns}>\n" for p, ns in prefixes_for(plan, holder).items())  # str-ok: prefix and namespace strings
+    header = prefix_header(prefixes_for(plan, holder))
     return header + text
 
 

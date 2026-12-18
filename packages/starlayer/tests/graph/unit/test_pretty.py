@@ -200,9 +200,9 @@ def test_only_used_prefixes_false_declares_all() -> None:
 
 
 def test_prefixes_default_to_the_graph_s_and_invalid_ones_are_renamed() -> None:
-    g = StarGraph(prefixes={"a.": "http://x/"})
+    g = StarGraph()
     g.add((ox.NamedNode("http://x/s"), ox.NamedNode("http://x/p"), ox.NamedNode("http://x/o")))
-    assert g.serialize(format="turtle") == "@prefix pfx1: <http://x/> .\n\npfx1:s pfx1:p pfx1:o .\n"
+    assert g.serialize(format="turtle", prefixes={"a.": "http://x/"}) == "@prefix pfx1: <http://x/> .\n\npfx1:s pfx1:p pfx1:o .\n"
 
 
 def test_triple_term_and_version() -> None:

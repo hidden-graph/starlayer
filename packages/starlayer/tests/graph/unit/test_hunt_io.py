@@ -85,11 +85,16 @@ def test_serialize_invalid_prefix_name_gives_parseable_turtle(pfx):
     StarGraph().parse(data=text, format="turtle")
 
 
-def test_serialize_invalid_prefix_name_from_constructor():
-    g = StarGraph(prefixes={"1a": "http://e/"})
+def test_an_invalid_prefix_name_is_refused_by_the_constructor():
+    with pytest.raises(ValueError):
+        StarGraph(prefixes={"1a": "http://e/"})
+
+
+def test_serialize_invalid_prefix_name_from_the_call():
+    g = StarGraph()
     g.parse(data='<http://e/a> <http://e/p> "x" .', format="turtle")
     try:
-        text = g.serialize()
+        text = g.serialize(prefixes={"1a": "http://e/"})
     except ValueError:
         return
     StarGraph().parse(data=text, format="turtle")

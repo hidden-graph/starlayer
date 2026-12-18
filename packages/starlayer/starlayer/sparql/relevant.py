@@ -22,7 +22,7 @@ every triple that makes a node exist stays), so the same query and graph give th
 
 Solution modifiers (``ORDER BY``, ``LIMIT``, ``OFFSET``, ``GROUP BY``, ``HAVING``, projection, ``DISTINCT``) are not applied: the
 subgraph holds the support of every solution of the group, so they give the same result on it. Pre-bound variables
-(``init_bindings``) apply to every query.
+(``initBindings``) apply to every query.
 
 Handled: property paths (the edges a walk of the path from the pattern's subject to its object takes, by ``CONSTRUCT`` over the
 relaxed group joined with a guard that spells the walk out), sub-selects (the relevant triples of the sub-select as a query
@@ -40,6 +40,8 @@ every quad that matches a pattern in a graph the pattern can read.
 """
 
 from __future__ import annotations
+
+from starlayer.graph.prefixes import prefix_header
 
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
@@ -66,12 +68,12 @@ class _NotComputable(Exception):
 
 
 def relevant_subgraph(
-    graph: Any, query: str, init_bindings: Mapping[str, Any] | None = None, init_ns: Mapping[str, str] | None = None
+    graph: Any, query: str, initBindings: Mapping[str, Any] | None = None, initNs: Mapping[str, str] | None = None
 ) -> Any:
     """The triples of ``graph`` that the answer of ``query`` depends on, as a new ``StarGraph``; for a ``StarDataset`` the
     quads, as a new ``StarDataset`` with the same ``default_union``.
 
-    Every derivation is kept and nothing is chosen between them (see the module docstring). ``init_ns`` (prefix to namespace)
+    Every derivation is kept and nothing is chosen between them (see the module docstring). ``initNs`` (prefix to namespace)
     declares prefixes the query text does not, as ``StarGraph.query(initNs=...)`` does.
 
     Raises ``FormatError`` (kind ``"sparql"``) for text that is not a query, and ``ValueError`` for an update, and ``ExecutionError`` (kind ``"unsupported"``) for a ``DESCRIBE`` or
@@ -79,9 +81,9 @@ def relevant_subgraph(
     subgraph of this one)."""
     from starlayer.graph import StarDataset, StarGraph
 
-    bindings = dict(init_bindings or {})
-    if init_ns:
-        query = "".join(f"PREFIX {p}: <{ns}> " for p, ns in init_ns.items()) + query
+    bindings = dict(initBindings or {})
+    if initNs:
+        query = prefix_header(initNs, separator=" ") + query
 
     if isinstance(graph, StarDataset):
         quads, _exact = relevant_quads(graph, query, bindings)
@@ -99,14 +101,14 @@ def relevant_subgraph(
     return out
 
 
-def relevant_quads(dataset: Any, query: str, init_bindings: Mapping[str, Any]) -> tuple[set[ox.Quad], bool]:
+def relevant_quads(dataset: Any, query: str, initBindings: Mapping[str, Any]) -> tuple[set[ox.Quad], bool]:
     """``(quads, supported)`` for a dataset: the relevant quads, and whether the support queries were used (else the pattern fallback).
 
     Each support query also says which graph each triple was read from: a pattern in ``GRAPH <g>`` or ``GRAPH ?g`` the graph it
     matched in, and a pattern outside any ``GRAPH`` block the default graph, or every graph that holds the triple when the dataset
     is ``default_union`` (or the ``FROM`` graphs). A triple held in several graphs that the query reads as one is kept in all of them.
     """
-    return relevant_triples(dataset, query, init_bindings, lambda text: dataset.query(text, initBindings=init_bindings))  # type: ignore[return-value]
+    return relevant_triples(dataset, query, initBindings, lambda text: dataset.query(text, initBindings=initBindings))  # type: ignore[return-value]
 
 
 def _is_dataset(target: Any) -> bool:
@@ -130,17 +132,17 @@ def _parse_checked(query: str) -> Node:
 
 
 def relevant_triples(
-    graph: Any, query: str, init_bindings: Mapping[str, Any], run: Runner | None
+    graph: Any, query: str, initBindings: Mapping[str, Any], run: Runner | None
 ) -> tuple[set[_Triple], bool]:
     """``(triples, supported)``: the relevant triples, and whether the support queries were used (else the pattern fallback)."""
     ast = _parse_checked(query)
     fallback = _pattern_quads if _is_dataset(graph) else _pattern_triples
     if run is None:
-        return fallback(graph, ast, init_bindings), False
+        return fallback(graph, ast, initBindings), False
     try:
-        return _supports(graph, query, ast, run, init_bindings), True
+        return _supports(graph, query, ast, run, initBindings), True
     except _NotComputable:
-        return fallback(graph, ast, init_bindings), False
+        return fallback(graph, ast, initBindings), False
 
 
 # ---------------------------------------------------------------------------------------------------- the support queries

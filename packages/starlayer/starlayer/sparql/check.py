@@ -3,6 +3,10 @@ report for a rule set."""
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
+from starlayer.help import documented
+
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -87,7 +91,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None)
         return None, QueryProblem("syntax", "error", str(error), 1, 1)
     except FormatError as query_error:
         # the update parser takes no prefixes, so they go in front as PREFIX lines
-        head = "".join(f"PREFIX {prefix}: <{iri}>\n" for prefix, iri in prefixes.items())
+        head = prefix_header(prefixes)
         try:
             return parse_sparql_update(head + text, base), None
         except ExecutionError as error:
@@ -245,7 +249,7 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
 
     from . import srl, srl_eval, srl_semantic_checks
     from .parse_srl import parse_srl
-    from .star_query import _PLACEHOLDER_NAMESPACE
+    from .prefix_resolution import _PLACEHOLDER_NAMESPACE
     from .syntax_tree import validate_sparql_tree
 
     text = rules.text

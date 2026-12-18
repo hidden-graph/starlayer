@@ -811,26 +811,26 @@ class WidgetSelection(dict):
         self._by_shape: dict[Any, Any] = {}
         self._text: Any = None  # how the result writes terms when it prints itself (the shapes graph's prefixes)
 
-    def to_csv(self, prefixes: Any = False) -> str:
+    def to_csv(self, iris: str = "short") -> str:
         """The cells of ``to_table()`` as CSV text (``(any value)`` is the marker for the widget that does not depend on a value, not a value; ``to_json()`` keeps
         ``default_widget`` and ``value_widgets`` apart)."""
         from starlayer.graph.show import csv_text
 
-        return csv_text(*self._table_rows(prefixes, "a CSV"))
+        return csv_text(*self._table_rows(iris, "a CSV"))
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, iris: str = "short") -> str:
         """The widgets as aligned text for reading: one line for each field and value, ``(any value)`` for the widget that does not depend on a value
-        and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole.
+        and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes them whole.
         A ``per="shape"`` result is not rows of this kind (``ValueError``)."""
         from starlayer.graph.show import table_text
 
-        return table_text(*self._table_rows(prefixes, "a table"))
+        return table_text(*self._table_rows(iris, "a table"))
 
-    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+    def _table_rows(self, iris: str, what: str) -> tuple[list[str], list[list[str]]]:
         from starlayer.graph.show import tabular_full
         from starlayer.shacl.shown import whole
 
-        full = tabular_full(prefixes, what)
+        full = tabular_full(iris, what)
         name = (lambda term: "None" if term is None else whole(term)) if full else _Namer(self._text)
 
         def shown(term: Any) -> str:
@@ -1208,24 +1208,24 @@ class WidgetTrace:
         """The widget the selection chose, or ``None`` when no candidate was selected."""
         return next((c.widget for c in self.candidates if c.outcome == "selected"), None)
 
-    def to_csv(self, prefixes: Any = False) -> str:
+    def to_csv(self, iris: str = "short") -> str:
         """The cells of ``to_table()`` as CSV text."""
         from starlayer.graph.show import csv_text
 
-        return csv_text(*self._table_rows(prefixes, "a CSV"))
+        return csv_text(*self._table_rows(iris, "a CSV"))
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, iris: str = "short") -> str:
         """The candidates as aligned text for reading, in the order selection tried them: the widget, its score (``pinned`` for a pin) and what happened to it.
-        IRIs are written with the prefixes of the shapes graph; ``prefixes="full"`` writes them whole."""
+        IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes them whole."""
         from starlayer.graph.show import table_text
 
-        return table_text(*self._table_rows(prefixes, "a table"))
+        return table_text(*self._table_rows(iris, "a table"))
 
-    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+    def _table_rows(self, iris: str, what: str) -> tuple[list[str], list[list[str]]]:
         from starlayer.graph.show import tabular_full
         from starlayer.shacl.shown import whole
 
-        name = whole if tabular_full(prefixes, what) else _Namer(self._text)
+        name = whole if tabular_full(iris, what) else _Namer(self._text)
         rows = [[name(c.widget), "pinned" if c.pinned else "" if c.score is None else f"{c.score:g}", c.outcome] for c in self.candidates]
         return ["widget", "score", "outcome"], rows
 

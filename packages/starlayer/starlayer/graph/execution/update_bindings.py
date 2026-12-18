@@ -62,7 +62,9 @@ def bind_update(text: str, bindings: Mapping[Any, Any], *, base: str | None = No
                 f"initBindings[{name.value!r}] is a blank node (or a triple term holding one), which an update cannot pre-bind: "
                 "a blank node cannot be written in VALUES; use a named node"
             )
-    head = "".join(f"PREFIX {p}: <{iri}>\n" for p, iri in (prefixes or {}).items())
+    from starlayer.graph.prefixes import prefix_header
+
+    head = prefix_header(prefixes)
     ast = parse_sparql_update(head + text, base)
     changed = False
     for op in ast.f["operations"]:

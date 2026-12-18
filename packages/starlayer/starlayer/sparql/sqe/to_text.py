@@ -21,6 +21,8 @@ expression is abbreviated with the preserved prefixes too.
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 from typing import Any
 
 import pyoxigraph as ox
@@ -159,7 +161,7 @@ def _tree_to_text(graph: Any, root) -> str:
         return _update_text(graph, root)
     prefixes = _prefix_map(graph, root)
     lines = [f'VERSION "{_escape_string(v.value)}"' for v in sorted(graph.objects(root, VERSION), key=lambda t: t.value)]
-    lines += [f"PREFIX {label}: <{ns}>" for label, ns in sorted(prefixes.items())]
+    lines += prefix_header(prefixes, sort=True).splitlines()
 
     base = graph.value(root, PROLOGUE_BASE)
     if base is not None:
@@ -172,7 +174,7 @@ def _tree_to_text(graph: Any, root) -> str:
 def _prologue_lines(graph: Any, node, prefixes: dict) -> list:
     """The ``VERSION``, ``PREFIX`` and ``BASE`` declarations stored on ``node`` (``prefixes``: the ones it declares)."""
     lines = [f'VERSION "{_escape_string(v.value)}"' for v in sorted(graph.objects(node, VERSION), key=lambda t: t.value)]
-    lines += [f"PREFIX {label}: <{ns}>" for label, ns in sorted(prefixes.items())]
+    lines += prefix_header(prefixes, sort=True).splitlines()
     base = graph.value(node, PROLOGUE_BASE)
     if base is not None:
         lines.append(f"BASE <{T.iri_text(base)}>")

@@ -34,7 +34,7 @@ def test_a_report_is_a_csv_with_the_columns_of_its_table():
     assert found[1][:3] == ["Violation", "ex:a", ""] and found[1][3] == "ann" and found[1][5] == "too short, sorry"
     assert "ex:reviewedBy" in found[0] and "ops" in found[1]
     assert rows(report.to_csv(annotations=False))[0] == found[0][:6]
-    assert "http://example.org/a" in report.to_csv(prefixes="full")
+    assert "http://example.org/a" in report.to_csv(iris="full")
 
 
 def test_a_report_that_conforms_has_only_the_header():

@@ -364,5 +364,5 @@ def test_a_save_result_is_its_flags_triples_and_report_as_dict_and_json():
     assert whole["deleted"] == [["http://example.org/ada", "http://example.org/email", {"value": "ada@example.com"}]]
     assert whole["report"]["conforms"] is True
     assert json.loads(result.to_json())["inserted"] == [["ex:ada", "ex:email", "ada@lovelace.example.com"]]
-    assert json.loads(result.to_json(typed=True, prefixes="full")) == whole
+    assert json.loads(result.to_json(typed=True, iris="full")) == whole
     assert form.changes(check="none").to_dict()["report"] is None

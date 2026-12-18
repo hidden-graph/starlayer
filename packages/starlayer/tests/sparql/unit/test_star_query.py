@@ -222,34 +222,66 @@ class TestBoundGraph:
 
 
 class TestPrefixResolution:
-    """A prefix the text does not declare is resolved when the query runs: PREFIX line, then initNs, then the graph's prefixes."""
+    """The prefixes of the text are settled when the object is made: its own PREFIX line, then initNs, then, for a prefix it uses that neither
+    declares, the bound graph and then the default prefixes. Only those used prefixes are kept, and they do not change afterwards."""
 
     Q = "SELECT ?s WHERE { ?s a ex:Employee }"
     DATA = "@prefix ex: <http://example.org/> . ex:a a ex:Employee ."
 
-    def test_unbound_query_takes_the_graph_prefixes_at_query(self):
-        q = StarQuery(self.Q)  # made with no graph: no error
-        assert {r.s.value for r in q.query(_graph(self.DATA))} == {EX.a.value}
+    def test_a_prefix_nothing_declares_is_an_error_when_the_query_is_made(self):
+        import pytest
 
-    def test_bound_graph(self):
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarQuery(self.Q)
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarQuery(self.Q, data_graph=StarGraph())
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarQuery("INSERT DATA { ex:a ex:p ex:b }")
+
+    def test_the_bound_graph_supplies_the_prefix_at_creation(self):
         q = StarQuery(self.Q, data_graph=_graph(self.DATA))
         assert {r.s.value for r in q.query()} == {EX.a.value}
+        assert q.prefixes == {"ex": "http://example.org/"}
 
-    def test_bound_initns_and_per_call_override(self):
+    def test_only_the_prefixes_the_text_uses_are_kept(self):
+        g = _graph(self.DATA)
+        g.bind("other", "http://other.example/")
+        assert StarQuery(self.Q, data_graph=g).prefixes == {"ex": "http://example.org/"}
+
+    def test_the_prefixes_are_fixed_when_the_graph_changes_later(self):
+        g = _graph(self.DATA)
+        q = StarQuery(self.Q, data_graph=g)
+        g.bind("ex", "http://changed.example/")
+        assert {r.s.value for r in q.query()} == {EX.a.value}
+        assert q.prefixes == {"ex": "http://example.org/"}
+
+    def test_a_graph_given_to_a_run_supplies_data_and_no_prefixes(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        with pytest.raises(FormatError, match="undeclared prefix"):
+            StarQuery(self.Q).query(_graph(self.DATA))
+        q = StarQuery(self.Q, initNs={"ex": EX})
+        other = StarGraph()
+        other.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
+        other.bind("ex", "http://graph.example/")
+        assert {r.s.value for r in q.query(other)} == {EX.a.value}
+
+    def test_initns_and_the_per_call_value(self):
         g = StarGraph()
         g.parse(data="<http://example.org/a> a <http://example.org/Employee> .", format="turtle")
-        g.bind("ex", "http://graph.example/")
         q = StarQuery(self.Q, initNs={"ex": EX})
         assert {r.s.value for r in q.query(g)} == {EX.a.value}
-        assert list(q.query(g, initNs={"ex": "http://other.example/"})) == []  # the per-call value wins over the bound one
-        assert {r.s.value for r in StarQuery(self.Q).query(g, initNs={"ex": EX})} == {EX.a.value}
+        assert list(q.query(g, initNs={"ex": "http://other.example/"})) == []  # the per-call value replaces the bound one
 
     def test_precedence_text_then_initns_then_graph(self):
         g = StarGraph()
         g.parse(data="<http://example.org/a> a <http://example.org/C> .", format="turtle")
         g.bind("ex", "http://graph.example/")
-        # the graph's own binding of ex is http://graph.example/, so only a higher source can make this match ex:a
-        assert list(StarQuery("SELECT ?s WHERE { ?s a ex:C }", data_graph=g).query()) == []
+        assert list(StarQuery("SELECT ?s WHERE { ?s a ex:C }", data_graph=g).query()) == []  # the graph's own binding, a namespace with no data
         via_init = StarQuery("SELECT ?s WHERE { ?s a ex:C }", initNs={"ex": EX}, data_graph=g)
         assert {r.s.value for r in via_init.query()} == {EX.a.value}
         via_text = StarQuery(
@@ -257,37 +289,54 @@ class TestPrefixResolution:
         )
         assert {r.s.value for r in via_text.query()} == {EX.a.value}
 
-    def test_per_call_graph_wins_over_bound_graph(self):
-        other = StarGraph()
-        other.parse(data="<http://other.example/a> a <http://other.example/Employee> .", format="turtle")
-        other.bind("ex", "http://other.example/")
-        q = StarQuery(self.Q, data_graph=_graph(self.DATA))
-        assert {r.s.value for r in q.query(other)} == {"http://other.example/a"}
-        assert {r.s.value for r in q.query()} == {EX.a.value}  # the bound graph is kept
+    def test_the_default_prefixes_come_last(self):
+        from starlayer.graph import set_default_prefixes
 
-    def test_dataset(self):
+        set_default_prefixes({"ex": "http://example.org/"})
+        try:
+            q = StarQuery(self.Q)
+            assert q.prefixes == {"ex": "http://example.org/"}
+            assert StarQuery(self.Q, data_graph=_graph("")).prefixes == {"ex": "http://example.org/"}
+            g = StarGraph()
+            g.bind("ex", "http://graph.example/")
+            assert StarQuery(self.Q, data_graph=g).prefixes == {"ex": "http://graph.example/"}  # the graph before the defaults
+        finally:
+            set_default_prefixes(None)
+        assert q.prefixes == {"ex": "http://example.org/"}  # fixed
+
+    def test_a_dataset(self):
         from starlayer.graph import StarDataset
 
         ds = StarDataset()
         ds.bind("ex", EX)
         ds.parse(data=self.DATA, format="turtle")
         assert {r.s.value for r in StarQuery(self.Q, data_graph=ds).query()} == {EX.a.value}
-        assert {r.s.value for r in StarQuery(self.Q).query(ds)} == {EX.a.value}
 
-    def test_truly_undeclared_raises_at_query_not_at_creation(self):
+    def test_prefixes_are_resolved_when_a_custom_aggregate_is_bound_too(self):
         import pytest
 
         from starlayer.errors import FormatError
 
-        q = StarQuery(self.Q)
-        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
-            q.query(StarGraph())
-        with pytest.raises(FormatError, match="undeclared prefix"):
-            StarQuery(self.Q, data_graph=StarGraph()).query()
+        class Agg:
+            def accumulate(self, term):
+                pass
 
-    def test_never_run_is_never_refused(self):
-        StarQuery(self.Q)
-        StarQuery("INSERT DATA { ex:a ex:p ex:b }")
+            def finish(self):
+                pass
+
+        text = 'SELECT (<urn:agg>(?o) AS ?x) WHERE { ?s ex:p ?o . FILTER(?o != "zz:in a string") } GROUP BY ?s'
+        q = StarQuery(text, custom_aggregate_functions={"urn:agg": Agg}, data_graph=_graph(""))
+        assert q.prefixes == {"ex": "http://example.org/"}
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarQuery(text, custom_aggregate_functions={"urn:agg": Agg})
+        declared = "PREFIX ex: <http://example.org/> " + text
+        assert StarQuery(declared, custom_aggregate_functions={"urn:agg": Agg}).prefixes == {}
+
+    def test_a_copy_keeps_what_the_original_found(self):
+        g = _graph(self.DATA)
+        q = StarQuery(self.Q, data_graph=g)
+        g.bind("ex", "http://changed.example/")
+        assert q.copy().prefixes == {"ex": "http://example.org/"}
 
     def test_other_errors_still_raise_at_creation(self):
         import pytest
@@ -299,7 +348,7 @@ class TestPrefixResolution:
         with pytest.raises(FormatError):
             StarQuery("SELECT ?s WHERE { ?s ?p }")
         with pytest.raises(TypeError):
-            StarQuery("INSERT DATA { ex:a ex:p ex:b }", entailment="rdfs")  # the form check
+            StarQuery("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }", entailment="rdfs")  # the form check
 
     def test_to_dict_does_not_show_borrowed_prefixes(self):
         assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["initNs"] is None
@@ -339,7 +388,7 @@ class TestToDictAndToJson:
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
         assert shown["data_graph"] == {"type": "StarGraph", "triples": 2}
         assert StarQuery("ASK {}", entailment=[ENTAILMENT.RDFS]).to_dict()["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"]  # a shorthand lists its regimes
-        assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
+        assert json.loads(q.to_json(typed=True, iris="full")) == shown
 
     def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):
         import json
@@ -483,29 +532,24 @@ class TestUpdateText:
     def test_prefix_sources(self):
         g = StarGraph()
         g.bind("ex", EX)
-        StarQuery("INSERT DATA { ex:a ex:p ex:b }", data_graph=g).update()  # the bound graph's prefix
+        StarQuery("INSERT DATA { ex:a ex:p ex:b }", data_graph=g).update()  # the bound graph's prefix, taken at creation
         StarQuery("INSERT DATA { ex:c ex:p ex:d }", initNs={"ex": EX}).update(g)  # initNs
         StarQuery("PREFIX ex: <http://example.org/> INSERT DATA { ex:e ex:p ex:f }").update(g)  # the text's own
         assert len(g) == 3
 
-    def test_update_undeclared_prefix_raises_at_update_not_at_creation(self):
+    def test_update_with_an_undeclared_prefix_is_refused_when_made(self):
         import pytest
 
         from starlayer.errors import FormatError
 
-        q = StarQuery("INSERT DATA { ex:a ex:p ex:b }")  # no error yet
-        g = StarGraph()
         with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
-            q.update(g)
-        assert len(g) == 0
-        q.update(g, initNs={"ex": EX})
-        assert len(g) == 1
+            StarQuery("INSERT DATA { ex:a ex:p ex:b }")
 
-    def test_update_takes_the_graph_prefixes_as_graph_update_does(self):
+    def test_a_graph_given_to_update_supplies_no_prefixes_but_graph_update_uses_its_own(self):
         g = StarGraph()
         g.bind("ex", EX)
-        g.update("INSERT DATA { ex:a ex:p ex:b }")  # StarGraph.update uses the graph's own prefixes
-        StarQuery("INSERT DATA { ex:c ex:p ex:d }").update(g)
+        g.update("INSERT DATA { ex:a ex:p ex:b }")  # created on g, so g's prefixes
+        StarQuery("INSERT DATA { ex:c ex:p ex:d }", data_graph=g).update(g)  # bound at creation
         assert len(g) == 2
 
     def test_syntax_error_raises_when_made(self):
@@ -606,7 +650,7 @@ class TestUpdateText:
 
 
 class TestReadableAndChecked:
-    SELECT = "SELECT ?s WHERE { ?s ex:worksFor ?o }"
+    SELECT = "PREFIX ex: <http://example.org/> SELECT ?s WHERE { ?s ex:worksFor ?o }"
     INSERT = "INSERT DATA { <http://example.org/a> <http://example.org/p> <http://example.org/b> }"
 
     def test_text_and_base_read_as_given(self):
@@ -635,7 +679,7 @@ class TestReadableAndChecked:
 
     def test_valid_assignment_is_used_by_the_run(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:a ex:worksFor ex:Acme .")
-        q = StarQuery("SELECT ?s WHERE { ?s ex:worksFor ?o }")
+        q = StarQuery("SELECT ?s WHERE { ?s ex:worksFor ?o }", initNs={"ex": EX})
         q.initNs = {"ex": EX}
         q.data_graph = g
         q.initBindings = {"o": EX.Acme}
@@ -704,7 +748,7 @@ class TestReadableAndChecked:
 
 
 class TestCopy:
-    SELECT = "SELECT ?s WHERE { ?s ex:worksFor ?o }"
+    SELECT = "PREFIX ex: <http://example.org/> SELECT ?s WHERE { ?s ex:worksFor ?o }"
 
     def test_copy_has_the_same_parameters(self):
         g = StarGraph()
@@ -823,7 +867,6 @@ class TestCheck:
 
         text = "SELECT ?s WHERE { ?s ex:p ?o . FILTER(?z) }"
         assert StarQuery(text, initNs={"ex": EX}).check() == check_query(text, {"ex": "http://example.org/"})
-        assert StarQuery(text).check() == check_query(text)
 
     def test_syntax_problem(self):
         # construction refuses bad syntax unless custom aggregates are bound (that skips the construction check)
@@ -835,27 +878,16 @@ class TestCheck:
         result = StarQuery("SELECT ?s ?unbound WHERE { ?s <urn:p> ?o }").check()
         assert result.ok and [p.kind for p in result.warnings] == ["shape"]
 
-    def test_undeclared_prefix_without_a_graph_is_a_warning(self):
-        result = StarQuery(self.SELECT).check()
-        assert result.ok and [p.kind for p in result.warnings] == ["prefix"]
-
-    def test_prefix_resolved_by_initns_by_the_bound_graph_or_a_call_graph(self):
+    def test_the_prefixes_that_count_are_the_ones_the_object_was_made_with(self):
         assert not StarQuery(self.SELECT, initNs={"ex": EX}).check().problems
-        assert not StarQuery(self.SELECT, data_graph=_graph("")).check().problems
-        assert not StarQuery(self.SELECT).check(_graph("")).problems
-        assert not StarQuery(self.SELECT).check(initNs={"ex": EX}).problems
+        assert not StarQuery(self.SELECT, data_graph=_graph("")).check().problems  # taken from the bound graph when it was made
+        assert not StarQuery(self.SELECT, initNs={"ex": "urn:other:"}).check(initNs={"ex": EX}).problems  # the call's replaces the bound one
 
-    def test_a_graph_without_the_prefix_makes_it_an_error_as_stargraph_check_query_does(self):
+    def test_a_graph_checks_text_against_its_own_prefixes(self):
         g = StarGraph()
-        assert not StarQuery(self.SELECT).check(g).ok
-        assert g.check_query(self.SELECT) == StarQuery(self.SELECT).check(g)
-
-    def test_initns_overrides_the_graph_and_the_call_overrides_the_object(self):
-        g = StarGraph()
-        g.bind("ex", "urn:graph:")
-        text = "SELECT ?s WHERE { ?s ex:p ?o }"
-        assert StarQuery(text, initNs={"ex": EX}).check(g) == StarQuery(text).check(initNs={"ex": EX})
-        assert not StarQuery(text, initNs={"zz": EX}).check(initNs={"ex": EX}).problems
+        assert not g.check_query(self.SELECT).ok
+        g.bind("ex", EX)
+        assert g.check_query(self.SELECT).ok
 
     def test_the_text_prefix_line_wins(self):
         text = "PREFIX ex: <urn:text:>\nSELECT ?s WHERE { ?s ex:p ?o }"
@@ -870,7 +902,6 @@ class TestCheck:
     def test_update_text(self):
         q = StarQuery("INSERT DATA { <urn:s> <urn:p> <urn:o> }")
         assert q.check().form == "UPDATE" and q.check().ok
-        assert StarQuery("INSERT { ?s <urn:p> ?o } WHERE { ?s ex:q ?o }").check().warnings[0].kind == "prefix"
 
     def test_base_resolves_a_relative_iri(self):
         text = "SELECT ?s WHERE { ?s <p> <o> }"
@@ -886,9 +917,9 @@ class TestCheck:
         import pytest
 
         with pytest.raises(TypeError, match=r"StarQuery.check\(\) got unexpected option\(s\): entailment"):
-            StarQuery(self.SELECT).check(entailment="RDFS")
+            StarQuery(self.SELECT, initNs={"ex": EX}).check(entailment="RDFS")
         with pytest.raises(TypeError, match="initBindings"):
-            StarQuery(self.SELECT).check(initBindings={})
+            StarQuery(self.SELECT, initNs={"ex": EX}).check(initBindings={})
 
     def test_does_not_change_the_object_or_the_data(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:a ex:p ex:b .")

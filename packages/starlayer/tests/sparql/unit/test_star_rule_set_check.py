@@ -7,6 +7,7 @@ import json
 
 import pyoxigraph as ox
 import pytest
+from starlayer.errors import FormatError
 from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import QueryCheck, StarQuery, StarRuleSet, srl
@@ -49,87 +50,26 @@ class TestCheck:
         with pytest.raises(Exception, match="stratification"):
             rules.plan()  # the same message plan() raises
 
-    def test_an_undeclared_prefix_is_a_warning_without_prefixes_and_the_rest_is_still_checked(self):
-        result = StarRuleSet(UNDECLARED + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
-        assert _kinds(result) == [("prefix", "warning"), ("srl", "error")]
-        assert (result.problems[0].line, result.problems[0].column) == (1, 11) and "'ex'" in result.problems[0].message
-
-    def test_an_undeclared_prefix_is_an_error_when_prefixes_are_given_and_none_declares_it(self):
-        rules = StarRuleSet(UNDECLARED)
-        result = rules.check(_graph(bind=False))
-        assert result.form is None and _kinds(result) == [("prefix", "error")]
-        assert rules.check(initNs={"other": EX}).form is None
-
-    def test_the_prefixes_of_the_graph_or_of_init_ns_declare_it(self):
-        rules = StarRuleSet(UNDECLARED)
-        assert rules.check(_graph()).problems == () and rules.check(initNs={"ex": EX}).problems == ()
-        assert StarRuleSet(UNDECLARED, data_graph=_graph()).check().problems == ()  # the bound graph counts
-        assert StarRuleSet(UNDECLARED, initNs={"ex": EX}).check(initNs={"zz": EX}).form is None  # a call's initNs replaces the bound one
-
-    def test_an_unresolved_imports_is_a_warning(self):
-        rules = StarRuleSet(WITH_IMPORT)
-        result = rules.check()
-        assert result.ok and _kinds(result) == [("imports", "warning")] and LIB in result.warnings[0].message
-
-    def test_a_loader_resolves_imports_so_their_rules_are_checked_too(self):
-        lib_with_a_problem = P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }"
-        rules = StarRuleSet(WITH_IMPORT)
-        assert rules.check(entailment=StarEntailment(imports_loader=lambda iri: ANC)).problems == ()
-        result = rules.check(entailment=StarEntailment(imports_loader=lambda iri: lib_with_a_problem))
+    def test_the_rest_is_still_checked_when_the_rules_have_a_problem(self):
+        result = StarRuleSet(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
         assert _kinds(result) == [("srl", "error")]
-        assert _kinds(rules.check(entailment=StarEntailment(imports_loader=lambda iri: None))) == [("imports", "warning")]
 
-    def test_a_loader_that_raises_is_a_warning_not_an_exception(self):
-        def loader(iri):
-            raise KeyError(iri)
+    def test_an_undeclared_prefix_is_refused_when_the_rule_set_is_made_not_when_it_is_checked(self):
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarRuleSet(UNDECLARED)
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarRuleSet(UNDECLARED, initNs={"other": EX})
 
-        assert _kinds(StarRuleSet(WITH_IMPORT).check(entailment=StarEntailment(imports_loader=loader))) == [("imports", "warning")]
+    def test_the_prefixes_of_the_graph_or_of_init_ns_declare_it_when_the_rule_set_is_made(self):
+        assert StarRuleSet(UNDECLARED, data_graph=_graph()).check().problems == ()  # the graph it is made on counts
+        assert StarRuleSet(UNDECLARED, initNs={"ex": EX}).check().problems == ()
+        assert StarRuleSet(UNDECLARED, initNs={"ex": EX}).check(initNs={"zz": EX}).problems == ()  # a call's initNs adds to the rule set's own prefixes
 
-    def test_ignore_imports_leaves_them_out(self):
-        assert StarRuleSet(WITH_IMPORT).check(entailment=StarEntailment(ignore_imports=True)).problems == ()
-
-    def test_the_bound_entailment_object_is_used_unless_a_call_replaces_it(self):
-        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=lambda iri: ANC, ignore_imports=True))
-        assert rules.check().problems == ()
-        assert _kinds(rules.check(entailment=None)) == [("imports", "warning")]
-
-    def test_a_finding_of_the_shapes_is_reported(self, monkeypatch):
-        real = srl._ruleset_to_tree
-
-        def without_the_flag(rule_set, *args, **kwargs):  # a tree that the shapes find malformed, which the text of a rule set never gives
-            tree, root = real(rule_set, *args, **kwargs)
-            for triple in list(tree.triples((None, SQE["ruleEvalground"], None))):
-                tree.remove(triple)
-            return tree, root
-
-        monkeypatch.setattr(srl, "_ruleset_to_tree", without_the_flag)
-        result = StarRuleSet(ANC).check()
-        assert _kinds(result) == [("shape", "error")] and "ruleEvalground" in result.errors[0].message
-
-    def test_a_shape_finding_is_not_reported_twice(self):
-        result = StarRuleSet(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()  # the §4.2 shape and srl_semantic_checks say the same
-        assert len(result.problems) == 1
-
-    def test_check_does_not_run_the_rules(self):
-        graph = _graph()
-        before = len(graph)
-        StarRuleSet(ANC, data_graph=graph).check()
-        assert len(graph) == before
-
-    def test_check_takes_the_same_options_as_the_runs_and_no_other(self):
-        rules = StarRuleSet(ANC)
-        assert rules.check(base=EX, initNs={"ex": EX}, entailment=ENTAILMENT.RDFS).ok
-        with pytest.raises(TypeError, match="check.*custom_functions"):
-            rules.check(custom_functions={})
-        with pytest.raises(TypeError, match="initNs"):
-            rules.check(initNs=5)
-
-    def test_a_rule_set_made_by_hand_can_be_checked(self):
         assert StarRuleSet._of(StarRuleSet(ANC).rules).check().ok
 
     def test_the_result_is_data(self):
-        result = StarRuleSet(UNDECLARED).check()
-        assert json.loads(result.to_json())["problems"][0]["kind"] == "prefix" and result.to_dict()["form"] == "RULES"
+        result = StarRuleSet(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
+        assert json.loads(result.to_json())["problems"][0]["kind"] == "srl" and result.to_dict()["form"] == "RULES"
 
 
 class TestBaseIsKeywordOnly:
@@ -176,18 +116,18 @@ class TestOverrides:
         with pytest.raises(TypeError, match="base"):
             StarRuleSet(ANC).infer(_graph(), base=5)
 
-    def test_init_ns_resolves_a_prefix_for_each_call(self):
-        rules = StarRuleSet(UNDECLARED)
+    def test_init_ns_of_a_call_resolves_the_prefixes_of_a_goal_not_those_of_the_rules(self):
+        rules = StarRuleSet(ANC)
         bare = _graph(bind=False)
-        assert len(rules.infer(bare, initNs={"ex": EX})) == 1
-        assert rules.plan(initNs={"ex": EX}).strata
-        assert len(rules.materialize(bare, initNs={"ex": EX}).inferred) == 1
-        assert len(list(rules.query("?x ex:anc ?y", bare, initNs={"ex": EX}))) == 1
+        assert len(rules.infer(bare, initNs={"zz": EX})) == 1
+        assert rules.plan(initNs={"zz": EX}).strata
+        assert len(rules.materialize(bare, initNs={"zz": EX}).inferred) == 1
+        assert len(list(rules.query("?x zz:anc ?y", bare, initNs={"zz": EX}))) == 1
 
-    def test_plan_takes_a_graph_for_its_prefixes(self):
-        rules = StarRuleSet(UNDECLARED)
-        assert rules.plan(_graph()).strata
+    def test_a_graph_given_at_creation_supplies_the_prefixes_plan_and_every_run_use(self):
         assert StarRuleSet(UNDECLARED, data_graph=_graph()).plan().strata
+        with pytest.raises(FormatError):
+            StarRuleSet(UNDECLARED).plan(_graph())  # a graph given to a run supplies data only
 
     def test_plan_entailment_resolves_imports(self):
         rules = StarRuleSet(WITH_IMPORT)

@@ -170,7 +170,7 @@ def test_prebound_variables_apply() -> None:
 
 
 def test_init_ns_declares_prefixes() -> None:
-    fragment = relevant_subgraph(DATA, "SELECT ?o WHERE { :a :p ?o }", init_ns={"": "http://e/"})
+    fragment = relevant_subgraph(DATA, "SELECT ?o WHERE { :a :p ?o }", initNs={"": "http://e/"})
     assert len(fragment) == 2
 
 
@@ -178,8 +178,8 @@ def test_the_graph_method_uses_the_graphs_prefixes_and_init_ns_overrides_them() 
     graph = DATA.copy()
     graph.prefixes.update({"e": "http://e/"})
     assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }")) == 2
-    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", init_ns={"e": "http://e/"})) == 2
-    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", init_ns={"e": "http://elsewhere/"})) == 0
+    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", initNs={"e": "http://e/"})) == 2
+    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", initNs={"e": "http://elsewhere/"})) == 0
     import starlayer.sparql
 
     assert not hasattr(starlayer.sparql, "relevant_subgraph")  # a method of the graph, not a public function

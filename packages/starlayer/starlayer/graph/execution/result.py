@@ -81,7 +81,7 @@ class Row(tuple):
 
     def to_dict(self) -> dict[str, Any]:
         """Map variable name to the term, leaving unbound variables out: a whole IRI, and a literal as a dict with its value and its datatype
-        or language. What ``to_json(typed=True, prefixes="full")`` writes."""
+        or language. What ``to_json(typed=True, iris="full")`` writes."""
         from starlayer.graph.qnames import JsonTerms
 
         return self._dict(JsonTerms(self._prefixes, typed=True, full=True, blanks=self._blanks))
@@ -89,12 +89,12 @@ class Row(tuple):
     def _dict(self, terms: Any) -> dict[str, Any]:
         return {n: terms(v) for n, v in zip(self._names, self, strict=True) if v is not None}
 
-    def to_json(self, indent: int | None = 2, typed: bool = False, prefixes: Any = False) -> str:
+    def to_json(self, indent: int | None = 2, typed: bool = False, iris: str = "short") -> str:
         """The row as JSON text, with each literal as its text and each IRI abbreviated with the prefixes of the queried graph. ``typed=True``
-        and ``prefixes="full"`` together write what ``to_dict`` returns. (A row has no place for a prefix map, so ``True`` is the same as ``False``.)"""
-        from starlayer.graph.qnames import JsonTerms, prefixes_option
+        and ``iris="full"`` together write what ``to_dict`` returns. (A row has no place for a prefix map, so ``True`` is the same as ``False``.)"""
+        from starlayer.graph.qnames import JsonTerms, iris_option
 
-        full, _with_map = prefixes_option(prefixes)
+        full = iris_option(iris)[0]
         return json.dumps(self._dict(JsonTerms(self._prefixes, typed, full, self._blanks)), indent=indent, ensure_ascii=False)
 
 
@@ -274,7 +274,7 @@ class Result:
     def to_dict(self) -> dict[str, Any]:
         """The whole result as plain Python values, with whole IRIs and each literal as a dict with its datatype or language:
         ``{"variables", "rows"}`` for SELECT (see ``Row.to_dict``), ``{"boolean"}`` for ASK, ``{"triples"}`` (three terms each) for CONSTRUCT
-        and DESCRIBE. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        and DESCRIBE. ``to_json(typed=True, iris="full")`` writes the same."""
         return self._dict(False, True)
 
     def _dict(self, prefixes: Any, typed: bool, full: bool = True) -> dict[str, Any]:
@@ -289,45 +289,45 @@ class Result:
             out = {"triples": [[terms(t) for t in triple] for triple in self.triples]}
         return {"prefixes": terms.mapping(), **out} if prefixes else out
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The result as JSON text for reading: a literal as its text, an IRI abbreviated with the prefixes of the queried graph. ``prefixes=True``
-        adds a ``"prefixes"`` entry saying what the ones used stand for; ``typed=True`` and ``prefixes="full"`` together write what ``to_dict``
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The result as JSON text for reading: a literal as its text, an IRI abbreviated with the prefixes of the queried graph. ``prefix_map=True``
+        adds a ``"prefixes"`` entry saying what the ones used stand for; ``typed=True`` and ``iris="full"`` together write what ``to_dict``
         returns. ``serialize(format="json")`` writes the standard SPARQL results JSON instead."""
-        from starlayer.graph.qnames import prefixes_option
+        from starlayer.graph.qnames import iris_option
 
-        full, with_map = prefixes_option(prefixes)
+        full, with_map = iris_option(iris, prefix_map)
         return json.dumps(self._dict(with_map, typed, full), indent=indent, ensure_ascii=False)
 
-    def _table_cells(self, prefixes: Any, what: str, skip_language: bool = False) -> tuple[list[str], list[list[str]]]:
+    def _table_cells(self, iris: str, what: str, skip_language: bool = False) -> tuple[list[str], list[list[str]]]:
         """The header and the rows that ``to_table()`` and ``to_csv()`` write: the SELECT variables and rows, ``subject``, ``predicate`` and ``object`` for a
         CONSTRUCT or DESCRIBE, ``boolean`` for ASK."""
         from starlayer.graph.qnames import JsonTerms
         from starlayer.graph.show import tabular_full
 
-        terms = JsonTerms(self._prefixes, full=tabular_full(prefixes, what), blanks=self._blanks, tagged=not skip_language)
+        terms = JsonTerms(self._prefixes, full=tabular_full(iris, what), blanks=self._blanks, tagged=not skip_language)
         if self.type == "ASK":
             return ["boolean"], [["true" if self.askAnswer else "false"]]
         if self.type == "SELECT":
             return [v.value for v in self.vars], [["" if v is None else terms(v) for v in row] for row in self._read_rows()]
         return ["subject", "predicate", "object"], [[terms(t) for t in triple] for triple in self.triples]
 
-    def to_table(self, prefixes: Any = False, skip_language: bool = False) -> str:
+    def to_table(self, iris: str = "short", skip_language: bool = False) -> str:
         """The result as aligned text for reading: a header, a rule and one line for each SELECT row (an unbound variable is blank), the
         subject, predicate and object of each CONSTRUCT or DESCRIBE triple, or ``true`` or ``false`` for ASK. IRIs are abbreviated with the
-        prefixes of the queried graph; ``prefixes="full"`` writes them whole. A language-tagged literal is written ``"text"@lang`` (with its
+        prefixes of the queried graph; ``iris="full"`` writes them whole. A language-tagged literal is written ``"text"@lang`` (with its
         base direction, ``"text"@lang--dir``); ``skip_language=True`` writes its text alone."""
         from starlayer.graph.show import table_text
 
-        header, body = self._table_cells(prefixes, "a table", skip_language)
+        header, body = self._table_cells(iris, "a table", skip_language)
         return body[0][0] if self.type == "ASK" else table_text(header, body)
 
-    def to_csv(self, prefixes: Any = False, skip_language: bool = False) -> str:
+    def to_csv(self, iris: str = "short", skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a header line and one line for each SELECT row or CONSTRUCT or DESCRIBE triple, or a ``boolean`` column holding
-        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph; ``prefixes="full"`` writes them whole; a language-tagged
+        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph; ``iris="full"`` writes them whole; a language-tagged
         literal is written ``"text"@lang`` unless ``skip_language=True``. ``serialize(format="csv")`` writes the standard SPARQL results CSV instead (whole IRIs)."""
         from starlayer.graph.show import csv_text
 
-        return csv_text(*self._table_cells(prefixes, "a CSV", skip_language))
+        return csv_text(*self._table_cells(iris, "a CSV", skip_language))
 
     # ---- writing ------------------------------------------------------------------------------------------------
     def serialize(self, destination: Any = None, format: Any = None, **options: Any) -> str | None:  # noqa: A002

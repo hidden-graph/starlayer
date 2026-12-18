@@ -33,6 +33,8 @@ implementation *can* do that this module provides:
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import StarPrefixes
+
 from starlayer.help import documented
 
 from typing import Any
@@ -128,11 +130,8 @@ def _bind_derived_namespaces(graph: Any, *sources: Any) -> None:
     of them), then the prefixes of ``sources`` in the order given, first bound wins."""
     for prefix, namespace in (("sh", _SH), ("prof", "http://www.w3.org/ns/dx/prof/"), ("dcterms", "http://purl.org/dc/terms/")):
         graph.prefixes[prefix] = namespace
-    for source in sources:
-        if source is None:
-            continue
-        for prefix, namespace in source.namespaces():
-            graph.prefixes.setdefault(prefix, namespace)
+    for prefix, namespace in StarPrefixes.of_graphs(*sources).items():
+        graph.prefixes.setdefault(prefix, namespace)
 
 
 def _iri(value: Any) -> Any:
