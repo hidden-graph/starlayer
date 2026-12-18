@@ -387,7 +387,7 @@ def test_a_value_check_is_conforms_and_its_results_as_dict_and_json():
     whole = found.to_dict()
     assert whole["conforms"] is False and whole["results"][0]["focus"] == "http://example.org/Ann"
     assert json.loads(found.to_json())["results"][0]["path"] == "ex:age"
-    assert json.loads(found.to_json(typed=True, prefixes="full")) == whole
+    assert json.loads(found.to_json(typed=True, iris="full")) == whole
     assert check(EX.Rex).to_dict() == {"conforms": True, "results": []}
     table = found.to_table().splitlines()
     assert table[0].split() == ["severity", "focus", "path", "value", "component", "message"] and table[2].split()[:3] == ["Violation", "ex:Ann", "ex:age"]

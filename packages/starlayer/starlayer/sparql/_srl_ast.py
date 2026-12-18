@@ -403,25 +403,25 @@ class RulePlan:
     def _show_prefixes(self) -> Any:
         return self._prefixes or None
 
-    def to_csv(self, prefixes: Any = False) -> str:
+    def to_csv(self, iris: str = "short") -> str:
         """The cells of ``to_table()`` as CSV text; the ``depends on`` cell holds the rules and their edge labels, as in the table."""
         from starlayer.graph.show import csv_text
 
-        return csv_text(*self._table_rows(prefixes, "a CSV"))
+        return csv_text(*self._table_rows(iris, "a CSV"))
 
-    def to_table(self, prefixes: Any = False) -> str:
+    def to_table(self, iris: str = "short") -> str:
         """The plan as aligned text for reading: one line for each rule, in the order they run: its stratum, whether it runs ``once`` or is ``repeat``ed to a fixpoint,
         the rule (its IRI, else ``R1``, ``R2``, ... by position) and the rules it depends on, each with its edge label (``open`` or ``closed``). IRIs are written with
-        the prefixes of the rule set's text; ``prefixes="full"`` writes them whole."""
+        the prefixes of the rule set's text; ``iris="full"`` writes them whole."""
         from starlayer.graph.show import table_text
 
-        return table_text(*self._table_rows(prefixes, "a table"))
+        return table_text(*self._table_rows(iris, "a table"))
 
-    def _table_rows(self, prefixes: Any, what: str) -> tuple[list[str], list[list[str]]]:
+    def _table_rows(self, iris: str, what: str) -> tuple[list[str], list[list[str]]]:
         from starlayer.graph.qnames import JsonTerms
         from starlayer.graph.show import tabular_full
 
-        terms = JsonTerms(self._prefixes or None, full=tabular_full(prefixes, what))
+        terms = JsonTerms(self._prefixes or None, full=tabular_full(iris, what))
         every = {r.index: r for stratum in self.strata for r in (*stratum.run_once, *stratum.general)}
 
         def label(rule: PlanRule) -> str:

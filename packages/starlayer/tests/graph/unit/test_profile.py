@@ -159,8 +159,8 @@ def _shown(p, **options):
 
 
 def _agrees(p):
-    """``to_dict`` is what ``to_json(typed=True, prefixes="full")`` writes (appendix E)."""
-    assert _shown(p, typed=True, prefixes="full") == p.to_dict()
+    """``to_dict`` is what ``to_json(typed=True, iris="full")`` writes (appendix E)."""
+    assert _shown(p, typed=True, iris="full") == p.to_dict()
     return p.to_dict()
 
 
@@ -184,19 +184,19 @@ def test_iris_are_abbreviated_with_the_prefixes_of_the_graph_the_profile_came_fr
 
 def test_the_prefix_map_and_full_iris():
     p = _people().profile()
-    with_map = _shown(p, prefixes=True)
+    with_map = _shown(p, prefix_map=True)
     assert list(with_map)[0] == "prefixes" and with_map["prefixes"] == {"ex": "http://example.org/"}
     assert {k: v for k, v in with_map.items() if k != "prefixes"} == _shown(p)
-    full = _shown(p, prefixes="full")
+    full = _shown(p, iris="full")
     assert "prefixes" not in full and full["classes"] == {"http://example.org/Person": 2}
-    assert full["instances"] == {"http://example.org/Person": ["http://example.org/a", "http://example.org/b"]} and "ex:" not in p.to_json(prefixes="full")
+    assert full["instances"] == {"http://example.org/Person": ["http://example.org/a", "http://example.org/b"]} and "ex:" not in p.to_json(iris="full")
 
 
 def test_a_profile_keeps_the_prefixes_it_was_made_with():
     g = _people()
     p = g.profile()
     g.bind("ex", "http://other.example/", override=True)
-    assert _shown(p)["classes"] == {"ex:Person": 2} and _shown(p, prefixes=True)["prefixes"] == {"ex": "http://example.org/"}
+    assert _shown(p)["classes"] == {"ex:Person": 2} and _shown(p, prefix_map=True)["prefixes"] == {"ex": "http://example.org/"}
 
 
 def test_datatypes_are_abbreviated_when_their_prefix_is_bound():
@@ -247,7 +247,7 @@ def test_a_dataset_profile_writes_each_graph_in_full():
     assert g["class_properties"]["ex:Person"][0]["property"] == "ex:name" and g["class_properties"]["ex:Person"][0]["datatypes"] == [f"<{RDF_TYPE[:-4]}langString>"]
     assert shown["graphs"]["ex:empty"] == {"classes": {}, "properties": {}, "subjects": [], "instances": {}, "types": {}, "class_properties": {}}
     assert shown["graphs"]["DEFAULT"]["instances"] == {"ex:Person": ["ex:a"]}
-    assert _shown(d.profile(), prefixes=True)["prefixes"] == {"ex": "http://example.org/"}
+    assert _shown(d.profile(), prefix_map=True)["prefixes"] == {"ex": "http://example.org/"}
     assert _shown(profile(d))["classes"] == {"ex:Agent": 1, "ex:Person": 2}
 
 

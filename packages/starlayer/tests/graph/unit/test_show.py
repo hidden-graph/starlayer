@@ -40,8 +40,8 @@ def node(name: str) -> ox.NamedNode:
 
 
 def agrees(obj) -> dict:
-    """``to_dict`` is what ``to_json(typed=True, prefixes="full")`` writes."""
-    assert json.loads(obj.to_json(typed=True, prefixes="full")) == obj.to_dict()
+    """``to_dict`` is what ``to_json(typed=True, iris="full")`` writes."""
+    assert json.loads(obj.to_json(typed=True, iris="full")) == obj.to_dict()
     return obj.to_dict()
 
 
@@ -95,11 +95,11 @@ def test_a_form_its_data_and_a_search_are_whole_in_to_dict_and_abbreviated_in_to
     assert whole["data"]["focus_node"] == EX + "ada" and whole["shape"] == EX + "P"
     shown = json.loads(form.to_json())
     assert shown["data"]["focus_node"] == "ex:ada" and shown["shape"] == "ex:P"
-    assert json.loads(form.to_json(prefixes=True))["prefixes"] == {"ex": EX}
+    assert json.loads(form.to_json(prefix_map=True))["prefixes"] == {"ex": EX}
     assert agrees(form.data)["focus_node"] == EX + "ada" and json.loads(form.data.to_json())["focus_node"] == "ex:ada"
     found = form.search("ex:name", "")
     agrees(found)
-    assert json.loads(found.to_json(prefixes=True)).get("prefixes", {}) in ({}, {"ex": EX})
+    assert json.loads(found.to_json(prefix_map=True)).get("prefixes", {}) in ({}, {"ex": EX})
 
 
 def test_a_processor_and_an_endpoint_write_their_settings_and_never_the_credentials():
@@ -152,12 +152,12 @@ def test_a_widget_selection_and_a_trace_are_tables():
     selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     lines = selection.to_table().splitlines()
     assert lines[0].split() == ["path", "value", "widget"] and lines[2].split()[:2] == ["ex:birthday", "(any"]
-    assert "shui:DatePickerEditor" in selection.to_table() and "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_table(prefixes="full")
+    assert "shui:DatePickerEditor" in selection.to_table() and "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_table(iris="full")
     trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     rows = [line.split() for line in trace.to_table().splitlines()]
     assert rows[0] == ["widget", "score", "outcome"] and rows[2] == ["shui:DatePickerEditor", "10", "selected"]  # (the W3C score for a date: the baseline adds none)
-    with pytest.raises(ValueError, match="no place for the prefix map"):
-        trace.to_table(prefixes=True)
+    with pytest.raises(TypeError):  # a table has no place for the prefix map
+        trace.to_table(prefix_map=True)
 
 
 def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv():
@@ -170,11 +170,11 @@ def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv()
     selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     rows = list(csv.reader(io.StringIO(selection.to_csv())))
     assert rows[0] == ["path", "value", "widget"] and rows[1] == ["ex:birthday", "(any value)", "shui:DatePickerEditor"]
-    assert "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_csv(prefixes="full")
+    assert "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_csv(iris="full")
     trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     assert list(csv.reader(io.StringIO(trace.to_csv())))[:2] == [["widget", "score", "outcome"], ["shui:DatePickerEditor", "10", "selected"]]
-    with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
-        trace.to_csv(prefixes=True)
+    with pytest.raises(TypeError):  # a CSV has no place for the prefix map
+        trace.to_csv(prefix_map=True)
 
 
 def test_a_result_writes_the_cells_of_its_table_as_csv():
@@ -182,11 +182,11 @@ def test_a_result_writes_the_cells_of_its_table_as_csv():
     graph.parse(data='@prefix ex: <http://example.org/> . ex:a ex:name "a, \\"b\\"" ; ex:n 1 .', format="turtle")
     found = graph.query("SELECT ?s ?n WHERE { ?s ex:name ?n }")
     assert found.to_csv() == 's,n\nex:a,"a, ""b"""\n'
-    assert found.to_csv(prefixes="full") == 's,n\nhttp://example.org/a,"a, ""b"""\n'
+    assert found.to_csv(iris="full") == 's,n\nhttp://example.org/a,"a, ""b"""\n'
     assert graph.query("ASK { ?s ex:n 1 }").to_csv() == "boolean\ntrue\n"
     assert graph.query("CONSTRUCT { ?s ex:q ?o } WHERE { ?s ex:n ?o }").to_csv() == "subject,predicate,object\nex:a,ex:q,1\n"
-    with pytest.raises(ValueError, match="CSV has no place for the prefix map"):
-        found.to_csv(prefixes=True)
+    with pytest.raises(TypeError):  # a CSV has no place for the prefix map
+        found.to_csv(prefix_map=True)
 
 
 def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():

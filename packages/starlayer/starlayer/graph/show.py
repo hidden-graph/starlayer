@@ -2,7 +2,7 @@
 mixin that gives an object the two methods.
 
 ``to_dict()`` is the whole object with whole IRIs and each literal as a dict with its datatype or language; ``to_json()`` is the same for reading (IRIs abbreviated with the
-prefixes of ``_show_prefixes()``, literals as text), and ``typed=True`` with ``prefixes="full"`` makes it equal to ``to_dict()``. A graph held by an object is left out: it is shown with ``serialize()``.
+prefixes of ``_show_prefixes()``, literals as text), and ``typed=True`` with ``iris="full"`` makes it equal to ``to_dict()``. A graph held by an object is left out: it is shown with ``serialize()``.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.graph.config import DEFAULT_PREFIXES
-from starlayer.graph.qnames import JsonTerms, prefixes_option
+from starlayer.graph.qnames import JsonTerms, iris_option
 
 _OMIT = object()
 
@@ -58,9 +58,9 @@ def _record(items: Any, terms: JsonTerms) -> dict[str, Any]:
     return {name: v for name, v in out.items() if v is not _OMIT}
 
 
-def show_dict(obj: Any, prefixes: Any, typed: bool, base: Mapping[str, str] | None = None, blanks: Any = None) -> dict[str, Any]:
-    """``obj`` as plain Python values, with the prefix map added when ``prefixes`` is ``True``; ``blanks`` is the ``BlankLabels`` of the graph the object was read from."""
-    full, with_map = prefixes_option(prefixes)
+def show_dict(obj: Any, iris: str, prefix_map: bool, typed: bool, base: Mapping[str, str] | None = None, blanks: Any = None) -> dict[str, Any]:
+    """``obj`` as plain Python values, with the prefix map added when ``prefix_map`` is ``True``; ``blanks`` is the ``BlankLabels`` of the graph the object was read from."""
+    full, with_map = iris_option(iris, prefix_map)
     terms = JsonTerms(DEFAULT_PREFIXES if base is None else base, typed, full, blanks)
     out = plain(obj, terms)
     return {"prefixes": terms.mapping(), **out} if with_map else out
@@ -76,12 +76,12 @@ class Showable:
         return None
 
     def to_dict(self) -> dict[str, Any]:
-        """The whole object as plain Python values, with whole IRIs and each literal as a dict with its datatype or language. ``to_json(typed=True, prefixes="full")`` writes the same."""
-        return show_dict(self, "full", True, self._show_prefixes(), self._show_blanks())
+        """The whole object as plain Python values, with whole IRIs and each literal as a dict with its datatype or language. ``to_json(typed=True, iris="full")`` writes the same."""
+        return show_dict(self, "full", False, True, self._show_prefixes(), self._show_blanks())
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The object as JSON text for reading: IRIs abbreviated with the prefixes in use, literals as text. ``prefixes=True`` adds the prefix map; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
-        return json.dumps(show_dict(self, prefixes, typed, self._show_prefixes(), self._show_blanks()), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The object as JSON text for reading: IRIs abbreviated with the prefixes in use, literals as text. ``prefix_map=True`` adds the prefix map; ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns."""
+        return json.dumps(show_dict(self, iris, prefix_map, typed, self._show_prefixes(), self._show_blanks()), indent=indent, ensure_ascii=False)
 
 
 def table_text(header: list[str], body: list[list[str]]) -> str:
@@ -104,12 +104,9 @@ def csv_text(header: list[str], body: list[list[str]]) -> str:
     return out.getvalue()
 
 
-def tabular_full(prefixes: Any, what: str = "a table") -> bool:
-    """Whether ``prefixes`` asks for whole IRIs in a table or CSV (``"full"``); the prefix map itself (``True``) has no place in either."""
-    full, with_map = prefixes_option(prefixes)
-    if with_map:
-        raise ValueError(f"{what} has no place for the prefix map: use prefixes=False or 'full'")
-    return full
+def tabular_full(iris: str, what: str = "a table") -> bool:
+    """Whether ``iris`` asks for whole IRIs in a table or CSV (``"full"``); a table or CSV has no place for the prefix map, so they take no ``prefix_map``."""
+    return iris_option(iris)[0]
 
 
 def showable(cls: Any) -> Any:

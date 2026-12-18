@@ -388,7 +388,7 @@ class TestToDictAndToJson:
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}
         assert shown["data_graph"] == {"type": "StarGraph", "triples": 2}
         assert StarQuery("ASK {}", entailment=[ENTAILMENT.RDFS]).to_dict()["entailment"] == ["http://www.w3.org/ns/entailment/RDFS"]  # a shorthand lists its regimes
-        assert json.loads(q.to_json(typed=True, prefixes="full")) == shown
+        assert json.loads(q.to_json(typed=True, iris="full")) == shown
 
     def test_a_dataset_is_described_by_its_quads_and_to_json_reads_back(self):
         import json

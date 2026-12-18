@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
-from starlayer.graph.qnames import JsonTerms, graph_blank_labels, prefixes_option
+from starlayer.graph.qnames import JsonTerms, graph_blank_labels, iris_option
 from starlayer.graph.show import showable
 from starlayer.shacl.engine.terms import SH, engine_view, to_engine
 from starlayer.shacl.report_results import (
@@ -136,11 +136,11 @@ class ValidationReport:
     def to_dict(self) -> dict[str, Any]:
         """The whole report as plain Python values: ``conforms``, the severities the report says count against conformance
         (``conformance_disallows``, most severe first, left out when the report names none) and the ``results`` as ``ReportResult.to_dict``
-        writes them. ``to_json(typed=True, prefixes="full")`` writes the same."""
-        return self._dict("full", True)
+        writes them. ``to_json(typed=True, iris="full")`` writes the same."""
+        return self._dict("full", False, True)
 
-    def _dict(self, prefixes: Any, typed: bool) -> dict[str, Any]:
-        full, with_map = prefixes_option(prefixes)
+    def _dict(self, iris: str, prefix_map: bool, typed: bool) -> dict[str, Any]:
+        full, with_map = iris_option(iris, prefix_map)
         terms = JsonTerms(getattr(self.report_graph, "prefixes", None), typed, full, graph_blank_labels(self.report_graph))
         out: dict[str, Any] = {"conforms": self.conforms}
         disallows = {severity_name(o): o for o in engine_view(self.report_graph, "report graph").objects(None, SH.conformanceDisallows)}
@@ -149,28 +149,28 @@ class ValidationReport:
         out["results"] = [r._dict(terms) for r in self.results]
         return {"prefixes": terms.mapping(), **out} if with_map else out
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The report as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefixes=True`` adds the prefix map.
-        ``typed=True`` and ``prefixes="full"`` together write what ``to_dict`` returns (see ``ReportResult.to_json``)."""
-        return json.dumps(self._dict(prefixes, typed), indent=indent, ensure_ascii=False)
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The report as JSON text for reading, IRIs abbreviated with the prefixes of the report graph; ``prefix_map=True`` adds the prefix map.
+        ``typed=True`` and ``iris="full"`` together write what ``to_dict`` returns (see ``ReportResult.to_json``)."""
+        return json.dumps(self._dict(iris, prefix_map, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
+    def to_table(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
         """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
         severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
-        (``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
+        (``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
         ``skip_language=True`` writes its text alone."""
-        return self._write(results_table, prefixes, "a table", annotations, skip_language)
+        return self._write(results_table, iris, "a table", annotations, skip_language)
 
-    def to_csv(self, prefixes: Any = False, annotations: bool = True, skip_language: bool = False) -> str:
+    def to_csv(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
-        IRIs are abbreviated with the prefixes of the report graph; ``prefixes="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
+        IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
         a language-tagged value is written ``"text"@lang`` unless ``skip_language=True``."""
-        return self._write(results_csv, prefixes, "a CSV", annotations, skip_language)
+        return self._write(results_csv, iris, "a CSV", annotations, skip_language)
 
-    def _write(self, write: Any, prefixes: Any, what: str, annotations: bool, skip_language: bool = False) -> str:
+    def _write(self, write: Any, iris: str, what: str, annotations: bool, skip_language: bool = False) -> str:
         from starlayer.graph.show import tabular_full
 
-        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=tabular_full(prefixes, what), blanks=graph_blank_labels(self.report_graph), tagged=not skip_language)
+        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=tabular_full(iris, what), blanks=graph_blank_labels(self.report_graph), tagged=not skip_language)
         return write(self.results, terms, annotations=annotations)
 
     @documented(group="Results")
@@ -237,7 +237,7 @@ class CheckedInferenceResult(RulesResult):
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """What ``to_dict()`` and ``to_json()`` write: the ``validation``. The inferred triples are a graph, shown with ``inferred_graph.serialize()``."""
-        return {"validation": self.validation._dict("full" if terms.full else False, terms.typed)}
+        return {"validation": self.validation._dict("full" if terms.full else "short", False, terms.typed)}
 
 
 # EvaluationResult/SubgraphExtractionResult were removed - evaluate()/

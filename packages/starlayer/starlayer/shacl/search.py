@@ -94,7 +94,7 @@ class SearchResult:
     _words: Any = None
 
     def to_dict(self) -> dict[str, Any]:
-        """The result as plain Python values, with whole IRIs and typed literals. ``too_many`` and ``too_short`` are there only when true. ``to_json(typed=True, prefixes="full")`` writes the same."""
+        """The result as plain Python values, with whole IRIs and typed literals. ``too_many`` and ``too_short`` are there only when true. ``to_json(typed=True, iris="full")`` writes the same."""
         return self._dict(Shown(None, True))
 
     def _dict(self, words: Any) -> dict[str, Any]:
@@ -111,11 +111,11 @@ class SearchResult:
             out["too_short"] = True
         return out
 
-    def to_json(self, indent: int | None = 2, prefixes: Any = False, typed: bool = False) -> str:
-        """The result as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefixes=True`` adds the prefixes used; ``typed=True`` with ``prefixes="full"`` writes what ``to_dict`` returns."""
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The result as JSON text for reading: IRIs abbreviated with the prefixes of the graphs, a literal as text. ``prefix_map=True`` adds the prefixes used; ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns."""
         from starlayer.shacl.form import _graph_prefixes
 
-        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, prefixes, typed)
+        return dump(self._dict, self._words, lambda: _graph_prefixes(self._words), indent, iris, prefix_map, typed)
 
 
 def _value_dict(words: Any, value: SearchValue) -> dict[str, Any]:

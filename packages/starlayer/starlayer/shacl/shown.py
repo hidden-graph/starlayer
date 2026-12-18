@@ -1,7 +1,7 @@
 """How a form, its data or a search writes its terms for ``to_dict()`` / ``to_json()`` (appendix E): whole IRIs, or abbreviated with the prefixes of the data and shapes graphs, and a literal as text or as a dict.
 
-``to_dict()`` is the whole object: whole IRIs and typed literals. ``to_json(prefixes=False, typed=False)`` abbreviates and writes a literal as its text; ``prefixes=True`` adds the prefixes the output uses;
-``typed=True`` with ``prefixes="full"`` writes what ``to_dict()`` returns.
+``to_dict()`` is the whole object: whole IRIs and typed literals. ``to_json(iris="short", prefix_map=False, typed=False)`` abbreviates and writes a literal as its text; ``prefix_map=True`` adds the prefixes the output uses;
+``typed=True`` with ``iris="full"`` writes what ``to_dict()`` returns.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
-from starlayer.graph.qnames import prefixes_option
+from starlayer.graph.qnames import iris_option
 from starlayer.shacl.engine.terms import Literal, text
 
 _NAME = re.compile(r"([A-Za-z][\w-]*):(?!//)\S*")
@@ -83,10 +83,10 @@ def used_prefixes(out: Any, prefixes: dict[str, str]) -> dict[str, str]:
     return {p: str(prefixes[p]) for p in sorted(found)}
 
 
-def dump(build: Any, words: Any, prefix_map: Any, indent: int | None, prefixes: Any, typed: bool) -> str:
-    """JSON text of ``build(shown)``: ``words`` is the abbreviating ``Words`` and ``prefix_map()`` the prefixes it reads from."""
-    full, with_map = prefixes_option(prefixes)
+def dump(build: Any, words: Any, prefix_source: Any, indent: int | None, iris: str, prefix_map: bool, typed: bool) -> str:
+    """JSON text of ``build(shown)``: ``words`` is the abbreviating ``Words`` and ``prefix_source()`` the prefixes it reads from."""
+    full, with_map = iris_option(iris, prefix_map)
     out = build(Shown(None if full else words, typed))
     if with_map:
-        out = {"prefixes": used_prefixes(out, prefix_map()), **out}
+        out = {"prefixes": used_prefixes(out, prefix_source()), **out}
     return json.dumps(out, indent=indent, ensure_ascii=False)

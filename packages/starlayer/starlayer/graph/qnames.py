@@ -102,16 +102,14 @@ def n3(prefixes: dict[str, str], term: Any) -> str:
     raise TypeError(f"not an RDF term: {type(term).__name__}")
 
 
-def prefixes_option(value: Any) -> tuple[bool, bool]:
-    """Read the ``prefixes`` option of ``to_json`` and ``to_table``: ``False`` abbreviates IRIs, ``True`` abbreviates them and adds the
-    prefix map, ``"full"`` writes whole IRIs. Returns ``(full, with_map)``."""
-    if value is False or value is None:
-        return False, False
-    if value is True:
-        return False, True
-    if value == "full":
-        return True, False
-    raise ValueError(f"prefixes must be False, True or 'full', not {value!r}")
+def iris_option(iris: Any, prefix_map: Any = False) -> tuple[bool, bool]:
+    """Read the ``iris`` and ``prefix_map`` options of ``to_json``, ``to_table`` and ``to_csv``: ``iris="short"`` abbreviates IRIs with the prefixes
+    in use, ``"full"`` writes whole IRIs; ``prefix_map=True`` adds the map of the prefixes the output uses. Returns ``(full, with_map)``."""
+    if iris not in ("short", "full"):
+        raise ValueError(f"iris must be 'short' or 'full', not {iris!r}")
+    if not isinstance(prefix_map, bool):
+        raise ValueError(f"prefix_map must be True or False, not {prefix_map!r}")
+    return iris == "full", prefix_map
 
 
 class BlankLabels:

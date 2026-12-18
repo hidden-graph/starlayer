@@ -119,7 +119,7 @@ def test_a_select_result_is_its_variables_and_rows_as_text_to_dict_with_whole_ir
     result = _people().query("PREFIX ex: <http://example.org/> SELECT ?who ?name ?nick WHERE { ?who ex:name ?name . OPTIONAL { ?who ex:nick ?nick } }")
     assert result.to_dict() == {"variables": ["who", "name", "nick"], "rows": [{"who": "http://example.org/alice", "name": {"value": "Alice", "language": "en"}}]}
     assert json.loads(result.to_json()) == {"variables": ["who", "name", "nick"], "rows": [{"who": "ex:alice", "name": "Alice"}]}
-    assert json.loads(result.to_json(typed=True, prefixes="full")) == result.to_dict()
+    assert json.loads(result.to_json(typed=True, iris="full")) == result.to_dict()
     assert "\n" in result.to_json() and "\n" not in result.to_json(indent=None)
 
 
@@ -129,8 +129,9 @@ def test_a_row_is_its_bound_variables_and_an_unprefixed_iri_is_in_angle_brackets
     row = g.query("SELECT ?o WHERE { ?s ?p ?o }").rows[0]
     assert row.to_dict() == {"o": "http://nowhere.test/b"}
     assert json.loads(row.to_json()) == {"o": "<http://nowhere.test/b>"}
-    assert json.loads(row.to_json(prefixes="full")) == row.to_dict()
-    assert json.loads(row.to_json(prefixes=True)) == json.loads(row.to_json())  # a row has no place for a prefix map
+    assert json.loads(row.to_json(iris="full")) == row.to_dict()
+    with pytest.raises(TypeError):  # a row has no place for a prefix map
+        row.to_json(prefix_map=True)
 
 
 def test_an_ask_result_is_a_boolean_and_a_construct_result_is_triples_as_text():
@@ -152,11 +153,11 @@ def test_prefixes_true_adds_the_prefixes_used_and_only_those():
     g = _people()
     g.bind("unused", "http://unused.test/")
     result = g.query("PREFIX ex: <http://example.org/> SELECT ?o WHERE { ?s ex:knows ?o }")
-    assert json.loads(result.to_json(prefixes=True)) == {"prefixes": {"ex": "http://example.org/"}, "variables": ["o"], "rows": [{"o": "ex:bob"}]}
+    assert json.loads(result.to_json(prefix_map=True)) == {"prefixes": {"ex": "http://example.org/"}, "variables": ["o"], "rows": [{"o": "ex:bob"}]}
     assert "prefixes" not in json.loads(result.to_json()) and "prefixes" not in result.to_dict()
-    assert "prefixes" not in json.loads(result.to_json(prefixes="full"))
-    with pytest.raises(ValueError, match="prefixes must be"):
-        result.to_json(prefixes="short")
+    assert "prefixes" not in json.loads(result.to_json(iris="full"))
+    with pytest.raises(ValueError, match="iris must be"):
+        result.to_json(iris="abbreviated")
 
 
 def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
@@ -167,7 +168,7 @@ def test_typed_writes_a_literal_with_its_datatype_language_and_direction():
     assert {"o": {"value": "5", "datatype": "http://www.w3.org/2001/XMLSchema#integer"}} in g.query("SELECT ?o WHERE { ?s ?p ?o }").to_dict()["rows"]
     assert {"o": {"value": "x"}} in rows
     assert {"o": {"value": "hi", "language": "en", "direction": "ltr"}} in rows
-    assert json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(prefixes=True, typed=True))["prefixes"]["xsd"] == "http://www.w3.org/2001/XMLSchema#"
+    assert json.loads(g.query("SELECT ?o WHERE { ?s ?p ?o }").to_json(prefix_map=True, typed=True))["prefixes"]["xsd"] == "http://www.w3.org/2001/XMLSchema#"
 
 
 def test_a_select_result_is_an_aligned_table_with_blank_cells_for_unbound_variables():
@@ -195,7 +196,7 @@ def test_a_line_break_in_a_literal_is_shown_as_backslash_n_so_the_columns_stay_a
 def test_a_table_with_prefixes_full_writes_whole_iris_and_has_no_place_for_the_prefix_map():
     g = _people()
     result = g.query("PREFIX ex: <http://example.org/> SELECT ?who ?name WHERE { ?who ex:name ?name }")
-    with pytest.raises(ValueError, match="no place for the prefix map"):
-        result.to_table(prefixes=True)
-    assert result.to_table(prefixes="full", skip_language=True).splitlines() == ["who                       name", "------------------------  -----", "http://example.org/alice  Alice"]
+    with pytest.raises(TypeError):  # a table has no place for the prefix map
+        result.to_table(prefix_map=True)
+    assert result.to_table(iris="full", skip_language=True).splitlines() == ["who                       name", "------------------------  -----", "http://example.org/alice  Alice"]
     assert result.to_table().splitlines()[-1] == 'ex:alice  "Alice"@en'

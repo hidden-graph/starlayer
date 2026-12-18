@@ -24,7 +24,7 @@ def test_a_plan_is_a_table_with_one_line_for_each_rule_and_what_it_depends_on():
         ["0", "repeat", "ex:R3", "ex:R1", "(open)"],
         ["1", "repeat", "R2", "ex:R3", "(closed)"],
     ]
-    assert "http://example.org/R3" in plan.to_table(prefixes="full")
+    assert "http://example.org/R3" in plan.to_table(iris="full")
 
 
 def test_a_plan_writes_the_cells_of_its_table_as_csv():
@@ -35,7 +35,7 @@ def test_a_plan_writes_the_cells_of_its_table_as_csv():
         "0,repeat,ex:R3,ex:R1 (open)",
         "1,repeat,R2,ex:R3 (closed)",
     ]
-    assert "http://example.org/R3" in plan.to_csv(prefixes="full")
+    assert "http://example.org/R3" in plan.to_csv(iris="full")
 
 
 def test_a_plan_and_a_rule_set_are_dict_and_json():
@@ -43,10 +43,10 @@ def test_a_plan_and_a_rule_set_are_dict_and_json():
     plan = ruleset.plan()
     assert plan.to_dict()["strata"][0]["general"][0]["id"] == "http://example.org/R1"
     assert json.loads(plan.to_json())["strata"][0]["general"][0]["id"] == "ex:R1"
-    assert json.loads(plan.to_json(typed=True, prefixes="full")) == plan.to_dict()
+    assert json.loads(plan.to_json(typed=True, iris="full")) == plan.to_dict()
     shown = ruleset.to_dict()
     assert [rule["index"] for rule in shown["rules"]] == [0, 1, 2] and shown["rules"][1]["id"] is None and shown["imports"] == []
-    assert json.loads(ruleset.to_json(typed=True, prefixes="full")) == shown
+    assert json.loads(ruleset.to_json(typed=True, iris="full")) == shown
     assert json.loads(ruleset.to_json())["rules"][0]["id"] == "ex:R1"
 
 
