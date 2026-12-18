@@ -4,6 +4,12 @@ A map of prefix name to namespace IRI (both ``str``). It checks what is written 
 ``PREFIX`` lines of SPARQL text, so code that needs a prefix operation calls it and does not repeat it. A ``StarGraph`` and a
 ``StarDataset`` hold one as ``.prefixes``; a graph and the dataset it came from share one object.
 
+A map is in one of two states. INTERNAL: it holds its own bindings. EXTERNAL (``external`` is the map it follows): a graph made with
+``prefixes=mine`` holds its own ``StarPrefixes`` that reads ``mine`` live, so the caller can keep one map for many graphs and edit it in
+one place. The first change made through the following map copies the current bindings, makes it internal and then writes, so the
+caller's map is never changed by a graph and a graph that has been edited stops following it (copy-on-write). A write that is refused
+changes nothing and does not detach.
+
 Two roles, kept apart: a graph's prefixes say how its data is written (parsed, serialized, shown), and a query's or rule set's prefixes
 say what its text means. Text takes prefixes from its own ``PREFIX`` lines, then from an explicit argument, then, for a prefix it uses
 and those did not resolve, from the graph it is created on and then from ``set_default_prefixes``; see ``resolve_text_prefixes``.
@@ -58,71 +64,139 @@ def prefix_header(prefixes: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None
 class StarPrefixes(MutableMapping):
     """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names."""
 
-    __slots__ = ("_map",)
+    __slots__ = ("_map", "_base")
 
     def __init__(self, prefixes: Mapping[str, Any] | Iterable[tuple[str, Any]] | None = None) -> None:
         """Make a map from a mapping or ``(prefix, namespace)`` pairs; a namespace may be text, a ``Namespace`` or a ``NamedNode``."""
         self._map: dict[str, str] = {}
+        self._base: StarPrefixes | None = None
         if prefixes is not None:
             for prefix, namespace in prefixes.items() if hasattr(prefixes, "items") else prefixes:
                 self[prefix] = namespace
 
+    # ---- following ---------------------------------------------------------------------------------------------
+    @classmethod
+    def _following(cls, base: StarPrefixes) -> StarPrefixes:
+        """A new map that reads ``base`` live until its first write."""
+        out = cls()
+        out._base = base
+        return out
+
+    def _bindings(self) -> dict[str, str]:
+        """The one place every read goes through: the followed map's current bindings, else this map's own."""
+        base = self._base
+        return self._map if base is None else base._bindings()
+
+    def _detach(self) -> None:
+        """Take a copy of the followed map's current bindings and stop following it; the followed map is not touched."""
+        if self._base is not None:
+            self._map = dict(self._base._bindings())
+            self._base = None
+
+    @property
+    @documented(group="Read")
+    def external(self) -> StarPrefixes | None:
+        """The map this one follows (a graph given ``prefixes=mine`` follows ``mine``), or ``None`` once it holds its own bindings. Following
+        ends with the first change made through this map; the followed map is never changed by it."""
+        return self._base
+
     # ---- the mapping -------------------------------------------------------------------------------------------
     def __getitem__(self, prefix: str) -> str:
-        return self._map[prefix]
+        return self._bindings()[prefix]
 
     def __setitem__(self, prefix: str, namespace: Any) -> None:
-        self._map[_check_prefix(prefix)] = _namespace_text(namespace)
+        checked = _check_prefix(prefix), _namespace_text(namespace)  # a refused write does not detach
+        self._detach()
+        self._map[checked[0]] = checked[1]
 
     def __delitem__(self, prefix: str) -> None:
+        if prefix not in self._bindings():
+            raise KeyError(prefix)
+        self._detach()
         del self._map[prefix]
 
     def __iter__(self) -> Iterator[str]:
-        return iter(self._map)
+        return iter(self._bindings())
 
     def __len__(self) -> int:
-        return len(self._map)
+        return len(self._bindings())
 
     def __contains__(self, prefix: object) -> bool:
-        return prefix in self._map
+        return prefix in self._bindings()
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, StarPrefixes):
-            return self._map == other._map
+            return self._bindings() == other._bindings()
         if isinstance(other, Mapping):
-            return self._map == {str(k): str(getattr(v, "value", v)) for k, v in other.items()}
+            return self._bindings() == {str(k): str(getattr(v, "value", v)) for k, v in other.items()}
         return NotImplemented
 
     __hash__ = None  # type: ignore[assignment]
 
     def __repr__(self) -> str:
-        return f"StarPrefixes({self._map!r})"
+        return f"StarPrefixes({self._bindings()!r})"
 
     def __copy__(self) -> StarPrefixes:
         return self.copy()
 
     def __reduce__(self) -> tuple[Any, ...]:
-        return (StarPrefixes, (dict(self._map),))
+        return (StarPrefixes, (dict(self._bindings()),))
+
+    @documented(group="Change")
+    def update(self, other: Any = (), /, **kwargs: Any) -> None:  # type: ignore[override]
+        """Bind every ``(prefix, namespace)`` of a mapping, pairs or keywords. All are checked before any is written, so a refused binding (``ValueError``) changes nothing."""
+        items = other.items() if hasattr(other, "items") else other
+        pairs = [(_check_prefix(p), _namespace_text(n)) for p, n in [*items, *kwargs.items()]]
+        if pairs:
+            self._detach()
+            self._map.update(pairs)
+
+    @documented(group="Change")
+    def clear(self) -> None:
+        """Remove every binding."""
+        self._detach()
+        self._map.clear()
+
+    @documented(group="Change")
+    def pop(self, prefix: str, *default: Any) -> Any:
+        """Remove a binding and return its namespace; ``default`` when there is none, else ``KeyError``."""
+        if prefix not in self._bindings():
+            if default:
+                return default[0]
+            raise KeyError(prefix)
+        self._detach()
+        return self._map.pop(prefix)
+
+    @documented(group="Change")
+    def popitem(self) -> tuple[str, str]:
+        """Remove and return the last ``(prefix, namespace)``; ``KeyError`` when the map is empty."""
+        if not self._bindings():
+            raise KeyError("popitem(): the map is empty")
+        self._detach()
+        return self._map.popitem()
 
     # ---- change ------------------------------------------------------------------------------------------------
     @documented(group="Change")
     def bind(self, prefix: str, namespace: Any, override: bool = True) -> None:
         """Bind ``prefix`` to ``namespace`` (text, a ``Namespace`` or a ``NamedNode``); ``override=False`` keeps an existing binding.
         A prefix that is not a Turtle ``PN_PREFIX`` (``''`` is the empty prefix) or a namespace that is not an absolute IRI raises ``ValueError``."""
-        if not override and prefix in self._map:
+        if not override and prefix in self._bindings():
             return
         self[prefix] = namespace
 
     @documented(group="Change")
     def unbind(self, prefix: str) -> bool:
         """Remove a binding; true when there was one."""
-        return self._map.pop(prefix, None) is not None
+        if prefix not in self._bindings():
+            return False
+        del self[prefix]
+        return True
 
     @documented(group="Change")
     def copy(self) -> StarPrefixes:
-        """An independent map with the same bindings."""
+        """An independent, internal map with the same bindings (it does not follow what this one follows)."""
         out = StarPrefixes()
-        out._map = dict(self._map)
+        out._map = dict(self._bindings())
         return out
 
     @documented(group="Change")
@@ -139,7 +213,7 @@ class StarPrefixes(MutableMapping):
     @documented(group="Read")
     def namespaces(self) -> Iterator[tuple[str, str]]:
         """``(prefix, namespace)`` pairs, both text, as rdflib's ``Graph.namespaces()`` gives them."""
-        return iter(list(self._map.items()))
+        return iter(list(self._bindings().items()))
 
     @staticmethod
     @documented(group="Read")
@@ -155,7 +229,7 @@ class StarPrefixes(MutableMapping):
                     found = None
             if found:
                 for prefix, namespace in found.items():
-                    if prefix not in out._map:
+                    if prefix not in out._bindings():
                         out[prefix] = namespace
         return out
 
@@ -187,18 +261,18 @@ class StarPrefixes(MutableMapping):
     @documented(group="SPARQL text")
     def header(self, *, separator: str = "\n") -> str:
         """The ``PREFIX p: <namespace>`` lines of this map, each ending with ``separator``: what goes in front of SPARQL or SRL text so its prefixed names resolve."""
-        return prefix_header(self._map, separator=separator)
+        return prefix_header(self._bindings(), separator=separator)
 
     # ---- as data -----------------------------------------------------------------------------------------------
     @documented(group="As data")
     def to_dict(self) -> dict[str, str]:
         """The bindings as a plain ``{prefix: namespace}`` dict."""
-        return dict(self._map)
+        return dict(self._bindings())
 
     @documented(group="As data")
     def to_json(self, indent: int | None = 2) -> str:
         """The bindings as JSON text."""
-        return json.dumps(self._map, indent=indent, ensure_ascii=False)
+        return json.dumps(self._bindings(), indent=indent, ensure_ascii=False)
 
     @documented(group="As data")
     def to_table(self) -> str:
@@ -215,4 +289,4 @@ class StarPrefixes(MutableMapping):
         return csv_text(*self._table_rows())
 
     def _table_rows(self) -> tuple[list[str], list[list[str]]]:
-        return ["prefix", "namespace"], [[prefix, namespace] for prefix, namespace in self._map.items()]
+        return ["prefix", "namespace"], [[prefix, namespace] for prefix, namespace in self._bindings().items()]

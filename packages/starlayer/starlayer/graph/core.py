@@ -191,7 +191,6 @@ class _Base:
 
     store: ox.Store
     _prefixes: StarPrefixes
-    _prefixes_given: bool = False  # the caller gave the StarPrefixes (it is theirs to share), the graph did not make it
     _prefix_owner: Any = None  # the dataset a view was taken from, which holds the one map they share
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
@@ -199,12 +198,14 @@ class _Base:
 
     @property
     def prefixes(self) -> StarPrefixes:
-        """The graph's prefixes, as a ``StarPrefixes``. A ``StarPrefixes`` given as ``prefixes=`` when the graph is made, or assigned here, is held, not
-        copied, so one map can serve several graphs and a change made through it or through any of them shows in all (a dict is turned into a new
-        ``StarPrefixes`` that only this graph holds). A graph taken from a dataset uses the dataset's map and cannot be given another: assign it on the dataset.
-        A prefix or namespace that is not valid is refused when it is written. It is edited in place with ``g.prefixes["ex"] = ...``, ``g.prefixes.bind()``,
-        ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``, ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``. ``copy()`` carries a map that
-        was given to the graph over by reference, and copies the bindings of one the graph made for itself."""
+        """The graph's prefixes, as a ``StarPrefixes`` that is the graph's own and keeps its identity for as long as the graph lives. Given a
+        ``StarPrefixes`` (as ``prefixes=`` or by assignment here), the graph's map follows it: the caller's map is never held or changed by
+        the graph, edits the caller makes to it show in every graph that follows it, and the graph's first edit (``g.bind()``,
+        ``g.prefixes["ex"] = ...``, ``update``, ``del``, ``clear``, or a ``parse()`` that declares a prefix) copies the bindings and ends the
+        following (``g.prefixes.external`` is the followed map, ``None`` once detached). A dict is turned into a map only this graph has. A
+        graph taken from a dataset uses the dataset's map, so an edit through it detaches the dataset's map, and it cannot be given another:
+        assign it on the dataset. A prefix or namespace that is not valid is refused when it is written, and a refused write detaches
+        nothing. ``copy()`` of a graph that follows a map follows the same one; any other copy gets its own bindings."""
         owner = self._prefix_owner
         return self._prefixes if owner is None else owner.prefixes
 
@@ -214,18 +215,11 @@ class _Base:
             raise AttributeError(f"{type(self).__name__}.prefixes cannot be assigned on a graph taken from a dataset: it uses the dataset's prefixes, "
                                  "so assign them on the dataset (dataset.prefixes = ...) or edit them in place")
         self._prefixes = _as_prefixes(value, type(self).__name__ + ".prefixes")
-        self._prefixes_given = isinstance(value, StarPrefixes)
 
     def _carry_prefixes(self, target: Any) -> None:
-        """Give ``target`` (a copy of this graph) this graph's prefixes: the same ``StarPrefixes`` when the caller gave one to this graph (it is theirs to share),
-        otherwise a copy of the bindings, since a map the graph made for itself belongs to it."""
-        owner = self._prefix_owner
-        given = self._prefixes_given if owner is None else owner._prefixes_given
-        if given:
-            target.prefixes = self.prefixes
-        else:
-            target.prefixes.clear()
-            target.prefixes.update(self.prefixes)
+        """Give ``target`` (a copy of this graph) the prefixes a copy has: a map following the same external one when this graph follows one, else a copy of the bindings."""
+        external = self.prefixes.external
+        target._prefixes = StarPrefixes._following(external) if external is not None else self.prefixes.copy()
 
     # ---- construction ------------------------------------------------------------------------------------------
     def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
@@ -238,7 +232,6 @@ class _Base:
         self.store = as_store(store) if store is not None else ox.Store(os.fspath(path) if path is not None else None)
         self._path = os.fspath(path) if path is not None else None
         self._prefixes = _as_prefixes(prefixes)
-        self._prefixes_given = isinstance(prefixes, StarPrefixes)
         self._hold_version()
 
     def _hold_version(self) -> None:
@@ -1249,9 +1242,10 @@ class _Base:
 
 
 def _as_prefixes(value: Any, what: str = "prefixes") -> StarPrefixes:
-    """The ``StarPrefixes`` a graph holds for ``value``: a ``StarPrefixes`` itself (so one map can be shared), else a new one made from a dict or pairs, which checks them."""
+    """The ``StarPrefixes`` a graph holds for ``value``: a new one that follows ``value`` when that is a ``StarPrefixes`` (the caller's map is never held, so
+    a graph's edit cannot change it), else a new one made from a dict or pairs, which checks them."""
     if isinstance(value, StarPrefixes):
-        return value
+        return StarPrefixes._following(value)
     if value is not None and not isinstance(value, (Mapping, Iterable)) or isinstance(value, str):
         raise TypeError(f"{what} takes a StarPrefixes or a dict of prefix to namespace, not {type(value).__name__}")
     return StarPrefixes(value)
@@ -1297,7 +1291,6 @@ class StarGraph(_Base):
             self.store = BackedStore(endpoint, self._g, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
             self._prefixes = _as_prefixes(prefixes)
-            self._prefixes_given = isinstance(prefixes, StarPrefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
@@ -1393,7 +1386,7 @@ class StarGraph(_Base):
 
     @documented(group="Change the graph")
     def copy(self) -> StarGraph:
-        """An independent in-memory copy of this graph (same identifier, its prefixes as ``_carry_prefixes`` says). ``copy.copy`` and
+        """An independent in-memory copy of this graph (same identifier; it follows the map this graph follows, if any, else has its own bindings). ``copy.copy`` and
         ``copy.deepcopy`` do the same, also for a graph opened with ``path=``."""
         g = StarGraph(identifier=self._g, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
         g.store.extend(self._quads(None, None, None))
@@ -1435,7 +1428,6 @@ class StarDataset(_Base):
             self.store = BackedStore(endpoint, dataset=True, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
             self._prefixes = _as_prefixes(prefixes)
-            self._prefixes_given = isinstance(prefixes, StarPrefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)

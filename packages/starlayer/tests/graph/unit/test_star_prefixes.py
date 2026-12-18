@@ -150,60 +150,175 @@ def _graphs():
     return [StarGraph(prefixes={"a": EX}), d, d.graph(ox.NamedNode(EX + "g")), d.default_graph]
 
 
-def test_a_star_prefixes_given_to_graphs_is_held_and_shared_by_them():
+def test_a_graph_given_a_star_prefixes_follows_it_live():
     mine = StarPrefixes({"a": EX})
     first, second = StarGraph(prefixes=mine), StarGraph()
     second.prefixes = mine
-    assert first.prefixes is mine and second.prefixes is mine
-    mine["b"] = EX + "b/"          # a change to the map shows in every graph that holds it
-    first.bind("c", EX + "c/")     # and a change through a graph shows in the map and the other graph
-    assert dict(second.prefixes) == dict(mine) == {"a": EX, "b": EX + "b/", "c": EX + "c/"}
+    for g in (first, second):
+        assert g.prefixes is not mine and g.prefixes.external is mine
+        assert g.prefixes is g.prefixes  # a stable identity
+    mine["b"] = EX + "b/"          # an edit by the owner shows in every graph that follows
+    assert dict(first.prefixes) == dict(second.prefixes) == dict(mine) == {"a": EX, "b": EX + "b/"}
+    assert first.prefixes == mine and len(first.prefixes) == 2 and "b" in second.prefixes
     other = StarPrefixes({"z": EX})
-    first.prefixes = other         # swapping one map for another leaves the first map as it was
-    assert first.prefixes is other and "z" not in second.prefixes
+    held = first.prefixes
+    first.prefixes = other         # swapping one map for another leaves the first map and the other graph as they were
+    assert first.prefixes.external is other and first.prefixes is not held and "z" not in second.prefixes
 
 
-def test_a_dict_assigned_to_prefixes_becomes_a_new_star_prefixes():
-    g = StarGraph(prefixes={"a": EX})
+def _edits():
+    """(name, edit) for each way of changing a graph's prefixes."""
+    return [
+        ("bind", lambda g: g.bind("n", EX + "n/")),
+        ("setitem", lambda g: g.prefixes.__setitem__("n", EX + "n/")),
+        ("del", lambda g: g.prefixes.__delitem__("a")),
+        ("unbind", lambda g: g.unbind("a")),
+        ("update", lambda g: g.prefixes.update({"n": EX + "n/"})),
+        ("clear", lambda g: g.prefixes.clear()),
+        ("pop", lambda g: g.prefixes.pop("a")),
+        ("parse", lambda g: g.parse(data=f"@prefix n: <{EX}n/> . n:x n:p n:y .", format="turtle")),
+    ]
+
+
+@pytest.mark.parametrize("name,edit", _edits(), ids=[n for n, _ in _edits()])
+def test_the_first_edit_through_the_graph_detaches_it_and_leaves_the_callers_map_alone(name, edit):
+    mine = StarPrefixes({"a": EX})
+    g = StarGraph(prefixes=mine)
+    edit(g)
+    assert g.prefixes.external is None
+    assert dict(mine) == {"a": EX}
+    after = dict(g.prefixes)
+    mine["late"] = EX + "late/"
+    assert dict(g.prefixes) == after and "late" not in g.prefixes
+
+
+def test_a_refused_write_does_not_detach():
+    mine = StarPrefixes({"a": EX})
+    g = StarGraph(prefixes=mine)
+    with pytest.raises(ValueError):
+        g.bind("1x", EX)
+    with pytest.raises(ValueError):
+        g.prefixes["ok"] = "not an iri"
+    with pytest.raises(ValueError):
+        g.prefixes.update({"fine": EX, "1x": EX})
+    with pytest.raises(KeyError):
+        del g.prefixes["absent"]
+    assert g.prefixes.external is mine and dict(g.prefixes) == {"a": EX}
+    g.bind("a", EX + "other/", override=False)  # nothing is written
+    assert g.unbind("absent") is False and g.prefixes.external is mine
+
+
+def test_two_graphs_given_the_same_map_follow_it_independently():
+    mine = StarPrefixes({"a": EX})
+    first, second = StarGraph(prefixes=mine), StarGraph(prefixes=mine)
+    first.bind("n", EX + "n/")
+    assert first.prefixes.external is None and second.prefixes.external is mine
+    mine["m"] = EX + "m/"
+    assert "m" in second.prefixes and "m" not in first.prefixes and "n" not in second.prefixes
+
+
+def test_a_map_can_follow_a_map_that_follows_a_map():
+    root = StarPrefixes({"a": EX})
+    middle = StarPrefixes._following(root)
+    leaf = StarPrefixes._following(middle)
+    assert leaf.external is middle and middle.external is root and dict(leaf) == {"a": EX}
+    root["b"] = EX + "b/"
+    assert dict(leaf) == dict(middle) == {"a": EX, "b": EX + "b/"}
+    leaf["c"] = EX + "c/"
+    assert leaf.external is None and middle.external is root and "c" not in middle
+    middle["d"] = EX + "d/"
+    assert middle.external is None and "d" not in root and "d" not in leaf
+
+
+def test_a_dict_assigned_to_prefixes_becomes_a_new_internal_star_prefixes():
+    mine = StarPrefixes({"a": EX})
+    g = StarGraph(prefixes=mine)
     given = {"x": "http://x/"}
     g.prefixes = given
-    assert isinstance(g.prefixes, StarPrefixes) and dict(g.prefixes) == given
+    assert isinstance(g.prefixes, StarPrefixes) and dict(g.prefixes) == given and g.prefixes.external is None
     given["y"] = "http://y/"
     assert "y" not in g.prefixes
 
 
-def test_a_dataset_and_its_views_follow_a_replaced_map_and_a_view_refuses_assignment():
+def test_a_dataset_and_its_views_share_the_datasets_map_and_a_view_refuses_assignment():
     d = StarDataset(prefixes={"a": EX})
     view = d.graph(ox.NamedNode(EX + "g"))
     mine = StarPrefixes({"b": EX + "b/"})
     d.prefixes = mine
-    assert d.prefixes is mine and view.prefixes is mine and d.default_graph.prefixes is mine
+    assert d.prefixes.external is mine and view.prefixes is d.prefixes and d.default_graph.prefixes is d.prefixes
     with pytest.raises(AttributeError, match="taken from a dataset.*assign them on the dataset"):
         view.prefixes = StarPrefixes({"c": EX})
-    assert d.prefixes is mine and view.prefixes is mine
+    held = d.prefixes
     with pytest.raises(ValueError):
         d.prefixes = {"ok": EX, "1x": EX}
-    assert d.prefixes is mine and dict(view.prefixes) == {"b": EX + "b/"}
+    assert d.prefixes is held and dict(view.prefixes) == {"b": EX + "b/"}
     with pytest.raises(TypeError):
         d.prefixes = 5
 
 
-def test_copy_carries_a_map_the_caller_gave_and_copies_one_the_graph_made():
+def test_an_edit_through_a_view_detaches_the_datasets_map_and_not_the_callers():
+    mine = StarPrefixes({"a": EX})
+    d = StarDataset(prefixes=mine)
+    view = d.graph(ox.NamedNode(EX + "g"))
+    other = d.default_graph
+    assert d.prefixes.external is mine
+    mine["m"] = EX + "m/"
+    assert "m" in view.prefixes
+    view.bind("n", EX + "n/")
+    assert d.prefixes.external is None and view.prefixes is d.prefixes and other.prefixes is d.prefixes
+    assert "n" in d.prefixes and "n" in other.prefixes and "m" in d.prefixes
+    assert dict(mine) == {"a": EX, "m": EX + "m/"}
+    mine["late"] = EX
+    assert "late" not in d.prefixes
+
+
+def test_copy_follows_the_same_external_map_or_copies_the_bindings():
     mine = StarPrefixes({"a": EX})
     for given in (StarGraph(prefixes=mine), StarDataset(prefixes=mine)):
-        assert given.copy().prefixes is mine
-    own = StarGraph(prefixes={"a": EX})  # a dict: the graph made the map, so the copy gets its own
+        for duplicate in (given.copy(), copy.copy(given), copy.deepcopy(given)):
+            assert duplicate.prefixes is not given.prefixes and duplicate.prefixes.external is mine
+    mine["b"] = EX + "b/"
+    assert "b" in StarGraph(prefixes=mine).copy().prefixes
+    own = StarGraph(prefixes={"a": EX})  # a dict: internal, so the copy gets its own bindings
     duplicate = own.copy()
-    assert duplicate.prefixes is not own.prefixes and dict(duplicate.prefixes) == {"a": EX}
+    assert duplicate.prefixes is not own.prefixes and duplicate.prefixes.external is None and dict(duplicate.prefixes) == {"a": EX}
     duplicate.bind("b", EX + "b/")
     assert "b" not in own.prefixes
+    detached = StarGraph(prefixes=mine)
+    detached.bind("n", EX + "n/")
+    twin = detached.copy()
+    assert twin.prefixes.external is None and dict(twin.prefixes) == dict(detached.prefixes)
     assigned = StarGraph()
     assigned.prefixes = mine
-    assert assigned.copy().prefixes is mine and copy.copy(assigned).prefixes is mine
+    assert assigned.copy().prefixes.external is mine and copy.copy(assigned).prefixes.external is mine
     d = StarDataset(prefixes=mine)
-    assert d.graph(ox.NamedNode(EX + "g")).copy().prefixes is mine  # a view follows its dataset
+    assert d.graph(ox.NamedNode(EX + "g")).copy().prefixes.external is mine  # a view copy follows what the dataset follows
     plain = StarDataset(prefixes={"a": EX})
-    assert plain.graph(ox.NamedNode(EX + "g")).copy().prefixes is not plain.prefixes
+    view_copy = plain.graph(ox.NamedNode(EX + "g")).copy()
+    assert view_copy.prefixes is not plain.prefixes and view_copy.prefixes.external is None
+
+
+def test_pickle_writes_plain_bindings_and_a_loaded_graph_is_internal():
+    import pickle
+
+    mine = StarPrefixes({"a": EX})
+    g = StarGraph(prefixes=mine)
+    loaded = pickle.loads(pickle.dumps(g))
+    assert loaded.prefixes.external is None and dict(loaded.prefixes) == {"a": EX}
+    assert pickle.loads(pickle.dumps(g.prefixes)).external is None
+
+
+def test_reads_of_a_following_graph_show_the_callers_live_bindings():
+    mine = StarPrefixes({"a": EX})
+    g = StarGraph(prefixes=mine)
+    g.add((ox.NamedNode(EX + "x"), ox.NamedNode(EX + "p"), ox.NamedNode(EX + "y")))
+    assert g.prefixes.qname(ox.NamedNode(EX + "x")) == "a:x"
+    mine.bind("a", "http://elsewhere/")
+    mine.bind("e", EX)
+    assert g.qname(ox.NamedNode(EX + "x")) == "e:x" and g.prefixes.header() == mine.header()
+    assert g.prefixes.to_table() == mine.to_table() and g.prefixes.to_csv() == mine.to_csv() and g.prefixes.to_json() == mine.to_json()
+    assert f"PREFIX e: <{EX}>" in g.serialize(format="turtle") or "e:x" in g.serialize(format="turtle")
+    assert g.prefixes.external is mine
 
 
 def test_prefixes_are_edited_through_the_star_prefixes_and_a_view_sees_it():
