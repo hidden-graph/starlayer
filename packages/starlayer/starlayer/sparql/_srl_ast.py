@@ -26,6 +26,7 @@ import pyoxigraph as ox
 
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.show import showable
+from starlayer.help import has_help
 
 from .parse_sparql import Node
 from .triple_term import TripleTermNode
@@ -443,6 +444,8 @@ _BOUND = object()
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("initNs", "entailment", "data_graph")
 _READ_ONLY = ("text", "base")
+#: what one call may replace for itself alone; the graph is the call's own argument, and ``infer()`` also takes ``schema``
+_CALL_OVERRIDABLE = frozenset({"initNs", "base", "entailment"})
 
 
 def _check_setting(name: str, value: Any) -> None:
@@ -467,6 +470,7 @@ def _namespaces(*sources: Any) -> dict[str, str]:
     return merged
 
 
+@has_help
 @showable
 @dataclass(init=False, repr=False)
 class StarRuleSet:
@@ -502,8 +506,8 @@ class StarRuleSet:
     def __init__(
         self,
         text: str,
-        base: str | None = None,
         *,
+        base: str | None = None,
         initNs: Mapping[str, Any] | None = None,
         entailment: Any | None = None,
         data_graph: Any | None = None,
@@ -512,8 +516,8 @@ class StarRuleSet:
 
         Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
         is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
-        reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :func:`~starlayer.sparql.validate_sparql_tree`
-        reports all three for the rule set's tree; running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2
+        reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :meth:`check`
+        reports all three, and :func:`~starlayer.sparql.validate_sparql_tree` does for the rule set's tree; running (``infer()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2
         condition raises a ``FormatError`` (kind ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``),
         so it never evaluates to a wrong answer.
 
@@ -613,18 +617,13 @@ class StarRuleSet:
     @property
     def text(self) -> str:
         """The text exactly as it was given to the constructor or to ``copy(text=...)``, as ``StarQuery.text`` is. A rule set not made from text
-        (one built by ``StarRuleSet._of``, or decoded from an ``sqe:RuleSet`` tree) has none, and returns :meth:`normal_text`."""
-        return self.normal_text() if self._given_text is None else self._given_text
+        (one built by ``StarRuleSet._of``, or decoded from an ``sqe:RuleSet`` tree) has none: the rules are written out from the parsed pieces
+        instead, with this rule set's ``PREFIX`` declarations and prefixed names, no ``BASE`` (names are already absolute), no comments or layout,
+        and the ``IMPORTS`` a loader already inlined as the rules they brought. That text reads back as an equal rule set."""
+        return self._generated_text() if self._given_text is None else self._given_text
 
-    def normal_text(self) -> str:
-        """The rules regenerated from the parsed pieces as SRL text, with this rule set's ``PREFIX`` declarations and prefixed names, that
-        ``StarRuleSet(rule_set.normal_text())`` reads back as an equal rule set.
-
-        Only what the parsed pieces hold is written: no ``BASE`` (names are already absolute), no comments or layout, and the ``IMPORTS`` already
-        inlined by a bound loader appear as the rules they brought. A text that uses a prefix it does not declare gives the text as given, since
-        what was parsed holds only a placeholder for that prefix until a run resolves it."""
-        if self._undeclared:
-            return self._given_text
+    def _generated_text(self) -> str:
+        """The rules written out from the parsed pieces, for a rule set that was not made from text."""
         from . import srl
 
         body = srl.ruleset_to_text(self, self.prefixes)
@@ -686,17 +685,19 @@ class StarRuleSet:
             object.__setattr__(made, name, value)
         return made
 
-    def _for_run(self, graph: Any, init_ns: Any) -> StarRuleSet:
-        """This rule set with the prefixes its text left undeclared resolved for a run on ``graph``: the text's own ``PREFIX`` lines first, then
-        ``init_ns``, then the prefixes of ``graph``. The text is parsed again, and a prefix that none of them declares raises the parser's
-        ``FormatError``. ``self`` when the text declared everything. The last resolution is kept while the prefixes stay the same."""
-        if not self._undeclared:
+    def _for_run(self, graph: Any, init_ns: Any, base: Any = _BOUND) -> StarRuleSet:
+        """This rule set with the prefixes its text left undeclared resolved for a run on ``graph``, and its relative IRIs for the ``base`` of the call: the
+        text's own ``PREFIX`` lines first, then ``init_ns``, then the prefixes of ``graph``. The text is parsed again, and a prefix that none of them
+        declares raises the parser's ``FormatError``. ``self`` when the text declared everything and the base is the bound one. The last resolution is
+        kept while the prefixes and the base stay the same."""
+        base = self._base if base is _BOUND else base
+        if not self._undeclared and base == self._base:
             return self
         known = _namespaces(getattr(graph, "prefixes", None), init_ns)
-        key = tuple(sorted(known.items()))
+        key = (tuple(sorted(known.items())), base)
         if self._resolved_for is not None and self._resolved_for[0] == key:
             return self._resolved_for[1]
-        parsed, _ = self._read(self._given_text, self._base, self._entailment, known, defer=False)
+        parsed, _ = self._read(self.text, base, self._entailment, known, defer=False)
         resolved = self._copy(rules=parsed.rules, data=parsed.data, imports=parsed.imports, _undeclared=frozenset(), _resolved_for=None)
         object.__setattr__(self, "_resolved_for", (key, resolved))
         return resolved
@@ -708,14 +709,24 @@ class StarRuleSet:
         _check_setting("initNs", given)
         return given
 
+    def _call_options(self, method: str, overrides: dict[str, Any]) -> tuple[Any, Any, Any]:
+        """``(entailment object, initNs, base)`` of one call: what ``overrides`` replaces for this call alone, else what is bound. A name that
+        is not ``initNs``, ``base`` or ``entailment`` is a ``TypeError``, as for ``StarQuery``."""
+        unknown = sorted(set(overrides) - _CALL_OVERRIDABLE)
+        if unknown:
+            raise TypeError(f"StarRuleSet.{method}() got unexpected option(s): {', '.join(unknown)}")
+        base = overrides.get("base", _BOUND)
+        if base is not _BOUND and base is not None and not isinstance(base, str):
+            raise TypeError(f"base must be text or None, not {type(base).__name__}: {base!r}")
+        return self._call_entailment(overrides.get("entailment", _BOUND)), self._call_init_ns(overrides.get("initNs", _BOUND)), base
+
     def _show_prefixes(self) -> Any:
         return self.prefixes or None
 
     def _show(self, terms: Any) -> dict[str, Any]:
-        """What ``to_dict()`` and ``to_json()`` write: the ``text`` as written (as ``StarQuery.to_dict()["text"]``), the IRIs it imports, each rule as its position, IRI and SRL text, the triples of its DATA blocks and
-        the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout, cache and imports settings) and the bound
-        graph (by its size, never its content)."""
-        from . import srl
+        """What ``to_dict()`` and ``to_json()`` write, the keys of ``StarQuery.to_dict()`` that a rule set has and in its order: the ``text`` as written, ``base``,
+        ``initNs``, the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout, cache and imports settings) and
+        the bound graph (by its size, never its content). The rules, imports and DATA blocks are read from ``rules``, ``imports`` and ``data``, not shown."""
 
         def graph_size(bound: Any) -> Any:
             if bound is None:
@@ -729,11 +740,6 @@ class StarRuleSet:
             "text": self.text,
             "base": self._base,
             "initNs": None if self.initNs is None else {str(k): str(getattr(v, "value", v)) for k, v in self.initNs.items()},
-            "imports": [terms(i) for i in self.imports],
-            "rules": [
-                {"index": index, "id": None if rule.id is None else terms(rule.id), "text": srl._rule_text(rule, {})} for index, rule in enumerate(self.rules)
-            ],
-            "data": [[[terms(t.subject), terms(t.predicate), terms(t.object)] for t in block.triples] for block in self.data],
             "entailment": self._entailment._show(terms),
             "data_graph": graph_size(self.data_graph),
         }
@@ -773,7 +779,7 @@ class StarRuleSet:
             raise srl.unresolved_imports_error(tuple(self.imports), "no imports_loader was given")
         return srl.resolve_imports(self, imports_loader)
 
-    def plan(self, *, entailment: Any = _BOUND, initNs: Any = _BOUND) -> RulePlan:
+    def plan(self, data_graph: Any = None, **overrides: Any) -> RulePlan:
         """Shows how this rule set would be evaluated, without running it:
         the strata in evaluation order and the rule dependency graph they
         were computed from (§4.3.2 and §4.4.2 of the spec). Rules are
@@ -784,10 +790,11 @@ class StarRuleSet:
         stratifies before running it. ``IMPORTS`` are resolved first or the call raises, as for :meth:`infer`.
 
         Args:
-            entailment: Only the ``imports_loader`` and ``ignore_imports`` of the object are read (nothing is run, so no regime applies): the loader
+            data_graph: A graph whose prefixes declare what the text does not, for this call only; omitted, the bound graph's. Nothing is run on it.
+            **overrides: Any of ``initNs``/``base``/``entailment``, replacing the bound value for this call only; any other name raises ``TypeError``.
+                Of the ``entailment`` object only the ``imports_loader`` and ``ignore_imports`` are read (nothing is run, so no regime applies): the loader
                 resolves ``IMPORTS`` first, as for :meth:`infer`, and the plan then covers the imported rules too; ``ignore_imports`` plans the
-                rules of the document alone. Omitted, the bound object is used.
-            initNs: As for :meth:`infer`; the prefixes of the bound graph, if any, count too, since a plan has no graph of its own.
+                rules of the document alone. ``initNs`` and ``base`` are as for :meth:`infer`.
 
         Returns:
             The :class:`RulePlan`.
@@ -800,8 +807,8 @@ class StarRuleSet:
         """
         from . import srl, srl_eval
 
-        settings = self._call_entailment(entailment)
-        self = self._for_run(self.data_graph, self._call_init_ns(initNs))
+        settings, init_ns, base = self._call_options("plan", overrides)
+        self = self._for_run(self.data_graph if data_graph is None else data_graph, init_ns, base)
         self = self._with_imports_resolved(settings.imports_loader, settings.ignore_imports)
 
         edges = srl_eval._build_dependency_graph(self)
@@ -819,6 +826,36 @@ class StarRuleSet:
             edges=[PlanEdge(index[id(e.source)], index[id(e.target)], e.label) for e in edges],
             _prefixes=self.prefixes or None,
         )
+
+    def check(self, data_graph: Any = None, **overrides: Any) -> Any:
+        """Checks this rule set the way :meth:`StarQuery.check` checks a query, never running its rules on data: the ``sqe:`` shapes, the §4.2
+        well-formedness conditions, whether the rules can be ordered (as :meth:`plan` does), a prefix the text does not declare and an ``IMPORTS``
+        that cannot be resolved. A rule set loads any text the grammar accepts, so the text may well have problems; this is where they are listed.
+
+        The prefixes are those of ``data_graph`` (else the bound graph), overridden by ``initNs``, as at run time, and none when there is neither
+        (an undeclared prefix is then a warning, as in ``check_query``; with prefixes given it is an error). With an ``imports_loader`` on the
+        ``entailment`` object the ``IMPORTS`` are resolved first, so the checks cover the imported rules too, and one the loader cannot
+        provide is a warning, as it is in ``validate_sparql_tree``; ``ignore_imports`` leaves them out.
+
+        Args:
+            data_graph: The graph whose prefixes count as declared for this call only; omit it to use the bound graph.
+            **overrides: Any of ``initNs``/``base``/``entailment``, replacing the bound value for this call only; any other name raises ``TypeError``.
+
+        Returns:
+            A :class:`~starlayer.sparql.QueryCheck`: ``form`` is ``"RULES"`` (``None`` when a prefix is undeclared and was an error), ``ok`` is
+            false when there is an error, and each :class:`~starlayer.sparql.QueryProblem` has a ``kind`` of ``"prefix"``, ``"imports"``,
+            ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation order) or ``"shape"`` (any other finding of the ``sqe:`` shapes).
+        """
+        settings, init_ns, base = self._call_options("check", overrides)
+        graph = self.data_graph if data_graph is None else data_graph
+        prefixes = None
+        if graph is not None or init_ns is not None:
+            from starlayer.graph.inputs import as_oxigraph
+
+            prefixes = _namespaces(getattr(as_oxigraph(graph), "prefixes", None) if graph is not None else None, init_ns)
+        from .check import _check_rules
+
+        return _check_rules(self, prefixes, self._base if base is _BOUND else base, settings)
 
     def _prepare(self, graph: Any, settings: Any) -> tuple[StarRuleSet, Any]:
         """``(rules, base)`` for a run: this rule set with its ``IMPORTS`` resolved and the graph the rules are evaluated on, which is the graph's
@@ -858,9 +895,8 @@ class StarRuleSet:
         self,
         data_graph: Any = None,
         *,
-        entailment: Any = _BOUND,
-        initNs: Any = _BOUND,
         schema: Any | None = None,
+        **overrides: Any,
     ):
         """Runs this rule set against ``data_graph`` to a fixpoint and
         returns the inferred-triples-only graph (§4.1's ``Infer``) - the
@@ -886,7 +922,16 @@ class StarRuleSet:
         Args:
             data_graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
-            entailment: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*``
+            schema: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
+                bare SHACL shapes graph, to validate the inferred result
+                against. A bare shapes graph is wrapped in a throwaway
+                ``StarShaclProcessor(shacl_graph=schema)`` first; an already-
+                constructed ``StarShaclProcessor`` is used as-is, so its own
+                bound ``entailment`` object is honored too.
+                ``None`` (default) skips validation entirely.
+            **overrides: Any of ``initNs``/``base``/``entailment``, replacing the bound value for this call only; any other name raises ``TypeError``.
+
+                ``entailment``: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*``
                 vocabulary ``StarShaclProcessor``/``StarGraph`` already use; the shared default object of that regime set). Its regimes are
                 applied to ``graph`` before the rule set runs against it - the same "entailment feeds inference" relationship SHACL's own
                 ``sh:entailment``-before-rules already has; no regime runs against ``graph`` unchanged. Omitted, the object bound at construction is
@@ -900,15 +945,11 @@ class StarRuleSet:
                 an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved``
                 lists the IRIs) or raises (wrapped); ``ignore_imports`` loads nothing and checks nothing: the rules of this document alone, its
                 ``IMPORTS`` left out and the graph's ``owl:imports`` not read).
-            initNs: Namespace bindings for a prefix the text uses without declaring, replacing the bound ``initNs`` for this call only: the
-                text's own ``PREFIX`` line comes first, then these, then the prefixes of ``data_graph``.
-            schema: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
-                bare SHACL shapes graph, to validate the inferred result
-                against. A bare shapes graph is wrapped in a throwaway
-                ``StarShaclProcessor(shacl_graph=schema)`` first; an already-
-                constructed ``StarShaclProcessor`` is used as-is, so its own
-                bound ``entailment`` object is honored too.
-                ``None`` (default) skips validation entirely.
+
+                ``initNs``: Namespace bindings for a prefix the text uses without declaring: the text's own ``PREFIX`` line comes first, then
+                these, then the prefixes of ``data_graph``.
+
+                ``base``: The base IRI the text's relative IRIs are resolved with; the text is read again with it.
 
         Returns:
             The inferred-triples-only graph (a plain graph object), when
@@ -921,9 +962,9 @@ class StarRuleSet:
         """
         from . import srl_eval
 
+        settings, init_ns, base = self._call_options("infer", overrides)
         original_graph = self._graph_for(data_graph, "infer")
-        rules = self._for_run(original_graph, self._call_init_ns(initNs))
-        rules, base_graph = rules._prepare(original_graph, self._call_entailment(entailment))
+        rules, base_graph = self._for_run(original_graph, init_ns, base)._prepare(original_graph, settings)
 
         inferred = srl_eval._srl_infer(base_graph, rules)
 
@@ -975,9 +1016,7 @@ class StarRuleSet:
     def materialize(
         self,
         data_graph: Any = None,
-        *,
-        entailment: Any = _BOUND,
-        initNs: Any = _BOUND,
+        **overrides: Any,
     ):
         """Runs this rule set on ``data_graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
@@ -988,25 +1027,22 @@ class StarRuleSet:
 
         Args:
             data_graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            entailment: As for :meth:`infer`.
-            initNs: As for :meth:`infer`.
+            **overrides: Any of ``initNs``/``base``/``entailment``, as for :meth:`infer`; any other name raises ``TypeError``.
         """
         from . import srl_eval
 
+        settings, init_ns, base = self._call_options("materialize", overrides)
         graph = self._graph_for(data_graph, "materialize")
-        init_ns = self._call_init_ns(initNs)
-        rules = self._for_run(graph, init_ns)
+        rules = self._for_run(graph, init_ns, base)
         if init_ns is not rules.initNs:  # the materialization answers goals later, with the prefixes of this call
             rules = rules._copy(initNs=init_ns)
-        return srl_eval.Materialization(rules, graph, entailment=self._call_entailment(entailment))
+        return srl_eval.Materialization(rules, graph, entailment=settings)
 
     def query(
         self,
         goal: str,
         data_graph: Any = None,
-        *,
-        entailment: Any = _BOUND,
-        initNs: Any = _BOUND,
+        **overrides: Any,
     ) -> Any:
         """Runs :meth:`infer` then returns every match of
         ``goal`` against ``graph`` union the inferred triples
@@ -1017,8 +1053,7 @@ class StarRuleSet:
                 of ``graph`` and the inferred triples. A prefix is taken from the rule set's own ``PREFIX`` lines first, then ``initNs``, then the graph's, as for the rules. (A ``TriplePattern``
                 is accepted too.)
             data_graph: The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
-            initNs: As for :meth:`infer`.
-            entailment: Same meaning as for :meth:`infer`; omitted, the bound object. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
+            **overrides: Any of ``initNs``/``base``/``entailment``, as for :meth:`infer`; any other name raises ``TypeError``. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
 
         Returns:
             The same kind of ``Result`` as ``StarGraph.query()``. A goal with variables gives a SELECT result: one row per
@@ -1032,11 +1067,11 @@ class StarRuleSet:
         """
         from . import srl_eval
 
+        settings, init_ns, base = self._call_options("query", overrides)
         source = self._graph_for(data_graph, "query")
-        init_ns = self._call_init_ns(initNs)
-        resolved = self._for_run(source, init_ns)
+        resolved = self._for_run(source, init_ns, base)
         goal_pattern = self._goal_pattern(goal, source, init_ns)
         prefixes = self._goal_prefixes(source, init_ns)
-        rules, base_graph = resolved._prepare(source, self._call_entailment(entailment))
+        rules, base_graph = resolved._prepare(source, settings)
 
         return srl_eval._srl_query(base_graph, rules, goal_pattern, prefixes)

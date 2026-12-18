@@ -26,9 +26,9 @@ Two public entry points on the ``StarRuleSet`` object (text<->StarRuleSet); the 
 and ``tree_to_sparql``, and to run a rule set from a tree, render the tree to text and parse the text (the tree functions below are
 private steps of those two, not an API):
 
-- ``StarRuleSet(text, base=None, *, entailment=None, data_graph=None)`` - SRL text
+- ``StarRuleSet(text, *, base=None, initNs=None, entailment=None, data_graph=None)`` - SRL text
   straight to a real ``StarRuleSet`` object, skipping RDF entirely in the result, with the ``entailment`` object of a run bound once
-  (any text the grammar accepts gives a rule set; ``validate_sparql_tree`` reports its problems). It is the only way into the
+  (any text the grammar accepts gives a rule set; ``StarRuleSet.check()`` reports its problems). It is the only way into the
   rule set from text and stays apart from ``sparql_to_tree`` (which reads SRL text as a tree) because ``StarRuleSet`` is independently useful - ``infer()``/
   ``.query()`` run it directly, with no RDF involved at all. This is
   the one real asymmetry with Manchester: ``manch:``'s ``Document`` object

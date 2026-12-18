@@ -94,9 +94,10 @@ def _exported_classes():
     import starlayer
     import starlayer.graph
     import starlayer.shacl
+    import starlayer.sparql
 
     found = {}
-    for module in (starlayer, starlayer.shacl, starlayer.graph):
+    for module in (starlayer, starlayer.shacl, starlayer.graph, starlayer.sparql):
         for name in getattr(module, "__all__", []):
             obj = getattr(module, name, None)
             if inspect.isclass(obj) and obj.__module__.startswith("starlayer") and not issubclass(obj, BaseException):

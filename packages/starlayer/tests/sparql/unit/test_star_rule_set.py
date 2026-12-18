@@ -10,7 +10,7 @@ import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.sparql import StarRuleSet, srl
+from starlayer.sparql import StarQuery, StarRuleSet, sparql_to_tree, srl, tree_to_sparql
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -215,8 +215,9 @@ class TestShow:
         assert shown["entailment"] == {
             "entailment": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
         }
-        assert {"imports", "rules", "data"} <= set(shown)
-        assert shown["rules"][0]["text"].startswith("RULE")
+        assert list(shown) == ["text", "base", "initNs", "entailment", "data_graph"]
+        query_only = {"initBindings", "custom_functions", "custom_aggregate_functions"}
+        assert set(shown) == set(StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()) - query_only
 
     def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
         graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, data_graph=_graph()))
@@ -256,34 +257,44 @@ def _predicates(rules, graph=None) -> set[str]:
     return {t[1].value for t in rules.infer(graph if graph is not None else _graph())}
 
 
+def _normalised(text: str, base: str | None = None) -> str:
+    """The text written again from its ``sqe:RuleSet`` tree: no comments or layout, relative IRIs made absolute."""
+    return tree_to_sparql(*sparql_to_tree(text, base=base))
+
+
 class TestText:
-    def test_the_text_reads_back_as_an_equal_rule_set(self):
+    def test_the_normalised_text_reads_back_as_an_equal_rule_set(self):
         rules = StarRuleSet(f"BASE <{EX}>\n" + P + "DATA { ex:a ex:parent ex:b . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y FILTER(?x != ?y) }")
-        again = StarRuleSet(rules.normal_text())
-        assert again == rules and again.prefixes == rules.prefixes and again.data and again.normal_text() == rules.normal_text()
+        again = StarRuleSet(_normalised(rules.text))
+        assert again == rules and again.data and _normalised(again.text) == _normalised(rules.text)
 
     def test_a_triple_term_in_data_survives_the_round_trip(self):
         rules = StarRuleSet(P + "DATA { ex:a ex:says <<( ex:b ex:p 1 )>> . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
-        assert StarRuleSet(rules.normal_text()) == rules
+        assert StarRuleSet(_normalised(rules.text)) == rules
 
-    def test_imports_and_prefixes_survive_the_round_trip(self):
+    def test_imports_survive_the_round_trip(self):
         rules = StarRuleSet(WITH_IMPORT)
-        again = StarRuleSet(rules.normal_text())
-        assert again == rules and again.imports == [ox.NamedNode(LIB)] and again.prefixes == {"ex": EX}
+        again = StarRuleSet(_normalised(rules.text))
+        assert again == rules and again.imports == [ox.NamedNode(LIB)]
 
     def test_a_relative_iri_is_written_absolute(self):
         rules = StarRuleSet("RULE { ?x <p> ?y } WHERE { ?x <q> ?y }", base=EX)
-        assert StarRuleSet(rules.normal_text()) == rules
+        assert StarRuleSet(_normalised(rules.text, EX)) == rules
 
     def test_a_rule_set_made_by_hand_has_text(self):
-        made = StarRuleSet._of(StarRuleSet(ANC).rules)
-        assert made.text == made.normal_text() and StarRuleSet(made.text) == made
+        made = StarRuleSet._of(StarRuleSet(ANC).rules, prefixes={"ex": EX})
+        assert StarRuleSet(made.text) == made and made.text.startswith("PREFIX ex:")
 
-    def test_text_is_the_text_as_given_and_normal_text_reads_back(self):
+    def test_a_rule_set_decoded_from_its_tree_has_the_rules_as_text(self):
+        graph, root = srl._ruleset_to_tree(StarRuleSet(ANC))
+        decoded = srl._tree_to_ruleset(graph, root)
+        assert decoded.to_dict()["text"] == decoded.text and StarRuleSet(decoded.text) == decoded
+
+    def test_text_is_the_text_as_given(self):
         given = f"# a comment\nBASE <{EX}>\n" + P + "RULE { ?x <anc> ?y } WHERE { ?x ex:parent ?y }"
         rules = StarRuleSet(given)
-        assert rules.text == given and rules.normal_text() != given
-        assert StarRuleSet(rules.normal_text()) == rules
+        assert rules.text == given and _normalised(given) != given
+        assert StarRuleSet(_normalised(given)) == rules
         assert rules.copy().text == given and rules.copy(ANC).text == ANC
         assert rules.to_dict()["text"] == given
 

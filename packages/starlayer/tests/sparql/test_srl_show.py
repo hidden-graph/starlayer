@@ -45,9 +45,8 @@ def test_a_plan_and_a_rule_set_are_dict_and_json():
     assert json.loads(plan.to_json())["strata"][0]["general"][0]["id"] == "ex:R1"
     assert json.loads(plan.to_json(typed=True, prefixes="full")) == plan.to_dict()
     shown = ruleset.to_dict()
-    assert [rule["index"] for rule in shown["rules"]] == [0, 1, 2] and shown["rules"][1]["id"] is None and shown["imports"] == []
+    assert shown["text"] == RULES and list(shown) == ["text", "base", "initNs", "entailment", "data_graph"]  # StarQuery's keys that a rule set has
     assert json.loads(ruleset.to_json(typed=True, prefixes="full")) == shown
-    assert json.loads(ruleset.to_json())["rules"][0]["id"] == "ex:R1"
 
 
 def test_a_checked_inference_result_writes_its_validation_and_not_its_graph():

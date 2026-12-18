@@ -1,8 +1,7 @@
-"""``check_query()``: is this text a SPARQL 1.2 query or update, and what is wrong or doubtful about it."""
+"""``check_query()``: is this text a SPARQL 1.2 query or update, and what is wrong or doubtful about it. ``StarRuleSet.check()`` gives the same
+report for a rule set."""
 
 from __future__ import annotations
-
-from starlayer.help import documented
 
 import re
 from collections.abc import Mapping
@@ -11,6 +10,7 @@ from typing import Any
 
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 from starlayer.graph.show import showable
+from starlayer.help import documented, has_help
 
 __all__ = ["QueryCheck", "QueryProblem", "check_query"]
 
@@ -24,6 +24,7 @@ _FORMS = {
 _SHACL_RESULT_MESSAGE = "http://www.w3.org/ns/shacl#resultMessage"
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class QueryProblem:
@@ -31,8 +32,9 @@ class QueryProblem:
 
     ``kind`` is ``"syntax"`` (outside the grammar), ``"prefix"`` (a prefix the text does not declare: a warning when no ``prefixes`` were given, else an error), ``"version"`` (a ``VERSION``
     directive the text contradicts, or an unknown one), ``"engine"`` (Oxigraph rejected it) or ``"shape"``
-    (a finding of the ``sqe:`` shapes, such as a variable that is never bound). ``severity`` is ``"error"`` or ``"warning"``: a
-    warning is legal SPARQL that is probably a mistake. ``line`` and ``column`` (1-based) are known for syntax and prefix findings.
+    (a finding of the ``sqe:`` shapes, such as a variable that is never bound). A rule set (``StarRuleSet.check()``) adds ``"srl"`` (a §4.2
+    well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning).
+    ``severity`` is ``"error"`` or ``"warning"``: a warning is legal text that is probably a mistake. ``line`` and ``column`` (1-based) are known for syntax and prefix findings.
     """
 
     kind: str
@@ -42,10 +44,12 @@ class QueryProblem:
     column: int | None = None
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class QueryCheck:
-    """What ``check_query`` found: the query ``form`` (``None`` when the text does not parse) and every ``problems`` entry."""
+    """What ``check_query`` found: the query ``form`` (``None`` when the text does not parse) and every ``problems`` entry. For a rule set
+    (``StarRuleSet.check()``) the ``form`` is ``"RULES"``."""
 
     form: str | None
     problems: tuple[QueryProblem, ...] = ()
@@ -210,3 +214,85 @@ def check_query(
             problems.append(engine)
     problems.extend(_shape_problems(ast))
     return QueryCheck(form, tuple(problems))
+
+
+def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[QueryProblem]:
+    """The results of a ``validate_sparql_tree`` report that nothing else of ``_check_rules`` has already said: the §4.2 shapes are the
+    ``srl`` problems and the ordering finding is the ``plan`` one (``skip_messages``), and ``IMPORTS`` are the ``imports`` ones."""
+    from starlayer.shacl.engine.terms import SH
+    from starlayer.sparql.sqe.shapes import (
+        _UNRESOLVED_IMPORTS_SHAPE,
+        _WELL_FORMEDNESS_SHAPES,
+    )
+
+    graph = report.report_graph
+    found = []
+    for result in graph.subjects(SH.resultSeverity, None):
+        shape = next(iter(graph.objects(result, SH.sourceShape)), None)
+        message = " ".join(next(iter(graph.objects(result, SH.resultMessage))).value.split())
+        if getattr(shape, "value", None) in _WELL_FORMEDNESS_SHAPES or shape == _UNRESOLVED_IMPORTS_SHAPE or message in skip_messages:
+            continue
+        severity = "warning" if (result, SH.resultSeverity, SH.Warning) in graph else "error"
+        found.append(QueryProblem("shape", severity, message))
+    return sorted(found, key=lambda problem: problem.message)
+
+
+def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, settings: Any) -> QueryCheck:
+    """``StarRuleSet.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
+    declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``settings`` the ``StarEntailment``
+    whose loader resolves the ``IMPORTS``. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""
+    from starlayer.graph.imports import ImportProblems
+
+    from . import srl, srl_eval, srl_semantic_checks
+    from .parse_srl import parse_srl
+    from .star_query import _PLACEHOLDER_NAMESPACE
+    from .syntax_tree import validate_sparql_tree
+
+    text = rules.text
+    declared = {name: str(namespace) for name, namespace in (prefixes or {}).items()}
+    problems: list[QueryProblem] = []
+    while True:
+        try:
+            parsed = parse_srl(text, base, dict(declared))
+            break
+        except FormatError as error:
+            match = _UNDECLARED_PREFIX.match(error.why)
+            kind = "prefix" if match else "syntax"
+            if match is None or prefixes is not None or match[1] in declared:
+                return QueryCheck(None, (*problems, QueryProblem(kind, "error", error.why, error.line, error.col)))
+            problems.append(QueryProblem("prefix", "warning", error.why, error.line, error.col))
+            declared[match[1]] = f"{_PLACEHOLDER_NAMESPACE}{match[1]}/"
+    if parsed.imports and settings.ignore_imports:
+        parsed = parsed._copy(imports=[])
+    elif parsed.imports and not problems:  # the names in an IMPORTS may be among the undeclared prefixes: nothing is loaded for a placeholder
+        gathered = ImportProblems()
+        try:
+            parsed = parsed._with_imports_resolved(settings.imports_loader, False, collect=gathered)
+        except (ExecutionError, FormatError) as error:  # a loader that raises, or text that is no rule set
+            if isinstance(error, ExecutionError):
+                reraise_unless(error, "import")
+            problems.append(QueryProblem("imports", "warning", " ".join(str(error).split())))
+            parsed = parsed._copy(imports=[])
+        why = "no imports_loader was given" if settings.imports_loader is None else "the imports_loader returned no rule set for it"
+        problems.extend(QueryProblem("imports", "warning", f"IMPORTS <{iri.value}> is not resolved: {why}") for iri in gathered.unresolved)
+    problems.extend(
+        QueryProblem("srl", "error", srl_semantic_checks._describe(issue)) for issue in srl_semantic_checks._check_ruleset(parsed)
+    )
+    ordering = frozenset()
+    try:
+        srl_eval._stratify(parsed)
+    except ExecutionError as error:
+        reraise_unless(error, "rule")
+        message = " ".join(str(error).split())
+        ordering = frozenset({message})
+        problems.append(QueryProblem("plan", "error", message))
+    import warnings
+
+    from starlayer.shacl.engine.terms import StarLayerFidelityWarning
+
+    tree, _ = srl._ruleset_to_tree(parsed)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", StarLayerFidelityWarning)  # as in _shape_problems: a literal's stored form is not the rule set's problem
+        report = validate_sparql_tree(tree)
+    problems.extend(_shape_results(report, ordering))
+    return QueryCheck("RULES", tuple(problems))
