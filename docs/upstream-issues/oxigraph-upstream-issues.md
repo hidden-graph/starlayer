@@ -18,6 +18,7 @@ Same overall conventions as `rdflib-upstream-issues.md`.
 | - | The SPARQL parser rejects `DISTINCT` in a call to an extension function, which the SPARQL 1.2 grammar allows | Oxigraph SPARQL parser (`spargebra`) | **Not reported yet** - found 2026-11-17, tracked here as [starlayer#206](https://github.com/hidden-graph/starlayer/issues/206) |
 | - | An empty named graph cannot be written to or read from a quad format: `serialize` and `dump` write nothing for it, and `parse` and `Store.load` do not create it from `GRAPH <g> {}` | Oxigraph / `pyoxigraph` parsers and serializers (quad streams) | **Not reported yet** - found 2026-12-16, tracked here as [starlayer#218](https://github.com/hidden-graph/starlayer/issues/218) |
 | - | `Dataset.canonicalize` (RDFC-1.0) labels the blank nodes of a cycle through triple terms differently from call to call | Oxigraph / `pyoxigraph` canonicalisation | **Not reported yet** - found 2026-11-01 (see the last section) |
+| - | `Store.update` has no `substitutions` argument, so a SPARQL Update cannot be given pre-bound variables, although `Store.query` can | Oxigraph / `pyoxigraph` API (`Store.update`, `Store.extend`-style update entry points) | **Not reported yet** - found 2026-12-18 (see the last section) |
 
 ---
 
@@ -233,3 +234,30 @@ Seen with pyoxigraph 0.5.14. N-Quads cannot express an empty graph at all, so th
 ### In this project
 
 Not worked around. A workaround was built and reverted (2026-12-16, decision in #218): the parser has to be given the TriG text scanned by hand to find empty blocks, which means reading the whole document into memory before parsing, and the code would be dead weight once Oxigraph supports it. An application that needs an empty named graph to survive keeps it in the store (or in its own record of graph names), not in a TriG file. Documented in `graph/CLAUDE.md`, "Parse and serialize".
+
+---
+
+## Not yet reported - `Store.update` has no `substitutions`, so a SPARQL Update cannot be given pre-bound variables
+
+Found 2026-12-18. Not yet filed as a StarLayer issue.
+
+`Store.query` takes `substitutions`, a dictionary from variable to term, following RDF-dev SEP-0007: the variables are bound before the query runs. `Store.update` takes `base_iri`, `prefixes`, `custom_functions` and `custom_aggregate_functions`, and no `substitutions`. A program that runs `INSERT { ?s ... } WHERE { ?s ... }` or `DELETE { ?s ... } WHERE { ... }` for one value of `?s` has to build the update text with the value written into it, which means escaping and serializing the term by hand. rdflib's `Graph.update` accepts `initBindings` for this.
+
+```python
+import pyoxigraph as ox
+
+store = ox.Store()
+store.add(ox.Quad(ox.NamedNode("urn:a"), ox.NamedNode("urn:p"), ox.Literal("1"), ox.DefaultGraph()))
+store.add(ox.Quad(ox.NamedNode("urn:b"), ox.NamedNode("urn:p"), ox.Literal("2"), ox.DefaultGraph()))
+s = {ox.Variable("s"): ox.NamedNode("urn:a")}
+
+[str(r["o"]) for r in store.query("SELECT ?s ?o WHERE { ?s <urn:p> ?o }", substitutions=s)]   # ['"1"']: bound before the query runs
+store.update("INSERT { ?s <urn:seen> true } WHERE { ?s <urn:p> ?o }", substitutions=s)
+# TypeError: Store.update() got an unexpected keyword argument 'substitutions'
+```
+
+Seen with pyoxigraph 0.5.13. 0.5.14 was not checked. Expected: `Store.update(update, ..., substitutions=...)` binds the variables for the operations of the update that have a pattern, as `Store.query` does for a query. Whether the Rust API has the same split, and whether the current release changed it, is to be checked before filing.
+
+### In this project
+
+Closed in StarLayer (2026-12-18): `StarGraph.update`, `StarDataset.update` and `StarQuery.update()` take `initBindings`, which StarLayer applies by adding a single-row `VALUES` clause to the `WHERE` pattern of each operation that has one. Operations without a pattern (`INSERT DATA`, `DELETE DATA`, `CLEAR`, `DROP` and the like) are unchanged. See guide 03.03. If Oxigraph adds `substitutions` to `update`, the rewrite can be replaced by passing it through, as for queries (`graph/execution/run.py`).
