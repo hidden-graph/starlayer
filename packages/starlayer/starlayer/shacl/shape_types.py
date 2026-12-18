@@ -231,7 +231,7 @@ def _rdfs_reasons(node: Any, cls: Any, combined: Any, types_of_node: Iterable[An
     return reasons
 
 
-@documented()
+@documented(see="05.12")
 def explain_types(shapes_graph: Any) -> TypesExplanation:
     """``infer_types()`` with the reasons: the new ``rdf:type`` triples of ``shapes_graph`` as ``.graph`` (the same triples, whatever the graph says)
     and, in ``.reasons``, for each of them every ``TypeReason`` found, never one picked among several.

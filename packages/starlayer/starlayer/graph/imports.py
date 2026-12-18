@@ -145,7 +145,7 @@ def check_loaded(result: Any, iri: Any, kind: str) -> Any:
     return result
 
 
-@documented()
+@documented(see="03.04")
 def can_resolve_import(iri: Any, *, imports_loader: Callable[..., Any]) -> bool:
     """Whether ``imports_loader`` returns a graph for ``iri`` (it is called once, as a graph import; there is no cheaper way to ask)."""
     return check_loaded(call_loader(imports_loader, iri, "graph"), iri, "graph") is not None
@@ -213,7 +213,7 @@ def _malformed_import(term: Any) -> Exception:
     return FormatError(f"owl:imports needs an IRI, not {term}", kind="owl", context=f"owl:imports {term}")
 
 
-@documented()
+@documented(see="03.04")
 def unresolved_imports(g: Any) -> tuple[ox.NamedNode, ...]:
     """The imports ``g`` declares that are not satisfied as it is: an ``owl:imports`` IRI that is not a subject of any triple in ``g``, not a
     built-in ontology (``is_builtin_import``) and not the ``owl:versionIRI`` of a present ontology. Deduplicated, sorted by IRI (the same order as ``ExecutionError.unresolved``), ``()``
