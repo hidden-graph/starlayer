@@ -276,10 +276,10 @@ nl:07.02-252791c5 a slkg:NotebookExample ;
 nl:03.01-b337c254 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
     slkg:cellId "b337c254" ;
-    slkg:cellHash "5db801aa248ac9f4" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Runs a SPARQL 1.2 INSERT DATA with a triple term through update() on a StarGraph." ;
-    slkg:demonstratesIdentifier "starlayer.graph.core._Base.update" .
+    slkg:cellHash "0d238b5b2b6a46a6" ;
+    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    rdfs:comment "Runs a SPARQL 1.2 INSERT DATA with a triple term through StarQuery.update() on a StarGraph." ;
+    slkg:demonstratesIdentifier "starlayer.sparql.star_query.StarQuery.update" .
 
 nl:02.04-0e389edf a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
@@ -367,8 +367,8 @@ nl:03.03-e79f89e7 a slkg:NotebookExample ;
 nl:03.01-4a5c50bb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
     slkg:cellId "4a5c50bb" ;
-    slkg:cellHash "a615e63b9bd82f14" ;
-    slkg:reviewedOn "2026-12-13"^^xsd:date ;
+    slkg:cellHash "cc49bfa85b2c5ca3" ;
+    slkg:reviewedOn "2026-12-17"^^xsd:date ;
     rdfs:comment "Writes a SELECT result as CSV, TSV and XML with serialize() and as the cells of its table with to_csv(), and an ASK result as JSON." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.execution.result.Result.serialize" .
