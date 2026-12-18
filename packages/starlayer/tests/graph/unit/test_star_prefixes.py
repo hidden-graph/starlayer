@@ -150,27 +150,39 @@ def _graphs():
     return [StarGraph(prefixes={"a": EX}), d, d.graph(ox.NamedNode(EX + "g")), d.default_graph]
 
 
-@pytest.mark.parametrize("value", [{"x": "http://x/"}, StarPrefixes({"x": "http://x/"})])
-def test_assigning_prefixes_replaces_the_bindings_in_the_same_object(value):
-    for g in _graphs():
-        before = g.prefixes
-        given = type(value)(value)
-        g.prefixes = given
-        assert g.prefixes is before and dict(g.prefixes) == {"x": "http://x/"}
-        given["y"] = "http://y/"  # the object assigned stays the caller's
-        assert "y" not in g.prefixes
+def test_a_star_prefixes_given_to_graphs_is_held_and_shared_by_them():
+    mine = StarPrefixes({"a": EX})
+    first, second = StarGraph(prefixes=mine), StarGraph()
+    second.prefixes = mine
+    assert first.prefixes is mine and second.prefixes is mine
+    mine["b"] = EX + "b/"          # a change to the map shows in every graph that holds it
+    first.bind("c", EX + "c/")     # and a change through a graph shows in the map and the other graph
+    assert dict(second.prefixes) == dict(mine) == {"a": EX, "b": EX + "b/", "c": EX + "c/"}
+    other = StarPrefixes({"z": EX})
+    first.prefixes = other         # swapping one map for another leaves the first map as it was
+    assert first.prefixes is other and "z" not in second.prefixes
 
 
-def test_a_dataset_view_sees_an_assignment_and_a_bad_value_changes_nothing():
+def test_a_dict_assigned_to_prefixes_becomes_a_new_star_prefixes():
+    g = StarGraph(prefixes={"a": EX})
+    given = {"x": "http://x/"}
+    g.prefixes = given
+    assert isinstance(g.prefixes, StarPrefixes) and dict(g.prefixes) == given
+    given["y"] = "http://y/"
+    assert "y" not in g.prefixes
+
+
+def test_a_dataset_and_its_views_follow_a_replaced_map_and_a_bad_value_changes_nothing():
     d = StarDataset(prefixes={"a": EX})
     view = d.graph(ox.NamedNode(EX + "g"))
-    view.prefixes = {"b": EX + "b/"}
-    assert dict(d.prefixes) == {"b": EX + "b/"}
+    mine = StarPrefixes({"b": EX + "b/"})
+    view.prefixes = mine
+    assert d.prefixes is mine and view.prefixes is mine and d.default_graph.prefixes is mine
     with pytest.raises(ValueError):
         d.prefixes = {"ok": EX, "1x": EX}
-    assert dict(view.prefixes) == {"b": EX + "b/"}
+    assert d.prefixes is mine and dict(view.prefixes) == {"b": EX + "b/"}
     with pytest.raises(TypeError):
-        d.prefixes = ["not", "a map"]
+        d.prefixes = 5
 
 
 def test_prefixes_are_edited_through_the_star_prefixes_and_a_view_sees_it():

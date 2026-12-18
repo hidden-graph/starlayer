@@ -191,25 +191,27 @@ class _Base:
 
     store: ox.Store
     _prefixes: StarPrefixes
+    _prefix_owner: Any = None  # the dataset a view was taken from, which holds the one map they share
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
     _ignore_imports: bool | None = None
 
     @property
     def prefixes(self) -> StarPrefixes:
-        """The graph's prefixes, as the live ``StarPrefixes`` (a dataset and the graphs taken from it share one). Assigning a ``StarPrefixes`` or a
-        dict replaces the bindings in that object (a copy, so the object assigned stays the caller's and a dataset and its graphs keep sharing),
-        and a prefix or namespace that is not valid is refused before anything changes. It can also be edited in place: ``g.prefixes["ex"] = ...``,
-        ``g.prefixes.bind()``, ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``, ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``."""
-        return self._prefixes
+        """The graph's prefixes, as a ``StarPrefixes``. A ``StarPrefixes`` given as ``prefixes=`` when the graph is made, or assigned here, is held, not
+        copied, so one map can serve several graphs and a change made through it or through any of them shows in all (a dict is turned into a new
+        ``StarPrefixes``). A dataset and the graphs taken from it always share the dataset's map: assigning on one of them replaces it for all. A prefix
+        or namespace that is not valid is refused when it is written. It is edited in place with ``g.prefixes["ex"] = ...``, ``g.prefixes.bind()``,
+        ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``, ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``."""
+        owner = self._prefix_owner
+        return self._prefixes if owner is None else owner.prefixes
 
     @prefixes.setter
     def prefixes(self, value: Any) -> None:
-        if not isinstance(value, Mapping):
-            raise TypeError(f"{type(self).__name__}.prefixes takes a StarPrefixes or a dict of prefix to namespace, not {type(value).__name__}")
-        checked = StarPrefixes(value)  # a bad prefix or namespace raises here, before the bindings change
-        self._prefixes.clear()
-        self._prefixes.update(checked)
+        if self._prefix_owner is not None:  # a view of a dataset: the dataset's map is the one that changes
+            self._prefix_owner.prefixes = value
+            return
+        self._prefixes = _as_prefixes(value, type(self).__name__ + ".prefixes")
 
     # ---- construction ------------------------------------------------------------------------------------------
     def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
@@ -221,7 +223,7 @@ class _Base:
             raise ValueError("give a store or a path, not both")
         self.store = as_store(store) if store is not None else ox.Store(os.fspath(path) if path is not None else None)
         self._path = os.fspath(path) if path is not None else None
-        self._prefixes = StarPrefixes(prefixes)
+        self._prefixes = _as_prefixes(prefixes)
         self._hold_version()
 
     def _hold_version(self) -> None:
@@ -1231,10 +1233,20 @@ class _Base:
         return OxStore(self)
 
 
+def _as_prefixes(value: Any, what: str = "prefixes") -> StarPrefixes:
+    """The ``StarPrefixes`` a graph holds for ``value``: a ``StarPrefixes`` itself (so one map can be shared), else a new one made from a dict or pairs, which checks them."""
+    if isinstance(value, StarPrefixes):
+        return value
+    if value is not None and not isinstance(value, (Mapping, Iterable)) or isinstance(value, str):
+        raise TypeError(f"{what} takes a StarPrefixes or a dict of prefix to namespace, not {type(value).__name__}")
+    return StarPrefixes(value)
+
+
 def _sharing(graph: Any, owner: Any) -> Any:
-    """``graph`` with the prefix dict of the dataset it is a view of (a view and its dataset keep one set of prefixes; a graph made with
-    ``prefixes=`` copies the dict it is given) and, as made, its import settings."""
+    """``graph`` as a view of ``owner``: it reads and writes the dataset's one ``StarPrefixes`` (so replacing the dataset's map reaches every view)
+    and has, as made, the dataset's import settings."""
     graph._prefixes = owner._prefixes
+    graph._prefix_owner = owner
     graph._set_imports(owner._imports_loader, owner._ignore_imports)
     return graph
 
@@ -1269,7 +1281,7 @@ class StarGraph(_Base):
 
             self.store = BackedStore(endpoint, self._g, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self._prefixes = StarPrefixes(prefixes)
+            self._prefixes = _as_prefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
@@ -1407,7 +1419,7 @@ class StarDataset(_Base):
 
             self.store = BackedStore(endpoint, dataset=True, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self._prefixes = StarPrefixes(prefixes)
+            self._prefixes = _as_prefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
