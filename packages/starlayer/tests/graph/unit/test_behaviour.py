@@ -380,19 +380,14 @@ def test_bind_unbind():
     assert g.unbind("a") and not g.unbind("a")
 
 
-def test_default_prefixes_are_copied_at_build_time():
+def test_default_prefixes_are_not_put_into_graphs():
     try:
         set_default_prefixes({"ex": EX})
-        g1 = StarGraph()
-        assert g1.prefixes == {"ex": EX} and g1.prefixes is not config.DEFAULT_PREFIXES
-        set_default_prefixes({"zz": "http://z/"})
-        assert g1.prefixes == {"ex": EX}  # isolated from later changes
-        assert StarDataset().prefixes == {"zz": "http://z/"}
-        g1.prefixes["mine"] = "http://m/"
-        assert "mine" not in config.DEFAULT_PREFIXES
+        assert StarGraph().prefixes == {} and StarDataset().prefixes == {}
+        assert config.DEFAULT_PREFIXES == {"ex": EX}
     finally:
         set_default_prefixes({})
-    assert StarGraph().prefixes == {}
+    assert config.DEFAULT_PREFIXES == {}
 
 
 def test_dataset_views_share_the_datasets_prefix_dict():

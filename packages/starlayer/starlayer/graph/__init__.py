@@ -41,6 +41,7 @@ from starlayer.graph.namespaces import (
     XSD,
     Namespace,
 )
+from starlayer.graph.prefixes import StarPrefixes
 from starlayer.graph.profile import GraphProfile, PropertyUse, profile
 from starlayer.graph.terms import literal, parse_term, to_python
 
@@ -59,6 +60,7 @@ __all__ = [
     "FOAF",
     "Literal",
     "Namespace",
+    "StarPrefixes",
     "NamedNode",
     "OWL",
     "PROV",
