@@ -45,24 +45,54 @@ def parse_deferring_prefixes(parser: Any, text: str, base: str | None, known: di
             undeclared.add(match[1])
 
 
+def scanned_undeclared_prefixes(text: str, known: Mapping[str, str]) -> list[str]:
+    """The prefixes ``text`` uses that neither its own ``PREFIX`` lines (read in order, so a use before its declaration counts) nor ``known`` declare,
+    found from SPARQL's tokens alone, in the order they are first used. For text the parser cannot be run on (a query that calls a custom aggregate,
+    which it reads as an ungrouped function); a name inside a string, an IRI or a comment is not a token of that kind."""
+    from .parse_sparql import tokenize
+
+    tokens = tokenize(text)
+    declared = set(known)
+    found: dict[str, None] = {}
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token.kind == "W" and token.text.upper() == "PREFIX" and i + 1 < len(tokens) and tokens[i + 1].kind == "PNAME":
+            declared.add(tokens[i + 1].text.partition(":")[0])
+            i += 3
+            continue
+        if token.kind == "PNAME":
+            name = token.text.partition(":")[0]
+            if name not in declared:
+                found[name] = None
+        i += 1
+    return list(found)
+
+
 def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *, carried: Mapping[str, str] | None = None,
                      graph: Any = None) -> StarPrefixes:
     """The prefixes ``text`` uses that its own ``PREFIX`` lines and ``explicit`` do not resolve, each with the namespace found for it: in ``carried``
     (what an object being copied already resolved), else in the prefixes of ``graph``, else in the default prefixes. A prefix none of them has
-    raises the parser's ``FormatError`` (with the line and column) naming the ways to declare it."""
+    raises ``FormatError`` naming the ways to declare it: the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
+    the used prefixes are read from the tokens (``scanned_undeclared_prefixes``), for text the parser cannot be run on."""
     known = explicit_map(explicit)
-    undeclared = parse_deferring_prefixes(parser, text, base, dict(known))[1]
+    if parser is None:
+        undeclared = scanned_undeclared_prefixes(text, known)
+    else:
+        undeclared = sorted(parse_deferring_prefixes(parser, text, base, dict(known))[1])
     found = StarPrefixes()
-    missing = False
+    missing: list[str] = []
     graph_prefixes = getattr(graph, "prefixes", None)
-    for name in sorted(undeclared):
+    for name in undeclared:
         for source in (carried, graph_prefixes, DEFAULT_PREFIXES):
             if source and name in source:
                 found[name] = source[name]
                 break
         else:
-            missing = True
+            missing.append(name)
     if missing:
+        if parser is None:
+            raise FormatError(f"undeclared prefix '{missing[0]}': {_LOOKED_IN}", kind="sparql", context="prefixed name")
         try:
             parser(text, base, {**known, **found})
         except FormatError as error:

@@ -312,6 +312,26 @@ class TestPrefixResolution:
         ds.parse(data=self.DATA, format="turtle")
         assert {r.s.value for r in StarQuery(self.Q, data_graph=ds).query()} == {EX.a.value}
 
+    def test_prefixes_are_resolved_when_a_custom_aggregate_is_bound_too(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        class Agg:
+            def accumulate(self, term):
+                pass
+
+            def finish(self):
+                pass
+
+        text = 'SELECT (<urn:agg>(?o) AS ?x) WHERE { ?s ex:p ?o . FILTER(?o != "zz:in a string") } GROUP BY ?s'
+        q = StarQuery(text, custom_aggregate_functions={"urn:agg": Agg}, data_graph=_graph(""))
+        assert q.prefixes == {"ex": "http://example.org/"}
+        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
+            StarQuery(text, custom_aggregate_functions={"urn:agg": Agg})
+        declared = "PREFIX ex: <http://example.org/> " + text
+        assert StarQuery(declared, custom_aggregate_functions={"urn:agg": Agg}).prefixes == {}
+
     def test_a_copy_keeps_what_the_original_found(self):
         g = _graph(self.DATA)
         q = StarQuery(self.Q, data_graph=g)

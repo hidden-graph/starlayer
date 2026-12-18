@@ -45,6 +45,8 @@ Rows are a bag, as in the rdflib version: a fact derivable in two ways (an asser
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 import functools
 from typing import Any
 
@@ -152,7 +154,7 @@ def rewrite_is_exact(text: str, regime: Any, *, prefixes: Any = None, base: str 
     iri = regime_iri(regime)
     pfx = tuple(sorted((str(k), str(getattr(v, "value", v))) for k, v in (prefixes.items() if hasattr(prefixes, "items") else prefixes or ())))
     try:
-        tree = parse_sparql("".join(f"PREFIX {k}: <{v}>\n" for k, v in pfx) + text, base)
+        tree = parse_sparql(prefix_header(pfx) + text, base)
         if tree.kind in _QUERY_KINDS and _beyond_the_rewrite(tree, iri == RDFS_REGIME):
             return False
         _rewrite_cached(text, iri, pfx, base)
@@ -193,7 +195,7 @@ def _has_triple_term(t: Any) -> bool:
 
 @functools.lru_cache(maxsize=256)
 def _rewrite_cached(text: str, iri: str, prefixes: tuple, base: str | None) -> str:
-    head = "".join(f"PREFIX {k}: <{v}>\n" for k, v in prefixes)
+    head = prefix_header(prefixes)
     tree = parse_sparql(head + text, base)
     if tree.kind not in _QUERY_KINDS:
         raise FormatError(f"query-time entailment needs a query, not a {tree.kind}", kind="sparql", context="entailment rewrite")

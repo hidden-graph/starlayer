@@ -110,3 +110,16 @@ def test_graph_qname_does_not_bind_but_compute_qname_does():
 def test_a_direct_write_to_a_graphs_prefixes_is_checked():
     with pytest.raises(ValueError):
         StarGraph().prefixes["1x"] = EX
+
+
+def test_prefix_header_writes_lines_for_any_map_or_pairs_and_checks_nothing():
+    from starlayer.graph.prefixes import prefix_header
+
+    assert prefix_header({"b": EX + "b/", "a": ox.NamedNode(EX + "a/")}) == f"PREFIX b: <{EX}b/>\nPREFIX a: <{EX}a/>\n"
+    assert prefix_header([("b", EX), ("a", EX)], separator=" ", sort=True) == f"PREFIX a: <{EX}> PREFIX b: <{EX}> "
+    assert prefix_header(None) == "" and prefix_header({}) == ""
+    assert prefix_header({"1x": EX}) == f"PREFIX 1x: <{EX}>\n"  # a checked map is StarPrefixes; this writes what it is given
+
+
+def test_a_custom_prefix_example_in_help_runs():
+    assert StarPrefixes.header.help().summary

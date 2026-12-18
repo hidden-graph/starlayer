@@ -42,6 +42,18 @@ def _check_prefix(prefix: Any) -> str:
     return prefix
 
 
+def prefix_header(prefixes: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None, *, separator: str = "\n", sort: bool = False) -> str:
+    """The ``PREFIX p: <namespace>`` lines of a prefix map (or ``(prefix, namespace)`` pairs), each ending with ``separator``: what goes in front of SPARQL or
+    SRL text so its prefixed names resolve. Nothing is checked (``StarPrefixes.header`` is this for a checked map); ``sort`` orders the lines by prefix."""
+    if not prefixes:
+        return ""
+    items = prefixes.items() if hasattr(prefixes, "items") else prefixes
+    pairs = [(str(p), n.value if isinstance(n, ox.NamedNode) else str(n)) for p, n in items]
+    if sort:
+        pairs.sort()
+    return "".join(f"PREFIX {p}: <{n}>{separator}" for p, n in pairs)
+
+
 @has_help(groups=("Change", "Read", "Names", "SPARQL text", "As data"))
 class StarPrefixes(MutableMapping):
     """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names."""
@@ -175,7 +187,7 @@ class StarPrefixes(MutableMapping):
     @documented(group="SPARQL text")
     def header(self, *, separator: str = "\n") -> str:
         """The ``PREFIX p: <namespace>`` lines of this map, each ending with ``separator``: what goes in front of SPARQL or SRL text so its prefixed names resolve."""
-        return "".join(f"PREFIX {prefix}: <{namespace}>{separator}" for prefix, namespace in self._map.items())
+        return prefix_header(self._map, separator=separator)
 
     # ---- as data -----------------------------------------------------------------------------------------------
     @documented(group="As data")

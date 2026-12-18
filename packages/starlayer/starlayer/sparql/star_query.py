@@ -158,9 +158,9 @@ class StarQuery:
         # StarLayer's own parser checks the syntax, so a bad query raises here. It reads a custom aggregate call as an
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
         # Oxigraph then rejects a bad query when it runs.
-        resolved = StarPrefixes()
-        if not custom_aggregate_functions:
-            resolved = resolve_prefixes(parse_sparql_update if self._is_update else parse_sparql, text, base, initNs, carried=_resolved, graph=data_graph)
+        # With a custom aggregate bound the parser cannot be run (see above), so the prefixes the text uses are read from its tokens.
+        parser = None if custom_aggregate_functions else (parse_sparql_update if self._is_update else parse_sparql)
+        resolved = resolve_prefixes(parser, text, base, initNs, carried=_resolved, graph=data_graph)
         object.__setattr__(self, "_resolved", resolved)
         for name, value in given.items():
             object.__setattr__(self, name, value)

@@ -158,7 +158,9 @@ def scope_update(text: str, scope: Any, *, base: str | None = None, prefixes: An
 
     if isinstance(scope, ox.BlankNode):
         raise ValueError(f"an update cannot be scoped to the blank-node graph {scope}: SPARQL cannot name it")
-    head = "".join(f"PREFIX {p}: <{iri}>\n" for p, iri in (prefixes or {}).items())
+    from starlayer.graph.prefixes import prefix_header
+
+    head = prefix_header(prefixes)
     ast = parse_sparql_update(head + text, base)
     scoper = _Scoper(scope)
     operations = [op for op in (scoper.operation(op, Node) for op in ast.f["operations"]) if op is not None]

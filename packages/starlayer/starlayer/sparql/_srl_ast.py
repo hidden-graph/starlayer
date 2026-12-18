@@ -18,6 +18,8 @@ annotation is expanded at parse time into a reifier plus ``rdf:reifies <<( s p o
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -79,7 +81,7 @@ def goal_from_text(text: str, prefixes: dict[str, str]) -> TriplePattern:
 
     from .parse_srl import parse_srl
 
-    header = "".join(f"PREFIX {prefix}: <{namespace}>\n" for prefix, namespace in prefixes.items())
+    header = prefix_header(prefixes)
     # the text is parsed as the body of a rule, so it gets the parser, the prefixes and the term syntax of a rule body
     body = parse_srl(f"{header}RULE {{ {text} }} WHERE {{ {text} }}").rules[0].body
     if len(body) != 1 or not isinstance(body[0], TriplePattern):
@@ -619,7 +621,7 @@ class StarRuleSet:
         from . import srl
 
         body = srl.ruleset_to_text(self, self.prefixes)
-        header = "\n".join(f"PREFIX {name}: <{namespace}>" for name, namespace in self.prefixes.items())
+        header = prefix_header(self.prefixes).rstrip("\n")
         return f"{header}\n{body}" if header else body
 
     def copy(self, text: str | None = None, **changes: Any) -> StarRuleSet:

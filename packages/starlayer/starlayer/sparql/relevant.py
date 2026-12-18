@@ -41,6 +41,8 @@ every quad that matches a pattern in a graph the pattern can read.
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -81,7 +83,7 @@ def relevant_subgraph(
 
     bindings = dict(initBindings or {})
     if initNs:
-        query = "".join(f"PREFIX {p}: <{ns}> " for p, ns in initNs.items()) + query
+        query = prefix_header(initNs, separator=" ") + query
 
     if isinstance(graph, StarDataset):
         quads, _exact = relevant_quads(graph, query, bindings)

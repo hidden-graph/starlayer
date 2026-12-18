@@ -29,6 +29,8 @@ Switch off with ``STARLAYER_EXISTS_REWRITE=0``.
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import prefix_header
+
 import os
 import re
 
@@ -57,7 +59,7 @@ def rewrite_exists_text(text: str, *, prefixes=None, base: str | None = None) ->
     if not rewrite_enabled() or not _EXISTS_WORD.search(text):
         return text
     try:
-        head = "".join(f"PREFIX {k}: <{v}>\n" for k, v in (prefixes or {}).items())
+        head = prefix_header(prefixes)
         tree = parse_sparql(head + text, base)
         if tree.kind not in ("SelectQuery", "AskQuery", "ConstructQuery") or not _rewrite_node(tree, True):
             return text

@@ -15,6 +15,8 @@ components (``parameter_value_shapes``) and the checks of the SPARQL text a shap
 
 from __future__ import annotations
 
+from starlayer.graph.prefixes import StarPrefixes, prefix_header
+
 from starlayer.help import documented
 
 import re
@@ -148,7 +150,7 @@ def _template_unbound_variables(shapes_graph: Any, template: Any) -> list[str]:
     if len(texts) != 1:
         return []
     try:
-        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in shapes_graph.namespaces() if p}, **_collect_query_prefixes(shapes_graph, template)})
+        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in StarPrefixes.of_graphs(shapes_graph).items() if p}, **_collect_query_prefixes(shapes_graph, template)})
         if ast.kind != "ConstructQuery":
             return []
         used_vars: set = set()
@@ -447,7 +449,7 @@ def sparql_text_problem(predicate: Any, query_text: str, prefixes: dict[str, str
     from starlayer.shacl.engine.sparql_support import restriction_problem
 
     prebound, pre_binding, require_this = restriction
-    header = "".join(f"PREFIX {prefix}: <{namespace}>\n" for prefix, namespace in prefixes.items())  # str-ok: prefix and namespace strings, as the engine writes them
+    header = prefix_header(prefixes)
     return restriction_problem(header + query_text, prebound, pre_binding=pre_binding, require_this=require_this)
 
 
