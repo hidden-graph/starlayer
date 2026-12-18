@@ -172,17 +172,38 @@ def test_a_dict_assigned_to_prefixes_becomes_a_new_star_prefixes():
     assert "y" not in g.prefixes
 
 
-def test_a_dataset_and_its_views_follow_a_replaced_map_and_a_bad_value_changes_nothing():
+def test_a_dataset_and_its_views_follow_a_replaced_map_and_a_view_refuses_assignment():
     d = StarDataset(prefixes={"a": EX})
     view = d.graph(ox.NamedNode(EX + "g"))
     mine = StarPrefixes({"b": EX + "b/"})
-    view.prefixes = mine
+    d.prefixes = mine
     assert d.prefixes is mine and view.prefixes is mine and d.default_graph.prefixes is mine
+    with pytest.raises(AttributeError, match="taken from a dataset.*assign them on the dataset"):
+        view.prefixes = StarPrefixes({"c": EX})
+    assert d.prefixes is mine and view.prefixes is mine
     with pytest.raises(ValueError):
         d.prefixes = {"ok": EX, "1x": EX}
     assert d.prefixes is mine and dict(view.prefixes) == {"b": EX + "b/"}
     with pytest.raises(TypeError):
         d.prefixes = 5
+
+
+def test_copy_carries_a_map_the_caller_gave_and_copies_one_the_graph_made():
+    mine = StarPrefixes({"a": EX})
+    for given in (StarGraph(prefixes=mine), StarDataset(prefixes=mine)):
+        assert given.copy().prefixes is mine
+    own = StarGraph(prefixes={"a": EX})  # a dict: the graph made the map, so the copy gets its own
+    duplicate = own.copy()
+    assert duplicate.prefixes is not own.prefixes and dict(duplicate.prefixes) == {"a": EX}
+    duplicate.bind("b", EX + "b/")
+    assert "b" not in own.prefixes
+    assigned = StarGraph()
+    assigned.prefixes = mine
+    assert assigned.copy().prefixes is mine and copy.copy(assigned).prefixes is mine
+    d = StarDataset(prefixes=mine)
+    assert d.graph(ox.NamedNode(EX + "g")).copy().prefixes is mine  # a view follows its dataset
+    plain = StarDataset(prefixes={"a": EX})
+    assert plain.graph(ox.NamedNode(EX + "g")).copy().prefixes is not plain.prefixes
 
 
 def test_prefixes_are_edited_through_the_star_prefixes_and_a_view_sees_it():
