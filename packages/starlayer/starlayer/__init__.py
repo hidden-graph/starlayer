@@ -10,7 +10,7 @@ For anything not re-exported here, import from the owning subpackage directly (e
 """
 
 from .graph import StarDataset, StarGraph
-from .help import help_index
+from .help import has_help, help_index
 from .shacl import StarShaclProcessor
 from .sparql import StarQuery
 
@@ -28,6 +28,12 @@ def __getattr__(name: str):
         return StarShaclProcessor
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
+
+# errors.py imports only the standard library (a test holds it to that), so the error classes get help() here
+from . import errors as _errors  # noqa: E402
+
+for _cls in (_errors.ShapeError, _errors.ExecutionError, _errors.FormatError, _errors.EndpointError):
+    has_help(groups=("Kinds", "As data"))(_cls)
 
 __all__ = [
     "StarDataset",

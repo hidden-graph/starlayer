@@ -9,11 +9,14 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from starlayer.help import documented
+
 __all__ = ["owl_direct_delta", "owl_rl_delta"]
 
 Triple = tuple[Any, Any, Any]
 
 
+@documented(see="02.06")
 def owl_rl_delta(triples: Iterable[Triple], *, rdfs: bool, owl_rl: bool) -> set[Triple]:
     """The triples the OWL 2 RL closure adds to ``triples``; ``rdfs`` and ``owl_rl`` pick the regimes (RDFS, OWL-RL, or both)."""
     from starlayer_reasoning import owl_rl as _owl_rl
@@ -21,6 +24,7 @@ def owl_rl_delta(triples: Iterable[Triple], *, rdfs: bool, owl_rl: bool) -> set[
     return _owl_rl.delta(triples, rdfs=rdfs, owl_rl=owl_rl)
 
 
+@documented(see="02.07")
 def owl_direct_delta(triples: Iterable[Triple], *, engine: str, timeout: Any) -> set[Triple]:
     """The triples an OWL 2 DL engine (``"hermit"`` or ``"rustdl"``) adds to ``triples``, within ``timeout`` seconds."""
     from starlayer_reasoning import owl_dl_delta

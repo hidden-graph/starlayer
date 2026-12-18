@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from starlayer.help import documented, has_help
 
 import json
@@ -207,6 +209,7 @@ class ValidationReport:
         return deduplicate(self.results)
 
 
+@has_help
 @has_help
 @dataclass(frozen=True)
 class RulesResult:

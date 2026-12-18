@@ -127,6 +127,8 @@ def class_help(cls: type, group: str | None = None) -> Help:
         elif isinstance(member, property):
             text, more = _split(member.fget.__doc__ if member.fget else None)
             members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group=getattr(member.fget, "_help_extra", {}).get("group") or "Settings"))
+    for kind, meaning in (getattr(cls, "KINDS", None) or {}).items():  # an error class: one line for each kind
+        members.append(Help(f"{cls.__name__}.{kind}", _split(str(meaning))[0] or "(no description yet)", group="Kinds"))
     if group is not None:
         members = [m for m in members if (m.group or OTHER) == group]
         if not members:
@@ -150,8 +152,6 @@ def help_index() -> Help:
                 obj = getattr(module, name, None)
                 owner = getattr(obj, "__module__", "") or ""
                 if obj is help_index or id(obj) in seen or not owner.startswith("starlayer") or not (inspect.isclass(obj) or inspect.isfunction(obj)):
-                    continue
-                if inspect.isclass(obj) and issubclass(obj, BaseException):
                     continue
                 seen.add(id(obj))
                 summary, _ = _split(obj.__doc__)

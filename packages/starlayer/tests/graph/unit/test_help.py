@@ -84,8 +84,7 @@ def _exported_classes():
     return found
 
 
-#: exported classes with no help: a namespace is a string-like helper; RulesResult has no public methods
-NO_HELP = {"Namespace", "RulesResult"}
+NO_HELP: set[str] = set()
 
 
 @pytest.mark.parametrize("name", sorted(set(_exported_classes()) - NO_HELP))
@@ -117,7 +116,26 @@ def test_the_index_lists_every_exported_class_and_function_by_area():
 
     index = starlayer.help_index()
     names = {m.name for m in index.members}
-    assert set(_exported_classes()) - {"RulesResult"} <= names, "every exported class (but the one with no public methods) is in it"
+    assert set(_exported_classes()) <= names, "every exported class is in it"
     assert {"StarGraph", "StarShaclProcessor", "validate", "check_query"} <= names
     assert {m.group for m in index.members} == {"Graphs and datasets", "SHACL", "SPARQL"}
     assert "validate" in index.text and index.to_json()["members"]
+
+
+def test_the_sibling_packages_functions_have_help():
+    pytest.importorskip("starlayer_kg")
+    import starlayer_kg
+
+    assert starlayer_kg.load.help().summary and starlayer_kg.path.help().summary and starlayer_kg.build_info.help().summary
+    reasoning = pytest.importorskip("starlayer_reasoning")
+    assert reasoning.owl_rl_delta.help().see == "02.06" and reasoning.owl_direct_delta.help().see == "02.07"
+
+
+@pytest.mark.parametrize("name", ["ExecutionError", "ShapeError", "FormatError", "EndpointError"])
+def test_an_error_class_lists_its_kinds(name):
+    from starlayer import errors
+
+    cls = getattr(errors, name)
+    h = cls.help()
+    kinds = {m.name.split(".")[1] for m in h.members if m.group == "Kinds"}
+    assert kinds == set(cls.KINDS) and all(m.summary for m in h.members)
