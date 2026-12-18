@@ -143,3 +143,39 @@ def test_to_table_has_a_line_for_each_prefix_in_order_with_whole_namespaces():
 def test_to_csv_has_the_cells_of_the_table():
     p = StarPrefixes({"ex": EX, "foaf": "http://xmlns.com/foaf/0.1/"})
     assert p.to_csv() == "prefix,namespace\nex,http://example.org/\nfoaf,http://xmlns.com/foaf/0.1/\n"
+
+
+def _graphs():
+    d = StarDataset(prefixes={"a": EX})
+    return [StarGraph(prefixes={"a": EX}), d, d.graph(ox.NamedNode(EX + "g")), d.default_graph]
+
+
+@pytest.mark.parametrize("value", [{"x": "http://x/"}, StarPrefixes({"x": "http://x/"})])
+def test_prefixes_cannot_be_assigned(value):
+    for g in _graphs():
+        before = g.prefixes
+        with pytest.raises(AttributeError, match="read-only.*StarPrefixes"):
+            g.prefixes = value
+        assert g.prefixes is before and "x" not in g.prefixes
+
+
+def test_prefixes_are_edited_through_the_star_prefixes_and_a_view_sees_it():
+    d = StarDataset()
+    view = d.graph(ox.NamedNode(EX + "g"))
+    assert view.prefixes is d.prefixes
+    d.prefixes["b"] = EX + "b/"
+    view.prefixes.bind("c", EX + "c/")
+    view.prefixes.update({"e": EX + "e/"})
+    assert {"b", "c", "e"} <= set(d.prefixes)
+    del d.prefixes["b"]
+    view.bind("f", EX + "f/")
+    assert "b" not in view.prefixes and "f" in d.prefixes
+    d.prefixes.clear()
+    assert not view.prefixes
+
+
+def test_a_dict_is_accepted_when_the_graph_is_made():
+    assert isinstance(StarGraph(prefixes={"a": EX}).prefixes, StarPrefixes)
+    assert isinstance(StarDataset(prefixes={"a": EX}).prefixes, StarPrefixes)
+    g = pickle.loads(pickle.dumps(StarGraph(prefixes={"a": EX})))
+    assert g.prefixes["a"] == EX and copy.copy(g).prefixes is not g.prefixes

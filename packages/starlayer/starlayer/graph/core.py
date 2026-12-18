@@ -190,10 +190,22 @@ class _Base:
         return class_help(cls, group)
 
     store: ox.Store
-    prefixes: StarPrefixes
+    _prefixes: StarPrefixes
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
     _ignore_imports: bool | None = None
+
+    @property
+    def prefixes(self) -> StarPrefixes:
+        """The graph's prefixes, as the live ``StarPrefixes`` (a dataset and the graphs taken from it share one). It cannot be replaced; it is
+        edited in place: ``g.prefixes["ex"] = ...``, ``g.prefixes.bind()``, ``g.prefixes.update({...})``, ``del g.prefixes["ex"]``,
+        ``g.prefixes.clear()``, or ``g.bind()`` and ``g.unbind()``. A dict is accepted only when the graph is made (``prefixes=``)."""
+        return self._prefixes
+
+    @prefixes.setter
+    def prefixes(self, value: Any) -> None:
+        raise AttributeError(f"{type(self).__name__}.prefixes is read-only; the prefixes of a graph are changed through its StarPrefixes "
+                             "(g.prefixes[\"ex\"] = ..., g.prefixes.bind(), g.bind(), g.unbind(), g.prefixes.update({...}), del g.prefixes[\"ex\"], g.prefixes.clear())")
 
     # ---- construction ------------------------------------------------------------------------------------------
     def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None) -> None:
@@ -205,7 +217,7 @@ class _Base:
             raise ValueError("give a store or a path, not both")
         self.store = as_store(store) if store is not None else ox.Store(os.fspath(path) if path is not None else None)
         self._path = os.fspath(path) if path is not None else None
-        self.prefixes = StarPrefixes(prefixes)
+        self._prefixes = StarPrefixes(prefixes)
         self._hold_version()
 
     def _hold_version(self) -> None:
@@ -1218,7 +1230,7 @@ class _Base:
 def _sharing(graph: Any, owner: Any) -> Any:
     """``graph`` with the prefix dict of the dataset it is a view of (a view and its dataset keep one set of prefixes; a graph made with
     ``prefixes=`` copies the dict it is given) and, as made, its import settings."""
-    graph.prefixes = owner.prefixes
+    graph._prefixes = owner._prefixes
     graph._set_imports(owner._imports_loader, owner._ignore_imports)
     return graph
 
@@ -1253,7 +1265,7 @@ class StarGraph(_Base):
 
             self.store = BackedStore(endpoint, self._g, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self.prefixes = StarPrefixes(prefixes)
+            self._prefixes = StarPrefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
@@ -1391,7 +1403,7 @@ class StarDataset(_Base):
 
             self.store = BackedStore(endpoint, dataset=True, max_age=max_age, path=path, pull=pull)
             self._path = os.fspath(path) if path is not None else None
-            self.prefixes = StarPrefixes(prefixes)
+            self._prefixes = StarPrefixes(prefixes)
             self._hold_version()
         else:
             self._init_store(store, path, prefixes)
