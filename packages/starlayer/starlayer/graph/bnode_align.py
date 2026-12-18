@@ -59,7 +59,7 @@ class BlankNodePair:
 @showable
 @dataclass(frozen=True)
 class Alignment:
-    """``graph``: a copy of the aligned graph whose blank nodes carry the reference's labels where they were paired and fresh labels elsewhere.
+    """The result of aligning the blank nodes of a graph to a reference. ``graph``: a copy of the aligned graph whose blank nodes carry the reference's labels where they were paired and fresh labels elsewhere.
     ``pairs``: one ``BlankNodePair`` for each blank node of the original graph."""
 
     graph: Any

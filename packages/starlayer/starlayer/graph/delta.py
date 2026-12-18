@@ -36,7 +36,7 @@ def _triples(items: Iterable[Any]) -> frozenset[Triple]:
 @showable
 @dataclass(frozen=True)
 class GraphDelta:
-    """``added`` and ``removed`` triples. A delta that is not empty is true; the two sets do not overlap."""
+    """The difference between two graphs: the ``added`` and ``removed`` triples. A delta that is not empty is true; the two sets do not overlap."""
 
     added: frozenset[Triple] = field(default_factory=frozenset)
     removed: frozenset[Triple] = field(default_factory=frozenset)

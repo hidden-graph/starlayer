@@ -14,6 +14,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer import help_examples as _examples
 from starlayer.help import Help, class_help, documented
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
@@ -224,7 +225,7 @@ class _Base:
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
-    @documented(group="SPARQL and inference", see="02.06")
+    @documented(group="SPARQL and inference", see="02.06", example=_examples.INFER)
     def infer(self, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
         """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
         added to this one with ``mode="in-place"``. ``entailment=None`` (the default) names no regime, exactly like ``query(entailment=None)``:
@@ -1342,7 +1343,7 @@ class StarGraph(_Base):
 
 
 class StarDataset(_Base):
-    """The whole store. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
+    """The whole store: the default graph and every named graph. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
     union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``)."""
 
     _flat_format = ox.RdfFormat.TRIG
@@ -1517,7 +1518,7 @@ class StarDataset(_Base):
         return self._reifier_dataset(lambda g: g.annotations(tt))
 
     # ---- graph management ---------------------------------------------------------------------------------------
-    @documented(group="Named graphs")
+    @documented(group="Named graphs", see="02.02", example=_examples.DATASET_GRAPH)
     def graph(self, identifier: Any = None) -> StarGraph:
         """One graph of the dataset as a ``StarGraph`` (created, empty, if it does not exist yet); shares this dataset's ``prefixes`` dict."""
         name = terms.graph_name(identifier)

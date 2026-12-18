@@ -44,10 +44,10 @@ class Help:
             for m in self.members:
                 groups.setdefault(m.group or OTHER, []).append(m)
             if set(groups) == {OTHER}:
-                lines += ["", *(f"  {_short(m.name):<{width}}  {m.summary}" for m in groups[OTHER])]
+                lines += ["", *(f"  {_short(m.name):<{width}}  {_line(m.summary)}" for m in groups[OTHER])]
                 groups = {}
             for name in sorted(groups, key=lambda g: (g == OTHER, self.group_order.index(g) if g in self.group_order else len(self.group_order), g)):
-                lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {m.summary}" for m in groups[name])]
+                lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {_line(m.summary)}" for m in groups[name])]
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -58,6 +58,11 @@ class Help:
         if self.members:
             out["members"] = [m.to_json() for m in self.members]
         return out
+
+
+def _line(text: str, width: int = 110) -> str:
+    """A summary cut to one line of a listing (the whole text stays on ``Help.summary``)."""
+    return text if len(text) <= width else text[: width - 1].rsplit(" ", 1)[0].rstrip(",;:(") + "…"
 
 
 def _short(name: str) -> str:

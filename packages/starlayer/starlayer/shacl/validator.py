@@ -7,6 +7,7 @@ graph and an entailment regime) once and offers the same operations as methods.
 
 from __future__ import annotations
 
+from starlayer import help_examples as _examples
 from starlayer.help import documented, has_help
 
 import sys
@@ -917,7 +918,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
-    @documented(group="Forms and widgets", see="05.09")
+    @documented(group="Forms and widgets", see="05.09", example=_examples.BUILD_FORM)
     def build_form(
         self,
         node_shape: Any,
@@ -974,7 +975,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
-    @documented(group="Validate", see="05.01")
+    @documented(group="Validate", see="05.01", example=_examples.VALIDATE)
     def validate(
         self,
         data_graph: Any | None = None,
@@ -1083,7 +1084,7 @@ class StarShaclProcessor:
             validate=validate,
         )
 
-    @documented(group="Forms and widgets", see="05.09")
+    @documented(group="Forms and widgets", see="05.09", example=_examples.SELECT_WIDGETS)
     def select_widgets(
         self,
         *,

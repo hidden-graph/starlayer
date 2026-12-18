@@ -49,11 +49,31 @@ def _documented_methods():
     return [m for cls in (StarGraph, StarDataset) for _, m in inspect.getmembers(cls, inspect.isfunction) if hasattr(m, "_help_extra")]
 
 
-def test_every_example_of_a_documented_method_runs():
-    examples = [m.help().example for m in _documented_methods() if m.help().example]
-    assert len(examples) >= 2
-    for example in examples:
-        exec(example, {"g": StarGraph()})  # noqa: S102
+def _documented_things():
+    import starlayer
+    import starlayer.graph
+    import starlayer.shacl
+
+    things = {}
+    for module in (starlayer, starlayer.shacl, starlayer.graph):
+        for name in getattr(module, "__all__", []):
+            obj = getattr(module, name, None)
+            if inspect.isfunction(obj) and hasattr(obj, "_help_extra"):
+                things[name] = obj
+            elif inspect.isclass(obj):
+                for member_name, member in inspect.getmembers(obj, inspect.isfunction):
+                    if hasattr(member, "_help_extra"):
+                        things[f"{name}.{member_name}"] = member
+    return things
+
+
+def test_some_documented_things_have_an_example():
+    assert sum(1 for t in _documented_things().values() if t._help_extra.get("example")) >= 8
+
+
+@pytest.mark.parametrize("name", sorted(n for n, t in _documented_things().items() if t._help_extra.get("example")))
+def test_every_example_runs_as_it_stands(name):
+    exec(_documented_things()[name].help().example, {"g": StarGraph()})  # noqa: S102
 
 
 @pytest.mark.parametrize("cls", [StarGraph, StarDataset])
