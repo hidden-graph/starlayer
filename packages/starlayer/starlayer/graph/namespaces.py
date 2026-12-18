@@ -6,7 +6,10 @@ pyoxigraph has no namespace helper; this is the one StarLayer code and users sha
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import pyoxigraph as ox
+@has_help
 
 
 class Namespace:

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 import datetime as _dt
 import re
 from collections.abc import Mapping
@@ -87,6 +89,7 @@ _INTEGER_TYPES = frozenset(
 _LANGUAGE_DATATYPES = frozenset({XSD + "string", "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"})
 
 
+@documented(see="02.04")
 def literal(value: Any, datatype: Any = None, *, lang: str | None = None, direction: str | None = None) -> ox.Literal:
     """A literal from a Python value, or from text with a ``datatype`` (a ``NamedNode`` or IRI text), a language ``lang`` and a base
     ``direction`` (``"ltr"`` or ``"rtl"``, with ``lang``).
@@ -134,6 +137,7 @@ def _date_time(text: str) -> Any:
     return text[:-1] + "+00:00" if text.endswith("Z") else text
 
 
+@documented(see="02.04")
 def to_python(term: Any) -> Any:
     """The Python value of a literal: ``bool`` for ``xsd:boolean``, ``int`` for the integer types, ``Decimal`` for ``xsd:decimal``,
     ``float`` for ``xsd:double`` and ``xsd:float``, ``datetime`` / ``date`` / ``time`` for ``xsd:dateTime`` / ``xsd:date`` /
@@ -183,6 +187,7 @@ def term_kind(term: Any) -> str:
     raise TypeError(f"not an RDF term: {term!r}")
 
 
+@documented(see="02.04")
 def parse_term(text: str, prefixes: Mapping[str, str] | None = None) -> Any:
     """The term Turtle 1.2 text denotes: ``<http://e/x>``, ``"text"``, ``"text"@en``, ``"text"@ar--rtl``, ``"1"^^<...#integer>``, ``5``,
     ``true``, ``_:b0`` or a triple term ``<<( s p o )>>``. A prefixed name (``ex:alice``, ``xsd:integer`` inside a typed literal) is

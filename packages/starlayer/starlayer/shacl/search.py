@@ -20,6 +20,8 @@ language and is never dropped by it.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import re
 import threading
 import time
@@ -60,6 +62,7 @@ _QUIET_NAMESPACES = ("http://www.w3.org/ns/shacl-ui/", "https://github.com/hidde
 _RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class SearchValue:
@@ -70,6 +73,7 @@ class SearchValue:
     language: str | None = None
 
 
+@has_help
 @dataclass(frozen=True)
 class SearchResult:
     """One page of a search: ``values`` (the nodes of this page), ``more`` (another page follows), ``offset`` and ``limit`` (the page; the next one starts at ``offset + limit``),

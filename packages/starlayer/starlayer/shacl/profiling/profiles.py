@@ -33,6 +33,8 @@ implementation *can* do that this module provides:
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from typing import Any
 
 import pyoxigraph as ox
@@ -95,6 +97,7 @@ WHERE {
 """
 
 
+@documented(see="05.10")
 def declared_conformance_profile() -> Any:
     """A fresh copy of starlayer.shacl's self-declared SHACL 1.2
     conformance statement (S3) - the starlayer.shacl resource in the
@@ -141,6 +144,7 @@ def _iri(value: Any) -> Any:
     return to_engine(value)
 
 
+@documented(see="05.10")
 def derive_conforms_to(
     report_graph: Any,
     *,

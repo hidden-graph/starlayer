@@ -9,6 +9,9 @@ so those differences never make two graphs unequal.
 
 from __future__ import annotations
 
+from starlayer import help_examples as _examples
+from starlayer.help import documented
+
 from typing import Any
 
 __all__ = ["isomorphic"]
@@ -34,6 +37,7 @@ def as_quads(graph: Any) -> list:
     return [ox.Quad(s, p, o, ox.DefaultGraph()) for s, p, o in graph]
 
 
+@documented(see="07.03", example=_examples.ISOMORPHIC)
 def isomorphic(graph1: Any, graph2: Any) -> bool:
     """True if the two graphs or datasets (``StarGraph``, ``StarDataset``, ``pyoxigraph.Store``) are equal up to blank-node relabelling: equal canonical N-Quads (RDFC-1.0). Datasets are compared as datasets,
     graph names included; a dataset against a plain graph compares the dataset's quads with the graph's triples in the default

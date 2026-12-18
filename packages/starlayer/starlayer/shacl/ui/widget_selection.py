@@ -27,6 +27,8 @@ reading without needing to change if/when that PR lands.
 
 from __future__ import annotations
 
+from starlayer.help import documented, has_help
+
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NamedTuple
 
@@ -103,6 +105,7 @@ def _field_text(field: Any, name: Any, indent: str) -> str:
     )
 
 
+@has_help
 @showable
 class WidgetAnswer(NamedTuple):
     """What :meth:`WidgetField.widget_for` returns: the ``widget`` and whether the value was ``listed`` in ``value_widgets`` (else it is the default)."""
@@ -111,6 +114,7 @@ class WidgetAnswer(NamedTuple):
     listed: bool
 
 
+@has_help
 @showable
 @dataclass(repr=False)
 class WidgetField:
@@ -775,6 +779,7 @@ def _value_nodes(property_shape: Any, focus_node: Any, data_graph: Any, shapes_g
     return list(context.value_nodes(shape, focus_node))
 
 
+@has_help
 @showable
 class WidgetSelection(dict):
     """What :func:`select_widgets` returns: ``{path text: WidgetField}`` (with ``per="shape"``, ``{path text: WidgetChoice}``) in form order (``sh:order``,
@@ -858,6 +863,7 @@ class WidgetSelection(dict):
         return dict.__getitem__(self, found)
 
     def get(self, key: Any, default: Any = None) -> Any:
+        """The value for ``key``, or ``default`` when there is none."""
         try:
             return self[key]
         except KeyError:
@@ -948,6 +954,7 @@ def _fields_scope(shapes: Any, node_shape: Any, property_shape: Any | None, path
     return properties
 
 
+@documented(see="05.09")
 def select_widgets(
     *,
     node_shape: Any | None = None,
@@ -1131,6 +1138,7 @@ def select_widgets(
     return result
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class WidgetCondition:
@@ -1152,6 +1160,7 @@ class WidgetCondition:
     holds: bool
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class WidgetTraceCandidate:
@@ -1178,6 +1187,7 @@ class WidgetTraceCandidate:
     property_shape: Any | None = None
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class WidgetTrace:
@@ -1195,6 +1205,7 @@ class WidgetTrace:
 
     @property
     def selected(self) -> Any | None:
+        """The widget the selection chose, or ``None`` when no candidate was selected."""
         return next((c.widget for c in self.candidates if c.outcome == "selected"), None)
 
     def to_csv(self, prefixes: Any = False) -> str:
@@ -1219,6 +1230,7 @@ class WidgetTrace:
         return ["widget", "score", "outcome"], rows
 
 
+@documented(see="05.09")
 def explain_widgets(
     *, property_shape: Any | None = None, node_shape: Any | None = None, path: Any | None = None, shapes_graph: Any,
     scoring_graph: Any | None = None, role: Role, value_node: Any | None = None, data_graph: Any | None = None,

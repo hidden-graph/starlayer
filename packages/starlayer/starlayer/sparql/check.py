@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -175,6 +177,7 @@ def _shape_problems(ast: Any) -> list[QueryProblem]:
     return [QueryProblem("shape", "warning", message) for message in sorted(messages)]
 
 
+@documented(see="03.03")
 def check_query(
     text: str,
     prefixes: Mapping[str, str] | None = None,

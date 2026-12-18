@@ -9,6 +9,8 @@ names. A delta holds triples and keeps no graph name, so ``diff`` and ``apply`` 
 
 from __future__ import annotations
 
+from starlayer.help import documented, has_help
+
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
@@ -30,10 +32,11 @@ def _triples(items: Iterable[Any]) -> frozenset[Triple]:
     return frozenset((terms.term(s), terms.term(p), terms.term(o)) for s, p, o in items)
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class GraphDelta:
-    """``added`` and ``removed`` triples. A delta that is not empty is true; the two sets do not overlap."""
+    """The difference between two graphs: the ``added`` and ``removed`` triples. A delta that is not empty is true; the two sets do not overlap."""
 
     added: frozenset[Triple] = field(default_factory=frozenset)
     removed: frozenset[Triple] = field(default_factory=frozenset)
@@ -80,6 +83,7 @@ class GraphDelta:
         return self.apply(graph.copy())
 
 
+@documented(see="02.05")
 def diff(old: Any, new: Any) -> GraphDelta:
     """The delta that turns ``old`` into ``new``: the triples only ``new`` has are added, the triples only ``old`` has are removed."""
     _refuse_a_dataset(old, new)

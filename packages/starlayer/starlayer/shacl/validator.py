@@ -7,6 +7,9 @@ graph and an entailment regime) once and offers the same operations as methods.
 
 from __future__ import annotations
 
+from starlayer import help_examples as _examples
+from starlayer.help import documented, has_help
+
 import sys
 from collections.abc import Iterable
 from typing import Any
@@ -28,6 +31,7 @@ from starlayer.shacl.validation_modes import ValidationMode
 from starlayer.shacl.value_check import ValueCheck
 
 
+@documented(see="05.01")
 def validate(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -131,6 +135,7 @@ def _each_items(dataset: Any) -> list[tuple[Any, Any]]:
     ]
 
 
+@documented(see="05.01")
 def validate_each(
     dataset: Any,
     shacl_graph: Any | None = None,
@@ -147,6 +152,7 @@ def validate_each(
         return {key: validate(data_graph, shacl_graph, **kwargs) for key, data_graph in items}
 
 
+@documented(see="05.13")
 def evaluate(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -193,6 +199,7 @@ def evaluate(
     )
 
 
+@documented(see="05.08")
 def apply_rules(
     data_graph: Any,
     shacl_graph: Any | None = None,
@@ -239,6 +246,7 @@ def apply_rules(
     )
 
 
+@documented(see="05.03")
 def target_nodes(
     *,
     data_graph: Any,
@@ -265,6 +273,7 @@ def target_nodes(
     )
 
 
+@documented(see="05.03")
 def target_shapes(
     *,
     data_graph: Any,
@@ -286,6 +295,7 @@ def target_shapes(
     )
 
 
+@documented(see="05.09")
 def candidate_values(
     shapes_graph: Any,
     property_shape: Any,
@@ -312,6 +322,7 @@ def candidate_values(
     )
 
 
+@documented(see="05.09")
 def value_form(shapes_graph: Any, property_shape: Any) -> str:
     """How the value of the field of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
     ``"single-or-list"`` (the shape allows either), read from the shape's own constraints: ``sh:node`` / ``sh:and`` to a shape that
@@ -320,6 +331,7 @@ def value_form(shapes_graph: Any, property_shape: Any) -> str:
     return _adapter.value_form(shacl_graph=shapes_graph, property_shape=property_shape)
 
 
+@documented(see="05.09")
 def check_value(
     shapes_graph: Any,
     property_shape: Any,
@@ -345,6 +357,7 @@ def check_value(
     )
 
 
+@documented(see="05.09")
 def build_form(
     *,
     node_shape: Any,
@@ -530,6 +543,7 @@ _SETTINGS_OPTIONS = (
 )
 
 
+@has_help(groups=("Validate", "Rules", "Forms and widgets", "Targets and subgraphs", "Settings", "As data"))
 @showable
 class StarShaclProcessor:
     """A shapes graph (and optionally an ontology graph, a default data graph, a scoring graph and an entailment regime), bound once,
@@ -669,6 +683,7 @@ class StarShaclProcessor:
         return out
 
     @property
+    @documented(group="Settings")
     def entailment(self) -> StarEntailment:
         """The ``StarEntailment`` every call uses unless it is given its own: what was given at construction or assigned, or the shared default
         object of the regime set it named (``None``: no regime)."""
@@ -736,6 +751,7 @@ class StarShaclProcessor:
         return normalize_to_starlayer_graph(source, name=name)
 
     @property
+    @documented(group="Settings")
     def shacl_graph(self) -> Any | None:
         """The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("shacl_graph")
@@ -752,6 +768,7 @@ class StarShaclProcessor:
             raise
 
     @property
+    @documented(group="Settings")
     def data_graph(self) -> Any | None:
         """The default data graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("data_graph")
@@ -762,6 +779,7 @@ class StarShaclProcessor:
         self._sources["data_graph"] = value
 
     @property
+    @documented(group="Settings")
     def scoring_graph(self) -> Any | None:
         """The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("scoring_graph")
@@ -797,6 +815,7 @@ class StarShaclProcessor:
             )
         return _drop_nonmember_property_shape_refs(extracted)
 
+    @documented(group="Targets and subgraphs")
     def target_nodes(
         self,
         *,
@@ -820,6 +839,7 @@ class StarShaclProcessor:
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         )
 
+    @documented(group="Targets and subgraphs")
     def target_shapes(
         self,
         *,
@@ -841,6 +861,7 @@ class StarShaclProcessor:
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         )
 
+    @documented(group="Forms and widgets")
     def candidate_values(
         self,
         property_shape: Any,
@@ -866,10 +887,12 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
+    @documented(group="Forms and widgets")
     def value_form(self, property_shape: Any) -> str:
         """How the value of the field of ``property_shape`` of the bound shapes graph is held; see :func:`value_form`."""
         return _adapter.value_form(shacl_graph=self._resolve_shacl_graph(None), property_shape=property_shape)
 
+    @documented(group="Forms and widgets")
     def check_value(
         self,
         property_shape: Any,
@@ -895,6 +918,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
+    @documented(group="Forms and widgets", see="05.09", example=_examples.BUILD_FORM)
     def build_form(
         self,
         node_shape: Any,
@@ -951,6 +975,7 @@ class StarShaclProcessor:
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 
+    @documented(group="Validate", see="05.01", example=_examples.VALIDATE)
     def validate(
         self,
         data_graph: Any | None = None,
@@ -994,6 +1019,7 @@ class StarShaclProcessor:
             checked=self._checked,
         )
 
+    @documented(group="Validate", see="05.01")
     def validate_each(self, dataset: Any | None = None, **kwargs: Any) -> dict[Any, ValidationReport]:
         """Validates each graph of ``dataset`` (default: the bound data graph, which must then be a dataset) with :meth:`validate`; the
         shapes are parsed once for the whole batch. ``dataset`` and the result's keys are as for the module function
@@ -1003,6 +1029,7 @@ class StarShaclProcessor:
         with _adapter.shared_plans():
             return {key: self.validate(data_graph, **kwargs) for key, data_graph in _each_items(dataset)}
 
+    @documented(group="Rules", see="05.08")
     def apply_rules(
         self,
         data_graph: Any | None = None,
@@ -1029,6 +1056,7 @@ class StarShaclProcessor:
             **{**self._option_defaults(_RULES_DEFAULTS), **kwargs},  # no mode=, and no validation defaults: constructor values, then the call's
         )
 
+    @documented(group="Rules", see="05.13")
     def evaluate(
         self,
         data_graph: Any | None = None,
@@ -1056,6 +1084,7 @@ class StarShaclProcessor:
             validate=validate,
         )
 
+    @documented(group="Forms and widgets", see="05.09", example=_examples.SELECT_WIDGETS)
     def select_widgets(
         self,
         *,
@@ -1135,6 +1164,7 @@ class StarShaclProcessor:
             entailment=self._call_entailment(entailment),
         )
 
+    @documented(group="Targets and subgraphs", see="05.11")
     def extract_subgraph(
         self,
         data_graph: Any | None = None,
@@ -1159,6 +1189,7 @@ class StarShaclProcessor:
             include_targets=include_targets,
         )
 
+    @documented(group="Forms and widgets", see="05.09")
     def explain_widgets(
         self,
         *,
@@ -1203,6 +1234,7 @@ class StarShaclProcessor:
             widget=widget,
         )
 
+    @documented(group="Targets and subgraphs")
     def close_shape(
         self,
         shape: Any,
@@ -1223,6 +1255,7 @@ class StarShaclProcessor:
             )
         return _adapter.close_shape(shacl_graph_input, shape, entailment=self._call_entailment(entailment))
 
+    @documented(group="Targets and subgraphs")
     def extract_shapes_graph(self, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
         """Extracts the ``sh:ShapesGraph`` named ``shapes_graph_iri`` as a standalone graph (its members, with their blank-node
         closures and the declared prefixes), or ``None`` when the bound shapes graph has no such resource.

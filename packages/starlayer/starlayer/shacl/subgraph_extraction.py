@@ -104,6 +104,8 @@ shape's paths returns both the value nodes and every triple traversed to reach t
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from typing import Any
 
 from starlayer.shacl import _adapter
@@ -111,6 +113,7 @@ from starlayer.shacl import _adapter
 __all__ = ["extract_subgraph"]
 
 
+@documented(see="05.11")
 def extract_subgraph(
     data_graph: Any,
     shacl_graph: Any | None = None,

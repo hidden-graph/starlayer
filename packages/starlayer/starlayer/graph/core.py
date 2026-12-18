@@ -14,6 +14,8 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer import help_examples as _examples
+from starlayer.help import Help, class_help, documented
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
 from starlayer.graph._detached import detached
@@ -44,6 +46,7 @@ def _uses_rdf12(items: Iterable[Any]) -> bool:
     return False
 
 
+@documented(see="07.01")
 def as_store(x: Any) -> ox.Store:
     """The ``pyoxigraph.Store`` behind a wrapper, an ``OxigraphGraph`` view, or a bare store."""
     from starlayer.graph.endpoint import BackedStore
@@ -178,6 +181,12 @@ class _Base:
     preserves_lexical_forms = False
     native_sparql = True
 
+    @classmethod
+    def help(cls, group: str | None = None) -> Help:
+        """What this class is and what its public methods and settings do, in groups, as a ``Help``; ``group`` shows one group
+        (``StarGraph.help("Lists")``), and ``StarGraph.query.help()`` is the help of one method."""
+        return class_help(cls, group)
+
     store: ox.Store
     prefixes: dict[str, str]
     _path: str | None = None
@@ -202,17 +211,21 @@ class _Base:
         self._version = union.version_of(self.store)
 
     # ---- a graph held by an endpoint (``StarGraph(endpoint=...)``) ---------------------------------------------
+    @documented(group="Store and engine")
     def sync(self) -> Any:
         """Pull the graph from the endpoint again, replacing the local copy (a graph that has no endpoint is already in sync)."""
         if hasattr(self.store, "sync"):
             self.store.sync()
         return self
 
+    @documented(group="Store and engine")
     def as_store(self) -> ox.Store:
+        """The underlying Oxigraph store; a caller that writes to it directly should know the graph's cached views go stale."""
         union.touch(self.store)  # the caller may write to it: a deduplicated copy of the union is stale from now on
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
+    @documented(group="SPARQL and inference", see="02.06", example=_examples.INFER)
     def infer(self, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
         """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
         added to this one with ``mode="in-place"``. ``entailment=None`` (the default) names no regime, exactly like ``query(entailment=None)``:
@@ -221,15 +234,21 @@ class _Base:
         from starlayer.graph.entailment import infer as m
         return m.infer(self, entailment, mode=mode, target_graph=target_graph)
 
+    @documented(group="Imports")
     def owl_imports(self) -> tuple[Any, ...]:
+        """The objects of this graph's own ``owl:imports`` triples, without resolving any."""
         from starlayer.graph import imports
         return imports.owl_imports(self)
 
+    @documented(group="Imports")
     def has_import_locally(self, iri: Any) -> bool:
+        """True when ``iri`` already has a triple as subject in this graph, so its content is here and no loader is needed."""
         from starlayer.graph import imports
         return imports.has_import_locally(self, iri)
 
+    @documented(group="Imports")
     def resolve_imports(self, **kw: Any) -> Any:
+        """Follow this graph's ``owl:imports`` and merge them: ``mode`` is ``"full"``, ``"delta"`` or ``"in-place"``."""
         from starlayer.graph import imports
         return imports.resolve_imports(self, **kw)
 
@@ -264,6 +283,7 @@ class _Base:
             raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
         self._ignore_imports = value
 
+    @documented(group="Imports")
     def resolved_imports(self, *, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> frozenset:
         """The triples this graph's ``owl:imports`` closure loads, as the one rule of ``starlayer.graph.imports`` resolves them: every
         import must be a subject of the graph, built in or loaded, or ``ExecutionError`` kind ``"import"`` is raised (``error.unresolved``
@@ -275,6 +295,7 @@ class _Base:
 
         return imports.graph_imports(self, imports_loader, ignore_imports)
 
+    @documented(group="Imports")
     def clear_imports_cache(self) -> Any:
         """Forget the resolved imports kept for this graph's store, so the next consumer loads them again (a loader whose answers changed).
         Returns this object."""
@@ -283,31 +304,45 @@ class _Base:
         imports.clear_cached_imports(self)
         return self
 
+    @documented(group="Quoted triples and annotations")
     def skolemize(self, *a: Any, **kw: Any) -> Any:
+        """Replace blank nodes by skolem IRIs, in a new graph (or only the one ``bnode``)."""
         from starlayer.graph import rewrite
         return rewrite.skolemize(self, *a, **kw)
 
+    @documented(group="Quoted triples and annotations")
     def de_skolemize(self, *a: Any, **kw: Any) -> Any:
+        """Turn skolem IRIs back into blank nodes (``skolemize`` reversed)."""
         from starlayer.graph import rewrite
         return rewrite.de_skolemize(self, *a, **kw)
 
+    @documented(group="Read triples")
     def cbd(self, resource: Any, **kw: Any) -> Any:
+        """The Concise Bounded Description of ``resource``: its statements, and recursively those of its blank-node objects."""
         from starlayer.graph import rewrite
         return rewrite.cbd(self, resource, **kw)
 
+    @documented(group="Change the graph")
     def empty_like(self) -> Any:
+        """A new, empty graph of the same kind, with this graph's prefixes and import settings."""
         from starlayer.graph import rewrite
         return rewrite.empty_like(self)
 
+    @documented(group="Prefixes and names")
     def qname(self, uri: Any) -> str:
+        """The ``prefix:local`` form of an IRI, using this graph's prefixes."""
         from starlayer.graph import qnames
         return qnames.qname(self.prefixes, uri)
 
+    @documented(group="Prefixes and names")
     def compute_qname(self, uri: Any, generate: bool = True) -> tuple[str, str, str]:
+        """``(prefix, namespace, local)`` for an IRI, binding a new prefix when none fits and ``generate`` is true."""
         from starlayer.graph import qnames
         return qnames.compute_qname(self.prefixes, uri, generate)
 
+    @documented(group="Prefixes and names")
     def expand_curie(self, curie: str) -> Any:
+        """The IRI of a ``prefix:local`` name, using this graph's prefixes."""
         from starlayer.graph import qnames
         return qnames.expand_curie(self.prefixes, curie)
 
@@ -320,6 +355,7 @@ class _Base:
             labels = self.__dict__["_blanks"] = qnames.BlankLabels()
         return labels
 
+    @documented(group="Prefixes and names")
     def qname_term(self, term: Any, bnode_labels: str | None = "short") -> str:
         """The prefixed N3 form of any term (IRI, blank node, literal, triple term) using this graph's prefixes; an IRI with no
         fitting prefix is ``<iri>``. A blank node is written with a short label (``_:b0``, ``_:b1``, ... in the order the graph first wrote them; the same
@@ -333,6 +369,7 @@ class _Base:
             raise ValueError(f"bnode_labels must be 'short' or None, not {bnode_labels!r}")
         return qnames.n3(self.prefixes, term)
 
+    @documented(group="Prefixes and names")
     def namespaces(self) -> Iterator[tuple[str, str]]:
         """``(prefix, namespace)`` pairs of the bound prefixes; the namespace is a plain ``str`` (the ``prefixes`` dict's value)."""
         return iter(list(self.prefixes.items()))
@@ -356,7 +393,9 @@ class _Base:
             return False
         return next(self.store.quads_for_pattern(*pat, self._pattern_graph() if g is ... else g), None) is not None  # (dropped here, on this thread)
 
+    @documented(group="Read triples")
     def triples(self, pattern: tuple[Any, Any, Any] = (None, None, None)) -> Iterator[tuple[Any, Any, Any]]:
+        """The ``(s, p, o)`` triples that match ``pattern``; ``None`` in a position matches anything."""
         s, p, o = pattern
         seen: set | None = set() if self._union else None
         for q in self._quads(s, p, o):
@@ -367,6 +406,7 @@ class _Base:
                 seen.add(key)
             yield key
 
+    @documented(group="Read triples")
     def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[tuple[Any, Any, Any, Any]]:
         """Quads matching ``(s, p, o)`` or ``(s, p, o, graph)``, as the 4-tuples ``add``, ``remove`` and ``in`` take back; ``None`` is a
         wildcard. On a ``StarGraph`` the graph is fixed. The fourth item is an ``ox.DefaultGraph`` for the default graph, so a
@@ -427,27 +467,40 @@ class _Base:
             return [q.subject for q in self.store.quads_for_pattern(None, predicate, object, self._pattern_graph())]
         return list(self.subjects(predicate, object))
 
+    @documented(group="Read triples")
     def objects(self, subject: Any = None, predicate: Any = None, unique: bool = False) -> Iterator[Any]:
+        """The objects of the triples that match ``subject`` and ``predicate`` (``unique=True`` drops repeats)."""
         return self._terms(subject, predicate, None, lambda q: q.object, unique)
 
+    @documented(group="Read triples")
     def subjects(self, predicate: Any = None, object: Any = None, unique: bool = False) -> Iterator[Any]:
+        """The subjects of the triples that match ``predicate`` and ``object`` (``unique=True`` drops repeats)."""
         return self._terms(None, predicate, object, lambda q: q.subject, unique)
 
+    @documented(group="Read triples")
     def predicates(self, subject: Any = None, object: Any = None, unique: bool = False) -> Iterator[Any]:
+        """The predicates of the triples that match ``subject`` and ``object`` (``unique=True`` drops repeats)."""
         return self._terms(subject, None, object, lambda q: q.predicate, unique)
 
+    @documented(group="Read triples")
     def predicate_objects(self, subject: Any = None) -> Iterator[tuple[Any, Any]]:
+        """``(predicate, object)`` pairs of the triples of ``subject``."""
         for _s, p, o in self.triples((subject, None, None)):
             yield p, o
 
+    @documented(group="Read triples")
     def subject_objects(self, predicate: Any = None) -> Iterator[tuple[Any, Any]]:
+        """``(subject, object)`` pairs of the triples that have ``predicate``."""
         for s, _p, o in self.triples((None, predicate, None)):
             yield s, o
 
+    @documented(group="Read triples")
     def subject_predicates(self, object: Any = None) -> Iterator[tuple[Any, Any]]:
+        """``(subject, predicate)`` pairs of the triples that have ``object``."""
         for s, p, _o in self.triples((None, None, object)):
             yield s, p
 
+    @documented(group="Read triples")
     def value(self, subject: Any = None, predicate: Any = terms.RDF_VALUE, object: Any = None, default: Any = None,
               any: bool = True) -> Any:  # noqa: A002
         """The one term completing ``(subject, predicate, object)`` (exactly one of the three is None; ``predicate`` defaults to
@@ -463,6 +516,7 @@ class _Base:
             raise ValueError("more than one value")
         return first
 
+    @documented(group="Read triples")
     def items(self, head: Any) -> Iterator[Any]:
         """The members of the RDF list starting at ``head`` (read-only). ``rdf:nil`` is the empty list. A cycle, a node with no
         ``rdf:first`` or with several ``rdf:first`` / ``rdf:rest`` raises a ``FormatError`` (kind ``"rdf"``)."""
@@ -479,42 +533,49 @@ class _Base:
             yield firsts[0]
             head = rests[0]
 
+    @documented(group="Read triples", see="02.04")
     def profile(self) -> Any:
         """A snapshot of what the data says about itself (classes with counts, the properties their instances use); see ``profile.profile``."""
         from starlayer.graph.profile import profile
 
         return profile(self)
 
+    @documented(group="Lists")
     def add_list(self, items: Iterable[Any], head: Any = None) -> Any:
         """Write ``items`` as an RDF list and return its head (``rdf:nil`` for none); see ``rdflist.add_list``."""
         from starlayer.graph import rdflist
 
         return rdflist.add_list(self, items, head)
 
+    @documented(group="Lists")
     def remove_list(self, head: Any) -> Any:
         """Remove the list nodes of the list starting at ``head``; see ``rdflist.remove_list``."""
         from starlayer.graph import rdflist
 
         return rdflist.remove_list(self, head)
 
+    @documented(group="Lists")
     def set_list(self, subject: Any, predicate: Any, items: Iterable[Any]) -> Any:
         """Make ``items`` the one list ``subject`` has for ``predicate`` and return its head; see ``rdflist.set_list``."""
         from starlayer.graph import rdflist
 
         return rdflist.set_list(self, subject, predicate, items)
 
+    @documented(group="Change the graph")
     def set(self, triple: Any) -> Any:  # noqa: A003
         """Make ``triple`` the only one with its subject and predicate: remove the others, then add it (``rdflib.Graph.set``)."""
         subject, predicate, _object = triple
         self.remove((subject, predicate, None))
         return self.add(triple)
 
+    @documented(group="Read triples")
     def transitive_objects(self, subject: Any, predicate: Any) -> Iterator[Any]:
         """``subject`` and the nodes reached from it by repeating ``predicate``, each once; see ``rdflist.transitive_objects``."""
         from starlayer.graph import rdflist
 
         return rdflist.transitive_objects(self, subject, predicate)
 
+    @documented(group="Read triples")
     def transitive_subjects(self, predicate: Any, object: Any) -> Iterator[Any]:  # noqa: A002
         """``object`` and the nodes that reach it by repeating ``predicate``, each once; see ``rdflist.transitive_subjects``."""
         from starlayer.graph import rdflist
@@ -536,7 +597,9 @@ class _Base:
             raise ValueError(f"this StarGraph writes only to graph {self._add_graph()}; it cannot add a quad of graph {q.graph_name}")
         return q
 
+    @documented(group="Change the graph")
     def add(self, triple: Any) -> Any:
+        """Add one ``(s, p, o)`` triple to this graph and return the graph."""
         rewrites = lexical.Rewrites()
         quad = self._quad(triple, self._add_graph())
         self.store.add(next(iter(lexical.watch((quad,), rewrites))))
@@ -544,6 +607,7 @@ class _Base:
         rewrites.emit(self.store)
         return self
 
+    @documented(group="Change the graph")
     def extend(self, triples: Iterable[Any]) -> Any:
         """Add many triples (or quads on a dataset) in one transaction."""
         g = self._add_graph()
@@ -555,6 +619,7 @@ class _Base:
             rewrites.emit(self.store)
         return self
 
+    @documented(group="Change the graph")
     def addN(self, quads: Iterable[Any]) -> Any:  # noqa: N802
         """rdflib's name: add ``(s, p, o, graph)`` quads. On a ``StarGraph`` only quads for its graph are added."""
         rewrites = lexical.Rewrites()
@@ -568,6 +633,7 @@ class _Base:
     def _accepts(self, quad: ox.Quad) -> bool:
         return True
 
+    @documented(group="Change the graph")
     def remove(self, pattern: tuple[Any, Any, Any]) -> Any:
         """Remove every statement matching the pattern (``None`` is a wildcard), as rdflib's ``remove`` does. On a ``StarGraph`` a
         pattern naming another graph matches nothing and removes nothing (it never reaches into the other graph)."""
@@ -583,12 +649,14 @@ class _Base:
         return None
 
     @classmethod
+    @documented(group="Store and engine")
     def read_only(cls, path: Any, **kw: Any) -> Any:
         """Oxigraph's ``Store.read_only``: open an existing on-disk store for reading (a write raises ``RuntimeError``). Close any writer of the path first.
         ``kw`` is what the class takes besides the store (``identifier=`` or ``prefixes=``; ``default_union=`` or ``prefixes=``)."""
         return cls(store=ox.Store.read_only(os.fspath(path)), **kw)
 
     # ---- parse / serialize --------------------------------------------------------------------------------------
+    @documented(group="Parse and write", see="02.01", example='g.parse(data="<http://e/a> a <http://e/B> .", format="turtle")')
     def parse(self, source: Any = None, format: str | None = None, *, data: Any = None, file: Any = None,  # noqa: A002
               base: str | None = None, publicID: str | None = None, rename_blank_nodes: bool = True,  # noqa: N803
               rdf_version: str | None = None) -> Any:
@@ -671,6 +739,7 @@ class _Base:
         self.extend(list(parse_manchester(text, base=base)))
         return self
 
+    @documented(group="Parse and write", see="07.01", example='g.serialize(format="turtle")')
     def serialize(self, destination: Any = None, format: str | ox.RdfFormat | None = None, base: str | None = None,  # noqa: A002
                   prefixes: Mapping[str, str] | None = None, *, only_used: bool = False, rdf_version: str | None = None,
                   encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
@@ -793,6 +862,7 @@ class _Base:
         raise NotImplementedError
 
     # ---- prefixes -----------------------------------------------------------------------------------------------
+    @documented(group="Prefixes and names")
     def bind(self, prefix: str, namespace: Any, override: bool = True) -> None:
         """Bind ``prefix`` to ``namespace``. The prefix must be a valid Turtle PN_PREFIX (``''`` is the empty prefix) and the
         namespace an absolute IRI (a ``str`` or a ``NamedNode``); anything else raises ``ValueError`` here, so a bad binding
@@ -809,9 +879,12 @@ class _Base:
             return
         self.prefixes[prefix] = str(ns)
 
+    @documented(group="Prefixes and names")
     def unbind(self, prefix: str) -> bool:
+        """Remove a prefix binding; true when there was one."""
         return self.prefixes.pop(prefix, None) is not None
 
+    @documented(group="Prefixes and names")
     def used_prefixes(self) -> list[tuple[str, str]]:
         """``(prefix, namespace)`` pairs, sorted by prefix, of the graph's prefixes that its Turtle (TriG for a dataset)
         output actually uses: Oxigraph's own choice, read back from what its writer declares."""
@@ -825,6 +898,7 @@ class _Base:
         return sorted(out.items())
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
+    @documented(group="SPARQL and inference", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
@@ -882,6 +956,7 @@ class _Base:
                          entailment=next(iter(regimes)) if regimes else None,
                          custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
 
+    @documented(group="SPARQL and inference")
     def clear_entailment_cache(self) -> Any:
         """Drop the entailed copies that every ``StarEntailment`` object (the shared defaults included) holds for this graph's store, which hold
         the whole store in memory, for every wrapper of the store. The next query, ``infer()`` or validation that needs one makes it again.
@@ -900,6 +975,7 @@ class _Base:
     def _query_default_graph(self) -> Any:
         return None
 
+    @documented(group="Read triples", see="03.03")
     def relevant_subgraph(
         self, query: str, init_bindings: Mapping[Any, Any] | None = None, init_ns: Mapping[str, str] | None = None
     ) -> Any:
@@ -909,6 +985,7 @@ class _Base:
 
         return relevant_subgraph(self, query, init_bindings, {**self.prefixes, **(init_ns or {})})
 
+    @documented(group="SPARQL and inference")
     def check_query(
         self,
         text: str,
@@ -926,6 +1003,7 @@ class _Base:
             custom_aggregate_functions=custom_aggregate_functions,
         )
 
+    @documented(group="SPARQL and inference", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
     def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
                initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
                custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
@@ -943,46 +1021,62 @@ class _Base:
             union.touch(self.store)
 
     # ---- RDF 1.2 reifiers (thin functions in reification.py) -----------------------------------------------------
+    @documented(group="Quoted triples and annotations")
     def add_reification(self, reifier: Any, triple_term: Any) -> Any:
+        """Add ``reifier rdf:reifies triple_term`` and return the graph."""
         from starlayer.graph import reification
 
         return reification.add_reification(self, reifier, triple_term)
 
+    @documented(group="Quoted triples and annotations")
     def reifiers(self, tt: Any = None, predicate: Any = None, object: Any = None) -> Iterator[Any]:  # noqa: A002
+        """The reifier nodes of ``tt`` (of every triple term when omitted), optionally narrowed by a ``(reifier, predicate, object)`` triple."""
         from starlayer.graph import reification
 
         return reification.reifiers(self, tt, predicate, object)
 
+    @documented(group="Quoted triples and annotations")
     def reified_triples(self, reifier: Any = None) -> Iterator[ox.Triple]:
+        """The triple terms that ``reifier`` reifies (every reified triple term when omitted)."""
         from starlayer.graph import reification
 
         return reification.reified_triples(self, reifier)
 
+    @documented(group="Quoted triples and annotations")
     def annotations(self, tt: Any = None) -> Iterator[tuple[Any, Any, Any]]:
+        """The ``(reifier, predicate, value)`` annotation triples of the reifiers of ``tt`` (of every triple term when omitted)."""
         from starlayer.graph import reification
 
         return reification.annotations(self, tt)
 
+    @documented(group="Quoted triples and annotations")
     def remove_reification(self, reifier: Any, triple_term: Any = None) -> Any:
+        """Remove ``reifier rdf:reifies triple_term`` (every link of the reifier when ``triple_term`` is omitted) and return the graph."""
         from starlayer.graph import reification
 
         return reification.remove_reification(self, reifier, triple_term)
 
+    @documented(group="Quoted triples and annotations")
     def triple_terms(self, subject: Any = None, predicate: Any = None, object: Any = None) -> Iterator[ox.Triple]:  # noqa: A002
+        """The distinct triple terms that occur as the object of a triple and match the pattern."""
         from starlayer.graph import reification
 
         return reification.triple_terms(self, subject, predicate, object)
 
     # ---- the SHACL engine's graph view -------------------------------------------------------------------------
+    @documented(group="Store and engine")
     def engine_view(self) -> Any:
+        """This graph as the SHACL engine reads it (an ``OxigraphGraph`` over the same store)."""
         from starlayer.shacl.engine.oxigraph_view import DEFAULT, UNION, OxigraphGraph
 
         return OxigraphGraph(self.store, self._engine_graph_name(UNION, DEFAULT))
 
+    @documented(group="Store and engine")
     def sparql_query(self, text: str, init_bindings: Mapping[str, Any] | None = None, custom_functions: Any = None) -> Any:
         """The engine's ``SparqlCapable`` hook (``custom_functions``: function IRI -> Python callable, as pyoxigraph takes them)."""
         return self._sparql_view().sparql_query(text, init_bindings, custom_functions)
 
+    @documented(group="Store and engine")
     def sparql_query_batch(self, text: str, name: str, nodes: list, init_bindings: Mapping[str, Any] | None = None, custom_functions: Any = None) -> Any:
         """The engine's ``SparqlBatchCapable`` hook: one SELECT run for many values of the pre-bound variable ``name`` (see ``OxigraphGraph.sparql_query_batch``)."""
         return self._sparql_view().sparql_query_batch(text, name, nodes, init_bindings, custom_functions)
@@ -1057,6 +1151,7 @@ class _Base:
     def _combine(self, fn: Any, other: Any) -> Any:
         raise NotImplementedError
 
+    @documented(group="Change the graph")
     def copy(self) -> Any:
         """An in-memory copy (new store) with a copy of the prefixes."""
         raise NotImplementedError
@@ -1067,6 +1162,7 @@ class _Base:
     def __deepcopy__(self, memo: dict) -> Any:
         return self.copy()
 
+    @documented(group="Parse and write")
     def to_rdflib(self, *, bnode_prefix: str | None = None, direction_policy: str = "datatype") -> Any:
         """A snapshot as plain rdflib (``rdflib.Graph`` for an ``StarGraph``, ``rdflib.Dataset`` for an ``StarDataset``), with
         RDF 1.2 presented as RDF 1.1 (``interop.to_rdf11``): each triple term becomes a blank node described by the
@@ -1140,6 +1236,7 @@ class StarGraph(_Base):
             self._init_store(store, path, prefixes)
 
     @classmethod
+    @documented(group="Parse and write")
     def from_rdflib(cls, graph: Any) -> StarGraph:
         """A new in-memory ``StarGraph`` with the triples, the prefixes its data uses and (when it is an IRI) identifier of an rdflib ``Graph`` or an
         old-style ``StarGraph``; a ``TripleTerm`` becomes a triple term, a directional literal in its datatype-IRI form
@@ -1199,6 +1296,7 @@ class StarGraph(_Base):
     def _scope(self) -> Any:
         return self._g
 
+    @documented(group="Named graphs")
     def remove_graph(self) -> StarGraph:
         """Drop this graph from its store with its triples (the default graph is emptied). Oxigraph's own form: ``ox.remove_graph(name)``."""
         if isinstance(self._g, ox.DefaultGraph):
@@ -1208,10 +1306,12 @@ class StarGraph(_Base):
         union.touch(self.store)
         return self
 
+    @documented(group="Named graphs")
     def named_graphs(self) -> Iterator[Any]:
         """The names of the named graphs of the whole store, this one and the others, empty ones included. Oxigraph's own form: ``ox.named_graphs()``."""
         return iter(self.store.named_graphs())
 
+    @documented(group="Change the graph")
     def clear(self) -> StarGraph:
         """Remove every triple of this graph only; other graphs of the store are untouched."""
         self.store.clear_graph(self._g)
@@ -1224,6 +1324,7 @@ class StarGraph(_Base):
         b.extend(ox.Quad(*t, ox.DefaultGraph()) for t in other.triples())
         return StarGraph(store=fn(a, b), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
 
+    @documented(group="Change the graph")
     def copy(self) -> StarGraph:
         """An independent in-memory copy of this graph (same identifier, own copy of the prefixes). ``copy.copy`` and
         ``copy.deepcopy`` do the same, also for a graph opened with ``path=``."""
@@ -1245,7 +1346,7 @@ class StarGraph(_Base):
 
 
 class StarDataset(_Base):
-    """The whole store. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
+    """The whole store: the default graph and every named graph. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
     union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``)."""
 
     _flat_format = ox.RdfFormat.TRIG
@@ -1275,6 +1376,7 @@ class StarDataset(_Base):
         self._overlap = union.Overlap()
 
     @classmethod
+    @documented(group="Parse and write")
     def from_rdflib(cls, dataset: Any) -> StarDataset:
         """A new in-memory ``StarDataset`` from an rdflib ``Dataset`` / ``ConjunctiveGraph`` / ``StarDataset`` (every graph, empty
         named graphs too, the prefixes its data uses, ``default_union``) or from a plain graph (its triples go to the default graph). Terms as in
@@ -1305,6 +1407,7 @@ class StarDataset(_Base):
     def _quads_in(self, s: Any, p: Any, o: Any, g: Any) -> Iterator[ox.Quad]:
         return self._quads(s, p, o, None if g is ... else g)
 
+    @documented(group="Read triples")
     def quads(self, pattern: tuple = (None, None, None, None)) -> Iterator[tuple[Any, Any, Any, Any]]:
         """Quads matching ``(s, p, o[, graph])`` as ``(s, p, o, graph)`` 4-tuples; graph ``None`` is any graph (the default graph included)."""
         s, p, o = pattern[:3]
@@ -1331,22 +1434,26 @@ class StarDataset(_Base):
     def _pretty_source(self, fmt: ox.RdfFormat) -> Any:
         return self if fmt in formats.QUAD_FORMATS else list(self._serial_items(fmt))
 
+    @documented(group="Named graphs")
     def named_graphs(self) -> Iterator[Any]:
         """The names of the named graphs of the store, empty ones included (``graphs()`` makes a graph object of each). Oxigraph's own form: ``ox.named_graphs()``."""
         return iter(self.store.named_graphs())
 
+    @documented(group="Named graphs")
     def add_graph(self, identifier: Any) -> StarDataset:
         """Create an empty named graph, so it is listed before it holds a triple. Oxigraph's own form: ``ox.add_graph(name)``."""
         self.store.add_graph(terms.graph_name(identifier))
         union.touch(self.store)
         return self
 
+    @documented(group="Named graphs")
     def clear_graph(self, identifier: Any = None) -> StarDataset:
         """Remove the triples of one graph (the default graph when ``identifier`` is None) and keep the graph; ``remove_graph`` drops it. Oxigraph's own form: ``ox.clear_graph(name)``."""
         self.store.clear_graph(terms.graph_name(identifier))
         union.touch(self.store)
         return self
 
+    @documented(group="Named graphs")
     def remove_graph(self, identifier: Any) -> StarDataset:
         """Remove a named graph with its triples (the default graph is emptied). ``ox.remove_graph(name)`` is Oxigraph's own form."""
         name = terms.graph_name(identifier)
@@ -1357,6 +1464,7 @@ class StarDataset(_Base):
         union.touch(self.store)
         return self
 
+    @documented(group="Change the graph")
     def remove(self, pattern: tuple) -> StarDataset:
         """Remove every quad matching ``(s, p, o[, graph])`` (``None`` is a wildcard).
 
@@ -1373,6 +1481,7 @@ class StarDataset(_Base):
         """The dataset's default graph as a ``StarGraph`` (re-made on each access; it shares this dataset's ``prefixes``)."""
         return _sharing(StarGraph(self.store), self)
 
+    @documented(group="Parse and write")
     def to_graph(self) -> StarGraph:
         """Every triple of every graph merged into one new in-memory ``StarGraph`` (provenance by graph is lost; equal triples
         collapse). It is a copy: it can be queried or compared on its own."""
@@ -1390,11 +1499,13 @@ class StarDataset(_Base):
                 result.graph(g.identifier).extend(triples)
         return result
 
+    @documented(group="Quoted triples and annotations")
     def reifiers(self, tt: Any = None, predicate: Any = None, object: Any = None) -> StarDataset:  # noqa: A002
         """A dataset of every matching reifier's triples (its ``rdf:reifies`` links and annotations), each kept in the graph it
         came from. ``list(reification.reifiers(ds))`` gives the reifier nodes alone."""
         return self._reifier_dataset(lambda g: (t for r in g.reifiers(tt, predicate, object) for t in g.triples((r, None, None))))
 
+    @documented(group="Quoted triples and annotations")
     def reified_triples(self, reifier: Any = None) -> StarDataset:
         """A dataset of the ``reifier rdf:reifies <triple term>`` triples of ``reifier`` (of every reifier, with none), per graph."""
         def pick(g: Any) -> Any:
@@ -1404,11 +1515,13 @@ class StarDataset(_Base):
 
         return self._reifier_dataset(pick)
 
+    @documented(group="Quoted triples and annotations")
     def annotations(self, tt: Any = None) -> StarDataset:
         """A dataset of the annotation triples ``(reifier, predicate, value)`` of every reifier of ``tt`` (of any triple term, with none), per graph."""
         return self._reifier_dataset(lambda g: g.annotations(tt))
 
     # ---- graph management ---------------------------------------------------------------------------------------
+    @documented(group="Named graphs", see="02.02", example=_examples.DATASET_GRAPH)
     def graph(self, identifier: Any = None) -> StarGraph:
         """One graph of the dataset as a ``StarGraph`` (created, empty, if it does not exist yet); shares this dataset's ``prefixes`` dict."""
         name = terms.graph_name(identifier)
@@ -1416,19 +1529,23 @@ class StarDataset(_Base):
             self.store.add_graph(name)
         return _sharing(StarGraph(self.store, identifier=name), self)
 
+    @documented(group="Named graphs")
     def graphs(self) -> list[StarGraph]:
         """The default graph, then every named graph (empty ones included)."""
         return [self.graph(None), *(_sharing(StarGraph(self.store, identifier=n), self) for n in self.store.named_graphs())]
 
+    @documented(group="Named graphs")
     def graph_names(self) -> list[Any]:
         """The names of the named graphs, empty ones included (the default graph is not listed)."""
         return list(self.store.named_graphs())
 
+    @documented(group="Named graphs")
     def has_graph(self, identifier: Any) -> bool:
         """Whether ``identifier`` names a graph of the dataset; the default graph always exists."""
         name = terms.graph_name(identifier)
         return isinstance(name, ox.DefaultGraph) or name in set(self.store.named_graphs())
 
+    @documented(group="Change the graph")
     def clear(self) -> StarDataset:
         """Remove every quad and every named graph."""
         self.store.clear()
@@ -1452,6 +1569,7 @@ class StarDataset(_Base):
         return StarDataset(store=fn(self.store, other.store), default_union=self._union,
                                 imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)
 
+    @documented(group="Change the graph")
     def copy(self) -> StarDataset:
         """An independent in-memory copy of this dataset, including empty named graphs, prefixes and ``default_union``."""
         d = StarDataset(default_union=self._union, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports)

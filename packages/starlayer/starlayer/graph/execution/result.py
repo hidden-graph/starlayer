@@ -15,6 +15,8 @@ directly *instead of*, not after, those (for a very large SELECT written straigh
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import io
 import json
 import os
@@ -25,6 +27,7 @@ from typing import Any
 import pyoxigraph as ox
 
 
+@has_help
 class Row(tuple):
     """One solution: a tuple of terms in ``vars`` order (``None`` for an unbound variable) that can also be read by name:
     ``row["x"]``, ``row[Variable("x")]``, ``row.x``, ``row.get("x")``, ``row.asdict()``."""
@@ -187,6 +190,7 @@ def _query_prefixes(prefixes: Any, text: str) -> dict[str, str]:
     return out
 
 
+@has_help
 class Result:
     """A pyoxigraph query result read like an rdflib one: rows, bindings, triples or a boolean, by query form."""
     def __init__(self, raw: Any, text: str = "", prefixes: Any = None, blanks: Any = None) -> None:

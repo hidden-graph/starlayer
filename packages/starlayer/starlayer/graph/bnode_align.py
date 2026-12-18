@@ -27,6 +27,8 @@ needs to be, and ``Alignment.pairs`` shows every pairing and its kind, so the on
 
 from __future__ import annotations
 
+from starlayer.help import documented, has_help
+
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
@@ -38,6 +40,7 @@ from starlayer.graph.show import showable
 __all__ = ["Alignment", "BlankNodePair", "align_blank_nodes"]
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class BlankNodePair:
@@ -52,10 +55,11 @@ class BlankNodePair:
     changes: int | None = None
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class Alignment:
-    """``graph``: a copy of the aligned graph whose blank nodes carry the reference's labels where they were paired and fresh labels elsewhere.
+    """The result of aligning the blank nodes of a graph to a reference. ``graph``: a copy of the aligned graph whose blank nodes carry the reference's labels where they were paired and fresh labels elsewhere.
     ``pairs``: one ``BlankNodePair`` for each blank node of the original graph."""
 
     graph: Any
@@ -190,6 +194,7 @@ def _match(old: list[tuple[Any, Any, Any]], new: list[tuple[Any, Any, Any]], min
     return result
 
 
+@documented(see="02.05")
 def align_blank_nodes(graph: Any, to: Any, *, min_overlap: float = 0.5, max_changes: int = 1) -> Alignment:
     """``graph`` with its blank nodes relabelled to match the blank nodes of ``to``, and the pairing that did it; see the module docstring.
 

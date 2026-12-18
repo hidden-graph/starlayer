@@ -29,6 +29,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from starlayer.errors import FormatError
+from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
@@ -73,6 +74,7 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
         _check_mapping(name, value)
 
 
+@has_help
 @showable
 class StarQuery:
     """A SPARQL request, prepared once, bound with the options ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes per

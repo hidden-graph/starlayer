@@ -26,6 +26,8 @@ it is marked stale and the next read pulls again.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 import base64
 import contextlib
 import io
@@ -47,6 +49,7 @@ _RDF_FORMATS = {"application/n-triples": ox.RdfFormat.N_TRIPLES, "text/turtle": 
 _CHUNK = 2000  # triples per INSERT DATA / DELETE DATA request
 
 
+@has_help
 @showable
 class Endpoint:
     """A SPARQL endpoint: ``query_url`` for reads and ``update_url`` (omitted: read-only) for writes. ``auth`` is a

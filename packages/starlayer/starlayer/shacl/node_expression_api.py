@@ -7,6 +7,8 @@ evaluation itself is the native engine's (``starlayer.shacl.engine.expressions``
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -16,6 +18,7 @@ _SPARQL_NS = "http://www.w3.org/ns/sparql#"
 _SHNEX_NS = "http://www.w3.org/ns/shacl-node-expr#"
 
 
+@documented(see="05.06")
 def evaluate_expression(
     shapes_graph: Any,
     data_graph: Any,
@@ -54,6 +57,7 @@ def evaluate_expression(
     return list(nodes)
 
 
+@documented(see="05.06")
 def node_expression_functions() -> list[str]:
     """The SPARQL functions and operators a node expression can call (``[ sparql:concat ( ... ) ]``), as IRIs, sorted."""
     from starlayer.shacl.engine.component_table import operator_rows
@@ -61,6 +65,7 @@ def node_expression_functions() -> list[str]:
     return sorted(row["operator"] for row in operator_rows() if row["namespace"] == "sparql")
 
 
+@documented(see="05.06")
 def node_expression_operators() -> list[str]:
     """The SHACL node expression operators (``shnex:filterShape``, ``shnex:pathValues``, ``shnex:if``, ...), as IRIs, sorted."""
     from starlayer.shacl.engine.component_table import operator_rows

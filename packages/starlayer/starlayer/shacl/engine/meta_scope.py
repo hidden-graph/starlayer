@@ -8,6 +8,8 @@ runs it.
 
 from __future__ import annotations
 
+from starlayer.help import has_help
+
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -19,6 +21,7 @@ from starlayer.shacl.engine.naming import short
 from starlayer.shacl.engine.terms import OWL, RDF, RDFS, SH, text, to_engine
 
 
+@has_help
 @showable
 @dataclass(frozen=True)
 class MetaScope:

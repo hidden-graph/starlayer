@@ -6,11 +6,14 @@ dict when the graph is built, so later changes here do not reach graphs that alr
 
 from __future__ import annotations
 
+from starlayer.help import documented
+
 from collections.abc import Mapping
 
 DEFAULT_PREFIXES: dict[str, str] = {}
 
 
+@documented(see="02.04")
 def set_default_prefixes(mapping: Mapping[str, str] | None) -> None:
     """Replace the global default prefixes (``None`` or an empty mapping clears them)."""
     DEFAULT_PREFIXES.clear()

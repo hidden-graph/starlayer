@@ -21,6 +21,8 @@ says, and the shapes graph is not changed.
 
 from __future__ import annotations
 
+from starlayer.help import documented, has_help
+
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -55,6 +57,7 @@ def _copy(graph: Any) -> Any:
     return result
 
 
+@documented(see="05.12")
 def infer_types(shapes_graph: Any) -> Any:
     """The ``rdf:type`` triples ``shapes_graph``'s structure entails and it does not already state, as an ``StarGraph``.
 
@@ -124,6 +127,7 @@ def _term_text(term: Any) -> str:
     return str(JsonTerms(_PREFIXES)(term))
 
 
+@has_help
 @dataclass(frozen=True)
 class TypeReason(Showable):
     """One reason a type is inferred. ``kind`` is one of:
@@ -176,6 +180,7 @@ class TypeReason(Showable):
         return out
 
 
+@has_help
 @dataclass(frozen=True)
 class TypesExplanation(Showable):
     """The result of ``explain_types()``: ``graph`` holds exactly the triples ``infer_types()`` returns, and ``reasons`` maps each of them, as a
@@ -226,6 +231,7 @@ def _rdfs_reasons(node: Any, cls: Any, combined: Any, types_of_node: Iterable[An
     return reasons
 
 
+@documented(see="05.12")
 def explain_types(shapes_graph: Any) -> TypesExplanation:
     """``infer_types()`` with the reasons: the new ``rdf:type`` triples of ``shapes_graph`` as ``.graph`` (the same triples, whatever the graph says)
     and, in ``.reasons``, for each of them every ``TypeReason`` found, never one picked among several.
