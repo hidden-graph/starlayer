@@ -547,11 +547,49 @@ class TestUpdateText:
             StarQuery("SELECT * WHERE { ?s ?p ?o }").update(StarGraph())
         assert e.value.kind == "unsupported"
 
-    def test_update_refuses_options_the_graph_update_lacks(self):
+    DELETE = "PREFIX ex: <http://example.org/> DELETE { ?s ex:p ?o } WHERE { ?s ex:p ?o }"
+
+    def _two(self):
+        g = StarGraph()
+        g.add((EX.a, EX.p, EX.x))
+        g.add((EX.b, EX.p, EX.y))
+        return g
+
+    def test_update_takes_init_bindings_bound(self):
+        g = self._two()
+        StarQuery(self.DELETE, initBindings={"s": EX.a}).update(g)
+        assert set(g) == {(EX.b, EX.p, EX.y)}
+
+    def test_update_init_bindings_per_call_replaces_the_bound_value(self):
+        g = self._two()
+        StarQuery(self.DELETE, initBindings={"s": EX.a}).update(g, initBindings={"s": EX.b})
+        assert set(g) == {(EX.a, EX.p, EX.x)}
+
+    def test_update_init_bindings_by_assignment_and_copy(self):
+        g = self._two()
+        q = StarQuery(self.DELETE)
+        q.initBindings = {"s": EX.a}
+        q.update(g)
+        assert len(g) == 1
+        c = q.copy(initBindings={"s": EX.b})
+        c.update(g)
+        assert len(g) == 0
+        assert q.initBindings == {"s": EX.a}
+
+    def test_update_init_bindings_bad_value_and_blank_node(self):
+        import pyoxigraph as ox
         import pytest
 
         with pytest.raises(TypeError, match="initBindings"):
-            StarQuery(self.INSERT, initBindings={"x": EX.a})
+            StarQuery(self.DELETE, initBindings=["s"])
+        with pytest.raises(NotImplementedError, match="blank node"):
+            StarQuery(self.DELETE, initBindings={"s": ox.BlankNode("b")}).update(self._two())
+        with pytest.raises(TypeError, match="unexpected option"):
+            StarQuery(self.INSERT).update(StarGraph(), bogus=1)
+
+    def test_update_refuses_entailment(self):
+        import pytest
+
         with pytest.raises(TypeError, match="entailment"):
             StarQuery(self.INSERT, entailment=ENTAILMENT.RDFS)
         with pytest.raises(TypeError, match="unexpected option"):
@@ -642,11 +680,13 @@ class TestReadableAndChecked:
             q.initNs = "nope"
         assert q.initNs == {"ex": EX}
 
-    def test_update_text_refuses_initbindings_and_entailment_on_assignment(self):
+    def test_update_text_refuses_entailment_on_assignment(self):
         import pytest
 
         q = StarQuery(self.INSERT)
-        for name, value in (("initBindings", {"x": EX.a}), ("entailment", ENTAILMENT.RDFS)):
+        q.initBindings = {"x": EX.a}  # an update takes initBindings
+        q.initBindings = None
+        for name, value in (("entailment", ENTAILMENT.RDFS),):
             with pytest.raises(TypeError, match=name) as by_assignment:
                 setattr(q, name, value)
             with pytest.raises(TypeError, match=name) as by_constructor:
@@ -703,11 +743,10 @@ class TestCopy:
         assert u.is_update and not q.is_update
         assert u.copy(self.SELECT).is_update is False
         # what update text cannot take is refused, never dropped silently
-        with pytest.raises(TypeError, match="initBindings"):
-            StarQuery(self.SELECT, initBindings={"x": EX.a}).copy(insert)
         with pytest.raises(TypeError, match="entailment"):
             StarQuery(self.SELECT, entailment=ENTAILMENT.RDFS).copy(insert)
-        assert StarQuery(self.SELECT, initBindings={"x": EX.a}).copy(insert, initBindings=None).is_update
+        assert StarQuery(self.SELECT, entailment=ENTAILMENT.RDFS).copy(insert, entailment=None).is_update
+        assert StarQuery(self.SELECT, initBindings={"x": EX.a}).copy(insert).initBindings == {"x": EX.a}
 
     def test_copy_does_not_share_the_mappings(self):
         def fn(x):

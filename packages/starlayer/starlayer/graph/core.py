@@ -927,15 +927,18 @@ class _Base:
         )
 
     def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
+               initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
                custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
-        """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). On a ``StarGraph`` the update stays within
+        """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). ``initBindings`` (variable name
+        or ``Variable`` -> term, as for ``query()``) pre-binds variables as a one-row ``VALUES`` joined into the ``WHERE`` of every operation that has one
+        (Oxigraph's update has no such option, so the text is rewritten, ``execution/update_bindings.py``); a blank node value raises ``NotImplementedError``. On a ``StarGraph`` the update stays within
         its graph: what it leaves unqualified is aimed at the graph (``INSERT DATA`` triples, ``WITH`` / ``USING``, ``CLEAR ALL``) and an update that names another graph
         raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union`` dataset the ``WHERE`` of an ``INSERT`` /
         ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see ``run.union_update_text`` for how, and its limits)."""
         try:
             run.update(self.store, text, prefixes=self.prefixes, init_ns=initNs, base=base, union=self._union,
                        overlap=self._overlap if self._union else None, custom_functions=custom_functions,
-                       custom_aggregate_functions=custom_aggregate_functions, scope=self._scope())
+                       custom_aggregate_functions=custom_aggregate_functions, scope=self._scope(), init_bindings=initBindings)
         finally:
             union.touch(self.store)
 

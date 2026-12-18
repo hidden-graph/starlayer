@@ -204,11 +204,14 @@ def _query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, in
 
 def update(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, init_ns: Any = None,
            base: str | None = None, union: bool = False, overlap: Any = None, custom_functions: Mapping[Any, Any] | None = None,
-           custom_aggregate_functions: Mapping[Any, Any] | None = None, scope: Any = None) -> None:
+           custom_aggregate_functions: Mapping[Any, Any] | None = None, scope: Any = None,
+           init_bindings: Mapping[Any, Any] | None = None) -> None:
     """Run SPARQL update text on a store, optionally with the default graph read as the union of all graphs.
 
     Args:
         prefixes: the graph's own prefix map; ``init_ns`` is merged over it.
+        init_bindings: pre-bound variables: Oxigraph's ``Store.update`` has no ``substitutions``, so each one is written into the
+            ``WHERE`` of every operation as a ``VALUES`` row (``update_bindings.bind_update``), before the scope and union rewrites.
         union: rewrite the text (see ``union_update_text``) so that the ``WHERE`` of each operation reads all graphs.
             Operations with their own ``USING`` are left as written. A temporary scratch graph is used only when the
             default graph or blank-node graphs hold data, or when triples overlap, and is removed afterwards.
@@ -221,17 +224,22 @@ def update(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, in
     """
     with _oxigraph_boundary("update"):
         _update(store, text, prefixes=prefixes, init_ns=init_ns, base=base, union=union, overlap=overlap,
-                custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions, scope=scope)
+                custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions, scope=scope,
+                init_bindings=init_bindings)
 
 
 def _update(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, init_ns: Any, base: str | None, union: bool,
             overlap: Any, custom_functions: Mapping[Any, Any] | None, custom_aggregate_functions: Mapping[Any, Any] | None,
-            scope: Any) -> None:
+            scope: Any, init_bindings: Mapping[Any, Any] | None = None) -> None:
     if not isinstance(text, str):
         raise NotImplementedError("the wrapper runs update text, not a prepared Update object")
     check_native_version_conformance(text)
     kwargs: dict[str, Any] = {}
     pfx = merge_prefixes(prefixes, init_ns)
+    if init_bindings:
+        from starlayer.graph.execution.update_bindings import bind_update
+
+        text = bind_update(text, init_bindings, base=base, prefixes=pfx)
     if pfx:
         kwargs["prefixes"] = pfx
     if base:
