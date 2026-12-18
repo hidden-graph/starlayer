@@ -33,6 +33,7 @@ from starlayer.graph.show import plain, showable
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
+_CHECK_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
 _UPDATE_OVERRIDABLE = frozenset({"initNs", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
@@ -325,6 +326,47 @@ class StarQuery:
             entailment=kwargs["entailment"],
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
+        )
+
+    def check(self, data_graph: Any = None, **overrides: Any) -> Any:
+        """``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
+
+        A check needs no data, so a missing graph is no error: the prefixes are those of ``data_graph`` (else the bound graph), overridden
+        by ``initNs``, as at run time, and none when there is neither (an undeclared prefix is then a warning, as in ``check_query``).
+
+        Args:
+            data_graph: The graph whose prefixes count as declared for this call only; omit it to use the bound graph.
+            **overrides: Any of ``initNs``/``base``/``custom_functions``/``custom_aggregate_functions``, replacing the bound value for this
+                call only. Any other name raises ``TypeError``.
+        """
+        unknown = sorted(set(overrides) - _CHECK_OVERRIDABLE)
+        if unknown:
+            raise TypeError(f"StarQuery.check() got unexpected option(s): {', '.join(unknown)}")
+        kwargs: dict[str, Any] = dict(
+            initNs=self.initNs,
+            base=self._base,
+            custom_functions=self.custom_functions,
+            custom_aggregate_functions=self.custom_aggregate_functions,
+        )
+        kwargs.update(overrides)
+        if data_graph is None:
+            data_graph = self.data_graph
+        from starlayer.sparql.check import check_query
+
+        prefixes = None
+        if data_graph is not None or kwargs["initNs"] is not None:
+            import pyoxigraph as ox
+
+            from starlayer.graph.inputs import as_oxigraph
+
+            graph_prefixes = getattr(as_oxigraph(data_graph), "prefixes", None) if data_graph is not None else None
+            prefixes = {str(k): (v.value if isinstance(v, ox.NamedNode) else str(v)) for k, v in {**(graph_prefixes or {}), **(kwargs["initNs"] or {})}.items()}
+        return check_query(
+            self._text,
+            prefixes,
+            custom_functions=kwargs["custom_functions"],
+            custom_aggregate_functions=kwargs["custom_aggregate_functions"],
+            base=kwargs["base"],
         )
 
     def update(self, data_graph: Any = None, **overrides: Any) -> None:

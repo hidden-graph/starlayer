@@ -107,12 +107,12 @@ class TestRunsAgainstAnOxGraph:
 
     def test_runs_the_bound_query_with_its_namespaces_and_bindings(self):
         g = self._ox("@prefix ex: <http://example.org/> . ex:alice ex:worksFor ex:Acme . ex:bob ex:worksFor ex:Globex .")
-        q = StarQuery("SELECT ?o WHERE { ?s ex:worksFor ?o }", initNs={"ex": str(EX)}, initBindings={"s": EX.bob})
+        q = StarQuery("SELECT ?o WHERE { ?s ex:worksFor ?o }", initNs={"ex": "http://example.org/"}, initBindings={"s": EX.bob})
         assert {r.o.value for r in q.query(g)} == {EX.Globex.value}
 
     def test_entailment_is_applied_by_the_wrapper(self):
         g = self._ox("@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:M rdfs:subClassOf ex:E . ex:alice a ex:M .")
-        q = StarQuery("SELECT ?s WHERE { ?s a ex:E }", initNs={"ex": str(EX)}, entailment=ENTAILMENT.RDFS)
+        q = StarQuery("SELECT ?s WHERE { ?s a ex:E }", initNs={"ex": "http://example.org/"}, entailment=ENTAILMENT.RDFS)
         assert {r.s.value for r in q.query(g)} == {EX.alice.value}
         assert list(q.query(g, entailment=None)) == []
 
@@ -800,3 +800,99 @@ class TestRepr:
     def test_no_graph_content(self):
         g = _graph("@prefix ex: <http://example.org/> . ex:secret ex:p ex:o .")
         assert "secret" not in repr(StarQuery("ASK { ?s ?p ?o }", data_graph=g))
+
+
+class TestCheck:
+    """``StarQuery.check()``: ``check_query`` on the object's own text and parameters."""
+
+    SELECT = "SELECT ?s WHERE { ?s ex:p ?o }"
+    SHOUT = "urn:fn:shout"
+
+    @staticmethod
+    def _shout(term):
+        import pyoxigraph as ox
+
+        return ox.Literal(term.value + "!")
+
+    def test_clean_query_is_ok(self):
+        result = StarQuery("SELECT ?s WHERE { ?s <urn:p> ?o }").check()
+        assert result.ok and result.form == "SELECT" and not result.problems
+
+    def test_same_result_as_check_query(self):
+        from starlayer.sparql import check_query
+
+        text = "SELECT ?s WHERE { ?s ex:p ?o . FILTER(?z) }"
+        assert StarQuery(text, initNs={"ex": EX}).check() == check_query(text, {"ex": "http://example.org/"})
+        assert StarQuery(text).check() == check_query(text)
+
+    def test_syntax_problem(self):
+        # construction refuses bad syntax unless custom aggregates are bound (that skips the construction check)
+        q = StarQuery("SELECT ?s WHERE { ?s ?p }", custom_aggregate_functions={"urn:agg": object})
+        result = q.check()
+        assert not result.ok and [p.kind for p in result.errors] == ["syntax"]
+
+    def test_unbound_variable_is_a_warning(self):
+        result = StarQuery("SELECT ?s ?unbound WHERE { ?s <urn:p> ?o }").check()
+        assert result.ok and [p.kind for p in result.warnings] == ["shape"]
+
+    def test_undeclared_prefix_without_a_graph_is_a_warning(self):
+        result = StarQuery(self.SELECT).check()
+        assert result.ok and [p.kind for p in result.warnings] == ["prefix"]
+
+    def test_prefix_resolved_by_initns_by_the_bound_graph_or_a_call_graph(self):
+        assert not StarQuery(self.SELECT, initNs={"ex": EX}).check().problems
+        assert not StarQuery(self.SELECT, data_graph=_graph("")).check().problems
+        assert not StarQuery(self.SELECT).check(_graph("")).problems
+        assert not StarQuery(self.SELECT).check(initNs={"ex": EX}).problems
+
+    def test_a_graph_without_the_prefix_makes_it_an_error_as_stargraph_check_query_does(self):
+        g = StarGraph()
+        assert not StarQuery(self.SELECT).check(g).ok
+        assert g.check_query(self.SELECT) == StarQuery(self.SELECT).check(g)
+
+    def test_initns_overrides_the_graph_and_the_call_overrides_the_object(self):
+        g = StarGraph()
+        g.bind("ex", "urn:graph:")
+        text = "SELECT ?s WHERE { ?s ex:p ?o }"
+        assert StarQuery(text, initNs={"ex": EX}).check(g) == StarQuery(text).check(initNs={"ex": EX})
+        assert not StarQuery(text, initNs={"zz": EX}).check(initNs={"ex": EX}).problems
+
+    def test_the_text_prefix_line_wins(self):
+        text = "PREFIX ex: <urn:text:>\nSELECT ?s WHERE { ?s ex:p ?o }"
+        assert not StarQuery(text).check(initNs={"ex": EX}).problems
+
+    def test_custom_function_unknown_then_on_the_object_then_per_call(self):
+        text = f"SELECT (<{self.SHOUT}>(?o) AS ?u) WHERE {{ ?s <urn:p> ?o }}"
+        assert [p.kind for p in StarQuery(text).check().errors] == ["engine"]
+        assert StarQuery(text, custom_functions={self.SHOUT: self._shout}).check().ok
+        assert StarQuery(text).check(custom_functions={self.SHOUT: self._shout}).ok
+
+    def test_update_text(self):
+        q = StarQuery("INSERT DATA { <urn:s> <urn:p> <urn:o> }")
+        assert q.check().form == "UPDATE" and q.check().ok
+        assert StarQuery("INSERT { ?s <urn:p> ?o } WHERE { ?s ex:q ?o }").check().warnings[0].kind == "prefix"
+
+    def test_base_resolves_a_relative_iri(self):
+        text = "SELECT ?s WHERE { ?s <p> <o> }"
+        assert StarQuery(text, base="http://example.org/").check().ok
+        assert StarQuery(text).check(base="http://example.org/").ok
+        assert StarQuery("INSERT DATA { <s> <p> <o> }", base="http://example.org/").check().ok
+
+    def test_version_mismatch(self):
+        result = StarQuery('VERSION "1.1"\nSELECT * WHERE { ?s ?p << ?a ?b ?c >> }').check()
+        assert [p.kind for p in result.errors] == ["version"]
+
+    def test_unknown_option_raises(self):
+        import pytest
+
+        with pytest.raises(TypeError, match=r"StarQuery.check\(\) got unexpected option\(s\): entailment"):
+            StarQuery(self.SELECT).check(entailment="RDFS")
+        with pytest.raises(TypeError, match="initBindings"):
+            StarQuery(self.SELECT).check(initBindings={})
+
+    def test_does_not_change_the_object_or_the_data(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a ex:p ex:b .")
+        q = StarQuery(self.SELECT, data_graph=g)
+        before = (q.initNs, q.base, q.custom_functions, q.data_graph, repr(q), len(g))
+        q.check(initNs={"ex": EX}, base="urn:x:", custom_functions={self.SHOUT: self._shout})
+        assert (q.initNs, q.base, q.custom_functions, q.data_graph, repr(q), len(g)) == before

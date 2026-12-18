@@ -67,7 +67,7 @@ class QueryCheck:
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 
 
-def _parse_once(text: str, prefixes: Mapping[str, str]) -> tuple[Any, QueryProblem | None]:
+def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None) -> tuple[Any, QueryProblem | None]:
     """The AST of a query, else of an update, else the problem the better-matching grammar found."""
     from starlayer.sparql.parse_sparql import (
         parse_sparql,
@@ -75,7 +75,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str]) -> tuple[Any, QueryProbl
     )
 
     try:
-        return parse_sparql(text, prefixes=dict(prefixes) or None), None
+        return parse_sparql(text, base, dict(prefixes) or None), None
     except ExecutionError as error:  # nested too deeply to parse: a problem of the text, at its start
         reraise_unless(error, "limit")
         return None, QueryProblem("syntax", "error", str(error), 1, 1)
@@ -83,7 +83,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str]) -> tuple[Any, QueryProbl
         # the update parser takes no prefixes, so they go in front as PREFIX lines
         head = "".join(f"PREFIX {prefix}: <{iri}>\n" for prefix, iri in prefixes.items())
         try:
-            return parse_sparql_update(head + text), None
+            return parse_sparql_update(head + text, base), None
         except ExecutionError as error:
             reraise_unless(error, "limit")
             return None, QueryProblem("syntax", "error", str(error), 1, 1)
@@ -97,7 +97,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str]) -> tuple[Any, QueryProbl
             return None, QueryProblem(kind, "error", error.why, line, error.col)
 
 
-def _parse(text: str, prefixes: Mapping[str, str] | None) -> tuple[Any, list[QueryProblem], QueryProblem | None]:
+def _parse(text: str, prefixes: Mapping[str, str] | None, base: str | None = None) -> tuple[Any, list[QueryProblem], QueryProblem | None]:
     """The AST, the undeclared prefixes found on the way as warnings, and the error that stopped the parse, if any.
 
     Without ``prefixes`` the graph the text will run against may declare them, so an undeclared prefix is a warning: it gets a
@@ -106,7 +106,7 @@ def _parse(text: str, prefixes: Mapping[str, str] | None) -> tuple[Any, list[Que
     declared = dict(prefixes or {})
     found: list[QueryProblem] = []
     while True:
-        ast, error = _parse_once(text, declared)
+        ast, error = _parse_once(text, declared, base)
         if error is None:
             return ast, found, None
         match = _UNDECLARED_PREFIX.match(error.message)
@@ -136,12 +136,12 @@ def _version_problem(text: str) -> QueryProblem | None:
     return None
 
 
-def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: dict[str, Any]) -> QueryProblem | None:
+def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: dict[str, Any], base: str | None = None) -> QueryProblem | None:
     """What Oxigraph says about a query run on an empty graph. Oxigraph has no prepare-only call."""
     from starlayer.graph import StarGraph
 
     try:
-        StarGraph(prefixes=dict(prefixes or {})).query(text, **functions)
+        StarGraph(prefixes=dict(prefixes or {})).query(text, base=base, **functions)
     except FormatError as error:
         if error.context == "VERSION":
             return None  # reported as a version problem
@@ -181,6 +181,7 @@ def check_query(
     *,
     custom_functions: Mapping[Any, Any] | None = None,
     custom_aggregate_functions: Mapping[Any, Any] | None = None,
+    base: str | None = None,
 ) -> QueryCheck:
     """Check ``text`` as a SPARQL 1.2 query or update: the grammar, its ``VERSION`` directive, the ``sqe:`` shapes and, for a query,
     Oxigraph, which has the last word on what it accepts.
@@ -188,9 +189,10 @@ def check_query(
     ``prefixes`` (prefix to namespace, such as ``graph.prefixes``) are taken as declared before the text. Without them an undeclared
     prefix is a warning, since the graph the text runs against may declare it; with them it is an error. Oxigraph runs the query on an
     empty graph, so ``custom_functions`` and ``custom_aggregate_functions`` (as for ``query()``) must name the functions the text calls.
+    ``base`` resolves the relative IRIs of the text, as for ``query()``.
     An update, a query with a ``SERVICE`` clause (which would send the request) and a text with an undeclared prefix are not run.
     """
-    ast, problems, error = _parse(text, prefixes)
+    ast, problems, error = _parse(text, prefixes, base)
     if error is not None:
         return QueryCheck(None, (*problems, error))
     form = _FORMS.get(ast.kind)
@@ -200,7 +202,7 @@ def check_query(
         problems.append(version)
     if form != "UPDATE" and not undeclared and not _has_service(ast):
         functions = {"custom_functions": custom_functions, "custom_aggregate_functions": custom_aggregate_functions}
-        engine = _engine_problem(text, prefixes, {name: value for name, value in functions.items() if value})
+        engine = _engine_problem(text, prefixes, {name: value for name, value in functions.items() if value}, base)
         if engine is not None:
             problems.append(engine)
     problems.extend(_shape_problems(ast))
