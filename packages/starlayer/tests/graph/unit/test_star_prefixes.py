@@ -123,3 +123,23 @@ def test_prefix_header_writes_lines_for_any_map_or_pairs_and_checks_nothing():
 
 def test_a_custom_prefix_example_in_help_runs():
     assert StarPrefixes.header.help().summary
+
+
+def test_to_table_of_an_empty_map_is_the_header_only():
+    assert StarPrefixes().to_table() == "prefix  namespace\n------  ---------"
+    assert StarPrefixes().to_csv() == "prefix,namespace\n"
+
+
+def test_to_table_has_a_line_for_each_prefix_in_order_with_whole_namespaces():
+    p = StarPrefixes({"ex": EX, "foaf": "http://xmlns.com/foaf/0.1/"})
+    assert p.to_table().splitlines() == [
+        "prefix  namespace",
+        "------  --------------------------",
+        "ex      http://example.org/",
+        "foaf    http://xmlns.com/foaf/0.1/",
+    ]
+
+
+def test_to_csv_has_the_cells_of_the_table():
+    p = StarPrefixes({"ex": EX, "foaf": "http://xmlns.com/foaf/0.1/"})
+    assert p.to_csv() == "prefix,namespace\nex,http://example.org/\nfoaf,http://xmlns.com/foaf/0.1/\n"

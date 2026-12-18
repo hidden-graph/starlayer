@@ -199,3 +199,20 @@ class StarPrefixes(MutableMapping):
     def to_json(self, indent: int | None = 2) -> str:
         """The bindings as JSON text."""
         return json.dumps(self._map, indent=indent, ensure_ascii=False)
+
+    @documented(group="As data")
+    def to_table(self) -> str:
+        """The bindings as aligned text, one line for each prefix in the map's order. Namespaces are written whole (they are the IRIs being defined), so there is no ``iris=``."""
+        from starlayer.graph.show import table_text
+
+        return table_text(*self._table_rows())
+
+    @documented(group="As data")
+    def to_csv(self) -> str:
+        """The cells of ``to_table()`` as CSV text; namespaces are whole, so there is no ``iris=``."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._table_rows())
+
+    def _table_rows(self) -> tuple[list[str], list[list[str]]]:
+        return ["prefix", "namespace"], [[prefix, namespace] for prefix, namespace in self._map.items()]
