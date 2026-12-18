@@ -34,6 +34,42 @@ from starlayer.graph.show import plain, showable
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 _OVERRIDABLE = frozenset({"initNs", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _UPDATE_OVERRIDABLE = frozenset({"initNs", "base", "custom_functions", "custom_aggregate_functions"})
+#: the parameters that can be assigned after construction, each checked as the constructor checks it
+SETTABLE = ("initNs", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
+_READ_ONLY = ("text", "base", "is_update")
+#: the parameters update text cannot take, because ``StarGraph.update()`` has no such option
+_NOT_FOR_UPDATE = ("initBindings", "entailment")
+
+
+def _check_mapping(name: str, value: Any) -> None:
+    if not isinstance(value, Mapping):
+        raise TypeError(f"{name} must be a mapping or None, not {type(value).__name__}: {value!r}")
+    for key, item in value.items():
+        if name in ("initNs", "initBindings") and not (isinstance(key, str) or hasattr(key, "value")):
+            what = "prefixes" if name == "initNs" else "variable names"
+            raise TypeError(f"{name} keys must be {what} (text), not {type(key).__name__}: {key!r}")
+        if name in ("custom_functions", "custom_aggregate_functions") and not callable(item):
+            raise TypeError(f"{name} values must be callable, not {type(item).__name__} for {key!r}")
+        if name == "initNs" and not (isinstance(item, str) or hasattr(item, "value")):
+            raise TypeError(f"initNs values must be a namespace IRI (text or a named node), not {type(item).__name__} for {key!r}")
+
+
+def _check_setting(name: str, value: Any, is_update: bool) -> None:
+    """The one check of a parameter, run by the constructor and by assignment alike, so an invalid value raises the same error either way."""
+    if value is None:
+        return
+    if is_update and name in _NOT_FOR_UPDATE:
+        raise TypeError(f"StarQuery update text does not take {name}: StarGraph.update() has no such option")
+    if name == "entailment":
+        from starlayer.graph.entailment.star_entailment import resolve
+
+        resolve(value)
+    elif name == "data_graph":
+        from starlayer.graph.inputs import as_oxigraph
+
+        as_oxigraph(value, "data_graph")
+    else:
+        _check_mapping(name, value)
 
 
 @showable
@@ -43,6 +79,11 @@ class StarQuery:
     update text, each refusing the other's. :attr:`is_update` says which the text is.
 
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
+
+    The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`text`, :attr:`base` and :attr:`is_update`
+    are read-only, and a different text is a new object, made by :meth:`copy`. The parameters in ``SETTABLE`` can be assigned and are
+    checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
+    misspelt attribute does not pass silently.
     """
 
     def __init__(
@@ -90,15 +131,28 @@ class StarQuery:
                 run, including after triples are added or removed. Its prefixes, read at each run, declare what the text and ``initNs``
                 do not. ``to_dict()`` does not list them as ``initNs``.
         """
-        self._text = text
-        self._base = base
+        object.__setattr__(self, "_text", text)
+        object.__setattr__(self, "_base", base)
         from .parse_sparql import parse_sparql, parse_sparql_update, sparql_form
 
         # A prefix the text does not declare is no error here: StarGraph.query() takes it from the graph the query runs on, which
         # is not known yet. The parse uses a placeholder namespace and keeps the names, to be resolved at each run.
         known: dict[str, str] = {}
-        self._undeclared: set[str] = set()
-        self._is_update = sparql_form(text, base, known) == "update"
+        object.__setattr__(self, "_undeclared", set())
+        object.__setattr__(self, "_is_update", sparql_form(text, base, known) == "update")
+        given = dict(
+            initNs=initNs,
+            initBindings=initBindings,
+            entailment=entailment,
+            custom_functions=custom_functions,
+            custom_aggregate_functions=custom_aggregate_functions,
+            data_graph=data_graph,
+        )
+        refused = [name for name in _NOT_FOR_UPDATE if self._is_update and given[name] is not None]
+        if refused:
+            raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: StarGraph.update() has no such option")
+        for name, value in given.items():
+            _check_setting(name, value, self._is_update)
 
         def parse(parser: Any) -> None:
             while True:
@@ -116,19 +170,55 @@ class StarQuery:
         # ordinary function (so a GROUP BY query using one looks ungrouped), hence no check when aggregates are bound:
         # Oxigraph then rejects a bad query when it runs.
         if self._is_update:
-            refused = [name for name, v in (("initBindings", initBindings), ("entailment", entailment)) if v is not None]
-            if refused:
-                raise TypeError(f"StarQuery update text does not take {' or '.join(refused)}: StarGraph.update() has no such option")
             if not custom_aggregate_functions:
                 parse(parse_sparql_update)
         elif not custom_aggregate_functions:
             parse(parse_sparql)
-        self.initNs = initNs
-        self.initBindings = initBindings
-        self.entailment = entailment
-        self.data_graph = data_graph
-        self.custom_functions = custom_functions
-        self.custom_aggregate_functions = custom_aggregate_functions
+        for name, value in given.items():
+            object.__setattr__(self, name, value)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in _READ_ONLY:
+            raise AttributeError(f"StarQuery.{name} is read-only; for a different {name}, make a new object with copy()")
+        if name not in SETTABLE:
+            raise AttributeError(f"StarQuery has no parameter {name!r}; the parameters that can be assigned are {list(SETTABLE)!r}")
+        _check_setting(name, value, self._is_update)
+        object.__setattr__(self, name, value)
+
+    @property
+    def text(self) -> str:
+        """The SPARQL text as given."""
+        return self._text
+
+    @property
+    def base(self) -> str | None:
+        """The base IRI as given, or ``None``."""
+        return self._base
+
+    def copy(self, text: str | None = None, **changes: Any) -> StarQuery:
+        """A new, separately checked ``StarQuery`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
+        which an object never takes by assignment. The mappings are copied shallowly, so the copy and the original do not share them; the
+        bound graph and the entailment object are shared by reference, as they are held by reference anyway. Text of the other form is
+        allowed (query to update and back), but a parameter the new text cannot take, an ``initBindings`` or ``entailment`` carried to update
+        text, raises the constructor's ``TypeError`` and is not dropped silently: pass ``None`` for it in ``changes``."""
+        names = ("base", *SETTABLE)
+        unknown = sorted(set(changes) - set(names))
+        if unknown:
+            raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")
+        values = {"base": self._base, **{name: getattr(self, name) for name in SETTABLE}, **changes}
+        for name in ("initNs", "initBindings", "custom_functions", "custom_aggregate_functions"):
+            if isinstance(values[name], Mapping):
+                values[name] = dict(values[name])
+        return StarQuery(self._text if text is None else text, **values)
+
+    __copy__ = copy
+
+    def __repr__(self) -> str:
+        text = " ".join(self._text.split())
+        shown = repr(text if len(text) <= 60 else text[:60] + "...")
+        names = ["base"] if self._base is not None else []
+        names += [name for name in SETTABLE if getattr(self, name) is not None]
+        return f"StarQuery({', '.join([shown, *names])})"
 
     @property
     def is_update(self) -> bool:

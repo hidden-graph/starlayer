@@ -565,3 +565,199 @@ class TestUpdateText:
         assert set(shown) == TestToDictAndToJson.KEYS
         assert shown["text"] == self.INSERT and shown["data_graph"] == {"type": "StarGraph", "triples": 0}
         assert json.loads(q.to_json()) == shown
+
+
+class TestReadableAndChecked:
+    SELECT = "SELECT ?s WHERE { ?s ex:worksFor ?o }"
+    INSERT = "INSERT DATA { <http://example.org/a> <http://example.org/p> <http://example.org/b> }"
+
+    def test_text_and_base_read_as_given(self):
+        q = StarQuery(self.SELECT, base="http://example.org/")
+        assert q.text == self.SELECT and q.base == "http://example.org/"
+        assert StarQuery(self.SELECT).base is None
+
+    def test_read_only_names_raise_attribute_error(self):
+        import pytest
+
+        q = StarQuery(self.SELECT)
+        for name, value in (("text", "SELECT * WHERE {}"), ("base", "http://x/"), ("is_update", True)):
+            with pytest.raises(AttributeError, match="read-only"):
+                setattr(q, name, value)
+        assert q.text == self.SELECT and q.is_update is False
+
+    def test_unknown_name_assignment_raises(self):
+        import pytest
+
+        q = StarQuery(self.SELECT)
+        with pytest.raises(AttributeError, match="no parameter 'txet'"):
+            q.txet = "x"
+        with pytest.raises(AttributeError):
+            q._text = "x"
+        assert not hasattr(q, "txet")
+
+    def test_valid_assignment_is_used_by_the_run(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a ex:worksFor ex:Acme .")
+        q = StarQuery("SELECT ?s WHERE { ?s ex:worksFor ?o }")
+        q.initNs = {"ex": EX}
+        q.data_graph = g
+        q.initBindings = {"o": EX.Acme}
+        q.entailment = ENTAILMENT.RDFS
+        q.custom_functions = {}
+        q.custom_aggregate_functions = None
+        assert {r.s.value for r in q.query()} == {EX.a.value}
+        q.initBindings = None
+        q.entailment = None
+        assert q.to_dict()["initBindings"] is None and q.to_dict()["entailment"] is None
+
+    def test_invalid_assignment_raises_what_the_constructor_raises(self):
+        import pytest
+
+        cases = [
+            ("initNs", "ex"),
+            ("initNs", {1: "http://x/"}),
+            ("initNs", {"ex": 5}),
+            ("initBindings", ["x"]),
+            ("initBindings", {1: EX.a}),
+            ("custom_functions", {"urn:f": 3}),
+            ("custom_aggregate_functions", [1]),
+            ("data_graph", object()),
+        ]
+        for name, value in cases:
+            with pytest.raises(TypeError) as by_assignment:
+                setattr(StarQuery(self.SELECT), name, value)
+            with pytest.raises(TypeError) as by_constructor:
+                StarQuery(self.SELECT, **{name: value})
+            assert str(by_assignment.value) == str(by_constructor.value), name
+        with pytest.raises(Exception) as by_assignment:
+            StarQuery(self.SELECT).entailment = "http://example.org/not-a-regime"
+        with pytest.raises(Exception) as by_constructor:
+            StarQuery(self.SELECT, entailment="http://example.org/not-a-regime")
+        assert type(by_assignment.value) is type(by_constructor.value) and str(by_assignment.value) == str(by_constructor.value)
+
+    def test_failed_assignment_leaves_the_old_value(self):
+        import pytest
+
+        q = StarQuery(self.SELECT, initNs={"ex": EX})
+        with pytest.raises(TypeError):
+            q.initNs = "nope"
+        assert q.initNs == {"ex": EX}
+
+    def test_update_text_refuses_initbindings_and_entailment_on_assignment(self):
+        import pytest
+
+        q = StarQuery(self.INSERT)
+        for name, value in (("initBindings", {"x": EX.a}), ("entailment", ENTAILMENT.RDFS)):
+            with pytest.raises(TypeError, match=name) as by_assignment:
+                setattr(q, name, value)
+            with pytest.raises(TypeError, match=name) as by_constructor:
+                StarQuery(self.INSERT, **{name: value})
+            assert str(by_assignment.value) == str(by_constructor.value)
+            setattr(q, name, None)  # None is always fine
+        q.initNs = {"ex": EX}
+        q.data_graph = StarGraph()
+
+    def test_constructor_checks_the_graph(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="data_graph"):
+            StarQuery(self.SELECT, data_graph=object())
+
+
+class TestCopy:
+    SELECT = "SELECT ?s WHERE { ?s ex:worksFor ?o }"
+
+    def test_copy_has_the_same_parameters(self):
+        g = StarGraph()
+        e = StarEntailment(ENTAILMENT.RDFS)
+        q = StarQuery(self.SELECT, base="http://example.org/", initNs={"ex": EX}, initBindings={"o": EX.Acme}, entailment=e, data_graph=g)
+        c = q.copy()
+        assert c is not q and c.text == q.text and c.base == q.base
+        assert c.to_dict() == q.to_dict()
+        assert c.entailment is e and c.data_graph is g
+
+    def test_copy_replaces_a_parameter_by_keyword(self):
+        q = StarQuery(self.SELECT, initNs={"ex": EX})
+        c = q.copy(base="http://other.example/", initNs={"ex": "http://other.example/"}, initBindings={"o": EX.Acme})
+        assert c.base == "http://other.example/" and c.initNs == {"ex": "http://other.example/"} and c.initBindings == {"o": EX.Acme}
+        assert q.base is None and q.initBindings is None and q.initNs == {"ex": EX}
+        assert q.copy(initNs=None).initNs is None
+
+    def test_copy_with_new_text_is_checked_and_separate(self):
+        import pytest
+
+        from starlayer.errors import FormatError
+
+        q = StarQuery(self.SELECT, initNs={"ex": EX})
+        c = q.copy("SELECT ?x WHERE { ?x ex:p ?y }")
+        assert c.text != q.text and q.text == self.SELECT and c.initNs == q.initNs
+        assert c.copy(text="ASK { ?s ?p ?o }").text == "ASK { ?s ?p ?o }"
+        with pytest.raises(FormatError):
+            q.copy("SELECT WHERE {{{")
+
+    def test_copy_may_switch_between_query_and_update(self):
+        import pytest
+
+        insert = "INSERT DATA { <http://example.org/a> <http://example.org/p> <http://example.org/b> }"
+        q = StarQuery(self.SELECT, initNs={"ex": EX})
+        u = q.copy(insert)
+        assert u.is_update and not q.is_update
+        assert u.copy(self.SELECT).is_update is False
+        # what update text cannot take is refused, never dropped silently
+        with pytest.raises(TypeError, match="initBindings"):
+            StarQuery(self.SELECT, initBindings={"x": EX.a}).copy(insert)
+        with pytest.raises(TypeError, match="entailment"):
+            StarQuery(self.SELECT, entailment=ENTAILMENT.RDFS).copy(insert)
+        assert StarQuery(self.SELECT, initBindings={"x": EX.a}).copy(insert, initBindings=None).is_update
+
+    def test_copy_does_not_share_the_mappings(self):
+        def fn(x):
+            return x
+
+        q = StarQuery(
+            self.SELECT, initNs={"ex": EX}, initBindings={"o": EX.Acme}, custom_functions={"urn:f": fn}, custom_aggregate_functions={"urn:a": fn}
+        )
+        c = q.copy()
+        for name in ("initNs", "initBindings", "custom_functions", "custom_aggregate_functions"):
+            assert getattr(c, name) == getattr(q, name) and getattr(c, name) is not getattr(q, name)
+        c.initNs["new"] = "http://new/"
+        assert "new" not in q.initNs
+        replaced = {"ex": EX}
+        assert q.copy(initNs=replaced).initNs is not replaced
+
+    def test_bound_graph_is_kept_by_reference(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:a ex:worksFor ex:Acme .")
+        q = StarQuery(self.SELECT, initNs={"ex": EX}, data_graph=g)
+        c = q.copy()
+        assert c.data_graph is g
+        g.parse(data="@prefix ex: <http://example.org/> . ex:b ex:worksFor ex:Acme .", format="turtle")
+        assert {r.s.value for r in c.query()} == {EX.a.value, EX.b.value}
+
+    def test_unknown_parameter_raises(self):
+        import pytest
+
+        with pytest.raises(TypeError, match="no parameter 'txet'"):
+            StarQuery(self.SELECT).copy(txet="x")
+
+    def test_copy_module_function_works(self):
+        import copy
+
+        q = StarQuery(self.SELECT, initNs={"ex": EX})
+        assert copy.copy(q).to_dict() == q.to_dict()
+
+
+class TestRepr:
+    def test_short_text_and_set_parameters(self):
+        q = StarQuery("SELECT ?s WHERE { ?s ex:p ?o }", initNs={"ex": EX}, data_graph=StarGraph())
+        assert repr(q) == "StarQuery('SELECT ?s WHERE { ?s ex:p ?o }', initNs, data_graph)"
+
+    def test_whitespace_collapsed_and_cut_at_sixty(self):
+        q = StarQuery("SELECT   ?s\n  WHERE {\n ?s ?p ?o .\n ?s ?p2 ?o2 .\n ?s ?p3 ?o3 . ?s ?p4 ?o4 }", base="http://example.org/")
+        text = repr(q)
+        assert "\n" not in text and "  " not in text
+        assert text.startswith("StarQuery('SELECT ?s WHERE { ?s ?p ?o . ?s ?p2 ?o2 . ?s ?p3 ?o3 . ?s ?p...")
+        assert "...'" in text and text.endswith(", base)")
+        assert repr(StarQuery("ASK { ?s ?p ?o }")) == "StarQuery('ASK { ?s ?p ?o }')"
+
+    def test_no_graph_content(self):
+        g = _graph("@prefix ex: <http://example.org/> . ex:secret ex:p ex:o .")
+        assert "secret" not in repr(StarQuery("ASK { ?s ?p ?o }", data_graph=g))
