@@ -971,12 +971,18 @@ class _Base:
 
     @documented(group="Prefixes and names")
     def used_prefixes(self) -> list[tuple[str, str]]:
-        """``(prefix, namespace)`` pairs, sorted by prefix, of the graph's prefixes that its Turtle (TriG for a dataset)
-        output actually uses: Oxigraph's own choice, read back from what its writer declares."""
-        if not self.prefixes:
+        """``(prefix, namespace)`` pairs, sorted by prefix, that the graph's Turtle (TriG for a dataset) output actually uses: Oxigraph's own choice, read
+        back from what its writer declares. The candidates are the graph's prefixes and then ``DEFAULT_PREFIX_SET`` (a default whose name the graph binds,
+        or whose namespace the graph already has under another prefix, is left out), so it lists what ``serialize()`` declares; nothing is bound."""
+        own = dict(self.prefixes)
+        wide = qnames.writing_prefixes(own)
+        if wide is not own:  # DEFAULT_PREFIX_SET adds names that the graph does not bind
+            own_namespaces = set(own.values())
+            own = {**own, **{p: wide[p] for p in wide.defaults if wide[p] not in own_namespaces}}
+        if not own:
             return []
         fmt = ox.RdfFormat.TRIG if isinstance(self, StarDataset) else ox.RdfFormat.TURTLE
-        text = _strip_unused_prefixes(ox.serialize(self._serial_items(fmt), None, fmt, prefixes=dict(self.prefixes)).decode("utf-8"))
+        text = _strip_unused_prefixes(ox.serialize(self._serial_items(fmt), None, fmt, prefixes=own).decode("utf-8"))
         import re
 
         out = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^@prefix ([^\s:]*): <([^>]*)> \.$", text)}

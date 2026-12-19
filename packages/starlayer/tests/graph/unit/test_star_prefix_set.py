@@ -275,9 +275,10 @@ def test_the_defaults_are_a_fallback_for_writing_and_for_the_graphs_naming_metho
     # the methods of a StarPrefixSet are the same: its bindings, then the defaults
     assert g.prefixes.qname_term(A) == "ex:a" and g.prefixes.qname(A) == "ex:a" and g.prefixes.expand_curie("ex:a") == A
     assert StarPrefixSet({"dc": EX + "dc/"}).qname(A) == "ex:a" and dict(g.prefixes) == {}
-    assert g.used_prefixes() == []  # what the graph itself binds
+    assert g.used_prefixes() == [("ex", EX)]  # what serialize() declares: the defaults the output uses, bound to nothing
     rows = g.query("SELECT ?s WHERE { ?s ?p ?o }")
     assert "ex:a" in rows.to_table() and "ex:a" in rows.to_json()
+    assert dict(g.prefixes) == {}
     # a prefix the graph binds under the same name hides the default, and a name that fits nothing generates a prefix on the graph
     g.bind("ex", "http://elsewhere.example/")
     with pytest.raises(KeyError):
