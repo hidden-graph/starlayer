@@ -8,7 +8,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import (
-    DEFAULT_PREFIXES,
+    DEFAULT_PREFIX_SET,
     StarDataset,
     StarGraph,
     as_store,
@@ -382,12 +382,12 @@ def test_bind_unbind():
 
 def test_default_prefixes_are_not_put_into_graphs():
     try:
-        DEFAULT_PREFIXES.bind("ex", EX)
+        DEFAULT_PREFIX_SET.bind("ex", EX)
         assert StarGraph().prefixes == {} and StarDataset().prefixes == {}
-        assert config.DEFAULT_PREFIXES == {"ex": EX}
+        assert config.DEFAULT_PREFIX_SET == {"ex": EX}
     finally:
-        DEFAULT_PREFIXES.clear()
-    assert config.DEFAULT_PREFIXES == {}
+        DEFAULT_PREFIX_SET.clear()
+    assert config.DEFAULT_PREFIX_SET == {}
 
 
 def test_dataset_views_share_the_datasets_prefix_dict():

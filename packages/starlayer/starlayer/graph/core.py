@@ -20,7 +20,7 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import config, formats, lexical, ntversion, terms
 from starlayer.graph._detached import detached
 from starlayer.graph._versions import require_supported_pyoxigraph
-from starlayer.graph.config import DEFAULT_PREFIXES
+from starlayer.graph.config import DEFAULT_PREFIX_SET
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.sparql.prefix_resolution import explicit_map
 from starlayer.graph.execution import run, union
@@ -723,7 +723,7 @@ class _Base:
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
         document declares are bound into ``self.prefixes`` when the graph has its own set; a graph that shares a ``StarPrefixSet`` records
         none (the triples load all the same). In Turtle and TriG a prefix the document uses without declaring is taken from
-        ``DEFAULT_PREFIXES`` when that has it (else the error below), and is not bound to the graph. A triple format loads into the default graph of a dataset or into
+        ``DEFAULT_PREFIX_SET`` when that has it (else the error below), and is not bound to the graph. A triple format loads into the default graph of a dataset or into
         this graph; a quad format loads each quad into its graph, and into a single ``StarGraph`` only if it has no named graphs
         (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarDataset``).
         ``rdf_version="1.1"`` reads a document written by ``serialize(rdf_version="1.1")``: the basic encoding of triple terms
@@ -749,7 +749,7 @@ class _Base:
                 base = Path(kw["path"]).resolve().as_uri()
             elif hint and str(hint).lower().startswith(("http://", "https://")):
                 base = str(hint)
-        defaults = DEFAULT_PREFIXES if fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG) and DEFAULT_PREFIXES else None
+        defaults = DEFAULT_PREFIX_SET if fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG) and DEFAULT_PREFIX_SET else None
         whole = whole or defaults is not None  # a document read again with the default prefixes must not have been partly added
         defaulted: dict[str, str] = {}
         rewrites = lexical.Rewrites()
@@ -962,7 +962,7 @@ class _Base:
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
-        that neither declares, from this graph's prefixes and then from ``DEFAULT_PREFIXES``; a prefix none has raises ``FormatError``. ``initBindings``
+        that neither declares, from this graph's prefixes and then from ``DEFAULT_PREFIX_SET``; a prefix none has raises ``FormatError``. ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
@@ -1040,7 +1040,7 @@ class _Base:
 
     def _text_prefixes(self, text: str, base: str | None, init_ns: Mapping[Any, Any] | None, update: bool = False) -> StarPrefixSet:
         """The prefixes SPARQL ``text`` uses that its own ``PREFIX`` lines and ``init_ns`` do not declare, with the namespaces this graph, then
-        ``DEFAULT_PREFIXES``, gives them; ``FormatError`` for one nobody has."""
+        ``DEFAULT_PREFIX_SET``, gives them; ``FormatError`` for one nobody has."""
         from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
         from starlayer.sparql.prefix_resolution import resolve_prefixes
 

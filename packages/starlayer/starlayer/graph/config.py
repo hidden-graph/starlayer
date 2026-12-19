@@ -1,7 +1,7 @@
 """Global settings of the Oxigraph-backed graph wrapper.
 
-``DEFAULT_PREFIXES`` is a ``StarPrefixSet`` that is empty: the library ships no prefixes. An application binds the ones it wants in place
-(``DEFAULT_PREFIXES.bind(...)``, ``.unbind(...)``, ``.clear()``); the object is never rebound, so ``from starlayer.graph import DEFAULT_PREFIXES``
+``DEFAULT_PREFIX_SET`` is a ``StarPrefixSet`` that is empty: the library ships no prefixes. An application binds the ones it wants in place
+(``DEFAULT_PREFIX_SET.bind(...)``, ``.unbind(...)``, ``.clear()``); the object is never rebound, so ``from starlayer.graph import DEFAULT_PREFIX_SET``
 stays valid. It is only read to RESOLVE the prefixes of text being read (SPARQL, SRL, Turtle and TriG), as the last place looked after the
 text's own declarations and the object's own prefixes. It is never bound onto a graph or a query and never used when writing
 (``serialize``, ``qname``, ``to_json`` and ``to_table`` use the graph's own prefixes only).
@@ -11,4 +11,4 @@ from __future__ import annotations
 
 from starlayer.graph.prefixes import StarPrefixSet
 
-DEFAULT_PREFIXES: StarPrefixSet = StarPrefixSet()
+DEFAULT_PREFIX_SET: StarPrefixSet = StarPrefixSet()

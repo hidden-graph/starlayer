@@ -113,7 +113,7 @@ class StarQuery:
             prefixes: Namespace bindings for the query (a dict, or a ``StarPrefixSet`` held by reference) - bound once here
                 rather than repeated on every :meth:`query` call (a per-call ``prefixes`` replaces them). A prefix the text uses is taken
                 from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from ``data_graph`` and then
-                from ``DEFAULT_PREFIXES``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
+                from ``DEFAULT_PREFIX_SET``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
                 when the graph or the defaults do; a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).

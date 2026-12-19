@@ -118,7 +118,7 @@ def _syntax_error(why, text, pos=0, line=None, *, doc_offset=False, context=None
     return FormatError(message, kind='manchester', context=context, why=why, line=line, col=col, pos=pos if doc_offset else None)
 
 
-_DEFAULT_PREFIXES = {
+_DEFAULT_PREFIX_SET = {
     'owl': 'http://www.w3.org/2002/07/owl#',
     'rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
     'rdfs': 'http://www.w3.org/2000/01/rdf-schema#',
@@ -414,7 +414,7 @@ class _Cursor:
     def __init__(self, tokens, base):
         self.tokens = tokens
         self.pos = 0
-        self.prefixes = dict(_DEFAULT_PREFIXES)
+        self.prefixes = dict(_DEFAULT_PREFIX_SET)
         self.base = base
         self.triples = []
         self._declared = None

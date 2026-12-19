@@ -11,7 +11,7 @@ is changed through the ``StarPrefixSet`` the caller holds, which is not guarded.
 
 Two roles, kept apart: a graph's prefixes say how its data is written (parsed, serialized, shown), and a query's or rule set's prefixes
 say what its text means. Text takes prefixes from its own ``PREFIX`` lines, then from an explicit argument, then, for a prefix it uses
-and those did not resolve, from the graph it is created on and then from ``DEFAULT_PREFIXES`` (a ``StarPrefixSet``, empty by default, that is
+and those did not resolve, from the graph it is created on and then from ``DEFAULT_PREFIX_SET`` (a ``StarPrefixSet``, empty by default, that is
 only ever read to resolve text and is never bound to an object or used when writing); see ``resolve_text_prefixes``.
 """
 

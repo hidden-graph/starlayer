@@ -1,7 +1,7 @@
 """Which namespace a prefix in SPARQL or SRL text stands for, decided once when the query or rule set is created.
 
 The text's own ``PREFIX`` lines come first and the explicit prefixes (``prefixes=`` of a ``StarQuery`` or ``StarRuleSet``, ``initNs=`` of an rdflib-style call) second. A prefix the text uses that neither declares is looked up in
-the graph the object is created on and then in ``DEFAULT_PREFIXES``, and only those prefixes are copied onto the object: the ones the
+the graph the object is created on and then in ``DEFAULT_PREFIX_SET``, and only those prefixes are copied onto the object: the ones the
 text uses and nothing else resolved. They are then fixed; changing the graph or the defaults later does not change the object.
 ``resolve_prefixes`` finds the used prefixes with StarLayer's own parser, so a prefix inside a string, an IRI or a comment is not a use.
 """
@@ -15,7 +15,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.errors import FormatError
-from starlayer.graph.config import DEFAULT_PREFIXES
+from starlayer.graph.config import DEFAULT_PREFIX_SET
 from starlayer.graph.prefixes import StarPrefixSet
 
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
@@ -24,7 +24,7 @@ _PLACEHOLDER_NAMESPACE = "urn:starlayer:undeclared-prefix:"
 
 def _looked_in(parameter: str) -> str:
     """The ways to declare a prefix, naming the parameter of the caller (``prefixes`` or ``initNs``)."""
-    return f"declare it with PREFIX in the text, pass it as {parameter}, or bind it on the graph the object is created on or in DEFAULT_PREFIXES"
+    return f"declare it with PREFIX in the text, pass it as {parameter}, or bind it on the graph the object is created on or in DEFAULT_PREFIX_SET"
 
 
 def explicit_map(prefixes: Mapping[Any, Any] | None) -> dict[str, str]:
@@ -87,7 +87,7 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
     missing: list[str] = []
     graph_prefixes = getattr(graph, "prefixes", None)
     for name in undeclared:
-        for source in (carried, graph_prefixes, DEFAULT_PREFIXES):
+        for source in (carried, graph_prefixes, DEFAULT_PREFIX_SET):
             if source and name in source:
                 found[name] = source[name]
                 break

@@ -153,26 +153,26 @@ def test_the_old_name_is_gone_and_the_new_one_is_exported():
 @pytest.fixture
 def defaults():
     """The default prefixes with ``ex`` bound, emptied again afterwards (they are edited in place, never rebound)."""
-    from starlayer.graph import DEFAULT_PREFIXES
+    from starlayer.graph import DEFAULT_PREFIX_SET
 
-    DEFAULT_PREFIXES.bind("ex", EX)
-    yield DEFAULT_PREFIXES
-    DEFAULT_PREFIXES.clear()
+    DEFAULT_PREFIX_SET.bind("ex", EX)
+    yield DEFAULT_PREFIX_SET
+    DEFAULT_PREFIX_SET.clear()
 
 
 def test_default_prefixes_is_an_empty_star_prefix_set_edited_in_place():
-    from starlayer.graph import DEFAULT_PREFIXES, config
+    from starlayer.graph import DEFAULT_PREFIX_SET, config
 
-    assert isinstance(DEFAULT_PREFIXES, StarPrefixSet) and not DEFAULT_PREFIXES and not DEFAULT_PREFIXES.readonly
-    assert config.DEFAULT_PREFIXES is DEFAULT_PREFIXES
+    assert isinstance(DEFAULT_PREFIX_SET, StarPrefixSet) and not DEFAULT_PREFIX_SET and not DEFAULT_PREFIX_SET.readonly
+    assert config.DEFAULT_PREFIX_SET is DEFAULT_PREFIX_SET
     try:
-        DEFAULT_PREFIXES.bind("ex", EX)
-        DEFAULT_PREFIXES["a"] = EX + "a/"
-        assert DEFAULT_PREFIXES.unbind("a")
-        assert config.DEFAULT_PREFIXES is DEFAULT_PREFIXES and dict(DEFAULT_PREFIXES) == {"ex": EX}
+        DEFAULT_PREFIX_SET.bind("ex", EX)
+        DEFAULT_PREFIX_SET["a"] = EX + "a/"
+        assert DEFAULT_PREFIX_SET.unbind("a")
+        assert config.DEFAULT_PREFIX_SET is DEFAULT_PREFIX_SET and dict(DEFAULT_PREFIX_SET) == {"ex": EX}
     finally:
-        DEFAULT_PREFIXES.clear()
-    assert not DEFAULT_PREFIXES
+        DEFAULT_PREFIX_SET.clear()
+    assert not DEFAULT_PREFIX_SET
 
 
 def test_set_default_prefixes_and_new_prefix_dict_are_gone():
@@ -221,9 +221,9 @@ def test_a_prefix_the_document_declares_beats_the_default_and_is_bound_when_inte
 
 
 def test_a_document_that_declares_one_prefix_and_uses_a_default_for_another_binds_only_its_own(defaults):
-    from starlayer.graph import DEFAULT_PREFIXES
+    from starlayer.graph import DEFAULT_PREFIX_SET
 
-    DEFAULT_PREFIXES.bind("ey", EX + "y/")
+    DEFAULT_PREFIX_SET.bind("ey", EX + "y/")
     g = StarGraph().parse(data="@prefix z: <http://z/> . z:a ex:p ey:b .", format="turtle")
     assert (ox.NamedNode("http://z/a"), P, ox.NamedNode(EX + "y/b")) in g and dict(g.prefixes) == {"z": "http://z/"}
 

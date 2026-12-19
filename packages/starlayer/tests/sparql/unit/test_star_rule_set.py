@@ -479,13 +479,13 @@ class TestPrefixesResolvedWhenMade:
         assert {t[1].value for t in rules.infer(graph)} == {"http://text/childOf", "http://bound-y/kin"}
 
     def test_the_default_prefixes_come_last(self):
-        from starlayer.graph import DEFAULT_PREFIXES
+        from starlayer.graph import DEFAULT_PREFIX_SET
 
-        DEFAULT_PREFIXES.bind("ex", EX)
+        DEFAULT_PREFIX_SET.bind("ex", EX)
         try:
             rules = StarRuleSet(UNDECLARED)
         finally:
-            DEFAULT_PREFIXES.clear()
+            DEFAULT_PREFIX_SET.clear()
         assert rules.found_prefixes == {"ex": EX}
         assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
 

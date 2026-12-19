@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.errors import FormatError
-from starlayer.graph import DEFAULT_PREFIXES, StarGraph, StarPrefixSet
+from starlayer.graph import DEFAULT_PREFIX_SET, StarGraph, StarPrefixSet
 from starlayer.sparql import StarQuery, StarRuleSet
 from starlayer.sparql.relevant import relevant_subgraph
 
@@ -145,11 +145,11 @@ class TestFoundPrefixes:
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_found_prefixes_include_the_defaults_and_are_a_copy(self, make):
         text = SELECT if make is StarQuery else RULES
-        DEFAULT_PREFIXES.bind("ex", EX)
+        DEFAULT_PREFIX_SET.bind("ex", EX)
         try:
             obj = make(text)
         finally:
-            DEFAULT_PREFIXES.clear()
+            DEFAULT_PREFIX_SET.clear()
         found = obj.found_prefixes
         assert dict(found) == {"ex": EX}
         found["ex"] = "http://changed.example/"
