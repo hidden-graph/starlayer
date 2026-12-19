@@ -20,7 +20,7 @@ Oxigraph runs the text, so construction only checks the syntax and the prefixes 
 without declaring is looked up when the object is created, in ``prefixes``, the bound graph and the default prefixes, and what is found is
 kept on the object (``found_prefixes``); one nothing has is an error then. ``prefixes`` is a ``StarPrefixSet`` as a graph's is: the object's own
 (internal, with the text's ``PREFIX`` lines added to it) when it is made from a dict, pairs or nothing, or the caller's set (shared, read-only here)
-when it is given one. The RDF / RDFS entailment regimes rewrite the text on each run,
+when it is given one. A prefix found in the prefixes of ``data_graph`` is also written into an internal set (never a shared one, never from the defaults). The RDF / RDFS entailment regimes rewrite the text on each run,
 inside ``StarGraph.query()``.
 """
 
@@ -34,7 +34,7 @@ from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
-from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes
+from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, write_found
 
 _OVERRIDABLE = frozenset({"prefixes", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _CHECK_OVERRIDABLE = frozenset({"prefixes", "base", "custom_functions", "custom_aggregate_functions"})
@@ -122,7 +122,7 @@ class StarQuery:
                 every edit through the object raises ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix the
                 text uses is taken from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from
                 ``data_graph`` and then from ``DEFAULT_PREFIX_SET``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
-                when the graph or the defaults do; a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
+                when the graph or the defaults do, and those found in ``data_graph`` are also written into an internal set (as the text's ``PREFIX`` lines are; a shared set is not changed, the defaults are never written); a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
             entailment: What to apply on every :meth:`query` call, unless overridden per call: a ``StarEntailment`` or the shorthand
@@ -142,7 +142,7 @@ class StarQuery:
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed. Its prefixes supply, when the object is created, those the text uses and nothing
-                else declares; assigning ``data_graph`` later supplies no prefixes.
+                else declares, and are written into an internal ``prefixes`` set; assigning ``data_graph`` later supplies no prefixes.
         """
         object.__setattr__(self, "_text", text)
         object.__setattr__(self, "_base", base)
@@ -180,11 +180,13 @@ class StarQuery:
                 return parser(source, base_iri, known, declared=declared)
 
         # the prefixes held are not looked up; a shared set is read as it is now
-        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=data_graph, parameter="prefixes")
+        graph_found: dict[str, str] = {}
+        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=data_graph, parameter="prefixes", graph_found=graph_found)
         object.__setattr__(self, "_resolved", resolved)
         object.__setattr__(self, "_text_prefixes", declared)
         for name, value in given.items():
             object.__setattr__(self, name, value)
+        write_found(self._prefixes, graph_found)  # only now: assigning prefixes or data_graph later writes nothing
 
     @property
     def prefixes(self) -> StarPrefixSet:
@@ -193,7 +195,7 @@ class StarQuery:
         text are added to it when the object is made and when it is assigned (one the text declares replaces a binding of the same name). Given a
         ``StarPrefixSet``, the object holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
         it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. A run resolves a prefix in the
-        text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one."""
+        text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the object was made. ``copy()`` holds a shared set as it is and copies an internal one."""
         return self._prefixes
 
     @prefixes.setter
@@ -253,7 +255,7 @@ class StarQuery:
     @property
     def found_prefixes(self) -> StarPrefixSet:
         """The prefixes looked up when the object was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
-        found in ``data_graph`` and then the default prefixes. The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
+        found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
         return self._resolved.copy()
 
     def _prefixes_for(self, init_ns: Mapping[str, Any] | None) -> dict[str, str]:

@@ -140,7 +140,7 @@ class TestFoundPrefixes:
         found = obj.found_prefixes
         assert isinstance(found, StarPrefixSet)
         assert dict(found) == {"ey": "http://ey.example/"}  # the given ex is not in it, nor is a prefix the text does not use
-        assert obj.prefixes == {"ex": EX}
+        assert obj.prefixes == {"ex": EX, "ey": "http://ey.example/"}  # the found one is also written into the internal set
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_found_prefixes_include_the_defaults_and_are_a_copy(self, make):
@@ -425,3 +425,78 @@ class TestFoundPrefixesAreUnchanged:
             StarQuery(SELECT, prefixes=StarPrefixSet({"zz": OTHER}), data_graph=_bare())
         with pytest.raises(FormatError, match="pass it as prefixes"):
             StarRuleSet(RULES, prefixes={"zz": OTHER}, data_graph=_bare())
+
+
+class TestFoundInTheGraphAreWritten:
+    """A prefix found in the data graph's set is also written into the object's own internal set when it is made."""
+
+    @staticmethod
+    def _text(make, text=None):
+        return text or (SELECT if make is StarQuery else RULES)
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_the_internal_set_gets_it_and_found_prefixes_still_lists_it(self, make):
+        obj = make(self._text(make), data_graph=_data())
+        assert dict(obj.prefixes) == {"ex": EX} and not obj.prefixes.readonly
+        assert dict(obj.found_prefixes) == {"ex": EX}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_only_the_used_prefixes_are_written(self, make):
+        graph = StarGraph(prefixes={"ex": EX, "unused": "http://unused.example/"})
+        assert dict(make(self._text(make), data_graph=graph).prefixes) == {"ex": EX}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_default_found_prefix_is_not_written(self, make):
+        DEFAULT_PREFIX_SET.bind("ex", EX)
+        try:
+            obj = make(self._text(make), data_graph=_bare())
+        finally:
+            DEFAULT_PREFIX_SET.clear()
+        assert dict(obj.prefixes) == {} and dict(obj.found_prefixes) == {"ex": EX}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_shared_set_is_unchanged_and_the_object_still_works(self, make):
+        shared = StarPrefixSet({"other": "http://other.example/"})
+        obj = make(self._text(make), prefixes=shared, data_graph=_data())
+        assert dict(shared) == {"other": "http://other.example/"} and dict(obj.prefixes) == dict(shared)
+        assert dict(obj.found_prefixes) == {"ex": EX}
+        assert (len(list(obj.query())) if make is StarQuery else len(obj.infer())) == 1
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_name_the_set_binds_is_kept(self, make):
+        graph = StarGraph(prefixes={"ex": "http://graph.example/"})
+        assert dict(make(self._text(make), prefixes={"ex": EX}, data_graph=graph).prefixes) == {"ex": EX}
+        text = "PREFIX ex: <http://text.example/> " + self._text(make)
+        assert dict(make(text, data_graph=graph).prefixes) == {"ex": "http://text.example/"}
+
+    def test_update_text(self):
+        q = StarQuery(UPDATE, data_graph=_data())
+        assert dict(q.prefixes) == {"ex": EX} and dict(q.found_prefixes) == {"ex": EX}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_copy_keeps_what_the_original_wrote(self, make):
+        graph = _data()
+        obj = make(self._text(make), data_graph=graph)
+        graph.bind("ex", "http://changed.example/")
+        copy = obj.copy()
+        assert dict(copy.prefixes) == {"ex": EX} and copy.prefixes is not obj.prefixes
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_copy_with_new_text_writes_what_the_graph_has_for_it(self, make):
+        graph = StarGraph(prefixes={"ex": EX, "ey": "http://ey.example/"})
+        obj = make(self._text(make), data_graph=graph)
+        new = self._text(make).replace("ex:p", "ey:p")
+        copy = obj.copy(new)
+        assert dict(copy.prefixes) == {"ex": EX, "ey": "http://ey.example/"} and dict(obj.prefixes) == {"ex": EX}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_a_later_data_graph_writes_nothing(self, make):
+        obj = make(self._text(make), prefixes={"ex": EX})
+        obj.data_graph = StarGraph(prefixes={"ey": "http://ey.example/"})
+        assert dict(obj.prefixes) == {"ex": EX}
+        if make is StarQuery:
+            assert len(list(obj.query(_data()))) == 1
+            assert dict(obj.prefixes) == {"ex": EX}
+        else:
+            obj.infer(_data())
+            assert dict(obj.prefixes) == {"ex": EX}

@@ -530,7 +530,7 @@ class StarRuleSet:
 
         A prefix the text uses without declaring is looked up when the rule set is created, as for ``StarQuery``: in ``prefixes``, then in
         ``data_graph``, then in the default prefixes. What is found there is kept on the object now (``found_prefixes``) and does not change when the graph or the
-        defaults do; a prefix none of them has is a ``FormatError`` here.
+        defaults do; those found in ``data_graph`` are also written into an internal ``prefixes`` set (not a shared one, not the defaults); a prefix none of them has is a ``FormatError`` here.
 
         With an ``imports_loader`` on ``entailment`` (as for :func:`~starlayer.sparql.srl.resolve_imports`) the ``IMPORTS`` are resolved here, while
         the text is read, and the rule set is the resolved one (``is_resolved`` is true); ``base`` is then also the IRI the text
@@ -553,7 +553,7 @@ class StarRuleSet:
                 processor given the same object share the entailed copy it keeps.
             data_graph: A graph to run against when a call is given none. Held by reference, never copied, so the same rule set
                 run again sees whatever the graph holds at each run. Its prefixes supply, when the rule set is created, those the text uses and
-                nothing else declares; assigning ``data_graph`` later supplies none.
+                nothing else declares, and are written into an internal ``prefixes`` set; assigning ``data_graph`` later supplies none and writes none.
 
         Raises:
             FormatError: (kind "srl") For text outside the SRL grammar or a property path SRL does not allow.
@@ -561,13 +561,14 @@ class StarRuleSet:
             ExecutionError: (kind ``"import"``) and FormatError (kind ``"srl"``): With an ``imports_loader`` on ``entailment``, as for ``resolve_imports()``.
         """
         from .parse_srl import parse_srl
-        from .prefix_resolution import held_prefixes, resolve_prefixes
+        from .prefix_resolution import held_prefixes, resolve_prefixes, write_found
 
         for name, value in dict(prefixes=prefixes, entailment=entailment, data_graph=data_graph).items():
             _check_setting(name, value)
         settings = star_entailment.resolve(entailment)
         given = held_prefixes(prefixes, {})
-        found = resolve_prefixes(parse_srl, text, base, given, carried=_resolved, graph=data_graph, parameter="prefixes")
+        graph_found: dict[str, str] = {}
+        found = resolve_prefixes(parse_srl, text, base, given, carried=_resolved, graph=data_graph, parameter="prefixes", graph_found=graph_found)
         parsed = self._read(text, base, settings, {**given.to_dict(), **found.to_dict()})
         for name, value in (
             ("rules", parsed.rules),
@@ -582,6 +583,7 @@ class StarRuleSet:
         ):
             object.__setattr__(self, name, value)
         object.__setattr__(self, "prefixes", prefixes)  # after ``_text_declared``: the text's PREFIX lines join an internal set
+        write_found(self._prefixes, graph_found)  # the prefixes found in the data graph join it too
 
     @property
     def prefixes(self) -> StarPrefixSet:
@@ -590,7 +592,7 @@ class StarRuleSet:
         text are added to it when the rule set is made and when it is assigned (one the text declares replaces a binding of the same name). Given a
         ``StarPrefixSet``, the rule set holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
         it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. The text is read with its own
-        ``PREFIX`` lines first, then this, then ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one."""
+        ``PREFIX`` lines first, then this, then ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the rule set was made. ``copy()`` holds a shared set as it is and copies an internal one."""
         return self._prefixes
 
     @prefixes.setter
@@ -643,7 +645,7 @@ class StarRuleSet:
     @property
     def found_prefixes(self) -> StarPrefixSet:
         """The prefixes looked up when the rule set was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
-        found in ``data_graph`` and then the default prefixes. The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
+        found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
         return self._found.copy()
 
     @property

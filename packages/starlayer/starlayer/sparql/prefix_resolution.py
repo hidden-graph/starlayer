@@ -73,11 +73,13 @@ def scanned_undeclared_prefixes(text: str, known: Mapping[str, str]) -> list[str
 
 
 def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *, carried: Mapping[str, str] | None = None,
-                     graph: Any = None, parameter: str = "initNs") -> StarPrefixSet:
+                     graph: Any = None, parameter: str = "initNs",
+                     graph_found: dict[str, str] | None = None) -> StarPrefixSet:
     """The prefixes ``text`` uses that its own ``PREFIX`` lines and ``explicit`` do not resolve, each with the namespace found for it: in ``carried``
     (what an object being copied already resolved), else in the prefixes of ``graph``, else in the default prefixes. A prefix none of them has
     raises ``FormatError`` naming the ways to declare it, with ``parameter`` as the name of the argument that declares prefixes in the caller (``"prefixes"`` for ``StarQuery`` and ``StarRuleSet``, ``"initNs"`` for the rdflib-style graph calls): the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
-    the used prefixes are read from the tokens (``scanned_undeclared_prefixes``), for text the parser cannot be run on."""
+    the used prefixes are read from the tokens (``scanned_undeclared_prefixes``), for text the parser cannot be run on. When ``graph_found`` is given
+    it is filled with the part of the result that came from the prefixes of ``graph`` (not from ``carried`` or the defaults)."""
     known = explicit_map(explicit)
     if parser is None:
         undeclared = scanned_undeclared_prefixes(text, known)
@@ -90,6 +92,8 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
         for source in (carried, graph_prefixes, DEFAULT_PREFIX_SET):
             if source and name in source:
                 found[name] = source[name]
+                if source is graph_prefixes and graph_found is not None:
+                    graph_found[name] = found[name]
                 break
         else:
             missing.append(name)
@@ -102,6 +106,16 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
             error.args = (f"{error}: {_looked_in(parameter)}",)  # the parser's own error, with its line, column and cause, naming the ways to declare it
             raise
     return found
+
+
+def write_found(held: StarPrefixSet, graph_found: Mapping[str, str]) -> None:
+    """Write the prefixes found in the data graph's prefix set into the object's own INTERNAL set, as the text's ``PREFIX`` lines are; a shared
+    (read-only) set is left as it is, and a name the set already binds is kept."""
+    if held.readonly:
+        return
+    for name, namespace in graph_found.items():
+        if name not in held:
+            held[name] = namespace
 
 
 def held_prefixes(value: Any, declared: Mapping[str, str], what: str = "prefixes") -> StarPrefixSet:

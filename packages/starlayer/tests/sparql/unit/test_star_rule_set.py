@@ -493,7 +493,7 @@ class TestPrefixesResolvedWhenMade:
         g = _bound(EX)
         rules = StarRuleSet(UNDECLARED, data_graph=g)
         g.bind("ex", "http://changed/")
-        assert rules.copy().found_prefixes == {"ex": EX}
+        assert rules.copy().prefixes == {"ex": EX}  # the copy holds what the original wrote, so it looks nothing up
 
     def test_the_goal_follows_the_same_order(self):
         rules = StarRuleSet("PREFIX ex: <http://text/>\n" + UNDECLARED)

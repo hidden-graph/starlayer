@@ -336,7 +336,7 @@ class TestPrefixResolution:
         g = _graph(self.DATA)
         q = StarQuery(self.Q, data_graph=g)
         g.bind("ex", "http://changed.example/")
-        assert q.copy().found_prefixes == {"ex": "http://example.org/"}
+        assert q.copy().prefixes == {"ex": "http://example.org/"}  # the copy holds what the original wrote, so it looks nothing up
 
     def test_other_errors_still_raise_at_creation(self):
         import pytest
@@ -350,8 +350,8 @@ class TestPrefixResolution:
         with pytest.raises(TypeError):
             StarQuery("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }", entailment="rdfs")  # the form check
 
-    def test_to_dict_does_not_show_borrowed_prefixes(self):
-        assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["prefixes"] == {}
+    def test_to_dict_shows_the_prefixes_found_in_the_graph_but_not_the_defaults(self):
+        assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["prefixes"] == {"ex": "http://example.org/"}
 
 
 class TestToDictAndToJson:
