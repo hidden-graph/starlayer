@@ -1,0 +1,279 @@
+"""A graph or dataset holds its own entailment, read only by its own ``infer()``; ``infer(rules=)`` runs a ``StarRuleSet`` as the closure."""
+
+from __future__ import annotations
+
+import copy
+import pickle
+
+import pyoxigraph as ox
+import pytest
+from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
+from starlayer.graph.entailment import cache
+from starlayer.shacl import StarShaclProcessor
+from starlayer.sparql import StarQuery, StarRuleSet
+
+EX = "http://example.org/"
+TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+SUB = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+RDFS = ENTAILMENT.RDFS
+RL = ENTAILMENT["OWL-RDF-Based"]  # the regime that takes the copy path, so a build is countable
+Q = f"SELECT ?x WHERE {{ ?x a <{EX}Animal> }}"
+
+
+def n(local: str) -> ox.NamedNode:
+    return ox.NamedNode(EX + local)
+
+
+def animals(**kw) -> StarGraph:
+    g = StarGraph(**kw)
+    g.add((n("Dog"), SUB, n("Animal")))
+    g.add((n("rex"), TYPE, n("Dog")))
+    return g
+
+
+def has_rex_animal(g) -> bool:
+    return (n("rex"), TYPE, n("Animal")) in set(g.triples())
+
+
+@pytest.fixture
+def builds(monkeypatch) -> list:
+    out: list = []
+    real = cache.build_entailed_copy
+    monkeypatch.setattr(cache, "build_entailed_copy", lambda *a, **k: out.append(1) or real(*a, **k))
+    return out
+
+
+# --- construction and assignment ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_held_entailment_forms(make):
+    assert make().entailment.entailment == frozenset()
+    assert make(entailment=None).entailment.entailment == frozenset()
+    assert make(entailment=RDFS).entailment.entailment == {RDFS.value}
+    assert make(entailment=[RDFS, ENTAILMENT.RDF]).entailment.entailment == {RDFS.value, ENTAILMENT.RDF.value}
+    mine = StarEntailment(RDFS)
+    assert make(entailment=mine).entailment is mine
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_assignment_is_checked_like_construction(make):
+    g = make()
+    g.entailment = RDFS
+    assert g.entailment.entailment == {RDFS.value}
+    mine = StarEntailment(RDFS)
+    g.entailment = mine
+    assert g.entailment is mine
+    with pytest.raises(Exception) as bad:
+        g.entailment = 42
+    with pytest.raises(type(bad.value)):
+        make(entailment=42)
+    assert g.entailment is mine  # a refused value changes nothing
+    g.entailment = None
+    assert g.entailment.entailment == frozenset()
+
+
+# --- infer() ------------------------------------------------------------------------------------------------------
+
+
+def test_infer_uses_held_entailment_and_call_replaces_it():
+    g = animals(entailment=RDFS)
+    assert has_rex_animal(g.infer())
+    assert has_rex_animal(g.infer(entailment=RDFS))
+    assert len(g.infer(entailment=None)) == len(g)  # an explicit None: no regime for this call
+    assert len(g.infer(entailment=None, mode="delta")) == 0
+    assert not has_rex_animal(g.infer(entailment=ENTAILMENT.RDF))  # the call's value replaces the held one as a whole
+
+
+def test_infer_with_no_held_entailment_is_no_regime():
+    g = animals()
+    assert len(g.infer()) == len(g) and len(g.infer(mode="delta")) == 0
+    assert g.infer(mode="in-place") is g
+
+
+def test_infer_held_entailment_dataset_and_in_place():
+    d = StarDataset(entailment=RDFS)
+    d.add((n("Dog"), SUB, n("Animal")))
+    d.add((n("rex"), TYPE, n("Dog")))
+    assert has_rex_animal(d.infer())
+    g = animals(entailment=RDFS)
+    assert g.infer(mode="in-place") is g and has_rex_animal(g)
+
+
+# --- nothing else reads it ----------------------------------------------------------------------------------------
+
+
+def test_query_does_not_inherit():
+    g = animals(entailment=RDFS)
+    assert {r.x.value for r in g.query(Q)} == set()
+    assert {r.x.value for r in g.query(Q, entailment=g.entailment)} == {EX + "rex"}
+
+
+def test_dataset_query_does_not_inherit():
+    d = StarDataset(entailment=RDFS)
+    d.add((n("Dog"), SUB, n("Animal")))
+    d.add((n("rex"), TYPE, n("Dog")))
+    assert {r.x.value for r in d.query(Q)} == set()
+    assert {r.x.value for r in d.query(Q, entailment=d.entailment)} == {EX + "rex"}
+
+
+def test_star_query_rule_set_and_processor_do_not_inherit():
+    g = animals(entailment=RDFS)
+    assert {r.x.value for r in StarQuery(Q, data_graph=g).query()} == set()
+    text = f"RULE {{ ?x <{EX}seen> true }} WHERE {{ ?x a <{EX}Animal> }}"
+    assert len(StarRuleSet(text).infer(data_graph=g)) == 0
+    assert len(StarRuleSet(text, entailment=RDFS).infer(data_graph=g)) == 1
+    sub = StarGraph(entailment=RDFS)
+    sub.add((n("p"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subPropertyOf"), n("q")))
+    sub.add((n("a"), n("p"), n("b")))
+    shapes = StarGraph()
+    shapes.parse(
+        data=f"""@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <{EX}> .
+        ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .""",
+        format="turtle",
+    )
+    assert not StarShaclProcessor(shacl_graph=shapes).validate(data_graph=sub).conforms  # ex:a ex:q is entailed only under RDFS
+    assert StarShaclProcessor(shacl_graph=shapes, entailment=RDFS).validate(data_graph=sub).conforms
+
+
+def test_entailment_cache_does_not_read_it(builds):
+    g = animals(entailment=RL)
+    g.query(Q)
+    StarQuery(Q, data_graph=g).query()
+    assert builds == []
+    g.query(Q, entailment=g.entailment)
+    assert builds == [1]
+
+
+# --- copies, results and views carry it ---------------------------------------------------------------------------
+
+
+def test_copies_sums_and_views_carry_the_same_object():
+    mine = StarEntailment(RDFS)
+    g = animals(entailment=mine)
+    other = animals(entailment=StarEntailment(ENTAILMENT.RDF))
+    assert g.copy().entailment is mine
+    assert copy.copy(g).entailment is mine and copy.deepcopy(g).entailment is mine
+    assert (g + other).entailment is mine
+    assert g.empty_like().entailment is mine
+    assert g.infer().entailment is mine
+    d = StarDataset(entailment=mine)
+    assert d.copy().entailment is mine
+    assert d.graph(n("g1")).entailment is mine
+    assert d.default_graph.entailment is mine
+    assert all(v.entailment is mine for v in d.graphs())
+    assert d.to_graph().entailment is mine
+    assert (d + StarDataset()).entailment is mine
+    d.entailment = None
+    assert d.graph(n("g2")).entailment.entailment == frozenset()
+
+
+def test_pickle_drops_it_as_it_drops_the_loader():
+    assert pickle.loads(pickle.dumps(StarGraph(entailment=RDFS))).entailment.entailment == frozenset()
+    assert pickle.loads(pickle.dumps(StarDataset(entailment=RDFS))).entailment.entailment == frozenset()
+
+
+def test_two_graphs_with_one_object_share_its_kept_copy(builds):
+    mine = StarEntailment(RL)
+    g, h = animals(entailment=mine), animals(entailment=mine)
+    assert g.entailment is h.entailment
+    g.query(Q, entailment=g.entailment)
+    h.query(Q, entailment=h.entailment)
+    assert len(builds) == 2  # one copy per store ...
+    g.query(Q, entailment=g.entailment)
+    assert len(builds) == 2  # ... and the second call on one graph finds it
+    assert mine.view(g) is mine.view(g)
+
+
+# --- infer(rules=) ------------------------------------------------------------------------------------------------
+
+STAFF = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:isStaff true }} WHERE {{ ?x a ex:Employee }}"
+LEADS = f"PREFIX ex: <{EX}>\nRULE {{ ?x a ex:Manager }} WHERE {{ ?x ex:leads ?t }}"
+MANAGER = (n("bob"), TYPE, n("Manager"))
+IS_STAFF = (n("bob"), n("isStaff"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean")))
+
+
+def staff_graph(**kw) -> StarGraph:
+    g = StarGraph(**kw)
+    g.add((n("bob"), n("leads"), n("team1")))
+    return g
+
+
+def onto() -> StarGraph:
+    o = StarGraph()
+    o.add((n("Manager"), SUB, n("Employee")))
+    return o
+
+
+def test_rules_modes_without_a_regime():
+    g = staff_graph()
+    r = StarRuleSet(LEADS)
+    before = set(g.triples())
+    assert set(g.infer(rules=r, mode="delta").triples()) == {MANAGER}
+    full = g.infer(rules=r)
+    assert set(full.triples()) == before | {MANAGER} and full is not g and set(g.triples()) == before
+    assert g.infer(rules=r, mode="in-place") is g and set(g.triples()) == before | {MANAGER}
+
+
+def test_rules_target_graph_and_its_checks():
+    g = staff_graph()
+    r = StarRuleSet(LEADS)
+    t = StarGraph()
+    assert g.infer(rules=r, mode="delta", target_graph=t) is t and set(t.triples()) == {MANAGER}
+    with pytest.raises(ValueError):
+        g.infer(rules=r, mode="in-place", target_graph=StarGraph())
+    with pytest.raises(TypeError):
+        g.infer(rules=r, target_graph=object())
+    with pytest.raises(ValueError):
+        g.infer(rules=r, mode="sideways")
+
+
+def test_rules_with_a_bound_regime_do_not_return_the_closure():
+    g = staff_graph()
+    g.add(MANAGER)
+    r = StarRuleSet(STAFF, entailment=StarEntailment(RDFS, ont_graph=onto()))
+    assert set(g.infer(rules=r, mode="delta").triples()) == {IS_STAFF}
+    assert set(g.infer(rules=r).triples()) == set(g.triples()) | {IS_STAFF}  # none of the RDFS closure
+    before = set(g.triples())
+    assert g.infer(rules=r, mode="in-place") is g and set(g.triples()) == before | {IS_STAFF}
+
+
+def test_rules_closure_is_applied_once_before_the_rules():
+    g = staff_graph()
+    rules = StarRuleSet(LEADS.replace("\nRULE", "\nRULE", 1) + f"\nRULE {{ ?x ex:isStaff true }} WHERE {{ ?x a ex:Employee }}",
+                        entailment=StarEntailment(RDFS, ont_graph=onto()))
+    # bob is a Manager only after the first rule ran; the closure that makes Managers Employees was applied before it, and is not applied again
+    assert set(g.infer(rules=rules, mode="delta").triples()) == {MANAGER}
+
+
+def test_rules_ignore_the_graphs_held_entailment():
+    g = staff_graph(entailment=StarEntailment(RDFS, ont_graph=onto()))
+    g.add(MANAGER)
+    assert len(g.infer(rules=StarRuleSet(STAFF), mode="delta")) == 0  # the held regime would have made bob an Employee
+
+
+def test_rules_on_a_dataset():
+    d = StarDataset()
+    d.add((n("bob"), n("leads"), n("team1")))
+    out = d.infer(rules=StarRuleSet(LEADS), mode="delta")
+    assert MANAGER in set(out.triples())
+    assert d.infer(rules=StarRuleSet(LEADS), mode="in-place") is d and MANAGER in set(d.triples())
+
+
+def test_rules_type_errors():
+    g = staff_graph()
+    with pytest.raises(TypeError, match="not both"):
+        g.infer(RDFS, rules=StarRuleSet(LEADS))
+    with pytest.raises(TypeError, match="not both"):
+        g.infer(entailment=None, rules=StarRuleSet(LEADS))
+    with pytest.raises(TypeError, match="StarRuleSet"):
+        g.infer(rules=LEADS)
+
+
+def test_two_wrappers_of_one_store_with_one_object_share_the_kept_copy(builds):
+    mine = StarEntailment(RL)
+    g = animals(entailment=mine)
+    h = StarGraph(store=g.store, entailment=mine)
+    g.query(Q, entailment=g.entailment)
+    h.query(Q, entailment=h.entailment)
+    assert len(builds) == 1

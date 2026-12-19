@@ -31,13 +31,13 @@ def _need_graph(target: Any, what: str) -> None:
 
 def empty_like(g: Any) -> Any:
     """A new, empty, in-memory graph of the same kind (``StarGraph`` -> ``StarGraph``, ``StarDataset`` -> ``StarDataset`` with the same
-    ``default_union``) with a copy of the namespace bindings and the same import settings."""
+    ``default_union``) with a copy of the namespace bindings and the same import settings and held entailment."""
     from starlayer.graph.core import StarDataset, StarGraph
 
     prefixes = dict(g.prefixes)
     if isinstance(g, StarDataset):
-        return StarDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
-    return StarGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
+        return StarDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, entailment=g._entailment)
+    return StarGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, entailment=g._entailment)
 
 
 def _new_graph_like(g: Any) -> Any:
