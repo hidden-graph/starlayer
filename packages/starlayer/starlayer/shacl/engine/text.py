@@ -32,7 +32,10 @@ _MAX_DEPTH = 12
 
 
 def _prefixes(graph: Any) -> dict[str, str]:
-    return StarPrefixSet.of_graphs(graph).to_dict()
+    """What the graph binds, then ``DEFAULT_PREFIX_SET`` for the names it does not (a writer's order, ``qnames.writing_prefixes``)."""
+    from starlayer.graph import qnames
+
+    return qnames.writing_prefixes(StarPrefixSet.of_graphs(graph).to_dict())
 
 
 class _View:

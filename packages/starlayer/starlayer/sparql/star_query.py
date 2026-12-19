@@ -265,6 +265,18 @@ class StarQuery:
         found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
         return self._resolved.copy()
 
+    def standard_query(self) -> str:
+        """The text in standard form, to keep or send on its own: a ``PREFIX`` line for every prefix it uses (one it declares and does not use is left out), each with the namespace a run resolves it
+        to, then the body as ``tree_to_sparql`` writes it. It parses with no prefixes given and means what the object's text means. Standard text of
+        standard text is itself. Nothing is written to any prefix set. Works for update text too, whatever the name says.
+
+        Raises:
+            FormatError: (kind ``"sparql"``) The text cannot be read by StarLayer's parser (a query that calls a custom aggregate).
+        """
+        from .syntax_tree import _sparql_to_tree, tree_to_sparql
+
+        return tree_to_sparql(*_sparql_to_tree(self._text, None, None, self._base, self._prefixes_for(self._prefixes), True))
+
     def _prefixes_for(self, init_ns: Mapping[str, Any] | None) -> dict[str, str]:
         """What a run passes to the graph as ``initNs``: the prefixes found at creation, under the ``prefixes`` of the run."""
         return {**self._resolved.to_dict(), **explicit_map(init_ns)}

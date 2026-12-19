@@ -127,6 +127,32 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
     return found
 
 
+def parse_with_defaults(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *,
+                        declared: dict[str, str] | None = None, used: dict[str, None] | None = None) -> tuple[Any, dict[str, str]]:
+    """``parser`` run on ``text`` with ``explicit`` in force (the text's own ``PREFIX`` lines still win), then, for a prefix neither declares, the
+    default prefixes (``DEFAULT_PREFIX_SET``). Returns what the parser returned and the namespaces taken from the defaults. A prefix none has raises
+    ``FormatError`` naming ``prefixes`` and ``DEFAULT_PREFIX_SET`` as ways to declare it. ``declared`` and ``used`` are filled by the SPARQL parsers
+    (see ``parse_sparql``) for the run that gave the result; nothing is written to any prefix set."""
+
+    def run(source: str, base_iri: str | None, known: dict[str, str]) -> Any:
+        if declared is None and used is None:
+            return parser(source, base_iri, known)
+        if declared is not None:
+            declared.clear()  # a run that reads an undeclared prefix is repeated, so each run starts over
+        if used is not None:
+            used.clear()
+        return parser(source, base_iri, known, declared=declared if declared is not None else {}, used=used if used is not None else {})
+
+    known = explicit_map(explicit)
+    try:
+        return run(text, base, known), {}
+    except FormatError as error:
+        if _UNDECLARED_PREFIX.match(error.why) is None:
+            raise
+    found = resolve_prefixes(run, text, base, explicit, parameter="prefixes").to_dict()
+    return run(text, base, {**known, **found}), found
+
+
 def write_found(held: StarPrefixSet, graph_found: Mapping[str, str]) -> None:
     """Write the prefixes found in the data graph's prefix set into the object's own INTERNAL set, as the text's ``PREFIX`` lines are; a shared
     (read-only) set is left as it is, and a name the set already binds is kept."""

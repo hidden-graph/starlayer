@@ -209,6 +209,7 @@ class _Writer:
         self.sequence(root, _RULES, [self.rule(r) for r in ruleset.rules])
         self.sequence(root, _DATA, [self.data(d) for d in ruleset.data])
         self.sequence(root, _IMPORTS, list(ruleset.imports))
+        self.enc.prologue(root, ruleset._prologue)
         return root
 
     def sequence(self, parent, prop, members) -> None:
@@ -422,6 +423,7 @@ def _tree_to_ruleset(graph: Any, root) -> srl_ast.StarRuleSet:
         rules = [_decode_rule(n, graph) for n in _children(graph, root, _RULES)]
         data = [_decode_data(n, graph) for n in _children(graph, root, _DATA)]
         imports = _children(graph, root, _IMPORTS)
+        prologue = _decode_prologue(graph, root)
     except FormatError as exc:
         if exc.kind == "rdf" and exc.context == "triple term":  # a triple term the tree holds in a position it cannot have: a damaged tree
             raise _tree_error(f"srl: the tree cannot be read as a rule set: {exc}") from exc
@@ -430,7 +432,20 @@ def _tree_to_ruleset(graph: Any, root) -> srl_ast.StarRuleSet:
         # a damaged tree (a missing part, a triple term that is not one) is the one error
         # a caller reading hand-edited trees catches
         raise _tree_error(f"srl: the tree cannot be read as a rule set: {exc}") from exc
-    return srl_ast.StarRuleSet._of(rules, data, imports)
+    declared = {label: namespace for kind, label, namespace in prologue if kind == "prefix"}
+    return srl_ast.StarRuleSet._of(rules, data, imports, prefixes=declared, prologue=prologue)
+
+
+def _decode_prologue(graph, root) -> tuple:
+    """The ``PREFIX`` declarations (sorted by label, as the tree holds them with no order) and the ``BASE`` of a rule-set node, as the parser's prologue entries."""
+    entries = []
+    for node in graph.objects(root, _V.PROLOGUE_PREFIX):
+        entries.append(("prefix", graph.value(node, _V.PREFIX_LABEL).value, _T.iri_text(graph.value(node, _V.PREFIX_NAMESPACE))))
+    entries.sort(key=lambda entry: (entry[1], entry[2]))
+    base = graph.value(root, _V.PROLOGUE_BASE)
+    if base is not None:
+        entries.append(("base", _T.iri_text(base), _T.iri_text(base)))
+    return tuple(entries)
 
 
 # ---------------------------------------------------------------------------
@@ -438,28 +453,41 @@ def _tree_to_ruleset(graph: Any, root) -> srl_ast.StarRuleSet:
 # ---------------------------------------------------------------------------
 
 def ruleset_to_text(ruleset: srl_ast.StarRuleSet, namespace_manager: Any = None) -> str:
-    """Render ``ruleset`` back into SRL text - ``IMPORTS``/``DATA`` blocks
-    first, then each ``RULE``, in the order they appear on the dataclass
-    tree.
+    """Render ``ruleset`` back into SRL text: the ``PREFIX`` and ``BASE`` declarations it holds, then ``IMPORTS``/``DATA`` blocks, then each
+    ``RULE``, in the order they appear on the dataclass tree. Names are written as prefixed names wherever one of the rule set's declarations matches.
 
-    **No original ``PREFIX``/``BASE`` declarations are preserved**: the parsed syntax tree only ever
-    holds fully-resolved absolute IRIs; prefix declarations are consumed
-    during parsing and never stored.
+    A rule set keeps the declarations of the text it was parsed from (and those ``sparql_to_tree(prefixes=)`` or the default prefixes supplied for
+    prefixes the text used), also through its ``sqe:RuleSet`` tree; one with none is written with full IRIs and no header.
 
     Args:
         ruleset: The StarRuleSet to render.
-        namespace_manager: If given (a prefix -> namespace ``dict`` or a ``StarGraph`` (its ``prefixes``)), render prefixed names instead of full
-            ``<...>`` IRIs wherever a match exists - purely cosmetic, the
-            resulting text still parses identically either way.
+        namespace_manager: If given (a prefix -> namespace ``dict`` or a ``StarGraph`` (its ``prefixes``)), its prefixes are added to the rule set's
+            own and win a name both bind. A prefix of it that the rules use also gets a ``PREFIX`` line, so the text parses alone.
 
     Returns:
         The rendered SRL text.
     """
-    prefixes = _prefixes_of(namespace_manager)
+    own = {label: namespace for kind, label, namespace in ruleset._prologue if kind == "prefix"}
+    extra = _prefixes_of(namespace_manager)
+    prefixes = {**own, **extra}
     lines = [f"IMPORTS {_term_text(iri_, prefixes)}" for iri_ in ruleset.imports]
     lines += [_data_text(block, prefixes) for block in ruleset.data]
     lines += [_rule_text(rule, prefixes) for rule in ruleset.rules]
-    return "\n".join(lines)
+    body = "\n".join(lines)
+    if extra:
+        from .prefix_resolution import scanned_used_prefixes
+
+        used = scanned_used_prefixes(body)
+        declared = {name: prefixes[name] for name in prefixes if name in own or (name in extra and name in used)}
+    else:
+        declared = {name: prefixes[name] for name in own}
+    from starlayer.graph.prefixes import prefix_header
+
+    header = prefix_header(declared, sort=True)
+    bases = [entry for entry in ruleset._prologue if entry[0] == "base"]
+    if bases:
+        header += f"BASE <{bases[-1][2]}>\n"
+    return header + body
 
 
 def _prefixes_of(source) -> dict[str, str]:

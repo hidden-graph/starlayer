@@ -217,6 +217,13 @@ def _parse_with_default_prefixes(kw: dict[str, Any], fmt: ox.RdfFormat, base: st
             added[found[1]] = str(defaults[found[1]])
 
 
+
+def _one_prefix_argument(init_ns: Mapping[str, str] | None, prefixes: Mapping[str, str] | None) -> Mapping[str, str] | None:
+    """The prefixes of an rdflib-style ``query()`` / ``update()`` call: ``initNs`` or its Star-object name ``prefixes``, not both."""
+    if init_ns is not None and prefixes is not None:
+        raise TypeError("give prefixes or initNs, not both: prefixes is initNs under the name StarQuery uses")
+    return prefixes if prefixes is not None else init_ns
+
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -995,8 +1002,9 @@ class _Base:
     @documented(group="SPARQL and inference", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
               base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
-              custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
-        """Run SPARQL ``text`` on Oxigraph as it is. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
+              custom_aggregate_functions: Mapping[Any, Any] | None = None, prefixes: Mapping[str, str] | None = None) -> Result:
+        """Run SPARQL ``text`` on Oxigraph as it is. ``prefixes`` is ``initNs`` under the name the Star objects use (a dict or a ``StarPrefixSet``);
+        give one of the two, both is a ``TypeError``. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
         that neither declares, from this graph's prefixes and then from ``DEFAULT_PREFIX_SET``; a prefix none has raises ``FormatError``. ``initBindings``
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
@@ -1029,6 +1037,7 @@ class _Base:
         from starlayer.graph.entailment import infer as ent
         from starlayer.graph.entailment import star_entailment
 
+        initNs = _one_prefix_argument(initNs, prefixes)
         settings = star_entailment.resolve(entailment)
         regimes = settings.entailment
         copy_needed = False
@@ -1146,13 +1155,15 @@ class _Base:
     @documented(group="SPARQL and inference", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
     def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
                initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-               custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
-        """Run SPARQL Update ``text`` (``custom_functions`` and ``custom_aggregate_functions`` as for ``query()``). ``initBindings`` (variable name
+               custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None,
+               prefixes: Mapping[str, str] | None = None) -> None:
+        """Run SPARQL Update ``text`` (``custom_functions``, ``custom_aggregate_functions`` and ``prefixes`` as for ``query()``). ``initBindings`` (variable name
         or ``Variable`` -> term, as for ``query()``) pre-binds variables as a one-row ``VALUES`` joined into the ``WHERE`` of every operation that has one
         (Oxigraph's update has no such option, so the text is rewritten, ``execution/update_bindings.py``); a blank node value raises ``NotImplementedError``. On a ``StarGraph`` the update stays within
         its graph: what it leaves unqualified is aimed at the graph (``INSERT DATA`` triples, ``WITH`` / ``USING``, ``CLEAR ALL``) and an update that names another graph
         raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union`` dataset the ``WHERE`` of an ``INSERT`` /
         ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see ``run.union_update_text`` for how, and its limits)."""
+        initNs = _one_prefix_argument(initNs, prefixes)
         try:
             self._with_text_prefixes(text, initNs, base, True, lambda ns: run.update(
                 self.store, text, prefixes=None, init_ns=ns, base=base, union=self._union,

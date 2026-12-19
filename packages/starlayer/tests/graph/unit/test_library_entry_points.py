@@ -365,8 +365,9 @@ def test_isomorphic_with_a_triple_term():
 def test_ruleset_to_text_takes_prefixes_from_an_oxigraph_graph():
     from starlayer.sparql import srl
 
-    ruleset = srl.StarRuleSet(RULES)
+    ruleset = srl.StarRuleSet("RULE { ?x <http://example.org/q> ?y } WHERE { ?x <http://example.org/p> ?y }")  # no declarations of its own
     graph = _ox(StarGraph, BASE)
     assert "ex:q" in srl.ruleset_to_text(ruleset, namespace_manager=graph)
     assert "ex:q" in srl.ruleset_to_text(ruleset, namespace_manager={"ex": EX})
     assert "ex:q" not in srl.ruleset_to_text(ruleset)
+    assert "ex:q" in srl.ruleset_to_text(srl.StarRuleSet(RULES))  # a rule set's own declarations abbreviate by default

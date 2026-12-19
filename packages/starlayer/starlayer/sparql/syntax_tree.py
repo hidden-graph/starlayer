@@ -35,7 +35,7 @@ _PROLOGUE_ONLY = re.compile(r"(?is)\A" + _PROLOGUE + r"\Z")
 
 
 @documented(see="06.02")
-def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base: str | None = None) -> tuple[Any, Any]:
+def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base: str | None = None, prefixes: Any = None) -> tuple[Any, Any]:
     """Encode SPARQL query text, SPARQL Update text or SRL rule-set text as RDF.
 
     The kind of text is found by trying the SPARQL query grammar, then the update grammar (when the text starts, after its prologue,
@@ -63,6 +63,10 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
         root: The node to use as the root of the tree: any ``NamedNode`` or ``BlankNode``. Defaults to a fresh blank node. An IRI
             makes the tree findable by that identity later.
         base: The base IRI for relative IRIs in the text, whichever kind it is.
+        prefixes: A ``StarPrefixSet`` or a mapping of prefix to namespace, as ``StarQuery(prefixes=)`` takes. A prefix the text uses is read from its
+            own ``PREFIX`` lines first, then from here, then from ``DEFAULT_PREFIX_SET``; neither is changed or bound. A query or update tree holds
+            each prefix taken from here or the defaults as an ``sqe:PrefixDecl``, as if the text had declared it, so ``tree_to_sparql`` writes text
+            that parses alone. A rule set tree holds no prefixes (it is written with full IRIs).
 
     The graph the tree is written into gets the prefixes ``sqe``, ``spexpr`` and ``tree`` (one it already binds under those names is left
     as it is), so that the tree prints with short names.
@@ -75,10 +79,18 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
         FormatError: (kind ``"sparql"``) For text outside every grammar tried, with ``line`` and ``col``; (kind ``"srl"``) when the
             text starts as a rule set and the SRL grammar read furthest into it.
         ExecutionError: (kind ``"limit"``) The text is nested too deeply for Python's stack.
-        TypeError: ``root`` is not an IRI or a blank node.
+        TypeError: ``root`` is not an IRI or a blank node, or ``prefixes`` is not a mapping of prefixes to namespaces.
     """
+    return _sparql_to_tree(text, tree_graph, root, base, prefixes, False)
+
+
+def _sparql_to_tree(text: str, tree_graph: Any, root: Any, base: str | None, prefixes: Any, only_used: bool) -> tuple[Any, Any]:
+    """The work of :func:`sparql_to_tree`; ``only_used`` drops the ``PREFIX`` lines the text declares and does not use (for the standard form)."""
     from .parse_sparql import ast_to_triples, parse_sparql, parse_sparql_update
+    from .prefix_resolution import explicit_map, held_prefixes, parse_with_defaults
     from .srl import _ruleset_to_tree
+
+    given = held_prefixes(prefixes, {})  # checked as StarQuery checks its prefixes; a copy or a read-only view, so nothing is written to the caller's set
 
     if root is not None:
         from starlayer.shacl.engine.terms import to_engine
@@ -88,28 +100,42 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
             raise TypeError(f"root must be an IRI or a blank node, not {type(root).__name__}")
 
     ast = None
+    ruleset_taken: dict[str, str] = {}
+    taken: dict[str, str] = {}  # the namespaces of the prefixes read from the defaults
+    declared: dict[str, str] = {}
+    used: dict[str, None] = {}
     try:
-        ast = parse_sparql(text, base)
+        ast, taken = parse_with_defaults(parse_sparql, text, base, given, declared=declared, used=used)
     except FormatError as query_error:
         failures = [query_error]
         if _UPDATE_START.match(text) or _PROLOGUE_ONLY.match(text):
             try:
-                ast = parse_sparql_update(text, base)
+                ast, taken = parse_with_defaults(parse_sparql_update, text, base, given, declared=declared, used=used)
             except FormatError as error:
                 failures.append(error)
         elif _SRL_START.match(text):
             from .parse_srl import parse_srl
 
             try:
-                ruleset = parse_srl(text, base)
+                ruleset, ruleset_taken = parse_with_defaults(parse_srl, text, base, given)
             except FormatError as error:
                 failures.append(error)
             else:
+                prologue = list(ruleset._prologue)
+                _declare_taken(prologue, {**ruleset_taken, **explicit_map(given)}, ruleset._text_declared, dict.fromkeys(ruleset._text_used))
+                if only_used:
+                    _drop_unused_declarations(prologue, dict.fromkeys(ruleset._text_used))
+                object.__setattr__(ruleset, "_prologue", tuple(prologue))
                 tree, root = _ruleset_to_tree(ruleset, tree_graph, root=root)
                 _bind_tree_prefixes(tree)
                 return tree, root
         if ast is None:
             raise max(failures, key=lambda e: (e.pos or 0, e is failures[0])) from None  # the grammar that read furthest; a tie is the query's
+    prologues = [op.f["prologue"] for op in ast.f["operations"]] if ast.kind == "UpdateRequest" else [ast.f["prologue"]]
+    _declare_taken(prologues[0] if prologues else [], {**taken, **explicit_map(given)}, declared, used)  # an update's go on its first operation, in force for all
+    if only_used:
+        for prologue in prologues:
+            _drop_unused_declarations(prologue, used)
     triples, root = ast_to_triples(ast, root)
     from starlayer.graph.core import StarGraph
 
@@ -117,6 +143,17 @@ def sparql_to_tree(text: str, tree_graph: Any = None, root: Any = None, *, base:
     tree.extend(triples)
     _bind_tree_prefixes(tree)
     return tree, root
+
+
+def _drop_unused_declarations(prologue: list, used: dict[str, None]) -> None:
+    """Remove from ``prologue`` (a list of the parser's prologue entries) the ``PREFIX`` declarations whose name the text does not use."""
+    prologue[:] = [entry for entry in prologue if entry[0] != "prefix" or entry[1] in used]
+
+
+def _declare_taken(prologue: list, namespaces: dict[str, str], declared: dict[str, str], used: dict[str, None]) -> None:
+    """Add to ``prologue`` a ``PREFIX`` declaration for each prefix the text used and did not declare itself, from ``namespaces`` (what ``prefixes`` and the
+    defaults gave), in order of first use, after the declarations it has."""
+    prologue.extend(("prefix", name, namespaces[name]) for name in used if name in namespaces and name not in declared)
 
 
 def _bind_tree_prefixes(tree: Any) -> None:

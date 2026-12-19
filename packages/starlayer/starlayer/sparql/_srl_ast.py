@@ -516,6 +516,10 @@ class StarRuleSet:
     _text_used: tuple[str, ...] = field(compare=False, repr=False)
     """The prefix names the text uses in prefixed names (not the ones it only declares), in the order first used: what a run writes into the prefix set of an
     internal-set graph (with ``prefix_resolution.write_used``). Takes no part in equality."""
+    _prologue: tuple = field(compare=False, repr=False)
+    """The ``PREFIX`` and ``BASE`` declarations the rule set's tree holds (``("prefix", label, namespace)``, ``("base", iri, iri)``), as a query's prologue: the
+    text's own, in order, then, after ``sparql_to_tree(..., prefixes=)`` or the defaults resolved a prefix the text used and did not declare, those. Written
+    by ``ruleset_to_text`` and as ``sqe:PrefixDecl`` nodes of the tree. Takes no part in equality."""
 
     def __init__(
         self,
@@ -584,6 +588,7 @@ class StarRuleSet:
             ("imports", parsed.imports),
             ("_text_declared", dict(parsed._text_declared)),
             ("_text_used", parsed._text_used),
+            ("_prologue", parsed._prologue),
             ("_found", found),
             ("_base", base),
             ("_given_text", text),
@@ -665,14 +670,20 @@ class StarRuleSet:
         and the ``IMPORTS`` a loader already inlined as the rules they brought. That text reads back as an equal rule set."""
         return self._generated_text() if self._given_text is None else self._given_text
 
+    def standard_ruleset(self) -> str:
+        """The rules in standard form, to keep or send on its own: a ``PREFIX`` line for every prefix the text uses (one it declares and does not use is left out), each with the namespace
+        the rule set resolves it to (the text's own line, then ``prefixes``, then ``found_prefixes``), then the rules as ``ruleset_to_text`` writes
+        them, by the route ``StarQuery.standard_query()`` takes. It parses with no prefixes given and reads as the same rules; standard text of standard text is itself. Nothing is
+        written to any prefix set. Comments and layout are not kept; ``IMPORTS`` stay as the text writes them."""
+        from .syntax_tree import _sparql_to_tree, tree_to_sparql
+
+        return tree_to_sparql(*_sparql_to_tree(self.text, None, None, self._base, self._in_force(), True))
+
     def _generated_text(self) -> str:
-        """The rules written out from the parsed pieces, for a rule set that was not made from text. The prefixes looked up when the rule set was created are declared in it."""
+        """The rules written out from the parsed pieces, for a rule set that was not made from text. The declarations it holds, and the prefixes looked up when it was created that its rules use, are written in it."""
         from . import srl
 
-        declared = self._in_force()
-        body = srl.ruleset_to_text(self, declared)
-        header = prefix_header(declared).rstrip("\n")
-        return f"{header}\n{body}" if header else body
+        return srl.ruleset_to_text(self, self._in_force())
 
     def copy(self, text: str | None = None, **changes: Any) -> StarRuleSet:
         """A new, separately parsed ``StarRuleSet`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
@@ -702,7 +713,7 @@ class StarRuleSet:
         return f"StarRuleSet({', '.join([shown, count, *names])})"
 
     @classmethod
-    def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None, used: Any = ()) -> StarRuleSet:
+    def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None, used: Any = (), prologue: Any = ()) -> StarRuleSet:
         """A rule set from its parts, with no option bound: what the parser, the decoder of the RDF tree and import resolution make. ``prefixes``
         are the ``PREFIX`` declarations it was made from, which its own ``prefixes`` set holds."""
         made = object.__new__(cls)
@@ -712,6 +723,7 @@ class StarRuleSet:
             ("imports", list(imports)),
             ("_text_declared", dict(prefixes or {})),
             ("_text_used", tuple(used)),
+            ("_prologue", tuple(entry for entry in prologue if entry[0] in ("prefix", "base"))),
             ("_found", StarPrefixSet()),
             ("_base", None),
             ("_given_text", None),

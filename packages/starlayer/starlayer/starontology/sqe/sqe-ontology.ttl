@@ -283,7 +283,7 @@ sqe:PrefixDecl a rdfs:Class ;
     rdfs:comment "One PREFIX declaration of a prologue (grammar: PrefixDecl) - sqe:prefixLabel the label, sqe:namespace the IRI. Prefixed names are stored as full IRIs; a PrefixDecl only remembers the author's spelling, so the text can be written with the same prefixes." .
 
 sqe:prefixDecl a rdf:Property ;
-    rdfs:comment "Links a query root, an update request or an update operation to a sqe:PrefixDecl it declares; several allowed, no order. Shared by those node types, so no rdfs:domain." .
+    rdfs:comment "Links a query root, a rule set, an update request or an update operation to a sqe:PrefixDecl it declares; several allowed, no order. Shared by those node types, so no rdfs:domain." .
 
 sqe:prefixLabel a rdf:Property ;
     rdfs:domain sqe:PrefixDecl ;
@@ -294,7 +294,7 @@ sqe:namespace a rdf:Property ;
     rdfs:comment "The namespace IRI of a PREFIX declaration (grammar: IRIREF)." .
 
 sqe:base a rdf:Property ;
-    rdfs:comment "The BASE declaration of a query or operation, an IRI. Relative IRIs in the tree are already resolved against it; it is kept so the text can be written again. Shared by query roots and operations, so no rdfs:domain." .
+    rdfs:comment "The BASE declaration of a query, rule set or operation, an IRI. Relative IRIs in the tree are already resolved against it; it is kept so the text can be written again. Shared by query roots and operations, so no rdfs:domain." .
 
 sqe:undef a rdfs:Resource ;
     rdfs:comment "The UNDEF marker in a row of a VALUES block: a constant IRI used as a cell value, neither a class nor a property." .

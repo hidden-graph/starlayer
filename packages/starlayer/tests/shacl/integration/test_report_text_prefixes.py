@@ -139,3 +139,20 @@ def test_sh_detail_nested_result_is_abbreviated():
     text = result.report_text
     assert "Focus Node: ex:alice" in _lines(text)
     assert "<http://example.org/" not in text
+
+
+def test_report_text_uses_the_default_prefix_set_last():
+    from starlayer.graph import DEFAULT_PREFIX_SET
+
+    shapes = StarGraph()
+    shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . <http://example.org/S> a sh:NodeShape ; sh:targetNode <http://example.org/a> ; sh:class <http://example.org/C> .", format="turtle")
+    data = StarGraph()
+    data.parse(data="<http://example.org/a> <http://example.org/p> <http://example.org/b> .", format="turtle")
+    assert "<http://example.org/a>" in validate(data, shapes).report_text
+    earlier = dict(DEFAULT_PREFIX_SET)
+    DEFAULT_PREFIX_SET.set_prefixes({"ex": _EX})
+    try:
+        text = validate(data, shapes).report_text
+        assert "ex:a" in text and "<http://example.org/a>" not in text
+    finally:
+        DEFAULT_PREFIX_SET.set_prefixes(earlier)

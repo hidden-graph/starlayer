@@ -567,7 +567,7 @@ sqe:PrologueShape a sh:NodeShape ;
         sh:nodeKind sh:IRI ;
         sh:path sqe:base
     ] ;
-    sh:targetClass sqe:Query .
+    sh:targetClass sqe:Query, sqe:RuleSet .
 
 # ---- SRL rule sets ----------------------------------------------------------------------------------------------------------------
 # A rule set is a tree like a query. Its rule elements are the sqe: classes of the same name (TriplePattern, Filter, Bind, Alias); what a

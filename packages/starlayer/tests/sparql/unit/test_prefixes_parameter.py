@@ -202,8 +202,7 @@ class TestRdflibStyleCallsKeepInitNs:
         g = _bare()
         g.update(UPDATE, initNs={"ex": EX})
         assert len(list(g.query(SELECT, initNs={"ex": EX}))) == 1
-        with pytest.raises(TypeError, match="prefixes"):
-            g.query(SELECT, prefixes={"ex": EX})
+        assert len(list(g.query(SELECT, prefixes={"ex": EX}))) == 1  # prefixes= is the same call under the Star objects' name
 
     def test_relevant_subgraph_takes_initNs(self):
         g = _bare()
@@ -350,14 +349,14 @@ class TestPrefixLinesOfTheText:
         q = StarQuery(f"PREFIX ex: <{EX}> " + SELECT, custom_aggregate_functions={"urn:agg": object})
         assert q.prefixes == {"ex": EX}
 
-    def test_a_rule_set_made_by_hand_holds_its_prefixes_and_one_decoded_from_its_tree_has_none(self):
+    def test_a_rule_set_made_by_hand_holds_its_prefixes_and_one_decoded_from_its_tree_holds_the_tree_declarations(self):
         from starlayer.sparql import srl
 
         rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         made = StarRuleSet._of(rules.rules, prefixes={"ex": EX})
         assert made.prefixes == {"ex": EX} and StarRuleSet(made.text) == made
         graph, root = srl._ruleset_to_tree(rules)
-        assert srl._tree_to_ruleset(graph, root).prefixes == {}
+        assert srl._tree_to_ruleset(graph, root).prefixes == {"ex": EX}  # the tree holds the declarations (2026-12-19)
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_assignment_of_a_dict_adds_the_texts_lines_to_the_new_set(self, make):
