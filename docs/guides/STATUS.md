@@ -12,7 +12,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 **Good (9 of 47):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
-*Changed after sign-off, 2026-12-19: 03.01 to 03.04 now fill `DEFAULT_PREFIX_SET` in their setup and drop `prefixes=`, `PREFIX` lines and `@prefix` lines except where a section teaches them (reviewed in one review copy; 03.03.7 checks an undeclared `q:`). Earlier: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
+*Changed after sign-off, 2026-12-19: 03.01 to 03.04 and 04.01 now fill `DEFAULT_PREFIX_SET` in their setup and drop `prefixes=`, `PREFIX` lines and `@prefix` lines except where a section teaches them (reviewed in one review copy; 03.03.7 teaches `StarQuery.check()` only and points to `check_query()` for text that cannot become a `StarQuery`). Earlier: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
 
 ### Guides not yet Good
 
@@ -77,7 +77,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
 | 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
 | 6 | 02.02, 02.03 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. |
-| 7 | 04.02, 04.03, 04.04 | Medium | 04.02: the `validate_sparql_tree()` table row names no import; a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
+| 7 | 04.02, 04.03, 04.04 | Medium | 04.02: a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
 | 8 | Appendix D and the library | Medium | Not covered: `to_dict()` / `to_json()` on errors, a cascade that includes `ShapeError` and `EndpointError`, and seven undemonstrated `ExecutionError` kinds. |
 | 9 | Appendix B1, C, A | Low / Medium | B1: the Turtle snippet in cell 7 is unfenced and starts with a stray `[`, and the whole private tree is printed. C: an unexplained `StarLayerFidelityWarning` in the output of cell 37; `PositiveInt` is defined as `>= 0`; no limits note. A: lists none of the bundled `shacl12-*` files except `shacl12-shacl.ttl`, and says it is "a work in progress". |
 | 10 | README and STYLE_GUIDE | Medium | README: "Last reviewed 2026-11-17", the Appendix A and D descriptions, the "How to run" claim. STYLE_GUIDE: names guides that no longer exist (`04a` to `04f`, `06b`), says "21 notebooks", and has no appendix numbering or template. |
@@ -115,8 +115,8 @@ Cross-cutting:
 | 03.02 SPARQL 1.2 in queries | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 03.03 Extending StarQuery | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 03.04 SPARQL entailment | 2026-12-18 | 2026-12-18 | yes | Signed Off |
-| 04.01 SRL (SPARQL Rules) | 2026-12-18 | 2026-12-18 | yes | Signed Off |
-| 04.02 SRL: how a rule set runs | 2026-12-11 | 2026-12-11 | yes | Good |
+| 04.01 SRL (SPARQL Rules) | 2026-12-19 | 2026-12-19 | yes | Signed Off |
+| 04.02 SRL: how a rule set runs | 2026-12-19 | 2026-12-19 | yes | Good |
 | 04.03 SRL: more features | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 04.04 SRL vs. SPARQL | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 05.01 Validating with SHACL 1.2 | 2026-12-13 | 2026-12-11 | yes |Minor issues |
@@ -186,9 +186,9 @@ Cross-cutting:
 
 ### 04 SRL
 
-**04.01 SRL (SPARQL Rules)** (High, signed off 2026-12-18). Rules built up one feature at a time, with outputs that match the prose: rules, joins (with the `WHERE` clause run as a `StarQuery`), recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. Every call names `data_graph=`; prefixes resolve at run time as in 03.01.2; a pointer to `materialize()` in 04.02.
+**04.01 SRL (SPARQL Rules)** (High, signed off 2026-12-19). Rules built up one feature at a time, with outputs that match the prose: rules, joins (with the `WHERE` clause run as a `StarQuery`), recursion, `FILTER`, `NOT`, `SET`, new nodes, `query()`. Every call names `data_graph=`; the setup cell fills `DEFAULT_PREFIX_SET`, and only the first rule keeps a `PREFIX` line; prefixes are resolved when the `StarRuleSet` is made (text, `prefixes`, `data_graph`, `DEFAULT_PREFIX_SET`), as in 03.01.2; `standard_ruleset()` shown; a pointer to `materialize()` in 04.02.
 
-**04.02 SRL: how a rule set runs** (Medium, good). The plan, run-once rules, rejection cases, errors, `materialize()`, `DATA`, `GROUND` and `IMPORTS`, with a useful reference table. Cell 4 prose uses `:frontend` while the code uses `ex:`; the table row for `validate_sparql_tree()` names no import (06.02.4 has it); a case labelled "a rule that depends on itself" is two rules; "three steps" is followed by a fourth way.
+**04.02 SRL: how a rule set runs** (Medium, good). The plan, run-once rules, rejection cases, errors, `materialize()`, `DATA`, `GROUND` and `IMPORTS`, with a useful reference table. Cell 4 prose uses `:frontend` while the code uses `ex:`; a case labelled "a rule that depends on itself" is two rules; "three steps" is followed by a fourth way. Reviewed with the maintainer 2026-12-19: the setup cell fills `DEFAULT_PREFIX_SET` and the examples declare no prefixes (the import libraries keep their own `PREFIX` lines, because a library is read on its own); `StarRuleSet.check()` replaces `validate_sparql_tree()` in the errors table and gets an example; the loader is always given in a `StarEntailment` that the guide defines once and reuses; new sentences on the three graphs of a `DATA` example, the plan table columns and `ignore_imports=True`.
 
 **04.03 SRL: more features** (Medium, minor issues). Triple terms, annotations, provenance, paths, `GROUP`, entailment and `schema=`. Section 04.03.6 (`NOW()`) is two sentences with no code and is not in the opening list; `isomorphic` is imported and unused; a comment in cell 5 points to a "safe" rule in 04.03.4 that is not there.
 
