@@ -72,6 +72,25 @@ def scanned_undeclared_prefixes(text: str, known: Mapping[str, str]) -> list[str
     return list(found)
 
 
+def scanned_used_prefixes(text: str) -> dict[str, None]:
+    """The prefix names ``text`` uses in prefixed names (not the label of a ``PREFIX`` line), in the order first used, from SPARQL's tokens alone: for text the
+    parser cannot be run on (a query that calls a custom aggregate)."""
+    from .parse_sparql import tokenize
+
+    tokens = tokenize(text)
+    used: dict[str, None] = {}
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token.kind == "W" and token.text.upper() == "PREFIX" and i + 1 < len(tokens) and tokens[i + 1].kind == "PNAME":
+            i += 3
+            continue
+        if token.kind == "PNAME":
+            used[token.text.partition(":")[0]] = None
+        i += 1
+    return used
+
+
 def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *, carried: Mapping[str, str] | None = None,
                      graph: Any = None, parameter: str = "initNs",
                      graph_found: dict[str, str] | None = None) -> StarPrefixSet:
@@ -118,12 +137,28 @@ def write_found(held: StarPrefixSet, graph_found: Mapping[str, str]) -> None:
             held[name] = namespace
 
 
+def write_used(graph: Any, used: Iterable[str], declared: Mapping[str, str], own: Mapping[Any, Any] | None) -> None:
+    """After a run succeeded: write into the INTERNAL prefix set of ``graph`` each prefix the text ``used`` that the object resolved from itself, the namespace
+    being the text's own ``PREFIX`` line (``declared``), else ``own`` (the set the run used). A name the graph already binds is left as it is, whether
+    to the same namespace or to another; a name the object resolved from the graph or the defaults is not in either mapping, so is not written; a
+    shared (read-only) set, or a ``graph`` with no prefix set, is left alone with no error."""
+    target = getattr(graph, "prefixes", None)
+    if target is None or getattr(target, "readonly", True):
+        return
+    given = explicit_map(own)
+    for name in used:
+        namespace = declared.get(name, given.get(name))
+        if namespace is not None and name not in target:
+            target[name] = namespace
+
+
 def held_prefixes(value: Any, declared: Mapping[str, str], what: str = "prefixes") -> StarPrefixSet:
     """The set a query or rule set holds for ``value`` (what ``prefixes=`` or an assignment gave), as a graph holds one (``graph.core._as_prefixes``).
 
     A ``StarPrefixSet`` (or the view of one) is SHARED: the result is a read-only view that reads it live, and ``declared`` is not added to it. A mapping,
     pairs or ``None`` give a new INTERNAL set made from a copy of them (the caller's mapping is not held or changed) to which the prefixes the text
-    declares (``declared``) are added: a prefix the text declares replaces a binding of the same name. A value that is not a mapping of text
+    declares (``declared``) are added, each one the set does not bind already (rule (2) of ``graph/CLAUDE.md``: a prefix the text declares with another namespace than the set's
+    binding changes nothing; the run still reads the text's own line first). A value that is not a mapping of text
     prefix names to namespaces is a ``TypeError``; a prefix or namespace that is not valid is a ``ValueError``."""
     from starlayer.graph.core import _as_prefixes
     from .star_query import _check_mapping
@@ -137,5 +172,7 @@ def held_prefixes(value: Any, declared: Mapping[str, str], what: str = "prefixes
         _check_mapping("prefixes", value)
     held = _as_prefixes(value, what)
     if not held.readonly:
-        held.update(declared)
+        for name, namespace in declared.items():
+            if name not in held:
+                held[name] = namespace
     return held

@@ -246,7 +246,7 @@ class _Base:
         this is then a read-only view of it (``readonly``), and every write through it, ``bind()`` and ``unbind()`` raise ``ExecutionError``
         kind ``"shared"``. Assigning a view gives the same sharing. A graph taken from a dataset uses the dataset's prefixes (the view
         too, when the dataset shares a set), and it cannot be given another: assign them on the dataset. ``parse()`` records the prefixes its
-        document declares in an internal set and none in a shared one. ``copy()`` of a graph with a shared set holds the same set; any other
+        document declares in an internal set (never replacing a binding it has) and none in a shared one. ``copy()`` of a graph with a shared set holds the same set; any other
         copy gets its own bindings. A prefix or namespace that is not valid is a ``ValueError`` and changes nothing."""
         owner = self._prefix_owner
         return self._prefixes if owner is None else owner.prefixes
@@ -732,7 +732,7 @@ class _Base:
         """Parse a document into this graph. ``source`` is a path, URL or file object; or give ``data=`` (str / bytes) or
         ``file=``. ``format`` is a name (``formats.py``) or an ``RdfFormat``; omitted it is guessed from the file name, else
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
-        document declares are bound into ``self.prefixes`` when the graph has its own set; a graph that shares a ``StarPrefixSet`` records
+        document declares are bound into ``self.prefixes`` when the graph has its own set, each one the graph does not bind already (a name it binds, to the same namespace or another, keeps its binding); a graph that shares a ``StarPrefixSet`` records
         none (the triples load all the same). In Turtle and TriG a prefix the document uses without declaring is taken from this graph's
         prefixes, then from ``DEFAULT_PREFIX_SET`` (else the error below), and is not bound to the graph by that. A triple format loads into the default graph of a dataset or into
         this graph; a quad format loads each quad into its graph, and into a single ``StarGraph`` only if it has no named graphs
@@ -799,7 +799,9 @@ class _Base:
             raise FormatError(str(e), kind="rdf", context=str(hint) if hint else f"{fmt} document", line=e.lineno, col=e.offset) from e
         held = self.prefixes
         if not held.readonly:  # a shared set is changed through the StarPrefixSet the caller holds; the document's are not recorded
-            held.update({p: n for p, n in (parser.prefixes or {}).items() if defaulted.get(p) != n})
+            for p, n in (parser.prefixes or {}).items():  # the document's own declarations are all added, a name the graph binds already is kept (rule (2))
+                if defaulted.get(p) != n:
+                    held.bind(p, n, override=False)
         return self
 
     _default_format = "turtle"

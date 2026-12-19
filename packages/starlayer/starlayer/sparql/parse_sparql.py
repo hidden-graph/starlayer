@@ -342,6 +342,7 @@ class _Parser:
         self.base = base
         self.prefixes: dict[str, str] = {}
         self.declared: dict[str, str] = {}  # the prefixes the text's own PREFIX lines declare (``prefixes`` also holds the ones given)
+        self.used: dict[str, None] = {}  # the prefix names the text uses in prefixed names, in the order first used
         self.prologue: list[tuple] = []
         # Blank node labels may not be shared by two basic graph patterns (grammar note, section 19.6): every
         # group opens a fresh BGP id and every element other than FILTER (OPTIONAL, UNION, BIND, ...) ends the BGP.
@@ -435,6 +436,7 @@ class _Parser:
         prefix, _, local = tok.text.partition(":")
         if prefix not in self.prefixes:
             self.err(f"undeclared prefix {prefix!r}", tok)
+        self.used[prefix] = None
         return T.iri(self.prefixes[prefix] + re.sub(r"\\(.)", r"\1", local))
 
     def iri(self) -> ox.NamedNode:
@@ -1795,9 +1797,11 @@ def _check_query(q: Node, text: str = "") -> None:
 # ---------------------------------------------------------------------------
 
 
-def parse_sparql(text: str, base: str | None = None, prefixes: dict[str, str] | None = None, declared: dict[str, str] | None = None) -> Node:
+def parse_sparql(text: str, base: str | None = None, prefixes: dict[str, str] | None = None, declared: dict[str, str] | None = None,
+                 used: dict[str, None] | None = None) -> Node:
     """Parse SPARQL 1.2 query text to an AST. ``prefixes`` (prefix -> namespace) are in force as if declared before the text
-    (they are not recorded as the query's own ``PREFIX`` lines). ``declared``, when given, receives the prefixes the text's own ``PREFIX`` lines declare.
+    (they are not recorded as the query's own ``PREFIX`` lines). ``declared``, when given, receives the prefixes the text's own ``PREFIX`` lines declare,
+    and ``used`` the prefix names the text uses in prefixed names (a name only declared is not in it).
 
     Raises:
         FormatError: (kind "sparql") For anything outside the grammar (with line and column).
@@ -1809,6 +1813,8 @@ def parse_sparql(text: str, base: str | None = None, prefixes: dict[str, str] | 
         ast = parser.parse_query()
         if declared is not None:
             declared.update(parser.declared)
+        if used is not None:
+            used.update(parser.used)
         return ast
     except RecursionError:  # the grammar nests without limit, Python's stack does not (as in manchester_parser.run_guarded)
         raise _too_deep("parse") from None
@@ -1842,10 +1848,11 @@ def prologue_prefixes(text: str, base: str | None = None) -> dict[str, str]:
     return dict(parser.declared)
 
 
-def parse_sparql_update(text: str, base: str | None = None, prefixes: dict[str, str] | None = None, declared: dict[str, str] | None = None) -> Node:
+def parse_sparql_update(text: str, base: str | None = None, prefixes: dict[str, str] | None = None, declared: dict[str, str] | None = None,
+                        used: dict[str, None] | None = None) -> Node:
     """Parse a SPARQL 1.2 Update request (``UpdateUnit``) to an AST: a ``UpdateRequest`` node whose ``operations`` are
     ``Load``, ``Clear``, ``Drop``, ``Create``, ``Add``, ``Move``, ``Copy``, ``InsertData``, ``DeleteData``,
-    ``DeleteWhere`` and ``Modify`` nodes. ``prefixes`` are in force and ``declared`` is filled as for :func:`parse_sparql`. Each carries the prologue written in front of it; the prefixes and ``BASE``
+    ``DeleteWhere`` and ``Modify`` nodes. ``prefixes`` are in force and ``declared`` and ``used`` are filled as for :func:`parse_sparql`. Each carries the prologue written in front of it; the prefixes and ``BASE``
     of earlier operations stay in force for later ones.
 
     Raises:
@@ -1858,6 +1865,8 @@ def parse_sparql_update(text: str, base: str | None = None, prefixes: dict[str, 
         ast = parser.parse_update()
         if declared is not None:
             declared.update(parser.declared)
+        if used is not None:
+            used.update(parser.used)
         return ast
     except RecursionError:
         raise _too_deep("parse") from None

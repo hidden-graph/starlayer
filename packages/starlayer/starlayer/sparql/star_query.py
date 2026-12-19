@@ -34,7 +34,7 @@ from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
-from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, write_found
+from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_found, write_used
 
 _OVERRIDABLE = frozenset({"prefixes", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _CHECK_OVERRIDABLE = frozenset({"prefixes", "base", "custom_functions", "custom_aggregate_functions"})
@@ -117,7 +117,7 @@ class StarQuery:
             prefixes: Namespace bindings for the query, bound once here rather than repeated on every :meth:`query` call (a per-call
                 ``prefixes`` replaces them), held as a graph holds its prefixes. A dict, pairs or ``None`` give the object a ``StarPrefixSet`` of
                 its own (internal, made from a copy, so the caller's dict is neither held nor changed), to which the text's own ``PREFIX``
-                lines are added (one the text declares replaces a binding of the same name); ``prefixes`` is then that set, fully editable.
+                lines are added (a name the set binds already keeps its binding, even when the text declares another namespace for it; the run still reads the text's line first); ``prefixes`` is then that set, fully editable.
                 A ``StarPrefixSet`` is held as it is (shared): ``prefixes`` is then a read-only view of it that sees every change made to it,
                 every edit through the object raises ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix the
                 text uses is taken from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from
@@ -142,7 +142,10 @@ class StarQuery:
                 given none. Held by reference, never copied, so one query
                 run again and again sees whatever the graph holds at each
                 run, including after triples are added or removed. Its prefixes supply, when the object is created, those the text uses and nothing
-                else declares, and are written into an internal ``prefixes`` set; assigning ``data_graph`` later supplies no prefixes.
+                else declares, and are written into an internal ``prefixes`` set; assigning ``data_graph`` later supplies no prefixes. In the other
+                direction, a run on a graph with an INTERNAL prefix set adds to it each prefix the text uses that the object resolved from itself (the text's
+                own ``PREFIX`` line, else the ``prefixes`` of the run) and the graph does not bind (a name it binds, to the same namespace or another, is left as it is;
+                a prefix only declared and not used, one found in the graph or the defaults, and a shared set are never written), after the run succeeded.
         """
         object.__setattr__(self, "_text", text)
         object.__setattr__(self, "_base", base)
@@ -169,21 +172,25 @@ class StarQuery:
         # With a custom aggregate bound the parser cannot be run (see above), so the prefixes the text uses are read from its tokens.
         parser = None if custom_aggregate_functions else (parse_sparql_update if self._is_update else parse_sparql)
         declared: dict[str, str] = {}
+        used: dict[str, None] = {}
         if parser is None:
             from .parse_sparql import prologue_prefixes
 
             declared.update(prologue_prefixes(text, base))
+            used.update(scanned_used_prefixes(text))
             run = None
         else:
             def run(source: str, base_iri: str | None, known: dict[str, str]) -> Any:
                 declared.clear()  # a run that reads an undeclared prefix is repeated, so each run starts over
-                return parser(source, base_iri, known, declared=declared)
+                used.clear()
+                return parser(source, base_iri, known, declared=declared, used=used)
 
         # the prefixes held are not looked up; a shared set is read as it is now
         graph_found: dict[str, str] = {}
         resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=data_graph, parameter="prefixes", graph_found=graph_found)
         object.__setattr__(self, "_resolved", resolved)
         object.__setattr__(self, "_text_prefixes", declared)
+        object.__setattr__(self, "_text_used", tuple(used))
         for name, value in given.items():
             object.__setattr__(self, name, value)
         write_found(self._prefixes, graph_found)  # only now: assigning prefixes or data_graph later writes nothing
@@ -192,7 +199,7 @@ class StarQuery:
     def prefixes(self) -> StarPrefixSet:
         """The prefixes of the query, as ``StarGraph.prefixes`` are those of a graph. Given a dict, pairs or nothing (``prefixes=`` or by
         assignment here), the object has a ``StarPrefixSet`` of its own (INTERNAL) and this is that set, fully editable; the ``PREFIX`` lines of the
-        text are added to it when the object is made and when it is assigned (one the text declares replaces a binding of the same name). Given a
+        text are added to it when the object is made and when it is assigned (a name the set binds already is kept, not replaced). Given a
         ``StarPrefixSet``, the object holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
         it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. A run resolves a prefix in the
         text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the object was made. ``copy()`` holds a shared set as it is and copies an internal one."""
@@ -355,6 +362,7 @@ class StarQuery:
         )
         if hasattr(result, "_set_query_prefixes"):  # the fallback layer of the result: what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
             result._set_query_prefixes({**explicit_map(kwargs["prefixes"]), **self._text_prefixes})
+        write_used(data_graph, self._text_used, self._text_prefixes, kwargs["prefixes"])  # only now the run succeeded
         return result
 
     def check(self, **overrides: Any) -> Any:
@@ -416,8 +424,10 @@ class StarQuery:
         from starlayer.graph.inputs import as_oxigraph
 
         data_graph = as_oxigraph(data_graph)
-        kwargs["initNs"] = self._prefixes_for(kwargs.pop("prefixes"))  # the rdflib-style name the graph's update() takes
+        own = kwargs.pop("prefixes")
+        kwargs["initNs"] = self._prefixes_for(own)  # the rdflib-style name the graph's update() takes
         data_graph.update(self._text, **kwargs)
+        write_used(data_graph, self._text_used, self._text_prefixes, own)  # only now the run succeeded
 
 
 def _wrong_method(called: str, instead: str) -> Any:

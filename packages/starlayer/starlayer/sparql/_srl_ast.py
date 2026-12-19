@@ -72,8 +72,9 @@ def _coerce_term(value: Any) -> Any:
     return value
 
 
-def goal_from_text(text: str, prefixes: dict[str, str]) -> TriplePattern:
-    """The triple pattern written in ``text`` (SPARQL syntax, without the ``.``), with ``prefixes`` (prefix to namespace) declared.
+def goal_from_text(text: str, prefixes: dict[str, str], used: dict[str, None] | None = None) -> TriplePattern:
+    """The triple pattern written in ``text`` (SPARQL syntax, without the ``.``), with ``prefixes`` (prefix to namespace) declared. When ``used`` is
+    given it receives the prefix names the goal uses in prefixed names.
 
     Raises:
         FormatError: (kind "srl") If the text is not exactly one triple pattern, or uses an undeclared prefix.
@@ -84,7 +85,10 @@ def goal_from_text(text: str, prefixes: dict[str, str]) -> TriplePattern:
 
     header = prefix_header(prefixes)
     # the text is parsed as the body of a rule, so it gets the parser, the prefixes and the term syntax of a rule body
-    body = parse_srl(f"{header}RULE {{ {text} }} WHERE {{ {text} }}").rules[0].body
+    parsed = parse_srl(f"{header}RULE {{ {text} }} WHERE {{ {text} }}")
+    body = parsed.rules[0].body
+    if used is not None:
+        used.update(dict.fromkeys(parsed._text_used))
     if len(body) != 1 or not isinstance(body[0], TriplePattern):
         message = f"a goal is one triple pattern, such as '?who ex:ancestorOf ex:carol'; got {text!r}"
         raise FormatError(message, kind="srl", why=message, context="goal")
@@ -506,8 +510,12 @@ class StarRuleSet:
     imports: list[ox.NamedNode]
     _text_declared: dict[str, str] = field(compare=False, repr=False)
     """The ``PREFIX`` declarations of the text this rule set was parsed from (prefix -> namespace), those it is made from for one built by
-    ``_of``. They are added to an internal ``prefixes`` and win over the set and over what was found, whether the set is internal or shared. Informative
+    ``_of``. They are added to an internal ``prefixes`` set (each one it does not bind already) and the text reads its own line before the set and
+    before what was found, whether the set is internal or shared. Informative
     only: names in the rules are already absolute IRIs, and it takes no part in equality."""
+    _text_used: tuple[str, ...] = field(compare=False, repr=False)
+    """The prefix names the text uses in prefixed names (not the ones it only declares), in the order first used: what a run writes into the prefix set of an
+    internal-set graph (with ``prefix_resolution.write_used``). Takes no part in equality."""
 
     def __init__(
         self,
@@ -541,7 +549,7 @@ class StarRuleSet:
             base: Base IRI for resolving relative IRIs, if any.
             prefixes: Namespace bindings for the text, held as a graph holds its prefixes (as for ``StarQuery``). A dict, pairs or ``None`` give the rule set a
                 ``StarPrefixSet`` of its own (internal, made from a copy, so the caller's dict is neither held nor changed), to which the text's own ``PREFIX``
-                lines are added (one the text declares replaces a binding of the same name); ``prefixes`` is then that set, fully editable. A ``StarPrefixSet``
+                lines are added (a name the set binds already keeps its binding, even when the text declares another namespace for it; the text still reads its own line first); ``prefixes`` is then that set, fully editable. A ``StarPrefixSet``
                 is held as it is (shared): ``prefixes`` is then a read-only view of it that sees every change made to it, every edit through the rule set raises
                 ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix is taken from the text's own ``PREFIX`` line first,
                 then from here, then, for one that neither declares, from ``data_graph`` and the default prefixes. A per-call ``prefixes`` on a
@@ -575,6 +583,7 @@ class StarRuleSet:
             ("data", parsed.data),
             ("imports", parsed.imports),
             ("_text_declared", dict(parsed._text_declared)),
+            ("_text_used", parsed._text_used),
             ("_found", found),
             ("_base", base),
             ("_given_text", text),
@@ -589,7 +598,7 @@ class StarRuleSet:
     def prefixes(self) -> StarPrefixSet:
         """The prefixes of the rule set, as ``StarGraph.prefixes`` are those of a graph. Given a dict, pairs or nothing (``prefixes=`` or by
         assignment here), the rule set has a ``StarPrefixSet`` of its own (INTERNAL) and this is that set, fully editable; the ``PREFIX`` lines of the
-        text are added to it when the rule set is made and when it is assigned (one the text declares replaces a binding of the same name). Given a
+        text are added to it when the rule set is made and when it is assigned (a name the set binds already is kept, not replaced). Given a
         ``StarPrefixSet``, the rule set holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
         it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. The text is read with its own
         ``PREFIX`` lines first, then this, then ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the rule set was made. ``copy()`` holds a shared set as it is and copies an internal one."""
@@ -693,7 +702,7 @@ class StarRuleSet:
         return f"StarRuleSet({', '.join([shown, count, *names])})"
 
     @classmethod
-    def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None) -> StarRuleSet:
+    def _of(cls, rules: Any = (), data: Any = (), imports: Any = (), prefixes: Any = None, used: Any = ()) -> StarRuleSet:
         """A rule set from its parts, with no option bound: what the parser, the decoder of the RDF tree and import resolution make. ``prefixes``
         are the ``PREFIX`` declarations it was made from, which its own ``prefixes`` set holds."""
         made = object.__new__(cls)
@@ -702,6 +711,7 @@ class StarRuleSet:
             ("data", list(data)),
             ("imports", list(imports)),
             ("_text_declared", dict(prefixes or {})),
+            ("_text_used", tuple(used)),
             ("_found", StarPrefixSet()),
             ("_base", None),
             ("_given_text", None),
@@ -847,7 +857,7 @@ class StarRuleSet:
         def plan_rule(rule: _Rule) -> PlanRule:
             return PlanRule(index[id(rule)], rule.id, srl._rule_text(rule, {}))
 
-        return RulePlan(
+        made = RulePlan(
             strata=[
                 PlanStratum(number, [plan_rule(r) for r in once], [plan_rule(r) for r in general])
                 for number, (once, general) in enumerate(layers)
@@ -855,6 +865,10 @@ class StarRuleSet:
             edges=[PlanEdge(index[id(e.source)], index[id(e.target)], e.label) for e in edges],
             _prefixes=self._in_force(init_ns) or None,
         )
+        graph = self.data_graph if data_graph is None else data_graph
+        if graph is not None:
+            self._write_used_prefixes(graph, init_ns)
+        return made
 
     def check(self, **overrides: Any) -> Any:
         """Checks this rule set the way :meth:`StarQuery.check` checks a query, never running its rules on data: the ``sqe:`` shapes, the §4.2
@@ -990,6 +1004,7 @@ class StarRuleSet:
         rules, base_graph = self._for_run(base)._prepare(original_graph, settings)
 
         inferred = srl_eval._srl_infer(base_graph, rules)
+        self._write_used_prefixes(original_graph, init_ns)
 
         if schema is None:
             return self._with_own_prefixes(self._with_prefixes_of(inferred, original_graph))
@@ -1025,11 +1040,19 @@ class StarRuleSet:
             graph.bind(prefix, str(namespace), override=False)
         return graph
 
-    def _goal_pattern(self, goal: Any, graph: Any, init_ns: Any = _BOUND) -> TriplePattern:
-        """``goal`` (SPARQL text, or a ``TriplePattern``) as a checked ``TriplePattern``; a prefix in text is resolved as the rules' are."""
+    def _goal_pattern(self, goal: Any, graph: Any, init_ns: Any = _BOUND, used: dict[str, None] | None = None) -> TriplePattern:
+        """``goal`` (SPARQL text, or a ``TriplePattern``) as a checked ``TriplePattern``; a prefix in text is resolved as the rules' are. ``used``, when
+        given, receives the prefix names the goal text uses."""
         if isinstance(goal, str):
-            goal = goal_from_text(goal, self._goal_prefixes(graph, init_ns))
+            goal = goal_from_text(goal, self._goal_prefixes(graph, init_ns), used)
         return check_goal_pattern(goal)
+
+    def _write_used_prefixes(self, graph: Any, init_ns: Any = _BOUND, goal_used: Any = ()) -> None:
+        """After a run succeeded: add to the INTERNAL prefix set of ``graph`` the prefixes the rules (and a goal text, ``goal_used``) use that this rule set
+        resolved from itself (its text's ``PREFIX`` lines, else the ``prefixes`` of the run) and the graph does not bind; see ``prefix_resolution.write_used``."""
+        from .prefix_resolution import write_used
+
+        write_used(graph, (*self._text_used, *goal_used), self._text_declared, self._prefixes if init_ns is _BOUND else init_ns)
 
     def _goal_prefixes(self, graph: Any, init_ns: Any = _BOUND) -> dict[str, str]:
         """The prefixes a goal is resolved with, and its answer is printed with, in the order the rules' are: the graph's, ``init_ns`` over
@@ -1061,7 +1084,9 @@ class StarRuleSet:
             from .prefix_resolution import held_prefixes
 
             rules = rules._copy(_prefixes=held_prefixes(init_ns, {}))
-        return srl_eval.Materialization(rules, graph, entailment=settings)
+        made = srl_eval.Materialization(rules, graph, entailment=settings)
+        self._write_used_prefixes(graph, init_ns)
+        return made
 
     def query(
         self,
@@ -1095,8 +1120,11 @@ class StarRuleSet:
         settings, init_ns, base = self._call_options("query", overrides)
         source = self._graph_for(data_graph, "query")
         resolved = self._for_run(base)
-        goal_pattern = self._goal_pattern(goal, source, init_ns)
+        goal_used: dict[str, None] = {}
+        goal_pattern = self._goal_pattern(goal, source, init_ns, goal_used)
         prefixes = self._goal_prefixes(source, init_ns)
         rules, base_graph = resolved._prepare(source, settings)
 
-        return srl_eval._srl_query(base_graph, rules, goal_pattern, prefixes)
+        answer = srl_eval._srl_query(base_graph, rules, goal_pattern, prefixes)
+        self._write_used_prefixes(source, init_ns, goal_used)
+        return answer

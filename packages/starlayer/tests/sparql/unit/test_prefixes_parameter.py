@@ -303,7 +303,7 @@ class TestInternalAndSharedSets:
 
 
 class TestPrefixLinesOfTheText:
-    """The ``PREFIX`` lines of the text are added to an internal set, win over a binding of the same name, and are not added to a shared set."""
+    """The ``PREFIX`` lines of the text are added to an internal set (a name the set binds already keeps its binding), and are not added to a shared set."""
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_the_texts_lines_are_added_to_an_internal_set(self, make):
@@ -312,9 +312,22 @@ class TestPrefixLinesOfTheText:
         assert dict(obj.found_prefixes) == {}
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
-    def test_a_line_wins_over_a_binding_of_the_same_name(self, make):
+    def test_a_binding_of_the_same_name_is_kept_and_the_run_reads_the_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER, "keep": OTHER})
-        assert obj.prefixes == {"ex": EX, "keep": OTHER}
+        assert obj.prefixes == {"ex": OTHER, "keep": OTHER}  # rule (2): a contradiction changes nothing
+        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.infer(_data()))) == 1  # the text's own line is still read first
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_the_same_binding_changes_nothing_and_a_new_name_is_added(self, make):
+        obj = make(_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{OTHER}> "), prefixes={"ex": EX})
+        assert obj.prefixes == {"ex": EX, "ez": OTHER}
+
+    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    def test_copy_keeps_the_binding_and_a_new_text_adds_only_what_the_set_lacks(self, make):
+        obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
+        assert obj.copy().prefixes == {"ex": OTHER}
+        other = obj.copy(text=_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "))
+        assert other.prefixes == {"ex": OTHER, "ez": EX}
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_a_shared_set_does_not_get_the_texts_lines(self, make):
@@ -325,8 +338,8 @@ class TestPrefixLinesOfTheText:
             assert len(list(obj.query(_data()))) == 1  # the text's own line still comes first at a run
 
     def test_update_text_adds_its_lines_too(self):
-        q = StarQuery(f"PREFIX ex: <{EX}> " + UPDATE, prefixes={"ex": OTHER})
-        assert q.prefixes == {"ex": EX}
+        q = StarQuery(f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> " + UPDATE, prefixes={"ex": OTHER})
+        assert q.prefixes == {"ex": OTHER, "ez": EX}
         g = _bare()
         q.update(g)
         assert len(g) == 1
@@ -351,7 +364,7 @@ class TestPrefixLinesOfTheText:
         obj = make(_text(make, f"PREFIX ex: <{EX}> "))
         old = obj.prefixes
         obj.prefixes = {"ex": OTHER, "other": OTHER}
-        assert obj.prefixes is not old and obj.prefixes == {"ex": EX, "other": OTHER}
+        assert obj.prefixes is not old and obj.prefixes == {"ex": OTHER, "other": OTHER}  # the new set's own binding is kept
         obj.prefixes = None
         assert obj.prefixes == {"ex": EX}
 
