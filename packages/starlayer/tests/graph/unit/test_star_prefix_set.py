@@ -7,7 +7,7 @@ import pyoxigraph as ox
 import pytest
 
 from starlayer import StarDataset, StarGraph, StarPrefixSet
-from starlayer.errors import ExecutionError
+from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import DEFAULT_PREFIX_SET, Namespace
 
 EX = "http://example.org/"
@@ -580,3 +580,21 @@ def test_the_default_set_is_given_a_whole_mapping_with_set_prefixes():
         assert dict(DEFAULT_PREFIX_SET) == {"x": EX}
     finally:
         DEFAULT_PREFIX_SET.set_prefixes(earlier)
+
+
+def test_a_turtle_document_reads_an_undeclared_prefix_from_the_graph_and_then_the_defaults(defaults):
+    own = StarGraph(prefixes={"mine": EX + "m/"})
+    own.parse(data="mine:a mine:p mine:b .", format="turtle")  # the graph's own prefix, no declaration
+    assert len(own) == 1 and dict(own.prefixes) == {"mine": EX + "m/"}
+    shared = StarGraph()
+    shared.prefixes = StarPrefixSet({"mine": EX + "m/"})
+    shared.parse(data="mine:a mine:p ex:b .", format="turtle")  # the shared set, then the defaults
+    assert len(shared) == 1 and dict(shared.prefixes) == {"mine": EX + "m/"}
+    d = StarDataset(prefixes={"mine": EX + "m/"})
+    d.parse(data="GRAPH mine:g { mine:a mine:p mine:b }", format="trig")
+    assert len(d) == 1
+    with pytest.raises(FormatError):
+        StarGraph().parse(data="nope:a nope:p nope:b .", format="turtle")
+    # the document's own declaration wins over the graph's prefix of the same name
+    own.parse(data=f"@prefix mine: <{EX}other/> . mine:a mine:p mine:b .", format="turtle")
+    assert any(str(s).endswith("other/a>") for s, _p, _o in own.triples())

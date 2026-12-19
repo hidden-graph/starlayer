@@ -733,8 +733,8 @@ class _Base:
         ``file=``. ``format`` is a name (``formats.py``) or an ``RdfFormat``; omitted it is guessed from the file name, else
         Turtle. Blank nodes are scoped to the document (renamed per parse unless ``rename_blank_nodes=False``). The prefixes the
         document declares are bound into ``self.prefixes`` when the graph has its own set; a graph that shares a ``StarPrefixSet`` records
-        none (the triples load all the same). In Turtle and TriG a prefix the document uses without declaring is taken from
-        ``DEFAULT_PREFIX_SET`` when that has it (else the error below), and is not bound to the graph. A triple format loads into the default graph of a dataset or into
+        none (the triples load all the same). In Turtle and TriG a prefix the document uses without declaring is taken from this graph's
+        prefixes, then from ``DEFAULT_PREFIX_SET`` (else the error below), and is not bound to the graph by that. A triple format loads into the default graph of a dataset or into
         this graph; a quad format loads each quad into its graph, and into a single ``StarGraph`` only if it has no named graphs
         (otherwise ``ValueError``, decided from the parsed quads, and nothing is added: parse into a ``StarDataset``).
         ``rdf_version="1.1"`` reads a document written by ``serialize(rdf_version="1.1")``: the basic encoding of triple terms
@@ -760,7 +760,8 @@ class _Base:
                 base = Path(kw["path"]).resolve().as_uri()
             elif hint and str(hint).lower().startswith(("http://", "https://")):
                 base = str(hint)
-        defaults = DEFAULT_PREFIX_SET if fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG) and DEFAULT_PREFIX_SET else None
+        known = qnames.writing_prefixes(self.prefixes) if fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG) else {}  # the graph's own, then the defaults
+        defaults = known if known else None
         whole = whole or defaults is not None  # a document read again with the default prefixes must not have been partly added
         defaulted: dict[str, str] = {}
         rewrites = lexical.Rewrites()
