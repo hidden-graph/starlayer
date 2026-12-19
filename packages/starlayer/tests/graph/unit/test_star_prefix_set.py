@@ -7,7 +7,8 @@ import pyoxigraph as ox
 import pytest
 
 from starlayer import StarDataset, StarGraph, StarPrefixSet
-from starlayer.graph import Namespace
+from starlayer.errors import ExecutionError
+from starlayer.graph import DEFAULT_PREFIX_SET, Namespace
 
 EX = "http://example.org/"
 
@@ -540,3 +541,35 @@ def test_a_prefix_set_works_as_init_ns_and_a_dict_is_still_accepted_when_the_gra
     assert len(list(g.query("SELECT ?s WHERE { ?s ex:p ex:b }", initNs=StarPrefixSet({"ex": EX})))) == 1
     assert isinstance(StarGraph(prefixes={"a": EX}).prefixes, StarPrefixSet)
     assert isinstance(StarDataset(prefixes={"a": EX}).prefixes, StarPrefixSet)
+
+
+def test_replace_makes_the_set_hold_exactly_the_new_bindings():
+    shared = StarPrefixSet({"a": EX})
+    holder = StarGraph(prefixes=shared)
+    shared.replace({"b": EX + "b/"})
+    assert dict(shared) == {"b": EX + "b/"}  # the old binding is gone, and in place
+    assert dict(holder.prefixes) == {"b": EX + "b/"}  # an object that shares the set sees it
+    shared.replace(StarPrefixSet({"c": EX + "c/"}))
+    shared.replace([("d", EX + "d/")])
+    assert dict(shared) == {"d": EX + "d/"}
+    shared.replace({})
+    assert not shared
+
+
+def test_a_refused_replace_changes_nothing_and_a_view_refuses_it():
+    shared = StarPrefixSet({"a": EX})
+    with pytest.raises(ValueError):
+        shared.replace({"ok": EX, "1x": EX})
+    assert dict(shared) == {"a": EX}
+    with pytest.raises(ExecutionError):
+        StarGraph(prefixes=shared).prefixes.replace({})
+    assert dict(shared) == {"a": EX}
+
+
+def test_the_default_set_is_given_a_whole_mapping_with_replace():
+    earlier = dict(DEFAULT_PREFIX_SET)
+    try:
+        DEFAULT_PREFIX_SET.replace({"x": EX})
+        assert dict(DEFAULT_PREFIX_SET) == {"x": EX}
+    finally:
+        DEFAULT_PREFIX_SET.replace(earlier)
