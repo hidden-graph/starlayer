@@ -316,7 +316,7 @@ class StarQuery:
 
         Returns:
             Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
-            DESCRIBE ``graph`` serializes with this query's prefixes first (its text's ``PREFIX`` lines, then ``prefixes`` of the call or the bound set), then the graph's.
+            DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then ``prefixes`` of the call or the bound set). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
         """
         if self._is_update:
             raise _wrong_method("query", "update")
@@ -351,7 +351,7 @@ class StarQuery:
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )
-        if hasattr(result, "_set_query_prefixes"):  # written with what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
+        if hasattr(result, "_set_query_prefixes"):  # the fallback layer of the result: what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
             result._set_query_prefixes({**explicit_map(kwargs["prefixes"]), **self._text_prefixes})
         return result
 

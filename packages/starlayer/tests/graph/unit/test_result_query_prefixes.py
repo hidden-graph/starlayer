@@ -1,5 +1,5 @@
-"""A query result abbreviates IRIs with the prefixes the query ran with first, then the graph's, then ``DEFAULT_PREFIX_SET``; a CONSTRUCT result's graph
-carries the query's prefixes over the graph's. The SPARQL result formats and ``to_dict`` write whole IRIs."""
+"""A query result abbreviates IRIs with the graph's prefixes, then ``DEFAULT_PREFIX_SET``, then the prefixes the query ran with as a fallback; a CONSTRUCT
+result's graph carries the graph's prefixes and the query's for the names the graph does not bind. The SPARQL result formats and ``to_dict`` write whole IRIs."""
 
 from __future__ import annotations
 
@@ -84,12 +84,17 @@ def column_full(result) -> list[str]:
 
 
 class TestOrderAndConflicts:
-    def test_the_query_name_beats_the_graphs_and_the_defaults(self):
+    def test_a_graph_name_beats_a_query_name_of_the_same_name(self):
         DEFAULT_PREFIX_SET["p"] = "http://default.example/"
         g = people({"p": OTHER})
         result = g.query(f"PREFIX p: <{PEOPLE}> SELECT ?s ?o WHERE {{ ?s ?p ?o }}")
-        # p means the people namespace for this result; the graph's p (OTHER) and the default's p are not used
-        assert result.to_table().splitlines()[2] == f"p:bob  <{OTHER}al>"
+        # p means OTHER for this result: the query's p (the people namespace) is not used, so bob is written whole
+        assert result.to_table().splitlines()[2] == f"<{PEOPLE}bob>  p:al"
+
+    def test_a_default_name_beats_a_query_name_of_the_same_name(self):
+        DEFAULT_PREFIX_SET["p"] = OTHER
+        result = people().query(f"PREFIX p: <{PEOPLE}> SELECT ?s ?o WHERE {{ ?s ?p ?o }}")
+        assert result.to_table().splitlines()[2] == f"<{PEOPLE}bob>  p:al"
 
     def test_the_graphs_name_beats_the_defaults(self):
         DEFAULT_PREFIX_SET["g"] = "http://default.example/"
@@ -99,24 +104,24 @@ class TestOrderAndConflicts:
         g2 = people({"h": PEOPLE})
         assert column(g2.query(SELECT)) == ["h:bob"]
 
-    def test_the_query_name_beats_the_graphs_name_for_one_namespace(self):
+    def test_the_graphs_name_beats_the_query_name_for_one_namespace(self):
         g = people({"g": PEOPLE})
-        assert column(g.query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["p:bob"]
+        assert column(g.query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["g:bob"]
 
-    def test_the_query_name_beats_a_default_name_for_one_namespace(self):
+    def test_a_default_name_beats_the_query_name_for_one_namespace(self):
         DEFAULT_PREFIX_SET["d"] = PEOPLE
-        assert column(people().query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["p:bob"]
+        assert column(people().query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["d:bob"]
         assert column(people().query(SELECT)) == ["d:bob"]
 
-    def test_the_graph_and_the_defaults_still_serve_what_the_query_does_not_bind(self):
-        DEFAULT_PREFIX_SET["d"] = OTHER
+    def test_the_query_serves_an_iri_the_graph_and_the_defaults_cannot_abbreviate(self):
+        DEFAULT_PREFIX_SET["d"] = "http://default.example/"
         g = people({"g": PEOPLE})
-        result = g.query(f"PREFIX q: <http://q.example/> SELECT ?s ?o WHERE {{ ?s ?p ?o }}")
-        assert result.to_table().splitlines()[2] == "g:bob  d:al"
+        result = g.query(f"PREFIX q: <{OTHER}> SELECT ?s ?o WHERE {{ ?s ?p ?o }}")
+        assert result.to_table().splitlines()[2] == "g:bob  q:al"
 
     def test_a_longer_namespace_in_a_later_layer_does_not_beat_an_earlier_name(self):
         g = people({"long": PEOPLE + "b"})
-        assert column(g.query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["p:bob"]
+        assert column(g.query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["long:ob"]
 
     def test_text_prefix_beats_initns_for_one_name(self):
         result = people().query(f"PREFIX p: <{PEOPLE}> {SELECT}", initNs={"p": OTHER})
@@ -136,26 +141,28 @@ class TestTheWriterHelper:
     def test_the_layers_in_order(self):
         DEFAULT_PREFIX_SET["d"] = "http://default.example/"
         DEFAULT_PREFIX_SET["a"] = "http://clash.example/"
-        merged = writing_prefixes({"a": "http://own.example/", "o": "http://o.example/"}, {"a": "http://lead.example/", "l": "http://l.example/"})
-        assert dict(merged) == {"a": "http://lead.example/", "l": "http://l.example/", "o": "http://o.example/", "d": "http://default.example/"}
-        assert merged.lead == {"a", "l"} and merged.defaults == {"d"}
+        DEFAULT_PREFIX_SET["l"] = "http://clash2.example/"
+        merged = writing_prefixes({"a": "http://own.example/", "o": "http://o.example/"}, {"a": "http://tail.example/", "l": "http://l.example/", "t": "http://t.example/"})
+        assert dict(merged) == {"a": "http://own.example/", "o": "http://o.example/", "d": "http://default.example/", "l": "http://clash2.example/", "t": "http://t.example/"}
+        assert merged.tail == {"t"} and merged.defaults == {"d", "l"} and merged.own == {"a", "o"}
 
-    def test_no_lead_is_the_old_behaviour(self):
+    def test_no_tail_is_the_old_behaviour(self):
         own = {"x": "http://x.example/"}
         assert writing_prefixes(own) is own
         assert writing_prefixes(own, None) is own
         assert writing_prefixes(own, {}) is own
 
-    def test_json_terms_takes_the_lead(self):
-        terms = JsonTerms({"g": PEOPLE}, lead={"p": PEOPLE})
+    def test_json_terms_takes_the_tail_last(self):
+        terms = JsonTerms({"g": PEOPLE}, tail={"p": PEOPLE, "q": OTHER})
         from pyoxigraph import NamedNode
 
-        assert terms(NamedNode(PEOPLE + "bob")) == "p:bob"
-        assert terms.mapping() == {"p": PEOPLE}
+        assert terms(NamedNode(PEOPLE + "bob")) == "g:bob"
+        assert terms(NamedNode(OTHER + "al")) == "q:al"
+        assert terms.mapping() == {"g": PEOPLE, "q": OTHER}
 
-    def test_lead_needs_the_defaults(self):
+    def test_tail_needs_the_defaults(self):
         with pytest.raises(ValueError):
-            JsonTerms({}, defaults=False, lead={"p": PEOPLE})
+            JsonTerms({}, defaults=False, tail={"p": PEOPLE})
 
 
 class TestTheSnapshot:
@@ -180,11 +187,11 @@ class TestConstructGraph:
         text = people().query(f"PREFIX p: <{PEOPLE}> PREFIX u: <http://unused.example/> {self.CONSTRUCT}").graph.serialize()
         assert "@prefix u:" not in text
 
-    def test_initns_is_carried_and_the_query_name_wins_a_conflict(self):
+    def test_initns_is_carried_and_the_graphs_name_wins_a_conflict(self):
         g = people({"p": OTHER, "keep": "http://keep.example/"})
-        result = g.query(self.CONSTRUCT, initNs={"p": PEOPLE})
-        assert result.graph.prefixes == {"p": PEOPLE, "keep": "http://keep.example/"}
-        assert "p:bob" in result.graph.serialize()
+        result = g.query(self.CONSTRUCT, initNs={"p": PEOPLE, "q": "http://q.example/"})
+        assert result.graph.prefixes == {"p": OTHER, "keep": "http://keep.example/", "q": "http://q.example/"}
+        assert "p:al" in result.graph.serialize()
         assert g.prefixes == {"p": OTHER, "keep": "http://keep.example/"}
 
     def test_without_query_prefixes_it_is_the_graphs(self):
@@ -199,6 +206,7 @@ class TestConstructGraph:
         result = g.query(f"PREFIX p: <{OTHER}> {self.CONSTRUCT}")
         assert "p" not in g.prefixes
         assert result.graph.prefixes == {"p": OTHER, "g": PEOPLE}
+        assert "@prefix g: <http://example.org/people/>" in result.graph.serialize()
 
 
 class TestUnchanged:

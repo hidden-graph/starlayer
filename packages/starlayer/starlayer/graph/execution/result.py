@@ -35,15 +35,15 @@ class Row(tuple):
     _names: tuple[str, ...]
     _prefixes: Any
     _blanks: Any
-    _lead: Any
+    _tail: Any
 
-    def __new__(cls, values: Any, names: tuple[str, ...], prefixes: Any = None, blanks: Any = None, lead: Any = None) -> Row:
-        """Build a row from values in ``names`` order; ``prefixes`` are the ones ``to_json`` abbreviates IRIs with after the query's ``lead`` ones, and ``blanks`` the graph's short blank-node labels."""
+    def __new__(cls, values: Any, names: tuple[str, ...], prefixes: Any = None, blanks: Any = None, tail: Any = None) -> Row:
+        """Build a row from values in ``names`` order; ``prefixes`` are the ones ``to_json`` abbreviates IRIs with after the query's ``tail`` ones, and ``blanks`` the graph's short blank-node labels."""
         obj = super().__new__(cls, values)
         obj._names = names
         obj._prefixes = prefixes
         obj._blanks = blanks
-        obj._lead = lead
+        obj._tail = tail
         return obj
 
     def __getitem__(self, key: Any) -> Any:
@@ -92,12 +92,12 @@ class Row(tuple):
         return {n: terms(v) for n, v in zip(self._names, self, strict=True) if v is not None}
 
     def to_json(self, indent: int | None = 2, typed: bool = False, iris: str = "short") -> str:
-        """The row as JSON text, with each literal as its text and each IRI abbreviated with the prefixes of the query, then of the queried graph, then the default ones. ``typed=True``
+        """The row as JSON text, with each literal as its text and each IRI abbreviated with the prefixes of the queried graph, then the default ones, then those of the query for an IRI neither can abbreviate. ``typed=True``
         and ``iris="full"`` together write what ``to_dict`` returns. (A row has no place for a prefix map, so ``True`` is the same as ``False``.)"""
         from starlayer.graph.qnames import JsonTerms, iris_option
 
         full = iris_option(iris)[0]
-        return json.dumps(self._dict(JsonTerms(self._prefixes, typed, full, self._blanks, lead=self._lead)), indent=indent, ensure_ascii=False)
+        return json.dumps(self._dict(JsonTerms(self._prefixes, typed, full, self._blanks, tail=self._tail)), indent=indent, ensure_ascii=False)
 
 
 class HiddenColumns:
@@ -190,15 +190,15 @@ class Result:
 
         Args:
             text: the query text; needed only to tell CONSTRUCT from DESCRIBE, which the raw triple stream does not say.
-            prefixes: the prefixes of the queried graph, which ``to_json``, ``to_table`` and ``to_csv`` abbreviate IRIs with after ``query_prefixes``.
+            prefixes: the prefixes of the queried graph, which ``to_json``, ``to_table`` and ``to_csv`` abbreviate IRIs with before ``query_prefixes``.
             query_prefixes: the prefixes the query ran with (its ``PREFIX`` lines, then the ``StarQuery`` prefixes or ``initNs``); a snapshot, which those methods
-                use before ``prefixes``, and which a CONSTRUCT or DESCRIBE ``graph`` carries over the queried graph's.
+                use last, as a fallback, and which a CONSTRUCT or DESCRIBE ``graph`` carries for the names the queried graph does not bind.
         """
         self.raw = raw
         self._text = text
         self._prefixes = prefixes
         self._blanks = blanks
-        self._lead = {str(k): str(v) for k, v in query_prefixes.items()} if query_prefixes else None
+        self._tail = {str(k): str(v) for k, v in query_prefixes.items()} if query_prefixes else None
         self.type = _query_type(text, raw)
         self._rows: list[Row] | None = None
         self._triples: list[tuple[Any, Any, Any]] | None = None
@@ -226,7 +226,7 @@ class Result:
 
     def _set_query_prefixes(self, query_prefixes: Any) -> Result:
         """Replace the query prefixes this result was made with (a ``StarQuery`` knows them better than the graph it ran on); read rows and a built ``graph`` keep the old ones."""
-        self._lead = {str(k): str(v) for k, v in query_prefixes.items()} if query_prefixes else None
+        self._tail = {str(k): str(v) for k, v in query_prefixes.items()} if query_prefixes else None
         return self
 
     # ---- SELECT -------------------------------------------------------------------------------------------------
@@ -235,7 +235,7 @@ class Result:
             if self.type != "SELECT":
                 raise ValueError(f"a {self.type} result has no rows")
             names = tuple(v.value for v in self.vars)
-            self._rows = [Row((sol[v] for v in self.vars), names, self._prefixes, self._blanks, self._lead) for sol in self.raw]
+            self._rows = [Row((sol[v] for v in self.vars), names, self._prefixes, self._blanks, self._tail) for sol in self.raw]
         return self._rows
 
     @property
@@ -260,13 +260,13 @@ class Result:
 
     @property
     def graph(self) -> Any:
-        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarGraph``, built once. It carries the prefixes the query ran with, then the
-        queried graph's (the query's winning a name both bind), so Turtle abbreviates with them."""
+        """The CONSTRUCT or DESCRIBE triples as a new in-memory ``StarGraph``, built once. It carries the queried graph's prefixes and, for the names that graph does not bind, the
+        prefixes the query ran with, so Turtle abbreviates with them."""
         if self._graph is None:
             from starlayer.graph.core import StarGraph
 
-            lead = self._lead or {}
-            g = StarGraph(prefixes={**lead, **{str(k): str(v) for k, v in (self._prefixes or {}).items() if str(k) not in lead}} or None)
+            own = {str(k): str(v) for k, v in (self._prefixes or {}).items()}
+            g = StarGraph(prefixes={**own, **{k: v for k, v in (self._tail or {}).items() if k not in own}} or None)  # the queried graph's names win
             g.extend(self.triples)
             self._graph = g
         return self._graph
@@ -281,7 +281,7 @@ class Result:
     def _dict(self, prefixes: Any, typed: bool, full: bool = True) -> dict[str, Any]:
         from starlayer.graph.qnames import JsonTerms
 
-        terms = JsonTerms(self._prefixes, typed, full, self._blanks, lead=self._lead)
+        terms = JsonTerms(self._prefixes, typed, full, self._blanks, tail=self._tail)
         if self.type == "SELECT":
             out: dict[str, Any] = {"variables": [v.value for v in self.vars], "rows": [r._dict(terms) for r in self._read_rows()]}
         elif self.type == "ASK":
@@ -291,7 +291,7 @@ class Result:
         return {"prefixes": terms.mapping(), **out} if prefixes else out
 
     def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
-        """The result as JSON text for reading: a literal as its text, an IRI abbreviated with the prefixes of the query, then of the queried graph, then the default ones. ``prefix_map=True``
+        """The result as JSON text for reading: a literal as its text, an IRI abbreviated with the prefixes of the queried graph, then the default ones, then those of the query for an IRI neither can abbreviate. ``prefix_map=True``
         adds a ``"prefixes"`` entry saying what the ones used stand for; ``typed=True`` and ``iris="full"`` together write what ``to_dict``
         returns. ``serialize(format="json")`` writes the standard SPARQL results JSON instead."""
         from starlayer.graph.qnames import iris_option
@@ -305,7 +305,7 @@ class Result:
         from starlayer.graph.qnames import JsonTerms
         from starlayer.graph.show import tabular_full
 
-        terms = JsonTerms(self._prefixes, full=tabular_full(iris, what), blanks=self._blanks, tagged=not skip_language, lead=self._lead)
+        terms = JsonTerms(self._prefixes, full=tabular_full(iris, what), blanks=self._blanks, tagged=not skip_language, tail=self._tail)
         if self.type == "ASK":
             return ["boolean"], [["true" if self.askAnswer else "false"]]
         if self.type == "SELECT":
@@ -315,7 +315,7 @@ class Result:
     def to_table(self, iris: str = "short", skip_language: bool = False) -> str:
         """The result as aligned text for reading: a header, a rule and one line for each SELECT row (an unbound variable is blank), the
         subject, predicate and object of each CONSTRUCT or DESCRIBE triple, or ``true`` or ``false`` for ASK. IRIs are abbreviated with the
-        prefixes of the query, then of the queried graph, then the default ones; ``iris="full"`` writes them whole. A language-tagged literal is written ``"text"@lang`` (with its
+        prefixes of the queried graph, then the default ones, then those of the query; ``iris="full"`` writes them whole. A language-tagged literal is written ``"text"@lang`` (with its
         base direction, ``"text"@lang--dir``); ``skip_language=True`` writes its text alone."""
         from starlayer.graph.show import table_text
 
@@ -324,7 +324,7 @@ class Result:
 
     def to_csv(self, iris: str = "short", skip_language: bool = False) -> str:
         """The cells of ``to_table()`` as CSV text: a header line and one line for each SELECT row or CONSTRUCT or DESCRIBE triple, or a ``boolean`` column holding
-        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the query, then of the queried graph, then the default ones; ``iris="full"`` writes them whole; a language-tagged
+        ``true`` or ``false`` for ASK. IRIs are abbreviated with the prefixes of the queried graph, then the default ones, then those of the query; ``iris="full"`` writes them whole; a language-tagged
         literal is written ``"text"@lang`` unless ``skip_language=True``. ``serialize(format="csv")`` writes the standard SPARQL results CSV instead (whole IRIs)."""
         from starlayer.graph.show import csv_text
 

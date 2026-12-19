@@ -31,37 +31,37 @@ def _iri(uri: Any) -> str:
 
 
 class WritingPrefixes(dict):
-    """The prefixes a writer abbreviates with, in layers: ``lead`` (a result's query prefixes, when it has any), then a set's own bindings, then the
-    eligible ``DEFAULT_PREFIX_SET`` ones; ``own`` is the names of the first two groups together (everything that is not a default).
+    """The prefixes a writer abbreviates with, in layers: a set's own bindings, then the eligible ``DEFAULT_PREFIX_SET`` ones, then ``tail`` (a result's
+    query prefixes, when it has any); ``own`` is the names of the first group and ``tail`` those of the last.
     ``compute_qname`` lets an earlier layer win over a later one whatever the namespace lengths."""
 
     own: frozenset[str] = frozenset()
-    lead: frozenset[str] = frozenset()
+    tail: frozenset[str] = frozenset()
 
     @property
     def defaults(self) -> frozenset[str]:
         """The names that came from ``DEFAULT_PREFIX_SET``."""
-        return frozenset(self) - self.own
+        return frozenset(self) - self.own - self.tail
 
 
-def writing_prefixes(own: Mapping[str, Any] | None, lead: Mapping[str, Any] | None = None) -> Mapping[str, str]:
-    """The prefixes a WRITER (``serialize``, ``to_json``, ``to_table``, ``to_csv``) abbreviates with: ``lead`` when given (the prefixes a query result
-    was run with), then ``own`` (the object's own set, with any per-call override) for the names ``lead`` does not bind, then the bindings of
-    ``DEFAULT_PREFIX_SET`` whose NAME neither binds. For one namespace under two names the earlier layer's name is used. Nothing is bound onto anything.
-    When there is no ``lead`` and no default to add, ``own`` itself is returned (``{}`` for ``None``), so an empty ``DEFAULT_PREFIX_SET`` changes nothing.
+def writing_prefixes(own: Mapping[str, Any] | None, tail: Mapping[str, Any] | None = None) -> Mapping[str, str]:
+    """The prefixes a WRITER (``serialize``, ``to_json``, ``to_table``, ``to_csv``) abbreviates with: ``own`` (the object's own set, with any per-call
+    override), then the bindings of ``DEFAULT_PREFIX_SET`` whose NAME ``own`` does not bind, then ``tail`` when given (the prefixes a query result was run
+    with) for the names neither binds. For one namespace under two names the earlier layer's name is used. Nothing is bound onto anything.
+    When there is no ``tail`` and no default to add, ``own`` itself is returned (``{}`` for ``None``), so an empty ``DEFAULT_PREFIX_SET`` changes nothing.
     The naming methods of ``StarPrefixSet`` (and so of ``StarGraph``, which delegates to its set) use it too."""
     from starlayer.graph.config import DEFAULT_PREFIX_SET
 
     own = {} if own is None else own
-    first = {str(p): str(n) for p, n in lead.items()} if lead else {}
-    extra = {p: str(n) for p, n in DEFAULT_PREFIX_SET.items() if p not in own and p not in first}
-    if not extra and not first:
+    extra = {p: str(n) for p, n in DEFAULT_PREFIX_SET.items() if p not in own}
+    last = {str(p): str(n) for p, n in tail.items() if str(p) not in own and str(p) not in extra} if tail else {}
+    if not extra and not last:
         return own
-    out = WritingPrefixes(first)
-    out.update({str(p): str(n) for p, n in own.items() if str(p) not in first})
+    out = WritingPrefixes({str(p): str(n) for p, n in own.items()})
     out.own = frozenset(out)
-    out.lead = frozenset(first)
     out.update(extra)
+    out.update(last)
+    out.tail = frozenset(last)
     return out
 
 
@@ -70,22 +70,22 @@ def compute_qname(prefixes: dict[str, str], uri: Any, generate: bool = True) -> 
     ``FormatError`` (kind ``"rdf"``, context ``"prefixed name"``) when the IRI has no namespace and local name Turtle can write."""
     iri = _iri(uri)
     best: tuple[str, str] | None = None
-    own = getattr(prefixes, "own", None)  # a WritingPrefixes: a lead prefix beats an own one, an own one a default one, then the longest namespace
-    lead = getattr(prefixes, "lead", ())
-    best_lead: tuple[str, str] | None = None
+    own = getattr(prefixes, "own", None)  # a WritingPrefixes: an own prefix beats a default one, a default one a tail one, then the longest namespace
+    tail = getattr(prefixes, "tail", ())
+    best_tail: tuple[str, str] | None = None
     best_default: tuple[str, str] | None = None
     for prefix, ns in prefixes.items():
         ns = str(ns)
         if ns and iri.startswith(ns) and _LOCAL.fullmatch(iri[len(ns) :]):
-            if prefix in lead:
-                if best_lead is None or len(ns) > len(best_lead[1]):
-                    best_lead = (prefix, ns)
+            if prefix in tail:
+                if best_tail is None or len(ns) > len(best_tail[1]):
+                    best_tail = (prefix, ns)
             elif own is not None and prefix not in own:
                 if best_default is None or len(ns) > len(best_default[1]):
                     best_default = (prefix, ns)
             elif best is None or len(ns) > len(best[1]):
                 best = (prefix, ns)
-    best = best_lead or best or best_default
+    best = best or best_default or best_tail
     if best is not None:
         return best[0], best[1], iri[len(best[1]) :]
     m = _SPLIT.match(iri)
@@ -198,15 +198,15 @@ class JsonTerms:
     in its N3 form. ``used`` collects the prefixes written, so the output can say what they stand for (``mapping()``)."""
 
     def __init__(self, prefixes: dict[str, str] | None, typed: bool = False, full: bool = False, blanks: BlankLabels | None = None,
-                 tagged: bool = False, defaults: bool = True, lead: dict[str, str] | None = None) -> None:
+                 tagged: bool = False, defaults: bool = True, tail: dict[str, str] | None = None) -> None:
         """``prefixes`` is the prefix map of the graph the terms come from (``None`` for none); the bindings of ``DEFAULT_PREFIX_SET`` whose names it does
-        not bind are used after it (``writing_prefixes``) unless ``defaults`` is false. ``lead`` is a prefix map used before ``prefixes`` (a query
+        not bind are used after it (``writing_prefixes``) unless ``defaults`` is false. ``tail`` is a prefix map used after ``prefixes`` and the defaults (a query
         result's query prefixes); it needs ``defaults``. ``full`` writes every IRI whole, as its
         text, and uses no prefix. ``tagged`` writes a language-tagged literal, when ``typed`` is not set, as ``"text"@lang`` (``"text"@lang--dir``
         with a base direction) instead of its text alone, which is what a table or CSV shows."""
-        if lead and not defaults:
-            raise ValueError("JsonTerms: lead prefixes go with the default prefixes")
-        self.prefixes = writing_prefixes(prefixes, lead) if defaults else (prefixes or {})
+        if tail and not defaults:
+            raise ValueError("JsonTerms: tail prefixes go with the default prefixes")
+        self.prefixes = writing_prefixes(prefixes, tail) if defaults else (prefixes or {})
         self.typed = typed
         self.tagged = tagged
         self.full = full

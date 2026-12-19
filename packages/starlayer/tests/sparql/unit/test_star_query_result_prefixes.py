@@ -1,5 +1,5 @@
-"""The result of ``StarQuery.query()`` is written with the query's prefixes first (its text's ``PREFIX`` lines, then the ``prefixes`` set or the call's
-override), then the graph's, then ``DEFAULT_PREFIX_SET``; what the object found in the graph or the defaults when it was made is not a layer of its own."""
+"""The result of ``StarQuery.query()`` is written with the graph's prefixes, then ``DEFAULT_PREFIX_SET``, then the query's (its text's ``PREFIX`` lines, then the ``prefixes`` set or the call's
+override) as a fallback; what the object found in the graph or the defaults when it was made is not a layer of its own."""
 
 from __future__ import annotations
 
@@ -78,13 +78,20 @@ def test_the_texts_prefix_line_comes_before_the_set():
     assert column(query.query(people())) == ["p:bob"]
 
 
-def test_the_query_name_beats_the_graphs_and_the_defaults():
+def test_the_graphs_and_the_defaults_come_before_the_query():
     DEFAULT_PREFIX_SET["p"] = "http://default.example/"
     DEFAULT_PREFIX_SET["d"] = PEOPLE
     query = StarQuery(SELECT, prefixes={"p": PEOPLE})
-    assert column(query.query(people({"p": OTHER, "g": PEOPLE}))) == ["p:bob"]
+    assert column(query.query(people({"g": PEOPLE}))) == ["g:bob"]
+    assert column(query.query(people())) == ["d:bob"]
     assert column(StarQuery(SELECT).query(people({"g": PEOPLE}))) == ["g:bob"]
-    assert column(StarQuery(SELECT).query(people())) == ["d:bob"]
+
+
+def test_a_graph_or_default_name_beats_a_query_name_of_the_same_name():
+    query = StarQuery(SELECT, prefixes={"p": PEOPLE})
+    assert column(query.query(people({"p": OTHER}))) == [f"<{PEOPLE}bob>"]
+    DEFAULT_PREFIX_SET["p"] = OTHER
+    assert column(query.query(people())) == [f"<{PEOPLE}bob>"]
 
 
 def test_found_prefixes_are_not_the_query_layer():
@@ -122,11 +129,11 @@ def test_a_construct_graph_carries_the_query_prefixes():
     assert "p:bob p:knows" in graph.serialize()
 
 
-def test_a_construct_graph_query_name_wins_over_the_graphs():
-    query = StarQuery("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }", prefixes={"p": PEOPLE})
+def test_a_construct_graph_keeps_the_graphs_name_over_the_query_name():
+    query = StarQuery("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }", prefixes={"p": PEOPLE, "q": OTHER})
     graph = query.query(people({"p": OTHER})).graph
-    assert graph.prefixes == {"p": PEOPLE}
-    assert "p:bob" in graph.serialize()
+    assert graph.prefixes == {"p": OTHER, "q": OTHER}
+    assert "p:al" in graph.serialize()
 
 
 def test_a_regime_run_on_the_copy_is_written_the_same():
