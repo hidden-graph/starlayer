@@ -106,7 +106,11 @@ class _Names:
     ``xsd`` are bound automatically (and declared only when used) unless the caller binds their namespaces."""
 
     def __init__(self, prefixes: Mapping[str, Any] | None, base: str | None, auto: bool = True) -> None:
-        given = {str(k): str(getattr(v, "value", v)) for k, v in (prefixes or {}).items()}
+        from starlayer.graph.qnames import writing_prefixes
+
+        wide = writing_prefixes(prefixes)  # the given prefixes, then those of DEFAULT_PREFIX_SET for names they do not bind
+        given = {str(k): str(getattr(v, "value", v)) for k, v in (wide or {}).items()}
+        self.defaults: frozenset[str] = getattr(wide, "defaults", frozenset())  # declared only when used, after the others
         for p, ns in given.items():  # the plain writer (Oxigraph) refuses these; the output would not parse
             if not _ABSOLUTE_IRI.match(ns) or _IRI_BAD.search(ns):
                 raise ValueError(f"{ns!r} (prefix {p!r}) is not an absolute IRI, so it cannot be a namespace")
@@ -131,8 +135,8 @@ class _Names:
                 if ns not in have and p not in taken:
                     bound.append((p, ns))
                     self.auto.add(p)
-        self.pairs = sorted(bound)
-        self.by_len = sorted(bound, key=lambda t: (-len(t[1]), t[0]))
+        self.pairs = sorted(bound, key=lambda t: (t[0] in self.defaults, t[0]))
+        self.by_len = sorted(bound, key=lambda t: (t[0] in self.defaults, -len(t[1]), t[0]))
         self.base = base or None
         self.used: set[str] = set()
         self._cache: dict[str, tuple[str, str | None]] = {}
@@ -710,7 +714,7 @@ def _header(w: _Writer, only_used: bool) -> list[str]:
     if names.base:
         lines.append(f"@base <{names.base}> .")
     for prefix, ns in names.pairs:
-        if only_used or prefix in names.auto:
+        if only_used or prefix in names.auto or prefix in names.defaults:
             if prefix not in names.used:
                 continue
         lines.append(f"@prefix {prefix}: <{ns}> .")

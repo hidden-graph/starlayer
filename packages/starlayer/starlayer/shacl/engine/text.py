@@ -473,7 +473,7 @@ def _abbreviated(text: str, *graphs: Any) -> str:
                     merged[prefix] = namespace
                     taken.add(namespace)
             graph = graph.fallback if isinstance(graph, _View) else None
-    return JsonTerms(merged).text(text)
+    return JsonTerms(merged, defaults=False).text(text)
 
 
 def _message_text(m: Any) -> str:

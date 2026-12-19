@@ -263,15 +263,16 @@ def test_a_query_and_a_rule_set_resolve_undeclared_prefixes_from_the_defaults_wi
     assert rules.found_prefixes == {"ex": EX} and dict(g.prefixes) == {}
 
 
-def test_the_defaults_are_never_used_when_writing(defaults):
+def test_the_defaults_are_a_fallback_when_writing_but_the_naming_methods_ignore_them(defaults):
     g = StarGraph()
     g.add((A, P, B))
-    assert "ex:" not in g.serialize(format="turtle") and f"<{EX}a>" in g.serialize(format="turtle")
+    assert g.serialize(format="turtle") == f"@prefix ex: <{EX}> .\n\nex:a ex:p ex:b .\n"
     with pytest.raises(KeyError):
         g.qname(A)
     assert g.qname_term(A) == f"<{EX}a>" and g.prefixes.qname_term(A) == f"<{EX}a>"
+    assert g.used_prefixes() == []
     rows = g.query("SELECT ?s WHERE { ?s ?p ?o }")
-    assert f"<{EX}a>" in rows.to_table() and "ex:a" not in rows.to_json()
+    assert "ex:a" in rows.to_table() and "ex:a" in rows.to_json()
     assert dict(g.prefixes) == {}
     g.bind("ex", EX)  # what the graph binds itself is used
     assert g.qname(A) == "ex:a" and "ex:a" in g.serialize(format="turtle")

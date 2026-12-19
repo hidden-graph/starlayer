@@ -106,7 +106,7 @@ def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str], meta_p
     from starlayer.graph.qnames import JsonTerms
 
     taken = set(prefixes.values())
-    terms = JsonTerms({**{k: v for k, v in (meta_prefixes or {}).items() if k not in prefixes and v not in taken}, **prefixes})
+    terms = JsonTerms({**{k: v for k, v in (meta_prefixes or {}).items() if k not in prefixes and v not in taken}, **prefixes}, defaults=False)
     out = []
     for r in results:
         sev = iri_text(r.severity).rsplit("#", 1)[-1]

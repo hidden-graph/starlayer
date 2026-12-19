@@ -8,6 +8,7 @@ added to the dict (rdflib binds it too).
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 import pyoxigraph as ox
@@ -29,15 +30,51 @@ def _iri(uri: Any) -> str:
     raise TypeError(f"expected an IRI, got {type(uri).__name__}")
 
 
+class WritingPrefixes(dict):
+    """The prefixes a writer abbreviates with: a set's own bindings first, then the eligible ``DEFAULT_PREFIX_SET`` ones; ``own`` is the names of the first group.
+    ``compute_qname`` lets an own prefix win over a default one whatever the namespace lengths."""
+
+    own: frozenset[str] = frozenset()
+
+    @property
+    def defaults(self) -> frozenset[str]:
+        """The names that came from ``DEFAULT_PREFIX_SET``."""
+        return frozenset(self) - self.own
+
+
+def writing_prefixes(own: Mapping[str, Any] | None) -> Mapping[str, str]:
+    """The prefixes a WRITER (``serialize``, ``to_json``, ``to_table``, ``to_csv``) abbreviates with: ``own`` (the object's own set, with any per-call override),
+    then the bindings of ``DEFAULT_PREFIX_SET`` whose NAME ``own`` does not bind. Nothing is bound onto anything. When there is no default to add, ``own`` itself is
+    returned (``{}`` for ``None``), so an empty ``DEFAULT_PREFIX_SET`` changes nothing. ``qname()``, ``qname_term()`` and the rest of ``StarPrefixSet`` do not use this."""
+    from starlayer.graph.config import DEFAULT_PREFIX_SET
+
+    own = {} if own is None else own
+    extra = {p: str(n) for p, n in DEFAULT_PREFIX_SET.items() if p not in own}
+    if not extra:
+        return own
+    out = WritingPrefixes({str(p): str(n) for p, n in own.items()})
+    out.own = frozenset(out)
+    out.update(extra)
+    return out
+
+
 def compute_qname(prefixes: dict[str, str], uri: Any, generate: bool = True) -> tuple[str, str, str]:
     """``(prefix, namespace, local)`` for an IRI. Raises ``KeyError`` when no bound namespace fits and ``generate`` is false,
     ``FormatError`` (kind ``"rdf"``, context ``"prefixed name"``) when the IRI has no namespace and local name Turtle can write."""
     iri = _iri(uri)
     best: tuple[str, str] | None = None
+    own = getattr(prefixes, "own", None)  # a WritingPrefixes: an own prefix beats a default one, then the longest namespace
+    best_default: tuple[str, str] | None = None
     for prefix, ns in prefixes.items():
         ns = str(ns)
-        if ns and iri.startswith(ns) and _LOCAL.fullmatch(iri[len(ns) :]) and (best is None or len(ns) > len(best[1])):
-            best = (prefix, ns)
+        if ns and iri.startswith(ns) and _LOCAL.fullmatch(iri[len(ns) :]):
+            if own is not None and prefix not in own:
+                if best_default is None or len(ns) > len(best_default[1]):
+                    best_default = (prefix, ns)
+            elif best is None or len(ns) > len(best[1]):
+                best = (prefix, ns)
+    if best is None:
+        best = best_default
     if best is not None:
         return best[0], best[1], iri[len(best[1]) :]
     m = _SPLIT.match(iri)
@@ -150,11 +187,12 @@ class JsonTerms:
     in its N3 form. ``used`` collects the prefixes written, so the output can say what they stand for (``mapping()``)."""
 
     def __init__(self, prefixes: dict[str, str] | None, typed: bool = False, full: bool = False, blanks: BlankLabels | None = None,
-                 tagged: bool = False) -> None:
-        """``prefixes`` is the prefix map of the graph the terms come from (``None`` for none). ``full`` writes every IRI whole, as its
+                 tagged: bool = False, defaults: bool = True) -> None:
+        """``prefixes`` is the prefix map of the graph the terms come from (``None`` for none); the bindings of ``DEFAULT_PREFIX_SET`` whose names it does
+        not bind are used after it (``writing_prefixes``) unless ``defaults`` is false. ``full`` writes every IRI whole, as its
         text, and uses no prefix. ``tagged`` writes a language-tagged literal, when ``typed`` is not set, as ``"text"@lang`` (``"text"@lang--dir``
         with a base direction) instead of its text alone, which is what a table or CSV shows."""
-        self.prefixes = prefixes or {}
+        self.prefixes = writing_prefixes(prefixes) if defaults else (prefixes or {})
         self.typed = typed
         self.tagged = tagged
         self.full = full

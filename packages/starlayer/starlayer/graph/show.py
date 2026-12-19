@@ -2,7 +2,7 @@
 mixin that gives an object the two methods.
 
 ``to_dict()`` is the whole object with whole IRIs and each literal as a dict with its datatype or language; ``to_json()`` is the same for reading (IRIs abbreviated with the
-prefixes of ``_show_prefixes()``, literals as text), and ``typed=True`` with ``iris="full"`` makes it equal to ``to_dict()``. A graph held by an object is left out: it is shown with ``serialize()``.
+prefixes of ``_show_prefixes()``, then those of ``DEFAULT_PREFIX_SET`` for names it does not bind, literals as text), and ``typed=True`` with ``iris="full"`` makes it equal to ``to_dict()``. A graph held by an object is left out: it is shown with ``serialize()``.
 """
 
 from __future__ import annotations

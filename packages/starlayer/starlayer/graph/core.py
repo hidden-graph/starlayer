@@ -17,7 +17,7 @@ import pyoxigraph as ox
 from starlayer import help_examples as _examples
 from starlayer.help import Help, class_help, documented
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import config, formats, lexical, ntversion, terms
+from starlayer.graph import config, formats, lexical, ntversion, qnames, terms
 from starlayer.graph._detached import detached
 from starlayer.graph._versions import require_supported_pyoxigraph
 from starlayer.graph.config import DEFAULT_PREFIX_SET
@@ -73,8 +73,10 @@ _IRI_OR_STRING = re.compile(
 )
 
 
-def _strip_unused_prefixes(text: str) -> str:
-    """Drop the ``@prefix`` header lines Oxigraph wrote for prefixes the body does not use (it declares every prefix it is given)."""
+def _strip_unused_prefixes(text: str, only: Iterable[str] | None = None) -> str:
+    """Drop the ``@prefix`` header lines Oxigraph wrote for prefixes the body does not use (it declares every prefix it is given); with ``only``, just those
+    of the named prefixes."""
+    only = None if only is None else set(only)
     lines = text.split("\n")
     n = 0
     decl = re.compile(r"@prefix ([^\s:]*): <[^>]*> \.$")
@@ -91,10 +93,18 @@ def _strip_unused_prefixes(text: str) -> str:
             keep.append(line)
             continue
         p = m.group(1)
-        used = re.search(r"(?<![\w.\-:%])" + re.escape(p) + r":", names)
+        used = (only is not None and p not in only) or re.search(r"(?<![\w.\-:%])" + re.escape(p) + r":", names)
         if used:
             keep.append(line)
     return "\n".join([*keep, body])
+
+
+def _strip_unused_xmlns(text: str, names: Iterable[str]) -> str:
+    """Drop the ``xmlns:name`` declarations of RDF/XML for the named prefixes that no element or attribute uses (Oxigraph declares every prefix it is given)."""
+    for name in names:
+        if not re.search(r"(?:<|</|\s)" + re.escape(name) + r":", text):
+            text = re.sub(r'\s+xmlns:' + re.escape(name) + r'="[^"]*"', "", text, count=1)
+    return text
 
 
 _NCNAME = re.compile(r"[^\W\d][\w.\-]*")
@@ -813,8 +823,9 @@ class _Base:
                   prefixes: Mapping[str, str] | None = None, *, only_used: bool = False, rdf_version: str | None = None,
                   encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
         """Write the graph. ``destination`` None returns a ``str``; a path or file object is written and ``None`` returned.
-        Prefixes are the graph's dict plus ``prefixes`` (the per-call override); ``only_used=True`` declares only those the
-        output uses (Turtle, TriG). ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
+        Prefixes are the graph's own plus ``prefixes`` (the per-call override), then, for a name neither binds, ``DEFAULT_PREFIX_SET`` (Turtle, TriG
+        and RDF/XML; never bound onto the graph). The graph's own prefixes are all declared (``only_used=True``: only those the output uses, Turtle and
+        TriG); a default prefix is declared only when the output uses it, after the own ones. ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
         triple terms), so the output contains no triple term.
 
         Turtle and TriG are written grouped and folded by ``pretty`` (nested blank nodes, lists, annotations; see that module).
@@ -844,6 +855,17 @@ class _Base:
         if rdf_version not in (None, "1.1", "rdf-1.1", "1.2", "rdf-1.2"):
             raise ValueError(f"unknown rdf_version {rdf_version!r}")
         pfx = {**self.prefixes, **{str(k): str(v) for k, v in (prefixes or {}).items()}}
+        defaulted: frozenset[str] = frozenset()
+        if fmt in _TURTLE_LIKE or fmt == ox.RdfFormat.RDF_XML:
+            wide = qnames.writing_prefixes(pfx)
+            if wide is not pfx:  # DEFAULT_PREFIX_SET adds names this write does not bind
+                defaulted = wide.defaults
+                if pretty:  # the pretty writer prefers an own prefix whatever the namespaces
+                    pfx = wide
+                else:  # Oxigraph picks by itself, so a default for a namespace an own prefix already has is left out
+                    own_namespaces = set(pfx.values())
+                    defaulted = frozenset(p for p in defaulted if wide[p] not in own_namespaces)
+                    pfx = {**pfx, **{p: wide[p] for p in defaulted}}
         if not pretty and fmt in _TURTLE_LIKE:  # the pretty writer renames such a prefix; Oxigraph's would write Turtle that does not parse (N-Triples, N-Quads and JSON-LD write no prefixes)
             from starlayer.graph.pretty import _PN_PREFIX
 
@@ -888,6 +910,9 @@ class _Base:
                 raise
         if only_used and fmt in _TURTLE_LIKE and pfx:
             raw = _strip_unused_prefixes(raw.decode("utf-8")).encode("utf-8")
+        elif defaulted and not pretty:
+            text = raw.decode("utf-8")
+            raw = (_strip_unused_prefixes(text, defaulted) if fmt in _TURTLE_LIKE else _strip_unused_xmlns(text, defaulted)).encode("utf-8")
         line = _VERSION_LINE.get(fmt)
         if line is not None and rdf_version not in ("1.1", "rdf-1.1") and not raw.startswith(line):
             # a quick byte test rules out most data; the exact test then reads the terms (a literal may contain "<<(")

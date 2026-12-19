@@ -124,7 +124,7 @@ _PREFIXES = {"sh": _SH_NS, "rdfs": str(RDFS), "rdf": str(RDF), "stsh": "https://
 def _term_text(term: Any) -> str:
     from starlayer.graph.qnames import JsonTerms
 
-    return str(JsonTerms(_PREFIXES)(term))
+    return str(JsonTerms(_PREFIXES, defaults=False)(term))
 
 
 @has_help

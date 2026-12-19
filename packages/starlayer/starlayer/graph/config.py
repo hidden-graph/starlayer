@@ -2,9 +2,10 @@
 
 ``DEFAULT_PREFIX_SET`` is a ``StarPrefixSet`` that is empty: the library ships no prefixes. An application binds the ones it wants in place
 (``DEFAULT_PREFIX_SET.bind(...)``, ``.unbind(...)``, ``.clear()``); the object is never rebound, so ``from starlayer.graph import DEFAULT_PREFIX_SET``
-stays valid. It is only read to RESOLVE the prefixes of text being read (SPARQL, SRL, Turtle and TriG), as the last place looked after the
-text's own declarations and the object's own prefixes. It is never bound onto a graph or a query and never used when writing
-(``serialize``, ``qname``, ``to_json`` and ``to_table`` use the graph's own prefixes only).
+stays valid. It is read to RESOLVE the prefixes of text being read (SPARQL, SRL, Turtle and TriG), as the last place looked after the
+text's own declarations and the object's own prefixes, and it is the fallback of the writers (``serialize``, ``to_json``, ``to_table``, ``to_csv``): a default is
+used for a name the object does not bind, an own prefix wins, and a default is declared in Turtle and TriG only when the output uses it. It is never bound onto a
+graph or a query, and ``qname``, ``qname_term``, ``compute_qname``, ``expand_curie`` and ``used_prefixes`` use the graph's own prefixes only.
 """
 
 from __future__ import annotations
