@@ -1030,6 +1030,7 @@ class _Base:
         settings = star_entailment.resolve(entailment)
         regimes = settings.entailment
         copy_needed = False
+        shown = explicit_map(initNs)  # what the call declares: with the text's PREFIX lines, the prefixes the result is written with first (the found ones are the graph's or the defaults')
         if regimes and isinstance(text, str):  # the rewrite reads the text, so its prefixes are settled first
             initNs = {**explicit_map(initNs), **self._text_prefixes(text, base, initNs).to_dict()}
         if regimes:
@@ -1044,13 +1045,26 @@ class _Base:
 
                 copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=explicit_map(initNs), base=base)
         if copy_needed:
-            return settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
-                                             custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
-        return self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(
+            result = settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
+                                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
+            return result._set_query_prefixes(self._query_prefix_layer(text, base, shown)) if isinstance(result, Result) else result
+        result = self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(
             self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=ns, init_bindings=initBindings, base=base,
             default_graph=self._query_default_graph(), union=self._union and not self._merged(),
             entailment=next(iter(regimes)) if regimes else None,
             custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions))
+        return result._set_query_prefixes(self._query_prefix_layer(text, base, shown))
+
+    @staticmethod
+    def _query_prefix_layer(text: Any, base: str | None, explicit: dict[str, str]) -> dict[str, str]:
+        """The prefixes a query ran with, for how its result is written: the ``PREFIX`` lines of ``text`` (the engine reads those first), then ``explicit``."""
+        from starlayer.sparql.parse_sparql import prologue_prefixes
+
+        try:
+            declared = prologue_prefixes(text, base) if isinstance(text, str) else {}
+        except FormatError:
+            declared = {}
+        return {**explicit, **declared}
 
     @documented(group="SPARQL and inference")
     def clear_entailment_cache(self) -> Any:

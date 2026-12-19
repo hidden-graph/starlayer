@@ -142,7 +142,7 @@ def query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, ini
         ExecutionError: (kind ``"query"``) Oxigraph fails while evaluating the query.
 
     Args:
-        prefixes: the graph's own prefix map, which the result is written with; the text's prefixes come from ``init_ns`` alone.
+        prefixes: the graph's own prefix map, which the result is written with after the query's; the text's prefixes come from ``init_ns`` alone.
         init_bindings: pre-bound variables. A variable the query does not project is handled by a ``VALUES`` clause, or,
             for a blank node, by adding it to the SELECT list and hiding the extra column (not supported for aggregate queries).
         union: read all graphs as the default graph; ignored when the query has its own ``FROM`` clause.
@@ -165,7 +165,7 @@ def _query(store: ox.Store, text: str, *, prefixes: Mapping[str, str] | None, in
     check_native_version_conformance(text)
     kwargs: dict[str, Any] = {}
     pfx = merge_prefixes(init_ns)  # what the text means: the explicit and found prefixes, never the graph's (it is not asked here)
-    shown = merge_prefixes(prefixes, init_ns)  # how the result is written: the graph's own prefixes too
+    shown = merge_prefixes(prefixes)  # how the result is written after the query's prefixes: the graph's own (the caller sets the query's: Result._set_query_prefixes)
     sent = text
     if entailment is not None:  # query-time RDF / RDFS entailment: the query is rewritten, the data is not touched
         from starlayer.sparql.sqe.entailment import rewrite_for_entailment

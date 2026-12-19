@@ -315,7 +315,8 @@ class StarQuery:
                 call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
 
         Returns:
-            Whatever ``data_graph.query()`` itself returns for this query.
+            Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
+            DESCRIBE ``graph`` serializes with this query's prefixes first (its text's ``PREFIX`` lines, then ``prefixes`` of the call or the bound set), then the graph's.
         """
         if self._is_update:
             raise _wrong_method("query", "update")
@@ -341,7 +342,7 @@ class StarQuery:
         # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
         # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
-        return data_graph.query(
+        result = data_graph.query(
             self._text,
             initNs=self._prefixes_for(kwargs["prefixes"]),
             initBindings=kwargs["initBindings"],
@@ -350,6 +351,9 @@ class StarQuery:
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )
+        if hasattr(result, "_set_query_prefixes"):  # written with what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
+            result._set_query_prefixes({**explicit_map(kwargs["prefixes"]), **self._text_prefixes})
+        return result
 
     def check(self, **overrides: Any) -> Any:
         """``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
