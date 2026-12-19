@@ -402,30 +402,18 @@ class _Base:
     def qname(self, uri: Any) -> str:
         """The ``prefix:local`` form of an IRI, using this graph's prefixes and then ``DEFAULT_PREFIX_SET`` for a name the graph does not bind. The graph is
         never changed: ``KeyError`` when no prefix fits (``compute_qname()`` makes one)."""
-        from starlayer.graph import qnames
-
-        prefix, _namespace, local = qnames.compute_qname(qnames.writing_prefixes(self.prefixes), uri, False)
-        return f"{prefix}:{local}" if prefix else local
+        return self.prefixes.qname(uri)
 
     @documented(group="Prefixes and names")
     def compute_qname(self, uri: Any, generate: bool = True) -> tuple[str, str, str]:
         """``(prefix, namespace, local)`` for an IRI, from this graph's prefixes and then ``DEFAULT_PREFIX_SET`` (a default prefix is returned, never bound). When
         none fits a new ``ns1``, ``ns2``, ... prefix is bound to the graph if ``generate`` is true, else ``KeyError``."""
-        from starlayer.graph import qnames
-
-        try:
-            return qnames.compute_qname(qnames.writing_prefixes(self.prefixes), uri, False)
-        except KeyError:
-            if not generate:
-                raise
-        return self.prefixes.compute_qname(uri, True)
+        return self.prefixes.compute_qname(uri, generate)
 
     @documented(group="Prefixes and names")
     def expand_curie(self, curie: str) -> Any:
         """The IRI of a ``prefix:local`` name, using this graph's prefixes and then ``DEFAULT_PREFIX_SET``."""
-        from starlayer.graph import qnames
-
-        return qnames.expand_curie(qnames.writing_prefixes(self.prefixes), curie)
+        return self.prefixes.expand_curie(curie)
 
     def _blank_labels(self) -> Any:
         """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
@@ -448,7 +436,7 @@ class _Base:
             term = self._blank_labels().relabel(term)
         elif bnode_labels is not None:
             raise ValueError(f"bnode_labels must be 'short' or None, not {bnode_labels!r}")
-        return qnames.n3(qnames.writing_prefixes(self.prefixes), term)
+        return self.prefixes.qname_term(term)
 
     @documented(group="Prefixes and names")
     def namespaces(self) -> Iterator[tuple[str, str]]:

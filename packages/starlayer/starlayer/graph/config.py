@@ -5,7 +5,7 @@
 stays valid. It is read to RESOLVE the prefixes of text being read (SPARQL, SRL, Turtle and TriG), as the last place looked after the
 text's own declarations and the object's own prefixes, and it is the fallback of the writers (``serialize``, ``to_json``, ``to_table``, ``to_csv``): a default is
 used for a name the object does not bind, an own prefix wins, and a default is declared in Turtle and TriG only when the output uses it. It is never bound onto a
-graph or a query, and ``StarGraph.qname``, ``qname_term``, ``compute_qname`` and ``expand_curie`` use it too; ``used_prefixes`` and the methods of a ``StarPrefixSet`` use only the bindings they hold.
+graph or a query, and the naming methods of a ``StarPrefixSet`` and of ``StarGraph`` (``qname``, ``qname_term``, ``compute_qname``, ``expand_curie``) use it too; ``used_prefixes`` uses only what the graph binds.
 """
 
 from __future__ import annotations

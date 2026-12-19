@@ -272,10 +272,9 @@ def test_the_defaults_are_a_fallback_for_writing_and_for_the_graphs_naming_metho
     assert g.qname(A) == "ex:a" and g.qname_term(A) == "ex:a"
     assert g.expand_curie("ex:a") == A and g.compute_qname(A) == ("ex", EX, "a")
     assert dict(g.prefixes) == {}
-    # the methods of a StarPrefixSet itself use its own bindings only
-    assert g.prefixes.qname_term(A) == f"<{EX}a>"
-    with pytest.raises(KeyError):
-        g.prefixes.qname(A)
+    # the methods of a StarPrefixSet are the same: its bindings, then the defaults
+    assert g.prefixes.qname_term(A) == "ex:a" and g.prefixes.qname(A) == "ex:a" and g.prefixes.expand_curie("ex:a") == A
+    assert StarPrefixSet({"dc": EX + "dc/"}).qname(A) == "ex:a" and dict(g.prefixes) == {}
     assert g.used_prefixes() == []  # what the graph itself binds
     rows = g.query("SELECT ?s WHERE { ?s ?p ?o }")
     assert "ex:a" in rows.to_table() and "ex:a" in rows.to_json()
