@@ -32,6 +32,16 @@ def explicit_map(prefixes: Mapping[Any, Any] | None) -> dict[str, str]:
     return {str(k): v.value if isinstance(v, ox.NamedNode) else str(v) for k, v in (prefixes or {}).items()}
 
 
+_PLACEHOLDER_IRI = re.compile(rf"<{re.escape(_PLACEHOLDER_NAMESPACE)}([^/>]*)/([^>]*)>")
+
+
+def _restore_prefixed_names(error: FormatError) -> None:
+    """Write the names of an undeclared prefix in ``error`` as the text had them (``ex:p``, not the placeholder IRI it was parsed with)."""
+    for attribute in ("why",):
+        setattr(error, attribute, _PLACEHOLDER_IRI.sub(r"\1:\2", getattr(error, attribute)))
+    error.args = tuple(_PLACEHOLDER_IRI.sub(r"\1:\2", a) if isinstance(a, str) else a for a in error.args)
+
+
 def parse_deferring_prefixes(parser: Any, text: str, base: str | None, known: dict[str, str]) -> tuple[Any, set[str]]:
     """Run ``parser(text, base, known)`` so that a prefix the text uses without declaring is no error yet: it is added to ``known`` with a
     placeholder namespace and parsing goes on, so every other syntax error still raises. Returns ``(what parser returned, the undeclared
@@ -43,6 +53,8 @@ def parse_deferring_prefixes(parser: Any, text: str, base: str | None, known: di
         except FormatError as error:
             match = _UNDECLARED_PREFIX.match(error.why)
             if match is None or match[1] in known:
+                if undeclared:
+                    _restore_prefixed_names(error)
                 raise
             known[match[1]] = f"{_PLACEHOLDER_NAMESPACE}{match[1]}/"
             undeclared.add(match[1])

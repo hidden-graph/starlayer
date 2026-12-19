@@ -143,3 +143,17 @@ def test_a_path_rule_set_round_trips_through_text_and_rdf_in_its_expanded_form()
     graph, root = srl._ruleset_to_tree(rules)
     assert validate_sparql_tree(graph).conforms is True
     assert srl.ruleset_to_text(srl._tree_to_ruleset(graph, root)) == text
+
+
+def test_a_rejected_path_names_a_default_prefix_as_the_text_wrote_it():
+    from starlayer.graph import DEFAULT_PREFIX_SET
+
+    DEFAULT_PREFIX_SET.bind("ex", EX)
+    try:
+        with pytest.raises(FormatError) as raised:
+            StarRuleSet("RULE { ?x ex:q ?y } WHERE { ?x ex:p|ex:r ?y }")
+    finally:
+        DEFAULT_PREFIX_SET.clear()
+    assert "(ex:p|ex:r)" in str(raised.value)
+    assert "undeclared-prefix" not in str(raised.value)
+    assert "undeclared-prefix" not in raised.value.why
