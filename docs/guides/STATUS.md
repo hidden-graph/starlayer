@@ -12,6 +12,8 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 **Good (9 of 45):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
+*Changed after sign-off, 2026-12-19, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
+
 ### Guides not yet Good
 
 | Guide | Importance | Summary of problems |
@@ -84,7 +86,7 @@ Cross-cutting:
 - Saved outputs in 05.10 (cells 6, 19 and 31) and Appendix C (cell 37) include `StarLayerFidelityWarning` text, some with local file paths, and nothing in the text explains them. 05.06 (cell 42) and 05.11 (cell 31) have the same.
 - Style drift: `####` headings in 05.06 and 05.08 (STYLE_GUIDE section 4), unnumbered `###` headings in 05.08, and appendix sections numbered "1." instead of "A.1".
 - Many guides open with a list or a general statement rather than one concrete capability (STYLE_GUIDE section 2): 01.01, 02.01 to 02.05, 04.03, 05.01, 05.12, 06.01, Appendices A to C and E.
-- Setup cells repeat the `SH` / `set_default_prefixes` boilerplate. `set_default_prefixes` changes a process-wide setting in 05.13 and Appendix C without saying so.
+- Setup cells repeat the `SH` / `DEFAULT_PREFIX_SET.set_prefixes` boilerplate. That fills a process-wide set in 05.13 and Appendix C without saying so.
 - Cells in several guides depend on variables from earlier cells (02.03, 04.04, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
 - Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).

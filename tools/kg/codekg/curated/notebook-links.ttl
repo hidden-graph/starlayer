@@ -77,8 +77,8 @@ nl:02.07-b87b0ce5 a slkg:NotebookExample ;
 nl:03.02-2e4d34f3 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.02-sparql-1.2-in-queries.ipynb" ;
     slkg:cellId "2e4d34f3" ;
-    slkg:cellHash "8abd6acc782cf795" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "3daa676a95ae3b69" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "A SPARQL 1.2 query that binds the terms inside a triple term, run with StarQuery.query()." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery.query" .
@@ -349,8 +349,8 @@ nl:02.04-33753b85 a slkg:NotebookExample ;
 nl:03.03-n303c001 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-extending-starquery.ipynb" ;
     slkg:cellId "n303c001" ;
-    slkg:cellHash "1e74142fdfdb7acc" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "0a3980ce04f17c61" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Passes a Python function to a StarQuery as custom_functions, called in a SELECT, a BIND and a FILTER." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery" .
@@ -358,8 +358,8 @@ nl:03.03-n303c001 a slkg:NotebookExample ;
 nl:03.03-e79f89e7 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-extending-starquery.ipynb" ;
     slkg:cellId "e79f89e7" ;
-    slkg:cellHash "38f41e4f913db8f2" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "5fa27118c97c8175" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Binds a Python aggregate class on a StarQuery as custom_aggregate_functions and runs it with GROUP BY." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery" .
@@ -367,8 +367,8 @@ nl:03.03-e79f89e7 a slkg:NotebookExample ;
 nl:03.01-4a5c50bb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.01-sparql.ipynb" ;
     slkg:cellId "4a5c50bb" ;
-    slkg:cellHash "cc49bfa85b2c5ca3" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "81b9e9a1559c9ebd" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Writes a SELECT result as CSV, TSV and XML with serialize() and as the cells of its table with to_csv(), and an ASK result as JSON." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.execution.result.Result.serialize" .
@@ -441,9 +441,9 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
 nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c17" ;
-    slkg:cellHash "065d327d7fe68abf" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and sets the default prefixes." ;
+    slkg:cellHash "55d278cb8a1f47bd" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
+    rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and fills the default prefix set, whose prefixes every object uses without binding them." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.unbind" .
 
@@ -498,9 +498,9 @@ nl:02.05-df2eca05 a slkg:NotebookExample ;
 nl:03.03-5da96c84 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-extending-starquery.ipynb" ;
     slkg:cellId "5da96c84" ;
-    slkg:cellHash "f8156ebd67d549ea" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
-    rdfs:comment "Checks queries with StarQuery.check(): a correct query, a VERSION mismatch, an unbound variable, an undeclared prefix resolved by initNs or by a graph, and a custom function that the object holds or lacks." ;
+    slkg:cellHash "074311e9e311d396" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
+    rdfs:comment "Checks queries with StarQuery.check(): a correct query, a VERSION mismatch, an unbound variable, an undeclared prefix checked as text with check_query(), and a custom function that the object holds or lacks." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery.check" .
 
@@ -572,17 +572,17 @@ nl:05.12-55975daa a slkg:NotebookExample ;
 nl:03.03-32f5f2c6 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.03-extending-starquery.ipynb" ;
     slkg:cellId "32f5f2c6" ;
-    slkg:cellHash "6d2ec027de4b1947" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
-    rdfs:comment "Makes a StarQuery with initNs, runs it against two graphs, and gives initBindings in the call so one query text is asked about each class in turn." ;
+    slkg:cellHash "78b8785ae80d62f8" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
+    rdfs:comment "Makes a StarQuery with prefixes, runs it against two graphs, and gives initBindings in the call so one query text is asked about each class in turn." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery" .
 
 nl:03.02-f6a58c6a a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/03.02-sparql-1.2-in-queries.ipynb" ;
     slkg:cellId "f6a58c6a" ;
-    slkg:cellHash "9134bea11ea4383c" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "c7c5cfd4a06ae7ae" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Shows a VERSION directive that matches the query text, and the error for one that does not." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.execution.run.query" .
