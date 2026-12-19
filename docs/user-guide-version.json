@@ -9,6 +9,7 @@
     ],
     "notebook": [
       "docs/guides/01.01-getting-started.ipynb",
+      "docs/guides/01.02-working-with-prefixes.ipynb",
       "docs/guides/02.01-graphs.ipynb",
       "docs/guides/02.02-working-with-datasets.ipynb",
       "docs/guides/02.03-oxigraph-backed-graph.ipynb",

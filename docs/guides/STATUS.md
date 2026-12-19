@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 22 guides, in the table below.
 
-**Signed Off (14 of 44):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
+**Signed Off (14 of 45):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
 
-**Good (8 of 44):** 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (9 of 45):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 ### Guides not yet Good
 
@@ -97,6 +97,7 @@ Cross-cutting:
 | Guide | Last changed | Last reviewed | Runs clean | Status |
 |---|---|---|---|---|
 | 01.01 Getting started | 2026-12-17 | 2026-12-17 | yes | Signed Off |
+| 01.02 Working with prefixes | 2026-12-19 | 2026-12-19 | yes | Good |
 | 02.01 Graphs | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
@@ -146,6 +147,8 @@ Cross-cutting:
 ### 01 Getting started
 
 **01.01 Getting started** (High, signed off 2026-12-13). Install, build, query and validate all run and the text matches the output. Reviewed with the maintainer: the opening now says what the library does (manage RDF 1.2 graphs, query them with SPARQL 1.2, validate them with SHACL 1.2); the install cell prints a restart message instead of raising an error, so a run-all completes; `to_csv()` is mentioned for results and reports. The guide deliberately stays at build, query and validate: `update()`, `infer()` and the `sqe:` route are covered in later guides. Updated 2026-12-17: the guide works through the Star objects (`StarGraph`, `StarQuery`, `StarShaclProcessor`), with a section on binding a data graph (01.01.5) and a closing section of rdflib-style, pySHACL-style and Oxigraph-style (`.ox`) calls (01.01.6); methods are written class-first (`StarGraph.parse()`).
+
+**01.02 Working with prefixes** (High, new 2026-12-19). `StarPrefixSet` and how a graph, dataset, query or rule set uses one: internal and shared sets (a shared set is held through a read-only view and an edit through an object that uses it raises `ExecutionError` kind `"shared"`), `DEFAULT_PREFIX_SET` (empty in the library, filled by the application, used to read text and to write names, never bound to an object), prefixed names (`qname`, `qname_term`, `compute_qname`, `expand_curie`), how a prefix is read from a document or text, and how output is written. Built from the review copy with the maintainer; the rules are in the guide. Not yet shown: a query adding the prefixes it uses to an internal graph set, and the graph adding what it finds to a query's set (section 01.02.6 describes the document case only).
 
 ### 02 Graphs
 
