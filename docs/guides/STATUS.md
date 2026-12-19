@@ -12,7 +12,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 **Good (9 of 46):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
-*Changed after sign-off, 2026-12-19: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
+*Changed after sign-off, 2026-12-19: 03.01 to 03.04 now fill `DEFAULT_PREFIX_SET` in their setup and drop `prefixes=`, `PREFIX` lines and `@prefix` lines except where a section teaches them (reviewed in one review copy; 03.03.7 checks an undeclared `q:`). Earlier: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
 
 ### Guides not yet Good
 
