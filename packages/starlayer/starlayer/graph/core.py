@@ -821,12 +821,12 @@ class _Base:
 
     @documented(group="Parse and write", see="07.01", example='g.serialize(format="turtle")')
     def serialize(self, destination: Any = None, format: str | ox.RdfFormat | None = None, base: str | None = None,  # noqa: A002
-                  prefixes: Mapping[str, str] | None = None, *, only_used: bool = False, rdf_version: str | None = None,
+                  prefixes: Mapping[str, str] | None = None, *, only_used: bool = True, rdf_version: str | None = None,
                   encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
         """Write the graph. ``destination`` None returns a ``str``; a path or file object is written and ``None`` returned.
         Prefixes are the graph's own plus ``prefixes`` (the per-call override), then, for a name neither binds, ``DEFAULT_PREFIX_SET`` (Turtle, TriG
-        and RDF/XML; never bound onto the graph). The graph's own prefixes are all declared (``only_used=True``: only those the output uses, Turtle and
-        TriG); a default prefix is declared only when the output uses it, after the own ones. ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
+        and RDF/XML; never bound onto the graph). Only the prefixes the output uses are declared (``only_used=False`` declares every prefix the graph
+        binds, Turtle and TriG); a default prefix is declared only when the output uses it, after the own ones. ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
         triple terms), so the output contains no triple term.
 
         Turtle and TriG are written grouped and folded by ``pretty`` (nested blank nodes, lists, annotations; see that module).

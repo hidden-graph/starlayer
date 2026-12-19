@@ -334,15 +334,15 @@ def test_serialize_prefixes_graph_dict_and_per_call_override(g):
     assert "@prefix ex:" in g.serialize() and "ex:a" in g.serialize()
     out = g.serialize(prefixes={"e2": EX})
     assert "e2:a" in out or "ex:a" in out
-    assert "@prefix other:" in g.serialize(prefixes={"other": "http://other/"})
+    assert "@prefix other:" in g.serialize(prefixes={"other": "http://other/"}, only_used=False)
 
 
 def test_serialize_only_used(g):
     g.bind("ex", EX)
     g.bind("unused", "http://unused.example/")
-    assert "unused" in g.serialize()
-    only = g.serialize(only_used=True)
-    assert "unused" not in only and "@prefix ex:" in only
+    assert "unused" in g.serialize(only_used=False)
+    only = g.serialize()  # only the prefixes the output uses are declared
+    assert "unused" not in only and "@prefix ex:" in only and only == g.serialize(only_used=True)
     assert g.used_prefixes() == [("ex", EX)]
 
 

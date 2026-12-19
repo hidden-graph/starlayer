@@ -46,7 +46,7 @@ def test_the_flat_writer_declares_only_the_used_default(defaults):
 def test_an_own_prefix_of_the_same_name_wins(defaults):
     g = StarGraph(prefixes={"ex": OTHER})
     g.add((A, P, B))
-    out = g.serialize(format="turtle")
+    out = g.serialize(format="turtle", only_used=False)
     assert f"@prefix ex: <{OTHER}> ." in out and EX in out and "ex:a" not in out  # the default ex is not mixed in
     assert f"<{EX}a>" in out
 
@@ -69,9 +69,9 @@ def test_an_own_prefix_beats_a_longer_default_namespace(defaults):
 def test_only_used_declares_the_own_prefixes_that_are_used_and_the_used_defaults(defaults):
     g = StarGraph(prefixes={"unusedown": OTHER})
     g.add((A, P, B))
-    assert g.serialize(format="turtle").startswith(f"@prefix unusedown: <{OTHER}> .\n@prefix ex: <{EX}> .\n")  # own first, then the default
-    out = g.serialize(format="turtle", only_used=True)
-    assert "unusedown" not in out and f"@prefix ex: <{EX}> ." in out
+    assert g.serialize(format="turtle", only_used=False).startswith(f"@prefix unusedown: <{OTHER}> .\n@prefix ex: <{EX}> .\n")  # own first, then the default
+    out = g.serialize(format="turtle")  # only_used is the default
+    assert "unusedown" not in out and f"@prefix ex: <{EX}> ." in out and out == g.serialize(format="turtle", only_used=True)
 
 
 def test_trig_for_a_dataset(defaults):
@@ -103,7 +103,7 @@ def test_a_shared_set_graph_behaves_the_same(defaults):
     shared = StarPrefixSet({"mine": OTHER})
     g = StarGraph(prefixes=shared)
     g.add((A, P, B))
-    out = g.serialize(format="turtle")
+    out = g.serialize(format="turtle", only_used=False)
     assert f"@prefix ex: <{EX}> ." in out and "ex:a ex:p ex:b" in out and "mine" in out
     assert g.prefixes.readonly and dict(g.prefixes) == {"mine": OTHER}
     shared["ex"] = OTHER  # the shared set's own ex now wins over the default
@@ -145,4 +145,5 @@ def test_an_empty_default_set_changes_nothing():
     assert f"<{EX}a>" in g.query("SELECT ?s WHERE { ?s ?p ?o }").to_table()
     g2 = StarGraph(prefixes={"ex": EX, "unused": OTHER})
     g2.add((A, P, B))
-    assert g2.serialize(format="turtle") == f"@prefix ex: <{EX}> .\n@prefix unused: <{OTHER}> .\n\nex:a ex:p ex:b .\n"
+    assert g2.serialize(format="turtle", only_used=False) == f"@prefix ex: <{EX}> .\n@prefix unused: <{OTHER}> .\n\nex:a ex:p ex:b .\n"
+    assert g2.serialize(format="turtle") == f"@prefix ex: <{EX}> .\n\nex:a ex:p ex:b .\n"
