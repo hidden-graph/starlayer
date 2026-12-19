@@ -295,9 +295,7 @@ class _SrlParser(_Parser):
                 data_blocks.append(srl_ast._Data(triples=_triples(self._block(False))))
             else:
                 self.err("expected a rule, a DATA block, or a prologue declaration")
-        ruleset = srl_ast.StarRuleSet._of(rules, data_blocks, imports)
-        ruleset._declared.update(self.prefixes)
-        return ruleset
+        return srl_ast.StarRuleSet._of(rules, data_blocks, imports, prefixes=self.declared)
 
 
 def parse_srl(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> srl_ast.StarRuleSet:

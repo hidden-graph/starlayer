@@ -653,7 +653,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
         if collect is None:
             raise error
         collect.add(error)
-    resolved = ruleset._copy(rules=rules, data=data, imports=[], _declared=dict(ruleset._declared))
+    resolved = ruleset._copy(rules=rules, data=data, imports=[])
     if check and not unresolved:
         _check_stratification(resolved)  # now the whole rule set: an import can add a dependency the text alone does not have
     return resolved

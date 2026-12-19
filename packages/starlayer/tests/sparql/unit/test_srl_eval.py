@@ -612,10 +612,10 @@ class TestQueryRunsOnlyWhatTheGoalNeeds:
         from starlayer.sparql._srl_ast import goal_from_text
 
         ruleset = StarRuleSet(self.RULES)
-        goal = goal_from_text("?x ex:ancestorOf ?y", ruleset._declared)
+        goal = goal_from_text("?x ex:ancestorOf ?y", ruleset.prefixes)
         cone = srl_eval._rules_for_goal(ruleset, goal)
         assert [r for r in cone.rules] == ruleset.rules[:2]
-        assert srl_eval._rules_for_goal(ruleset, goal_from_text("?x ?p ?y", ruleset._declared)) is ruleset  # a variable predicate
+        assert srl_eval._rules_for_goal(ruleset, goal_from_text("?x ?p ?y", ruleset.prefixes)) is ruleset  # a variable predicate
 
     def test_a_rule_outside_the_cone_is_not_run(self, monkeypatch):
         from starlayer.graph import StarGraph

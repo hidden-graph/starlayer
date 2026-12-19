@@ -351,7 +351,7 @@ class TestPrefixResolution:
             StarQuery("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }", entailment="rdfs")  # the form check
 
     def test_to_dict_does_not_show_borrowed_prefixes(self):
-        assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["prefixes"] is None
+        assert StarQuery(self.Q, data_graph=_graph(self.DATA)).to_dict()["prefixes"] == {}
 
 
 class TestToDictAndToJson:
@@ -361,7 +361,7 @@ class TestToDictAndToJson:
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
         assert set(shown) == self.KEYS
         assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
-        assert {k: v for k, v in shown.items() if k != "text"} == dict.fromkeys(self.KEYS - {"text"})
+        assert {k: v for k, v in shown.items() if k != "text"} == {**dict.fromkeys(self.KEYS - {"text"}), "prefixes": {}}  # the set is always there
 
     def test_functions_entailment_namespaces_and_a_bound_graph(self):
         import json
@@ -722,7 +722,7 @@ class TestReadableAndChecked:
         q = StarQuery(self.SELECT, prefixes={"ex": EX})
         with pytest.raises(TypeError):
             q.prefixes = "nope"
-        assert q.prefixes == {"ex": EX}
+        assert q.prefixes == {"ex": str(EX)}
 
     def test_update_text_refuses_entailment_on_assignment(self):
         import pytest
@@ -761,10 +761,10 @@ class TestCopy:
 
     def test_copy_replaces_a_parameter_by_keyword(self):
         q = StarQuery(self.SELECT, prefixes={"ex": EX})
-        c = q.copy(base="http://other.example/", prefixes={"ex": "http://other.example/"}, initBindings={"o": EX.Acme})
-        assert c.base == "http://other.example/" and c.prefixes == {"ex": "http://other.example/"} and c.initBindings == {"o": EX.Acme}
-        assert q.base is None and q.initBindings is None and q.prefixes == {"ex": EX}
-        assert q.copy(prefixes=None).prefixes is None
+        c = q.copy(base="http://other.example/", prefixes={"zz": "http://other.example/"}, initBindings={"o": EX.Acme})
+        assert c.base == "http://other.example/" and c.prefixes == {"zz": "http://other.example/", "ex": str(EX)} and c.initBindings == {"o": EX.Acme}  # the text's own line joins
+        assert q.base is None and q.initBindings is None and q.prefixes == {"ex": str(EX)}
+        assert q.copy(prefixes=None).prefixes == {"ex": str(EX)}  # what the text declares
 
     def test_copy_with_new_text_is_checked_and_separate(self):
         import pytest

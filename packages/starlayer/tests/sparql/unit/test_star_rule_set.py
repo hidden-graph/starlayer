@@ -372,9 +372,9 @@ class TestCopy:
         rules = StarRuleSet(ANC, base=EX, prefixes=ns, entailment=mine, data_graph=graph)
         same = rules.copy()
         assert same == rules and same.text == rules.text == ANC
-        assert (same.base, same.prefixes, same.entailment, same.data_graph) == (EX, ns, mine, graph)
+        assert (same.base, dict(same.prefixes), same.entailment, same.data_graph) == (EX, ns, mine, graph)
         changed = rules.copy(base="http://other/", prefixes={"o": "http://o/"}, entailment=None, data_graph=None)
-        assert (changed.base, changed.prefixes, changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/"}, frozenset(), None)
+        assert (changed.base, dict(changed.prefixes), changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/", "ex": EX}, frozenset(), None)
 
     def test_the_mapping_is_copied_and_the_graph_shared(self):
         graph, ns = _graph(), {"ex": EX}
@@ -406,7 +406,7 @@ class TestCopy:
 class TestRepr:
     def test_the_start_of_the_text_the_rule_count_and_the_names_of_the_parameters_set(self):
         text = "PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } WHERE { ?p ex:parentOf ?c }"
-        rules = StarRuleSet(text, base=EX, prefixes={"ex": EX})
+        rules = StarRuleSet(text, base=EX, prefixes={"other": EX})  # a set that is more than the text's own PREFIX lines is named
         assert repr(rules) == "StarRuleSet('PREFIX ex: <http://example.org/> RULE { ?c ex:childOf ?p } W...', 1 rule, base, prefixes)"
 
     def test_a_short_text_is_whole_and_rules_are_counted(self):
@@ -515,4 +515,4 @@ class TestPrefixesResolvedWhenMade:
     def test_to_dict_lists_base_and_init_ns(self):
         shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}).to_dict()
         assert shown["base"] == EX and shown["prefixes"] == {"ex": EX}
-        assert StarRuleSet(ANC).to_dict()["prefixes"] is None
+        assert StarRuleSet(ANC).to_dict()["prefixes"] == {"ex": EX}  # the text's own PREFIX line, added to the rule set's set

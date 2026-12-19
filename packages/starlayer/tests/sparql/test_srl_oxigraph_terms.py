@@ -133,13 +133,13 @@ def test_ruleset_to_tree_into_an_oxgraph_adds_no_prefixes(ruleset):
 
 def test_default_empty_prefix_is_kept():
     rules = srl.StarRuleSet(f"PREFIX : <{EX}> RULE {{ ?x :q ?v }} WHERE {{ ?x :hasVulnerability ?v }}")
-    assert rules._declared == {"": EX}
+    assert rules.prefixes == {"": EX}
     assert dict(rules.infer(_graph()).prefixes)[""] == EX
 
 
 def test_ruleset_prefixes_do_not_affect_equality():
     a = srl.StarRuleSet(RULES)
     b = srl.StarRuleSet(RULES.replace("ex:", "e:"))
-    assert a._declared == {"ex": EX}
-    assert b._declared == {"e": EX}
+    assert a.prefixes == {"ex": EX}
+    assert b.prefixes == {"e": EX}
     assert a == b

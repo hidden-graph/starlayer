@@ -9,7 +9,7 @@ text uses and nothing else resolved. They are then fixed; changing the graph or 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import pyoxigraph as ox
@@ -102,3 +102,26 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
             error.args = (f"{error}: {_looked_in(parameter)}",)  # the parser's own error, with its line, column and cause, naming the ways to declare it
             raise
     return found
+
+
+def held_prefixes(value: Any, declared: Mapping[str, str], what: str = "prefixes") -> StarPrefixSet:
+    """The set a query or rule set holds for ``value`` (what ``prefixes=`` or an assignment gave), as a graph holds one (``graph.core._as_prefixes``).
+
+    A ``StarPrefixSet`` (or the view of one) is SHARED: the result is a read-only view that reads it live, and ``declared`` is not added to it. A mapping,
+    pairs or ``None`` give a new INTERNAL set made from a copy of them (the caller's mapping is not held or changed) to which the prefixes the text
+    declares (``declared``) are added: a prefix the text declares replaces a binding of the same name. A value that is not a mapping of text
+    prefix names to namespaces is a ``TypeError``; a prefix or namespace that is not valid is a ``ValueError``."""
+    from starlayer.graph.core import _as_prefixes
+    from .star_query import _check_mapping
+
+    if not isinstance(value, StarPrefixSet) and value is not None:
+        if not isinstance(value, Mapping) and isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
+            try:
+                value = dict(value)
+            except (TypeError, ValueError):
+                raise TypeError(f"{what} given as pairs must be (prefix, namespace) pairs, not {value!r}") from None
+        _check_mapping("prefixes", value)
+    held = _as_prefixes(value, what)
+    if not held.readonly:
+        held.update(declared)
+    return held

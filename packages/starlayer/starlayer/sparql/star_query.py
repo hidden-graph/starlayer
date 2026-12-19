@@ -18,7 +18,9 @@ the same way; SPARQL allows extension functions named by an IRI, so the syntax c
 
 Oxigraph runs the text, so construction only checks the syntax and the prefixes (with StarLayer's own parser). A prefix the text uses
 without declaring is looked up when the object is created, in ``prefixes``, the bound graph and the default prefixes, and what is found is
-kept on the object (``found_prefixes``); one nothing has is an error then. The RDF / RDFS entailment regimes rewrite the text on each run,
+kept on the object (``found_prefixes``); one nothing has is an error then. ``prefixes`` is a ``StarPrefixSet`` as a graph's is: the object's own
+(internal, with the text's ``PREFIX`` lines added to it) when it is made from a dict, pairs or nothing, or the caller's set (shared, read-only here)
+when it is given one. The RDF / RDFS entailment regimes rewrite the text on each run,
 inside ``StarGraph.query()``.
 """
 
@@ -32,7 +34,7 @@ from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
-from starlayer.sparql.prefix_resolution import explicit_map, resolve_prefixes
+from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes
 
 _OVERRIDABLE = frozenset({"prefixes", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
 _CHECK_OVERRIDABLE = frozenset({"prefixes", "base", "custom_functions", "custom_aggregate_functions"})
@@ -71,6 +73,8 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
         from starlayer.graph.inputs import as_oxigraph
 
         as_oxigraph(value, "data_graph")
+    elif name == "prefixes":
+        held_prefixes(value, {})
     else:
         _check_mapping(name, value)
 
@@ -95,7 +99,7 @@ class StarQuery:
         text: str,
         *,
         base: str | None = None,
-        prefixes: Mapping[str, Any] | None = None,
+        prefixes: StarPrefixSet | Mapping[str, Any] | None = None,
         initBindings: Mapping[str, Any] | None = None,
         entailment: Any | None = None,
         custom_functions: Mapping[Any, Any] | None = None,
@@ -110,10 +114,14 @@ class StarQuery:
             text: The SPARQL query or update text (SPARQL 1.2, including RDF 1.2 triple-term/annotation syntax; an update may
                 hold several operations separated by ``;``).
             base: Optional base IRI, passed through to query preparation.
-            prefixes: Namespace bindings for the query (a dict, or a ``StarPrefixSet`` held by reference) - bound once here
-                rather than repeated on every :meth:`query` call (a per-call ``prefixes`` replaces them). A prefix the text uses is taken
-                from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from ``data_graph`` and then
-                from ``DEFAULT_PREFIX_SET``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
+            prefixes: Namespace bindings for the query, bound once here rather than repeated on every :meth:`query` call (a per-call
+                ``prefixes`` replaces them), held as a graph holds its prefixes. A dict, pairs or ``None`` give the object a ``StarPrefixSet`` of
+                its own (internal, made from a copy, so the caller's dict is neither held nor changed), to which the text's own ``PREFIX``
+                lines are added (one the text declares replaces a binding of the same name); ``prefixes`` is then that set, fully editable.
+                A ``StarPrefixSet`` is held as it is (shared): ``prefixes`` is then a read-only view of it that sees every change made to it,
+                every edit through the object raises ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix the
+                text uses is taken from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from
+                ``data_graph`` and then from ``DEFAULT_PREFIX_SET``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
                 when the graph or the defaults do; a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
@@ -160,10 +168,37 @@ class StarQuery:
         # Oxigraph then rejects a bad query when it runs.
         # With a custom aggregate bound the parser cannot be run (see above), so the prefixes the text uses are read from its tokens.
         parser = None if custom_aggregate_functions else (parse_sparql_update if self._is_update else parse_sparql)
-        resolved = resolve_prefixes(parser, text, base, prefixes, carried=_resolved, graph=data_graph, parameter="prefixes")
+        declared: dict[str, str] = {}
+        if parser is None:
+            from .parse_sparql import prologue_prefixes
+
+            declared.update(prologue_prefixes(text, base))
+            run = None
+        else:
+            def run(source: str, base_iri: str | None, known: dict[str, str]) -> Any:
+                declared.clear()  # a run that reads an undeclared prefix is repeated, so each run starts over
+                return parser(source, base_iri, known, declared=declared)
+
+        # the prefixes held are not looked up; a shared set is read as it is now
+        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=data_graph, parameter="prefixes")
         object.__setattr__(self, "_resolved", resolved)
+        object.__setattr__(self, "_text_prefixes", declared)
         for name, value in given.items():
             object.__setattr__(self, name, value)
+
+    @property
+    def prefixes(self) -> StarPrefixSet:
+        """The prefixes of the query, as ``StarGraph.prefixes`` are those of a graph. Given a dict, pairs or nothing (``prefixes=`` or by
+        assignment here), the object has a ``StarPrefixSet`` of its own (INTERNAL) and this is that set, fully editable; the ``PREFIX`` lines of the
+        text are added to it when the object is made and when it is assigned (one the text declares replaces a binding of the same name). Given a
+        ``StarPrefixSet``, the object holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
+        it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. A run resolves a prefix in the
+        text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one."""
+        return self._prefixes
+
+    @prefixes.setter
+    def prefixes(self, value: Any) -> None:
+        object.__setattr__(self, "_prefixes", held_prefixes(value, self._text_prefixes, "StarQuery.prefixes"))
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name in _READ_ONLY:
@@ -194,7 +229,9 @@ class StarQuery:
         if unknown:
             raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")
         values = {"base": self._base, **{name: getattr(self, name) for name in SETTABLE}, **changes}
-        for name in ("prefixes", "initBindings", "custom_functions", "custom_aggregate_functions"):
+        if "prefixes" not in changes and not self._prefixes.readonly:
+            values["prefixes"] = self._prefixes.to_dict()  # the copy gets its own set; a shared one is held as it is
+        for name in ("initBindings", "custom_functions", "custom_aggregate_functions"):
             if isinstance(values[name], Mapping):
                 values[name] = dict(values[name])
         return StarQuery(self._text if text is None else text, **values, _resolved=self._resolved)
@@ -205,7 +242,7 @@ class StarQuery:
         text = " ".join(self._text.split())
         shown = repr(text if len(text) <= 60 else text[:60] + "...")
         names = ["base"] if self._base is not None else []
-        names += [name for name in SETTABLE if getattr(self, name) is not None]
+        names += [name for name in SETTABLE if (self._prefixes != self._text_prefixes if name == "prefixes" else getattr(self, name) is not None)]
         return f"StarQuery({', '.join([shown, *names])})"
 
     @property
@@ -243,7 +280,7 @@ class StarQuery:
         return {
             "text": self._text,
             "base": self._base,
-            "prefixes": None if self.prefixes is None else {k: str(getattr(v, "value", v)) for k, v in self.prefixes.items()},
+            "prefixes": self._prefixes.to_dict(),
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
             "entailment": self._entailment_shown(),
             "custom_functions": functions(self.custom_functions),
