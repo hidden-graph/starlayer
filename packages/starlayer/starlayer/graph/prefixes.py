@@ -143,8 +143,8 @@ class StarPrefixSet(MutableMapping):
         """Remove every binding."""
         self._map.clear()
 
-    @documented(group="Change", example='from starlayer.graph import StarPrefixSet; p = StarPrefixSet({"a": "http://a/"}); p.replace({"b": "http://b/"}); dict(p)')
-    def replace(self, prefixes: Any = ()) -> None:
+    @documented(group="Change", example='from starlayer.graph import StarPrefixSet; p = StarPrefixSet({"a": "http://a/"}); p.set_prefixes({"b": "http://b/"}); dict(p)')
+    def set_prefixes(self, prefixes: Any = ()) -> None:
         """Make the set hold exactly these ``prefixes`` (a mapping or ``(prefix, namespace)`` pairs, a ``StarPrefixSet`` too) and nothing it held before. The new bindings are checked
         first, so a refused one (``ValueError``) leaves the set as it was. It changes the set in place, so every object that shares it sees the new bindings; it is how a set
         that has no name to assign to, such as ``DEFAULT_PREFIX_SET``, is given a whole mapping."""
@@ -322,7 +322,7 @@ class _PrefixView(StarPrefixSet):
     def clear(self) -> None:
         raise shared_prefixes_error()
 
-    def replace(self, prefixes: Any = ()) -> None:
+    def set_prefixes(self, prefixes: Any = ()) -> None:
         raise shared_prefixes_error()
 
     def pop(self, prefix: str, *default: Any) -> Any:
