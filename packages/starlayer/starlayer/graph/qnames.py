@@ -45,7 +45,7 @@ class WritingPrefixes(dict):
 def writing_prefixes(own: Mapping[str, Any] | None) -> Mapping[str, str]:
     """The prefixes a WRITER (``serialize``, ``to_json``, ``to_table``, ``to_csv``) abbreviates with: ``own`` (the object's own set, with any per-call override),
     then the bindings of ``DEFAULT_PREFIX_SET`` whose NAME ``own`` does not bind. Nothing is bound onto anything. When there is no default to add, ``own`` itself is
-    returned (``{}`` for ``None``), so an empty ``DEFAULT_PREFIX_SET`` changes nothing. ``qname()``, ``qname_term()`` and the rest of ``StarPrefixSet`` do not use this."""
+    returned (``{}`` for ``None``), so an empty ``DEFAULT_PREFIX_SET`` changes nothing. ``StarGraph.qname()``, ``qname_term()``, ``compute_qname()`` and ``expand_curie()`` use it too; the methods of ``StarPrefixSet`` itself do not."""
     from starlayer.graph.config import DEFAULT_PREFIX_SET
 
     own = {} if own is None else own

@@ -400,19 +400,32 @@ class _Base:
 
     @documented(group="Prefixes and names")
     def qname(self, uri: Any) -> str:
-        """The ``prefix:local`` form of an IRI, using this graph's prefixes. The graph is never changed: ``KeyError`` when no prefix fits
-        (``compute_qname()`` makes one)."""
-        return self.prefixes.qname(uri)
+        """The ``prefix:local`` form of an IRI, using this graph's prefixes and then ``DEFAULT_PREFIX_SET`` for a name the graph does not bind. The graph is
+        never changed: ``KeyError`` when no prefix fits (``compute_qname()`` makes one)."""
+        from starlayer.graph import qnames
+
+        prefix, _namespace, local = qnames.compute_qname(qnames.writing_prefixes(self.prefixes), uri, False)
+        return f"{prefix}:{local}" if prefix else local
 
     @documented(group="Prefixes and names")
     def compute_qname(self, uri: Any, generate: bool = True) -> tuple[str, str, str]:
-        """``(prefix, namespace, local)`` for an IRI, binding a new prefix when none fits and ``generate`` is true."""
-        return self.prefixes.compute_qname(uri, generate)
+        """``(prefix, namespace, local)`` for an IRI, from this graph's prefixes and then ``DEFAULT_PREFIX_SET`` (a default prefix is returned, never bound). When
+        none fits a new ``ns1``, ``ns2``, ... prefix is bound to the graph if ``generate`` is true, else ``KeyError``."""
+        from starlayer.graph import qnames
+
+        try:
+            return qnames.compute_qname(qnames.writing_prefixes(self.prefixes), uri, False)
+        except KeyError:
+            if not generate:
+                raise
+        return self.prefixes.compute_qname(uri, True)
 
     @documented(group="Prefixes and names")
     def expand_curie(self, curie: str) -> Any:
-        """The IRI of a ``prefix:local`` name, using this graph's prefixes."""
-        return self.prefixes.expand_curie(curie)
+        """The IRI of a ``prefix:local`` name, using this graph's prefixes and then ``DEFAULT_PREFIX_SET``."""
+        from starlayer.graph import qnames
+
+        return qnames.expand_curie(qnames.writing_prefixes(self.prefixes), curie)
 
     def _blank_labels(self) -> Any:
         """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
@@ -425,7 +438,7 @@ class _Base:
 
     @documented(group="Prefixes and names")
     def qname_term(self, term: Any, bnode_labels: str | None = "short") -> str:
-        """The prefixed N3 form of any term (IRI, blank node, literal, triple term) using this graph's prefixes; an IRI with no
+        """The prefixed N3 form of any term (IRI, blank node, literal, triple term) using this graph's prefixes and then ``DEFAULT_PREFIX_SET``; an IRI with no
         fitting prefix is ``<iri>``. A blank node is written with a short label (``_:b0``, ``_:b1``, ... in the order the graph first wrote them; the same
         node has the same label in ``to_table()`` and ``to_json()`` of results read from this graph); ``bnode_labels=None`` writes its real label. pyoxigraph
         terms have no ``n3()``: this replaces ``term.n3(namespace_manager)``, and ``str(term)`` replaces ``term.n3()``."""
@@ -435,7 +448,7 @@ class _Base:
             term = self._blank_labels().relabel(term)
         elif bnode_labels is not None:
             raise ValueError(f"bnode_labels must be 'short' or None, not {bnode_labels!r}")
-        return self.prefixes.qname_term(term)
+        return qnames.n3(qnames.writing_prefixes(self.prefixes), term)
 
     @documented(group="Prefixes and names")
     def namespaces(self) -> Iterator[tuple[str, str]]:
