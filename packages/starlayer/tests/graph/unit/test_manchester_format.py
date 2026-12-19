@@ -28,7 +28,7 @@ def test_parse_manchester_gives_the_ontology_class_and_subclass_triples():
 def test_manchester_round_trip_and_alias_and_file(tmp_path):
     g = StarGraph().parse(data=TEXT, format="omn")
     out = g.serialize(format="manchester")
-    assert "Class: <http://example.org/A>" in out and "SubClassOf: <http://example.org/B>" in out
+    assert "Prefix: ex: <http://example.org/>" in out and "Class: ex:A" in out and "SubClassOf: ex:B" in out  # the document's Prefix: line is now the graph's
     assert isomorphic(StarGraph().parse(data=out, format="manchester"), g)
     path = tmp_path / "o.omn"
     g.serialize(path, format="manchester")

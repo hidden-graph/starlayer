@@ -252,6 +252,16 @@ class StarPrefixSet(MutableMapping):
         return qnames.expand_curie(qnames.writing_prefixes(self), curie)
 
     @documented(group="Names")
+    def namespace(self, prefix: str) -> Any:
+        """The ``Namespace`` of ``prefix``, from this map and then ``DEFAULT_PREFIX_SET``: ``prefixes.namespace("ex").alice`` is the IRI that ``ex:alice`` stands for. ``KeyError`` when neither binds the prefix."""
+        from starlayer.graph.namespaces import Namespace
+
+        found = qnames.writing_prefixes(self).get(prefix)
+        if found is None:
+            raise KeyError(f"no namespace is bound for the prefix {prefix!r}")
+        return Namespace(str(found))
+
+    @documented(group="Names")
     def qname_term(self, term: Any) -> str:
         """The Turtle form of any term with its IRIs abbreviated by this map and then ``DEFAULT_PREFIX_SET`` (``ex:alice``, ``"5"^^xsd:integer``, ``_:b0``); an IRI no namespace fits stays ``<iri>``. The map is never changed."""
         return qnames.n3(qnames.writing_prefixes(self), term)

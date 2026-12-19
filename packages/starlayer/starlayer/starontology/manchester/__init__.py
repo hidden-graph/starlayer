@@ -552,7 +552,7 @@ def _find_root(graph: Graph) -> BNode:
     return root
 
 
-def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = None) -> Any:
+def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = None, *, prefixes: Any = None) -> Any:
     """Parse Manchester Syntax text straight to its ``manch:``-encoded
     syntax tree.
 
@@ -567,6 +567,10 @@ def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = Non
         base: Base IRI for resolving relative IRIs, if any.
         tree_graph: Write the tree into this graph instead of a fresh one - an ``StarGraph`` (or ``StarDataset`` / ``pyoxigraph.Store``)
             gets pyoxigraph terms and the ``manch:`` prefix. ``None`` (the default) builds a fresh ``StarGraph``.
+        prefixes: A ``StarPrefixSet`` or a mapping of prefix to namespace. A prefix a name uses is read from the document's own ``Prefix:``
+            lines first, then from here, then from ``DEFAULT_PREFIX_SET``; neither is changed or bound. The tree holds each prefix taken from
+            here or the defaults as a ``manch:PrefixDeclaration``, as if the text had declared it, so ``tree_to_manchester`` writes text that
+            parses alone.
 
     Returns:
         ``tree_graph`` if given, otherwise a fresh ``StarGraph``, holding exactly one ``manch:OntologyDocument`` tree.
@@ -575,7 +579,7 @@ def manchester_to_tree(text: str, base: str | None = None, tree_graph: Any = Non
         from starlayer.graph.core import StarGraph
 
         tree_graph = StarGraph()
-    tree = _manchester_to_tree_graph(text, base)
+    tree = _manchester_to_tree_graph(text, base, prefixes)
     if _holds_document(tree_graph):
         raise ValueError("the graph already holds a manch:OntologyDocument: a graph holds one Manchester syntax tree, parse into a fresh graph")
     tree_graph.bind("manch", str(MANCH))
@@ -597,17 +601,18 @@ def _holds_document(graph: Any) -> bool:
     raise TypeError(f"expected a StarGraph, StarDataset or pyoxigraph Store, not {type(graph).__name__}")
 
 
-def _manchester_to_tree_graph(text: str, base: str | None) -> Graph:
+def _manchester_to_tree_graph(text: str, base: str | None, prefixes: Any = None) -> Graph:
     from starlayer.graph.core import StarGraph
     from starlayer.graph.manchester.parser import (
         _Cursor,
         _tokenize,
+        fallback_prefixes,
         run_guarded,
     )
 
     class _SyntaxTreeCursor(_Cursor):
-        def __init__(self, tokens, base):
-            super().__init__(tokens, base)
+        def __init__(self, tokens, base, fallback=()):
+            super().__init__(tokens, base, fallback)
             self.syntax_tree_graph = StarGraph()
             self.syntax_tree_graph.bind('manch', str(MANCH))
             self._prefix_nodes = []
@@ -683,7 +688,7 @@ def _manchester_to_tree_graph(text: str, base: str | None) -> Graph:
             g = self.syntax_tree_graph
             _encode_annotations(g, self._misc_nodes[-1], annotations)
 
-    cur = _SyntaxTreeCursor(_tokenize(text), base)
+    cur = _SyntaxTreeCursor(_tokenize(text), base, fallback_prefixes(prefixes))
     run_guarded(_run_top_level, cur)
 
     g = cur.syntax_tree_graph

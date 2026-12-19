@@ -422,6 +422,11 @@ class _Base:
         """The IRI of a ``prefix:local`` name, using this graph's prefixes and then ``DEFAULT_PREFIX_SET``."""
         return self.prefixes.expand_curie(curie)
 
+    @documented(group="Prefixes and names")
+    def namespace(self, prefix: str) -> Any:
+        """The ``Namespace`` of ``prefix``, from this graph's prefixes and then ``DEFAULT_PREFIX_SET``; ``KeyError`` when neither binds it."""
+        return self.prefixes.namespace(prefix)
+
     def _blank_labels(self) -> Any:
         """The short blank-node labels of this graph (``b0``, ``b1``, ...), shared by ``qname_term`` and by the results and reports read from the graph."""
         labels = self.__dict__.get("_blanks")
@@ -817,7 +822,7 @@ class _Base:
     def _parse_manchester(self, kw: dict[str, Any], hint: str | None, base: str | None) -> Any:
         """OWL 2 Manchester Syntax: the parser (``parsers/manchester_parser.py``) is independent of the store and builds the
         triples, which are added here. It has no named graphs, so a dataset gets them in its default graph."""
-        from starlayer.graph.manchester.parser import parse_manchester
+        from starlayer.graph.manchester.parser import parse_manchester_declared
 
         if "path" in kw:
             with open(kw["path"], encoding="utf-8") as fh:
@@ -826,7 +831,12 @@ class _Base:
         else:
             raw = kw["input"].read() if hasattr(kw["input"], "read") else kw["input"]
             text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
-        self.extend(list(parse_manchester(text, base=base)))
+        triples, declared = parse_manchester_declared(text, base, self.prefixes)
+        self.extend(triples)
+        held = self.prefixes
+        if not held.readonly:  # as for Turtle: every prefix the document declares is added, one the graph binds already is kept, a shared set is never written
+            for p, n in declared.items():
+                held.bind(p, n, override=False)
         return self
 
     @documented(group="Parse and write", see="07.01", example='g.serialize(format="turtle")')
@@ -835,7 +845,7 @@ class _Base:
                   encoding: str = "utf-8", bnode_labels: str | None = None) -> str | None:
         """Write the graph. ``destination`` None returns a ``str``; a path or file object is written and ``None`` returned.
         Prefixes are the graph's own plus ``prefixes`` (the per-call override), then, for a name neither binds, ``DEFAULT_PREFIX_SET`` (Turtle, TriG
-        and RDF/XML; never bound onto the graph). Only the prefixes the output uses are declared (``only_used=False`` declares every prefix the graph
+        RDF/XML and Manchester; never bound onto the graph). Only the prefixes the output uses are declared (``only_used=False`` declares every prefix the graph
         binds, Turtle and TriG); a default prefix is declared only when the output uses it, after the own ones. ``rdf_version="1.1"`` exports through ``starlayer.graph.interop`` (the basic encoding of
         triple terms), so the output contains no triple term.
 

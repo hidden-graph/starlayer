@@ -191,14 +191,18 @@ def term_kind(term: Any) -> str:
 def parse_term(text: str, prefixes: Mapping[str, str] | None = None) -> Any:
     """The term Turtle 1.2 text denotes: ``<http://e/x>``, ``"text"``, ``"text"@en``, ``"text"@ar--rtl``, ``"1"^^<...#integer>``, ``5``,
     ``true``, ``_:b0`` or a triple term ``<<( s p o )>>``. A prefixed name (``ex:alice``, ``xsd:integer`` inside a typed literal) is
-    resolved with ``prefixes`` (prefix to namespace IRI) and is an error without one.
+    resolved with ``prefixes`` (prefix to namespace IRI; a ``StarPrefixSet`` too), then with ``DEFAULT_PREFIX_SET`` for a name ``prefixes`` does not give, and is an
+    error when neither has it. Neither is changed.
 
     A ``FormatError`` (kind ``"rdf"``, context says it is a term) for text that is not exactly one term; ``TypeError`` for a ``text`` that is not a ``str``."""
     if not isinstance(text, str):
         raise TypeError(f"parse_term() needs a str, not {type(text).__name__}")
     if not text.strip():
         raise FormatError(f"not a term: {text!r}", kind="rdf", why="empty text", context="term text")
-    head = "".join(f"@prefix {p}: <{n}> .\n" for p, n in (prefixes or {}).items() if _PREFIX_NAME.fullmatch(p))
+    from starlayer.graph.config import DEFAULT_PREFIX_SET
+
+    known = {**{str(p): str(n) for p, n in DEFAULT_PREFIX_SET.items()}, **{str(p): str(n) for p, n in (prefixes or {}).items()}}
+    head = "".join(f"@prefix {p}: <{n}> .\n" for p, n in known.items() if _PREFIX_NAME.fullmatch(p))
     document = f"{head}<urn:x-starlayer:s> <urn:x-starlayer:p> {text.strip()} ."
     try:
         quads = list(ox.parse(document, format=ox.RdfFormat.TURTLE, rename_blank_nodes=False))

@@ -78,9 +78,9 @@ enforces that this one deliberately doesn't). The completeness suite
 tests/starontology/manchester_conformance/ checks all of this against the
 W3C grammar and the OWL API.
 
-Also deliberately unsupported: any use of a name under the default `:`
-prefix without an explicit `Prefix: :` declaration for it (no implicit
-ontology-IRI-based default is guessed).
+A prefix a name uses is read from the document's `Prefix:` lines, then the
+prefixes given to the parser (the graph's), then `DEFAULT_PREFIX_SET`; the
+default `:` prefix included. No implicit ontology-IRI-based default is guessed.
 """
 
 from __future__ import annotations
@@ -411,10 +411,12 @@ def _tokenize(text):
 # ---------------------------------------------------------------------------
 
 class _Cursor:
-    def __init__(self, tokens, base):
+    def __init__(self, tokens, base, fallback=()):
         self.tokens = tokens
         self.pos = 0
-        self.prefixes = dict(_DEFAULT_PREFIX_SET)
+        self.prefixes = dict(_DEFAULT_PREFIX_SET)  # the spec's predeclared prefixes, then the document's own Prefix: lines over them
+        self.declared = {}  # the document's own Prefix: lines, in order
+        self.fallback = tuple(fallback)  # mappings read, in order, for a prefix the document does not declare
         self.base = base
         self.triples = []
         self._declared = None
@@ -548,15 +550,27 @@ class _Cursor:
 
     # -- name resolution ---------------------------------------------------
 
+    def namespace_of(self, prefix):
+        """The namespace text for ``prefix`` (the document, the spec's predeclared four, then each fallback mapping), or None."""
+        if prefix in self.prefixes:
+            return self.prefixes[prefix]
+        for mapping in self.fallback:
+            if prefix in mapping:
+                return str(mapping[prefix])
+        return None
+
     def resolve_prefixed(self, prefix, local, tok=None):
-        if prefix not in self.prefixes:
+        namespace = self.namespace_of(prefix)
+        if namespace is None:
             self.error(
-                f'unknown prefix {prefix!r} - no matching Prefix: directive '
-                f'(the default ":" prefix must be declared explicitly too; '
-                f"it isn't guessed from the ontology IRI)",
+                f'unknown prefix {prefix!r}: declare it with a Prefix: line in the document, bind it on the graph the document is parsed into, '
+                f"or add it to DEFAULT_PREFIX_SET (the default ':' prefix is not guessed from the ontology IRI)",
                 tok=tok,
             )
-        return self.iri(self.prefixes[prefix] + local, tok)
+        if prefix not in self.prefixes:  # read from a fallback: a tree records it as a declaration, so its text parses alone
+            self.prefixes[prefix] = namespace
+            self.record_prefix(prefix, namespace)
+        return self.iri(namespace + local, tok)
 
     def iri(self, text, tok=None):
         """A ``NamedNode``; an IRI pyoxigraph rejects (a relative one with no base, a space) is a syntax error."""
@@ -660,10 +674,11 @@ class _Cursor:
             return None
         text = tok['text']
         prefix, local = text.split(':', 1) if ':' in text else ('', text)
-        if prefix not in self.prefixes:
+        namespace = self.namespace_of(prefix)
+        if namespace is None:
             return None
         try:
-            return URIRef(self.prefixes[prefix] + local)
+            return URIRef(namespace + local)
         except ValueError:
             return None
 
@@ -1632,6 +1647,7 @@ def _run_top_level(cur):
             if iri_tok['kind'] != 'IRI':
                 cur.error('expected an <IRI> for the Prefix: declaration')
             cur.prefixes[prefix] = iri_tok['text']
+            cur.declared[prefix] = iri_tok['text']
             cur.record_prefix(prefix, iri_tok['text'])
         elif word == 'Ontology:':
             if saw_ontology:
@@ -1711,7 +1727,16 @@ def run_guarded(fn, *args):
         raise ExecutionError('class expression nested too deeply to parse', kind='limit', context='Manchester syntax parse nesting depth') from None
 
 
-def parse_manchester(text: str, base: str = None) -> list:
+def fallback_prefixes(prefixes=None) -> tuple:
+    """The mappings a document's undeclared prefixes are read from: ``prefixes`` (checked as the Turtle path checks it; a ``StarPrefixSet`` is read
+    live and never written), then ``DEFAULT_PREFIX_SET``."""
+    from starlayer.graph.config import DEFAULT_PREFIX_SET
+    from starlayer.sparql.prefix_resolution import held_prefixes
+
+    return (held_prefixes(prefixes, {}), DEFAULT_PREFIX_SET)
+
+
+def parse_manchester(text: str, base: str = None, prefixes=None) -> list:
     """Parse Manchester OWL Syntax text and return a list of (s, p, o)
     triples.
 
@@ -1720,6 +1745,9 @@ def parse_manchester(text: str, base: str = None) -> list:
         base: Seeds resolution of the `Ontology: <iri>` header and any
             other relative IRIs, the same role every other
             starlayer.graph parser's base argument plays.
+        prefixes: A ``StarPrefixSet`` or a mapping of prefix to namespace. A prefix a name uses is read from the document's own ``Prefix:``
+            lines first (the spec's predeclared owl, rdf, rdfs and xsd stand behind them), then from here, then from ``DEFAULT_PREFIX_SET``;
+            neither is changed. ``StarGraph.parse`` passes the graph's set and adds the document's own lines to it afterwards.
 
     Returns:
         A list of (s, p, o) triples (pyoxigraph terms -
@@ -1730,6 +1758,12 @@ def parse_manchester(text: str, base: str = None) -> list:
             tokenizer knows them); a SWRL ``Rule:`` is one too, with ``context`` saying so.
         ExecutionError: (kind "limit") A class expression nested too deeply for Python's stack.
     """
-    cur = _Cursor(_tokenize(text), base)
+    return parse_manchester_declared(text, base, prefixes)[0]
+
+
+def parse_manchester_declared(text: str, base: str = None, prefixes=None) -> tuple:
+    """``parse_manchester`` that also returns the prefixes the document's own ``Prefix:`` lines declared (prefix to namespace, in order), as
+    ``(triples, declared)``; ``StarGraph.parse`` adds them to the graph's own prefixes once the parse has succeeded."""
+    cur = _Cursor(_tokenize(text), base, fallback_prefixes(prefixes))
     run_guarded(_run_top_level, cur)
-    return cur.triples
+    return cur.triples, dict(cur.declared)

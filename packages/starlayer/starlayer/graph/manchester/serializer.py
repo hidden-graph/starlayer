@@ -173,7 +173,9 @@ _ENTITY_TYPES = {
 def _namespace_pairs(graph):
     """``(namespace IRI, prefix)`` for the graph's bound prefixes, plus ``owl``, ``rdf``, ``rdfs`` and ``xsd`` unless the graph
     binds those prefixes or namespaces itself (the parser declares them by default, so the output reads back)."""
-    bound = [(str(ns), prefix) for prefix, ns in graph.namespaces()]
+    from starlayer.graph import qnames
+
+    bound = [(str(ns), prefix) for prefix, ns in qnames.writing_prefixes(graph.prefixes).items()]  # the graph's own, then the defaults it does not bind
     have_ns = {ns for ns, _ in bound}
     have_prefix = {prefix for _, prefix in bound}
     for prefix, vocab in (('owl', OWL), ('rdf', RDF), ('rdfs', RDFS), ('xsd', XSD)):
