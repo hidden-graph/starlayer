@@ -6,11 +6,11 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 23 guides, in the table below.
+- **Not yet Good:** 24 guides, in the table below.
 
-**Signed Off (14 of 46):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
+**Signed Off (14 of 47):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
 
-**Good (9 of 46):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (9 of 47):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
 *Changed after sign-off, 2026-12-19: 03.01 to 03.04 now fill `DEFAULT_PREFIX_SET` in their setup and drop `prefixes=`, `PREFIX` lines and `@prefix` lines except where a section teaches them (reviewed in one review copy; 03.03.7 checks an undeclared `q:`). Earlier: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
 
@@ -41,6 +41,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
 | Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
 | Appendix F Building an imports loader | Medium | New 2026-12-19, runs clean, not yet reviewed. |
+| 01.03 Using help() | Medium | Added 2026-12-19 from another session, runs clean, not yet reviewed. |
 
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
 
@@ -101,6 +102,7 @@ Cross-cutting:
 |---|---|---|---|---|
 | 01.01 Getting started | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 01.02 Working with prefixes | 2026-12-19 | 2026-12-19 | yes | Good |
+| 01.03 Using help() | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
 | 02.01 Graphs | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
