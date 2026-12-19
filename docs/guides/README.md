@@ -59,6 +59,7 @@ Standalone reference notebooks that don't fit the numbered guide sequence above 
 - **[Appendix C: OWL 2 Manchester Syntax reference](appendix-c-owl-2-manchester-syntax-reference.ipynb)** - every Manchester Syntax construct, what it means, and the RDF it produces.
 - **[Appendix D: How StarLayer classifies errors](appendix-d-how-starlayer-classifies-errors.ipynb)** - the error classes and kinds in plain terms, how to catch them, what changed from the earlier release, and the open questions about the scheme.
 - **[Appendix E: Objects as dicts, JSON and tables](appendix-e-objects-as-dicts-json-and-tables.ipynb)** - `to_dict()`, `to_json()` and `to_table()`: what each writes, their options, and which objects have them.
+- **[Appendix F: Building an imports loader](appendix-f-building-an-imports-loader.ipynb)** - what an `imports_loader` is given and returns, a loader that reads a folder with an allow-list, one loader for graphs and rules, and what happens when an import cannot be supplied.
 
 ## Related project documentation
 

@@ -52,7 +52,8 @@
       "docs/guides/appendix-b2-complex-dl-reasoning-example.ipynb",
       "docs/guides/appendix-c-owl-2-manchester-syntax-reference.ipynb",
       "docs/guides/appendix-d-how-starlayer-classifies-errors.ipynb",
-      "docs/guides/appendix-e-objects-as-dicts-json-and-tables.ipynb"
+      "docs/guides/appendix-e-objects-as-dicts-json-and-tables.ipynb",
+      "docs/guides/appendix-f-building-an-imports-loader.ipynb"
     ],
     "markdown": []
   },

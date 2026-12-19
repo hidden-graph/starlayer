@@ -6,13 +6,13 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 22 guides, in the table below.
+- **Not yet Good:** 23 guides, in the table below.
 
-**Signed Off (14 of 45):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
+**Signed Off (14 of 46):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
 
-**Good (9 of 45):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (9 of 46):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
 
-*Changed after sign-off, 2026-12-19, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
+*Changed after sign-off, 2026-12-19: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
 
 ### Guides not yet Good
 
@@ -40,6 +40,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Appendix C OWL 2 Manchester syntax reference | Medium | Constructs not covered (`Ontology:`, `Import:`, `inverse`, ...); unexplained fidelity warning (cell 37); `PositiveInt` defined as `>= 0`; no limits note. |
 | Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
 | Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
+| Appendix F Building an imports loader | Medium | New 2026-12-19, runs clean, not yet reviewed. |
 
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
 
@@ -143,6 +144,7 @@ Cross-cutting:
 | Appendix C OWL 2 Manchester syntax reference | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix D How StarLayer classifies errors | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix E Objects as dicts, JSON and tables | 2026-12-13 | 2026-12-11 | yes |Minor issues |
+| Appendix F Building an imports loader | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
 
 ## Narrative status
 
@@ -251,6 +253,8 @@ Cross-cutting:
 **Appendix D How StarLayer classifies errors** (Medium, minor issues). Explains `StarLayerError`, `FormatError`, `ShapeError`, `ExecutionError` and `EndpointError` with `KINDS`, `reraise_unless` and an `except` cascade; outputs match. `to_dict()` and `to_json()` on errors are not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds are only listed; the setup has two helpers before the first idea.
 
 **Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()`, `to_table()` and `to_csv()` (the cells of `to_table()` as CSV text, for a spreadsheet; E.3); the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
+
+**Appendix F Building an imports loader** (Medium, new 2026-12-19). What an `imports_loader` receives (a `NamedNode`, and `kind` when its signature declares it) and returns (a `StarGraph` for `"graph"`, rule text or a `StarRuleSet` for `"rules"`, `None` for an IRI it does not supply), a loader that reads a folder and refuses every IRI outside an allow-list, one loader for graphs and rules, and the `ExecutionError` of kind `"import"` for `None` and for a loader that raises. It does not show a loader that fetches over HTTP. Not yet reviewed by the maintainer.
 
 ## Next steps
 

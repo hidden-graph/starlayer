@@ -30,8 +30,8 @@ nl:01.01-6f4c59ad a slkg:NotebookExample ;
 nl:02.01-3f4f3ecb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "3f4f3ecb" ;
-    slkg:cellHash "4919eb1a140ebe35" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "c44e59c00e3facec" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Builds a graph with a triple term and a reifier and shows it serialized, the basic way to see a graph's contents." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.serialize" .
@@ -39,8 +39,8 @@ nl:02.01-3f4f3ecb a slkg:NotebookExample ;
 nl:02.01-7334cc46 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.01-graphs.ipynb" ;
     slkg:cellId "7334cc46" ;
-    slkg:cellHash "67cdf318dc2f8f4a" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "cd4d9df267e759ce" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Lists the reifiers of a triple term, the triple terms that have a reifier and a reifier's annotations with reifiers(), reified_triples() and annotations()." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.reifiers",
@@ -50,8 +50,8 @@ nl:02.01-7334cc46 a slkg:NotebookExample ;
 nl:02.02-122b54fa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.02-working-with-datasets.ipynb" ;
     slkg:cellId "122b54fa" ;
-    slkg:cellHash "99fe35462c941dcf" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "242c9d0f4838fd39" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Creates a StarDataset and adds two named graphs to it." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core.StarDataset" .
@@ -59,8 +59,8 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
     slkg:cellId "2c6151e0" ;
-    slkg:cellHash "7d6dfd985a306b36" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "519e24f740029a67" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Runs infer() with the RDF entailment regime and shows the graph before and after." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.infer" .
@@ -231,8 +231,8 @@ nl:06.04-2957fd17 a slkg:NotebookExample ;
 nl:02.08-92f83318 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.08-owl-2-manchester-syntax.ipynb" ;
     slkg:cellId "92f83318" ;
-    slkg:cellHash "c342f3efbe2319c6" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "6324da964a8f8943" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Writes a graph back as Manchester Syntax with serialize(format='manchester'), before and after adding a restriction parsed from Turtle." ;
     slkg:demonstratesIdentifier
         "starlayer.starontology.manchester.__init__" .
@@ -311,8 +311,8 @@ nl:02.04-6b0401b3 a slkg:NotebookExample ;
 nl:02.04-b720f67c a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c12" ;
-    slkg:cellHash "f7aed917672b3335" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "d75825b85a81f533" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Writes an RDF list with add_list, removes its list nodes with remove_list and replaces it with set_list, reading the members back with items." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rdflist.add_list",
@@ -331,8 +331,8 @@ nl:02.04-a2e50006 a slkg:NotebookExample ;
 nl:02.05-86299ef1 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "86299ef1" ;
-    slkg:cellHash "b0f8c5d4f43726bb" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "ac13d5a48732e25d" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Takes the difference of two graphs as a GraphDelta, shows it as JSON, applies it, undoes it and combines it with a later delta." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.delta.diff" .
@@ -340,8 +340,8 @@ nl:02.05-86299ef1 a slkg:NotebookExample ;
 nl:02.04-33753b85 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c19" ;
-    slkg:cellHash "955487fb4c702b88" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "3a0c1db732a3adc2" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Profiles a graph: classes with counts and the properties their instances use." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.profile.profile" .
@@ -441,17 +441,17 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
 nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
     slkg:cellId "n204c17" ;
-    slkg:cellHash "55d278cb8a1f47bd" ;
+    slkg:cellHash "92e317fb91b836fa" ;
     slkg:reviewedOn "2026-12-19"^^xsd:date ;
-    rdfs:comment "Adds prefixes with the constructor, bind and parse, removes one with unbind and fills the default prefix set, whose prefixes every object uses without binding them." ;
+    rdfs:comment "Adds prefixes with the constructor, bind and parse, and removes one with unbind." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.unbind" .
 
-nl:02.04-a2e50007 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
-    slkg:cellId "n204c18" ;
-    slkg:cellHash "03e505d4a228a1b8" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+nl:01.02-n102c19 a slkg:NotebookExample ;
+    slkg:notebookPath "docs/guides/01.02-working-with-prefixes.ipynb" ;
+    slkg:cellId "n102c19" ;
+    slkg:cellHash "c3f7fe4a4dc899b8" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Lists the bound and used prefixes, expands a prefixed name, splits an IRI into its parts and writes a term with the graph's prefixes." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.expand_curie",
@@ -460,8 +460,8 @@ nl:02.04-a2e50007 a slkg:NotebookExample ;
 nl:02.05-a2e5000d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "a2e5000d" ;
-    slkg:cellHash "1e6ec89f59e8c7db" ;
-    slkg:reviewedOn "2026-12-17"^^xsd:date ;
+    slkg:cellHash "2b66fea8104c72c5" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Pairs the blank nodes of a changed graph with those of the original so that diff finds only the real change." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.bnode_align.align_blank_nodes" .
@@ -488,8 +488,8 @@ nl:02.05-f1925477 a slkg:NotebookExample ;
 nl:02.05-df2eca05 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "df2eca05" ;
-    slkg:cellHash "481eec63c6eb4eed" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "76fe3f83c723dbe2" ;
+    slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Skolemizes blank nodes into IRIs under an authority you choose, and turns them back into blank nodes with de_skolemize." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.rewrite.skolemize",
