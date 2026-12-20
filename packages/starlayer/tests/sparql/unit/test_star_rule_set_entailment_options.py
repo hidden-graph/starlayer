@@ -71,7 +71,7 @@ class TestOptionsBoundAndOverridden:
         shown = rules.to_dict()
         assert rules.entailment is settings
         assert shown["entailment"] == {
-            "entailment": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
+            "regimes": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
             "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"], "ignore_imports": True,
         }
         assert shown["entailment"]["imports_loader"].endswith("<lambda>")
@@ -88,7 +88,7 @@ class TestOptionsBoundAndOverridden:
         rules = StarRuleSet(SEEN)
         assert rules.entailment is star_entailment.resolve(None)
         settings = rules.entailment
-        assert (settings.entailment, settings.ont_graph, settings.timeout, settings.ignore_imports) == (frozenset(), None, None, None)
+        assert (settings.regimes, settings.ont_graph, settings.timeout, settings.ignore_imports) == (frozenset(), None, None, None)
         assert (settings.engine, settings.cache, settings.imports_loader) == ("hermit", "auto", None)
         assert rules.to_dict()["entailment"] == StarEntailment().to_dict()
         assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"))
@@ -124,10 +124,9 @@ class TestOptionsBoundAndOverridden:
         assert len(rules.infer(g, entailment=None)) == 0  # None: no regime, and none of the bound object's settings
 
     def test_a_bad_setting_is_refused_when_the_object_is_made(self):
-        with pytest.raises(ValueError, match="engine='rustdl' is only meaningful for the OWL-Direct"):
-            StarEntailment(ENTAILMENT.RDFS, engine="rustdl")
-        with pytest.raises(ValueError, match="timeout=5 is only meaningful for the OWL-Direct"):
-            StarEntailment(ENTAILMENT.RDFS, timeout=5)
+        with pytest.raises(ValueError, match="Unsupported engine 'bogus'"):
+            StarEntailment(ENTAILMENT.RDFS, engine="bogus")
+        StarEntailment(ENTAILMENT.RDFS, engine="rustdl", timeout=5)  # ignored without OWL-Direct, not an error
         with pytest.raises(ValueError, match="cache must be one of"):
             StarEntailment(cache="bogus")
         for name in ("ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"):
@@ -306,12 +305,12 @@ class TestAgreesWithGraphInfer:
 
 
 class TestInferTimeoutAndCache:
-    def test_timeout_none_is_the_default_and_a_timeout_without_owl_direct_is_an_error(self):
+    def test_timeout_none_is_the_default_and_a_timeout_without_owl_direct_is_ignored(self):
         g = _animals()
-        assert len(g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=None), mode="delta")) > 0
-        for bad in (5, 120.0):
-            with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct entailment regime"):
-                g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=bad))
+        expected = g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=None), mode="delta")
+        assert len(expected) > 0
+        for ignored in (5, 120.0):
+            assert set(g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=ignored), mode="delta")) == set(expected)
 
     def test_a_bad_timeout_for_owl_direct_is_passed_to_the_reasoner(self):
         pytest.importorskip("starlayer_reasoning")

@@ -384,14 +384,12 @@ class TestEntailmentOwlRl:
             with pytest.raises(ValueError, match="cache must be one of"):
                 list(_graph().query(_QUERY, entailment=StarEntailment(regime, cache="bogus")))
 
-    def test_engine_and_timeout_rejected_for_other_regimes(self):
-        # the object words the rule as SHACL does ("the OWL-Direct entailment regime"); with no regime at all it checks nothing (query()
-        # used to refuse engine= and timeout= even then)
+    def test_engine_and_timeout_are_ignored_for_other_regimes(self):
+        # the settings do nothing for a set without OWL-Direct, so the answer is the one without them
         for regime in (ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]):
-            with pytest.raises(ValueError, match="only meaningful for the OWL-Direct entailment regime"):
-                _graph().query(_QUERY, entailment=StarEntailment(regime, engine="rustdl"))
-            with pytest.raises(ValueError, match="only meaningful for the OWL-Direct entailment regime"):
-                _graph().query(_QUERY, entailment=StarEntailment(regime, timeout=5))
+            expected = list(_graph().query(_QUERY, entailment=regime))
+            assert list(_graph().query(_QUERY, entailment=StarEntailment(regime, engine="rustdl"))) == expected
+            assert list(_graph().query(_QUERY, entailment=StarEntailment(regime, timeout=5))) == expected
         assert list(_graph().query(_QUERY, entailment=StarEntailment(None, engine="rustdl", timeout=5))) == list(_graph().query(_QUERY))
 
     def test_a_set_of_regimes_is_accepted_and_runs_on_the_copy(self):
@@ -686,10 +684,10 @@ class TestStarQueryOnOxGraph:
         ds.parse(data=_DATA, format="turtle")
         assert _col(StarQuery(_QUERY, entailment=ENTAILMENT.RDFS).query(ds)) == _alice()
 
-    def test_timeout_is_only_meaningful_for_owl_direct_as_before(self):
+    def test_a_timeout_is_ignored_for_a_regime_that_is_not_owl_direct(self):
         g = _graph()
-        with pytest.raises(ValueError, match="only meaningful"):
-            StarQuery(_QUERY, entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).query(g)
+        expected = list(StarQuery(_QUERY, entailment=ENTAILMENT.RDFS).query(g))
+        assert list(StarQuery(_QUERY, entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).query(g)) == expected
 
     @owl_dl_extra
     @java_required

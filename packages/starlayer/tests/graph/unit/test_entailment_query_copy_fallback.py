@@ -136,9 +136,10 @@ def test_two_path_queries_share_one_copy(monkeypatch):
 
 
 @pytest.mark.parametrize("kwargs", [{"engine": "rustdl"}, {"timeout": 5}])
-def test_engine_and_timeout_still_raise_value_error(kwargs):
-    with pytest.raises(ValueError):
-        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=StarEntailment(ENTAILMENT.RDFS, **kwargs))
+def test_engine_and_timeout_are_ignored_for_a_path_query(kwargs):
+    text = P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }"
+    expected = list(_graph().query(text, entailment=ENTAILMENT.RDFS))
+    assert list(_graph().query(text, entailment=StarEntailment(ENTAILMENT.RDFS, **kwargs))) == expected
 
 
 def test_a_bad_cache_raises_for_a_path_query():

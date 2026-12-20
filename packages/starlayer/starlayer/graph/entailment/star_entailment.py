@@ -1,6 +1,6 @@
 """``StarEntailment``: the settings of an entailment regime in one object that also owns the entailed copies they make.
 
-The seven plain keywords (``entailment``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``)
+The seven plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``)
 travel together through every call that applies a regime, and the copy a regime makes is kept per store, so lifetime is decided by
 the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
 graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
@@ -29,7 +29,7 @@ from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
 
 #: the names of the settings, in the order ``to_dict()`` lists them
-SETTINGS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
 _ENGINES = ("hermit", "rustdl")
 #: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
 CACHE_MODES = ("auto", "no-refresh", "drop")
@@ -53,26 +53,18 @@ def _cache_message(cache: Any) -> str:
 
 
 def _check_combination(regimes: frozenset[str], engine: Any, timeout: Any, cache: Any) -> None:
-    """The rules that need more than one setting: ``cache`` is a known mode, and with a regime set ``engine`` and ``timeout`` only go with
-    OWL-Direct (``timeout=None`` is unset). With no regime nothing else is checked."""
+    """The rules that need more than one setting: ``cache`` is a known mode, and with OWL-Direct in the set ``engine`` is a known engine.
+    ``engine`` and ``timeout`` set with a regime set that has no OWL-Direct are ignored, not an error, so a regime can be switched on an
+    object without clearing them first (``timeout=None`` is unset)."""
     if cache not in CACHE_MODES:
         raise ValueError(_cache_message(cache))
-    if not regimes:
-        return
-    if OWL_DIRECT_REGIME in regimes:
-        if engine not in _ENGINES:
-            raise ValueError(f"Unsupported engine {engine!r}; expected one of {list(_ENGINES)}")
-        return
-    got = sorted(regimes)
-    if engine != "hermit":
-        raise ValueError(f"engine={engine!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit engine= otherwise.")
-    if timeout is not None:
-        raise ValueError(f"timeout={timeout!r} is only meaningful for the OWL-Direct entailment regime (got {got!r}) - omit timeout= otherwise.")
+    if OWL_DIRECT_REGIME in regimes and engine not in _ENGINES:
+        raise ValueError(f"Unsupported engine {engine!r}; expected one of {list(_ENGINES)}")
 
 
 def _check_value(name: str, value: Any) -> Any:
     """The setting ``name`` checked on its own (what fields can be checked without the others) and returned in its stored form."""
-    if name == "entailment":
+    if name == "regimes":
         return _regimes_of(value)
     if name == "engine":
         if value not in _ENGINES:
@@ -102,9 +94,9 @@ class StarEntailment(Showable):
     the one object to every caller that should share a closure.
 
     A bare regime or iterable of regimes is the shorthand for an object with no other setting (``resolve``), and is read-only and shared
-    per process, so ``query()`` and ``validate()`` on one graph still find one copy. Cross-field rules (engine and timeout only with
-    OWL-Direct) are checked on construction as a whole and again when a view is made, not on each assignment, because assigning field
-    by field would make any order fail somewhere.
+    per process, so ``query()`` and ``validate()`` on one graph still find one copy. ``engine`` and ``timeout`` apply to OWL-Direct only
+    and are ignored for another regime set, so ``regimes`` can be changed without clearing them. The cross-field checks (``cache``, and
+    ``engine`` with OWL-Direct) run on construction as a whole and again when a view is made, not on each assignment.
 
     ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
     read-only object whose copies live in the original's cache under their own key."""
@@ -113,7 +105,7 @@ class StarEntailment(Showable):
 
     def __init__(
         self,
-        entailment: Any = None,
+        regimes: Any = None,
         *,
         ont_graph: Any = None,
         engine: str = "hermit",
@@ -122,12 +114,12 @@ class StarEntailment(Showable):
         imports_loader: Callable[..., Any] | None = None,
         ignore_imports: bool | None = None,
     ) -> None:
-        given = dict(entailment=entailment, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
         values = {name: _check_value(name, value) for name, value in given.items()}
         self._init(values)
 
     def _init(self, values: dict[str, Any], *, frozen: str | None = None, owner: StarEntailment | None = None) -> None:
-        _check_combination(values["entailment"], values["engine"], values["timeout"], values["cache"])
+        _check_combination(values["regimes"], values["engine"], values["timeout"], values["cache"])
         object.__setattr__(self, "_values", values)
         object.__setattr__(self, "_frozen", frozen)
         object.__setattr__(self, "_owner", owner)
@@ -177,7 +169,7 @@ class StarEntailment(Showable):
         own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime that finds the data
         inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless ``_report_inconsistent`` is true
         (private: SHACL keeps the ``err:ErrorMessage`` node)."""
-        regimes = self.entailment
+        regimes = self.regimes
         if not regimes:
             return data_graph
         v = self._values
@@ -232,7 +224,7 @@ class StarEntailment(Showable):
     def __reduce__(self) -> Any:
         """Pickled by its settings alone: the kept copies, the lock and the weak maps are not carried, so the loaded object starts with none.
         A shared default loads as that default again; a ``with_extra_regimes`` snapshot loads read-only, on its own."""
-        regimes = self.entailment
+        regimes = self.regimes
         if _defaults.get(regimes) is self:
             return (resolve, (sorted(regimes),))
         return (_rebuild, (dict(self._values), self._frozen))
@@ -266,7 +258,7 @@ class StarEntailment(Showable):
             raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
         values = {**self._values, **changes}
         if extra:
-            values["entailment"] = values["entailment"] | _regimes_of(extra)
+            values["regimes"] = values["regimes"] | _regimes_of(extra)
         root = self._root()
         derived = object.__new__(StarEntailment)
         derived._init(
@@ -288,7 +280,7 @@ class StarEntailment(Showable):
             ont = {"type": kind, "quads" if "Dataset" in kind else "triples": len(graph)} if hasattr(graph, "__len__") else {"type": kind}
         loader = v["imports_loader"]
         return {
-            "entailment": sorted(self.entailment),
+            "regimes": sorted(self.regimes),
             "ont_graph": ont,
             "engine": v["engine"],
             "timeout": v["timeout"],
@@ -302,14 +294,14 @@ class StarEntailment(Showable):
             return NotImplemented
         a, b = self._values, other._values
         return (
-            a["entailment"] == b["entailment"]
+            a["regimes"] == b["regimes"]
             and a["ont_graph"] is b["ont_graph"]
             and a["imports_loader"] is b["imports_loader"]
             and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports"))
         )
 
     def __repr__(self) -> str:
-        shown = [f"entailment={sorted(self.entailment)!r}"]
+        shown = [f"regimes={sorted(self.regimes)!r}"]
         defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None}
         shown += [f"{n}={self._values[n]!r}" for n, d in defaults.items() if self._values[n] != d]
         return f"StarEntailment({', '.join(shown)})"
@@ -332,7 +324,7 @@ def resolve(value: Any) -> StarEntailment:
             found = object.__new__(StarEntailment)
             names = ", ".join(sorted(r.rsplit("/", 1)[-1] for r in regimes)) or "no regime"
             found._init(
-                {"entailment": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
+                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
                 frozen=f"this is the shared default for {names}; make StarEntailment(...) to change settings",
             )
             _defaults[regimes] = found

@@ -121,7 +121,7 @@ class TestOverridesWinForOneCall:
         base = _animals()
         assert len(rules.infer(base)) == 0
         assert len(rules.infer(base, entailment=ENTAILMENT.RDFS)) == 1
-        assert rules.entailment.entailment == frozenset()
+        assert rules.entailment.regimes == frozenset()
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)) == 1
         assert rules.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
         assert len(rules.infer(base)) == 0
@@ -133,7 +133,7 @@ class TestOverridesWinForOneCall:
         assert len(rules.infer(base, entailment=None)) == 0
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=None)) == 0
         assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
-        assert rules.entailment.entailment == StarEntailment(ENTAILMENT.RDFS).entailment
+        assert rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
         assert len(rules.infer(base)) == 1  # bound again on the next call
 
     def test_a_call_loader_wins_over_the_bound_one(self):
@@ -203,7 +203,7 @@ class TestShow:
     def test_to_dict_and_to_json_show_the_options_as_bound(self):
         rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader, ignore_imports=True), data_graph=_graph())
         shown = rules.to_dict()
-        assert shown["entailment"]["entailment"] == [str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)]
+        assert shown["entailment"]["regimes"] == [str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)]
         assert shown["entailment"]["imports_loader"] == "_loader"
         assert shown["entailment"]["ignore_imports"] is True
         assert shown["data_graph"]["triples"] == 1
@@ -213,7 +213,7 @@ class TestShow:
         shown = StarRuleSet(ANC).to_dict()
         assert shown["data_graph"] is None
         assert shown["entailment"] == {
-            "entailment": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
+            "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
         }
         assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph"]
         query_only = {"initBindings", "custom_functions", "custom_aggregate_functions"}
@@ -222,7 +222,7 @@ class TestShow:
     def test_a_rule_set_decoded_from_its_tree_carries_no_option(self):
         graph, root = srl._ruleset_to_tree(StarRuleSet(ANC, entailment=ENTAILMENT.RDFS, data_graph=_graph()))
         decoded = srl._tree_to_ruleset(graph, root)
-        assert decoded.entailment.entailment == frozenset() and decoded.data_graph is None and decoded == StarRuleSet(ANC)
+        assert decoded.entailment.regimes == frozenset() and decoded.data_graph is None and decoded == StarRuleSet(ANC)
 
 
 class TestDatasetInput:
@@ -374,7 +374,7 @@ class TestCopy:
         assert same == rules and same.text == rules.text == ANC
         assert (same.base, dict(same.prefixes), same.entailment, same.data_graph) == (EX, ns, mine, graph)
         changed = rules.copy(base="http://other/", prefixes={"o": "http://o/"}, entailment=None, data_graph=None)
-        assert (changed.base, dict(changed.prefixes), changed.entailment.entailment, changed.data_graph) == ("http://other/", {"o": "http://o/", "ex": EX}, frozenset(), None)
+        assert (changed.base, dict(changed.prefixes), changed.entailment.regimes, changed.data_graph) == ("http://other/", {"o": "http://o/", "ex": EX}, frozenset(), None)
 
     def test_the_mapping_is_copied_and_the_graph_shared(self):
         graph, ns = _graph(), {"ex": EX}

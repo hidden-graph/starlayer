@@ -317,7 +317,7 @@ class StarQuery:
             return None
         if isinstance(self.entailment, StarEntailment):
             return self.entailment.to_dict()
-        return sorted(resolve(self.entailment).entailment)
+        return sorted(resolve(self.entailment).regimes)
 
     def query(self, data_graph: Any = None, **overrides: Any) -> Any:
         """Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.

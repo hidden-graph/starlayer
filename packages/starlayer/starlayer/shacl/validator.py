@@ -534,7 +534,7 @@ SLOPT_NAMES = {
     "meta_shapes_extra": "metaShapesExtra",
 }
 ENTAILMENT_SLOPT_NAMES = {
-    "entailment": "entailment",
+    "regimes": "entailment",
     "ignore_imports": "ignoreImports",
     "engine": "engine",
     "timeout": "timeout",

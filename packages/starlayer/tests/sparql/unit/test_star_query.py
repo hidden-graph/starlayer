@@ -116,12 +116,12 @@ class TestRunsAgainstAnOxGraph:
         assert {r.s.value for r in q.query(g)} == {EX.alice.value}
         assert list(q.query(g, entailment=None)) == []
 
-    def test_a_timeout_is_only_meaningful_for_owl_direct(self):
-        import pytest
-
+    def test_a_timeout_is_ignored_for_a_regime_that_is_not_owl_direct(self):
         g = self._ox("@prefix ex: <http://example.org/> . ex:alice ex:worksFor ex:Acme .")
-        with pytest.raises(ValueError, match="only meaningful"):
-            StarQuery("SELECT ?s WHERE { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).query(g)
+        text = "SELECT ?s WHERE { ?s ex:worksFor ?o }"
+        prefixes = {"ex": "http://example.org/"}
+        expected = list(StarQuery(text, prefixes=prefixes, entailment=ENTAILMENT.RDFS).query(g))
+        assert expected and list(StarQuery(text, prefixes=prefixes, entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5)).query(g)) == expected
 
 
 class TestOntologyOptions:
@@ -381,7 +381,7 @@ class TestToDictAndToJson:
         shown = q.to_dict()
         assert shown["prefixes"] == {"ex": "http://example.org/"}
         assert shown["entailment"] == q.entailment.to_dict()  # the object, nested: its settings are visible
-        assert shown["entailment"]["entailment"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
+        assert shown["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
         assert shown["entailment"]["timeout"] == 5 and shown["entailment"]["imports_loader"].endswith("shout")
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]

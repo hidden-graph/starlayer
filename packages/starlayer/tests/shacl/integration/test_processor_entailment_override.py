@@ -56,7 +56,7 @@ def test_a_call_none_beats_the_constructor_regime():
     proc = StarShaclProcessor(g(SHAPES), entailment=RDFS)
     assert validate_focus(proc, entailment=None) == set()
     assert validate_focus(proc) == {REX}  # the constructor's regime is untouched afterwards
-    assert proc.entailment.entailment == StarEntailment(RDFS).entailment
+    assert proc.entailment.regimes == StarEntailment(RDFS).regimes
 
 
 def test_a_call_regime_replaces_the_constructor_regime():

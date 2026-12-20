@@ -905,7 +905,7 @@ def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> An
     )
 
     settings = run_settings(entailment, shapes)
-    if not settings.entailment:
+    if not settings.regimes:
         return inferred
     resolved = resolve_run_imports(data, shapes, settings)
     closed = entailed_view(data, run_settings(entailment, resolved if resolved is not None else shapes))

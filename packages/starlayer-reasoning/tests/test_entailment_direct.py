@@ -91,15 +91,15 @@ class TestEntailmentDirect:
         rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct']))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
-    def test_engine_kwarg_rejected_for_other_entailment(self):
+    def test_engine_kwarg_ignored_for_other_entailment(self):
         g = _disjunctive_graph()
-        with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
-            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], engine="rustdl"))
+        expected = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based']))
+        assert list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], engine="rustdl"))) == expected
 
-    def test_timeout_kwarg_rejected_for_other_entailment(self):
+    def test_timeout_kwarg_ignored_for_other_entailment(self):
         g = _disjunctive_graph()
-        with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
-            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], timeout=5))
+        expected = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based']))
+        assert list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], timeout=5))) == expected
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         g = _disjunctive_graph()

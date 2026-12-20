@@ -1095,7 +1095,7 @@ class _Base:
 
         initNs = _one_prefix_argument(initNs, prefixes)
         settings = star_entailment.resolve(entailment)
-        regimes = settings.entailment
+        regimes = settings.regimes
         copy_needed = False
         shown = explicit_map(initNs)  # what the call declares: with the text's PREFIX lines, the prefixes the result is written with first (the found ones are the graph's or the defaults')
         if regimes and isinstance(text, str):  # the rewrite reads the text, so its prefixes are settled first

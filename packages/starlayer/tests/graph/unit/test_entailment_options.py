@@ -53,9 +53,7 @@ CASES = [
     (ENTAILMENT.D, {}),  # recognised, not implemented
     (42, {}),  # neither text nor an IRI
     ([42], {}),
-    (ENTAILMENT.RDFS, {"engine": "rustdl"}),
-    (ENTAILMENT.RDFS, {"timeout": 5}),
-    (OWL_RL, {"engine": "rustdl"}),
+    (ENTAILMENT.RDFS, {"engine": "bogus"}),  # an unknown engine is refused whatever the regime
     (DIRECT, {"engine": "bogus"}),
 ]
 
@@ -82,19 +80,18 @@ def test_infer_only_errors(entailment, message):
 
 
 def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
-    """``None`` is unset, and the OWL-Direct default of 120 seconds is applied inside. A timeout given for a regime that has none is an error, 120.0 included."""
-    assert StarEntailment([ENTAILMENT.RDFS, OWL_RL], timeout=None).entailment == frozenset({ENTAILMENT.RDFS.value, OWL_RL.value})
+    """``None`` is unset, and the OWL-Direct default of 120 seconds is applied inside. A timeout given for a regime that has none is ignored."""
+    assert StarEntailment([ENTAILMENT.RDFS, OWL_RL], timeout=None).regimes == frozenset({ENTAILMENT.RDFS.value, OWL_RL.value})
     assert StarEntailment(DIRECT, timeout=30).timeout == 30
-    for bad in (120.0, 5):
-        with pytest.raises(ValueError, match="timeout=.* is only meaningful for the OWL-Direct"):
-            StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=bad))
+    for ignored in (120.0, 5):
+        assert StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=ignored)) is not None
     assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
     assert StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, cache="drop")) is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
-    assert StarEntailment([DIRECT, ENTAILMENT.RDFS]).entailment == frozenset({DIRECT.value, ENTAILMENT.RDFS.value})
-    assert StarEntailment(None, engine="rustdl").entailment == frozenset()  # no regime: nothing to check, as entailed_view returns early
+    assert StarEntailment([DIRECT, ENTAILMENT.RDFS]).regimes == frozenset({DIRECT.value, ENTAILMENT.RDFS.value})
+    assert StarEntailment(None, engine="rustdl").regimes == frozenset()  # no regime: nothing to check, as entailed_view returns early
     assert _real("shacl", None, engine="rustdl") is None
 
 
@@ -119,7 +116,7 @@ def test_cache_value_check_is_the_one_every_entry_point_gives(caller):
 
 def test_defaults():
     options = StarEntailment()
-    assert (options.entailment, options.engine, options.timeout, options.cache) == (frozenset(), "hermit", None, "auto")
+    assert (options.regimes, options.engine, options.timeout, options.cache) == (frozenset(), "hermit", None, "auto")
     loader = lambda iri: None  # noqa: E731
     kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=loader, ignore_imports=True)
     assert kept.imports_loader is loader and kept.ignore_imports is True and kept.ont_graph == []

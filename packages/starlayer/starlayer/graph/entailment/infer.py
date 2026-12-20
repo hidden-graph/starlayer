@@ -265,7 +265,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     from starlayer.graph.entailment import star_entailment
 
     settings = star_entailment.resolve(entailment)
-    regimes = settings.entailment
+    regimes = settings.regimes
     if not regimes:
         raise ValueError("entailment must name at least one entailment regime IRI.")
     if OWL_DIRECT_REGIME in regimes and len(regimes) > 1:

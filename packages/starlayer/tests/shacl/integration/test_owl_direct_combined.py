@@ -159,13 +159,12 @@ def test_the_delta_has_no_input_triple_and_no_duplicate():
     assert delta >= infer_module._delta_for(d, frozenset({RDFS.value}), "hermit", 120)
 
 
-# (5) engine and timeout need OWL-Direct in the set
-def test_engine_and_timeout_are_rejected_without_owl_direct():
+# (5) engine and timeout are ignored without OWL-Direct in the set
+def test_engine_and_timeout_are_ignored_without_owl_direct():
     d, s = data(), shapes()
-    with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, engine="rustdl"))
-    with pytest.raises(ValueError, match="only meaningful"):
-        validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, timeout=5))
+    expected = focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL})))
+    assert focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, engine="rustdl"))) == expected
+    assert focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, timeout=5))) == expected
 
 
 def test_engine_and_timeout_are_accepted_with_owl_direct_in_a_set():

@@ -204,12 +204,11 @@ class TestOwlDlTimeout:
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
 
-def test_timeout_rejected_for_non_owl_dl_entailment():
+def test_timeout_ignored_for_non_owl_dl_entailment():
     g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
-        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5))
+    assert set(g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5))) == set(g.infer(entailment=ENTAILMENT.RDFS))
 
 
 def test_missing_owlready2_raises_actionable_error(monkeypatch):
@@ -236,12 +235,11 @@ def test_invalid_engine_raises_value_error():
         g.infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="not-a-real-engine"))
 
 
-def test_engine_rejected_for_non_owl_dl_entailment():
+def test_engine_ignored_for_non_owl_dl_entailment():
     g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    with pytest.raises(ValueError, match="only meaningful for the OWL-Direct"):
-        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, engine="rustdl"))
+    assert set(g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, engine="rustdl"))) == set(g.infer(entailment=ENTAILMENT.RDFS))
 
 
 @owl_dl_extra

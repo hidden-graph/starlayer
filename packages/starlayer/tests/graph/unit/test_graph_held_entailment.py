@@ -48,10 +48,10 @@ def builds(monkeypatch) -> list:
 
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_held_entailment_forms(make):
-    assert make().entailment.entailment == frozenset()
-    assert make(entailment=None).entailment.entailment == frozenset()
-    assert make(entailment=RDFS).entailment.entailment == {RDFS.value}
-    assert make(entailment=[RDFS, ENTAILMENT.RDF]).entailment.entailment == {RDFS.value, ENTAILMENT.RDF.value}
+    assert make().entailment.regimes == frozenset()
+    assert make(entailment=None).entailment.regimes == frozenset()
+    assert make(entailment=RDFS).entailment.regimes == {RDFS.value}
+    assert make(entailment=[RDFS, ENTAILMENT.RDF]).entailment.regimes == {RDFS.value, ENTAILMENT.RDF.value}
     mine = StarEntailment(RDFS)
     assert make(entailment=mine).entailment is mine
 
@@ -60,7 +60,7 @@ def test_held_entailment_forms(make):
 def test_assignment_is_checked_like_construction(make):
     g = make()
     g.entailment = RDFS
-    assert g.entailment.entailment == {RDFS.value}
+    assert g.entailment.regimes == {RDFS.value}
     mine = StarEntailment(RDFS)
     g.entailment = mine
     assert g.entailment is mine
@@ -70,7 +70,7 @@ def test_assignment_is_checked_like_construction(make):
         make(entailment=42)
     assert g.entailment is mine  # a refused value changes nothing
     g.entailment = None
-    assert g.entailment.entailment == frozenset()
+    assert g.entailment.regimes == frozenset()
 
 
 # --- infer() ------------------------------------------------------------------------------------------------------
@@ -165,12 +165,12 @@ def test_copies_sums_and_views_carry_the_same_object():
     assert d.to_graph().entailment is mine
     assert (d + StarDataset()).entailment is mine
     d.entailment = None
-    assert d.graph(n("g2")).entailment.entailment == frozenset()
+    assert d.graph(n("g2")).entailment.regimes == frozenset()
 
 
 def test_pickle_drops_it_as_it_drops_the_loader():
-    assert pickle.loads(pickle.dumps(StarGraph(entailment=RDFS))).entailment.entailment == frozenset()
-    assert pickle.loads(pickle.dumps(StarDataset(entailment=RDFS))).entailment.entailment == frozenset()
+    assert pickle.loads(pickle.dumps(StarGraph(entailment=RDFS))).entailment.regimes == frozenset()
+    assert pickle.loads(pickle.dumps(StarDataset(entailment=RDFS))).entailment.regimes == frozenset()
 
 
 def test_two_graphs_with_one_object_share_its_kept_copy(builds):
