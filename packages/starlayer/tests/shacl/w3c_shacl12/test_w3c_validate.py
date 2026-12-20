@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from starlayer.graph import StarGraph
+from starlayer.graph import StarEntailment, StarGraph
 from starlayer.shacl import StarShaclProcessor  # noqa: E402
 
 from .closure import node_closure  # noqa: E402
@@ -115,7 +115,7 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
     # finding as "sh:expression not implemented" when the feature actually
     # works correctly once configured the way real usage
     # (tests/integration/test_shnex_node_expressions.py) already does.
-    # ignore_imports=True (2026-10-08): a handful of vendored fixtures
+    # entailment=StarEntailment(ignore_imports=True) (2026-10-08): a handful of vendored fixtures
     # (e.g. tests/sparql/component/validator-001, .../node/prefixes-001)
     # declare owl:imports against real external vocabularies
     # (http://datashapes.org/dash) that this harness has never resolved -
@@ -130,7 +130,7 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
         # Deliberately broad: parametrized over every sht:Failure fixture in
         # the W3C suite, which fail via different pySHACL exception types.
         with pytest.raises(Exception):  # noqa: B017
-            validator.validate(data_graph=data_graph, meta_shacl=False, ignore_imports=True)
+            validator.validate(data_graph=data_graph, meta_shacl=False, entailment=StarEntailment(ignore_imports=True))
         return
 
     expected_graph = node_closure(entry.graph, expected)
@@ -138,7 +138,7 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
     extra_kwargs = _conformance_disallows_kwargs(expected_graph, expected_report_node)
 
     result = validator.validate(
-        data_graph=data_graph, meta_shacl=False, ignore_imports=True, **extra_kwargs
+        data_graph=data_graph, meta_shacl=False, entailment=StarEntailment(ignore_imports=True), **extra_kwargs
     )
 
     actual_report_node = find_report_node(result.report_graph)
