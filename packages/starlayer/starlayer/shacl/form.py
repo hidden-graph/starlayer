@@ -88,7 +88,7 @@ REASONS = ("inferred", "computed", "default", "path", "role", "read_only", "grap
 class FormValue:
     """One value of a field.
 
-    ``source`` is ``"stored"`` (the data graph), ``"inferred"`` (found only in ``inferred_graph``), ``"computed"`` (``sh:values``) or
+    ``source`` is ``"stored"`` (the data graph), ``"inferred"`` (found only in ``inferred_graph`` or in the closure ``build_form(entailment=)`` computed: an entailed value), ``"computed"`` (``sh:values``) or
     ``"default"`` (``sh:defaultValue``, only when the field has no stored value: a suggestion, never a stored value). ``editable`` is
     True only for a stored value of an editable field. ``reason`` is None when editable, else the first that holds of ``"role"``
     (the form is a viewer's), ``"path"`` (the field's path is not a predicate or an inverse predicate), or the value's own ``source`` for an inferred, computed or default value.
@@ -607,8 +607,8 @@ class _Builder:
             return True  # a blank form has every field; load_data marks the ones that are not for the node hidden
         """``stsh:formHeldBy`` / ``stsh:formOnlyFor`` of a property shape (the ``shacl_shacl_ui`` form shapes). ``formHeldBy``: the field is
         for a node that is a value of ``sh:parameter`` of a node of one of these classes, and for a node nothing holds yet. ``formOnlyFor``:
-        the field is for a node of one of these classes. Types are the ``rdf:type`` triples of the data graph and ``inferred_graph``, with
-        no subclass reasoning: pass the types a rule set infers (``infer_types``) in ``inferred_graph`` for a node that does not state its type."""
+        the field is for a node of one of these classes. Types are the ``rdf:type`` triples of the data graph and of the inferred triples
+        (``inferred_graph`` and the closure of ``build_form(entailment=)``, whose ``rdfs:subClassOf`` reasoning gives an entailed type); with no entailment there is no subclass reasoning: pass the types a rule set infers (``infer_types``) in ``inferred_graph`` for a node that does not state its type."""
         held_by = list(self.shapes.objects(prop, STSH.formHeldBy))
         if held_by:
             graphs = [self.data] + ([self.inferred] if self.inferred is not None else [])
@@ -893,6 +893,30 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
     return engine_view(data, "data graph")
 
 
+def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> Any:
+    """``inferred`` (the caller's inferred triples, or None) together with the triples the closure of ``data`` under ``entailment`` (plus the regimes
+    the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. With no regime the caller's ``inferred``
+    is returned as it is. Unresolved ``owl:imports`` raise ``ExecutionError`` of kind ``"import"`` here, in ``build_form``."""
+    from starlayer.graph import StarGraph
+    from starlayer.shacl.engine.entailment import entailed_view, resolve_run_imports, run_settings
+
+    settings = run_settings(entailment, shapes)
+    if not settings.entailment:
+        return inferred
+    resolved = resolve_run_imports(data, shapes, settings)
+    closed = entailed_view(data, run_settings(entailment, resolved if resolved is not None else shapes))
+    if closed is data:
+        return inferred
+    extra = set(closed.triples((None, None, None))) - set(data.triples((None, None, None)))
+    if not extra:
+        return inferred
+    out = StarGraph()
+    out.extend(sorted(extra, key=str))
+    if inferred is not None:
+        out.extend(list(inferred.triples((None, None, None))))
+    return engine_view(out, "inferred graph")
+
+
 def build_form(
     *,
     node_shape: Any,
@@ -915,6 +939,7 @@ def build_form(
     time_zone: str | None = None,
     max_candidates: int = 10000,
     write_graph: Any = None,
+    entailment: Any = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
@@ -929,16 +954,20 @@ def build_form(
     node_shape = _as_term(node_shape, shapes_g)
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
         raise ValueError("node_shape " + text(node_shape) + " is not a node of the shapes graph")
+    data_view = engine_view(_data, "data graph") if data_graph is not None else None
+    inferred = engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None
+    if data_view is not None:
+        inferred = _with_entailed(data_view, shapes_g, inferred, entailment)
     setup = _Setup(
         shapes=shapes_g,
-        data=engine_view(_data, "data graph") if data_graph is not None else None,
+        data=data_view,
         node_shape=node_shape,
         role=role,
         scoring_graph=scoring_graph,
         implemented=implemented,
         suggestions=suggestions,
         only_valid=only_valid,
-        inferred=engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None,
+        inferred=inferred,
         placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         floor=conformance_disallows,
@@ -1327,7 +1356,8 @@ class StarForm:
     ``refresh()`` builds it again after the shapes graph or the scoring graph changed. ``data`` is None until ``load_data(id)`` reads one node of the data
     graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` already held is unchanged). The template is also read through ``node_shape``,
     ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
-    fields hold no values. ``to_json()`` is the whole form (template and data) as JSON text."""
+    fields hold no values. The form keeps no entailment object: ``build_form(entailment=)`` computed the closure of its data graph once and the form holds the triples it adds
+    as inferred triples, as for ``inferred_graph``; a ``data_graph`` given to ``load_data`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with. ``to_json()`` is the whole form (template and data) as JSON text."""
 
     def __init__(self, setup: _Setup) -> None:
         self._setup = setup

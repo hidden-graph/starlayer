@@ -379,6 +379,7 @@ def build_form(
     time_zone: str | None = None,
     max_candidates: int = 10000,
     write_graph: Any | None = None,
+    entailment: Any = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
@@ -411,13 +412,20 @@ def build_form(
     ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
     come with ``load_data``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
     (``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
+    ``entailment`` (a regime IRI such as ``ENTAILMENT.RDFS``, an iterable of them, a ``StarEntailment``, or None for none) lets the form view the entailed graph: the closure of ``data_graph``
+    (with the regimes its shapes graph declares with ``sh:entailment``) is computed once, here, and the triples it adds that ``data_graph`` does not store are handed to the form exactly as ``inferred_graph`` is
+    (merged with it when both are given): they select fields by class (an entailed ``rdf:type``, so ``rdfs:subClassOf`` is reasoned over), their values are shown with source ``"inferred"`` and are not editable, and ``sh:values`` /
+    ``sh:defaultValue`` are computed over the data and the closure. Stored values stay ``"stored"`` and editable; editing writes the stored data only, never an entailed triple. The closure is the kept copy of the
+    ``StarEntailment`` (shared with ``validate()`` and ``query()`` given the same object), and its ``owl:imports`` rules apply: an unresolved import raises ``ExecutionError`` of kind ``"import"`` from ``build_form()``.
+    The form keeps no entailment: ``load_data()`` and ``search()`` read as they do for ``inferred_graph``, and a ``data_graph`` given to ``load_data()`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with.
+    With no ``entailment`` and no ``sh:entailment`` in the shapes graph, the form is what it was before this option.
     ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
     section of the first field in key order comes first); the default is the Core rule: ungrouped fields first by their ``sh:order``, then
     groups by the group's ``sh:order`` (``shui:defaultOrder`` when it has none, then last), then fields by their own order, ties by ``sh:name``
     text then path text.
 
     ``sh:values`` outputs and, for a field with no other value, ``sh:defaultValue`` outputs are evaluated at the node over the data graph (the node
-    need not be a target of the shape). With an ``inferred_graph`` everything is read from the data and the inferred triples together (values, computed values, the widgets, candidates, ``check()``); a value is ``stored`` when the data graph has it and ``inferred`` when only the inferred triples do. ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` on a property shape are applied by ``populate_form`` (the blank form has every field). rdflib
+    need not be a target of the shape). With an ``inferred_graph`` or an ``entailment`` everything is read from the data and the inferred triples together (values, computed values, the widgets, candidates, ``check()``); a value is ``stored`` when the data graph has it and ``inferred`` when only the inferred triples do. ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` on a property shape are applied by ``populate_form`` (the blank form has every field). rdflib
     graphs or terms are a ``TypeError`` naming ``StarGraph.from_rdflib``."""
     return _adapter.build_form(
         node_shape=node_shape,
@@ -439,6 +447,7 @@ def build_form(
         time_zone=time_zone,
         max_candidates=max_candidates,
         write_graph=write_graph,
+        entailment=entailment,
     )
 
 
@@ -940,11 +949,14 @@ class StarShaclProcessor:
         time_zone: str | None = None,
         max_candidates: int = 10000,
         write_graph: Any | None = None,
+        entailment: Any | None = _UNSET,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
         constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
-        ``sh:values`` values are computed on the data graph without an entailment regime."""
+        ``entailment`` is as for the processor's other calls: it replaces the processor's object as a whole for this call (``None``: no regime and none of the object's settings;
+        ``<not set>``: the processor's), the shapes graph's ``sh:entailment`` applies either way, and the closure of the data graph is computed here, once, and read as ``inferred_graph`` is
+        (``sh:values`` values are computed over the data and the closure; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         if scoring_graph is None:
@@ -972,6 +984,7 @@ class StarShaclProcessor:
             time_zone=time_zone,
             max_candidates=max_candidates,
             write_graph=write_graph,
+            entailment=self._call_entailment(entailment),
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
         )
 

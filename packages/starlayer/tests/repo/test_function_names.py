@@ -353,9 +353,9 @@ def _applying_signatures():
 
     graph_side = [StarGraph.query, StarGraph.infer, infer_module.infer, StarQuery]
     processor = shacl.StarShaclProcessor
-    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape")
+    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
-    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape")]
+    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")]
     rule_set = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan]
     return [*graph_side, processor, *functions, *methods, *rule_set]
 
