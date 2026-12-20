@@ -143,7 +143,7 @@ def test_non_stratifiable_rule_sets_are_refused(case_id, text, request):
 
     ruleset = StarRuleSet(PRELUDE + text)  # the grammar cannot see a cycle: it loads, and running the rules refuses it
     with pytest.raises(ExecutionError, match="stratification"):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
 
 
 @pytest.mark.srl_conformance

@@ -2,7 +2,7 @@
 evaluated in the store as well (``srl_eval._derive_once``): a rule with an assignment or a blank node in its head, and a rule
 that can write its new triples straight into the evaluation graph (``_StorePlan.direct``). Each way must give what the
 element-by-element evaluation gives; ``StarRuleSet.query`` reads the evaluation graph itself, so it must give the answer of
-``infer`` followed by a match over the base graph and the inferred triples."""
+``apply_rules`` followed by a match over the base graph and the inferred triples."""
 
 import random
 
@@ -74,9 +74,9 @@ def test_the_store_gives_what_the_element_by_element_evaluation_gives(name, monk
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(12):
         graph = _graph(seed)
-        in_store = ruleset.infer(graph)
+        in_store = ruleset.apply_rules(graph)
         monkeypatch.setattr(srl_eval, "_store_plan", lambda rule: None)
-        by_element = ruleset.infer(graph)
+        by_element = ruleset.apply_rules(graph)
         monkeypatch.undo()
         assert len(in_store) == len(by_element) and isomorphic(in_store, by_element), f"seed {seed}: {len(in_store)} against {len(by_element)}"
 
@@ -86,9 +86,9 @@ def test_writing_straight_into_the_graph_and_going_through_the_candidates_agree(
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
     for seed in range(12):
         graph = _graph(seed)
-        direct = ruleset.infer(graph)
+        direct = ruleset.apply_rules(graph)
         monkeypatch.setattr(srl_eval._StorePlan, "direct", lambda self: None)
-        through_candidates = ruleset.infer(graph)
+        through_candidates = ruleset.apply_rules(graph)
         monkeypatch.undo()
         assert len(direct) == len(through_candidates) and isomorphic(direct, through_candidates), f"seed {seed}"
 
@@ -103,10 +103,10 @@ def test_the_candidates_are_kept_either_way(name, threshold, monkeypatch):
         with monkeypatch.context() as m:
             m.setattr(srl_eval._StorePlan, "direct", lambda self: None)
             m.setattr(srl_eval, "_MINUS_FROM", threshold)
-            chosen = ruleset.infer(graph)
+            chosen = ruleset.apply_rules(graph)
         with monkeypatch.context() as m:
             m.setattr(srl_eval, "_store_plan", lambda rule: None)
-            by_element = ruleset.infer(graph)
+            by_element = ruleset.apply_rules(graph)
         assert len(chosen) == len(by_element) and isomorphic(chosen, by_element), f"seed {seed}"
 
 
@@ -119,7 +119,7 @@ def test_these_rules_never_leave_the_store(name, monkeypatch):
 
     monkeypatch.setattr(srl_eval, "_eval_rule", refuse)
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS[name])
-    assert len(ruleset.infer(_graph(2))) > 0
+    assert len(ruleset.apply_rules(_graph(2))) > 0
 
 
 def test_which_rules_can_write_straight_into_the_graph():
@@ -156,7 +156,7 @@ def test_a_blank_node_is_new_for_each_solution_and_shared_within_one():
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["a blank node in the head, shared by the head's triples"])
     g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :edge :b , :c . :b :edge :c .", format="turtle")
-    inferred = ruleset.infer(g)
+    inferred = ruleset.apply_rules(g)
     assert len(inferred) == 6
     subjects = {s for s, _p, _o in inferred}
     assert len(subjects) == 3 and all(isinstance(s, ox.BlankNode) for s in subjects)
@@ -165,14 +165,14 @@ def test_a_blank_node_is_new_for_each_solution_and_shared_within_one():
 
 def test_now_is_one_instant_for_every_solution():
     ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :at ?t } WHERE { ?a :val ?v . SET (?t := NOW()) }")
-    inferred = ruleset.infer(_graph(1, nodes=12))
+    inferred = ruleset.apply_rules(_graph(1, nodes=12))
     assert len(inferred) > 4
     assert len({o for _s, _p, o in inferred}) == 1
 
 
 def test_an_expression_that_is_new_each_time_is_new_for_each_solution():
     ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :id ?u } WHERE { ?a :val ?v . SET (?u := STRUUID()) }")
-    inferred = ruleset.infer(_graph(1, nodes=12))
+    inferred = ruleset.apply_rules(_graph(1, nodes=12))
     assert len(inferred) > 4
     assert len({o for _s, _p, o in inferred}) == len(inferred)
 
@@ -181,7 +181,7 @@ def test_what_the_base_graph_has_is_not_inferred_by_a_direct_insert():
     ruleset = srl.StarRuleSet(PRELUDE + "RULE { ?a :q ?b } WHERE { ?a :p ?b }")
     g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b , :c . :a :q :b .", format="turtle")
-    inferred = ruleset.infer(g)
+    inferred = ruleset.apply_rules(g)
     assert set(inferred) == {(ox.NamedNode(EX + "a"), ox.NamedNode(EX + "q"), ox.NamedNode(EX + "c"))}
 
 
@@ -190,7 +190,7 @@ def test_the_rule_sets_own_data_is_inferred_only_when_the_graph_lacks_it():
     g = StarGraph()
     g.parse(data=f"@prefix : <{EX}> . :a :p :b .", format="turtle")
     local = lambda triples: {tuple(term.value.removeprefix(EX) for term in t) for t in triples}  # noqa: E731
-    assert local(ruleset.infer(g)) == {("a", "p", "new"), ("a", "q", "b"), ("a", "q", "new")}
+    assert local(ruleset.apply_rules(g)) == {("a", "p", "new"), ("a", "q", "b"), ("a", "q", "new")}
 
 
 @pytest.mark.parametrize("name", list(RULE_SETS))
@@ -201,7 +201,7 @@ def test_query_reads_the_evaluation_graph_and_agrees_with_infer(name):
         graph = _graph(seed)
         before = set(graph)
         rows = ruleset.query(goal, graph)
-        inferred = ruleset.infer(graph)
+        inferred = ruleset.apply_rules(graph)
         both = set(graph) | set(inferred)
         # blank nodes differ between two runs, so compare the rows without them
         plain = lambda triples: {t for t in triples if not any(_has_blank_node(x) for x in t)}  # noqa: E731
@@ -213,7 +213,7 @@ def test_query_reads_the_evaluation_graph_and_agrees_with_infer(name):
 
 def test_the_inferred_graph_has_nothing_but_the_inferred_triples():
     ruleset = srl.StarRuleSet(PRELUDE + RULE_SETS["two strata, the second a single pass"])
-    inferred = ruleset.infer(_graph(3))
+    inferred = ruleset.apply_rules(_graph(3))
     assert not list(inferred.store.named_graphs())
     base = _graph(3)
     assert not (set(inferred) & set(base))

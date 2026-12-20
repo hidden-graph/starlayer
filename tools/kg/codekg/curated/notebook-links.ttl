@@ -99,7 +99,7 @@ nl:04.01-4d30d29d a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-19"^^xsd:date ;
     rdfs:comment "Runs a rule set over a graph with infer() and prints the new triples it returns." ;
     slkg:demonstratesIdentifier
-        "starlayer.sparql._srl_ast.StarRuleSet.infer" .
+        "starlayer.sparql._srl_ast.StarRuleSet.apply_rules" .
 
 nl:04.02-d9a10023 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;

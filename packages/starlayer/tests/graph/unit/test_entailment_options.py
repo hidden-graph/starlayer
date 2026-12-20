@@ -144,10 +144,10 @@ def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_with_the_graphs_
         calls.append(iri)
 
     with pytest.raises(ExecutionError) as caught:
-        StarRuleSet(RULES).infer(_importing(graph_loader), entailment=None)
+        StarRuleSet(RULES).apply_rules(_importing(graph_loader), entailment=None)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
     assert calls == [n("lib")]
-    inferred = StarRuleSet(RULES).infer(_importing(graph_loader), entailment=StarEntailment(None, ignore_imports=True))
+    inferred = StarRuleSet(RULES).apply_rules(_importing(graph_loader), entailment=StarEntailment(None, ignore_imports=True))
     assert (n("a"), n("anc"), n("b")) in set(inferred.triples())
     assert calls == [n("lib")]  # ignore_imports=True asked nobody
 
@@ -171,13 +171,13 @@ def test_srl_reads_the_data_imports_with_the_rule_sets_loader_before_the_graphs(
         return lib
 
     rules = StarRuleSet(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=rule_set_loader))
-    rules.infer(_importing(graph_loader))
+    rules.apply_rules(_importing(graph_loader))
     assert rule_set_calls == [n("lib")] and graph_calls == []
-    StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).infer(_importing(graph_loader))  # no loader on its object: the graph's
+    StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).apply_rules(_importing(graph_loader))  # no loader on its object: the graph's
     assert graph_calls == [n("lib")]
     # with a loader on neither the import is unresolved
     with pytest.raises(ExecutionError) as caught:
-        StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).infer(_importing())
+        StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).apply_rules(_importing())
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
 
 

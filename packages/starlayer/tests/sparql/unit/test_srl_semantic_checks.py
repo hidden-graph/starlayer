@@ -3,7 +3,7 @@
 `StarRuleSet()` does not run the check (a rule set with a problem still loads). `validate_sparql_tree` reports each problem from the
 shapes in `srl_shapes.ttl`, a result per offending element (the focus node is that element; the message names the variable), and
 running the rule set raises a `FormatError` (kind "srl") from the Python check (`srl_semantic_checks`). These tests go through
-`validate_sparql_tree` and `infer()`, the way a real caller would hit them; `test_srl_wellformedness_agreement.py` shows the two agree.
+`validate_sparql_tree` and `apply_rules()`, the way a real caller would hit them; `test_srl_wellformedness_agreement.py` shows the two agree.
 """
 
 import pytest
@@ -18,11 +18,11 @@ PREFIX = "PREFIX : <http://example.org/>\n"
 
 
 def _assert_well_formed(text):
-    """The ruleset loads, and validate_sparql_tree and infer() find nothing wrong with it."""
+    """The ruleset loads, and validate_sparql_tree and apply_rules() find nothing wrong with it."""
     ruleset = StarRuleSet(PREFIX + text)
     report = validate_sparql_tree(_ruleset_to_tree(ruleset)[0])
     assert report.conforms, report.report_text
-    ruleset.infer(StarGraph())
+    ruleset.apply_rules(StarGraph())
 
 
 def _classes(tree, node):
@@ -31,7 +31,7 @@ def _classes(tree, node):
 
 def _assert_violation(text, kind, variable, element="TriplePattern"):
     """The rule set loads; validate_sparql_tree has exactly one result of the shape for ``kind`` whose focus node is an ``element`` of the tree
-    and whose message names ``variable``; and infer() refuses it."""
+    and whose message names ``variable``; and apply_rules() refuses it."""
     ruleset = StarRuleSet(PREFIX + text)  # it loads
     tree, _root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
@@ -44,7 +44,7 @@ def _assert_violation(text, kind, variable, element="TriplePattern"):
         assert f"{variable}" in report.report_text  # the message names it
     assert element in _classes(tree, focus)
     with pytest.raises(FormatError) as excinfo:  # and it is not run
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
     assert kind in str(excinfo.value) and (variable is None or str(variable) in str(excinfo.value))
 
 
@@ -146,7 +146,7 @@ def test_filter_inside_negation_referencing_unbound_variable_is_rejected():
 )
 def test_aggregate_inside_filter_or_set_is_reported_by_validate_and_not_run(body):
     """Aggregation is a separate rule element in SRL (still an open issue), never a
-    function inside FILTER or SET - rejected here rather than crashing at infer()."""
+    function inside FILTER or SET - rejected here rather than crashing at apply_rules()."""
     ruleset = StarRuleSet(f"PREFIX : <http://example.org/>\nRULE {{ ?x :n ?n }} WHERE {{ {body} }}")
     tree, _root = _ruleset_to_tree(ruleset)
     report, rows = findings(tree)
@@ -155,7 +155,7 @@ def test_aggregate_inside_filter_or_set_is_reported_by_validate_and_not_run(body
     assert _classes(tree, aggregates[0]) & {"Filter", "Bind"}  # the offending element
     assert "cannot contain an aggregate" in report.report_text
     with pytest.raises(FormatError, match="aggregate_in_expression"):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
 
 
 # ---- one rule set per condition, breaking only that one: the shape's result, its focus node and its message ----------------

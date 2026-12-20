@@ -24,7 +24,7 @@ def _graph(ttl: str = "") -> StarGraph:
 
 
 def _infer(rules: str, ttl: str = "") -> set[tuple[str, str, str]]:
-    out = StarRuleSet(P + rules).infer(_graph(ttl))
+    out = StarRuleSet(P + rules).apply_rules(_graph(ttl))
     return {(s.value.rsplit("/", 1)[-1], p.value.rsplit("/", 1)[-1], getattr(o, "value", str(o))) for s, p, o in out.triples((None, None, None))}
 
 
@@ -219,7 +219,7 @@ def test_the_grammar_rejects(text):
 def test_the_well_formedness_conditions(rules, kind):
     ruleset = StarRuleSet(P + rules)  # it loads; running it is where §4.2 is required
     with pytest.raises(FormatError, match=kind):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
 
 
 def test_a_key_bound_before_the_group_is_visible_in_its_pattern_filter():

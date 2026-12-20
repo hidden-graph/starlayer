@@ -226,9 +226,9 @@ def test_srl_infer_with_schema_returns_ox_parts():
     from starlayer.sparql.srl import StarRuleSet
 
     rules = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:kind ex:Human } WHERE { ?x a ex:Person }")
-    inferred = rules.infer(_ox(DATA))
+    inferred = rules.apply_rules(_ox(DATA))
     assert_ox(inferred)
-    result = rules.infer(_ox(DATA), schema=_ox(SHAPES))
+    result = rules.apply_rules(_ox(DATA), schema=_ox(SHAPES))
     assert isinstance(result, RulesResult)
     assert_ox(result.inferred_graph)
     assert_ox(result.validation.report_graph)

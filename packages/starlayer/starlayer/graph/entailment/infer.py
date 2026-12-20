@@ -296,20 +296,20 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     return target_graph
 
 
-def infer_with_rules(g: Any, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
-    """``infer()`` with a ``StarRuleSet`` in place of a regime: what ``rules.infer(data_graph=g)`` derives, returned as ``infer()`` returns a closure
+def apply_rules(g: Any, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
+    """What ``rules.apply_rules(data_graph=g)`` derives, returned as ``infer()`` returns a closure
     (``mode`` and ``target_graph`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; ``g``'s held one is not read."""
     from starlayer.sparql import StarRuleSet
 
     if not isinstance(rules, StarRuleSet):
-        raise TypeError(f"infer(rules=) takes a StarRuleSet, not {type(rules).__name__}.")
+        raise TypeError(f"apply_rules() takes a StarRuleSet, not {type(rules).__name__}.")
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
     if mode == "in-place" and target_graph is not None:
         raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
     if target_graph is not None and not (hasattr(target_graph, "extend") and hasattr(target_graph, "store")):
         raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
-    derived = list(rules.infer(data_graph=g).triples())
+    derived = list(rules.apply_rules(data_graph=g).triples())
     if mode == "in-place":
         g.extend(derived)
         return g

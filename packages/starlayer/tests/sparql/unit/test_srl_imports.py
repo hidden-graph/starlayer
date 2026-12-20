@@ -56,7 +56,7 @@ ROOT = (
 
 def test_a_rule_set_with_imports_is_still_rejected_without_a_loader():
     with pytest.raises(ExecutionError, match="IMPORTS"):
-        StarRuleSet(ROOT).infer(_graph())
+        StarRuleSet(ROOT).apply_rules(_graph())
 
 
 def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
@@ -67,7 +67,7 @@ def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
 
 
 def test_infer_with_a_loader_uses_the_imported_rules():
-    inferred = StarRuleSet(ROOT).infer(_graph(), entailment=StarEntailment(imports_loader=_Loader(DOCS)))
+    inferred = StarRuleSet(ROOT).apply_rules(_graph(), entailment=StarEntailment(imports_loader=_Loader(DOCS)))
     assert {tuple(t) for t in inferred} == {
         (_u("a"), _u("exposedTo"), _u("v1")),
         (_u("b"), _u("exposedTo"), _u("v1")),
@@ -151,7 +151,7 @@ def test_an_import_that_fails_well_formedness_loads_and_running_the_rules_is_an_
     loader = _Loader({BASE_LIB: P + "RULE { ?x ex:r ?unbound } WHERE { ?x ex:p ?y }"})
     resolved = resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), loader)
     with pytest.raises(FormatError, match="unbound_head_variable"):
-        resolved.infer(Graph())
+        resolved.apply_rules(Graph())
 
 
 def test_data_is_merged_and_blank_nodes_in_different_documents_stay_distinct():
@@ -199,7 +199,7 @@ class TestParseDoesNotCheckTheOrder:
         from starlayer.errors import ExecutionError
 
         with pytest.raises(ExecutionError, match="stratification"):
-            StarRuleSet(self.P + self.SELF_NOT).infer(Graph())
+            StarRuleSet(self.P + self.SELF_NOT).apply_rules(Graph())
 
     def test_a_rule_set_with_imports_loads_without_a_warning(self, recwarn):
         ruleset = StarRuleSet("IMPORTS <http://example.org/lib>\n" + self.P + self.SELF_NOT)
@@ -236,7 +236,7 @@ class TestParseWithAnImportsLoader:
         base = Graph()
         base.parse(data="@prefix ex: <http://example.org/> . ex:a ex:h ex:b .", format="turtle")
         ruleset = StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=lambda iri: self.LIB))
-        assert len(ruleset.infer(base)) == 2
+        assert len(ruleset.apply_rules(base)) == 2
 
     def test_the_combined_rule_set_loads_and_running_it_is_checked(self):
         from starlayer.errors import ExecutionError
@@ -245,7 +245,7 @@ class TestParseWithAnImportsLoader:
         ruleset = StarRuleSet(self.TEXT, entailment=StarEntailment(imports_loader=lambda iri: library))
         assert ruleset.is_resolved
         with pytest.raises(ExecutionError, match="stratification"):
-            ruleset.infer(Graph())
+            ruleset.apply_rules(Graph())
 
     def test_the_loader_is_not_called_when_there_are_no_imports(self):
         def loader(iri):
@@ -306,7 +306,7 @@ class TestTheImportRule:
 
     def test_infer_query_materialize_and_plan_run_the_documents_own_rules_with_ignore_imports(self):
         root = StarRuleSet(ROOT)
-        inferred = root.infer(_graph(), entailment=StarEntailment(ignore_imports=True))
+        inferred = root.apply_rules(_graph(), entailment=StarEntailment(ignore_imports=True))
         assert len(inferred) == 0  # ex:status needs ex:exposedTo, which only the imports derive
         assert len(root.query("?x ex:status ex:critical", _graph(), entailment=StarEntailment(ignore_imports=True))) == 0
         assert root.materialize(_graph(), entailment=StarEntailment(ignore_imports=True)).inferred is not None
@@ -319,14 +319,14 @@ class TestTheImportRule:
 
     def test_infer_without_a_loader_names_the_iris_on_the_error(self):
         with pytest.raises(ExecutionError) as caught:
-            StarRuleSet(ROOT).infer(_graph())
+            StarRuleSet(ROOT).apply_rules(_graph())
         assert caught.value.unresolved == (ox.NamedNode(EXPOSURE_LIB),)
 
     def test_the_error_survives_pickle(self):
         import pickle
 
         with pytest.raises(ExecutionError) as caught:
-            StarRuleSet(ROOT).infer(_graph())
+            StarRuleSet(ROOT).apply_rules(_graph())
         again = pickle.loads(pickle.dumps(caught.value))
         assert again.unresolved == caught.value.unresolved and again.kind == "import"
 

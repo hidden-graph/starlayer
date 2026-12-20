@@ -17,7 +17,7 @@ xfail in `known_failures.py` that flips to a failing XPASS the moment it is fixe
 | `test_sr_spec_examples.py` | the draft's 13 code examples parse, plan (stratify), round-trip and keep their meaning | the draft |
 | `test_sr_builtins.py` | 70 SPARQL functions: those in SRL's `BuiltInCall` parse and encode; those that are not are rejected | the draft's `BuiltInCall` production |
 | `test_sr_negative.py` | ill-formed SRL is refused: grammar errors, SPARQL-only constructs, section 4.2 well-formedness, non-stratifiable sets | the draft |
-| `test_sr_evaluator.py` | `StarRuleSet.infer()` equals an independent evaluator written from the draft's section 6.4/6.5 pseudocode: hand-derived known answers, plus Hypothesis-generated rule sets and graphs | the draft's pseudocode |
+| `test_sr_evaluator.py` | `StarRuleSet.apply_rules()` equals an independent evaluator written from the draft's section 6.4/6.5 pseudocode: hand-derived known answers, plus Hypothesis-generated rule sets and graphs | the draft's pseudocode |
 | `test_sr_architecture.py` | SRL does not depend on `salg:`: published shapes, trees, validation graphs and `srl.py` are salg-free, and the published `.ttl` files validate SRL trees in a process that never imports starlayer | the architecture rule |
 | `tools/mutation_scan.py` | (tool, not a test) damages `srl:` trees and checks whether the shapes reject them | mutation |
 
@@ -102,7 +102,7 @@ over integers, `DATA` blocks, `WHERE GROUND` / `NOT GROUND`, recursion and strat
 blank nodes in heads (run-once rules), triple terms, aggregation (undecided in the draft), imports.
 
 The oracle is grounded without the implementation: it reproduces the draft's worked example (section 6.6) and the
-`G0`-only rule for `WHERE GROUND`. Against `StarRuleSet.infer()`: **no disagreement in 3,000 unseeded generated cases**
+`G0`-only rule for `WHERE GROUND`. Against `StarRuleSet.apply_rules()`: **no disagreement in 3,000 unseeded generated cases**
 (recursive chains, mutual recursion, negation, `NOT GROUND`, `SET`, `DATA` blocks), nor in four hand-derived known
 answers (transitive closure, `WHERE GROUND`, `NOT` against `NOT GROUND`, `DATA` blocks). So the stratifier and
 evaluator are consistent with the draft's pseudocode on this subset.

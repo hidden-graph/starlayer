@@ -324,24 +324,23 @@ class _Base:
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
     @documented(group="SPARQL and inference", see="02.06", example=_examples.INFER)
-    def infer(self, entailment: Any = _HELD, *, mode: str = "full", target_graph: Any = None, rules: Any = None) -> Any:
+    def infer(self, entailment: Any = _HELD, *, mode: str = "full", target_graph: Any = None) -> Any:
         """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
         added to this one with ``mode="in-place"``. ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
         iterable of regimes); every other setting is the object's. Not given, the call uses this graph's own ``entailment``; given, it
         replaces that for this call, and ``entailment=None`` names no regime, exactly like ``query(entailment=None)``: nothing is entailed
-        ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged).
-
-        ``rules`` is a ``StarRuleSet`` to run on this graph instead of a regime: the result is what ``rules.infer(data_graph=self)`` derives,
-        and the rule set's own ``entailment`` applies to it. ``"delta"`` returns a new graph of the derived triples alone, ``"full"``
-        one of this graph's triples and the derived ones, ``"in-place"`` adds them to this graph. The rule set's regime closure is what the
-        rules read and is in no result. It is closed once, before the rules, so the rules' own conclusions are not closed again. Giving both
-        ``entailment`` and ``rules`` is a ``TypeError``, and this graph's own ``entailment`` is not used with ``rules``."""
+        ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged)."""
         from starlayer.graph.entailment import infer as m
-        if rules is not None:
-            if entailment is not _HELD:
-                raise TypeError("infer() takes entailment= or rules=, not both: a rule set carries its own entailment")
-            return m.infer_with_rules(self, rules, mode=mode, target_graph=target_graph)
         return m.infer(self, self._entailment if entailment is _HELD else entailment, mode=mode, target_graph=target_graph)
+
+    @documented(group="SPARQL and inference", see="02.06")
+    def apply_rules(self, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
+        """Runs a ``StarRuleSet`` on this graph: ``"delta"`` returns a new graph of the derived triples alone, ``"full"`` (the default)
+        one of this graph's triples and the derived ones, ``"in-place"`` adds them to this graph and returns it; ``target_graph`` is meaningless
+        with ``"in-place"``. The rule set's own ``entailment`` applies and this graph's held ``entailment`` is not used. The regime closure is
+        taken once, before the rules, and is in no result. A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
+        from starlayer.graph.entailment import infer as m
+        return m.apply_rules(self, rules, mode=mode, target_graph=target_graph)
 
     @documented(group="Imports")
     def owl_imports(self) -> tuple[Any, ...]:

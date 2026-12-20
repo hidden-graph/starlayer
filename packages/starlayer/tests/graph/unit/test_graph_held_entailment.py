@@ -1,4 +1,4 @@
-"""A graph or dataset holds its own entailment, read only by its own ``infer()``; ``infer(rules=)`` runs a ``StarRuleSet`` as the closure."""
+"""A graph or dataset holds its own entailment, read only by its own ``infer()``; ``apply_rules()`` runs a ``StarRuleSet``."""
 
 from __future__ import annotations
 
@@ -121,8 +121,8 @@ def test_star_query_rule_set_and_processor_do_not_inherit():
     g = animals(entailment=RDFS)
     assert {r.x.value for r in StarQuery(Q, data_graph=g).query()} == set()
     text = f"RULE {{ ?x <{EX}seen> true }} WHERE {{ ?x a <{EX}Animal> }}"
-    assert len(StarRuleSet(text).infer(data_graph=g)) == 0
-    assert len(StarRuleSet(text, entailment=RDFS).infer(data_graph=g)) == 1
+    assert len(StarRuleSet(text).apply_rules(data_graph=g)) == 0
+    assert len(StarRuleSet(text, entailment=RDFS).apply_rules(data_graph=g)) == 1
     sub = StarGraph(entailment=RDFS)
     sub.add((n("p"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subPropertyOf"), n("q")))
     sub.add((n("a"), n("p"), n("b")))
@@ -185,7 +185,7 @@ def test_two_graphs_with_one_object_share_its_kept_copy(builds):
     assert mine.view(g) is mine.view(g)
 
 
-# --- infer(rules=) ------------------------------------------------------------------------------------------------
+# --- apply_rules() ------------------------------------------------------------------------------------------------
 
 STAFF = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:isStaff true }} WHERE {{ ?x a ex:Employee }}"
 LEADS = f"PREFIX ex: <{EX}>\nRULE {{ ?x a ex:Manager }} WHERE {{ ?x ex:leads ?t }}"
@@ -209,33 +209,33 @@ def test_rules_modes_without_a_regime():
     g = staff_graph()
     r = StarRuleSet(LEADS)
     before = set(g.triples())
-    assert set(g.infer(rules=r, mode="delta").triples()) == {MANAGER}
-    full = g.infer(rules=r)
+    assert set(g.apply_rules(r, mode="delta").triples()) == {MANAGER}
+    full = g.apply_rules(r)
     assert set(full.triples()) == before | {MANAGER} and full is not g and set(g.triples()) == before
-    assert g.infer(rules=r, mode="in-place") is g and set(g.triples()) == before | {MANAGER}
+    assert g.apply_rules(r, mode="in-place") is g and set(g.triples()) == before | {MANAGER}
 
 
 def test_rules_target_graph_and_its_checks():
     g = staff_graph()
     r = StarRuleSet(LEADS)
     t = StarGraph()
-    assert g.infer(rules=r, mode="delta", target_graph=t) is t and set(t.triples()) == {MANAGER}
+    assert g.apply_rules(r, mode="delta", target_graph=t) is t and set(t.triples()) == {MANAGER}
     with pytest.raises(ValueError):
-        g.infer(rules=r, mode="in-place", target_graph=StarGraph())
+        g.apply_rules(r, mode="in-place", target_graph=StarGraph())
     with pytest.raises(TypeError):
-        g.infer(rules=r, target_graph=object())
+        g.apply_rules(r, target_graph=object())
     with pytest.raises(ValueError):
-        g.infer(rules=r, mode="sideways")
+        g.apply_rules(r, mode="sideways")
 
 
 def test_rules_with_a_bound_regime_do_not_return_the_closure():
     g = staff_graph()
     g.add(MANAGER)
     r = StarRuleSet(STAFF, entailment=StarEntailment(RDFS, ont_graph=onto()))
-    assert set(g.infer(rules=r, mode="delta").triples()) == {IS_STAFF}
-    assert set(g.infer(rules=r).triples()) == set(g.triples()) | {IS_STAFF}  # none of the RDFS closure
+    assert set(g.apply_rules(r, mode="delta").triples()) == {IS_STAFF}
+    assert set(g.apply_rules(r).triples()) == set(g.triples()) | {IS_STAFF}  # none of the RDFS closure
     before = set(g.triples())
-    assert g.infer(rules=r, mode="in-place") is g and set(g.triples()) == before | {IS_STAFF}
+    assert g.apply_rules(r, mode="in-place") is g and set(g.triples()) == before | {IS_STAFF}
 
 
 def test_rules_closure_is_applied_once_before_the_rules():
@@ -243,31 +243,36 @@ def test_rules_closure_is_applied_once_before_the_rules():
     rules = StarRuleSet(LEADS.replace("\nRULE", "\nRULE", 1) + f"\nRULE {{ ?x ex:isStaff true }} WHERE {{ ?x a ex:Employee }}",
                         entailment=StarEntailment(RDFS, ont_graph=onto()))
     # bob is a Manager only after the first rule ran; the closure that makes Managers Employees was applied before it, and is not applied again
-    assert set(g.infer(rules=rules, mode="delta").triples()) == {MANAGER}
+    assert set(g.apply_rules(rules, mode="delta").triples()) == {MANAGER}
 
 
 def test_rules_ignore_the_graphs_held_entailment():
     g = staff_graph(entailment=StarEntailment(RDFS, ont_graph=onto()))
     g.add(MANAGER)
-    assert len(g.infer(rules=StarRuleSet(STAFF), mode="delta")) == 0  # the held regime would have made bob an Employee
+    assert len(g.apply_rules(StarRuleSet(STAFF), mode="delta")) == 0  # the held regime would have made bob an Employee
 
 
 def test_rules_on_a_dataset():
     d = StarDataset()
     d.add((n("bob"), n("leads"), n("team1")))
-    out = d.infer(rules=StarRuleSet(LEADS), mode="delta")
+    out = d.apply_rules(StarRuleSet(LEADS), mode="delta")
     assert MANAGER in set(out.triples())
-    assert d.infer(rules=StarRuleSet(LEADS), mode="in-place") is d and MANAGER in set(d.triples())
+    assert d.apply_rules(StarRuleSet(LEADS), mode="in-place") is d and MANAGER in set(d.triples())
 
 
-def test_rules_type_errors():
+def test_apply_rules_type_error():
     g = staff_graph()
-    with pytest.raises(TypeError, match="not both"):
-        g.infer(RDFS, rules=StarRuleSet(LEADS))
-    with pytest.raises(TypeError, match="not both"):
-        g.infer(entailment=None, rules=StarRuleSet(LEADS))
     with pytest.raises(TypeError, match="StarRuleSet"):
-        g.infer(rules=LEADS)
+        g.apply_rules(LEADS)
+
+
+def test_infer_takes_no_rules_and_a_rule_set_has_no_infer():
+    g = staff_graph()
+    with pytest.raises(TypeError):
+        g.infer(rules=StarRuleSet(LEADS))
+    with pytest.raises(TypeError):
+        StarDataset().infer(rules=StarRuleSet(LEADS))
+    assert not hasattr(StarRuleSet, "infer")
 
 
 def test_two_wrappers_of_one_store_with_one_object_share_the_kept_copy(builds):

@@ -1274,7 +1274,7 @@ def _srl_infer(base_graph, ruleset: srl_ast.StarRuleSet):
     evaluation, producing the inference graph. Alias for
     :func:`_evaluate_ruleset` under the spec's own operation name.
 
-    Private: the one real public API is ``StarRuleSet.infer()``/``.query()``
+    Private: the one real public API is ``StarRuleSet.apply_rules()``/``.query()``
     (``_srl_ast.py``), which delegate to this function and ``_srl_query``
     below respectively. Kept as a separate function from
     ``_evaluate_ruleset`` only to carry the spec's own ``Infer`` name for
@@ -1295,7 +1295,7 @@ def _rules_for_goal(ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePa
     and every rule those depend on, followed on (§4.1 allows an implementation to evaluate only what a query needs).
 
     The set is closed under dependencies, so each rule in it has the stratum, and the open or closed dependencies, it has in the
-    whole rule set. The whole rule set is still stratified, so one that ``infer()`` rejects is rejected here too.
+    whole rule set. The whole rule set is still stratified, so one that ``apply_rules()`` rejects is rejected here too.
     """
     _stratify(ruleset)
     depends_on: dict[int, list[int]] = {}
@@ -1340,10 +1340,10 @@ def _match_goal(combined, goal_pattern: srl_ast.TriplePattern, prefixes: dict[st
 
 def _srl_query(base_graph, ruleset: srl_ast.StarRuleSet, goal_pattern: srl_ast.TriplePattern, prefixes: dict[str, str]):
     """§4.1's top-level ``Query`` operation: the rules the goal depends on (:func:`_rules_for_goal`) are run on the base graph and
-    the goal pattern is matched against the base graph and what they derived, the same answer as ``infer`` and a match of the goal
+    the goal pattern is matched against the base graph and what they derived, the same answer as ``apply_rules`` and a match of the goal
     against base ∪ GI (the spec's stated equivalence) from less work.
 
-    Private: the one real public API is ``StarRuleSet.infer()``/``.query()`` (``_srl_ast.py``); this function is the plumbing
+    Private: the one real public API is ``StarRuleSet.apply_rules()``/``.query()`` (``_srl_ast.py``); this function is the plumbing
     ``StarRuleSet.query()`` delegates to.
 
     Args:
@@ -1385,7 +1385,7 @@ class Materialization:
     def refresh(self) -> None:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
-        rules, base = self.ruleset._prepare(self._source, self._settings)  # the imports first, then the closed view as infer() reads it
+        rules, base = self.ruleset._prepare(self._source, self._settings)  # the imports first, then the closed view as apply_rules() reads it
         self._evaluation = _evaluate(base, rules)
         self._inferred = None
         self._stamp = stamp
@@ -1418,7 +1418,7 @@ class Materialization:
 
     @property
     def inferred(self):
-        """The derived triples as a graph (never a triple the base graph has), with the prefixes ``StarRuleSet.infer`` gives."""
+        """The derived triples as a graph (never a triple the base graph has), with the prefixes ``StarRuleSet.apply_rules`` gives."""
         evaluation = self._open()
         if self._inferred is None:
             self._inferred = self.ruleset._with_own_prefixes(self.ruleset._with_prefixes_of(evaluation.inferred_graph(), self._source))

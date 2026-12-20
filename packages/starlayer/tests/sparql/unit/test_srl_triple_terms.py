@@ -47,7 +47,7 @@ def test_a_triple_term_in_a_body_pattern_binds_its_inner_variables():
         P
         + "RULE { ?w ex:doubts ?p } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> . FILTER(?n > 100) }"
     )
-    inferred = rules.infer(_base())
+    inferred = rules.apply_rules(_base())
     assert {tuple(t) for t in inferred} == {(_u("alice"), _u("doubts"), _u("bob"))}
 
 
@@ -56,7 +56,7 @@ def test_a_ground_triple_term_in_a_body_pattern_matches_only_that_triple_term():
         P
         + "RULE { ?w ex:knowsBob ex:yes } WHERE { ?w ex:believes <<( ex:bob ex:age 130 )>> }"
     )
-    assert {tuple(t) for t in rules.infer(_base())} == {
+    assert {tuple(t) for t in rules.apply_rules(_base())} == {
         (_u("alice"), _u("knowsBob"), _u("yes"))
     }
 
@@ -67,7 +67,7 @@ def test_a_triple_term_pattern_joins_with_the_other_patterns():
         + "RULE { ?w ex:isAbout ?name } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> . ?p ex:name ?name }"
     )
     # only bob has a name among the people believed about
-    assert {tuple(t) for t in rules.infer(_base())} == {
+    assert {tuple(t) for t in rules.apply_rules(_base())} == {
         (_u("alice"), _u("isAbout"), lit("Bob"))
     }
 
@@ -77,7 +77,7 @@ def test_a_head_triple_term_is_created_in_the_output():
         P
         + "RULE { ?w ex:says <<( ?p ex:age ?n )>> } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
-    inferred = rules.infer(_base())
+    inferred = rules.apply_rules(_base())
     assert isinstance(inferred, StarGraph)
     assert (
         _u("alice"),
@@ -97,7 +97,7 @@ def test_a_nested_triple_term_is_matched_and_created():
         P
         + "RULE { ?x ex:found ?c } WHERE { ?x ex:p <<( ?b ex:q <<( ?c ex:r ex:d )>> )>> }"
     )
-    assert {tuple(t) for t in rules.infer(base)} == {(_u("a"), _u("found"), _u("c"))}
+    assert {tuple(t) for t in rules.apply_rules(base)} == {(_u("a"), _u("found"), _u("c"))}
 
 
 def test_not_with_a_triple_term_pattern():
@@ -106,7 +106,7 @@ def test_not_with_a_triple_term_pattern():
         + "RULE { ?x ex:noBelief ex:yes } "
         + "WHERE { ?x ex:name ?n . NOT { ?x ex:believes <<( ?p ex:age ?a )>> } }"
     )
-    assert {t[0] for t in rules.infer(_base())} == {_u("bob")}
+    assert {t[0] for t in rules.apply_rules(_base())} == {_u("bob")}
 
 
 def test_where_data_with_a_triple_term_matches_only_the_base_graph():
@@ -116,7 +116,7 @@ def test_where_data_with_a_triple_term_matches_only_the_base_graph():
         + "RULE { ?w ex:fromBase ex:yes } WHERE GROUND { ?w ex:believes <<( ex:bob ex:age 130 )>> }\n"
         + "RULE { ?w ex:fromAny ex:yes } WHERE { ?w ex:believes <<( ex:bob ex:age 130 )>> }"
     )
-    inferred = rules.infer(_base())
+    inferred = rules.apply_rules(_base())
     assert {t[0] for t in inferred.triples((None, _u("fromBase"), None))} == {
         _u("alice")
     }
@@ -132,7 +132,7 @@ def test_a_data_block_triple_term_is_in_the_output_and_matched_by_rules():
         + "DATA { ex:erin ex:believes <<( ex:bob ex:age 7 )>> . }\n"
         + "RULE { ?w ex:thinksAbout ?p } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
-    inferred = rules.infer(StarGraph())
+    inferred = rules.apply_rules(StarGraph())
     assert (
         _u("erin"),
         _u("believes"),
@@ -144,7 +144,7 @@ def test_a_data_block_triple_term_is_in_the_output_and_matched_by_rules():
 def test_a_starlayer_base_graph_with_triple_terms_works_with_rules_that_do_not_use_them():
     """Before triple-term support this raised ``AssertionError: ... must be an rdflib term``."""
     rules = StarRuleSet(P + "RULE { ?x ex:known ex:yes } WHERE { ?x ex:name ?n }")
-    assert {t[0] for t in rules.infer(_base())} == {_u("alice"), _u("carol"), _u("bob")}
+    assert {t[0] for t in rules.apply_rules(_base())} == {_u("alice"), _u("carol"), _u("bob")}
 
 
 def test_a_head_triple_term_that_would_be_invalid_rdf_is_skipped():
@@ -154,7 +154,7 @@ def test_a_head_triple_term_that_would_be_invalid_rdf_is_skipped():
     rules = StarRuleSet(
         P + "RULE { ex:x ex:says <<( ?n ex:p ex:o )>> } WHERE { ?w ex:age ?n }"
     )
-    assert len(rules.infer(base)) == 0
+    assert len(rules.apply_rules(base)) == 0
 
 
 def test_query_with_a_goal_pattern_containing_a_triple_term():
@@ -221,7 +221,7 @@ def test_a_head_variable_that_nothing_binds_inside_a_triple_term_is_rejected():
         + "RULE { ?w ex:says <<( ?p ex:age ?z )>> } WHERE { ?w ex:believes <<( ?p ex:age ?n )>> }"
     )
     with pytest.raises(FormatError, match="unbound_head_variable"):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
 
 
 @pytest.mark.parametrize(
@@ -235,7 +235,7 @@ def test_a_head_variable_that_nothing_binds_inside_a_triple_term_is_rejected():
 def test_a_triple_term_as_a_subject_is_rejected(text):
     ruleset = StarRuleSet(P + text)  # it loads; running it is refused
     with pytest.raises(FormatError, match="triple_term_in_subject"):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
 
 
 def test_a_body_triple_term_depends_on_the_rule_that_can_produce_it():
@@ -276,7 +276,7 @@ def test_a_comma_separated_object_list_in_the_body_and_the_head():
     rules = StarRuleSet(
         P + "RULE { ?x ex:r ?y , ex:fixed } WHERE { ?x ex:p ?y , ex:b2 }"
     )
-    inferred = {tuple(t) for t in rules.infer(_annotated_base())}
+    inferred = {tuple(t) for t in rules.apply_rules(_annotated_base())}
     assert inferred == {
         (_u("a"), _u("r"), _u("b1")),
         (_u("a"), _u("r"), _u("b2")),
@@ -289,7 +289,7 @@ def test_an_annotation_block_in_a_body_pattern_matches_the_reifier_of_that_tripl
         P
         + "RULE { ?x ex:strong ?y } WHERE { ?x ex:says ?y {| ex:certainty ?c |} . FILTER(?c > 0.5) }"
     )
-    assert {tuple(t) for t in rules.infer(_annotated_base())} == {
+    assert {tuple(t) for t in rules.apply_rules(_annotated_base())} == {
         (_u("a"), _u("strong"), _u("b1"))
     }
 
@@ -299,7 +299,7 @@ def test_a_reified_triple_in_a_body_pattern():
         P
         + "RULE { ?x ex:strong ?y } WHERE { << ?x ex:says ?y >> ex:certainty ?c . FILTER(?c > 0.5) }"
     )
-    assert {tuple(t) for t in rules.infer(_annotated_base())} == {
+    assert {tuple(t) for t in rules.apply_rules(_annotated_base())} == {
         (_u("a"), _u("strong"), _u("b1"))
     }
 
@@ -308,7 +308,7 @@ def test_an_annotation_block_in_a_head_creates_the_triple_its_reifier_and_the_an
     rules = StarRuleSet(
         P + "RULE { ?x ex:knows ?y {| ex:since 2020 |} } WHERE { ?x ex:p ?y }"
     )
-    inferred = rules.infer(_annotated_base())
+    inferred = rules.apply_rules(_annotated_base())
     assert (_u("a"), _u("knows"), _u("b1")) in inferred
     assert {o for _r, _p, o in inferred.triples((None, RDF_REIFIES, None))} == {
         _tt(_u("a"), _u("knows"), _u("b1")),
@@ -319,7 +319,7 @@ def test_an_annotation_block_in_a_head_creates_the_triple_its_reifier_and_the_an
 
 def test_a_reified_triple_in_a_data_block():
     rules = StarRuleSet(P + "DATA { << ex:a ex:p ex:b >> ex:certainty 0.9 . }")
-    inferred = rules.infer(StarGraph())
+    inferred = rules.apply_rules(StarGraph())
     assert (
         len(list(inferred.triples((None, RDF_REIFIES, _tt(_u("a"), _u("p"), _u("b"))))))
         == 1
@@ -332,7 +332,7 @@ def test_a_blank_node_property_list_and_a_collection():
         P
         + "RULE { ?x ex:r [ ex:a ?y ; ex:n 1 ] } WHERE { ?x ex:p ?y }\nDATA { ex:a ex:list ( 1 2 ) . }"
     )
-    inferred = rules.infer(_annotated_base())
+    inferred = rules.apply_rules(_annotated_base())
     assert (
         len(list(inferred.triples((None, _u("n"), lit(1))))) == 2
     )  # one fresh blank node per solution
@@ -342,4 +342,4 @@ def test_a_blank_node_property_list_and_a_collection():
 def test_a_variable_in_a_data_block_is_rejected():
     ruleset = StarRuleSet(P + "DATA { ?x ex:p ex:o . }")  # it loads; running it is refused
     with pytest.raises(FormatError, match="variable_in_data"):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())

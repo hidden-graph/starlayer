@@ -96,7 +96,7 @@ def test_triple_pattern_stores_pyoxigraph_terms():
 
 @pytest.mark.parametrize("cls", [StarGraph, StarDataset])
 def test_infer_has_no_rdflib_default_prefixes(ruleset, cls):
-    out = ruleset.infer(_graph(cls))
+    out = ruleset.apply_rules(_graph(cls))
     assert isinstance(out, StarGraph)
     assert dict(out.prefixes) == {"ex": EX}
 
@@ -106,14 +106,14 @@ def test_infer_carries_input_prefixes_and_ruleset_prefixes():
     g.bind("other", "http://other.example/")
     g.parse(data=DATA, format="turtle")
     rules = srl.StarRuleSet(f"PREFIX r: <{EX}r/> PREFIX ex: <{EX}> RULE {{ ?x r:q ?v }} WHERE {{ ?x ex:hasVulnerability ?v }}")
-    assert dict(rules.infer(g).prefixes) == {"other": "http://other.example/", "ex": EX, "r": EX + "r/"}
+    assert dict(rules.apply_rules(g).prefixes) == {"other": "http://other.example/", "ex": EX, "r": EX + "r/"}
 
 
 def test_infer_with_no_prefixes_anywhere_has_none():
     rules = srl.StarRuleSet(f"RULE {{ ?x <{EX}q> ?v }} WHERE {{ ?x <{EX}hasVulnerability> ?v }}")
     g = StarGraph()
     g.add((_ex("db"), _ex("hasVulnerability"), _ex("v1")))
-    assert dict(rules.infer(g).prefixes) == {}
+    assert dict(rules.apply_rules(g).prefixes) == {}
 
 
 def test_infer_with_a_schema_has_no_default_prefixes(ruleset):
@@ -122,7 +122,7 @@ def test_infer_with_a_schema_has_no_default_prefixes(ruleset):
         data="@prefix sh: <http://www.w3.org/ns/shacl#> . [] a sh:NodeShape ; sh:targetClass <http://example.org/Nothing> .",
         format="turtle",
     )
-    result = ruleset.infer(_graph(), schema=shapes)
+    result = ruleset.apply_rules(_graph(), schema=shapes)
     assert dict(result.inferred_graph.prefixes) == {"ex": EX}
 
 
@@ -134,7 +134,7 @@ def test_ruleset_to_tree_into_an_oxgraph_adds_no_prefixes(ruleset):
 def test_default_empty_prefix_is_kept():
     rules = srl.StarRuleSet(f"PREFIX : <{EX}> RULE {{ ?x :q ?v }} WHERE {{ ?x :hasVulnerability ?v }}")
     assert rules.prefixes == {"": EX}
-    assert dict(rules.infer(_graph()).prefixes)[""] == EX
+    assert dict(rules.apply_rules(_graph()).prefixes)[""] == EX
 
 
 def test_ruleset_prefixes_do_not_affect_equality():

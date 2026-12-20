@@ -61,11 +61,11 @@ def test_a_processor_a_rule_set_and_query_given_one_object_share_one_copy(builds
     d = data()
     assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
-    assert len(StarRuleSet(SEEN, entailment=mine).infer(d)) == 2  # the rule set found the copy the processor kept
+    assert len(StarRuleSet(SEEN, entailment=mine).apply_rules(d)) == 2  # the rule set found the copy the processor kept
     assert len(list(d.query("SELECT ?x WHERE { ?x a <http://example.org/Person> }", entailment=mine))) == 2
     assert len(builds) == 1
     other = StarEntailment(OWL_RL)  # equal settings, another object: its own copy
-    StarRuleSet(SEEN, entailment=other).infer(d)
+    StarRuleSet(SEEN, entailment=other).apply_rules(d)
     assert len(builds) == 2
 
 
@@ -73,7 +73,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
     pytest.importorskip("owlrl")
     mine = StarEntailment(OWL_RL)
     d = data()
-    StarRuleSet(SEEN, entailment=mine).infer(d)
+    StarRuleSet(SEEN, entailment=mine).apply_rules(d)
     assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
 
@@ -81,7 +81,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
 def test_the_bare_regime_is_the_shared_default_for_the_processor_the_rule_set_and_query(builds):
     d = data()
     assert violations(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(d)) == 2
-    assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).infer(d)) == 2
+    assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).apply_rules(d)) == 2
     assert len(builds) == 1
 
 

@@ -88,7 +88,7 @@ class TestOverrides:
     def test_every_call_takes_the_same_overrides_and_no_other(self):
         rules = StarRuleSet(ANC, data_graph=_graph())
         for call in (
-            lambda **o: rules.infer(**o),
+            lambda **o: rules.apply_rules(**o),
             lambda **o: rules.query("?x ex:anc ?y", **o),
             lambda **o: rules.materialize(**o),
             lambda **o: rules.plan(**o),
@@ -106,20 +106,20 @@ class TestOverrides:
 
     def test_a_base_replaces_the_bound_one_for_one_call(self):
         rules = StarRuleSet(RELATIVE, base=EX + "one/")
-        assert {t[1].value for t in rules.infer(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
+        assert {t[1].value for t in rules.apply_rules(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
         # the data is in another namespace: the relative IRIs of the rules are resolved with the call's base
         two = _graph(EX + "two/", predicate="q", bind=False)
-        assert {t[1].value for t in rules.infer(two, base=EX + "two/")} == {EX + "two/p"}
-        assert rules.base == EX + "one/" and len(rules.infer(two)) == 0
+        assert {t[1].value for t in rules.apply_rules(two, base=EX + "two/")} == {EX + "two/p"}
+        assert rules.base == EX + "one/" and len(rules.apply_rules(two)) == 0
 
     def test_a_base_must_be_text(self):
         with pytest.raises(TypeError, match="base"):
-            StarRuleSet(ANC).infer(_graph(), base=5)
+            StarRuleSet(ANC).apply_rules(_graph(), base=5)
 
     def test_init_ns_of_a_call_resolves_the_prefixes_of_a_goal_not_those_of_the_rules(self):
         rules = StarRuleSet(ANC)
         bare = _graph(bind=False)
-        assert len(rules.infer(bare, prefixes={"zz": EX})) == 1
+        assert len(rules.apply_rules(bare, prefixes={"zz": EX})) == 1
         assert rules.plan(prefixes={"zz": EX}).strata
         assert len(rules.materialize(bare, prefixes={"zz": EX}).inferred) == 1
         assert len(list(rules.query("?x zz:anc ?y", bare, prefixes={"zz": EX}))) == 1
@@ -146,7 +146,7 @@ class TestHelp:
         h = StarRuleSet.help()
         names = {m.name.rsplit(".", 1)[-1] for m in h.members}
         assert h.name == "StarRuleSet" and h.summary
-        assert {"check", "infer", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
+        assert {"check", "apply_rules", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
         assert "normal_text" not in names
         assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
         assert h.to_json()["name"] == "StarRuleSet" and "StarRuleSet" in h.text

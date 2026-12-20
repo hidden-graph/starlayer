@@ -31,7 +31,7 @@ class TestConstructorKeyword:
         text = SELECT if make is StarQuery else RULES
         obj = make(text, prefixes={"ex": EX})
         assert obj.prefixes == {"ex": EX}
-        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.infer(_data()))) == 1
+        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_rules(_data()))) == 1
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_a_shared_prefix_set_is_held_by_reference(self, make):
@@ -85,12 +85,12 @@ class TestPerCallOverrides:
         rules = StarRuleSet(RULES, prefixes={"ex": EX})
         bare = _bare()
         bare.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="turtle")
-        assert len(rules.infer(bare, prefixes={"ex": EX})) == 1
+        assert len(rules.apply_rules(bare, prefixes={"ex": EX})) == 1
         assert rules.plan(prefixes={"ex": EX}).strata
         assert len(rules.materialize(bare, prefixes={"ex": EX}).inferred) == 1
         assert len(list(rules.query("?x ex:q ?y", bare, prefixes={"ex": EX}))) == 1
         assert not rules.check(prefixes={"ex": EX}).problems
-        for call in (rules.infer, rules.materialize, rules.query):
+        for call in (rules.apply_rules, rules.materialize, rules.query):
             args = ("?x ex:q ?y", bare) if call == rules.query else (bare,)
             with pytest.raises(TypeError, match="initNs"):
                 call(*args, initNs={"ex": EX})
@@ -314,7 +314,7 @@ class TestPrefixLinesOfTheText:
     def test_a_binding_of_the_same_name_is_kept_and_the_run_reads_the_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER, "keep": OTHER})
         assert obj.prefixes == {"ex": OTHER, "keep": OTHER}  # rule (2): a contradiction changes nothing
-        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.infer(_data()))) == 1  # the text's own line is still read first
+        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_rules(_data()))) == 1  # the text's own line is still read first
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_the_same_binding_changes_nothing_and_a_new_name_is_added(self, make):
@@ -472,7 +472,7 @@ class TestFoundInTheGraphAreWritten:
         obj = make(self._text(make), prefixes=shared, data_graph=_data())
         assert dict(shared) == {"other": "http://other.example/"} and dict(obj.prefixes) == dict(shared)
         assert dict(obj.found_prefixes) == {"ex": EX}
-        assert (len(list(obj.query())) if make is StarQuery else len(obj.infer())) == 1
+        assert (len(list(obj.query())) if make is StarQuery else len(obj.apply_rules())) == 1
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_a_name_the_set_binds_is_kept(self, make):
@@ -510,5 +510,5 @@ class TestFoundInTheGraphAreWritten:
             assert len(list(obj.query(_data()))) == 1
             assert dict(obj.prefixes) == {"ex": EX}
         else:
-            obj.infer(_data())
+            obj.apply_rules(_data())
             assert dict(obj.prefixes) == {"ex": EX}

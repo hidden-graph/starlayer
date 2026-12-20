@@ -204,7 +204,7 @@ def validate_tree(tree_graph: Any) -> ValidationReport:
     aggregation argument that is not bound, a repeated aggregation variable, a variable name above U+FFFF. Each is an ``sh:Violation``
     whose focus node is the offending element (a triple pattern, FILTER, SET, group or aggregation), so an editor can point at it.
     Running a rule set checks the same conditions in Python (``srl_semantic_checks``, a ``FormatError``): a SPARQL constraint per
-    element costs too much to run on every ``infer()``, and ``test_srl_wellformedness_agreement.py`` keeps the two the same. Three
+    element costs too much to run on every ``apply_rules()``, and ``test_srl_wellformedness_agreement.py`` keeps the two the same. Three
     things shapes cannot say are added when the structure is sound (every violation is a well-formedness one): that the tree decodes
     and its text reads back as SRL; that the rules can be ordered (section 4.4, an ``ExecutionError`` of kind ``"rule"`` when running) is an ``sh:Violation`` with the ``sqe:RuleSet`` node
     as its focus node; and an ``IMPORTS`` entry that is not resolved is an ``sh:Warning`` (``sqe:UnresolvedImportsShape``, one result

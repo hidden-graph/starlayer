@@ -52,7 +52,7 @@ class TestConstruction:
     def test_the_section_4_2_conditions_are_not_checked_when_it_is_made(self):
         unbound_head = StarRuleSet(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }")  # ?z is never bound: loads, running refuses
         with pytest.raises(FormatError):
-            unbound_head.infer(_graph())
+            unbound_head.apply_rules(_graph())
 
     def test_the_old_class_name_is_gone(self):  # the old constructor function is guarded in tests/repo/test_function_names.py
         assert not hasattr(srl, "RuleSet")
@@ -67,14 +67,14 @@ class TestConstruction:
 
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=loader))
         assert rules.is_resolved and len(rules.rules) == 2 and calls == [LIB]
-        rules.infer(_graph())
+        rules.apply_rules(_graph())
         assert calls == [LIB]  # run time reads nothing again
 
     def test_imports_stay_unresolved_without_a_loader_and_running_refuses_them(self):
         rules = StarRuleSet(WITH_IMPORT)
         assert not rules.is_resolved
         with pytest.raises(ExecutionError) as raised:
-            rules.infer(_graph())
+            rules.apply_rules(_graph())
         assert raised.value.kind == "import"
 
     def test_ignore_imports_at_construction_resolves_nothing_even_with_a_loader(self):
@@ -83,7 +83,7 @@ class TestConstruction:
 
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=loader, ignore_imports=True))
         assert not rules.is_resolved
-        assert rules.infer(_graph()) is not None  # and every run leaves the imports out too
+        assert rules.apply_rules(_graph()) is not None  # and every run leaves the imports out too
 
 
 class TestBoundOptionsAreUsed:
@@ -91,7 +91,7 @@ class TestBoundOptionsAreUsed:
         plain = StarRuleSet(SEEN)
         bound = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
-        assert len(plain.infer(base)) == 0 and len(bound.infer(base)) == 1
+        assert len(plain.apply_rules(base)) == 0 and len(bound.apply_rules(base)) == 1
         assert len(plain.query("ex:rex ex:seen ?v", base)) == 0 and len(bound.query("ex:rex ex:seen ?v", base)) == 1
         assert not plain.materialize(base).query("ex:rex ex:seen ?v") and bound.materialize(base).query("ex:rex ex:seen ?v")
 
@@ -99,17 +99,17 @@ class TestBoundOptionsAreUsed:
         # ignore_imports=True kept them out of the construction-time resolution; a call's object replaces the bound one as a whole,
         # so the loader that resolves them for the call is the call object's
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=_loader, ignore_imports=True))
-        assert len(rules.infer(_graph())) == 0  # the bound ignore_imports: the document's own rule alone, which needs ex:anc
+        assert len(rules.apply_rules(_graph())) == 0  # the bound ignore_imports: the document's own rule alone, which needs ex:anc
         on = StarEntailment(imports_loader=_loader, ignore_imports=False)
-        assert len(rules.infer(_graph(), entailment=on)) == 2
+        assert len(rules.apply_rules(_graph(), entailment=on)) == 2
         assert len(rules.query("?x ex:known ?y", _graph(), entailment=on)) == 1
         assert len(rules.plan(entailment=on).strata) >= 1
         with pytest.raises(ExecutionError):  # no loader on the call's object: the bound loader is not borrowed
-            rules.infer(_graph(), entailment=StarEntailment(ignore_imports=False))
+            rules.apply_rules(_graph(), entailment=StarEntailment(ignore_imports=False))
 
     def test_a_bound_ignore_imports_applies_to_every_method(self):
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ignore_imports=True))
-        assert len(rules.infer(_graph())) == 0
+        assert len(rules.apply_rules(_graph())) == 0
         assert len(rules.query("?x ex:known ?y", _graph())) == 0
         assert len(rules.materialize(_graph()).inferred) == 0
         assert len(rules.plan().strata) == 1
@@ -119,22 +119,22 @@ class TestOverridesWinForOneCall:
     def test_a_call_entailment_wins_and_leaves_the_bound_value(self):
         rules = StarRuleSet(SEEN)
         base = _animals()
-        assert len(rules.infer(base)) == 0
-        assert len(rules.infer(base, entailment=ENTAILMENT.RDFS)) == 1
+        assert len(rules.apply_rules(base)) == 0
+        assert len(rules.apply_rules(base, entailment=ENTAILMENT.RDFS)) == 1
         assert rules.entailment.regimes == frozenset()
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)) == 1
         assert rules.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
-        assert len(rules.infer(base)) == 0
+        assert len(rules.apply_rules(base)) == 0
 
     def test_entailment_none_switches_a_bound_entailment_off_for_one_call(self):
         rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
-        assert len(rules.infer(base)) == 1
-        assert len(rules.infer(base, entailment=None)) == 0
+        assert len(rules.apply_rules(base)) == 1
+        assert len(rules.apply_rules(base, entailment=None)) == 0
         assert len(rules.query("ex:rex ex:seen ?v", base, entailment=None)) == 0
         assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
         assert rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
-        assert len(rules.infer(base)) == 1  # bound again on the next call
+        assert len(rules.apply_rules(base)) == 1  # bound again on the next call
 
     def test_a_call_loader_wins_over_the_bound_one(self):
         def refusing(iri):
@@ -142,14 +142,14 @@ class TestOverridesWinForOneCall:
 
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=refusing, ignore_imports=True))
         with pytest.raises(ExecutionError):
-            rules.infer(_graph(), entailment=StarEntailment(imports_loader=refusing, ignore_imports=False))
-        assert len(rules.infer(_graph(), entailment=StarEntailment(imports_loader=_loader, ignore_imports=False))) == 2
+            rules.apply_rules(_graph(), entailment=StarEntailment(imports_loader=refusing, ignore_imports=False))
+        assert len(rules.apply_rules(_graph(), entailment=StarEntailment(imports_loader=_loader, ignore_imports=False))) == 2
         assert rules.entailment.imports_loader is refusing and rules.entailment.ignore_imports is True
 
     def test_an_unknown_keyword_is_a_type_error(self):
         rules = StarRuleSet(ANC)
         for call in (
-            lambda: rules.infer(_graph(), bogus=1),
+            lambda: rules.apply_rules(_graph(), bogus=1),
             lambda: rules.query("?x ex:anc ?y", _graph(), bogus=1),
             lambda: rules.materialize(_graph(), bogus=1),
             lambda: rules.plan(bogus=1),
@@ -161,7 +161,7 @@ class TestOverridesWinForOneCall:
 class TestBoundGraph:
     def test_a_bound_graph_is_used_when_a_call_gives_none(self):
         rules = StarRuleSet(ANC, data_graph=_graph())
-        assert len(rules.infer()) == 1
+        assert len(rules.apply_rules()) == 1
         assert len(rules.query("?x ex:anc ?y")) == 1
         assert rules.materialize().query("?x ex:anc ?y")
 
@@ -169,20 +169,20 @@ class TestBoundGraph:
         bound = _graph("ex:a ex:parent ex:b .")
         other = _graph("ex:c ex:parent ex:d . ex:e ex:parent ex:f .")
         rules = StarRuleSet(ANC, data_graph=bound)
-        assert len(rules.infer(other)) == 2
+        assert len(rules.apply_rules(other)) == 2
         assert len(rules.query("?x ex:anc ?y", other)) == 2
-        assert len(rules.infer()) == 1 and rules.data_graph is bound
+        assert len(rules.apply_rules()) == 1 and rules.data_graph is bound
 
     def test_the_bound_graph_is_held_by_reference(self):
         graph = _graph("ex:a ex:parent ex:b .")
         rules = StarRuleSet(ANC, data_graph=graph)
-        assert len(rules.infer()) == 1
+        assert len(rules.apply_rules()) == 1
         graph.parse(data=f"@prefix ex: <{EX}> . ex:b ex:parent ex:c .", format="turtle")
-        assert len(rules.infer()) == 2
+        assert len(rules.apply_rules()) == 2
 
     def test_no_graph_anywhere_is_a_type_error(self):
         rules = StarRuleSet(ANC)
-        for call in (lambda: rules.infer(), lambda: rules.query("?x ex:anc ?y"), lambda: rules.materialize()):
+        for call in (lambda: rules.apply_rules(), lambda: rules.query("?x ex:anc ?y"), lambda: rules.materialize()):
             with pytest.raises(TypeError, match="needs a graph"):
                 call()
 
@@ -241,12 +241,12 @@ class TestDatasetInput:
 
     def test_a_default_union_dataset_is_read_as_the_union_of_its_graphs(self):
         ruleset = StarRuleSet(self.RULES)
-        assert len(ruleset.infer(self._dataset(True))) == 2
+        assert len(ruleset.apply_rules(self._dataset(True))) == 2
         assert len(ruleset.query(goal="?c ex:childOf ?p", data_graph=self._dataset(True))) == 2
 
     def test_a_dataset_without_default_union_is_read_as_its_default_graph(self):
         ruleset = StarRuleSet(self.RULES)
-        assert len(ruleset.infer(self._dataset(False))) == 1
+        assert len(ruleset.apply_rules(self._dataset(False))) == 1
         assert len(ruleset.query(goal="?c ex:childOf ?p", data_graph=self._dataset(False))) == 1
 
 
@@ -254,7 +254,7 @@ KIN = P + "RULE { ?x ex:kin ?y } WHERE { ?x ex:parent ?y }"
 
 
 def _predicates(rules, graph=None) -> set[str]:
-    return {t[1].value for t in rules.infer(graph if graph is not None else _graph())}
+    return {t[1].value for t in rules.apply_rules(graph if graph is not None else _graph())}
 
 
 def _normalised(text: str, base: str | None = None) -> str:
@@ -393,7 +393,7 @@ class TestCopy:
         rules = StarRuleSet(undeclared, prefixes={"ex": EX})
         assert _predicates(rules.copy(), _bound(EX, bind=False, predicate="parent")) == {EX + "anc"}
         other = StarRuleSet(undeclared.replace("anc", "anc"), prefixes={"ex": "http://other/"})
-        assert {t[1].value for t in other.copy().infer(_bound("http://other/", bind=False, predicate="parent"))} == {"http://other/anc"}
+        assert {t[1].value for t in other.copy().apply_rules(_bound("http://other/", bind=False, predicate="parent"))} == {"http://other/anc"}
         assert _predicates(rules) == {EX + "anc"}
 
     def test_copy_is_the_copy_protocol(self):
@@ -452,7 +452,7 @@ class TestPrefixesResolvedWhenMade:
         g.bind("unused", "http://unused.example/")
         rules = StarRuleSet(UNDECLARED, data_graph=g)
         assert rules.found_prefixes == {"ex": EX}
-        assert {t[1].value for t in rules.infer()} == {EX + "childOf"}
+        assert {t[1].value for t in rules.apply_rules()} == {EX + "childOf"}
         assert _count(rules.query("?c ex:childOf ?p")) == 1
 
     def test_the_prefixes_are_fixed_when_the_graph_changes_later(self):
@@ -460,23 +460,23 @@ class TestPrefixesResolvedWhenMade:
         rules = StarRuleSet(UNDECLARED, data_graph=g)
         g.bind("ex", "http://changed/")
         assert rules.found_prefixes == {"ex": EX}
-        assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
+        assert {t[1].value for t in rules.apply_rules(_bound(EX))} == {EX + "childOf"}
 
     def test_a_graph_given_to_a_run_supplies_data_and_no_prefixes(self):
         rules = StarRuleSet(UNDECLARED, prefixes={"ex": "http://one/"})
-        assert {t[1].value for t in rules.infer(_bound("http://one/", bound_to="http://other/"))} == {"http://one/childOf"}
+        assert {t[1].value for t in rules.apply_rules(_bound("http://one/", bound_to="http://other/"))} == {"http://one/childOf"}
 
     def test_init_ns_comes_before_the_graph(self):
         rules = StarRuleSet(UNDECLARED, prefixes={"ex": "http://bound/"}, data_graph=_bound("http://graph/"))
         assert rules.found_prefixes == {}  # the given prefixes are not in it
-        assert {t[1].value for t in rules.infer(_bound("http://bound/", bound_to="http://graph/"))} == {"http://bound/childOf"}
+        assert {t[1].value for t in rules.apply_rules(_bound("http://bound/", bound_to="http://graph/"))} == {"http://bound/childOf"}
 
     def test_a_prefix_line_in_the_text_comes_before_init_ns_and_the_graph(self):
         text = "PREFIX ex: <http://text/>\n" + UNDECLARED + "\nRULE { ?c ey:kin ?p } WHERE { ?p ey:parentOf ?c }"
         rules = StarRuleSet(text, prefixes={"ex": "http://bound/", "ey": "http://bound-y/"}, data_graph=_bound("http://graph/"))
         graph = _bound("http://text/", bound_to="http://graph/")
         graph.add((ox.NamedNode("http://bound-y/a"), ox.NamedNode("http://bound-y/parentOf"), ox.NamedNode("http://bound-y/b")))
-        assert {t[1].value for t in rules.infer(graph)} == {"http://text/childOf", "http://bound-y/kin"}
+        assert {t[1].value for t in rules.apply_rules(graph)} == {"http://text/childOf", "http://bound-y/kin"}
 
     def test_the_default_prefixes_come_last(self):
         from starlayer.graph import DEFAULT_PREFIX_SET
@@ -487,7 +487,7 @@ class TestPrefixesResolvedWhenMade:
         finally:
             DEFAULT_PREFIX_SET.clear()
         assert rules.found_prefixes == {"ex": EX}
-        assert {t[1].value for t in rules.infer(_bound(EX))} == {EX + "childOf"}
+        assert {t[1].value for t in rules.apply_rules(_bound(EX))} == {EX + "childOf"}
 
     def test_a_copy_keeps_what_the_original_found(self):
         g = _bound(EX)
@@ -510,7 +510,7 @@ class TestPrefixesResolvedWhenMade:
 
     def test_a_per_call_init_ns_is_checked(self):
         with pytest.raises(TypeError, match="prefixes"):
-            StarRuleSet(ANC).infer(_graph(), prefixes=5)
+            StarRuleSet(ANC).apply_rules(_graph(), prefixes=5)
 
     def test_to_dict_lists_base_and_init_ns(self):
         shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}).to_dict()

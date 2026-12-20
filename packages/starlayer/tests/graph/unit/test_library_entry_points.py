@@ -1,7 +1,7 @@
 """The library entry points that run on rdflib code accept an ``StarGraph`` / ``StarDataset`` / bare ``pyoxigraph.Store``.
 
 SHACL (``validate``, ``StarShaclProcessor``, ``apply_rules``, ``extract_subgraph``, ``select_widgets``, ``derive_conforms_to``), SQE and
-SRL (tree encode / decode, ``StarRuleSet.infer`` / ``query``), ``rdfc10_hash`` and ``isomorphic``. Each takes a snapshot at the
+SRL (tree encode / decode, ``StarRuleSet.apply_rules`` / ``query``), ``rdfc10_hash`` and ``isomorphic``. Each takes a snapshot at the
 boundary, so the answers must equal the ones for the same data held in a plain rdflib graph.
 """
 
@@ -275,7 +275,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
     from tests.support.terms import NamedNode
 
     ruleset = srl.StarRuleSet(RULES)
-    inferred = ruleset.infer(_ox(cls, BASE))
+    inferred = ruleset.apply_rules(_ox(cls, BASE))
     assert isinstance(inferred, StarGraph)
     assert set(inferred) == {
         (ox.NamedNode(EX + "a"), ox.NamedNode(EX + "q"), ox.NamedNode(EX + "b")),
@@ -301,7 +301,7 @@ def test_srl_infer_with_a_schema_on_oxigraph():
     from starlayer.sparql import srl
 
     schema = _ox(StarGraph, SHAPES)
-    result = srl.StarRuleSet(RULES).infer(_ox(StarGraph, BASE), schema=schema)
+    result = srl.StarRuleSet(RULES).apply_rules(_ox(StarGraph, BASE), schema=schema)
     assert isinstance(result.inferred_graph, StarGraph)
     assert result.validation.conforms is True
 

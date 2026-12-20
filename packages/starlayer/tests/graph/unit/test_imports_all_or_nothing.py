@@ -134,7 +134,7 @@ def test_a_rule_sets_imports_are_resolved_before_the_regime_runs(monkeypatch):
     monkeypatch.setattr(StarGraph, "infer", spy)
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     with pytest.raises(ExecutionError):
-        ruleset.infer(StarGraph(), entailment=ENTAILMENT.RDFS)
+        ruleset.apply_rules(StarGraph(), entailment=ENTAILMENT.RDFS)
     assert calls == []
 
 
@@ -150,7 +150,7 @@ def test_ignore_imports_skips_every_kind():
     data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     data.query("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True, imports_loader=loader))
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
-    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=True, imports_loader=loader))
+    ruleset.apply_rules(StarGraph(), entailment=StarEntailment(ignore_imports=True, imports_loader=loader))
     assert loader.calls == []
 
 
@@ -301,7 +301,7 @@ def test_a_rule_sets_bound_loader_is_used_and_a_calls_beats_it():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
     ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", entailment=StarEntailment(imports_loader=lambda iri: seen.append("bound") or docs, ignore_imports=True))
-    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs))
+    ruleset.apply_rules(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=lambda iri: seen.append("call") or docs))
     assert seen == ["call"]  # a call's object replaces the bound one as a whole: the bound loader is not asked
-    ruleset.infer(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=ruleset.entailment.imports_loader))
+    ruleset.apply_rules(StarGraph(), entailment=StarEntailment(ignore_imports=False, imports_loader=ruleset.entailment.imports_loader))
     assert seen == ["call", "bound"]

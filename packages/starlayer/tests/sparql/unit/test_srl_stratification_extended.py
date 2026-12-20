@@ -103,7 +103,7 @@ def test_chain_result_depends_on_evaluating_in_stratum_order():
         data="@prefix : <http://example.org/> . :x :base 1 ; :c 1 . :y :c 1 .",
         format="turtle",
     )
-    inferred = {(str(s).rsplit("/", 1)[-1], str(p).rsplit("/", 1)[-1]) for s, p, _ in _ruleset(*CHAIN).infer(base)}
+    inferred = {(str(s).rsplit("/", 1)[-1], str(p).rsplit("/", 1)[-1]) for s, p, _ in _ruleset(*CHAIN).apply_rules(base)}
     assert inferred == {("x", "a"), ("y", "b"), ("x", "d")}
 
 

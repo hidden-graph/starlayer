@@ -249,7 +249,7 @@ def _entailment_taking_callables():
     from starlayer.graph import StarGraph
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    callables = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
+    callables = [StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
     callables += [shacl.StarShaclProcessor] + [getattr(shacl.StarShaclProcessor, name) for name in dir(shacl.StarShaclProcessor) if not name.startswith("_")]
     callables += [getattr(shacl, name) for name in getattr(shacl, "__all__", ()) if callable(getattr(shacl, name))]
     return [c for c in callables if callable(c)]
@@ -356,7 +356,7 @@ def _applying_signatures():
     names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
     methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")]
-    rule_set = [StarRuleSet, StarRuleSet.infer, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan]
+    rule_set = [StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan]
     return [*graph_side, processor, *functions, *methods, *rule_set]
 
 
@@ -437,7 +437,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             StarRuleSet(RULES, **kw)
         with pytest.raises(TypeError, match=name):
-            rules.infer(data, **kw)
+            rules.apply_rules(data, **kw)
         with pytest.raises(TypeError, match=name):
             rules.query("?s ?p ?o", data, **kw)
         with pytest.raises(TypeError, match=name):

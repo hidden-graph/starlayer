@@ -109,7 +109,7 @@ def test_worked_example_end_to_end():
     itself calls out: :frontend must NOT get an incorrect early
     :safeToDeploy)."""
     base, ruleset = _worked_example()
-    gi = ruleset.infer(base)
+    gi = ruleset.apply_rules(base)
 
     exposed_to = set(gi.triples((None, _p("exposedTo"), None)))
     assert exposed_to == {
@@ -144,7 +144,7 @@ def test_worked_example_end_to_end():
 
 def test_infer_output_never_includes_base_graph_triples():
     base, ruleset = _worked_example()
-    gi = ruleset.infer(base)
+    gi = ruleset.apply_rules(base)
     assert not any(t in base for t in gi)
 
 
@@ -169,7 +169,7 @@ def test_where_data_matches_only_the_original_base_graph():
     RULE {{ ?x :derived ?y }} WHERE GROUND {{ ?x :seed ?y . }}
     """
     ruleset = StarRuleSet(text)
-    gi = ruleset.infer(base)
+    gi = ruleset.apply_rules(base)
     # The DATA block's own fact is present (seeded directly into GI)...
     assert (_p("b"), _p("seed"), _p("c")) in gi
     # ...but the rule only ever derived from the *original* base graph,
@@ -194,7 +194,7 @@ def test_imports_rejected():
     text = f"IMPORTS <{EX}other>\nPREFIX : <{EX}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y . }}"
     ruleset = StarRuleSet(text)
     with pytest.raises(ExecutionError, match="IMPORTS"):
-        ruleset.infer(Graph())
+        ruleset.apply_rules(Graph())
 
 
 def test_filter_and_assignment_evaluate_correctly():
@@ -205,7 +205,7 @@ def test_filter_and_assignment_evaluate_correctly():
     RULE {{ ?x :bumped ?y }} WHERE {{ ?x :severity ?s . SET (?y := ?s + 1) . FILTER(?y > 9.0) }}
     """
     ruleset = StarRuleSet(text)
-    gi = ruleset.infer(base)
+    gi = ruleset.apply_rules(base)
     (triple,) = gi
     assert triple[0] == _p("a")
     assert float(py(triple[2])) == pytest.approx(10.1)
@@ -270,7 +270,7 @@ class TestQueryGoalText:
 class TestInferAndQueryEntailmentParameter:
     """``entailment=`` pre-entails base_graph (via StarGraph.infer())
     before the rule set runs against it - a per-call parameter, not stored
-    on StarRuleSet itself (see StarRuleSet.infer()'s own docstring for why)."""
+    on StarRuleSet itself (see StarRuleSet.apply_rules()'s own docstring for why)."""
 
     RULES = f"""
     PREFIX : <{EX}>
@@ -299,7 +299,7 @@ class TestInferAndQueryEntailmentParameter:
 
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        gi = ruleset.infer(base)
+        gi = ruleset.apply_rules(base)
         assert len(gi) == 0
 
     def test_infer_with_rdfs_entailment_sees_the_subclass_fact(self):
@@ -308,7 +308,7 @@ class TestInferAndQueryEntailmentParameter:
 
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        gi = ruleset.infer(base, entailment=ENTAILMENT.RDFS)
+        gi = ruleset.apply_rules(base, entailment=ENTAILMENT.RDFS)
         assert len(gi) == 1
         ((s, p, o),) = gi
         assert s == _p("bob") and p == _p("flagged") and o.value == "true"
@@ -320,7 +320,7 @@ class TestInferAndQueryEntailmentParameter:
         base = self._base_with_subclass_only()
         before = len(base)
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        ruleset.infer(base, entailment=ENTAILMENT.RDFS)
+        ruleset.apply_rules(base, entailment=ENTAILMENT.RDFS)
         assert len(base) == before
 
     def test_query_entailment_parameter_sees_the_subclass_fact_too(self):
@@ -366,7 +366,7 @@ class TestInferSchemaParameter:
 
     def test_schema_omitted_returns_a_bare_graph_unchanged(self):
         base, ruleset = self._base_and_ruleset()
-        result = ruleset.infer(base)
+        result = ruleset.apply_rules(base)
         assert isinstance(result, Graph)
         assert len(result) == 1
 
@@ -374,7 +374,7 @@ class TestInferSchemaParameter:
         from starlayer.shacl import RulesResult
 
         base, ruleset = self._base_and_ruleset()
-        result = ruleset.infer(base, schema=self._shapes())
+        result = ruleset.apply_rules(base, schema=self._shapes())
         assert isinstance(result, RulesResult)
         assert result.validation.conforms is True
         assert len(result.inferred_graph) == 1
@@ -384,7 +384,7 @@ class TestInferSchemaParameter:
 
         base, ruleset = self._base_and_ruleset()
         schema_obj = StarShaclProcessor(shacl_graph=self._shapes())
-        result = ruleset.infer(base, schema=schema_obj)
+        result = ruleset.apply_rules(base, schema=schema_obj)
         assert result.validation.conforms is True
 
     def test_schema_detects_non_conformance(self):
@@ -405,7 +405,7 @@ class TestInferSchemaParameter:
             """,
             format="turtle",
         )
-        result = ruleset.infer(base, schema=shapes)
+        result = ruleset.apply_rules(base, schema=shapes)
         assert result.validation.conforms is False
 
 
@@ -473,7 +473,7 @@ def test_not_data_does_not_count_as_a_dependency_on_the_rules_own_output():
         "RULE { ?x :km ?k } WHERE { ?x :miles ?m . NOT GROUND { ?x :km ?old } SET(?k := xsd:integer(?m * 1.60934)) }"
     )
     assert ruleset.plan().edges == []
-    assert _km_triples(ruleset.infer(_default_value_base())) == {
+    assert _km_triples(ruleset.apply_rules(_default_value_base())) == {
         ("B", 16)
     }  # A already has a km
 
@@ -485,7 +485,7 @@ def test_where_data_rule_has_no_dependencies_and_matches_only_the_base_graph():
         "RULE { ?x :km ?k } WHERE GROUND { ?x :miles ?m . NOT { ?x :km ?old } SET(?k := xsd:integer(?m * 1.60934)) }"
     )
     assert ruleset.plan().edges == []
-    assert _km_triples(ruleset.infer(_default_value_base())) == {("B", 16)}
+    assert _km_triples(ruleset.apply_rules(_default_value_base())) == {("B", 16)}
 
 
 def test_plain_not_over_the_rules_own_output_is_still_a_stratification_error():
@@ -663,7 +663,7 @@ class TestMaterialize:
         ruleset, base = StarRuleSet(self.RULES), self._base()
         kept = ruleset.materialize(base)
         assert kept.query("?x ex:anc ex:c").rows == ruleset.query("?x ex:anc ex:c", base).rows
-        assert len(kept.inferred) == len(ruleset.infer(base)) == 3
+        assert len(kept.inferred) == len(ruleset.apply_rules(base)) == 3
 
     def test_it_does_not_run_the_rules_again_for_a_goal(self, monkeypatch):
         from starlayer.sparql import srl_eval

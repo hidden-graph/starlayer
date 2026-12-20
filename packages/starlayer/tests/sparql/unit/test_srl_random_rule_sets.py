@@ -86,7 +86,7 @@ def _run(ruleset, graph, monkeypatch, plain: bool):
             m.setattr(srl_eval, "_store_plan", lambda rule: None)
             m.setattr(srl_eval, "_closure_of", lambda rules, positions: None)
         try:
-            return ruleset.infer(graph)
+            return ruleset.apply_rules(graph)
         except Exception as error:  # noqa: BLE001  (the two ways must fail the same way too)
             return type(error).__name__
 
@@ -117,7 +117,7 @@ def _normal(rows) -> list:
 @pytest.mark.parametrize("seed", range(SEEDS))
 def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
     """``query()`` runs only the rules the goal depends on: the rows are those of the goal matched against the base graph and
-    everything ``infer()`` derives."""
+    everything ``apply_rules()`` derives."""
     rng = random.Random(seed)
     try:
         text = "PREFIX : <http://e/>\n" + "\n".join(_rule(rng) for _ in range(rng.choice([2, 3, 4, 5])))
@@ -127,7 +127,7 @@ def test_query_gives_what_infer_and_a_match_of_the_goal_give(seed):
         pytest.skip("not a valid rule set")
     graph = _graph(random.Random(seed))
     try:
-        inferred = ruleset.infer(graph)
+        inferred = ruleset.apply_rules(graph)
     except Exception as error:  # noqa: BLE001
         pytest.skip(f"does not run: {type(error).__name__}")
     everything = StarGraph(prefixes={})

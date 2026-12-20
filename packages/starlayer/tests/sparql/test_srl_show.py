@@ -55,6 +55,6 @@ def test_a_checked_inference_result_writes_its_validation_and_not_its_graph():
         format="turtle",
     )
     data = StarGraph().parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
-    result = srl.StarRuleSet("PREFIX ex: <http://example.org/> RULE { ?x ex:q ex:z } WHERE { ?x a ex:C }").infer(data, schema=shapes)
+    result = srl.StarRuleSet("PREFIX ex: <http://example.org/> RULE { ?x ex:q ex:z } WHERE { ?x a ex:C }").apply_rules(data, schema=shapes)
     assert set(result.to_dict()) == {"validation"} and result.to_dict()["validation"]["conforms"] is False
     assert json.loads(result.to_json())["validation"]["results"][0]["focus"] == "ex:a"

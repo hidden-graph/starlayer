@@ -106,9 +106,9 @@ class TestOptionsBoundAndOverridden:
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
         bound = StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
-        assert len(bound.infer(data)) == 1  # rex is an ex:Animal only through the ontology
-        assert len(bound.infer(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == 0  # a call's object replaces the bound one as a whole: no ontology
-        assert len(StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS).infer(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))) == 1
+        assert len(bound.apply_rules(data)) == 1  # rex is an ex:Animal only through the ontology
+        assert len(bound.apply_rules(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == 0  # a call's object replaces the bound one as a whole: no ontology
+        assert len(StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS).apply_rules(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))) == 1
         assert len(bound.query("ex:rex ex:seen ?v", data)) == 1
         assert bound.materialize(data).query("ex:rex ex:seen ?v")
 
@@ -116,12 +116,12 @@ class TestOptionsBoundAndOverridden:
         mine = StarEntailment(ENTAILMENT.RDFS, cache="drop")
         rules = StarRuleSet(SEEN, entailment=mine)
         g = _animals()
-        rules.infer(g)
+        rules.apply_rules(g)
         assert _entries(g, mine) == 0
         other = StarEntailment(ENTAILMENT.RDFS, cache="auto")
-        rules.infer(g, entailment=other)
+        rules.apply_rules(g, entailment=other)
         assert _entries(g, other) == 1 and _entries(g, mine) == 0 and rules.entailment is mine
-        assert len(rules.infer(g, entailment=None)) == 0  # None: no regime, and none of the bound object's settings
+        assert len(rules.apply_rules(g, entailment=None)) == 0  # None: no regime, and none of the bound object's settings
 
     def test_a_bad_setting_is_refused_when_the_object_is_made(self):
         with pytest.raises(ValueError, match="Unsupported engine 'bogus'"):
@@ -146,15 +146,15 @@ class TestTheKeptCopy:
         pytest.importorskip("owlrl")
         rules = StarRuleSet(SEEN, entailment=OWL_RL)
         g = _animals()
-        first = rules.infer(g)
+        first = rules.apply_rules(g)
         assert len(builds) == 1 and _entries(g, OWL_RL) == 1
-        second = rules.infer(g)
+        second = rules.apply_rules(g)
         rows = rules.query("ex:rex ex:seen ?v", g)
         kept = rules.materialize(g)
         assert len(builds) == 1 and _entries(g, OWL_RL) == 1
         assert set(first.triples()) == set(second.triples()) and len(rows) == 1 and kept.query("ex:rex ex:seen ?v")
         g.add((n("tom"), RDF_TYPE, n("Dog")))  # cache="auto": a write builds again
-        assert len(rules.infer(g)) == 2 and len(builds) == 2
+        assert len(rules.apply_rules(g)) == 2 and len(builds) == 2
 
     def test_the_copy_is_the_one_query_makes(self, builds):
         # the shorthand is the shared default object of the regime, so query() and every rule set that names it keep one copy
@@ -162,32 +162,32 @@ class TestTheKeptCopy:
         g = _animals()
         g.query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}", entailment=OWL_RL)
         assert len(builds) == 1
-        assert len(StarRuleSet(SEEN, entailment=OWL_RL).infer(g)) == 1
+        assert len(StarRuleSet(SEEN, entailment=OWL_RL).apply_rules(g)) == 1
         assert len(builds) == 1  # the rule set found the copy query() made
-        assert len(StarRuleSet(SEEN, entailment=[OWL_RL]).infer(g)) == 1
+        assert len(StarRuleSet(SEEN, entailment=[OWL_RL]).apply_rules(g)) == 1
         assert len(builds) == 1
 
     def test_two_rule_sets_given_one_object_share_its_copy_and_another_object_keeps_its_own(self, builds):
         shared = StarEntailment(ENTAILMENT.RDFS)
         g = _animals()
-        assert len(StarRuleSet(SEEN, entailment=shared).infer(g)) == 1
-        assert len(StarRuleSet(SEEN + " ", entailment=shared).infer(g)) == 1
+        assert len(StarRuleSet(SEEN, entailment=shared).apply_rules(g)) == 1
+        assert len(StarRuleSet(SEEN + " ", entailment=shared).apply_rules(g)) == 1
         assert len(builds) == 1 and _entries(g, shared) == 1
-        assert len(StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS)).infer(g)) == 1
+        assert len(StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS)).apply_rules(g)) == 1
         assert len(builds) == 2  # an equal but distinct object keeps its own copy
 
     def test_drop_keeps_no_copy_and_no_refresh_keeps_the_old_closure_after_a_write(self, builds):
         g = _animals()
         rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         dropping, keeping = StarEntailment(ENTAILMENT.RDFS, cache="drop"), StarEntailment(ENTAILMENT.RDFS, cache="no-refresh")
-        rules.infer(g, entailment=dropping)
-        rules.infer(g, entailment=dropping)
+        rules.apply_rules(g, entailment=dropping)
+        rules.apply_rules(g, entailment=dropping)
         assert len(builds) == 2 and _entries(g, dropping) == 0
-        assert len(rules.infer(g, entailment=keeping)) == 1 and len(builds) == 3 and _entries(g, keeping) == 1
+        assert len(rules.apply_rules(g, entailment=keeping)) == 1 and len(builds) == 3 and _entries(g, keeping) == 1
         g.add((n("tom"), RDF_TYPE, n("Dog")))
-        assert len(rules.infer(g, entailment=keeping)) == 1  # the kept closure: tom is not in it
+        assert len(rules.apply_rules(g, entailment=keeping)) == 1  # the kept closure: tom is not in it
         assert len(builds) == 3
-        assert len(rules.infer(g)) == 2 and len(builds) == 4  # "auto" sees the write
+        assert len(rules.apply_rules(g)) == 2 and len(builds) == 4  # "auto" sees the write
 
     def test_a_materialization_refreshes_on_the_same_view_and_is_stale_after_an_ontology_write(self, builds):
         data = StarGraph()
@@ -200,7 +200,7 @@ class TestTheKeptCopy:
         assert kept.stale
         kept.refresh()
         assert not kept.stale and len(kept.inferred) == 1 and len(builds) == 2
-        assert len(rules.infer(data)) == 1 and len(builds) == 2  # infer() read the copy the refresh made
+        assert len(rules.apply_rules(data)) == 1 and len(builds) == 2  # apply_rules() read the copy the refresh made
 
 
 class TestImportsThroughTheRuleSetsLoader:
@@ -221,20 +221,20 @@ class TestImportsThroughTheRuleSetsLoader:
         g = _animals(("lib",))
         g.imports_loader = graph_loader
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=rule_set_loader))
-        assert len(rules.infer(g)) == 2  # seen, known
+        assert len(rules.apply_rules(g)) == 2  # seen, known
         assert (RULE_IMPORT, "rules") in asked and (EX + "lib", "graph") in asked
         mine = []
-        rules.infer(g, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri))))
+        rules.apply_rules(g, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri))))
         assert n("lib") in mine  # the call's loader comes first
 
     def test_an_import_of_the_data_graph_is_read_with_no_regime_and_ignore_imports_skips_it(self):
         g = _animals(("lib",))
         rules = StarRuleSet(SEEN)
         with pytest.raises(ExecutionError) as caught:
-            rules.infer(g)
+            rules.apply_rules(g)
         assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
-        assert len(rules.infer(g, entailment=StarEntailment(ignore_imports=True))) == 0
-        assert len(StarRuleSet(SEEN, entailment=StarEntailment(ignore_imports=True)).infer(g)) == 0
+        assert len(rules.apply_rules(g, entailment=StarEntailment(ignore_imports=True))) == 0
+        assert len(StarRuleSet(SEEN, entailment=StarEntailment(ignore_imports=True)).apply_rules(g)) == 0
 
     def test_one_error_lists_the_data_ontology_and_rule_text_imports_together(self):
         ont = StarGraph()
@@ -244,7 +244,7 @@ class TestImportsThroughTheRuleSetsLoader:
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         seen: list = []
         with pytest.raises(ExecutionError) as caught:
-            rules.infer(g, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=lambda iri, **_: seen.append(iri.value)))  # resolves nothing
+            rules.apply_rules(g, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=lambda iri, **_: seen.append(iri.value)))  # resolves nothing
         error = caught.value
         assert error.kind == "import"
         assert {i.value for i in error.unresolved} == {EX + "lib", EX + "ont-lib", RULE_IMPORT}
@@ -253,7 +253,7 @@ class TestImportsThroughTheRuleSetsLoader:
     def test_nothing_runs_before_every_import_is_resolved(self, builds):
         g = _animals(("lib",))
         with pytest.raises(ExecutionError):
-            StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).infer(g)
+            StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).apply_rules(g)
         assert builds == []
 
     def test_a_loader_bound_on_the_graph_is_the_last_resort(self):
@@ -266,7 +266,7 @@ class TestImportsThroughTheRuleSetsLoader:
 
         g = _animals(("lib",))
         g.imports_loader = loader
-        assert len(StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).infer(g)) == 2
+        assert len(StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).apply_rules(g)) == 2
 
 
 def _lib(iri):
@@ -291,16 +291,16 @@ class TestAgreesWithGraphInfer:
         g = _animals()
         g.add((n("rex"), n("owns"), n("bone")))
         expected = self._tags(g.infer(regime))
-        derived = set(StarRuleSet(self.TAG, entailment=regime).infer(g).triples())
+        derived = set(StarRuleSet(self.TAG, entailment=regime).apply_rules(g).triples())
         assert (n("rex"), n("in"), n("Animal")) in derived and derived == expected
-        assert set(StarRuleSet(self.TAG).infer(g).triples()) == {(n("rex"), n("in"), n("Dog"))}  # no regime: the graph as it is
+        assert set(StarRuleSet(self.TAG).apply_rules(g).triples()) == {(n("rex"), n("in"), n("Dog"))}  # no regime: the graph as it is
 
     def test_the_same_with_an_ont_graph(self):
         data = StarGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
         expected = self._tags(data.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)))
-        derived = set(StarRuleSet(self.TAG, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).infer(data).triples())
+        derived = set(StarRuleSet(self.TAG, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).apply_rules(data).triples())
         assert (n("rex"), n("in"), n("Animal")) in derived and derived == expected
 
 

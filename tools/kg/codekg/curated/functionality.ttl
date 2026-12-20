@@ -250,7 +250,7 @@ cur:cap-srl-6 a slkg:Capability ;
     slkg:implementsSpecification tr:sparql12-rl ;
     rdfs:comment "Stratified evaluation: infer new triples, query the result, and show the order in which rules run." ;
     slkg:implementedByIdentifier 
-        "starlayer.sparql._srl_ast.StarRuleSet.infer",
+        "starlayer.sparql._srl_ast.StarRuleSet.apply_rules",
         "starlayer.sparql._srl_ast.StarRuleSet.query",
         "starlayer.sparql._srl_ast.StarRuleSet.plan",
         "starlayer.sparql.srl_eval" .
@@ -261,7 +261,7 @@ cur:cap-srl-7 a slkg:Capability ;
     slkg:hasStatus "implemented" ;
     slkg:appRole "infer", "validate" ;
     rdfs:comment "Optional entailment of the data before the rules run (the same regimes, ontology graph, engine, timeout and kept closed copy as query() and SHACL validation, so a second run on an unchanged graph does not close it again), and optional SHACL validation of the result." ;
-    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet.infer" .
+    slkg:implementedByIdentifier "starlayer.sparql._srl_ast.StarRuleSet.apply_rules" .
 
 cur:cap-srl-8 a slkg:Capability ;
     slkg:inCapabilityArea cur:area-srl ;

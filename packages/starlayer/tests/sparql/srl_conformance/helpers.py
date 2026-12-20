@@ -141,4 +141,4 @@ def assert_rejected(text: str) -> None:
         return
     assert not validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms, "validate_sparql_tree accepted it"
     with pytest.raises((FormatError, ExecutionError)):
-        ruleset.infer(StarGraph())
+        ruleset.apply_rules(StarGraph())
