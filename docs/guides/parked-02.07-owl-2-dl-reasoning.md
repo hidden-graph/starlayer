@@ -9,7 +9,7 @@ leaves out) were written for an earlier version of `rustdl` and have not been re
 
 # 02c OWL 2 DL Reasoning
 
-The [Graph Inferencing guide](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `StarGraph.infer()`, both backed by `owlrl`, a Python rule engine.
+The [Graph Inferencing guide](02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb) covers RDFS and OWL 2 RL reasoning via `StarGraph.infer()`, both backed by `owlrl`, a Python rule engine.
 
 This guide covers a third, separate `StarGraph.infer()` entailment regime instead: `entailment=ENTAILMENT['OWL-Direct']`, genuine OWL 2 DL reasoning. OWL DL reasoning requires one of two separate pluggable reasoners: 
 
@@ -322,7 +322,7 @@ owlrl also concludes this: False
 
 ## 3. Detecting inconsistencies
 
-Every car must be electric or gas-powered; `ex:mycar` is asserted to be neither — a genuine contradiction, but not one of `owlrl`'s fixed local violation patterns (Inferencing guide [section 3.5](02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#3.5-Detecting-inconsistencies)), so it passes through `owlrl` silently. `entailment=ENTAILMENT['OWL-Direct']`'s consistency check is sound and complete, and raises `starlayer.graph.entailment.owl_dl.InconsistentOntologyError` outright rather than leaving it for you to notice.
+Every car must be electric or gas-powered; `ex:mycar` is asserted to be neither — a genuine contradiction, but not one of `owlrl`'s fixed local violation patterns (Inferencing guide [section 3.5](02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#3.5-Detecting-inconsistencies)), so it passes through `owlrl` silently. `entailment=ENTAILMENT['OWL-Direct']`'s consistency check is sound and complete, and raises `starlayer.graph.entailment.owl_dl.InconsistentOntologyError` outright rather than leaving it for you to notice.
 
 ---
 

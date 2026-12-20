@@ -57,7 +57,7 @@ nl:02.02-122b54fa a slkg:NotebookExample ;
         "starlayer.graph.core.StarDataset" .
 
 nl:02.06-2c6151e0 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
+    slkg:notebookPath "docs/guides/02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb" ;
     slkg:cellId "2c6151e0" ;
     slkg:cellHash "519e24f740029a67" ;
     slkg:reviewedOn "2026-12-19"^^xsd:date ;

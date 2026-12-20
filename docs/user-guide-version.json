@@ -16,7 +16,7 @@
       "docs/guides/02.03-oxigraph-backed-graph.ipynb",
       "docs/guides/02.04-reading-and-building-graph-content.ipynb",
       "docs/guides/02.05-combining-and-comparing-graphs.ipynb",
-      "docs/guides/02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb",
+      "docs/guides/02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb",
       "docs/guides/02.07-owl-2-dl-reasoning.ipynb",
       "docs/guides/02.08-owl-2-manchester-syntax.ipynb",
       "docs/guides/03.01-sparql.ipynb",

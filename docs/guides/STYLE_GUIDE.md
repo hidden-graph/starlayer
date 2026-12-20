@@ -54,7 +54,7 @@ Append, don't replace, when a guide has a real extra prerequisite (a JVM, a runn
 
 ## 5. Opening paragraph (per guide, not just the title tagline)
 
-One paragraph, not an essay, stating what's covered and why it matters (see §2) — then move into numbered sections. A reference-style table summarizing the whole topic (`02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb`'s entailment-regime table) is fine as part of the opening when the guide is genuinely reference-shaped, but state the orienting sentence first, table second — never the reverse.
+One paragraph, not an essay, stating what's covered and why it matters (see §2) — then move into numbered sections. A reference-style table summarizing the whole topic (`02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb`'s entailment-regime table) is fine as part of the opening when the guide is genuinely reference-shaped, but state the orienting sentence first, table second — never the reverse.
 
 ## 6. Closing: one section, only when there's something to say
 
@@ -95,7 +95,7 @@ All documentation is written in the impersonal third person: "`X` does `Y`," "Th
 
 ## 10. Cross-referencing
 
-- **Sibling guides**: always a real markdown link with descriptive text, `[Topic](NNx-filename.ipynb)`, optionally with a heading anchor (`02.06-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#2.4-Detecting-inconsistencies`) when pointing at one specific subsection rather than a whole guide.
+- **Sibling guides**: always a real markdown link with descriptive text, `[Topic](NNx-filename.ipynb)`, optionally with a heading anchor (`02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb#2.4-Detecting-inconsistencies`) when pointing at one specific subsection rather than a whole guide.
 - **Deeper project docs** (`CLAUDE.md` files, the gap-matrix): also real markdown links from now on, not bare backtick-quoted paths — e.g. `[shacl12-gap-matrix.md](../../docs/design/shacl/shacl12-gap-matrix.md)`, not `` `docs/design/shacl/shacl12-gap-matrix.md` ``. A bare path isn't clickable in a rendered notebook; a link is, and costs nothing extra. This is a deliberate change from the currently-dominant-but-inconsistent practice, not a continuation of it.
 
 ## 11. No leftover authoring notes, ever
