@@ -91,3 +91,113 @@ def test_query_with_rdfs_reads_the_imported_ontology():
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
     assert data.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).askAnswer
+
+
+# ---- queries read the ontology graph's own triples (issue #223) -----------------------------------------------------------------
+
+DESCRIPTION = f'<{EX}Employee> <{EX}hasDescription> "A person employed by the company" .'
+JOIN = f"SELECT ?c ?d WHERE {{ <{EX}alice> a ?c . ?c <{EX}hasDescription> ?d }}"
+ASK_AXIOM = f"ASK {{ <{EX}Manager> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <{EX}Employee> }}"
+ONE_ROW = [(f"{EX}Employee", "A person employed by the company")]
+
+
+def rows(result):
+    return sorted((r["c"].value, r["d"].value) for r in result)
+
+
+def described(regime=ENTAILMENT.RDFS, **kw):
+    return StarEntailment(regime, ont_graph=graph(ONTOLOGY + " " + DESCRIPTION), **kw)
+
+
+def test_a_query_joins_the_data_the_ontology_and_what_the_regime_entails():
+    data = graph(DATA)
+    assert rows(data.query(JOIN, entailment=described())) == ONE_ROW
+    assert data.query(ASK_AXIOM, entailment=described()).askAnswer
+    assert not data.query(ASK_AXIOM, entailment=ENTAILMENT.RDFS).askAnswer  # no ontology graph: nothing to read
+    assert len(data) == 1  # the data graph is never changed
+
+
+def test_a_dataset_query_reads_the_ontology_graph_too():
+    from starlayer.graph import StarDataset
+
+    ds = StarDataset()
+    ds.parse(data=DATA, format="turtle")
+    assert rows(ds.query(JOIN, entailment=described())) == ONE_ROW
+
+
+def test_a_star_query_reads_the_ontology_graph():
+    from starlayer.sparql import StarQuery
+
+    assert rows(StarQuery(JOIN, entailment=described()).query(graph(DATA))) == ONE_ROW
+
+
+def test_the_rdfs_query_with_an_ontology_graph_answers_as_the_merged_graph_does():
+    merged = graph(DATA)
+    merged += graph(ONTOLOGY + " " + DESCRIPTION)
+    assert rows(graph(DATA).query(JOIN, entailment=described())) == rows(merged.query(JOIN, entailment=ENTAILMENT.RDFS)) == ONE_ROW
+
+
+def test_an_ontology_graph_makes_the_closed_copy_and_a_bare_regime_keeps_the_rewrite(monkeypatch):
+    # with an ont_graph the closed copy is made (it holds the merged ontology); RDF and RDFS alone stay on the rewrite, with no copy
+    from starlayer.graph.entailment import cache
+
+    made = []
+    real = cache.build_entailed_copy
+    monkeypatch.setattr(cache, "build_entailed_copy", lambda *a, **k: made.append(1) or real(*a, **k))
+    data = graph(DATA)
+    data.query(ASK, entailment=ENTAILMENT.RDFS)
+    assert made == []
+    data.query(ASK, entailment=described())
+    assert made == [1]
+
+
+def test_a_change_to_the_ontology_graph_reaches_the_next_query_and_no_refresh_keeps_the_old_answer():
+    data, ontology = graph(DATA), graph(ONTOLOGY)
+    auto = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology)
+    frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
+    assert rows(data.query(JOIN, entailment=auto)) == [] and rows(data.query(JOIN, entailment=frozen)) == []
+    ontology.parse(data=PREFIXES + DESCRIPTION, format="turtle")
+    assert rows(data.query(JOIN, entailment=auto)) == ONE_ROW
+    assert rows(data.query(JOIN, entailment=frozen)) == []  # no-refresh uses whatever is kept
+
+
+def test_clear_drops_the_copy_that_holds_the_ontology_and_the_next_query_makes_it_again():
+    data = graph(DATA)
+    settings = described()
+    assert rows(data.query(JOIN, entailment=settings)) == ONE_ROW
+    settings.clear()
+    assert rows(data.query(JOIN, entailment=settings)) == ONE_ROW
+
+
+def test_the_same_object_serves_a_query_and_infer_with_different_content():
+    data = graph(DATA)
+    settings = described()
+    assert data.query(ASK_AXIOM, entailment=settings).askAnswer
+    closed = data.infer(entailment=settings)
+    assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)  # infer() is the closure of the data only
+    assert not has(closed, f"{EX}Employee", f"{EX}hasDescription", "A person employed by the company")
+    assert data.query(ASK_AXIOM, entailment=settings).askAnswer
+
+
+def test_infer_leaves_out_the_imported_ontology():
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
+    ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
+    closed = data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology))
+    assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)
+
+
+def test_a_query_with_an_ontology_graph_also_reads_its_imported_ontology():
+    ontology = graph(PREFIXES + f"<{EX}ont> owl:imports <{EX}more> .")
+    more = graph(ONTOLOGY + f" <{EX}more> a owl:Ontology .")
+    settings = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=lambda iri: more)
+    assert graph(DATA).query(ASK_AXIOM, entailment=settings).askAnswer
+
+
+def test_shacl_validation_does_not_read_the_ontology_graph_as_data():
+    # the ontology holds a node of the targeted class; if it were part of the data it would be validated and fail the shape
+    from starlayer.shacl import validate
+
+    shapes = graph(PREFIXES + "@prefix sh: <http://www.w3.org/ns/shacl#> . ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
+    ontology = graph(PREFIXES + "ex:ghost a ex:Marker .")
+    report = validate(graph(DATA), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology))
+    assert report.conforms

@@ -128,7 +128,8 @@ class StarQuery:
             entailment: What to apply on every :meth:`query` call, unless overridden per call: a ``StarEntailment`` or the shorthand
                 for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
                 (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``) lives on the object,
-                which is held by reference: changing it changes this query, and runs sharing it share its kept copy. Update text
+                which is held by reference: changing it changes this query, and runs sharing it share its kept copy. The triples of its ``ont_graph``
+                are part of the data the query reads, together with the graph's and what the regime entails. Update text
                 refuses it (``TypeError``): an update has no entailment.
             custom_functions: Python functions for function IRIs used in
                 the query, bound once. Not needed to construct: an IRI with

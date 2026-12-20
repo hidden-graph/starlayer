@@ -1080,8 +1080,13 @@ class _Base:
 
         The ``owl:imports`` of this graph and of the object's ``ont_graph`` count for every regime, as for ``infer()``: each must be a
         subject of the graph, a built-in ontology or loaded by the object's ``imports_loader`` (else this graph's own), or the call raises
-        ``ExecutionError`` kind ``"import"``, ``error.unresolved`` lists the IRIs; the imported triples are read by the reasoner and are not
-        in the query's data.
+        ``ExecutionError`` kind ``"import"``, ``error.unresolved`` lists the IRIs. The triples this graph's own imports load are read by the
+        reasoner and are not in the query's data.
+
+        The triples of the object's ``ont_graph`` (and of the ontologies its ``owl:imports`` load) are in the query's data: the query reads this
+        graph, the ontology and what the regime entails, as if the ontology had been merged into this graph before the regime was applied,
+        so a pattern can join data with an annotation kept in the ontology. This graph is not changed. ``infer()`` is different: its result
+        is the closure of the data and leaves the ontology out. SHACL validation also reads the ontology for reasoning only.
 
         An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
         reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
@@ -1111,7 +1116,7 @@ class _Base:
 
                 copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=explicit_map(initNs), base=base)
         if copy_needed:
-            result = settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
+            result = settings.view(self, with_ontology=True).query(text, initNs=initNs, initBindings=initBindings, base=base,
                                                custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
             return result._set_query_prefixes(self._query_prefix_layer(text, base, shown)) if isinstance(result, Result) else result
         result = self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(

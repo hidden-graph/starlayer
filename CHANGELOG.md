@@ -115,6 +115,7 @@ The error scheme was revised after the first `v0.2.0` tag (2026-11-26 and 2026-1
 
 ### Changed
 
+- **A query or rule set run with `StarEntailment(..., ont_graph=ontology)` reads the ontology's triples (#223).** `query()` (graph and dataset), `StarQuery` and `StarRuleSet` (`apply_rules`, `query`, `materialize`, `plan`) run on the data, the ontology (with the ontologies its `owl:imports` load) and what the regime entails, as if the ontology had been merged into the data graph first, so a pattern or rule body can join data with an annotation kept in the ontology; before, the ontology was used for the closure only. `infer()` is unchanged (its result is the closure of the data, without the ontology), as are SHACL validation and forms (the ontology is read for reasoning only). `Materialization.inferred` still holds only what the rules derived. `StarEntailment.view()` has a `with_ontology` keyword for this (default false).
 - **Validating many nodes against a shape with several constraints is faster** (a person shape with six property shapes: 88.5 to 47.2 µs a person). A `sh:pattern` regex, `sh:languageIn` ranges and `sh:in` members are read once per shape per run, a path step reads its values with one store call, and `Namespace` attributes are stored on first use. Results are unchanged.
 - The `starlayer`, `starlayer-reasoning` and `starlayer-kg` packages are version 0.2.0, and `starlayer-reasoning` needs `starlayer>=0.2.0`.
 

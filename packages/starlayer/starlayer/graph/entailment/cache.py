@@ -86,10 +86,10 @@ def _share_prefixes(copy: Any, graph: Any) -> None:
     copy.prefixes.update(graph.prefixes)
 
 
-def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, timeout: Any, ont: list | None = None, errors: list[str] | None = None) -> Any:
+def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, timeout: Any, ont: list | None = None, merge: list | None = None, errors: list[str] | None = None) -> Any:
     """A copy of the whole store (every graph, empty named ones too) with what ``regimes`` entail added to the graph ``graph`` reads.
     On a dataset each non-empty named graph also gets what the regimes entail from that graph alone (one reasoner run per graph), so
-    ``GRAPH <g> { }`` patterns see it. ``ont`` (triples) is read by every run and not copied. ``graph``'s store is not changed. The inconsistency texts the closures found (``infer.inconsistency_messages``, every graph's run)
+    ``GRAPH <g> { }`` patterns see it. ``ont`` (triples) is read by every run and not copied, unless ``merge`` (the ontology triples a query or rule set also reads) is given: those are added to the graph ``graph`` reads, with what is entailed. ``graph``'s store is not changed. The inconsistency texts the closures found (``infer.inconsistency_messages``, every graph's run)
     are appended to ``errors``; an inconsistent closure is not an error here, its error node is in the copy."""
     from starlayer.graph import core
     from starlayer.graph.entailment import infer as ent
@@ -119,6 +119,8 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
     else:
         copy = core.StarGraph(store=store, identifier=graph.identifier, prefixes=dict(graph.prefixes))
     g = copy._add_graph()
+    if merge:
+        store.extend(copy._quad(t, g) for t in merge)
     store.extend(copy._quad(t, g) for t in delta)  # not copy.extend(): that counts as a write
     return copy
 

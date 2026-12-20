@@ -98,6 +98,12 @@ class StarEntailment(Showable):
     and are ignored for another regime set, so ``regimes`` can be changed without clearing them. The cross-field checks (``cache``, and
     ``engine`` with OWL-Direct) run on construction as a whole and again when a view is made, not on each assignment.
 
+    ``ont_graph`` holds an ontology kept apart from the data. The reasoner always reads it, and ``infer()`` and SHACL validation leave it
+    out of what they return and read. A query (``query()``, ``StarQuery``) and a rule set (``StarRuleSet``) also read its triples (and the
+    triples of the ontologies its ``owl:imports`` load): they run on the data, the ontology and what the regime entails, as if the ontology
+    had been merged into the data graph before the regime was applied. A change to the ontology graph discards the copy at the next call
+    (``cache="auto"``).
+
     ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
     read-only object whose copies live in the original's cache under their own key."""
 
@@ -163,12 +169,17 @@ class StarEntailment(Showable):
                 root._kept.pop(union.version_of(data_graph.store), None)
         return self
 
-    def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
+    def view(self, data_graph: Any, *, with_ontology: bool = False, _report_inconsistent: bool = False) -> Any:
         """``data_graph`` itself when no regime is set, else the closed read-only copy of its store that this object keeps (made, found or
         built for this call alone as ``cache`` says). Every import is resolved first, with this object's loader and flag only (a graph's
         own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime that finds the data
         inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless ``_report_inconsistent`` is true
-        (private: SHACL keeps the ``err:ErrorMessage`` node)."""
+        (private: SHACL keeps the ``err:ErrorMessage`` node).
+
+        ``with_ontology`` is for the callers that run a query or rules on the result (``query()``, ``StarQuery``, ``StarRuleSet``): the
+        triples of ``ont_graph`` and of the ontologies its ``owl:imports`` load are merged into the copy before the regime is applied, so
+        the copy holds data, ontology and what the regime entails, and a pattern can join them. Without it (SHACL, forms) the ontology
+        is read by the reasoner only. The flag is part of the key of the kept copy. It has no effect when ``ont_graph`` is not set."""
         regimes = self.regimes
         if not regimes:
             return data_graph
@@ -182,7 +193,12 @@ class StarEntailment(Showable):
         engine, mode = v["engine"], v["cache"]
         timeout = ent.DEFAULT_TIMEOUT if v["timeout"] is None else v["timeout"]
         direct = OWL_DIRECT_REGIME in regimes
-        key = (_cache._view_key(data_graph), regimes, engine if direct else None)
+        merged = None
+        if with_ontology and v["ont_graph"] is not None:
+            from starlayer.graph.entailment import infer as _ent
+
+            merged = _ent._ontology_triples(v["ont_graph"]) + list(ont_imported)
+        key = (_cache._view_key(data_graph), regimes, engine if direct else None, merged is not None)
         ont_key, ont_stamp, ont_version, ont_held = _cache._ont_identity(ontology)
         key += ont_key
         root = self._root()
@@ -208,7 +224,7 @@ class StarEntailment(Showable):
                 return hit.copy
             errors: list[str] = []
             copy = _cache.build_entailed_copy(
-                data_graph, regimes, engine=engine, timeout=timeout, ont=None if ontology is None else _cache._ont_triples(ontology, ont_held), errors=errors
+                data_graph, regimes, engine=engine, timeout=timeout, ont=None if ontology is None else _cache._ont_triples(ontology, ont_held), merge=merged, errors=errors
             )
             if mode == "drop":
                 entries.pop(key, None)  # a stale kept copy goes too; this one lives for the one call

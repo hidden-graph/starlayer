@@ -330,3 +330,54 @@ class TestInferTimeoutAndCache:
         assert len(g.infer([ENTAILMENT.RDF, ENTAILMENT.RDFS], mode="delta")) > 0
         with pytest.raises(ValueError, match="OWL-Direct cannot be combined"):
             g.infer([DIRECT, ENTAILMENT.RDFS])
+
+
+class TestRulesReadTheOntologyGraph:
+    """Issue #223: a rule set run with an ``ont_graph`` reads the data, the ontology and what the regime entails; ``inferred`` holds only what the rules derive."""
+
+    DESCRIBE = P + "RULE { ?x ex:described ?d } WHERE { ?x a ?c . ?c ex:hasDescription ?d }"
+
+    @staticmethod
+    def _settings(**kw):
+        onto = StarGraph()
+        onto.add((n("Employee"), n("hasDescription"), ox.Literal("A person employed by the company")))
+        onto.add((n("Dog"), ox.NamedNode(RDFS_NS + "subClassOf"), n("Employee")))
+        return StarEntailment(ENTAILMENT.RDFS, ont_graph=onto, **kw), onto
+
+    @staticmethod
+    def _data():
+        g = StarGraph()
+        g.add((n("rex"), RDF_TYPE, n("Dog")))
+        return g
+
+    def test_a_rule_body_matches_a_triple_of_the_ontology_graph(self):
+        settings, _ = self._settings()
+        derived = StarRuleSet(self.DESCRIBE, entailment=settings).apply_rules(self._data())
+        assert set(derived.triples()) == {(n("rex"), n("described"), ox.Literal("A person employed by the company"))}
+
+    def test_without_an_ontology_graph_the_rule_does_not_match(self):
+        assert len(StarRuleSet(self.DESCRIBE, entailment=ENTAILMENT.RDFS).apply_rules(self._data())) == 0
+
+    def test_query_materialize_and_plan_read_the_ontology_graph(self):
+        settings, _ = self._settings()
+        rules = StarRuleSet(self.DESCRIBE, entailment=settings)
+        data = self._data()
+        assert len(rules.query("ex:rex ex:described ?d", data)) == 1
+        assert len(rules.materialize(data).query("ex:Dog <" + RDFS_NS + "subClassOf> ex:Employee")) == 1
+        assert rules.plan(data) is not None
+
+    def test_a_materialization_sees_the_ontology_while_inferred_holds_only_what_the_rules_derived(self):
+        settings, onto = self._settings()
+        m = StarRuleSet(self.DESCRIBE, entailment=settings).materialize(self._data())
+        assert len(m.query("ex:Employee ex:hasDescription ?d")) == 1  # the goal reads the ontology
+        inferred = set(m.inferred.triples())
+        assert inferred == {(n("rex"), n("described"), ox.Literal("A person employed by the company"))}  # neither ontology nor entailed triples
+        assert not set(onto.triples()) & inferred
+
+    def test_a_change_to_the_ontology_graph_reaches_the_next_run(self):
+        settings, onto = self._settings()
+        rules = StarRuleSet(self.DESCRIBE, entailment=settings)
+        data = self._data()
+        assert len(rules.apply_rules(data)) == 1
+        onto.add((n("Employee"), n("hasDescription"), ox.Literal("second")))
+        assert len(rules.apply_rules(data)) == 2

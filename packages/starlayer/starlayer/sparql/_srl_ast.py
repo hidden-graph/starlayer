@@ -913,8 +913,8 @@ class StarRuleSet:
         Every import is gathered first and one ``ExecutionError`` kind ``"import"`` lists the unresolved ones of all kinds before any reasoning:
         the ``IMPORTS`` of this rule set (``kind="rules"``), the ``owl:imports`` of ``graph`` and of the object's ``ont_graph`` (``kind="graph"``): the
         one ``imports_loader`` of ``settings`` serves them all, else the graph's own; its ``ignore_imports`` (``None``: the graph's own setting for
-        its imports, false for the ``IMPORTS``) skips them all. What a graph's imports load is read by the reasoner only, never part of the data the
-        rules run on."""
+        its imports, false for the ``IMPORTS``) skips them all. What the data graph's imports load is read by the reasoner only; the ``ont_graph``'s own triples (and what its imports load)
+        are part of the data the rules run on (``view(..., with_ontology=True)``)."""
         from starlayer.graph.imports import (
             ImportProblems,
             graph_imports,
@@ -937,7 +937,7 @@ class StarRuleSet:
         if settings.regimes:
             # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
             # the object's own (the derived snapshot holds it there), so every class given the object finds it
-            base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base)
+            base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base, with_ontology=True)
         return rules, base
 
     def apply_rules(
@@ -985,8 +985,8 @@ class StarRuleSet:
                 applied to ``graph`` before the rule set runs against it - the same "entailment feeds inference" relationship SHACL's own
                 ``sh:entailment``-before-rules already has; no regime runs against ``graph`` unchanged. Omitted, the object bound at construction is
                 used, so ``None`` also switches a bound object off for one call. The object's other settings: ``ont_graph`` (an ontology kept apart
-                from the data, that the reasoner reads and the rules do not, as for ``StarGraph.query()``; its own ``owl:imports`` are resolved
-                too), ``engine`` (``"hermit"`` or ``"rustdl"``, for OWL-Direct only), ``timeout`` (seconds, for OWL-Direct only; ``None`` is the
+                from the data; the reasoner reads it and so do the rules, which run on the data, the ontology and what the regime entails, as
+                for ``StarGraph.query()``; its triples are never in the result; its own ``owl:imports`` are resolved too), ``engine`` (``"hermit"`` or ``"rustdl"``, for OWL-Direct only), ``timeout`` (seconds, for OWL-Direct only; ``None`` is the
                 default, 120), ``cache`` (when the closed copy is made again, as for ``query()``) and ``imports_loader`` / ``ignore_imports`` (the one
                 ``imports_loader``, called with a ``NamedNode`` and ``kind="rules"`` when it declares ``kind``, returning rule-set text or a
                 ``StarRuleSet`` for an ``IMPORTS`` and a graph for an ``owl:imports``; see :func:`starlayer.sparql.srl.resolve_imports`; there is no
