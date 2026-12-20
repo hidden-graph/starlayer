@@ -374,6 +374,26 @@ class TestCache:
         e.clear(a)
         assert e.view(b) is vb and e.view(a) is not va
 
+    def test_a_write_to_one_graph_leaves_the_copy_of_another(self, builds):
+        e, a, b = StarEntailment(RDFS), graph(), graph()
+        va, vb = e.view(a), e.view(b)
+        a.add((n("tom"), TYPE, n("Dog")))
+        assert e.view(b) is vb and len(builds) == 2  # b was not touched
+        va2 = e.view(a)
+        assert va2 is not va and len(builds) == 3  # a is made again, once
+        assert (n("tom"), TYPE, n("Animal")) in set(va2.triples())
+        assert e.view(a) is va2 and e.view(b) is vb and len(builds) == 3
+
+    def test_a_rule_set_given_the_object_reuses_the_copy_of_each_graph(self, builds):
+        from starlayer.sparql import StarRuleSet
+
+        e, a, b = StarEntailment(RDFS), graph(), graph()
+        e.view(a), e.view(b)
+        rules = StarRuleSet(f"RULE {{ ?x <{EX}pet> true }} WHERE {{ ?x a <{EX}Animal> }}")
+        for g in (a, b):
+            assert (n("rex"), n("pet"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(rules.infer(data_graph=g, entailment=e).triples())
+        assert len(builds) == 2  # the rule set found both copies the object already held
+
     def test_at_most_max_entries_per_store_least_recently_used_first(self, builds, monkeypatch):
         monkeypatch.setattr(cache, "MAX_ENTRIES", 2)
         ds = StarDataset()
