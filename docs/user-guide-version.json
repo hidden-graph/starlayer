@@ -1,7 +1,7 @@
 {
   "guide": "StarLayer User Guides",
   "version": "1.11.0",
-  "lastUpdated": "2026-12-09",
+  "lastUpdated": "2026-12-20",
   "canonicalSource": "docs/guides/README.md",
   "artifacts": {
     "index": [
@@ -54,7 +54,8 @@
       "docs/guides/appendix-c-owl-2-manchester-syntax-reference.ipynb",
       "docs/guides/appendix-d-how-starlayer-classifies-errors.ipynb",
       "docs/guides/appendix-e-objects-as-dicts-json-and-tables.ipynb",
-      "docs/guides/appendix-f-building-an-imports-loader.ipynb"
+      "docs/guides/appendix-f-building-an-imports-loader.ipynb",
+      "docs/guides/appendix-g-entailment.ipynb"
     ],
     "markdown": []
   },

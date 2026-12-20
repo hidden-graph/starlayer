@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 24 guides, in the table below.
 
-**Signed Off (14 of 47):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
+**Signed Off (14 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
 
-**Good (9 of 47):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B.
+**Good (10 of 48):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
 
 *Changed after sign-off, 2026-12-19: 03.01 to 03.04 and 04.01 now fill `DEFAULT_PREFIX_SET` in their setup and drop `prefixes=`, `PREFIX` lines and `@prefix` lines except where a section teaches them (reviewed in one review copy; 03.03.7 teaches `StarQuery.check()` only and points to `check_query()` for text that cannot become a `StarQuery`). Earlier: 02.01 to 02.08 now fill `DEFAULT_PREFIX_SET` in their setup and drop `bind()`, `prefixes=` and prefix lines, as the maintainer reviewed in one review copy; 02.04.5 is a pointer to 01.02; 02.03 has a setup cell for rdflib. And, for the prefix redesign (`prefixes=` in place of `initNs=` on `StarQuery`, `DEFAULT_PREFIX_SET` in place of `set_default_prefixes`, `iris=` in place of `prefixes="full"`):* 02.04, 03.01, 03.02, 03.03, 03.04 and 04.01 (signed off) need the changed text read again; 05.01 to 05.05, 05.12, 05.13, Appendix C and Appendix E had the same edits.
 
@@ -147,6 +147,7 @@ Cross-cutting:
 | Appendix D How StarLayer classifies errors | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix E Objects as dicts, JSON and tables | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | Appendix F Building an imports loader | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
+| Appendix G Entailment | 2026-12-20 | 2026-12-20 | yes | Good |
 
 ## Narrative status
 
@@ -257,6 +258,8 @@ Cross-cutting:
 **Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()`, `to_table()` and `to_csv()` (the cells of `to_table()` as CSV text, for a spreadsheet; E.3); the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
 
 **Appendix F Building an imports loader** (Medium, new 2026-12-19). What an `imports_loader` receives (a `NamedNode`, and `kind` when its signature declares it) and returns (a `StarGraph` for `"graph"`, rule text or a `StarRuleSet` for `"rules"`, `None` for an IRI it does not supply), a loader that reads a folder and refuses every IRI outside an allow-list, one loader for graphs and rules, and the `ExecutionError` of kind `"import"` for `None` and for a loader that raises. It does not show a loader that fetches over HTTP. Not yet reviewed by the maintainer.
+
+**Appendix G Entailment** (Good, new 2026-12-20, reviewed in one review copy). The one place that explains entailment: the regimes StarLayer supports (G.2), where each operation uses a regime (G.3), the `StarEntailment` object and its seven settings (G.4), reuse across calls (G.5), a graph that holds its own entailment (G.6) and the object's methods (G.7). It does not cover rule sets and entailment: that goes in the rules guides (04.02, 05.08). Open: `StarForm.save()` checks a change without entailment (decided later); the limit of four kept copies per graph store is not a setting. The other guides still explain entailment in their own words and have not been trimmed or pointed at it yet.
 
 ## Next steps
 
