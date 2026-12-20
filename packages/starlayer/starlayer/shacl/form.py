@@ -898,7 +898,11 @@ def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> An
     the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. With no regime the caller's ``inferred``
     is returned as it is. Unresolved ``owl:imports`` raise ``ExecutionError`` of kind ``"import"`` here, in ``build_form``."""
     from starlayer.graph import StarGraph
-    from starlayer.shacl.engine.entailment import entailed_view, resolve_run_imports, run_settings
+    from starlayer.shacl.engine.entailment import (
+        entailed_view,
+        resolve_run_imports,
+        run_settings,
+    )
 
     settings = run_settings(entailment, shapes)
     if not settings.entailment:
