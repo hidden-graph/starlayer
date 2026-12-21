@@ -37,6 +37,10 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 
 def normalise_regimes(regime: Any) -> frozenset:
@@ -94,7 +98,7 @@ def ontology_graph(settings: Any) -> Any:
     return ont if ont is not None and hasattr(ont, "triples") else None
 
 
-def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any, *, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """The ``owl:imports`` of the data, shapes and ontology graphs of a run, resolved or raising once (``imports.resolve_inputs``). The shapes
     graph's (or, with no shapes graph, the data graph's, read as shapes) are the processor's: ``follow_imports`` (``None``: true) and its own
     ``imports_loader``. The ontology graph's are the settings' (``StarEntailment.follow_imports`` / ``imports_loader``); the data graph's own are

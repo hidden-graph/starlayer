@@ -93,7 +93,7 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 from starlayer.graph import ordinals
-from starlayer.graph.imports import ImportProblems, as_loader, check_depth, check_loaded
+from starlayer.graph.imports import ImportProblems, check_depth, check_imports_loader
 
 from . import _oxterms as _T
 from . import _srl_ast as srl_ast
@@ -624,7 +624,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
         return ruleset
     visited: set[str] = {str(location)} if location else set()
     unresolved: list = []
-    loader = as_loader(imports_loader)
+    loader = check_imports_loader(imports_loader)
     limit = loader.max_depth if loader is not None else None
 
     def _merge(rs: srl_ast.StarRuleSet, renamed: bool, depth: int = 1) -> tuple[list, list]:
@@ -660,7 +660,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
                 reason = "not found" if isinstance(exc, KeyError) else f"{type(exc).__name__}: {exc}"
                 message = f"SRL: cannot read the import <{import_iri.value}>: {reason}"
                 raise ExecutionError(message, kind="import", context=f"IMPORTS <{import_iri.value}>", unresolved=(import_iri,)) from exc
-            if check_loaded(loaded, import_iri, "rules") is None:
+            if loaded is None:
                 unresolved.append(import_iri)
                 continue
             if isinstance(loaded, str):

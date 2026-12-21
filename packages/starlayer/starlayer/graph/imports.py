@@ -21,12 +21,11 @@ set's ``IMPORTS`` (``StarRuleSet``, default ``True``). Skipping imports is ``fol
 result. A cached result is not kept when resolution raises. The imports of a graph are not copied into it (a graph holds only what was
 added to it).
 
-**One loader for every kind of import.** ``imports_loader(iri)`` is called with the IRI of the import as a ``NamedNode``, whatever kind of import
-it is. A loader that declares a keyword parameter named ``kind`` (or ``**kwargs``) is also passed ``kind="graph"`` (``owl:imports`` of a data, ontology
-or shapes graph) or ``kind="rules"`` (``IMPORTS`` of an SRL rule set), so one loader can serve both and work out what it needs; a loader with one
-parameter gets only the IRI. It returns ``None`` (no document), and for ``"graph"`` a graph (a ``StarGraph`` / ``StarDataset`` or any object with
-``triples(pattern)``), for ``"rules"`` rule-set text or a ``StarRuleSet``. Anything else is an ``ExecutionError`` kind ``"import"`` that says what
-the import expected (``check_loaded``). The signature is read once per loader (``accepts_kind``).
+**One loader, ``StarLoader``.** ``imports_loader`` is a ``StarLoader`` or ``None`` (anything else is a ``TypeError`` where it is set). The resolver calls it with the IRI of
+the import as a ``NamedNode`` and ``kind="graph"`` (``owl:imports`` of a data, ontology or shapes graph) or ``kind="rules"`` (``IMPORTS`` of an SRL rule
+set); it answers a ``StarGraph`` (or rule-set text), or ``None`` for a document it does not have, and raises for anything else that goes wrong. It
+reads one document per call; the walk down the chain, the cycle check and the depth limit (``StarLoader.max_depth``) are the resolver's. An
+application that wants its own loading logic does it outside StarLayer and hands over the documents.
 
 **All or nothing.** A call that reads several kinds of import gathers every one into one ``ImportProblems`` first (the data graph's, the ontology
 graph's, the shapes graph's, a rule set's ``IMPORTS``) and raises once (``ImportProblems.raise_if_any``) with every unresolved IRI on ``error.unresolved``,
@@ -38,7 +37,6 @@ from __future__ import annotations
 
 from starlayer.help import documented
 
-import inspect
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
@@ -48,6 +46,10 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import terms
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 OWL = "http://www.w3.org/2002/07/owl#"
 OWL_IMPORTS = ox.NamedNode(OWL + "imports")
@@ -91,37 +93,16 @@ def is_builtin_import(iri: Any) -> bool:
     return isinstance(iri, ox.NamedNode) and _import_key(iri.value) in builtin_import_keys()
 
 
-_KIND_CACHE: dict[int, tuple[Any, bool]] = {}
-_KIND_CACHE_MAX = 128
-
-
-def accepts_kind(imports_loader: Callable[..., Any]) -> bool:
-    """Whether the loader declares a keyword parameter named ``kind`` (or ``**kwargs``) and so is passed ``kind=``. Read from its signature once and
-    kept per loader (the loader is held with the answer, so its ``id`` is not reused); a callable with no readable signature takes the IRI only."""
-    hit = _KIND_CACHE.get(id(imports_loader))
-    if hit is not None and hit[0] is imports_loader:
-        return hit[1]
-    try:
-        params = inspect.signature(imports_loader).parameters.values()
-    except (TypeError, ValueError):
-        params = ()
-    answer = any(p.kind is p.VAR_KEYWORD or (p.name == "kind" and p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)) for p in params)
-    if len(_KIND_CACHE) >= _KIND_CACHE_MAX:
-        _KIND_CACHE.pop(next(iter(_KIND_CACHE)))
-    _KIND_CACHE[id(imports_loader)] = (imports_loader, answer)
-    return answer
-
-
-def as_loader(imports_loader: Callable[..., Any] | None) -> Any:
-    """The ``StarLoader`` that serves an owner's ``imports_loader``: ``None`` stays ``None`` (no loader); a ``StarLoader`` is used as it is; any
-    other callable is the function that reads ONE document, and becomes ``StarLoader(fetch=it)``, so it gets the loader's safeguards (the depth
-    limit, 10 by default) like the built-in one. The walk down the chain, the cycle check and the depth limit are the resolver's, which asks the
-    loader for one document at a time; an owner never sees the depth."""
-    if imports_loader is None:
+def check_imports_loader(value: Any, name: str = "imports_loader") -> Any:
+    """``value`` when it is ``None`` or a ``StarLoader`` (the one loader of imports), else ``TypeError``. There is no other kind of loader: an application that
+    wants its own loading logic loads the documents itself, outside StarLayer, and hands the graph, the shapes or the rule text over with the imports in it."""
+    if value is None:
         return None
     from starlayer.graph.star_loader import StarLoader
 
-    return imports_loader if isinstance(imports_loader, StarLoader) else StarLoader(fetch=imports_loader)
+    if not isinstance(value, StarLoader):
+        raise TypeError(f"{name} must be a StarLoader or None, not {type(value).__name__}: {value!r}")
+    return value
 
 
 def check_depth(iri: Any, depth: int, limit: int | None, context: str) -> None:
@@ -133,45 +114,10 @@ def check_depth(iri: Any, depth: int, limit: int | None, context: str) -> None:
         )
 
 
-def call_loader(imports_loader: Callable[..., Any], iri: Any, kind: str) -> Any:
-    """The loader's answer for ``iri`` (a ``NamedNode``), ``kind`` (``"graph"`` or ``"rules"``) passed only to a loader that declares it. What the
-    loader raises is not caught here; ``check_loaded`` judges what it returns."""
-    if accepts_kind(imports_loader):
-        return imports_loader(iri, kind=kind)
-    return imports_loader(iri)
-
-
-_EXPECTED = {
-    "graph": "a graph or None for a graph import",
-    "rules": "rule-set text or a StarRuleSet (or None) for a rules import",
-}
-
-
-def check_loaded(result: Any, iri: Any, kind: str) -> Any:
-    """``result`` when it is what a ``kind`` import accepts (``None``; for ``"graph"`` an object with ``triples``; for ``"rules"`` text or a
-    ``StarRuleSet``), else ``ExecutionError`` kind ``"import"`` naming what was expected, so a loader that answers a graph import with rule text
-    (or the reverse) is told rather than guessed at."""
-    if result is None:
-        return result
-    if kind == "rules":
-        from starlayer.sparql._srl_ast import StarRuleSet
-
-        ok = isinstance(result, (str, StarRuleSet))
-    else:
-        ok = hasattr(result, "triples") and not isinstance(result, (str, bytes))
-    if not ok:
-        name = getattr(iri, "value", iri)
-        raise ExecutionError(
-            f"imports_loader returned {type(result).__name__} for the {kind} import <{name}>; expected {_EXPECTED[kind]}.",
-            kind="import", context=f"{kind} import <{name}>", unresolved=(iri,),
-        )
-    return result
-
-
 @documented(see="03.04")
-def can_resolve_import(iri: Any, *, imports_loader: Callable[..., Any]) -> bool:
-    """Whether ``imports_loader`` returns a graph for ``iri`` (it is called once, as a graph import; there is no cheaper way to ask)."""
-    return check_loaded(call_loader(imports_loader, iri, "graph"), iri, "graph") is not None
+def can_resolve_import(iri: Any, *, imports_loader: StarLoader | None) -> bool:
+    """Whether ``imports_loader`` (a ``StarLoader``) returns a graph for ``iri`` (it is called once, as a graph import; there is no cheaper way to ask)."""
+    return check_imports_loader(imports_loader)(iri, "graph") is not None
 
 
 class ImportProblems:
@@ -264,7 +210,7 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
     )
 
 
-def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, *,
+def resolve_or_raise(g: Any, imports_loader: StarLoader | None = None, *,
                      view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
                      loader_name: str = "imports_loader", collect: ImportProblems | None = None,
                      documents: dict | None = None, snapshot: Callable[[Any, Any], Any] | None = None) -> set[tuple[Any, Any, Any]]:
@@ -276,11 +222,11 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
     module are fetched once. Further imports are read from every ``owl:imports`` triple of a loaded graph. ``view`` turns a loader's result into a graph with ``triples(pattern)`` (default: as it is), ``malformed``
     builds the error for an ``owl:imports`` object that is not an IRI and ``loader_name`` is the name of the loader parameter in messages.
     With ``collect`` an unresolved import is added there (and what was loaded returned) instead of raising, so the caller can gather the other
-    kinds of import before it raises once. ``imports_loader`` is a ``StarLoader`` or a function that reads one document (``as_loader`` wraps it): the
+    kinds of import before it raises once. ``imports_loader`` is a ``StarLoader`` (or ``None``: no loader, so any import is unresolved): the
     loader's ``max_depth`` is the deepest import the closure may reach (``g``'s own imports are depth 1, theirs 2, and so on, counted along the
     shortest way a document is reached); one deeper raises, it is never skipped. With ``documents`` (a dict the caller keeps, import IRI to
     document) a document already there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
-    loader = as_loader(imports_loader)
+    loader = check_imports_loader(imports_loader)
     limit = loader.max_depth if loader is not None else None
     fetched: set = set()
     canonical_seen: set = set()
@@ -305,7 +251,7 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
                 f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
                 kind="import", context=f"owl:imports <{iri.value}>", unresolved=(iri,),
             ) from exc
-        if check_loaded(result, iri, "graph") is None:
+        if result is None:
             continue
         if documents is not None and iri not in documents:
             result = documents[iri] = snapshot(result, iri) if snapshot is not None else result
@@ -393,7 +339,7 @@ def clear_cached_imports(g: Any) -> None:
         version.imports.clear()
 
 
-def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, *,
+def graph_imports(g: Any, imports_loader: StarLoader | None = None, *,
                   view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
                   loader_name: str = "imports_loader",
                   collect: ImportProblems | None = None, own_settings: bool = True) -> frozenset[tuple[Any, Any, Any]]:
@@ -440,7 +386,7 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
         return result
 
 
-def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, *, follow: bool = True,
+def ontology_imports(ont_graph: Any, imports_loader: StarLoader | None = None, *, follow: bool = True,
                      collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
     """The triples the ``owl:imports`` of an ``ont_graph`` load, read with ``imports_loader`` (``StarEntailment.imports_loader``; the ontology graph's own
     loader and ``follow_imports`` are not read, nor the data graph's). ``ont_graph`` is a graph or an iterable of triples, which counts only when it holds
@@ -461,7 +407,7 @@ def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None =
     return graph_imports(ont_graph, imports_loader, collect=collect, own_settings=False)
 
 
-def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | None = None, mode: str = "full", target_graph: Any = None) -> Any:
+def resolve_imports(g: Any, *, imports_loader: StarLoader | None = None, mode: str = "full", target_graph: Any = None) -> Any:
     """Follow the graph's ``owl:imports`` transitively and merge the result. ``mode`` is "full" (a new graph: self plus the
     imports), "delta" (a new graph with only the triples self lacks) or "in-place" (add the delta to self). Cycles and a
     versioned/unversioned pair of the same module are fetched once.

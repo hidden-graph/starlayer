@@ -16,7 +16,6 @@ from starlayer.help import has_help
 import threading
 import weakref
 from collections import OrderedDict
-from collections.abc import Callable
 from typing import Any
 
 from starlayer.graph.entailment import (
@@ -27,6 +26,11 @@ from starlayer.graph.entailment import (
 from starlayer.graph.entailment import cache as _cache
 from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 #: the names of the settings, in the order ``to_dict()`` lists them
 SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
@@ -76,8 +80,9 @@ def _check_value(name: str, value: Any) -> Any:
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
             raise TypeError(f"timeout must be a number of seconds or None, not {type(value).__name__}: {value!r}")
     elif name == "imports_loader":
-        if value is not None and not callable(value):
-            raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
+        from starlayer.graph.imports import check_imports_loader
+
+        check_imports_loader(value)
     elif name == "follow_imports":
         if not isinstance(value, bool):
             raise TypeError(f"follow_imports must be True or False, not {type(value).__name__}: {value!r}")
@@ -134,7 +139,7 @@ class StarEntailment(Showable):
         engine: str = "hermit",
         timeout: float | None = None,
         cache: str = "auto",
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool = True,
     ) -> None:
         given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, follow_imports=follow_imports)

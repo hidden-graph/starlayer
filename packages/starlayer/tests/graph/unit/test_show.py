@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import json
 
 import pyoxigraph as ox
@@ -193,5 +194,5 @@ def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
     assert whole["entailment"]["regimes"] == [] and all(whole[name] is None for name in ("meta_shacl", "meta_shapes_extra"))
     assert not {"engine", "timeout", "cache", "ont_graph"} & set(whole)  # the object's settings are nested under entailment
     assert whole["graphs"] == {"shacl_graph": None, "data_graph": None, "scoring_graph": None}
-    loaded = agrees(StarShaclProcessor(entailment=StarEntailment(imports_loader=loader, timeout=3), implemented=None))
-    assert loaded["entailment"]["imports_loader"].endswith("<locals>.loader") and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None
+    loaded = agrees(StarShaclProcessor(entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
+    assert loaded["entailment"]["imports_loader"] == "FakeLoader" and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None

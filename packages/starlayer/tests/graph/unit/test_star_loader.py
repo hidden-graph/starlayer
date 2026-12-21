@@ -3,6 +3,7 @@ is never implicit, and works as the ``imports_loader`` of each of the four owner
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import http.server
 import threading
 import time
@@ -293,7 +294,7 @@ def importing(*iris: str, **kw) -> StarGraph:
 
 
 def test_data_graph_follows_imports_transitively(library):
-    g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=library)
+    g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=as_test_loader(library))
     assert g.query("ASK { ex:a ex:p ex:b . ex:Employee rdfs:subClassOf ex:Person }", prefixes=PFX).askAnswer
     assert FACT not in set(g)  # the graph holds only what was added to it
 
@@ -301,31 +302,31 @@ def test_data_graph_follows_imports_transitively(library):
 def test_entailment_reads_the_ontology_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:x a ex:Employee .", format="turtle")
-    entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("http://example.org/lib/top"), imports_loader=library)
+    entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("http://example.org/lib/top"), imports_loader=as_test_loader(library))
     assert data.query("ASK { ex:x a ex:Person }", prefixes=PFX, entailment=entailment).askAnswer
 
 
 def test_processor_reads_the_shapes_graph_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:x a ex:Person .", format="turtle")
-    processor = StarShaclProcessor(importing("http://example.org/lib/shapes"), imports_loader=library)
+    processor = StarShaclProcessor(importing("http://example.org/lib/shapes"), imports_loader=as_test_loader(library))
     assert not processor.validate(data).conforms
 
 
 def test_rule_set_reads_its_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:a ex:p ex:b .", format="turtle")
-    rules = StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n", imports_loader=library)
+    rules = StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n", imports_loader=as_test_loader(library))
     assert (node(EX + "a"), node(EX + "q"), node(EX + "b")) in {tuple(t) for t in rules.apply_rules(data)}
 
 
 def test_a_missing_import_is_an_import_error_and_a_refusal_carries_its_cause(library, tmp_path):
-    g = importing("http://example.org/lib/absent", follow_imports=True, imports_loader=library)
+    g = importing("http://example.org/lib/absent", follow_imports=True, imports_loader=as_test_loader(library))
     with pytest.raises(ExecutionError) as e:
         g.query("ASK { ?s ?p ?o }")
     assert e.value.kind == "import" and e.value.unresolved == (node("http://example.org/lib/absent"),)
     strict = StarLoader(allow=[str(tmp_path / "elsewhere")], base=library.base)
-    g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=strict)
+    g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=as_test_loader(strict))
     with pytest.raises(ExecutionError) as e:
         g.query("ASK { ?s ?p ?o }")
     assert e.value.kind == "import" and isinstance(e.value.__cause__, ExecutionError) and "allowed" in str(e.value.__cause__)
@@ -375,7 +376,7 @@ def _chain(tmp_path, length: int):
 
 
 def _root(loader):
-    g = StarGraph(follow_imports=True, imports_loader=loader)
+    g = StarGraph(follow_imports=True, imports_loader=as_test_loader(loader))
     g.parse(data=P + "ex:data owl:imports <http://example.org/lib/c1> .", format="turtle")
     return g
 
@@ -415,57 +416,20 @@ def test_depth_is_counted_along_the_shortest_way(tmp_path):
     assert len(_root(StarLoader(base=base, max_depth=2)).resolve_imports()) > 0  # c3 is at depth 2 through c1 directly
 
 
-def test_your_own_function_is_the_fetch_of_a_star_loader_and_gets_its_limits(tmp_path):
-    base = _chain(tmp_path, 4)
-    inner = StarLoader(base=base, max_depth=None)
-    asked = []
-
-    def mine(iri):
-        asked.append(iri.value)
-        return inner(iri)
-
-    with pytest.raises(ExecutionError, match="max_depth=2"):
-        _root(StarLoader(fetch=mine, max_depth=2)).resolve_imports()
-    assert asked == ["http://example.org/lib/c1", "http://example.org/lib/c2"]  # c3 is never asked for
-    assert len(_root(StarLoader(fetch=mine, max_depth=None)).resolve_imports()) > 0
-
-
-def test_a_bare_function_is_wrapped_and_gets_the_default_depth(tmp_path):
-    base = _chain(tmp_path, 12)
-    inner = StarLoader(base=base, max_depth=None)
-    with pytest.raises(ExecutionError, match="max_depth=10"):
-        _root(lambda iri: inner(iri)).resolve_imports()
-    (tmp_path / "short").mkdir()
-    inner = StarLoader(base=_chain(tmp_path / "short", 3), max_depth=None)
-    assert len(_root(lambda iri: inner(iri)).resolve_imports()) > 0
-
-
-def test_fetch_is_checked_and_allow_applies_to_its_iris(tmp_path):
-    with pytest.raises(TypeError, match="fetch"):
-        StarLoader(fetch=StarLoader())
-    with pytest.raises(TypeError, match="fetch"):
-        StarLoader(fetch="not callable")
-    with pytest.raises(ValueError, match="built-in"):
-        StarLoader(fetch=lambda iri: None, base={"http://example.org/": tmp_path})
-    called = []
-    loader = StarLoader(fetch=lambda iri: called.append(iri) or None, allow=["http://example.org/lib/"])
-    assert loader(node("http://example.org/lib/x")) is None
-    with pytest.raises(ExecutionError, match="allowed"):
-        loader(node("http://elsewhere.example/x"))
-    assert len(called) == 1  # the refused one never reached fetch
-
-
-def test_fetch_is_told_the_kind_when_it_declares_it():
-    kinds = []
-
-    def mine(iri, kind="graph"):
-        kinds.append(kind)
-        return None
-
-    loader = StarLoader(fetch=mine)
-    loader(node("http://example.org/x"), "rules")
-    loader(node("http://example.org/x"))
-    assert kinds == ["rules", "graph"]
+def test_only_a_star_loader_is_an_imports_loader(tmp_path):
+    with pytest.raises(TypeError, match="StarLoader"):
+        StarGraph(imports_loader=lambda iri: None)
+    with pytest.raises(TypeError, match="StarLoader"):
+        StarLoader(fetch=lambda iri: None)  # no loading function can be given to it
+    g = StarGraph()
+    with pytest.raises(TypeError, match="StarLoader"):
+        g.imports_loader = lambda iri: None
+    with pytest.raises(TypeError, match="StarLoader"):
+        StarEntailment(imports_loader=lambda iri: None)
+    with pytest.raises(TypeError, match="StarLoader"):
+        StarShaclProcessor(imports_loader=lambda iri: None)
+    with pytest.raises(TypeError, match="StarLoader"):
+        StarRuleSet("RULE { ?x ?p ?y } WHERE { ?x ?p ?y }", imports_loader=lambda iri: None)
 
 
 def test_the_data_graph_that_follows_its_imports_stops_at_max_depth(tmp_path):
@@ -498,6 +462,6 @@ def test_rule_set_imports_stop_at_max_depth(tmp_path):
     loader = StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=3)
     text = "IMPORTS <http://example.org/rules/r1.srl>\n" + f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:own ?y }} WHERE {{ ?x ex:p ?y }}"
     with pytest.raises(ExecutionError, match="max_depth=3") as caught:
-        StarRuleSet(text, imports_loader=loader)
+        StarRuleSet(text, imports_loader=as_test_loader(loader))
     assert caught.value.kind == "import"
     assert len(StarRuleSet(text, imports_loader=StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=4)).rules) == 5

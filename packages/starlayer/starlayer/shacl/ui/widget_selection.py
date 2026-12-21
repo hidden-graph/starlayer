@@ -53,6 +53,10 @@ from starlayer.shacl.ui.field_info import (
     sort_key,
     term_key,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 Role = Literal["editor", "viewer"]
 
@@ -969,7 +973,7 @@ def select_widgets(
     per: Literal["node", "shape"] = "node",
     implemented: Any = EVERY_WIDGET,
     entailment: Any = None,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool = True,
 ) -> WidgetSelection:
     """Select the ``shui:editor`` / ``shui:viewer`` widget for each field of ``node_shape`` (its own ``sh:property`` list), or for one field of it, for

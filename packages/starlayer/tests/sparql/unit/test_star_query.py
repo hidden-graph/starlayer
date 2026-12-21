@@ -3,6 +3,7 @@ once) plus StarGraph.query()'s own per-call options, so the same
 query can run against several different graphs without repeating them.
 """
 
+from tests.support.loaders import as_test_loader
 from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.sparql import StarQuery
@@ -154,7 +155,7 @@ class TestOntologyOptions:
             seen.append(iri.value)
             return org
 
-        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=loader))
+        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=as_test_loader(loader)))
         assert self._subjects(q, data) == {EX.alice.value}
         assert seen == ["http://example.org/org"]
 
@@ -378,7 +379,7 @@ class TestToDictAndToJson:
         q = StarQuery(
             "SELECT * WHERE { ?s ?p ?o }",
             prefixes={"ex": "http://example.org/"},
-            entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=5, imports_loader=shout),
+            entailment=StarEntailment(ENTAILMENT["OWL-Direct"], timeout=5, imports_loader=as_test_loader(shout)),
             custom_functions={"urn:fn:shout": shout, "urn:fn:lam": lambda t: t},
             custom_aggregate_functions={"urn:fn:join": TestCustomFunctions._Join},
             data_graph=g,
@@ -387,7 +388,7 @@ class TestToDictAndToJson:
         assert shown["prefixes"] == {"ex": "http://example.org/"}
         assert shown["entailment"] == q.entailment.to_dict()  # the object, nested: its settings are visible
         assert shown["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/OWL-Direct"]
-        assert shown["entailment"]["timeout"] == 5 and shown["entailment"]["imports_loader"].endswith("shout")
+        assert shown["entailment"]["timeout"] == 5 and shown["entailment"]["imports_loader"] == "FakeLoader"
         assert shown["custom_functions"]["urn:fn:shout"].endswith("shout")
         assert "<lambda>" in shown["custom_functions"]["urn:fn:lam"]
         assert shown["custom_aggregate_functions"] == {"urn:fn:join": "TestCustomFunctions._Join"}

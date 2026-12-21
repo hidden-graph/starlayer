@@ -167,8 +167,6 @@ from pathlib import Path
 from typing import Any
 
 import pyoxigraph as ox
-
-
 def __getattr__(name: str) -> Any:
     """``PROF``, the profiles vocabulary as a namespace of pyoxigraph ``NamedNode`` constants (``PROF.hasResource``), is built on first use."""
     if name == "PROF":
@@ -802,31 +800,39 @@ def _real_shapes_graph_iri_to_name() -> dict:
     return _REAL_SHAPES_GRAPH_IRI_TO_NAME
 
 
-def local_loader(iri: Any, *, kind: str = "graph") -> Any:
-    """An ``imports_loader`` (the one contract of ``starlayer.graph.imports``) that only
-    ever reads this package's own bundled files - never the network,
-    never anything outside this registry. Reverse-maps ``iri`` against
-    every registered shapes entry's own real ``sh:ShapesGraph`` node
-    (via ``_real_shapes_graph_iri_to_name()`` above - not
-    ``get_resource_iri()``'s own, separate GitHub-blob-URL identity).
-    Returns ``None`` for anything not registered here, and for a ``kind="rules"`` request (it holds no rule-set text), rather than
-    raising. ``resolve_imports()`` treats ``None`` as "this loader does not
-    know that one": an import of something genuinely external is then an
-    unresolved import, ``ExecutionError`` kind ``"import"`` (nothing is
-    skipped silently; ``follow_imports=False`` of the owner opts out).
+from starlayer.graph.star_loader import StarLoader as _StarLoader  # noqa: E402
 
-    This is what makes resolving ``starontology``'s own imports safe to
-    do without any of the caution a general, caller-supplied
-    ``shacl_graph``/``ont_graph`` needs: this loader provably never
-    leaves the package, so there's no network dependency, no
-    non-determinism, and nothing to secure against - unlike an arbitrary
-    graph's own ``owl:imports``, which could point anywhere.
-    """
-    from starlayer.shacl.engine.terms import to_engine
 
-    if kind != "graph":
-        return None
-    name = _real_shapes_graph_iri_to_name().get(to_engine(iri))
-    if name is None:
-        return None
-    return get_ontology_graph(name)
+class _LocalLoader(_StarLoader):
+    def __call__(self, iri: Any, kind: str = "graph") -> Any:
+        """The ``StarLoader`` ``local_loader`` of this package: it only
+        ever reads this package's own bundled files - never the network,
+        never anything outside this registry. Reverse-maps ``iri`` against
+        every registered shapes entry's own real ``sh:ShapesGraph`` node
+        (via ``_real_shapes_graph_iri_to_name()`` above - not
+        ``get_resource_iri()``'s own, separate GitHub-blob-URL identity).
+        Returns ``None`` for anything not registered here, and for a ``kind="rules"`` request (it holds no rule-set text), rather than
+        raising. ``resolve_imports()`` treats ``None`` as "this loader does not
+        know that one": an import of something genuinely external is then an
+        unresolved import, ``ExecutionError`` kind ``"import"`` (nothing is
+        skipped silently; ``follow_imports=False`` of the owner opts out).
+
+        This is what makes resolving ``starontology``'s own imports safe to
+        do without any of the caution a general, caller-supplied
+        ``shacl_graph``/``ont_graph`` needs: this loader provably never
+        leaves the package, so there's no network dependency, no
+        non-determinism, and nothing to secure against - unlike an arbitrary
+        graph's own ``owl:imports``, which could point anywhere.
+        """
+        from starlayer.shacl.engine.terms import to_engine
+
+        if kind != "graph":
+            return None
+        name = _real_shapes_graph_iri_to_name().get(to_engine(iri))
+        if name is None:
+            return None
+        return get_ontology_graph(name)
+
+
+#: A ``StarLoader`` that reads only this package's bundled graphs (see ``_LocalLoader.__call__``): ``starontology.local_loader(iri)``.
+local_loader = _LocalLoader()

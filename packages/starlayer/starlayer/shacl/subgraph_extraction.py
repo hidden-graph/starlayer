@@ -1,4 +1,5 @@
 """``extract_subgraph()`` - given a focus node that conforms to a shape,
+
 extract exactly the subgraph of *real, stored* triples that shape's
 constraints covered for that node. A plain, standalone function (not a
 ``StarShaclProcessor`` method) - conceptually "``StarGraph.cbd()``, but
@@ -109,6 +110,10 @@ from starlayer.help import documented
 from typing import Any
 
 from starlayer.shacl import _adapter
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 __all__ = ["extract_subgraph"]
 
@@ -122,7 +127,7 @@ def extract_subgraph(
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
-    imports_loader: Any | None = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """Returns the subgraph covered by one shape+focus_node pair, or by

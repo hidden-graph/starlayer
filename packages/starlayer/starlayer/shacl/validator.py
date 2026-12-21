@@ -29,6 +29,11 @@ from starlayer.shacl.results import RulesResult, ValidationReport
 from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
 from starlayer.shacl.validation_modes import ValidationMode
 from starlayer.shacl.value_check import ValueCheck
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 
 @documented(see="05.01")
@@ -168,7 +173,7 @@ def evaluate(
     properties: Any | None = None,
     rules_entailment: bool = False,
     validate: bool = False,
-    imports_loader: Any | None = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of ``shacl_graph`` and returns a shape-driven subgraph.
@@ -269,7 +274,7 @@ def target_nodes(
     shape: Any,
     entailment: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any | None = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The nodes ``shape`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
@@ -301,7 +306,7 @@ def target_shapes(
     node: Any,
     entailment: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any | None = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate()`` checks it against, so the reverse of
@@ -404,7 +409,7 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any | None = None,
     entailment: Any = None,
-    imports_loader: Any | None = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
@@ -649,7 +654,7 @@ class StarShaclProcessor:
         scoring_graph: Any | None = None,
         implemented: Iterable[Any] | None = EVERY_WIDGET,
         entailment: Any | None = None,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool = True,
         allow_warnings: bool | None = None,
         allow_infos: bool | None = None,
@@ -755,16 +760,17 @@ class StarShaclProcessor:
 
     @property
     @documented(group="Settings")
-    def imports_loader(self) -> Callable[..., Any] | None:
+    def imports_loader(self) -> StarLoader | None:
         """The loader of the shapes graph's ``owl:imports`` (the processor's own: not the ``entailment`` object's, which serves the ontology graph, and not the
         data graph's). Called with the IRI as a ``NamedNode`` (and ``kind="graph"`` when it declares ``kind``); returns a graph or ``None``. A new value is read at
         the next call."""
         return self._imports_loader
 
     @imports_loader.setter
-    def imports_loader(self, value: Callable[..., Any] | None) -> None:
-        if value is not None and not callable(value):
-            raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
+    def imports_loader(self, value: StarLoader | None) -> None:
+        from starlayer.graph.imports import check_imports_loader
+
+        check_imports_loader(value)
         self._imports_loader = value
         self._checked = _adapter.CheckedShapes()  # the plan was compiled over the shapes as they were resolved
 
@@ -782,10 +788,11 @@ class StarShaclProcessor:
         self._follow_imports = value
         self._checked = _adapter.CheckedShapes()
 
-    def _call_imports(self, imports_loader: Any, follow_imports: Any) -> dict[str, Any]:
+    def _call_imports(self, imports_loader: StarLoader | None, follow_imports: Any) -> dict[str, Any]:
         """The shapes graph's imports settings of one call: the call's keyword where it is given (``None``: not given), else the processor's."""
-        if imports_loader is not None and not callable(imports_loader):
-            raise TypeError(f"imports_loader must be a callable or None, not {type(imports_loader).__name__}: {imports_loader!r}")
+        from starlayer.graph.imports import check_imports_loader
+
+        check_imports_loader(imports_loader)
         if follow_imports is not None and not isinstance(follow_imports, bool):
             raise TypeError(f"follow_imports must be True, False or None, not {type(follow_imports).__name__}: {follow_imports!r}")
         return {
@@ -923,7 +930,7 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> tuple[Any, ...]:
         """The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
@@ -950,7 +957,7 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> tuple[Any, ...]:
         """The shapes of the bound shapes graph that target ``node`` in ``data_graph`` (default: the bound one); see :func:`target_shapes`. The
@@ -1046,7 +1053,7 @@ class StarShaclProcessor:
         max_candidates: int = 10000,
         write_graph: Any | None = None,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
@@ -1102,7 +1109,7 @@ class StarShaclProcessor:
         include_used_configuration: bool = False,
         build: str | None = None,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
         **kwargs: Any,
     ) -> ValidationReport:
@@ -1153,7 +1160,7 @@ class StarShaclProcessor:
         rule_set: Any | None = None,
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
         **kwargs: Any,
     ) -> RulesResult:
@@ -1189,7 +1196,7 @@ class StarShaclProcessor:
         rules_entailment: bool = False,
         validate: bool = False,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> Any:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
@@ -1227,7 +1234,7 @@ class StarShaclProcessor:
         per: str = "node",
         implemented: Any | None = _UNSET,
         entailment: Any | None = _UNSET,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> WidgetSelection:
         """Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, or for the one field of it named by ``path`` and/or
@@ -1305,7 +1312,7 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
         include_targets: bool = True,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> Any:
         """The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
@@ -1375,7 +1382,7 @@ class StarShaclProcessor:
         shape: Any,
         *,
         shapes_graph_resource: Any | None = None,
-        imports_loader: Callable[..., Any] | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool | None = None,
     ) -> Any:
         """A copy of the whole bound shapes graph in which ``shape`` and the shapes it reaches as a value node's complete

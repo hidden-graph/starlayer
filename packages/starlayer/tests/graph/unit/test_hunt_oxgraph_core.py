@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
@@ -250,7 +251,7 @@ def test_resolve_imports_delta_fills_target_graph():
     other = StarGraph()
     other.add((N("http://x/other"), N("http://x/p"), N("http://x/o")))
     target = StarGraph()
-    res = main.resolve_imports(imports_loader=lambda iri: other, mode="delta", target_graph=target)
+    res = main.resolve_imports(imports_loader=as_test_loader(lambda iri: other), mode="delta", target_graph=target)
     assert res is target
     assert (N("http://x/other"), N("http://x/p"), N("http://x/o")) in target
 

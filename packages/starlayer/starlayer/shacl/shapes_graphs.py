@@ -20,6 +20,11 @@ from typing import Any
 
 from starlayer.shacl.engine import shapes_graphs as _engine
 from starlayer.shacl.engine.terms import RDF, SH, engine_view, text, to_engine
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 __all__ = [
     "shapes_graphs",
@@ -91,7 +96,7 @@ def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]:
 
 
 @documented(see="05.11")
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any | None = None, follow_imports: bool | None = None) -> Any:
+def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
     an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the

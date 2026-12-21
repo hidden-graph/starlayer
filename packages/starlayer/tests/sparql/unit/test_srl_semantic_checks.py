@@ -6,6 +6,7 @@ running the rule set raises a `FormatError` (kind "srl") from the Python check (
 `validate_sparql_tree` and `apply_rules()`, the way a real caller would hit them; `test_srl_wellformedness_agreement.py` shows the two agree.
 """
 
+from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import RDF, StarGraph
@@ -349,7 +350,7 @@ def test_a_rule_set_without_imports_has_no_warning_and_one_with_its_imports_reso
 
     text = PREFIX + "IMPORTS <http://example.org/lib>\nRULE { ?x :p ?y } WHERE { ?x :q ?y }"
     lib = PREFIX + "RULE { ?x :q ?y } WHERE { ?x :r ?y }"
-    resolved = StarRuleSet(text, imports_loader=lambda iri: lib)
+    resolved = StarRuleSet(text, imports_loader=as_test_loader(lambda iri: lib))
     for rules in (resolved, StarRuleSet(PREFIX + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")):
         report = validate_sparql_tree(_ruleset_to_tree(rules)[0])
         assert report.conforms and not list(report.report_graph.subjects(SH.resultSeverity, SH.Warning))

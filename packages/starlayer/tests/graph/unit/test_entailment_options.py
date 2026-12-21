@@ -3,6 +3,7 @@ and the behaviours of today that the entailment/imports unification design (docs
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
@@ -118,14 +119,14 @@ def test_defaults():
     options = StarEntailment()
     assert (options.regimes, options.engine, options.timeout, options.cache) == (frozenset(), "hermit", None, "auto")
     loader = lambda iri: None  # noqa: E731
-    kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=loader, follow_imports=False)
-    assert kept.imports_loader is loader and kept.follow_imports is False and kept.ont_graph == []
+    kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=as_test_loader(loader), follow_imports=False)
+    assert kept.imports_loader is as_test_loader(loader) and kept.follow_imports is False and kept.ont_graph == []
 
 
 # ---- (b) the "(check)" claims of the design document, as today's behaviour ----------------------------------------------
 
 def _importing(imports_loader=None, follow_imports=False) -> StarGraph:
-    g = StarGraph(imports_loader=imports_loader, follow_imports=follow_imports)
+    g = StarGraph(imports_loader=as_test_loader(imports_loader), follow_imports=follow_imports)
     g.add((n("root"), RDF_TYPE, ONTOLOGY))
     g.add((n("root"), IMPORTS, n("lib")))
     g.add((n("a"), n("parent"), n("b")))
@@ -169,7 +170,7 @@ def test_srl_reads_the_data_imports_with_the_graphs_loader_not_the_rule_sets():
         lib.add((iri, RDF_TYPE, ONTOLOGY))
         return lib
 
-    rules = StarRuleSet(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=rule_set_loader))
+    rules = StarRuleSet(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(rule_set_loader)))
     rules.apply_rules(_importing(graph_loader, follow_imports=True))
     assert graph_calls == [n("lib")] and rule_set_calls == []
     with pytest.raises(ExecutionError) as caught:  # a loader on neither the graph nor ... the graph has none: the object's is not its fallback
@@ -198,11 +199,11 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     ont = _ont_with_unresolvable_import()
     with pytest.raises(ExecutionError) as caught:
-        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=loader))
+        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader)))
     assert caught.value.kind == "import" and caught.value.unresolved == (n("missing"),)
     for regime in (ENTAILMENT.RDFS, OWL_RL):
         with pytest.raises(ExecutionError):
-            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=StarEntailment(regime, ont_graph=ont, imports_loader=loader))
+            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=StarEntailment(regime, ont_graph=ont, imports_loader=as_test_loader(loader)))
     assert set(calls) == {n("missing")}
     inferred = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))
     assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())

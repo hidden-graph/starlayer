@@ -6,6 +6,7 @@ nodes. The entailment's part (``StarEntailment.follow_imports``, the ontology) i
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pickle
 
 import pyoxigraph as ox
@@ -66,7 +67,7 @@ def lib_loader() -> Loader:
 
 def following(text: str = "ex:myCat a ex:Mammal .", via: Loader | None = None, imports: str = "lib", **kw) -> StarGraph:
     g = turtle(f"<{EX}data> owl:imports <{EX}{imports}> . " + text, follow_imports=True, **kw)
-    g.imports_loader = via if via is not None else lib_loader()
+    g.imports_loader = as_test_loader(via if via is not None else lib_loader())
     return g
 
 
@@ -107,7 +108,7 @@ def test_with_follow_imports_false_no_import_is_loaded_even_with_a_regime(regime
         calls.append(iri)
         raise OSError("down")
 
-    g = turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", imports_loader=boom if loader == "raises" else None)
+    g = turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", imports_loader=as_test_loader(boom if loader == "raises" else None))
     assert not g.query(ASK_GHOST, entailment=regime).askAnswer
     shapes = turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Mammal .")
     assert validate(g, shapes, entailment=regime).conforms
@@ -143,7 +144,7 @@ def test_validate_each_reads_the_imports():
     from starlayer.shacl import validate_each
 
     shapes = turtle(SHAPES)
-    ds = StarDataset(follow_imports=True, imports_loader=lib_loader())
+    ds = StarDataset(follow_imports=True, imports_loader=as_test_loader(lib_loader()))
     ds.graph(n("g1")).parse(data=PFX + f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", format="turtle")
     ds.graph(n("g2")).parse(data=PFX + "ex:myDog a ex:Mammal .", format="turtle")
     reports = validate_each(ds, shapes)
@@ -276,7 +277,7 @@ def test_a_failure_is_not_kept_and_the_next_use_asks_again():
 # ---- the closure ----------------------------------------------------------------------------------------------------------
 
 def test_unresolved_imports_raise_the_import_error_listing_every_iri():
-    g = turtle(f"<{EX}data> owl:imports <{EX}a>, <{EX}b>, <{EX}lib> .", follow_imports=True, imports_loader=lib_loader())
+    g = turtle(f"<{EX}data> owl:imports <{EX}a>, <{EX}b>, <{EX}lib> .", follow_imports=True, imports_loader=as_test_loader(lib_loader()))
     with pytest.raises(ExecutionError) as caught:
         g.query(ASK_GHOST)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"), n("b"))
@@ -290,7 +291,7 @@ def test_a_loader_that_raises_is_wrapped():
     def boom(iri):
         raise OSError("down")
 
-    g = turtle(f"<{EX}data> owl:imports <{EX}a> .", follow_imports=True, imports_loader=boom)
+    g = turtle(f"<{EX}data> owl:imports <{EX}a> .", follow_imports=True, imports_loader=as_test_loader(boom))
     with pytest.raises(ExecutionError) as caught:
         g.query(ASK_GHOST)
     assert caught.value.kind == "import" and isinstance(caught.value.__cause__, OSError)
@@ -315,7 +316,7 @@ def test_the_closure_is_transitive_fetches_a_document_once_and_ends_cycles():
 
 def test_built_in_ontologies_need_no_loader():
     calls = []
-    g = turtle("<http://example.org/data> owl:imports <http://www.w3.org/ns/shacl#> . ex:x a ex:Y .", follow_imports=True, imports_loader=lambda iri: calls.append(iri))
+    g = turtle("<http://example.org/data> owl:imports <http://www.w3.org/ns/shacl#> . ex:x a ex:Y .", follow_imports=True, imports_loader=as_test_loader(lambda iri: calls.append(iri)))
     assert g.query(f"ASK {{ <{EX}x> a <{EX}Y> }}").askAnswer and calls == []
     assert turtle("<http://example.org/data> owl:imports <http://www.w3.org/ns/shacl#> .", follow_imports=True).query("ASK { ?s ?p ?o }").askAnswer
 
@@ -328,7 +329,7 @@ def test_blank_nodes_of_each_imported_document_are_standardized_apart():
         return d
 
     def build():
-        g = StarGraph(follow_imports=True, imports_loader=Loader({"lib1": document("lib1"), "lib2": document("lib2")}))
+        g = StarGraph(follow_imports=True, imports_loader=as_test_loader(Loader({"lib1": document("lib1"), "lib2": document("lib2")})))
         g.add((n("data"), IMPORTS, n("lib1")))
         g.add((n("data"), IMPORTS, n("lib2")))
         g.add((ox.BlankNode("b0"), n("p"), n("o")))
@@ -349,7 +350,7 @@ def test_one_graph_object_returned_for_two_iris_does_not_join_their_blank_nodes(
     shared.add((ox.BlankNode("b0"), n("p"), n("o")))
     shared.add((n("lib1"), IMPORTS, n("lib2")))  # lib2 is declared by the first document and answered with the same object
     shared.add((ox.NamedNode(EX + "lib2"), n("alias"), n("lib1")))  # ... which has lib2 as a subject, so it is satisfied once; the label must still be renamed
-    g = StarGraph(follow_imports=True, imports_loader=Loader({"lib1": shared, "lib2": shared}))
+    g = StarGraph(follow_imports=True, imports_loader=as_test_loader(Loader({"lib1": shared, "lib2": shared})))
     g.add((n("data"), IMPORTS, n("lib1")))
     g.add((ox.BlankNode("b0"), n("p"), n("o")))
     count = "SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?s <http://example.org/p> <http://example.org/o> }"
@@ -359,7 +360,7 @@ def test_one_graph_object_returned_for_two_iris_does_not_join_their_blank_nodes(
 # ---- datasets -------------------------------------------------------------------------------------------------------------
 
 def dataset(default_union: bool = True, via: Loader | None = None, **kw) -> StarDataset:
-    ds = StarDataset(default_union=default_union, follow_imports=True, imports_loader=via or lib_loader(), **kw)
+    ds = StarDataset(default_union=default_union, follow_imports=True, imports_loader=as_test_loader(via or lib_loader()), **kw)
     ds.graph(n("g1")).parse(data=PFX + f"<{EX}d1> owl:imports <{EX}lib> . ex:one a ex:Thing .", format="turtle")
     ds.graph(n("g2")).parse(data=PFX + "ex:two a ex:Thing .", format="turtle")
     ds.default_graph.parse(data=PFX + "ex:zero a ex:Thing .", format="turtle")
@@ -421,7 +422,7 @@ def test_graphs_made_by_the_dataset_start_with_its_setting_and_can_change_it():
 
 def test_a_graph_that_follows_and_one_that_does_not_share_a_store_without_mixing_copies():
     loader = lib_loader()
-    ds = StarDataset(imports_loader=loader)
+    ds = StarDataset(imports_loader=as_test_loader(loader))
     ds.graph(n("g1")).parse(data=PFX + f"<{EX}d1> owl:imports <{EX}lib> .", format="turtle")
     ds.graph(n("g2")).parse(data=PFX + f"<{EX}d2> owl:imports <{EX}lib> .", format="turtle")
     on = ds.graph(n("g1"))
@@ -440,24 +441,25 @@ def test_a_graph_that_follows_and_one_that_does_not_share_a_store_without_mixing
 def test_entailment_settings_do_not_affect_the_data_graphs_imports():
     own, other = lib_loader(), lib_loader()
     g = following(via=own)
-    for ent in (StarEntailment(ENTAILMENT.RDFS, imports_loader=other), StarEntailment(ENTAILMENT.RDFS, follow_imports=False)):
+    for ent in (StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(other)), StarEntailment(ENTAILMENT.RDFS, follow_imports=False)):
         assert g.query(ASK_GHOST, entailment=ent).askAnswer
     assert other.calls == []
-    plain = turtle(f"<{EX}data> owl:imports <{EX}lib> .", imports_loader=own)
-    assert not plain.query(ASK_GHOST, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=other)).askAnswer
+    plain = turtle(f"<{EX}data> owl:imports <{EX}lib> .", imports_loader=as_test_loader(own))
+    assert not plain.query(ASK_GHOST, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(other))).askAnswer
     assert other.calls == []
 
 
 def test_the_entailments_follow_imports_governs_the_ontologys_imports_with_the_entailments_loader():
     ont = turtle(f"<{EX}ont> owl:imports <{EX}lib> . ")
-    ont.imports_loader = Loader({"lib": doc("lib", "ex:Dog rdfs:subClassOf ex:Animal .")})  # the ontology graph's own loader is not read
+    own = Loader({"lib": doc("lib", "ex:Dog rdfs:subClassOf ex:Animal .")})
+    ont.imports_loader = as_test_loader(own)  # the ontology graph's own loader is not read
     mine = Loader({"lib": doc("lib", "ex:Dog rdfs:subClassOf ex:Animal .")})
     data = turtle("ex:rex a ex:Dog .")
     ask = f"ASK {{ <{EX}rex> a <{EX}Animal> }}"
-    assert data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=mine)).askAnswer
-    assert mine.calls == ["lib"] and ont.imports_loader.calls == []
+    assert data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(mine))).askAnswer
+    assert mine.calls == ["lib"] and own.calls == []
     with pytest.raises(ExecutionError):
-        data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))  # no loader on the object: not the ontology graph's own
+        data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))  # no loader on the object: not the ontology graph's own)
     assert not data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).askAnswer  # not followed: not read, no loader needed
     ont.follow_imports = False  # the ontology graph's own flag is not read either
     with pytest.raises(ExecutionError):

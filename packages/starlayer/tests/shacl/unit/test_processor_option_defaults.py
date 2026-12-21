@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import inspect
 
 import pytest
@@ -120,7 +121,7 @@ def test_unset_imports_behaviour_is_unchanged() -> None:
     with pytest.raises(ExecutionError, match="owl:imports"):
         importing().validate(g(DATA))
     assert importing().validate(g(DATA), follow_imports=False).conforms
-    assert not importing().validate(g(DATA), imports_loader=loader).conforms
+    assert not importing().validate(g(DATA), imports_loader=as_test_loader(loader)).conforms
 
 
 def test_constructor_follow_imports() -> None:
@@ -136,17 +137,17 @@ def test_constructor_follow_imports() -> None:
 
 
 def test_constructor_loader() -> None:
-    p = importing(imports_loader=loader)
+    p = importing(imports_loader=as_test_loader(loader))
     assert not p.validate(g(DATA)).conforms  # the imported shape applies
     assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
     assert not p.validate(g(DATA), entailment=StarEntailment()).conforms  # a call's entailment object neither replaces nor removes it
     with pytest.raises(ExecutionError, match="owl:imports"):  # another loader replaces it for the call (and returns nothing: unresolved)
-        p.validate(g(DATA), imports_loader=lambda iri: None)
+        p.validate(g(DATA), imports_loader=as_test_loader(lambda iri: None))
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA), imports_loader=lambda iri: None)
+        p.apply_rules(g(DATA), imports_loader=as_test_loader(lambda iri: None))
     assert p.validate(g(DATA), follow_imports=False).conforms
     assert not p.validate(g(DATA)).conforms  # and the processor's own is back
-    other = importing(entailment=StarEntailment(imports_loader=loader))  # the entailment's loader is the ontology's: it never serves the shapes graph
+    other = importing(entailment=StarEntailment(imports_loader=as_test_loader(loader)))  # the entailment's loader is the ontology's: it never serves the shapes graph
     with pytest.raises(ExecutionError, match="owl:imports"):
         other.validate(g(DATA))
 
@@ -154,7 +155,7 @@ def test_constructor_loader() -> None:
 def test_the_processor_has_the_two_settings_as_checked_properties() -> None:
     p = importing()
     assert p.follow_imports is True and p.imports_loader is None
-    p.imports_loader = loader
+    p.imports_loader = as_test_loader(loader)
     assert not p.validate(g(DATA)).conforms  # assigned after construction, read at the next call
     p.follow_imports = False
     assert p.validate(g(DATA)).conforms
@@ -164,14 +165,14 @@ def test_the_processor_has_the_two_settings_as_checked_properties() -> None:
         with pytest.raises(TypeError, match="follow_imports"):
             importing(follow_imports=bad)
     with pytest.raises(TypeError, match="imports_loader"):
-        p.imports_loader = "a path"
+        p.imports_loader = as_test_loader("a path")
     with pytest.raises(TypeError, match="follow_imports"):
         p.validate(g(DATA), follow_imports="no")
-    assert p.to_dict()["follow_imports"] is False and p.to_dict()["imports_loader"] == "loader"
+    assert p.to_dict()["follow_imports"] is False and p.to_dict()["imports_loader"] == "FakeLoader"
 
 
 def test_constructor_loader_and_follow_imports_in_validate_each() -> None:
-    results = importing(imports_loader=loader).validate_each(dataset_of([g(DATA), g(DATA)]))
+    results = importing(imports_loader=as_test_loader(loader)).validate_each(dataset_of([g(DATA), g(DATA)]))
     assert [r.conforms for r in results.values()] == [False, False]
     assert all(r.conforms for r in importing(follow_imports=False).validate_each(dataset_of([g(DATA)])).values())
 

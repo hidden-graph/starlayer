@@ -32,6 +32,11 @@ from starlayer.help import has_help
 
 from .parse_sparql import Node
 from .triple_term import TripleTermNode
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 Variable = ox.Variable
 
@@ -467,8 +472,9 @@ def _check_setting(name: str, value: Any) -> None:
 
         held_prefixes(value, {})
     elif name == "imports_loader":
-        if value is not None and not callable(value):
-            raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
+        from starlayer.graph.imports import check_imports_loader
+
+        check_imports_loader(value)
     elif name == "follow_imports":
         if not isinstance(value, bool):
             raise TypeError(f"follow_imports must be True or False, not {type(value).__name__}: {value!r}")
@@ -541,7 +547,7 @@ class StarRuleSet:
         prefixes: StarPrefixSet | Mapping[str, Any] | None = None,
         entailment: Any | None = None,
         data_graph: Any | None = None,
-        imports_loader: Any | None = None,
+        imports_loader: StarLoader | None = None,
         follow_imports: bool = True,
         _resolved: Mapping[str, str] | None = None,
     ) -> None:
@@ -650,7 +656,7 @@ class StarRuleSet:
         object.__setattr__(self, name, value)
 
     @staticmethod
-    def _read(text: Any, base: str | None, imports_loader: Any, follow_imports: bool, known: dict[str, str]) -> StarRuleSet:
+    def _read(text: Any, base: str | None, imports_loader: StarLoader | None, follow_imports: bool, known: dict[str, str]) -> StarRuleSet:
         """``text`` parsed with the ``known`` prefixes in force, its ``IMPORTS`` resolved with ``imports_loader`` when ``follow_imports`` is true (a
         run resolves what is left, or raises), touching no rule set."""
         from .parse_srl import parse_srl
@@ -944,7 +950,7 @@ class StarRuleSet:
         prefixes = {**self._in_force(), **_namespaces(init_ns)}  # a call's prefixes add to the rule set's own
         return _check_rules(self, prefixes, self._base if base is _BOUND else base, loader, follow)
 
-    def _prepare(self, graph: Any, settings: Any, imports_loader: Any = None, follow_imports: bool = True) -> tuple[StarRuleSet, Any]:
+    def _prepare(self, graph: Any, settings: Any, imports_loader: StarLoader | None = None, follow_imports: bool = True) -> tuple[StarRuleSet, Any]:
         """``(rules, base)`` for a run: this rule set with its ``IMPORTS`` resolved and the graph the rules are evaluated on, which is the graph's
         closed read-only view (``StarEntailment.view``, the copy the object keeps per its ``cache``) when ``settings`` name a regime, else the graph as it is.
 

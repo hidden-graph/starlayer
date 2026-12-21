@@ -16,6 +16,11 @@ import pyoxigraph as ox
 
 from starlayer._callsite import warn_at_caller
 from starlayer.shacl.engine.terms import RDF, SH, to_engine
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 _RDF_REIFIES = RDF.reifies
 _STSH = "https://github.com/hidden-graph/starlayer/ns/shacl#"
@@ -383,7 +388,7 @@ def validate_bounded(
 # apply_rules
 
 
-def _preflight_configuration(meta_shacl: Any, imports_loader: Any, meta_shapes_extra: Any) -> dict[str, Any]:
+def _preflight_configuration(meta_shacl: Any, imports_loader: StarLoader | None, meta_shapes_extra: Any) -> dict[str, Any]:
     """The settings of the checks made before the engine runs (the meta-SHACL check and the shapes graph's import loader), for the run's
     configuration record: the engine never sees ``meta_shacl`` here, it is popped for the preflight."""
     extra: dict[str, Any] = {"metaShacl": bool(meta_shacl)}
@@ -546,7 +551,7 @@ def evaluate(
     properties: Any,
     rules_entailment: bool,
     validate: bool = False,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """``evaluate()`` on the engine (a plain graph)."""
@@ -574,7 +579,7 @@ def extract_subgraph(
     focus_node: Any,
     entailment: Any,
     include_targets: bool,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """``extract_subgraph()`` on the engine (an ``StarGraph``)."""
@@ -599,7 +604,7 @@ def target_nodes(
     shape: Any,
     entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them."""
@@ -616,7 +621,7 @@ def target_shapes(
     node: Any,
     entailment: Any,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The shapes that target ``node`` in ``data_graph``, as ``validate()`` resolves them."""
@@ -705,7 +710,7 @@ def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_re
     return engine_extract(shapes_graph, shapes_graph_iri, include_referenced=include_referenced)
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """``StarShaclProcessor.close_shape`` on the engine: the shapes graph's imports settings only (no regime applies to a shapes graph read as it is)."""
     from starlayer.shacl.engine.shapes_graphs import close_shape as engine_close
 

@@ -3,6 +3,7 @@ imports loader, follow_imports, graph) are bound once, as ``StarQuery`` binds a 
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import json
 
 import pyoxigraph as ox
@@ -65,7 +66,7 @@ class TestConstruction:
             calls.append(iri.value)
             return _loader(iri)
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(loader))
         assert rules.is_resolved and len(rules.rules) == 2 and calls == [LIB]
         rules.apply_rules(_graph())
         assert calls == [LIB]  # run time reads nothing again
@@ -81,7 +82,7 @@ class TestConstruction:
         def loader(iri):
             raise AssertionError("must not be read")
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=loader, follow_imports=False)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(loader), follow_imports=False)
         assert not rules.is_resolved
         assert rules.apply_rules(_graph()) is not None  # and every run leaves the imports out too
 
@@ -97,21 +98,21 @@ class TestBoundOptionsAreUsed:
 
     def test_a_call_that_turns_follow_imports_on_can_bring_its_own_loader(self):
         # follow_imports=False kept them out of the construction-time resolution; the call's keywords replace the bound ones for that call only
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=_loader, follow_imports=False)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(_loader), follow_imports=False)
         assert len(rules.apply_rules(_graph())) == 0  # the bound follow_imports=False: the document's own rule alone, which needs ex:anc
         assert len(rules.apply_rules(_graph(), follow_imports=True)) == 2  # the bound loader serves the call
         assert len(rules.query("?x ex:known ?y", _graph(), follow_imports=True)) == 1
         assert len(rules.plan(follow_imports=True).strata) >= 1
         assert len(rules.materialize(_graph(), follow_imports=True).inferred) == 2
         with pytest.raises(ExecutionError):  # a call's loader that knows nothing replaces the bound one
-            rules.apply_rules(_graph(), follow_imports=True, imports_loader=lambda iri: None)
+            rules.apply_rules(_graph(), follow_imports=True, imports_loader=as_test_loader(lambda iri: None))
         assert len(rules.apply_rules(_graph())) == 0  # the call's setting did not stay
 
     def test_an_entailment_object_never_brings_a_loader_for_the_imports(self):
         rules = StarRuleSet(WITH_IMPORT)
         with pytest.raises(ExecutionError):
-            rules.apply_rules(_graph(), entailment=StarEntailment(imports_loader=_loader))  # the ontology's loader, not the rule set's
-        assert len(rules.apply_rules(_graph(), imports_loader=_loader)) == 2
+            rules.apply_rules(_graph(), entailment=StarEntailment(imports_loader=as_test_loader(_loader)))  # the ontology's loader, not the rule set's
+        assert len(rules.apply_rules(_graph(), imports_loader=as_test_loader(_loader))) == 2
 
     def test_a_bound_follow_imports_false_applies_to_every_method(self):
         rules = StarRuleSet(WITH_IMPORT, follow_imports=False)
@@ -128,26 +129,26 @@ class TestFollowImports:
         rules = StarRuleSet(ANC)
         assert rules.follow_imports is True and rules.imports_loader is None
         rules.follow_imports = False
-        rules.imports_loader = _loader
-        assert (rules.follow_imports, rules.imports_loader) == (False, _loader)
+        rules.imports_loader = as_test_loader(_loader)
+        assert (rules.follow_imports, rules.imports_loader) == (False, as_test_loader(_loader))
         for bad in ("yes", 1, None):
             with pytest.raises(TypeError, match="follow_imports"):
                 rules.follow_imports = bad
         with pytest.raises(TypeError, match="imports_loader"):
-            rules.imports_loader = "a path"
-        copy = StarRuleSet(ANC, imports_loader=_loader, follow_imports=False).copy()
-        assert (copy.follow_imports, copy.imports_loader) == (False, _loader)  # a copy carries them
+            rules.imports_loader = as_test_loader("a path")
+        copy = StarRuleSet(ANC, imports_loader=as_test_loader(_loader), follow_imports=False).copy()
+        assert (copy.follow_imports, copy.imports_loader) == (False, as_test_loader(_loader))  # a copy carries them
         assert StarRuleSet(ANC, follow_imports=False).copy(follow_imports=True).follow_imports is True
 
     def test_true_with_a_loader_runs_the_library_text_the_loader_gives(self):
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=_loader)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(_loader))
         assert len(rules.apply_rules(_graph())) == 2  # the library's ex:anc rule and the document's ex:known rule
 
     def test_false_runs_the_documents_own_rules_alone_and_never_asks_the_loader(self):
         def refusing(iri):
             raise AssertionError("not followed")
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=refusing, follow_imports=False)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(refusing), follow_imports=False)
         assert len(rules.apply_rules(_graph())) == 0  # the document's own rule needs ex:anc, which only the import derives
         assert len(rules.apply_rules(_graph("ex:a ex:anc ex:b ."))) == 1
 
@@ -161,9 +162,9 @@ class TestFollowImports:
         asked: list = []
         other = lambda iri: asked.append(iri) or LIB_TEXT  # noqa: E731
         graph = _graph()
-        graph.imports_loader = other
+        graph.imports_loader = as_test_loader(other)
         with pytest.raises(ExecutionError):
-            StarRuleSet(WITH_IMPORT).apply_rules(graph, entailment=StarEntailment(imports_loader=other))
+            StarRuleSet(WITH_IMPORT).apply_rules(graph, entailment=StarEntailment(imports_loader=as_test_loader(other)))
         assert asked == []
 
     def test_the_rule_sets_loader_never_serves_the_ontology_or_the_data_graph(self):
@@ -176,18 +177,18 @@ class TestFollowImports:
         ont = StarGraph()
         ont.parse(data=f"<{EX}ont> <http://www.w3.org/2002/07/owl#imports> <{EX}onto-lib> .", format="turtle")
         with pytest.raises(ExecutionError) as raised:
-            StarRuleSet(WITH_IMPORT, imports_loader=rules_only).apply_rules(_graph(), entailment=StarEntailment(ont_graph=ont))
+            StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(rules_only)).apply_rules(_graph(), entailment=StarEntailment(ont_graph=ont))
         assert raised.value.unresolved == (ox.NamedNode(EX + "onto-lib"),)  # the ontology's import, which this loader does not serve
         assert asked == [(LIB, "rules")]
 
     def test_check_and_plan_read_the_rule_sets_setting_and_a_call_replaces_it(self):
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=_loader, follow_imports=False)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(_loader), follow_imports=False)
         assert len(rules.plan().strata[0].general) == 1 and len(rules.plan(follow_imports=True).strata[0].general) == 2
         assert rules.check(follow_imports=True).ok and rules.check().ok
         unbound = StarRuleSet(WITH_IMPORT)
         assert [p.kind for p in unbound.check().problems] == ["imports"]  # a warning: the import cannot be resolved
         assert not unbound.check(follow_imports=False).problems
-        assert not unbound.check(imports_loader=_loader).problems
+        assert not unbound.check(imports_loader=as_test_loader(_loader)).problems
 
 
 class TestOverridesWinForOneCall:
@@ -215,11 +216,11 @@ class TestOverridesWinForOneCall:
         def refusing(iri):
             return None
 
-        rules = StarRuleSet(WITH_IMPORT, imports_loader=refusing, follow_imports=False)
+        rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(refusing), follow_imports=False)
         with pytest.raises(ExecutionError):
-            rules.apply_rules(_graph(), imports_loader=refusing, follow_imports=True)
-        assert len(rules.apply_rules(_graph(), imports_loader=_loader, follow_imports=True)) == 2
-        assert rules.imports_loader is refusing and rules.follow_imports is False
+            rules.apply_rules(_graph(), imports_loader=as_test_loader(refusing), follow_imports=True)
+        assert len(rules.apply_rules(_graph(), imports_loader=as_test_loader(_loader), follow_imports=True)) == 2
+        assert rules.imports_loader is as_test_loader(refusing) and rules.follow_imports is False
 
     def test_an_unknown_keyword_is_a_type_error(self):
         rules = StarRuleSet(ANC)
@@ -276,12 +277,12 @@ class TestQueryArgumentOrder:
 
 class TestShow:
     def test_to_dict_and_to_json_show_the_options_as_bound(self):
-        rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_loader, follow_imports=False), data_graph=_graph(), imports_loader=_loader, follow_imports=False)
+        rules = StarRuleSet(ANC, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(_loader), follow_imports=False), data_graph=_graph(), imports_loader=as_test_loader(_loader), follow_imports=False)
         shown = rules.to_dict()
         assert shown["entailment"]["regimes"] == [str(ENTAILMENT.RDFS.value if hasattr(ENTAILMENT.RDFS, "value") else ENTAILMENT.RDFS)]
-        assert shown["entailment"]["imports_loader"] == "_loader"
+        assert shown["entailment"]["imports_loader"] == "FakeLoader"
         assert shown["entailment"]["follow_imports"] is False
-        assert shown["follow_imports"] is False and shown["imports_loader"] == "_loader"  # the rule set's own imports settings
+        assert shown["follow_imports"] is False and shown["imports_loader"] == "FakeLoader"  # the rule set's own imports settings
         assert shown["data_graph"]["triples"] == 1
         assert json.loads(rules.to_json()) == shown
 
@@ -400,7 +401,7 @@ class TestText:
         assert raised.value.kind == "srl" and _predicates(rules) == {EX + "anc"}
 
     def test_imports_in_the_new_text_are_resolved_with_the_bound_loader(self):
-        rules = StarRuleSet(SEEN, imports_loader=_loader).copy(WITH_IMPORT)
+        rules = StarRuleSet(SEEN, imports_loader=as_test_loader(_loader)).copy(WITH_IMPORT)
         assert rules.is_resolved and len(rules.rules) == 2
         assert EX + "known" in _predicates(rules)
 
@@ -584,7 +585,7 @@ class TestPrefixesResolvedWhenMade:
     def test_an_imported_text_is_still_strict_about_its_prefixes(self):
         loader = lambda iri: "RULE { ?x ez:p ?y } WHERE { ?x ez:q ?y }"  # noqa: E731
         with pytest.raises(FormatError, match="not a valid rule set"):
-            StarRuleSet(f"IMPORTS <{LIB}>\n" + ANC, imports_loader=loader)
+            StarRuleSet(f"IMPORTS <{LIB}>\n" + ANC, imports_loader=as_test_loader(loader))
 
     def test_a_per_call_init_ns_is_checked(self):
         with pytest.raises(TypeError, match="prefixes"):

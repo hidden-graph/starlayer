@@ -1,4 +1,4 @@
-"""One name for the imports loader on every call (maintainer decision 2026-11-26): ``imports_loader=``.
+"""One name for the imports loader on every call (maintainer decision 2026-11-26): ``imports_loader=as_test_loader(``.)
 
 ``loader=`` of ``resolve_imports()`` and ``shapes_graph_loader=`` of the SHACL calls are removed with no alias, so the old
 spellings may not appear in the package, the tests or the tools.
@@ -6,6 +6,7 @@ spellings may not appear in the package, the tests or the tools.
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import inspect
 import re
 from pathlib import Path
@@ -61,4 +62,4 @@ def test_the_loader_parameter_is_imports_loader(function):
 
 def test_srl_resolve_imports_takes_imports_loader_by_keyword():
     ruleset = srl.StarRuleSet("PREFIX : <http://e/>\nRULE { ?x :a ?y } WHERE { ?x :b ?y }")
-    assert srl.resolve_imports(ruleset, imports_loader=lambda iri: None) is not None
+    assert srl.resolve_imports(ruleset, imports_loader=as_test_loader(lambda iri: None)) is not None

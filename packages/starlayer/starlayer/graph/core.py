@@ -26,6 +26,11 @@ from starlayer.sparql.prefix_resolution import explicit_map
 from starlayer.graph.execution import run, union
 from starlayer.graph.execution.result import Result
 from starlayer.graph.ox_store import OxStore
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 require_supported_pyoxigraph()
 
@@ -252,7 +257,7 @@ class _Base:
     _prefixes: StarPrefixSet
     _prefix_owner: Any = None  # the dataset a view was taken from, which holds the one map they share
     _path: str | None = None
-    _imports_loader: Callable[..., Any] | None = None
+    _imports_loader: StarLoader | None = None
     _follow_imports: bool = False
     _entailment: Any = None  # a StarEntailment, or None while none was given (the property then reads as the object of no regime)
 
@@ -364,7 +369,7 @@ class _Base:
 
     # ---- the graph's own import settings (``graph/imports.py``) -------------------------------------------------
     @property
-    def imports_loader(self) -> Callable[..., Any] | None:
+    def imports_loader(self) -> StarLoader | None:
         """How this graph's ``owl:imports`` are loaded: ``loader(iri)`` (a ``NamedNode``; ``loader(iri, *, kind)`` is also passed ``kind="graph"``) returns a
         graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
         a subject of the graph nor built in then raises when an operation needs it). The loader of the data graph's imports when
@@ -375,9 +380,10 @@ class _Base:
         return self._imports_loader
 
     @imports_loader.setter
-    def imports_loader(self, loader: Callable[..., Any] | None) -> None:
-        if loader is not None and not callable(loader):
-            raise TypeError(f"imports_loader must be callable or None, not {type(loader).__name__}")
+    def imports_loader(self, loader: StarLoader | None) -> None:
+        from starlayer.graph.imports import check_imports_loader
+
+        check_imports_loader(loader)
         self._imports_loader = loader
 
     @property
@@ -421,7 +427,7 @@ class _Base:
         self._follow_imports = value
 
     @documented(group="Imports")
-    def resolved_imports(self, *, imports_loader: Callable[..., Any] | None = None) -> frozenset:
+    def resolved_imports(self, *, imports_loader: StarLoader | None = None) -> frozenset:
         """The triples this graph's ``owl:imports`` closure loads, as the one rule of ``starlayer.graph.imports`` resolves them: every
         import must be a subject of the graph, built in or loaded, or ``ExecutionError`` kind ``"import"`` is raised (``error.unresolved``
         lists the IRIs; a loader that raises is wrapped). The imported triples are not added to the graph; ``frozenset()`` when there are
@@ -1468,7 +1474,7 @@ class StarGraph(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[..., Any] | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
+                 imports_loader: StarLoader | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
         """``imports_loader`` / ``follow_imports`` are the graph's own ``owl:imports`` settings and ``entailment`` is the one its own ``infer()`` uses
         (see the properties of the same names).
         ``endpoint`` (an ``Endpoint``) holds this graph (the default graph, or the named graph ``identifier``) in a SPARQL endpoint;
@@ -1609,7 +1615,7 @@ class StarDataset(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[..., Any] | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
+                 imports_loader: StarLoader | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
         """``endpoint`` (an ``Endpoint``) holds the whole dataset in a SPARQL endpoint; ``path``, ``max_age`` and ``pull`` are as for
         ``StarGraph`` (see ``endpoint.py``). ``imports_loader`` / ``follow_imports`` are the dataset's own ``owl:imports`` settings: the
         dataset's imports are those of the triples it reads (the union of its graphs with ``default_union``, else its default graph), and

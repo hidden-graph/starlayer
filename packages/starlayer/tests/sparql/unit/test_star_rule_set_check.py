@@ -3,6 +3,7 @@ the keys of ``to_dict()``."""
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import json
 
 import pyoxigraph as ox
@@ -132,7 +133,7 @@ class TestOverrides:
         rules = StarRuleSet(WITH_IMPORT)
         with pytest.raises(Exception, match="not resolved"):
             rules.plan()
-        assert len([r for s in rules.plan(imports_loader=lambda iri: ANC).strata for r in s.general]) == 2
+        assert len([r for s in rules.plan(imports_loader=as_test_loader(lambda iri: ANC)).strata for r in s.general]) == 2
 
     def test_schema_stays_on_infer_only(self):
         rules = StarRuleSet(ANC)

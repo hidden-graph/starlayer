@@ -2,6 +2,7 @@
 a ``FormatError`` (kind ``"srl"``, or ``"rdf"`` for an undefined order), a rule set that cannot be run or ordered or an import that
 cannot be loaded is an ``ExecutionError`` (kinds ``"rule"`` and ``"import"``), and a bad argument is a plain ``TypeError``."""
 
+from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.errors import ExecutionError, FormatError, StarLayerError
 from starlayer.graph import StarGraph, ordinals
@@ -67,20 +68,20 @@ def test_an_import_the_loader_cannot_read_is_an_execution_error_of_kind_import()
         raise OSError("no such file")
 
     with pytest.raises(ExecutionError, match="no such file") as caught:
-        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), broken)
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), as_test_loader(broken))
     assert caught.value.kind == "import" and LIB in caught.value.context
     assert isinstance(caught.value.__cause__, OSError) and [i.value for i in caught.value.unresolved] == [LIB]
 
 
 def test_an_import_the_loader_has_no_rule_set_for_is_an_execution_error_of_kind_import():
     with pytest.raises(ExecutionError) as caught:
-        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), lambda iri: None)
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), as_test_loader(lambda iri: None))
     assert caught.value.kind == "import" and LIB in caught.value.context and [i.value for i in caught.value.unresolved] == [LIB]
 
 
 def test_an_import_that_is_not_a_rule_set_is_a_format_error_of_kind_srl():
     with pytest.raises(FormatError, match="not a valid rule set") as caught:
-        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), lambda iri: "RULE { this is not srl")
+        resolve_imports(StarRuleSet(P + f"IMPORTS <{LIB}>"), as_test_loader(lambda iri: "RULE { this is not srl"))
     assert caught.value.kind == "srl" and LIB in caught.value.context
 
 

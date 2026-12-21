@@ -1,5 +1,6 @@
 """A rule set keeps its ``PREFIX`` and ``BASE`` declarations, in the AST, in its ``sqe:RuleSet`` tree (``sqe:prefixDecl``, ``sqe:base``) and in its text."""
 
+from tests.support.loaders import as_test_loader
 import pytest
 
 from starlayer.graph import DEFAULT_PREFIX_SET, StarGraph
@@ -112,6 +113,6 @@ def test_the_text_of_a_decoded_rule_set_parses_back_to_an_equal_one():
 def test_an_import_does_not_bring_its_declarations_into_the_importing_rule_set():
     imported = f"PREFIX imp: <{OTHER}> RULE imp:r {{ ?s imp:q ?o }} WHERE {{ ?s imp:p ?o }}"
     own = f"PREFIX ex: <{EX}> IMPORTS <{OTHER}doc> RULE ex:r {{ ?s ex:q ?o }} WHERE {{ ?s ex:p ?o }}"
-    resolved = srl.resolve_imports(StarRuleSet(own), imports_loader=lambda iri: imported)
+    resolved = srl.resolve_imports(StarRuleSet(own), imports_loader=as_test_loader(lambda iri: imported))
     assert [entry[1] for entry in _decls(resolved)] == ["ex"]
     assert len(resolved.rules) == 2

@@ -32,6 +32,10 @@ from starlayer.shacl.engine.terms import (
     engine_view,
     to_engine,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 
 def evaluate(
@@ -44,7 +48,7 @@ def evaluate(
     rules_entailment: bool = False,
     validate: bool = False,
     plan: Plan | None = None,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.

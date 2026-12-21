@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from rdflib import Graph
@@ -227,7 +228,7 @@ class TestTranslation:
             calls.append(iri)
             return g("<http://example.org/mod> a <http://www.w3.org/2002/07/owl#Ontology> . ex:Extra a sh:NodeShape ; sh:targetClass ex:T ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .")
 
-        result = validate(g(GOOD), shapes, imports_loader=loader)
+        result = validate(g(GOOD), shapes, imports_loader=as_test_loader(loader))
         assert calls and result.conforms is False  # the imported shape demands ex:q
 
     def test_meta_shacl_preflight_rejects_a_bad_shapes_graph(self):

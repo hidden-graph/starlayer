@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
@@ -89,11 +90,11 @@ def test_query_with_rdf_or_rdfs_reads_the_ontology_graph_through_the_closed_copy
 
 def test_query_with_rdfs_reads_the_imported_ontology_of_a_graph_that_follows_its_imports():
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
     assert data.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
-    plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", imports_loader=lambda iri: ontology)  # follow_imports false: nothing is read
+    plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", imports_loader=as_test_loader(lambda iri: ontology))  # follow_imports false: nothing is read
     assert not plain.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
-    assert not plain.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=lambda iri: ontology)).askAnswer
+    assert not plain.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))).askAnswer
 
 
 # ---- queries read the ontology graph's own triples (issue #223) -----------------------------------------------------------------
@@ -184,7 +185,7 @@ def test_the_same_object_serves_a_query_and_infer_with_different_content():
 
 def test_infer_leaves_out_the_imported_ontology():
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
     closed = data.infer(entailment=ENTAILMENT.RDFS)
     assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)
 
@@ -192,7 +193,7 @@ def test_infer_leaves_out_the_imported_ontology():
 def test_a_query_with_an_ontology_graph_also_reads_its_imported_ontology():
     ontology = graph(PREFIXES + f"<{EX}ont> owl:imports <{EX}more> .")
     more = graph(ONTOLOGY + f" <{EX}more> a owl:Ontology .")
-    settings = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=lambda iri: more)
+    settings = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=as_test_loader(lambda iri: more))
     assert graph(DATA).query(ASK_AXIOM, entailment=settings).askAnswer
 
 
@@ -216,7 +217,7 @@ def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_gra
     rules = StarRuleSet(text, entailment=ENTAILMENT.RDFS)
     plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")  # follow_imports false (the default): no import, no loader needed
     assert not has(rules.apply_rules(data_graph=plain), f"{EX}alice", f"{EX}described", "D")
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
     out = rules.apply_rules(data_graph=data)
     assert has(out, f"{EX}alice", f"{EX}described", "D")
     assert not holds_ontology(out)
@@ -230,7 +231,7 @@ def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_gra
 
 def test_the_kept_copy_is_remade_when_the_imported_ontology_changes():
     state = {"g": graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")}
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: state["g"])
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: state["g"]))
     settings = StarEntailment(ENTAILMENT.RDFS)
     ask = f"ASK {{ <{EX}Employee> <{EX}hasDescription> 'D' }}"
     assert not data.query(ask, entailment=settings).askAnswer

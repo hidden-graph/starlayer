@@ -4,6 +4,7 @@ The shapes are compiled once at construction (the plan is kept and validate() re
 that point too, and ``meta_shacl=True`` at construction runs the SHACL-for-SHACL check there, once.
 """
 
+from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarGraph as Graph
@@ -240,7 +241,7 @@ def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> No
         loaded.append(iri)
         return g(IMPORTED_SHAPES)
 
-    assert isinstance(processor.validate(g(DATA), imports_loader=loader), ValidationReport)
+    assert isinstance(processor.validate(g(DATA), imports_loader=as_test_loader(loader)), ValidationReport)
     assert loaded
     assert isinstance(processor.validate(g(DATA), follow_imports=False), ValidationReport)
 
@@ -248,10 +249,10 @@ def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> No
 def test_with_a_constructor_loader_the_resolved_graph_is_checked() -> None:
     broken_import = g("<http://example.org/imported> a owl:Ontology . ex:T a sh:NodeShape ; sh:path ex:p .")
     with pytest.raises(ShapeError):
-        StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=lambda iri: broken_import)
+        StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=as_test_loader(lambda iri: broken_import))
     with pytest.raises(ShapeError):  # a shape is bad whether or not the imports are ignored
         StarShaclProcessor(shacl_graph=g(IMPORTING + " ex:U a sh:NodeShape ; sh:path ex:p ."), follow_imports=False)
-    ok = StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=lambda iri: g(IMPORTED_SHAPES))
+    ok = StarShaclProcessor(shacl_graph=g(IMPORTING), imports_loader=as_test_loader(lambda iri: g(IMPORTED_SHAPES)))
     assert ok.validate(g(DATA)).conforms is not None
     assert StarShaclProcessor(shacl_graph=g(IMPORTING), follow_imports=False).validate(g(DATA)).conforms
 

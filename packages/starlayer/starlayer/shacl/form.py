@@ -72,6 +72,11 @@ from starlayer.shacl.ui.widget_selection import (
     select_widgets,
 )
 from starlayer.shacl.value_check import ValueCheck
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 STSH = NS("https://github.com/hidden-graph/starlayer/ns/shacl#")
 
@@ -271,7 +276,7 @@ class _Setup:
     time_zone: str | None = None
     max_candidates: int = 10000
     write_graph: Any = None
-    imports_loader: Any = None
+    imports_loader: StarLoader | None = None
     follow_imports: bool = True
 
 
@@ -895,7 +900,7 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
     return engine_view(data, "data graph")
 
 
-def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """``inferred`` (the caller's inferred triples, or None) together with the triples the closure of ``data`` under ``entailment`` (plus the regimes
     the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. Those include the ``ont_graph`` with what its
     imports load, and the data graph's imports when the data graph's own ``follow_imports`` is true, so a ``sh:values`` expression is computed as ``evaluate()``
@@ -948,7 +953,7 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any = None,
     entailment: Any = None,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""

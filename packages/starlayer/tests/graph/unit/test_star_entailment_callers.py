@@ -4,6 +4,7 @@ a per-call object replaces the bound one as a whole, and the object's loader and
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
@@ -68,7 +69,7 @@ class TestShorthandAndObject:
 
     def test_the_interned_rdfs_default_takes_the_copy_path_for_a_graph_with_imports(self, builds):
         g = graph()
-        g.imports_loader = lambda iri: _ontology(iri)
+        g.imports_loader = as_test_loader(lambda iri: _ontology(iri))
         g.follow_imports = True  # #226: only a graph that follows its imports reads them
         g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
@@ -128,13 +129,13 @@ class TestPerCallReplacement:
         ont = StarGraph()
         ont.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         ont.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
-        q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=_ontology))
+        q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(_ontology)))
         q.query(data)
         with pytest.raises(ExecutionError) as caught:
             q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert caught.value.kind == "import"
-        data.imports_loader = _ontology  # the data graph's loader is not the ontology's (#226: the loaders never fall back to each other)
-        ont.imports_loader = _ontology
+        data.imports_loader = as_test_loader(_ontology)  # the data graph's loader is not the ontology's (#226: the loaders never fall back to each other)
+        ont.imports_loader = as_test_loader(_ontology)
         with pytest.raises(ExecutionError):
             q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
 
@@ -155,9 +156,9 @@ class TestImports:
             return _ontology(iri)
 
         ont, g = self._importing(), graph()
-        assert rows(g.query(Q, entailment=StarEntailment(RL, ont_graph=ont, imports_loader=loader))) == {EX + "rex"}
+        assert rows(g.query(Q, entailment=StarEntailment(RL, ont_graph=ont, imports_loader=as_test_loader(loader)))) == {EX + "rex"}
         assert seen == [n("lib")]
-        g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=loader))
+        g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader)))
 
     def test_an_object_without_one_raises_the_all_or_nothing_error(self):
         ont, g = self._importing(), graph()

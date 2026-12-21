@@ -37,6 +37,10 @@ from starlayer.graph.imports import (
     _triples,
     resolve_or_raise,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 #: followed copies kept per store (each holds a copy of the store), the least recently used one dropped first
 MAX_KEPT = 4
@@ -200,7 +204,7 @@ def _build(g: Any, imported: Any) -> Any:
     return copy
 
 
-def base_and_ontology(g: Any, ont_graph: Any = None, imports_loader: Callable[..., Any] | None = None, follow: bool = True) -> tuple[Any, frozenset]:
+def base_and_ontology(g: Any, ont_graph: Any = None, imports_loader: StarLoader | None = None, follow: bool = True) -> tuple[Any, frozenset]:
     """``(base, ontology imports)`` of one call: what ``g`` reads (``followed(g)``) and the triples the imports of ``ont_graph`` load (the
     entailment's ``imports_loader`` and ``follow_imports``). Both are resolved before either is used and every unresolved
     IRI is on the one error that is raised."""

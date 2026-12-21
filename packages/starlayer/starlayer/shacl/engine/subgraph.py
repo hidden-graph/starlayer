@@ -45,6 +45,10 @@ from starlayer.shacl.engine.terms import (
     text,
     to_engine,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
 
 _Triple = tuple[Any, Any, Any]
 
@@ -479,7 +483,7 @@ def extract_subgraph(
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.

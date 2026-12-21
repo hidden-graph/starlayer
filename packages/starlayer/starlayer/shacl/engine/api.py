@@ -28,6 +28,11 @@ from starlayer.shacl.engine.terms import (
     to_engine,
 )
 from starlayer.shacl.engine.text import MessageMemo
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 DEFAULT_MAX_VALIDATION_DEPTH = 500  # the removed pySHACL-era validator's default
 
@@ -193,7 +198,7 @@ def validate(
     configuration_extra: dict[str, Any] | None = None,
     focus_filter: Any = None,
     build: str | None = None,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Outcome:
     """Validate ``data_graph`` against ``shapes_graph`` (default: the data graph itself).
@@ -446,7 +451,7 @@ def target_nodes(
     *,
     entailment: Any = None,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> list:
     """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
@@ -476,7 +481,7 @@ def target_shapes(
     *,
     entailment: Any = None,
     subclass_of_in_shapes_graph: bool = False,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> list:
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate`` checks the node against, the reverse of

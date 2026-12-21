@@ -36,6 +36,11 @@ from starlayer.shacl.engine.terms import (
     to_engine,
 )
 from starlayer.shacl.engine.terms import boolean as _boolean_literal
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 _GRAPH_TYPES = (SH.Graph, SH.ShapesGraph, SH.DataGraph, SH.RulesGraph)
 _SHAPE_REFERENCES = (
@@ -267,7 +272,7 @@ def _property_shape_predicates(graph: Any, prop: Any) -> set:
     return found
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """A copy of ``shapes_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and
     not read with false; the copy then holds the imported shapes too) in which ``shape`` and the shapes it reaches through ``sh:node``,
     ``sh:qualifiedValueShape`` and the members of ``sh:and`` / ``sh:or`` / ``sh:xone`` are ``sh:closed true`` with no

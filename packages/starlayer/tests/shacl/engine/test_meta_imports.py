@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import pytest
 from pyoxigraph import NamedNode as URIRef
 from starlayer.errors import ExecutionError, ShapeError
@@ -123,7 +124,7 @@ def test_locally_satisfied_import_needs_no_loader():
 def test_transitive_closure_with_version_iri_and_no_mutation():
     g = _app()
     before = set(g)
-    result = resolve_imports(g, _graphs().get)
+    result = resolve_imports(g, as_test_loader(_graphs().get))
     assert set(g) == before
     assert result is not g
     assert (URIRef("http://example.org/CompanyShape"), RDF.type, URIRef("http://www.w3.org/ns/shacl#NodeShape")) in result
@@ -134,7 +135,7 @@ def test_transitive_closure_with_version_iri_and_no_mutation():
 def test_unresolvable_import_with_loader_raises():
     g = _app()
     with pytest.raises(ExecutionError) as exc:
-        resolve_imports(g, lambda iri: None)
+        resolve_imports(g, as_test_loader(lambda iri: None))
     assert exc.value.kind == "import" and exc.value.unresolved == (V2,)
 
 
@@ -142,7 +143,7 @@ def test_self_import_cycle_terminates_and_loader_called_once():
     g = _g("<http://example.com/shapes/myapp> owl:imports <http://example.com/shapes/myapp> . ex:A a sh:NodeShape .")
     # the graph already has triples with the import IRI as subject: satisfied locally, loader never called
     seen = []
-    assert resolve_imports(g, lambda iri: seen.append(iri)) is g
+    assert resolve_imports(g, as_test_loader(lambda iri: seen.append(iri))) is g
     assert seen == []
     h = _g("<http://example.com/shapes/other> owl:imports <http://example.com/shapes/other> .")
     h.remove((URIRef("http://example.com/shapes/other"), None, None))
@@ -153,7 +154,7 @@ def test_self_import_cycle_terminates_and_loader_called_once():
         calls.append(iri)
         return _g("<http://example.com/shapes/y> owl:imports <http://example.com/shapes/y> .")
 
-    result = resolve_imports(h, loader)
+    result = resolve_imports(h, as_test_loader(loader))
     assert calls == [URIRef("http://example.com/shapes/y")]
     assert len(result) == 2
 
@@ -165,7 +166,7 @@ def test_multi_hop_without_version_iri():
         mid: _g("<http://example.com/shapes/mid> owl:imports <http://example.com/shapes/base> . ex:M a sh:NodeShape ."),
         BASE: _g("<http://example.com/shapes/base> a owl:Ontology . ex:BaseShape a sh:NodeShape ."),
     }
-    result = resolve_imports(g, graphs.get)
+    result = resolve_imports(g, as_test_loader(graphs.get))
     assert (URIRef("http://example.org/BaseShape"), RDF.type, URIRef("http://www.w3.org/ns/shacl#NodeShape")) in result
 
 

@@ -15,6 +15,11 @@ from typing import Any
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 from starlayer.graph.show import showable
 from starlayer.help import documented, has_help
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 __all__ = ["QueryCheck", "QueryProblem", "check_query"]
 
@@ -241,7 +246,7 @@ def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[QueryProb
     return sorted(found, key=lambda problem: problem.message)
 
 
-def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: Any = None, follow_imports: bool = True) -> QueryCheck:
+def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: StarLoader | None = None, follow_imports: bool = True) -> QueryCheck:
     """``StarRuleSet.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
     declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``imports_loader`` the rule set's (or
     the call's) loader that resolves the ``IMPORTS`` when ``follow_imports`` is true. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""

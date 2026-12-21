@@ -45,6 +45,11 @@ from starlayer.shacl.engine.terms import engine_view, to_engine
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.shapes_graphs import referenced_shapes
 from starlayer.shacl.validator import validate
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from starlayer.graph.star_loader import StarLoader
+
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 _SH_NS = "http://www.w3.org/ns/shacl#"
@@ -803,7 +808,7 @@ def derive_shape(
     ignored_properties: Any = None,
     use_default_ignored_properties: bool = True,
     include_subclasses: bool = True,
-    imports_loader: Any = None,
+    imports_loader: StarLoader | None = None,
     follow_imports: bool = True,
 ) -> Any:
     """Derive one closed ``sh:NodeShape`` from the data: a StarLayer feature, not part of SHACL. It exists so that a shape can be

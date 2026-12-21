@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.support.loaders import as_test_loader
 import copy as copy_module
 import gc
 import json
@@ -138,7 +139,7 @@ class TestConstruction:
         with pytest.raises(TypeError, match="timeout"):
             StarEntailment(DIRECT, timeout="soon")
         with pytest.raises(TypeError, match="imports_loader"):
-            StarEntailment(RDFS, imports_loader="a path")
+            StarEntailment(RDFS, imports_loader=as_test_loader("a path"))
         with pytest.raises(TypeError, match="follow_imports"):
             StarEntailment(RDFS, follow_imports="yes")
 
@@ -191,7 +192,7 @@ class TestAssignment:
         assert (my.engine, my.timeout) == ("rustdl", 30) and my.regimes == frozenset({DIRECT.value})
         assert my.view(graph()) is not None
 
-    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("follow_imports", False), ("imports_loader", lambda iri: None)])
+    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("follow_imports", False), ("imports_loader", as_test_loader(lambda iri: None))])
     def test_changing_a_setting_clears_the_copies(self, builds, name, value):
         e, g = StarEntailment(RDFS), graph()
         e.view(g)
@@ -289,8 +290,8 @@ class TestValue:
         def loader(iri):
             return None
 
-        assert StarEntailment(RDFS, imports_loader=loader) == StarEntailment(RDFS, imports_loader=loader)
-        assert StarEntailment(RDFS, imports_loader=loader) != StarEntailment(RDFS, imports_loader=lambda i: None)
+        assert StarEntailment(RDFS, imports_loader=as_test_loader(loader)) == StarEntailment(RDFS, imports_loader=as_test_loader(loader))
+        assert StarEntailment(RDFS, imports_loader=as_test_loader(loader)) != StarEntailment(RDFS, imports_loader=as_test_loader(lambda i: None))
 
     def test_equality_ignores_the_copies(self):
         a, b = StarEntailment(RDFS), StarEntailment(RDFS)
@@ -317,14 +318,14 @@ class TestValue:
         def loader(iri):
             return None
 
-        e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, follow_imports=True)
+        e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=as_test_loader(loader), follow_imports=True)
         expected = {
             "regimes": sorted([RL.value, RDFS.value]),
             "ont_graph": {"type": "StarGraph", "triples": 2},
             "engine": "hermit",
             "timeout": None,
             "cache": "auto",
-            "imports_loader": loader.__qualname__,
+            "imports_loader": as_test_loader("FakeLoader"),
             "follow_imports": True,
         }
         assert e.to_dict() == expected
@@ -558,7 +559,7 @@ class TestImports:
 
     def test_all_or_nothing_before_any_reasoning(self, builds):
         data = importing("data", n("a"), n("b"), follow_imports=True)
-        e = StarEntailment(RDFS, imports_loader=lambda iri: None)
+        e = StarEntailment(RDFS, imports_loader=as_test_loader(lambda iri: None))
         with raises_kind("import") as info:
             e.view(data)
         assert set(info.value.unresolved) == {n("a"), n("b")}
@@ -566,7 +567,7 @@ class TestImports:
 
     def test_a_data_graph_that_does_not_follow_reads_no_import_whatever_the_object_says(self, builds):
         data = importing("data", n("a"))
-        for e in (StarEntailment(RDFS), StarEntailment(RDFS, imports_loader=lambda iri: None), StarEntailment(RDFS, follow_imports=True)):
+        for e in (StarEntailment(RDFS), StarEntailment(RDFS, imports_loader=as_test_loader(lambda iri: None)), StarEntailment(RDFS, follow_imports=True)):
             assert e.view(data) is not None
         assert len(builds) == 3  # one copy per object, none of them read an import
 
@@ -578,7 +579,7 @@ class TestImports:
         data.add((n("rex"), TYPE, n("Dog")))
         ont = importing("ont", n("imp"))
         loader = lambda iri: ontology if iri == n("imp") else None  # noqa: E731
-        v = StarEntailment(RDFS, ont_graph=ont, imports_loader=loader).view(data)
+        v = StarEntailment(RDFS, ont_graph=ont, imports_loader=as_test_loader(loader)).view(data)
         assert has_animal(v) and (n("Dog"), SUB, n("Animal")) in set(v.triples())
         assert (n("Dog"), SUB, n("Animal")) not in set(data.triples())
         with raises_kind("import"):
@@ -590,7 +591,7 @@ class TestImports:
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         ontology.add((n("Dog"), SUB, n("Animal")))
-        data = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
+        data = importing("data", n("imp"), follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
         data.add((n("rex"), TYPE, n("Dog")))
         v = StarEntailment(RDFS).view(data)
         assert has_animal(v) and (n("Dog"), SUB, n("Animal")) in set(v.triples())
@@ -614,15 +615,15 @@ class TestImports:
         def loader(iri):
             return None
 
-        e = StarEntailment(RDFS, imports_loader=loader)
-        assert e.imports_loader is loader and e.follow_imports is True
+        e = StarEntailment(RDFS, imports_loader=as_test_loader(loader))
+        assert e.imports_loader is as_test_loader(loader) and e.follow_imports is True
         with pytest.raises(TypeError):
             StarEntailment(RDFS, follow_imports=None)
 
     def test_a_changed_import_is_a_new_copy(self, builds):
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
-        data = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
+        data = importing("data", n("imp"), follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
         data.add((n("rex"), TYPE, n("Dog")))
         e = StarEntailment(RDFS)
         e.view(data)
@@ -636,7 +637,7 @@ class TestImports:
         ontology.add((n("Dog"), SUB, n("Animal")))
         plain = importing("data", n("imp"))
         plain.add((n("rex"), TYPE, n("Dog")))
-        following = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
+        following = importing("data", n("imp"), follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
         following.add((n("rex"), TYPE, n("Dog")))
         e = StarEntailment(RDFS)
         a, b = e.view(plain), e.view(following)
