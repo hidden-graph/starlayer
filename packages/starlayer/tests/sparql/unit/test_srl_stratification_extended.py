@@ -1,7 +1,7 @@
 """Extended checks of SRL's stratification (SRL §4.3.2 dependency
 graph, §4.4.2 stratification) beyond the spec's one worked example in
 ``test_srl_eval.py``: indirect negation cycles, long chains, edge cases of
-the dependency graph, and the deliberately loose pattern match.
+the dependency graph, and the pattern match (a unification).
 
 Opt-in, like the store matrix - left out of an ordinary run, see
 ``tests/conftest.py``:
@@ -12,8 +12,8 @@ Opt-in, like the store matrix - left out of an ordinary run, see
 from __future__ import annotations
 
 import pytest
-from rdflib import Graph
 from starlayer.errors import ExecutionError
+from starlayer.graph import StarGraph
 from starlayer.sparql.srl import StarRuleSet
 
 pytestmark = pytest.mark.srl_stratification
@@ -98,12 +98,12 @@ def test_chain_of_negations_gives_one_stratum_per_link():
 
 def test_chain_result_depends_on_evaluating_in_stratum_order():
     """If rule 2 ran before rule 1, ``y`` would wrongly get :d."""
-    base = Graph()
+    base = StarGraph()
     base.parse(
         data="@prefix : <http://example.org/> . :x :base 1 ; :c 1 . :y :c 1 .",
         format="turtle",
     )
-    inferred = {(str(s).rsplit("/", 1)[-1], str(p).rsplit("/", 1)[-1]) for s, p, _ in _ruleset(*CHAIN).apply_rules(base)}
+    inferred = {(str(s.value).rsplit("/", 1)[-1], str(p.value).rsplit("/", 1)[-1]) for s, p, _ in _ruleset(*CHAIN).apply_rules(base)}
     assert inferred == {("x", "a"), ("y", "b"), ("x", "d")}
 
 
@@ -167,7 +167,7 @@ def test_every_dependency_of_a_run_once_rule_is_closed():
     assert [r.index for r in plan.strata[1].run_once] == [1]
 
 
-# --- the deliberately loose match ---------------------------------------------
+# --- the match (a real unification; a repeated variable is one term) ---------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -198,13 +198,13 @@ def test_clearly_unrelated_patterns_give_no_edge(head, body):
     assert (1, 0) not in _labels(plan)
 
 
-def test_a_repeated_variable_does_not_narrow_the_match():
+def test_a_repeated_variable_is_one_term_everywhere():
     """The head ?v :p ?v can only produce triples whose subject equals its
-    object, so a stricter reading than the spec's procedure would find no
-    dependency on the body :a :p :b. This implementation checks each position
-    on its own and reports one: a coarser plan, never a wrong result."""
-    plan = _two_rules("?v :p ?v", ":a :p :b")
-    assert (1, 0) in _labels(plan)
+    object, so it cannot feed the body :a :p :b (SRL 4.3: a repeated variable
+    is replaced by the same term everywhere), but it can feed ?a :p ?a."""
+    assert (1, 0) not in _labels(_two_rules("?v :p ?v", ":a :p :b"))
+    assert (1, 0) in _labels(_two_rules("?v :p ?v", ":a :p :a"))
+    assert (1, 0) in _labels(_two_rules("?v :p ?v", "?a :p ?a"))
 
 
 # --- plan() itself --------------------------------------------------------------

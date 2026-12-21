@@ -10,7 +10,8 @@ For anything not re-exported here, import from the owning subpackage directly (e
 """
 
 from .graph import StarDataset, StarGraph, StarPrefixSet
-from .help import has_help, help_index
+from .help import has_help as _has_help
+from .help import help_index
 from .shacl import StarShaclProcessor
 from .sparql import StarQuery
 
@@ -33,7 +34,7 @@ def __getattr__(name: str):
 from . import errors as _errors  # noqa: E402
 
 for _cls in (_errors.ShapeError, _errors.ExecutionError, _errors.FormatError, _errors.EndpointError):
-    has_help(groups=("Kinds", "As data"))(_cls)
+    _has_help(groups=("Kinds", "As data"))(_cls)
 
 __all__ = [
     "StarDataset",

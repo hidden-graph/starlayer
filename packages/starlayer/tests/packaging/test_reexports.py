@@ -5,12 +5,14 @@ re-export into a separate, divergent copy."""
 
 import starlayer
 import starlayer.graph
+import starlayer.help
 import starlayer.shacl
 import starlayer.sparql
 
 _SOURCE_BY_NAME = {
     "StarShaclProcessor": starlayer.shacl,
     "StarQuery": starlayer.sparql,
+    "help_index": starlayer.help,
 }
 
 
@@ -55,7 +57,7 @@ def test_all_matches_actual_module_exports() -> None:
     *curated* re-export is genuinely present, not that nothing else is
     ever visible."""
     exported = {name for name in dir(starlayer) if not name.startswith("_")}
-    submodule_attrs = {"graph", "sparql", "shacl", "starontology", "errors"}  # errors: the leaf module starlayer/errors.py, imported by every subpackage
+    submodule_attrs = {"graph", "sparql", "shacl", "starontology", "errors", "help", "help_examples"}  # errors: the leaf module starlayer/errors.py, imported by every subpackage
     assert exported - submodule_attrs == set(starlayer.__all__)
 
 
