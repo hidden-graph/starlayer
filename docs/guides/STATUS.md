@@ -6,11 +6,13 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 24 guides, in the table below.
+- **Not yet Good:** 23 guides, in the table below.
 
-**Signed Off (14 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01.
+**Signed Off (15 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, Appendix F.
 
 **Good (10 of 48):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
+
+*Changed after sign-off, 2026-12-21: 02.05.5 and 02.06.6.1 follow the single-loader model of #226. The imports examples build a folder and use `StarLoader(base=...)` instead of a loader function, and `StarGraph.resolve_imports()` uses the graph's own loader and needs `follow_imports=True` (a graph with an import to resolve raises otherwise). Appendix F, the user guide to `StarLoader`, was renamed "owl:imports and StarLoader" and signed off the same day.*
 
 *Changed after sign-off, 2026-12-20: 02.06 is retitled "Graph inferencing using RDF, RDFS and OWL 2 RL" and its file renamed to match. 02.06.5 and 02.06.6 are short pointers to Appendix G (the regime table, the `StarEntailment` settings and the cache), and 02.06.6.2 and 02.06.6.3 are removed; added: the entailment a graph holds (02.06.1), the limit of OWL 2 RL (02.06.3), how to choose a mode and `StarDataset.infer()` (02.06.4), and an example of setting a `StarEntailment` on a graph (02.06.6). All the guides that link to 02.06 use the new name. 02.07 now says the regime is named for the OWL 2 Direct Semantics and the guides call it OWL 2 DL, points to Appendix G for `engine` and `timeout`, imports `StarEntailment` once in its setup cell, and the engine example sets the engine on a `StarEntailment` held by the graph and then swaps it. 03.04 points to Appendix G for the regimes, the `StarEntailment` settings and the cache, drops the timing example (it is in Appendix G.4.04) and the unused imports, and adds that `StarGraph.query()` does not use the graph's held entailment. Rule sets run with `StarRuleSet.apply_rules()` (the old `StarRuleSet.infer()`), and a graph runs one with `StarGraph.apply_rules(rules)`: 04.01 to 04.04, 06.02 and Appendix G follow the new name and were re-run. Entailment: Appendix G.4 now has eight settings (`follow_imports` is new), the ontology given as `ont_graph` is part of the base graph for every action (validation included), and the data graph's `owl:imports` are base data only with `follow_imports`; 03.04, 05.01 and 02.06 point to it. Reviewed in review copies.*
 
@@ -42,7 +44,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Appendix C OWL 2 Manchester syntax reference | Medium | Constructs not covered (`Ontology:`, `Import:`, `inverse`, ...); unexplained fidelity warning (cell 37); `PositiveInt` defined as `>= 0`; no limits note. |
 | Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
 | Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
-| Appendix F Imports loaders | Medium | Reworked 2026-12-21 as the user guide to `StarLoader`; the single-loader rework is in the review copy; not yet reviewed. |
 | 01.03 Using help() | Medium | Added 2026-12-19 from another session, runs clean, not yet reviewed. |
 
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
@@ -148,7 +149,7 @@ Cross-cutting:
 | Appendix C OWL 2 Manchester syntax reference | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix D How StarLayer classifies errors | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix E Objects as dicts, JSON and tables | 2026-12-13 | 2026-12-11 | yes |Minor issues |
-| Appendix F Imports loaders | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
+| Appendix F owl:imports and StarLoader | 2026-12-21 | 2026-12-21 | yes | Signed off 2026-12-21 |
 | Appendix G Entailment | 2026-12-20 | 2026-12-20 | yes | Good |
 
 ## Narrative status
@@ -259,7 +260,7 @@ Cross-cutting:
 
 **Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()`, `to_table()` and `to_csv()` (the cells of `to_table()` as CSV text, for a spreadsheet; E.3); the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
 
-**Appendix F Imports loaders** (Medium, new 2026-12-19, reworked 2026-12-21 as the user guide to the loader). Using `StarLoader` first: `base`, `allow`, `timeout`, `max_bytes` and `formats`, `file:` URLs, paths and web addresses (run against a local web server), `kind="rules"`, and the same loader on a graph, a shapes graph, a rule set and an entailment. Then the `ExecutionError` of kind `"import"` for a document that is not there and one that cannot be read. There is one loader and no custom loading function (decided 2026-12-21); the rework with `max_depth` and the limitations (no credentials) is in the review copy and not yet in this notebook, which is the interim version. Not yet reviewed by the maintainer.
+**Appendix F owl:imports and StarLoader** (Medium, signed off 2026-12-21; renamed from "Imports loaders"). What `owl:imports` is and the risks of following it; `StarLoader` on its own (reads one document, returns a graph or `None`); the four owners that follow imports (graph, shapes graph, rule set, entailment ontology) with one shared loader; when an import cannot be supplied; imports fetched once and kept, with `refresh_imports()` to reload; a data graph and an entailment together; the settings `base`, `allow`, `timeout`, `max_bytes`, `max_depth` and `formats`; and what `StarLoader` does not do (no credentials, no custom loading function). Reviewed in a Claude Docs review copy and signed off by the maintainer. The web examples (SKOS, the W3C Organization Ontology) need a network connection.
 
 **Appendix G Entailment** (Good, new 2026-12-20, reviewed in one review copy). The one place that explains entailment: the regimes StarLayer supports (G.2), where each operation uses a regime (G.3), the `StarEntailment` object and its seven settings (G.4), reuse across calls (G.5), a graph that holds its own entailment (G.6) and the object's methods (G.7). It does not cover rule sets and entailment: that goes in the rules guides (04.02, 05.08). Open: `StarForm.save()` checks a change without entailment; G.3 describes this and the behaviour is to be decided later. The other guides still explain entailment in their own words and have not been trimmed or pointed at it yet.
 
