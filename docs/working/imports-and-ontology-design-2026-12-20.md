@@ -54,13 +54,13 @@ The loaders are separate and never fall back to each other. `ignore_imports` is 
 
 ### The built-in loader
 
-`DefaultImportsLoader(allow=None, timeout=30, max_bytes=50 MiB, base=None, formats=None)` (built in stage 3) follows pySHACL's importer for one document at a time: it reads `file:` URLs, local paths and `http`/`https` addresses (any other scheme is refused), and the resolver does the closure, the cycle guard and the single fetch. `depth` was dropped because the resolver owns the closure. `base` maps IRI prefixes to folders; `allow` is an optional allow-list of address prefixes (and folders for files); a 404 or a missing file returns `None`, any other failure raises. It is never implicit: it is set as an `imports_loader`, and following imports with no loader set is an error. With `allow=None` it fetches any address the process can reach, as pySHACL does.
+`StarLoader(allow=None, timeout=30, max_bytes=50 MiB, base=None, formats=None)` (built in stage 3) follows pySHACL's importer for one document at a time: it reads `file:` URLs, local paths and `http`/`https` addresses (any other scheme is refused), and the resolver does the closure, the cycle guard and the single fetch. `depth` was dropped because the resolver owns the closure. `base` maps IRI prefixes to folders; `allow` is an optional allow-list of address prefixes (and folders for files); a 404 or a missing file returns `None`, any other failure raises. It is never implicit: it is set as an `imports_loader`, and following imports with no loader set is an error. With `allow=None` it fetches any address the process can reach, as pySHACL does.
 
 ## Staged build
 
 1. **Stage 1, the data graph layer.** `follow_imports` and the resolved copy on `StarGraph` and `StarDataset` (lazy build, kept documents, `refresh_imports()`, blank-node standardizing, dataset and named-graph behaviour, the plain-query path, `infer()`). The data graph's imports are no longer loaded for the reasoner when `follow_imports` is false. `StarEntailment.follow_imports` stops affecting the data graph.
 2. **Stage 2, the ontology and the other imports.** `StarEntailment.follow_imports` governs the ontology's imports (default `True`) with `StarEntailment.imports_loader`; `follow_imports` on `StarShaclProcessor` and `StarRuleSet`; retire `ignore_imports` everywhere (including the W3C SHACL harness).
-3. **Stage 3, the default loader** `DefaultImportsLoader`, and Appendix F.
+3. **Stage 3, the default loader** `StarLoader`, and Appendix F.
 
 Guides follow each stage (Appendix F and G, 02.05, 02.06, 03.04, 04.02, 05.01, 05.04 and others that mention `ignore_imports`).
 

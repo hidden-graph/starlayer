@@ -1,4 +1,4 @@
-"""``DefaultImportsLoader``: the built-in ``imports_loader`` that reads local files, ``file:`` URLs and web addresses (#226, stage 3)."""
+"""``StarLoader``: the built-in ``imports_loader`` that reads local files, ``file:`` URLs and web addresses (#226, stage 3)."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
 
 
 @has_help
-class DefaultImportsLoader:
+class StarLoader:
     """The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
@@ -107,7 +107,7 @@ class DefaultImportsLoader:
                 raise ValueError(f"unknown RDF format {name!r} in formats")
 
     def __repr__(self) -> str:
-        return (f"DefaultImportsLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, "
+        return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, "
                 f"base={ {k: str(v) for k, v in self.base.items()}!r}, formats={self.formats!r})")
 
     def __call__(self, iri: Any, kind: str = "graph") -> Any:

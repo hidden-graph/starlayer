@@ -1,4 +1,4 @@
-"""``DefaultImportsLoader`` (#226, stage 3): reads local files, ``file:`` URLs and web addresses (a local ``http.server`` here, never the network),
+"""``StarLoader`` (#226, stage 3): reads local files, ``file:`` URLs and web addresses (a local ``http.server`` here, never the network),
 is never implicit, and works as the ``imports_loader`` of each of the four owners of imports."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import time
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, FormatError
-from starlayer.graph import DefaultImportsLoader, StarEntailment, StarGraph
+from starlayer.graph import StarLoader, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShaclProcessor
 from starlayer.sparql import StarRuleSet
@@ -92,7 +92,7 @@ RDFXML = ('<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22
 def test_a_file_url_and_a_path_give_a_fresh_graph(tmp_path):
     f = tmp_path / "lib.ttl"
     f.write_text(turtle("http://example.org/lib"))
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     by_url = loader(node(f.as_uri()))
     by_path = loader(str(f))
     assert isinstance(by_url, StarGraph) and FACT in set(by_url) and FACT in set(by_path)
@@ -114,17 +114,17 @@ NT = "<http://example.org/a> <http://example.org/p> <http://example.org/b> ."
 def test_each_format_is_chosen_by_extension(tmp_path, name, text):
     f = tmp_path / name
     f.write_text(text)
-    assert FACT in set(DefaultImportsLoader()(node(f.as_uri())))
+    assert FACT in set(StarLoader()(node(f.as_uri())))
 
 
 def test_manchester_by_extension(tmp_path):
     f = tmp_path / "d.omn"
     f.write_text("Prefix: : <http://example.org/>\nOntology: <http://example.org/o>\nClass: :A\n")
-    assert len(DefaultImportsLoader()(node(f.as_uri()))) > 0
+    assert len(StarLoader()(node(f.as_uri()))) > 0
 
 
 def test_a_missing_file_is_none_and_a_bad_document_raises_format_error(tmp_path):
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     assert loader(node((tmp_path / "none.ttl").as_uri())) is None and loader(str(tmp_path)) is None
     (tmp_path / "bad.ttl").write_text("this is not turtle {")
     with pytest.raises(FormatError):
@@ -135,7 +135,7 @@ def test_base_maps_an_iri_prefix_to_a_folder(tmp_path):
     (tmp_path / "onto.ttl").write_text(turtle("http://example.org/lib/onto"))
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "x.rdf").write_text(RDFXML.format(iri="http://example.org/lib/sub/x"))
-    loader = DefaultImportsLoader(base={"http://example.org/lib/": tmp_path})
+    loader = StarLoader(base={"http://example.org/lib/": tmp_path})
     assert FACT in set(loader(node("http://example.org/lib/onto")))  # the extension is tried
     assert FACT in set(loader(node("http://example.org/lib/onto.ttl")))
     assert FACT in set(loader(node("http://example.org/lib/sub/x")))
@@ -154,7 +154,7 @@ def test_web_turtle_and_rdfxml_with_right_and_wrong_content_types(web):
     web.routes["/plain.ttl"] = (200, "text/plain", turtle(iri), {})  # an unhelpful type: the extension decides
     web.routes["/octet"] = (200, "application/octet-stream", turtle(iri), {})  # no extension: Turtle
     web.routes["/wrong.rdf"] = (200, "text/turtle", turtle(iri), {})  # an RDF type wins over the extension
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     for path in ("/right", "/xml", "/plain.ttl", "/octet", "/wrong.rdf"):
         assert FACT in set(loader(node(web.base + path))), path
     assert "text/turtle" in web.hits[0][1] and "application/rdf+xml" in web.hits[0][1]
@@ -167,7 +167,7 @@ def test_a_redirect_is_followed_and_a_redirect_loop_ends(web):
     web.routes["/old"] = (302, None, "", {"Location": "/new"})
     web.routes["/new"] = (200, "text/turtle", turtle(web.base + "/old"), {})
     web.routes["/loop"] = (302, None, "", {"Location": "/loop"})
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     assert FACT in set(loader(node(web.base + "/old")))
     with pytest.raises(ExecutionError, match="cannot be fetched"):
         loader(node(web.base + "/loop"))
@@ -176,12 +176,12 @@ def test_a_redirect_is_followed_and_a_redirect_loop_ends(web):
 def test_a_redirect_to_another_scheme_is_refused(web):
     web.routes["/ftp"] = (302, None, "", {"Location": "ftp://example.org/x.ttl"})
     with pytest.raises(ExecutionError, match="not an http or https"):
-        DefaultImportsLoader()(node(web.base + "/ftp"))
+        StarLoader()(node(web.base + "/ftp"))
 
 
 def test_404_is_none_and_other_failures_raise(web):
     web.routes["/boom"] = (500, "text/plain", "no", {})
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     assert loader(node(web.base + "/absent")) is None
     with pytest.raises(ExecutionError, match="HTTP 500") as e:
         loader(node(web.base + "/boom"))
@@ -197,23 +197,23 @@ def test_timeout(web):
 
     web.routes["/slow"] = slow
     with pytest.raises(ExecutionError, match="cannot be fetched"):
-        DefaultImportsLoader(timeout=0.3)(node(web.base + "/slow"))
+        StarLoader(timeout=0.3)(node(web.base + "/slow"))
 
 
 def test_max_bytes_for_the_web_and_for_files(web, tmp_path):
     web.routes["/big"] = (200, "text/turtle", turtle(web.base + "/big", "# " + "x" * 5000), {})
     with pytest.raises(ExecutionError, match="max_bytes"):
-        DefaultImportsLoader(max_bytes=1000)(node(web.base + "/big"))
-    assert DefaultImportsLoader(max_bytes=100000)(node(web.base + "/big")) is not None
+        StarLoader(max_bytes=1000)(node(web.base + "/big"))
+    assert StarLoader(max_bytes=100000)(node(web.base + "/big")) is not None
     (tmp_path / "big.ttl").write_text("# " + "x" * 5000)
     with pytest.raises(ExecutionError, match="max_bytes"):
-        DefaultImportsLoader(max_bytes=1000)(node((tmp_path / "big.ttl").as_uri()))
+        StarLoader(max_bytes=1000)(node((tmp_path / "big.ttl").as_uri()))
 
 
 @pytest.mark.parametrize("iri", ["ftp://example.org/x.ttl", "data:text/turtle,%3Ca%3E", "jar:file:/x.jar!/y.ttl", "gopher://example.org/"])
 def test_other_schemes_are_refused(iri):
     with pytest.raises(ExecutionError, match="scheme is not supported") as e:
-        DefaultImportsLoader()(node(iri))
+        StarLoader()(node(iri))
     assert e.value.kind == "import"
 
 
@@ -221,7 +221,7 @@ def test_rules_kind_returns_the_text(web, tmp_path):
     text = "PREFIX ex: <http://example.org/>\nRULE { ?x ex:q ?y } WHERE { ?x ex:p ?y }"
     web.routes["/r.srl"] = (200, "text/plain; charset=utf-8", text, {})
     (tmp_path / "r.srl").write_text(text)
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     assert loader(node(web.base + "/r.srl"), kind="rules") == text
     assert loader(node((tmp_path / "r.srl").as_uri()), kind="rules") == text
     assert loader(node(web.base + "/none.srl"), kind="rules") is None
@@ -229,12 +229,12 @@ def test_rules_kind_returns_the_text(web, tmp_path):
 
 def test_custom_formats_and_settings_are_checked(tmp_path):
     (tmp_path / "d.data").write_text(NT)
-    assert FACT in set(DefaultImportsLoader(formats={".data": "nt"})(str(tmp_path / "d.data")))
+    assert FACT in set(StarLoader(formats={".data": "nt"})(str(tmp_path / "d.data")))
     for bad in ({"timeout": 0}, {"max_bytes": 0}, {"formats": {".x": "nonsense"}}):
         with pytest.raises(ValueError):
-            DefaultImportsLoader(**bad)
+            StarLoader(**bad)
     with pytest.raises(TypeError):
-        DefaultImportsLoader(allow="http://x/")
+        StarLoader(allow="http://x/")
 
 
 # ---- allow-list -------------------------------------------------------------------------------------------------------------------
@@ -243,14 +243,14 @@ def test_custom_formats_and_settings_are_checked(tmp_path):
 def test_allow_list_for_the_web(web):
     web.routes["/ok"] = (200, "text/turtle", turtle(web.base + "/ok"), {})
     web.routes["/jump"] = (302, None, "", {"Location": "http://127.0.0.1:1/elsewhere"})
-    allowed = DefaultImportsLoader(allow=[web.base + "/ok"])
+    allowed = StarLoader(allow=[web.base + "/ok"])
     assert allowed(node(web.base + "/ok")) is not None
     web.hits.clear()
     with pytest.raises(ExecutionError, match="none of the allowed") as e:
         allowed(node(web.base + "/other"))
     assert web.base + "/other" in str(e.value) and web.hits == []  # refused before anything was sent
     with pytest.raises(ExecutionError, match="redirect"):
-        DefaultImportsLoader(allow=[web.base + "/"])(node(web.base + "/jump"))
+        StarLoader(allow=[web.base + "/"])(node(web.base + "/jump"))
 
 
 def test_allow_list_for_files(tmp_path):
@@ -261,13 +261,13 @@ def test_allow_list_for_files(tmp_path):
     (outside / "b.ttl").write_text(turtle("http://example.org/b"))
     (inside / "link.ttl").symlink_to(outside / "b.ttl")
     for entry in (str(inside), inside.as_uri()):
-        loader = DefaultImportsLoader(allow=[entry])
+        loader = StarLoader(allow=[entry])
         assert loader(str(inside / "a.ttl")) is not None
         with pytest.raises(ExecutionError, match="none of the allowed"):
             loader(node((outside / "b.ttl").as_uri()))
         with pytest.raises(ExecutionError):  # a symbolic link out of the folder does not get through
             loader(str(inside / "link.ttl"))
-    mapped = DefaultImportsLoader(allow=["http://example.org/lib/"], base={"http://example.org/lib/": inside})
+    mapped = StarLoader(allow=["http://example.org/lib/"], base={"http://example.org/lib/": inside})
     assert mapped(node("http://example.org/lib/a")) is not None
 
 
@@ -283,7 +283,7 @@ def library(tmp_path):
     (tmp_path / "shapes.ttl").write_text(P + "@prefix sh: <http://www.w3.org/ns/shacl#> . <http://example.org/lib/shapes> a owl:Ontology . "
                                              "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     (tmp_path / "rules.srl").write_text("PREFIX ex: <http://example.org/>\nRULE { ?x ex:q ?y } WHERE { ?x ex:p ?y }")
-    return DefaultImportsLoader(base={"http://example.org/lib/": tmp_path})
+    return StarLoader(base={"http://example.org/lib/": tmp_path})
 
 
 def importing(*iris: str, **kw) -> StarGraph:
@@ -324,7 +324,7 @@ def test_a_missing_import_is_an_import_error_and_a_refusal_carries_its_cause(lib
     with pytest.raises(ExecutionError) as e:
         g.query("ASK { ?s ?p ?o }")
     assert e.value.kind == "import" and e.value.unresolved == (node("http://example.org/lib/absent"),)
-    strict = DefaultImportsLoader(allow=[str(tmp_path / "elsewhere")], base=library.base)
+    strict = StarLoader(allow=[str(tmp_path / "elsewhere")], base=library.base)
     g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=strict)
     with pytest.raises(ExecutionError) as e:
         g.query("ASK { ?s ?p ?o }")
@@ -334,7 +334,7 @@ def test_a_missing_import_is_an_import_error_and_a_refusal_carries_its_cause(lib
 def test_imports_over_the_web_with_a_closure(web):
     web.routes["/top"] = (200, "text/turtle", P + f"<{web.base}/top> a owl:Ontology ; owl:imports <{web.base}/deep> .", {})
     web.routes["/deep"] = (200, "application/rdf+xml", RDFXML.format(iri=web.base + "/deep"), {})
-    g = importing(web.base + "/top", follow_imports=True, imports_loader=DefaultImportsLoader())
+    g = importing(web.base + "/top", follow_imports=True, imports_loader=StarLoader())
     assert g.query("ASK { ex:a ex:p ex:b }", prefixes=PFX).askAnswer
     assert sorted(p for p, _ in web.hits) == ["/deep", "/top"]  # each document once
 
@@ -353,7 +353,7 @@ def test_the_loader_is_never_implicit():
 
 def test_the_loader_is_shareable_between_threads(tmp_path):
     (tmp_path / "x.ttl").write_text(turtle("http://example.org/x"))
-    loader = DefaultImportsLoader()
+    loader = StarLoader()
     results: list = []
     threads = [threading.Thread(target=lambda: results.append(loader(str(tmp_path / "x.ttl")))) for _ in range(8)]
     for t in threads:

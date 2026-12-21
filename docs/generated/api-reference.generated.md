@@ -1735,55 +1735,6 @@ the larger node that the other lacks (``changes``).
 
 ---
 
-<a id="entity-starlayer-graph-default_imports_loader-DefaultImportsLoader"></a>
-### `DefaultImportsLoader`  _(class)_
-
-The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
-
-It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
-(a graph, a ``StarEntailment``, a ``StarShaclProcessor`` or a ``StarRuleSet``); following imports with no loader is the usual
-``ExecutionError`` kind ``"import"``. The loader keeps no state besides its settings (no cache, no connections), is safe to share between
-threads and returns a fresh ``StarGraph`` for every call; the resolver fetches each document once.
-
-Settings:
-
-- ``allow``: ``None`` (the default) puts no restriction on what is read; otherwise a list of strings, and an import that matches none
-  is not read and raises ``ExecutionError`` kind ``"import"`` that names the IRI and the list. A web address matches an entry that is a
-  prefix of it (``"https://www.w3.org/"``); a local file matches an entry that is a ``file:`` URL or a path of a folder (or of the file) that contains
-  it, compared after symbolic links are resolved. An IRI that ``base`` maps to a file also matches an entry that is a prefix of the IRI.
-  Redirects are checked against the list as well. With no ``allow`` any address the process can reach is read, internal ones included:
-  set ``allow`` when the imports come from a source that is not trusted.
-- ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
-- ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
-- ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
-  matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
-  IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
-  ``.trig``, ``.nq``, ``.jsonld`` and ``.omn`` added, and a trailing ``#`` or ``/`` of the IRI is dropped.
-- ``formats``: a mapping that adds to or replaces how a format is chosen: a key is a file extension (``".ttl"``) or a media type
-  (``"text/plain"``), the value a format name of ``StarGraph.parse`` (``"turtle"``, ``"trig"``, ``"nt"``, ``"nq"``, ``"xml"``, ``"json-ld"``,
-  ``"manchester"``).
-
-What it reads: a ``file:`` URL, a path (a ``str`` with no scheme; an IRI is never a bare path, so a path is passed to the loader as text, for instance
-by a ``base`` mapping or by a caller), and ``http://`` and ``https://``. Any other scheme (``ftp:``, ``data:``, ``jar:``, ...) raises. A web
-request asks for RDF media types, follows at most 10 redirects (to http or https only) and sends ``Accept-Encoding: identity``. The parser is
-chosen from the response's media type when it is an RDF one, else from the extension of the address or file, else Turtle. A document of a
-format with named graphs (TriG, N-Quads, JSON-LD) contributes the triples of all its graphs to the one graph returned. A document that does
-not parse raises the ``FormatError`` of ``StarGraph.parse``.
-
-``kind="rules"`` returns the text of the document (decoded as UTF-8, or the charset the server names) and parses nothing.
-
-What the loader answers: ``None`` (the import is not supplied) when a web server answers 404 or 410, when a file or mapped path does not exist,
-or when a folder is named. Everything else that goes wrong raises (a refusal, another HTTP status, a refused connection, a timeout, a
-document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
-
-Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-treats the built-in ontologies as satisfied), so there is no ``depth``; a blank-node import described with ``schema:url`` is not supported;
-the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
-
-**Source:** [starlayer.graph.default_imports_loader.DefaultImportsLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/default_imports_loader.py#L49-L257)
-
----
-
 <a id="entity-starlayer-graph-endpoint-Endpoint"></a>
 ### `Endpoint`  _(class)_
 
@@ -2707,6 +2658,55 @@ key (the regime set is part of the key), so it is found again, counted with this
 **Returns:** `StarEntailment`
 
 **Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.with_extra_regimes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L287-L291)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader"></a>
+### `StarLoader`  _(class)_
+
+The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
+
+It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
+(a graph, a ``StarEntailment``, a ``StarShaclProcessor`` or a ``StarRuleSet``); following imports with no loader is the usual
+``ExecutionError`` kind ``"import"``. The loader keeps no state besides its settings (no cache, no connections), is safe to share between
+threads and returns a fresh ``StarGraph`` for every call; the resolver fetches each document once.
+
+Settings:
+
+- ``allow``: ``None`` (the default) puts no restriction on what is read; otherwise a list of strings, and an import that matches none
+  is not read and raises ``ExecutionError`` kind ``"import"`` that names the IRI and the list. A web address matches an entry that is a
+  prefix of it (``"https://www.w3.org/"``); a local file matches an entry that is a ``file:`` URL or a path of a folder (or of the file) that contains
+  it, compared after symbolic links are resolved. An IRI that ``base`` maps to a file also matches an entry that is a prefix of the IRI.
+  Redirects are checked against the list as well. With no ``allow`` any address the process can reach is read, internal ones included:
+  set ``allow`` when the imports come from a source that is not trusted.
+- ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
+- ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
+- ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
+  matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
+  IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
+  ``.trig``, ``.nq``, ``.jsonld`` and ``.omn`` added, and a trailing ``#`` or ``/`` of the IRI is dropped.
+- ``formats``: a mapping that adds to or replaces how a format is chosen: a key is a file extension (``".ttl"``) or a media type
+  (``"text/plain"``), the value a format name of ``StarGraph.parse`` (``"turtle"``, ``"trig"``, ``"nt"``, ``"nq"``, ``"xml"``, ``"json-ld"``,
+  ``"manchester"``).
+
+What it reads: a ``file:`` URL, a path (a ``str`` with no scheme; an IRI is never a bare path, so a path is passed to the loader as text, for instance
+by a ``base`` mapping or by a caller), and ``http://`` and ``https://``. Any other scheme (``ftp:``, ``data:``, ``jar:``, ...) raises. A web
+request asks for RDF media types, follows at most 10 redirects (to http or https only) and sends ``Accept-Encoding: identity``. The parser is
+chosen from the response's media type when it is an RDF one, else from the extension of the address or file, else Turtle. A document of a
+format with named graphs (TriG, N-Quads, JSON-LD) contributes the triples of all its graphs to the one graph returned. A document that does
+not parse raises the ``FormatError`` of ``StarGraph.parse``.
+
+``kind="rules"`` returns the text of the document (decoded as UTF-8, or the charset the server names) and parses nothing.
+
+What the loader answers: ``None`` (the import is not supplied) when a web server answers 404 or 410, when a file or mapped path does not exist,
+or when a folder is named. Everything else that goes wrong raises (a refusal, another HTTP status, a refused connection, a timeout, a
+document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
+
+Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
+treats the built-in ontologies as satisfied), so there is no ``depth``; a blank-node import described with ``schema:url`` is not supported;
+the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
+
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L49-L257)
 
 ---
 
