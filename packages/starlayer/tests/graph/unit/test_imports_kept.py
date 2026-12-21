@@ -65,3 +65,29 @@ def test_an_ontology_keeps_its_imports_across_writes_until_refresh_imports():
     assert entailment.refresh_imports() is entailment
     data.query(ask, entailment=entailment)
     assert calls == ["onto", "onto"]
+
+
+def test_a_rule_set_resolves_once_and_refresh_imports_reads_its_imports_again():
+    from starlayer.sparql import StarRuleSet
+
+    calls: list[int] = []
+
+    def rules_text(iri, kind="graph"):
+        calls.append(len(calls))
+        return f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:c ?y }} WHERE {{ ?x ex:d{len(calls)} ?y }}"
+
+    rules = StarRuleSet(f"IMPORTS <{EX}rules>\nPREFIX ex: <{EX}>\nRULE {{ ?x ex:a ?y }} WHERE {{ ?x ex:b ?y }}", imports_loader=FakeLoader(rules_text))
+    assert len(calls) == 1 and len(rules.rules) == 2 and rules.is_resolved
+    data = StarGraph()
+    data.parse(data=f"<{EX}x> <{EX}b> <{EX}y> .", format="turtle")
+    rules.apply_rules(data)
+    rules.apply_rules(data)
+    assert len(calls) == 1  # runs never call the loader again
+    assert rules.refresh_imports() is rules  # the same object, with the imports read again
+    assert len(calls) == 2 and len(rules.rules) == 2 and rules.is_resolved
+    from starlayer.sparql import srl
+
+    assert f"ex:d{len(calls)}" in srl.ruleset_to_text(rules).replace(f"<{EX}d", "ex:d")  # the imported rule is the new one
+    untouched = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:a ?y } WHERE { ?x ex:b ?y }")
+    assert untouched.refresh_imports() is untouched  # nothing to read
+    assert len(calls) == 2

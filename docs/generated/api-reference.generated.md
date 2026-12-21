@@ -3174,7 +3174,7 @@ Attributes:
     data: The rule set's DATA blocks.
     imports: IRIs of other rule sets to inline.
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L498-L1178)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L498-L1191)
 
 ---
 
@@ -3212,7 +3212,7 @@ object's ``follow_imports`` and ``imports_loader``; none is in the result), or o
 - `schema: Any | None = None` - A ``starlayer.shacl.StarShaclProcessor`` instance, or a bare SHACL shapes graph, to validate the inferred result against. A bare shapes graph is wrapped in a throwaway ``StarShaclProcessor(shacl_graph=schema)`` first; an already- constructed ``StarShaclProcessor`` is used as-is, so its own bound ``entailment`` object is honored too. ``None`` (default) skips validation entirely. ``entailment``: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*`` vocabulary ``StarShaclProcessor``/``StarGraph`` already use; the shared default object of that regime set). Its regimes are applied to ``graph`` before the rule set runs against it - the same "entailment feeds inference" relationship SHACL's own ``sh:entailment``-before-rules already has; no regime runs against ``graph`` unchanged. Omitted, the object bound at construction is used, so ``None`` also switches a bound object off for one call. The object's other settings: ``ont_graph`` (an ontology kept apart from the data; the reasoner reads it and so do the rules, which run on the data, the ontology and what the regime entails, as for ``StarGraph.query()``; its triples are never in the result; its own ``owl:imports`` are resolved too), ``engine`` (``"hermit"`` or ``"rustdl"``, for OWL-Direct only), ``timeout`` (seconds, for OWL-Direct only; ``None`` is the default, 120), ``cache`` (when the closed copy is made again, as for ``query()``) and ``imports_loader`` / ``follow_imports`` (those of the ontology's ``owl:imports`` only: the loader is called with a ``NamedNode`` and returns a graph). ``imports_loader``, ``follow_imports``: the rule set's ``IMPORTS`` for this call (``None``: the rule set's own). The loader is called with a ``NamedNode`` and ``kind="rules"`` when it declares ``kind``, and returns rule-set text or a ``StarRuleSet``; see :func:`starlayer.sparql.srl.resolve_imports`. There is no default loader, because reading a document has security implications; without one, a rule set that has imports is rejected with an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved`` lists the IRIs) or raises (wrapped). ``follow_imports=False`` reads none: the rules of this document alone, its ``IMPORTS`` left out. ``prefixes``: Namespace bindings for a prefix the text uses without declaring: the text's own ``PREFIX`` line comes first, then these, then the prefixes of ``data_graph``. ``base``: The base IRI the text's relative IRIs are resolved with; the text is read again with it.
 - `overrides: Any`
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L974-L1073)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L987-L1086)
 
 ---
 
@@ -3253,7 +3253,7 @@ provide is a warning, as it is in ``validate_sparql_tree``; ``follow_imports=Fal
 
 **Returns:** `Any` - A :class:`~starlayer.sparql.QueryCheck`: ``form`` is ``"RULES"``, ``ok`` is false when there is an error, and each :class:`~starlayer.sparql.QueryProblem` has a ``kind`` of ``"imports"``, ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation order) or ``"shape"`` (any other finding of the ``sqe:`` shapes).
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L928-L951)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L941-L964)
 
 ---
 
@@ -3324,7 +3324,7 @@ it was parsed covered only the rules in its own text, until :func:`~starlayer.sp
 
 **Returns:** `bool`
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.is_resolved](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L852-L855)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.is_resolved](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L865-L868)
 
 ---
 
@@ -3347,7 +3347,7 @@ again, on the same closed view of the graph that ``apply_rules()`` uses.
 - `data_graph: Any = None` - The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
 - `overrides: Any`
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.materialize](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1108-L1136)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.materialize](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1121-L1149)
 
 ---
 
@@ -3374,7 +3374,7 @@ stratifies before running it. ``IMPORTS`` are resolved first or the call raises,
 
 **Returns:** `RulePlan` - The :class:`RulePlan`.
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.plan](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L875-L926)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.plan](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L888-L939)
 
 ---
 
@@ -3417,7 +3417,25 @@ Runs :meth:`apply_rules` then returns every match of
 
 **Returns:** `Any` - The same kind of ``Result`` as ``StarGraph.query()``. A goal with variables gives a SELECT result: one row per distinct match, the columns the goal's variables in order of first appearance, the rows sorted by the N-Triples text of their terms (rules derive sets, so this is the one reproducible order). A goal with no variable gives an ASK result, true when the triple holds. Terms print with the prefixes the goal was resolved with.
 
-**Source:** [starlayer.sparql._srl_ast.StarRuleSet.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1138-L1178)
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1151-L1191)
+
+---
+
+<a id="entity-starlayer-sparql-_srl_ast-StarRuleSet-refresh_imports"></a>
+### `StarRuleSet.refresh_imports`  _(method)_
+
+```python
+def refresh_imports(self) -> StarRuleSet
+```
+
+Read the ``IMPORTS`` of this rule set again. They are read once, when the rule set is made, and kept; call this when you know that the imported
+rule sets have changed. The text is parsed again with this rule set's own ``imports_loader``, and the rules, ``DATA`` and ``imports`` of THIS object
+are replaced (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
+or has no loader, is left as it is. A ``Materialization`` that was already made keeps the rules it ran. Returns this object.
+
+**Returns:** `StarRuleSet`
+
+**Source:** [starlayer.sparql._srl_ast.StarRuleSet.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L733-L744)
 
 ---
 

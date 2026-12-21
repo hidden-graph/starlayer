@@ -730,6 +730,19 @@ class StarRuleSet:
 
     __copy__ = copy
 
+    def refresh_imports(self) -> StarRuleSet:
+        """Read the ``IMPORTS`` of this rule set again. They are read once, when the rule set is made, and kept; call this when you know that the imported
+        rule sets have changed. The text is parsed again with this rule set's own ``imports_loader``, and the rules, ``DATA`` and ``imports`` of THIS object
+        are replaced (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
+        or has no loader, is left as it is. A ``Materialization`` that was already made keeps the rules it ran. Returns this object."""
+        if not self.follow_imports or self.imports_loader is None or not self.text:
+            return self
+        parsed = self._read(self.text, self._base, self.imports_loader, self.follow_imports, self._in_force())
+        for name in ("rules", "data", "imports"):
+            object.__setattr__(self, name, getattr(parsed, name))
+        object.__setattr__(self, "_resolved_for", None)
+        return self
+
     def __repr__(self) -> str:
         text = " ".join(self.text.split())
         shown = repr(text if len(text) <= 60 else text[:60] + "...")
