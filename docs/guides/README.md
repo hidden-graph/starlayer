@@ -61,7 +61,7 @@ Standalone reference notebooks that don't fit the numbered guide sequence above 
 - **[Appendix D: How StarLayer classifies errors](appendix-d-how-starlayer-classifies-errors.ipynb)** - the error classes and kinds in plain terms, how to catch them, what changed from the earlier release, and the open questions about the scheme.
 - **[Appendix E: Objects as dicts, JSON and tables](appendix-e-objects-as-dicts-json-and-tables.ipynb)** - `to_dict()`, `to_json()` and `to_table()`: what each writes, their options, and which objects have them.
 - **[Appendix F: Building an imports loader](appendix-f-building-an-imports-loader.ipynb)** - what an `imports_loader` is given and returns, a loader that reads a folder with an allow-list, one loader for graphs and rules, and what happens when an import cannot be supplied.
-- **[Appendix G: Entailment](appendix-g-entailment.ipynb)** - what entailment is, the regimes StarLayer supports, where each operation uses it, and the `StarEntailment` object: its settings (`regimes`, `ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `ignore_imports`), kept copies, reuse across calls, and a graph that holds its own entailment.
+- **[Appendix G: Entailment](appendix-g-entailment.ipynb)** - what entailment is, the regimes StarLayer supports, where each operation uses it, and the `StarEntailment` object: its settings (`regimes`, `ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `follow_imports`), kept copies, reuse across calls, and a graph that holds its own entailment.
 
 ## Related project documentation
 

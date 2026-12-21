@@ -478,9 +478,9 @@ nl:02.04-a2e50011 a slkg:NotebookExample ;
 nl:02.05-f1925477 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.05-combining-and-comparing-graphs.ipynb" ;
     slkg:cellId "f1925477" ;
-    slkg:cellHash "adb113ecc3ce1b47" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Lists a graph's owl:imports and resolves them with a loader you supply (merged, as a delta and in place), and shows the error and ignore_imports when a loader cannot supply an import." ;
+    slkg:cellHash "e0851f6dfc4f0168" ;
+    slkg:reviewedOn "2026-12-21"^^xsd:date ;
+    rdfs:comment "Lists a graph's owl:imports and resolves them with a loader you supply (merged, as a delta and in place), and shows the error when a loader cannot supply an import." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core._Base.owl_imports",
         "starlayer.graph.core._Base.resolve_imports" .
