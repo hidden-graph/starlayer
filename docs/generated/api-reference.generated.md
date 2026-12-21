@@ -2682,9 +2682,13 @@ Settings:
 - ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
 - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
 - ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
-  on, along the shortest way a document is reached. The loader only holds the number: the object that follows the imports reads it
-  (``imports.max_depth_of``) and raises ``ExecutionError`` kind ``"import"`` for a document deeper than that, naming it. Any loader with a
-  ``max_depth`` attribute is limited the same way; one without has no limit.
+  on, along the shortest way a document is reached. A document deeper than that raises ``ExecutionError`` kind ``"import"`` naming it; it is never
+  skipped. The walk down the chain is the resolver's (``imports.resolve_or_raise``, shared by every owner of imports), which asks this loader for
+  one document at a time and reads ``max_depth`` from it; the owners (graph, ontology, shapes graph, rule set) never see the depth.
+- ``fetch``: a function of your own that reads ONE document (IRI, and ``kind`` if it declares it, in; a graph, rule text or ``None`` out), in place of
+  the built-in reading. ``max_depth`` and ``allow`` (a prefix check of the IRI before ``fetch`` is called) apply to it as well; ``timeout``,
+  ``max_bytes`` and the scheme and redirect checks belong to the built-in reading, and ``base`` and ``formats`` may not be given with it. A bare
+  function given as an owner's ``imports_loader`` is wrapped as ``StarLoader(fetch=function)`` (``imports.as_loader``).
 - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
   matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
   IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -2707,10 +2711,10 @@ or when a folder is named. Everything else that goes wrong raises (a refusal, an
 document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
 Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, which the owner reads from the loader (``imports.max_depth_of``) and enforces; a blank-node import described with ``schema:url`` is not supported;
+treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, held here and enforced by the resolver; a blank-node import described with ``schema:url`` is not supported;
 the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
 
-**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L49-L265)
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L50-L280)
 
 ---
 

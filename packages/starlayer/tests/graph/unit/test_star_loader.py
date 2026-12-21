@@ -415,18 +415,57 @@ def test_depth_is_counted_along_the_shortest_way(tmp_path):
     assert len(_root(StarLoader(base=base, max_depth=2)).resolve_imports()) > 0  # c3 is at depth 2 through c1 directly
 
 
-def test_a_loader_of_your_own_is_limited_by_its_max_depth_attribute(tmp_path):
+def test_your_own_function_is_the_fetch_of_a_star_loader_and_gets_its_limits(tmp_path):
     base = _chain(tmp_path, 4)
     inner = StarLoader(base=base, max_depth=None)
+    asked = []
 
     def mine(iri):
+        asked.append(iri.value)
         return inner(iri)
 
-    mine.max_depth = 2
     with pytest.raises(ExecutionError, match="max_depth=2"):
-        _root(mine).resolve_imports()
-    del mine.max_depth
-    assert len(_root(mine).resolve_imports()) > 0  # no attribute: no limit
+        _root(StarLoader(fetch=mine, max_depth=2)).resolve_imports()
+    assert asked == ["http://example.org/lib/c1", "http://example.org/lib/c2"]  # c3 is never asked for
+    assert len(_root(StarLoader(fetch=mine, max_depth=None)).resolve_imports()) > 0
+
+
+def test_a_bare_function_is_wrapped_and_gets_the_default_depth(tmp_path):
+    base = _chain(tmp_path, 12)
+    inner = StarLoader(base=base, max_depth=None)
+    with pytest.raises(ExecutionError, match="max_depth=10"):
+        _root(lambda iri: inner(iri)).resolve_imports()
+    (tmp_path / "short").mkdir()
+    inner = StarLoader(base=_chain(tmp_path / "short", 3), max_depth=None)
+    assert len(_root(lambda iri: inner(iri)).resolve_imports()) > 0
+
+
+def test_fetch_is_checked_and_allow_applies_to_its_iris(tmp_path):
+    with pytest.raises(TypeError, match="fetch"):
+        StarLoader(fetch=StarLoader())
+    with pytest.raises(TypeError, match="fetch"):
+        StarLoader(fetch="not callable")
+    with pytest.raises(ValueError, match="built-in"):
+        StarLoader(fetch=lambda iri: None, base={"http://example.org/": tmp_path})
+    called = []
+    loader = StarLoader(fetch=lambda iri: called.append(iri) or None, allow=["http://example.org/lib/"])
+    assert loader(node("http://example.org/lib/x")) is None
+    with pytest.raises(ExecutionError, match="allowed"):
+        loader(node("http://elsewhere.example/x"))
+    assert len(called) == 1  # the refused one never reached fetch
+
+
+def test_fetch_is_told_the_kind_when_it_declares_it():
+    kinds = []
+
+    def mine(iri, kind="graph"):
+        kinds.append(kind)
+        return None
+
+    loader = StarLoader(fetch=mine)
+    loader(node("http://example.org/x"), "rules")
+    loader(node("http://example.org/x"))
+    assert kinds == ["rules", "graph"]
 
 
 def test_the_data_graph_that_follows_its_imports_stops_at_max_depth(tmp_path):

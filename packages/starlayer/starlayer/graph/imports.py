@@ -112,23 +112,23 @@ def accepts_kind(imports_loader: Callable[..., Any]) -> bool:
     return answer
 
 
-def max_depth_of(imports_loader: Callable[..., Any] | None) -> int | None:
-    """The import depth the loader allows: its ``max_depth`` attribute (``StarLoader(max_depth=...)``; a loader of your own may carry one), or ``None``
-    for no limit (a loader without the attribute, or ``None``). Depth counts the imports of the importing graph as 1, theirs as 2, and so on; the owner
-    that walks the closure enforces it (``check_depth``), the loader only holds the number."""
-    value = getattr(imports_loader, "max_depth", None)
-    if value is None:
+def as_loader(imports_loader: Callable[..., Any] | None) -> Any:
+    """The ``StarLoader`` that serves an owner's ``imports_loader``: ``None`` stays ``None`` (no loader); a ``StarLoader`` is used as it is; any
+    other callable is the function that reads ONE document, and becomes ``StarLoader(fetch=it)``, so it gets the loader's safeguards (the depth
+    limit, 10 by default) like the built-in one. The walk down the chain, the cycle check and the depth limit are the resolver's, which asks the
+    loader for one document at a time; an owner never sees the depth."""
+    if imports_loader is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ValueError(f"max_depth of the imports loader must be a positive integer or None, not {value!r}")
-    return value
+    from starlayer.graph.star_loader import StarLoader
+
+    return imports_loader if isinstance(imports_loader, StarLoader) else StarLoader(fetch=imports_loader)
 
 
 def check_depth(iri: Any, depth: int, limit: int | None, context: str) -> None:
     """Raise ``ExecutionError`` kind ``"import"`` (``unresolved`` the IRI) when ``iri`` is reached at ``depth`` and the loader allows only ``limit``."""
     if limit is not None and depth > limit:
         raise ExecutionError(
-            f"{context} is {depth} imports deep, past the imports loader's max_depth={limit}: it is not loaded. Raise max_depth, or set it to None for no limit.",
+            f"{context} is {depth} imports deep, past the loader's max_depth={limit}: it is not loaded. Raise max_depth, or set it to None for no limit.",
             kind="import", context=context, unresolved=(iri,),
         )
 
@@ -264,13 +264,10 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
     )
 
 
-_FROM_LOADER: Any = object()
-
-
 def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, *,
                      view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
                      loader_name: str = "imports_loader", collect: ImportProblems | None = None,
-                     max_depth: Any = _FROM_LOADER) -> set[tuple[Any, Any, Any]]:
+                     documents: dict | None = None, snapshot: Callable[[Any, Any], Any] | None = None) -> set[tuple[Any, Any, Any]]:
     """The one resolution every path calls: follow ``g``'s ``owl:imports`` transitively with ``imports_loader`` and return the triples that were
     loaded (the caller merges them as it needs), or raise ``ExecutionError`` kind ``"import"`` (see the module docstring). ``g`` is not changed.
 
@@ -279,10 +276,12 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
     module are fetched once. Further imports are read from every ``owl:imports`` triple of a loaded graph. ``view`` turns a loader's result into a graph with ``triples(pattern)`` (default: as it is), ``malformed``
     builds the error for an ``owl:imports`` object that is not an IRI and ``loader_name`` is the name of the loader parameter in messages.
     With ``collect`` an unresolved import is added there (and what was loaded returned) instead of raising, so the caller can gather the other
-    kinds of import before it raises once. ``max_depth`` (default: the loader's own ``max_depth``, ``max_depth_of``; a caller that wraps the loader
-    passes the real loader's) is the deepest import the closure may reach: the ``g``'s own imports are depth 1, theirs 2, and so on, counted
-    along the shortest way a document is reached; one deeper raises, it is never skipped."""
-    limit = max_depth_of(imports_loader) if max_depth is _FROM_LOADER else max_depth
+    kinds of import before it raises once. ``imports_loader`` is a ``StarLoader`` or a function that reads one document (``as_loader`` wraps it): the
+    loader's ``max_depth`` is the deepest import the closure may reach (``g``'s own imports are depth 1, theirs 2, and so on, counted along the
+    shortest way a document is reached); one deeper raises, it is never skipped. With ``documents`` (a dict the caller keeps, import IRI to
+    document) a document already there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
+    loader = as_loader(imports_loader)
+    limit = loader.max_depth if loader is not None else None
     fetched: set = set()
     canonical_seen: set = set()
     imported: set = set()
@@ -296,11 +295,11 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
         if iri in fetched:
             continue
         fetched.add(iri)
-        if imports_loader is None or _satisfied(g, iri, subjects, versions):
+        if loader is None or _satisfied(g, iri, subjects, versions):
             continue
         check_depth(iri, depth[iri], limit, f"owl:imports <{iri.value}>")
         try:
-            result = call_loader(imports_loader, iri, "graph")
+            result = documents[iri] if documents is not None and iri in documents else loader(iri, "graph")
         except Exception as exc:
             raise ExecutionError(
                 f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
@@ -308,6 +307,8 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
             ) from exc
         if check_loaded(result, iri, "graph") is None:
             continue
+        if documents is not None and iri not in documents:
+            result = documents[iri] = snapshot(result, iri) if snapshot is not None else result
         triples = _triples(view(result) if view is not None else result)
         canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
         if canonical in canonical_seen:
@@ -329,7 +330,7 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
                     depth.setdefault(o, depth.get(iri, 1) + 1)
     missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, subjects, versions)), key=lambda i: i.value))
     if missing:
-        why = (f"no loader was given (no {loader_name} for these imports)" if imports_loader is None
+        why = (f"no loader was given (no {loader_name} for these imports)" if loader is None
                else f"{loader_name} returned no graph that has {'it' if len(missing) == 1 else 'them'} as a subject")
         error = _unresolved_error(missing, why, loader_name)
         if collect is None:

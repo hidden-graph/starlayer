@@ -7,12 +7,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 from starlayer.errors import ExecutionError
 from starlayer.graph import formats as formats_module
+from starlayer.graph.imports import call_loader
 from starlayer.help import has_help
 
 _ACCEPT = ("text/turtle, application/rdf+xml;q=0.9, application/ld+json;q=0.9, application/n-triples, application/trig, "
@@ -65,9 +66,13 @@ class StarLoader:
     - ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
     - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
     - ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
-      on, along the shortest way a document is reached. The loader only holds the number: the object that follows the imports reads it
-      (``imports.max_depth_of``) and raises ``ExecutionError`` kind ``"import"`` for a document deeper than that, naming it. Any loader with a
-      ``max_depth`` attribute is limited the same way; one without has no limit.
+      on, along the shortest way a document is reached. A document deeper than that raises ``ExecutionError`` kind ``"import"`` naming it; it is never
+      skipped. The walk down the chain is the resolver's (``imports.resolve_or_raise``, shared by every owner of imports), which asks this loader for
+      one document at a time and reads ``max_depth`` from it; the owners (graph, ontology, shapes graph, rule set) never see the depth.
+    - ``fetch``: a function of your own that reads ONE document (IRI, and ``kind`` if it declares it, in; a graph, rule text or ``None`` out), in place of
+      the built-in reading. ``max_depth`` and ``allow`` (a prefix check of the IRI before ``fetch`` is called) apply to it as well; ``timeout``,
+      ``max_bytes`` and the scheme and redirect checks belong to the built-in reading, and ``base`` and ``formats`` may not be given with it. A bare
+      function given as an owner's ``imports_loader`` is wrapped as ``StarLoader(fetch=function)`` (``imports.as_loader``).
     - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
       matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
       IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -90,12 +95,12 @@ class StarLoader:
     document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
     Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-    treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, which the owner reads from the loader (``imports.max_depth_of``) and enforces; a blank-node import described with ``schema:url`` is not supported;
+    treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, held here and enforced by the resolver; a blank-node import described with ``schema:url`` is not supported;
     the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept."""
 
     def __init__(self, allow: Iterable[str] | None = None, timeout: float | None = 30, max_bytes: int | None = 50 * 1024 * 1024,
                  base: Mapping[str, Any] | None = None, formats: Mapping[str, str] | None = None,
-                 max_depth: int | None = 10) -> None:
+                 max_depth: int | None = 10, fetch: Callable[..., Any] | None = None) -> None:
         if isinstance(allow, str):
             raise TypeError("allow is a list of address prefixes, not one string")
         if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0):
@@ -105,6 +110,12 @@ class StarLoader:
         if max_depth is not None and (isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 1):
             raise ValueError(f"max_depth must be a positive integer or None, not {max_depth!r}")
         self.max_depth = max_depth
+        if fetch is not None:
+            if not callable(fetch) or isinstance(fetch, StarLoader):
+                raise TypeError("fetch is a function that reads one document (IRI in, graph or None out), not a StarLoader")
+            if base or formats:
+                raise ValueError("base and formats belong to the built-in reading; a loader with its own fetch has neither")
+        self.fetch = fetch
         self.allow: tuple[str, ...] | None = None if allow is None else tuple(str(a) for a in allow)
         self.timeout = timeout
         self.max_bytes = max_bytes
@@ -115,7 +126,7 @@ class StarLoader:
                 raise ValueError(f"unknown RDF format {name!r} in formats")
 
     def __repr__(self) -> str:
-        return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, max_depth={self.max_depth!r}, "
+        return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, max_depth={self.max_depth!r}, fetch={self.fetch!r}, "
                 f"base={ {k: str(v) for k, v in self.base.items()}!r}, formats={self.formats!r})")
 
     def __call__(self, iri: Any, kind: str = "graph") -> Any:
@@ -124,6 +135,10 @@ class StarLoader:
         text = getattr(iri, "value", iri)
         if not isinstance(text, str):
             raise TypeError(f"an import is a NamedNode or text, not {type(iri).__name__}")
+        if self.fetch is not None:
+            if self.allow is not None and not any(text.startswith(a) for a in self.allow):
+                raise _fail(f"<{text}> is not read: it matches none of the allowed prefixes {list(self.allow)!r}", text)
+            return call_loader(self.fetch, iri, kind)
         mapped = self._mapped(text)
         if mapped is not None:
             return self._from_file(mapped, text, kind, via_iri=True)
