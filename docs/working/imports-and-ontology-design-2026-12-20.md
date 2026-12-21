@@ -54,7 +54,7 @@ The loaders are separate and never fall back to each other. `ignore_imports` is 
 
 ### The built-in loader
 
-`StarLoader(allow=None, timeout=30, max_bytes=50 MiB, base=None, formats=None)` (built in stage 3) follows pySHACL's importer for one document at a time: it reads `file:` URLs, local paths and `http`/`https` addresses (any other scheme is refused), and the resolver does the closure, the cycle guard and the single fetch. `depth` was dropped because the resolver owns the closure. `base` maps IRI prefixes to folders; `allow` is an optional allow-list of address prefixes (and folders for files); a 404 or a missing file returns `None`, any other failure raises. It is never implicit: it is set as an `imports_loader`, and following imports with no loader set is an error. With `allow=None` it fetches any address the process can reach, as pySHACL does.
+`StarLoader(allow=None, timeout=30, max_bytes=50 MiB, base=None, formats=None, max_depth=10)` (built in stage 3) follows pySHACL's importer for one document at a time: it reads `file:` URLs, local paths and `http`/`https` addresses (any other scheme is refused), and the resolver does the closure, the cycle guard and the single fetch. The resolver owns the closure, so the loader only holds `max_depth` (default 10, `None` = no limit) and the object that follows the imports enforces it (added 2026-12-21). `base` maps IRI prefixes to folders; `allow` is an optional allow-list of address prefixes (and folders for files); a 404 or a missing file returns `None`, any other failure raises. It is never implicit: it is set as an `imports_loader`, and following imports with no loader set is an error. With `allow=None` it fetches any address the process can reach, as pySHACL does.
 
 ## Staged build
 

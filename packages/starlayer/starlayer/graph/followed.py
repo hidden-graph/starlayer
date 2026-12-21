@@ -36,6 +36,7 @@ from starlayer.graph.imports import (
     _declared,
     _triples,
     call_loader,
+    max_depth_of,
     resolve_or_raise,
 )
 
@@ -166,7 +167,7 @@ def _rebuild(g: Any, key: tuple, old: _Entry | None, stamp: Any, collect: Import
         return kept[iri]
 
     problems = ImportProblems()
-    imported = resolve_or_raise(g, load if loader is not None else None, collect=problems)
+    imported = resolve_or_raise(g, load if loader is not None else None, collect=problems, max_depth=max_depth_of(loader))
     if problems:
         cache.entries.pop(key, None)  # a failure is not kept
         if collect is None:

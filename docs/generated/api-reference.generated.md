@@ -2681,6 +2681,10 @@ Settings:
   set ``allow`` when the imports come from a source that is not trusted.
 - ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
 - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
+- ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
+  on, along the shortest way a document is reached. The loader only holds the number: the object that follows the imports reads it
+  (``imports.max_depth_of``) and raises ``ExecutionError`` kind ``"import"`` for a document deeper than that, naming it. Any loader with a
+  ``max_depth`` attribute is limited the same way; one without has no limit.
 - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
   matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
   IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -2703,10 +2707,10 @@ or when a folder is named. Everything else that goes wrong raises (a refusal, an
 document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
 Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-treats the built-in ontologies as satisfied), so there is no ``depth``; a blank-node import described with ``schema:url`` is not supported;
+treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, which the owner reads from the loader (``imports.max_depth_of``) and enforces; a blank-node import described with ``schema:url`` is not supported;
 the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
 
-**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L49-L257)
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L49-L265)
 
 ---
 
@@ -2780,7 +2784,7 @@ Whether ``imports_loader`` returns a graph for ``iri`` (it is called once, as a 
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.imports.can_resolve_import](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/imports.py#L151-L153)
+**Source:** [starlayer.graph.imports.can_resolve_import](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/imports.py#L172-L174)
 
 ---
 
@@ -2996,7 +3000,7 @@ load, and may call again. ``FormatError`` kind ``"owl"`` for an ``owl:imports`` 
 
 **Returns:** `tuple[ox.NamedNode, ...]`
 
-**Source:** [starlayer.graph.imports.unresolved_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/imports.py#L219-L224)
+**Source:** [starlayer.graph.imports.unresolved_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/imports.py#L240-L245)
 
 ---
 

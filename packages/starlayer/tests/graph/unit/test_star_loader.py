@@ -361,3 +361,104 @@ def test_the_loader_is_shareable_between_threads(tmp_path):
     for t in threads:
         t.join()
     assert len(results) == 8 and len({id(r) for r in results}) == 8 and all(FACT in set(r) for r in results)
+
+
+# ---- max_depth: the loader holds it, the owner of the imports enforces it -------------------------------------------------------------
+
+
+def _chain(tmp_path, length: int):
+    """``c1`` imports ``c2`` imports ... ``c<length>``: each a file the loader maps from ``http://example.org/lib/``."""
+    for i in range(1, length + 1):
+        more = f"<http://example.org/lib/c{i}> owl:imports <http://example.org/lib/c{i + 1}> ." if i < length else ""
+        (tmp_path / f"c{i}.ttl").write_text(P + f"<http://example.org/lib/c{i}> a owl:Ontology . {more}")
+    return {"http://example.org/lib/": tmp_path}
+
+
+def _root(loader):
+    g = StarGraph(follow_imports=True, imports_loader=loader)
+    g.parse(data=P + "ex:data owl:imports <http://example.org/lib/c1> .", format="turtle")
+    return g
+
+
+def test_max_depth_default_and_checks():
+    assert StarLoader().max_depth == 10
+    assert StarLoader(max_depth=None).max_depth is None
+    assert "max_depth=3" in repr(StarLoader(max_depth=3))
+    for bad in (0, -1, 1.5, True, "3"):
+        with pytest.raises(ValueError, match="max_depth"):
+            StarLoader(max_depth=bad)
+
+
+def test_a_chain_within_max_depth_loads(tmp_path):
+    base = _chain(tmp_path, 3)
+    assert len(_root(StarLoader(base=base, max_depth=3)).resolve_imports()) > 0
+
+
+def test_a_chain_past_max_depth_raises_and_names_the_document(tmp_path):
+    base = _chain(tmp_path, 4)
+    with pytest.raises(ExecutionError, match="max_depth=3") as caught:
+        _root(StarLoader(base=base, max_depth=3)).resolve_imports()
+    assert caught.value.kind == "import"
+    assert [i.value for i in caught.value.unresolved] == ["http://example.org/lib/c4"]
+
+
+def test_no_limit_follows_the_whole_chain(tmp_path):
+    base = _chain(tmp_path, 12)
+    with pytest.raises(ExecutionError, match="max_depth=10"):
+        _root(StarLoader(base=base)).resolve_imports()  # the default stops at 10
+    assert len(_root(StarLoader(base=base, max_depth=None)).resolve_imports()) > 0
+
+
+def test_depth_is_counted_along_the_shortest_way(tmp_path):
+    base = _chain(tmp_path, 3)
+    (tmp_path / "c1.ttl").write_text(P + "<http://example.org/lib/c1> a owl:Ontology ; owl:imports <http://example.org/lib/c2> , <http://example.org/lib/c3> .")
+    assert len(_root(StarLoader(base=base, max_depth=2)).resolve_imports()) > 0  # c3 is at depth 2 through c1 directly
+
+
+def test_a_loader_of_your_own_is_limited_by_its_max_depth_attribute(tmp_path):
+    base = _chain(tmp_path, 4)
+    inner = StarLoader(base=base, max_depth=None)
+
+    def mine(iri):
+        return inner(iri)
+
+    mine.max_depth = 2
+    with pytest.raises(ExecutionError, match="max_depth=2"):
+        _root(mine).resolve_imports()
+    del mine.max_depth
+    assert len(_root(mine).resolve_imports()) > 0  # no attribute: no limit
+
+
+def test_the_data_graph_that_follows_its_imports_stops_at_max_depth(tmp_path):
+    base = _chain(tmp_path, 4)
+    g = _root(StarLoader(base=base, max_depth=2))
+    with pytest.raises(ExecutionError, match="max_depth=2"):
+        g.query("SELECT * WHERE { ?s ?p ?o }")
+
+
+def test_the_ontology_and_the_shapes_graph_stop_at_max_depth(tmp_path):
+    base = _chain(tmp_path, 4)
+    ontology = StarGraph()
+    ontology.parse(data=P + "ex:onto owl:imports <http://example.org/lib/c1> .", format="turtle")
+    data = StarGraph()
+    data.parse(data=P + "ex:a a ex:C .", format="turtle")
+    entailment = StarEntailment(regimes=ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=StarLoader(base=base, max_depth=2))
+    with pytest.raises(ExecutionError, match="max_depth=2"):
+        data.infer(entailment=entailment)
+    shapes = StarGraph()
+    shapes.parse(data=P + "ex:s owl:imports <http://example.org/lib/c1> .", format="turtle")
+    with pytest.raises(ExecutionError, match="max_depth=2"):
+        StarShaclProcessor(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=2))
+    assert StarShaclProcessor(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=4)).validate(data_graph=data).conforms
+
+
+def test_rule_set_imports_stop_at_max_depth(tmp_path):
+    for i in range(1, 5):
+        more = f"IMPORTS <http://example.org/rules/r{i + 1}.srl>\n" if i < 4 else ""
+        (tmp_path / f"r{i}.srl").write_text(more + f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:r{i} ?y }} WHERE {{ ?x ex:p ?y }}")
+    loader = StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=3)
+    text = "IMPORTS <http://example.org/rules/r1.srl>\n" + f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:own ?y }} WHERE {{ ?x ex:p ?y }}"
+    with pytest.raises(ExecutionError, match="max_depth=3") as caught:
+        StarRuleSet(text, imports_loader=loader)
+    assert caught.value.kind == "import"
+    assert len(StarRuleSet(text, imports_loader=StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=4)).rules) == 5

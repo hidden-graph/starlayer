@@ -93,7 +93,7 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError, FormatError, reraise_unless
 from starlayer.graph import ordinals
-from starlayer.graph.imports import ImportProblems, call_loader, check_loaded
+from starlayer.graph.imports import ImportProblems, call_loader, check_depth, check_loaded, max_depth_of
 
 from . import _oxterms as _T
 from . import _srl_ast as srl_ast
@@ -624,8 +624,9 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
         return ruleset
     visited: set[str] = {str(location)} if location else set()
     unresolved: list = []
+    limit = max_depth_of(imports_loader)
 
-    def _merge(rs: srl_ast.StarRuleSet, renamed: bool) -> tuple[list, list]:
+    def _merge(rs: srl_ast.StarRuleSet, renamed: bool, depth: int = 1) -> tuple[list, list]:
         rules = list(rs.rules)
         if renamed:
             mapping: dict = {}
@@ -651,6 +652,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
             if imports_loader is None:
                 unresolved.append(import_iri)
                 continue
+            check_depth(import_iri, depth, limit, f"IMPORTS <{import_iri.value}>")
             try:
                 loaded = call_loader(imports_loader, import_iri, "rules")
             except Exception as exc:
@@ -669,7 +671,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
                 except FormatError as exc:
                     message = f"SRL: the import <{import_iri.value}> is not a valid rule set: {exc}"
                     raise FormatError(message, kind="srl", why=message, context=f"IMPORTS <{import_iri.value}>") from exc
-            sub_rules, sub_data = _merge(loaded, renamed=True)
+            sub_rules, sub_data = _merge(loaded, renamed=True, depth=depth + 1)
             rules += sub_rules
             data += sub_data
         return rules, data

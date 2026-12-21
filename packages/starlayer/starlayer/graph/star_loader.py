@@ -64,6 +64,10 @@ class StarLoader:
       set ``allow`` when the imports come from a source that is not trusted.
     - ``timeout``: seconds (default 30) for the whole of one web fetch, connecting and reading. ``None`` is no limit.
     - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
+    - ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
+      on, along the shortest way a document is reached. The loader only holds the number: the object that follows the imports reads it
+      (``imports.max_depth_of``) and raises ``ExecutionError`` kind ``"import"`` for a document deeper than that, naming it. Any loader with a
+      ``max_depth`` attribute is limited the same way; one without has no limit.
     - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
       matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
       IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -86,17 +90,21 @@ class StarLoader:
     document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
     Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-    treats the built-in ontologies as satisfied), so there is no ``depth``; a blank-node import described with ``schema:url`` is not supported;
+    treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, which the owner reads from the loader (``imports.max_depth_of``) and enforces; a blank-node import described with ``schema:url`` is not supported;
     the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept."""
 
     def __init__(self, allow: Iterable[str] | None = None, timeout: float | None = 30, max_bytes: int | None = 50 * 1024 * 1024,
-                 base: Mapping[str, Any] | None = None, formats: Mapping[str, str] | None = None) -> None:
+                 base: Mapping[str, Any] | None = None, formats: Mapping[str, str] | None = None,
+                 max_depth: int | None = 10) -> None:
         if isinstance(allow, str):
             raise TypeError("allow is a list of address prefixes, not one string")
         if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0):
             raise ValueError(f"timeout must be a positive number of seconds or None, not {timeout!r}")
         if max_bytes is not None and (isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1):
             raise ValueError(f"max_bytes must be a positive integer or None, not {max_bytes!r}")
+        if max_depth is not None and (isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 1):
+            raise ValueError(f"max_depth must be a positive integer or None, not {max_depth!r}")
+        self.max_depth = max_depth
         self.allow: tuple[str, ...] | None = None if allow is None else tuple(str(a) for a in allow)
         self.timeout = timeout
         self.max_bytes = max_bytes
@@ -107,7 +115,7 @@ class StarLoader:
                 raise ValueError(f"unknown RDF format {name!r} in formats")
 
     def __repr__(self) -> str:
-        return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, "
+        return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, max_depth={self.max_depth!r}, "
                 f"base={ {k: str(v) for k, v in self.base.items()}!r}, formats={self.formats!r})")
 
     def __call__(self, iri: Any, kind: str = "graph") -> Any:
