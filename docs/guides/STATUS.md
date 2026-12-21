@@ -42,7 +42,7 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Appendix C OWL 2 Manchester syntax reference | Medium | Constructs not covered (`Ontology:`, `Import:`, `inverse`, ...); unexplained fidelity warning (cell 37); `PositiveInt` defined as `>= 0`; no limits note. |
 | Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
 | Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
-| Appendix F Building an imports loader | Medium | New 2026-12-19, runs clean, not yet reviewed. |
+| Appendix F Imports loaders | Medium | Reworked 2026-12-21 as the user guide to `DefaultImportsLoader`, with writing a loader last; runs clean, not yet reviewed. |
 | 01.03 Using help() | Medium | Added 2026-12-19 from another session, runs clean, not yet reviewed. |
 
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
@@ -148,7 +148,7 @@ Cross-cutting:
 | Appendix C OWL 2 Manchester syntax reference | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix D How StarLayer classifies errors | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | Appendix E Objects as dicts, JSON and tables | 2026-12-13 | 2026-12-11 | yes |Minor issues |
-| Appendix F Building an imports loader | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
+| Appendix F Imports loaders | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
 | Appendix G Entailment | 2026-12-20 | 2026-12-20 | yes | Good |
 
 ## Narrative status
@@ -259,7 +259,7 @@ Cross-cutting:
 
 **Appendix E Objects as dicts, JSON and tables** (Medium, minor issues). A short tour of `to_dict()`, `to_json()`, `to_table()` and `to_csv()` (the cells of `to_table()` as CSV text, for a spreadsheet; E.3); the objects named exist. `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` are described and not run; "all StarLayer objects that are not a graph have `to_dict()` and `to_json()`" is too broad; E.5.1 is a single subsection.
 
-**Appendix F Building an imports loader** (Medium, new 2026-12-19). What an `imports_loader` receives (a `NamedNode`, and `kind` when its signature declares it) and returns (a `StarGraph` for `"graph"`, rule text or a `StarRuleSet` for `"rules"`, `None` for an IRI it does not supply), a loader that reads a folder and refuses every IRI outside an allow-list, one loader for graphs and rules, and the `ExecutionError` of kind `"import"` for `None` and for a loader that raises. It does not show a loader that fetches over HTTP. Not yet reviewed by the maintainer.
+**Appendix F Imports loaders** (Medium, new 2026-12-19, reworked 2026-12-21 as the user guide to the loader). Using `DefaultImportsLoader` first: `base`, `allow`, `timeout`, `max_bytes` and `formats`, `file:` URLs, paths and web addresses (run against a local web server), `kind="rules"`, and the same loader on a graph, a shapes graph, a rule set and an entailment. Then the `ExecutionError` of kind `"import"` for `None` and for a loader that raises, and writing your own loader (the contract, a counting wrapper over the built-in loader, a store loader for graphs and rules). Not yet reviewed by the maintainer.
 
 **Appendix G Entailment** (Good, new 2026-12-20, reviewed in one review copy). The one place that explains entailment: the regimes StarLayer supports (G.2), where each operation uses a regime (G.3), the `StarEntailment` object and its seven settings (G.4), reuse across calls (G.5), a graph that holds its own entailment (G.6) and the object's methods (G.7). It does not cover rule sets and entailment: that goes in the rules guides (04.02, 05.08). Open: `StarForm.save()` checks a change without entailment; G.3 describes this and the behaviour is to be decided later. The other guides still explain entailment in their own words and have not been trimmed or pointed at it yet.
 
