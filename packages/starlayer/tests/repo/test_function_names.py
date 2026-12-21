@@ -323,7 +323,7 @@ def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
 # Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the settings it
 # carries (stages 2 and 3 of docs/working/star-entailment-object-design-2026-12-16.md; no aliases). #226 stage 2: the settings are seven
 # (``imports_loader`` and ``follow_imports`` govern the ONTOLOGY's imports), and the calls that read a SHAPES graph or a rule set take
-# ``imports_loader=as_test_loader(`` / ``follow_imports=`` of their own for the imports of that graph or rule set (``SHAPES_IMPORT_CALLS``)), never the entailment's.
+# ``imports_loader=`` / ``follow_imports=`` of their own for the imports of that graph or rule set (``SHAPES_IMPORT_CALLS``)), never the entailment's.
 
 STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
 REMOVED_SETTINGS = STANDARD_ENTAILMENT_OPTIONS[1:]

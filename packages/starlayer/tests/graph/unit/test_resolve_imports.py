@@ -14,7 +14,7 @@ itself doesn't dictate how an IRI becomes a graph, only how to use the
 result once a loader hands one back.
 """
 
-from tests.support.loaders import as_test_loader
+from tests.support.loaders import as_test_loader, resolve_with
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
@@ -96,7 +96,7 @@ class TestResolveImportsFullMode:
 
     def test_full_mode_contains_self_plus_imported(self) -> None:
         g, imported = self._setup()
-        result = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
+        result = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
 
         assert (EX.fido, RDF.type, EX.Dog) in result
         assert (EX.Dog, RDFS.subClassOf, EX.Animal) in result
@@ -104,19 +104,19 @@ class TestResolveImportsFullMode:
     def test_full_mode_never_mutates_self(self) -> None:
         g, imported = self._setup()
         before = set(g)
-        g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
+        resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
         assert set(g) == before
 
     def test_full_mode_never_mutates_the_imported_graph(self) -> None:
         g, imported = self._setup()
         before = set(imported)
-        g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
+        resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
         assert set(imported) == before
 
     def test_default_mode_is_full(self) -> None:
         g, imported = self._setup()
-        default_result = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None))
-        explicit_result = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
+        default_result = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None))
+        explicit_result = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="full")
         assert set(default_result) == set(explicit_result)
 
     def test_unresolvable_import_is_an_error(self) -> None:
@@ -125,7 +125,7 @@ class TestResolveImportsFullMode:
         g.add((EX.fido, RDF.type, EX.Dog))
 
         with pytest.raises(ExecutionError) as caught:
-            g.resolve_imports(imports_loader=as_test_loader(lambda iri: None), mode="full")
+            resolve_with(g, as_test_loader(lambda iri: None), mode="full")
 
         assert caught.value.kind == "import"
         assert caught.value.unresolved == (EX.unreachable,)
@@ -141,7 +141,7 @@ class TestResolveImportsDeltaMode:
         g.add((EX.this, OWL.imports, EX.other))
         g.add((EX.fido, RDF.type, EX.Dog))
 
-        delta = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="delta")
+        delta = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="delta")
 
         assert set(delta) == {(EX.other, RDF.type, OWL.Ontology), (EX.Dog, RDFS.subClassOf, EX.Animal)}
 
@@ -158,7 +158,7 @@ class TestResolveImportsDeltaMode:
         g.add((EX.this, OWL.imports, EX.other))
         g.add((EX.fido, RDF.type, EX.Dog))
 
-        delta = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="delta")
+        delta = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="delta")
 
         assert set(delta) == {(EX.other, RDF.type, OWL.Ontology), (EX.Dog, RDFS.subClassOf, EX.Animal)}
 
@@ -172,7 +172,7 @@ class TestResolveImportsInPlaceMode:
         g = StarGraph()
         g.add((EX.this, OWL.imports, EX.other))
 
-        result = g.resolve_imports(imports_loader=as_test_loader(lambda iri: imported if iri == EX.other else None), mode="in-place")
+        result = resolve_with(g, as_test_loader(lambda iri: imported if iri == EX.other else None), mode="in-place")
 
         assert result is g
         assert (EX.Dog, RDFS.subClassOf, EX.Animal) in g
@@ -180,14 +180,14 @@ class TestResolveImportsInPlaceMode:
     def test_in_place_rejects_target_graph(self) -> None:
         g = StarGraph()
         with pytest.raises(ValueError, match="target_graph"):
-            g.resolve_imports(imports_loader=as_test_loader(lambda iri: None), mode="in-place", target_graph=StarGraph())
+            resolve_with(g, as_test_loader(lambda iri: None), mode="in-place", target_graph=StarGraph())
 
 
 class TestResolveImportsValidation:
     def test_unknown_mode_raises(self) -> None:
         g = StarGraph()
         with pytest.raises(ValueError, match="mode must be one of"):
-            g.resolve_imports(imports_loader=as_test_loader(lambda iri: None), mode="bogus")
+            resolve_with(g, as_test_loader(lambda iri: None), mode="bogus")
 
 
 class TestResolveImportsTransitiveClosure:
@@ -207,7 +207,7 @@ class TestResolveImportsTransitiveClosure:
         a = StarGraph()
         a.add((EX.a, OWL.imports, EX.b))
 
-        result = a.resolve_imports(imports_loader=as_test_loader(lambda iri: registry.get(iri)), mode="full")
+        result = resolve_with(a, as_test_loader(lambda iri: registry.get(iri)), mode="full")
 
         assert (EX.bFact, RDF.type, EX.BThing) in result
         assert (EX.cFact, RDF.type, EX.CThing) in result
@@ -224,7 +224,7 @@ class TestResolveImportsTransitiveClosure:
 
         registry = {EX.a: a, EX.b: b}
 
-        result = a.resolve_imports(imports_loader=as_test_loader(lambda iri: registry.get(iri)), mode="full")
+        result = resolve_with(a, as_test_loader(lambda iri: registry.get(iri)), mode="full")
 
         assert (EX.bFact, RDF.type, EX.BThing) in result
 
@@ -248,7 +248,7 @@ class TestResolveImportsTransitiveClosure:
         g = StarGraph()
         g.add((EX.this, OWL.imports, EX.versionedOntology))
 
-        result = g.resolve_imports(imports_loader=as_test_loader(lambda iri: registry.get(iri)), mode="full")
+        result = resolve_with(g, as_test_loader(lambda iri: registry.get(iri)), mode="full")
 
         assert (EX.versionedFact, RDF.type, EX.Thing) in result
         # The chained import from the *base* IRI (not the version IRI)
@@ -294,7 +294,7 @@ class TestResolveImportsSameGraphCoLocation:
             calls.append(iri)
             return None
 
-        result = g.resolve_imports(imports_loader=as_test_loader(loader), mode="full")
+        result = resolve_with(g, as_test_loader(loader), mode="full")
 
         assert calls == []
         assert set(result) == set(g)
@@ -322,7 +322,7 @@ class TestResolveImportsSameGraphCoLocation:
             calls.append(iri)
             return None
 
-        result = g.resolve_imports(imports_loader=as_test_loader(loader), mode="full")
+        result = resolve_with(g, as_test_loader(loader), mode="full")
 
         assert calls == []
         assert set(result) == set(g)
@@ -346,7 +346,7 @@ class TestResolveImportsSameGraphCoLocation:
             calls.append(iri)
             return external if iri == EX.ExternalModule else None
 
-        result = g.resolve_imports(imports_loader=as_test_loader(loader), mode="full")
+        result = resolve_with(g, as_test_loader(loader), mode="full")
 
         assert calls == [EX.ExternalModule]
         assert (EX.ExternalFact, RDF.type, EX.ExternalThing) in result

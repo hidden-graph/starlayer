@@ -1,6 +1,6 @@
 """SHACL consumers read ``owl:imports`` by owner (#226): the DATA graph's are its own (``follow_imports`` and ``imports_loader`` on the graph), the
 ontology's the ``StarEntailment``'s, and the SHAPES graph's the processor's (``StarShaclProcessor(imports_loader=, follow_imports=)``, or the
-``imports_loader=as_test_loader(`` / ``follow_imports=`` of a call of ``validate()`` and the other readers of the shapes graph)). The shapes graph's own loader and the
+``imports_loader=`` / ``follow_imports=`` of a call of ``validate()`` and the other readers of the shapes graph)). The shapes graph's own loader and the
 data graph's and the entailment's are never used for it."""
 
 from __future__ import annotations

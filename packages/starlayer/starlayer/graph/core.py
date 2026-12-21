@@ -363,7 +363,9 @@ class _Base:
 
     @documented(group="Imports")
     def resolve_imports(self, **kw: Any) -> Any:
-        """Follow this graph's ``owl:imports`` and merge them: ``mode`` is ``"full"``, ``"delta"`` or ``"in-place"``."""
+        """Follow this graph's ``owl:imports`` and merge them: ``mode`` is ``"full"``, ``"delta"`` or ``"in-place"``. The graph's own settings decide how: it
+        needs ``follow_imports=True`` and an ``imports_loader``, and a graph that does not follow its imports raises ``ExecutionError`` kind ``"import"`` if it
+        declares an import that is not already satisfied (a graph with none resolves to itself)."""
         from starlayer.graph import imports
         return imports.resolve_imports(self, **kw)
 
@@ -374,7 +376,7 @@ class _Base:
         graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
         a subject of the graph nor built in then raises when an operation needs it). The loader of the data graph's imports when
         ``follow_imports`` is true (every action then reads the resolved copy, see ``follow_imports``) and of ``resolve_imports()`` and ``resolved_imports()``
-        (which a call can override); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports, and a processor's or a rule set's loader serves the shapes graph's and the rule set's). Set at
+        (``resolved_imports()`` can be given another for a call); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports, and a processor's or a rule set's loader serves the shapes graph's and the rule set's). Set at
         construction (``imports_loader=``) or here; a copy, a ``+`` result and a view of a dataset carry it; pickling does not (a loader is
         code). Changing it applies at the next consumption."""
         return self._imports_loader

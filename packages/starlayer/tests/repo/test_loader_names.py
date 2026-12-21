@@ -1,4 +1,4 @@
-"""One name for the imports loader on every call (maintainer decision 2026-11-26): ``imports_loader=as_test_loader(``.)
+"""One name for the imports loader on every call (maintainer decision 2026-11-26): ``imports_loader=``.
 
 ``loader=`` of ``resolve_imports()`` and ``shapes_graph_loader=`` of the SHACL calls are removed with no alias, so the old
 spellings may not appear in the package, the tests or the tools.
@@ -6,7 +6,6 @@ spellings may not appear in the package, the tests or the tools.
 
 from __future__ import annotations
 
-from tests.support.loaders import as_test_loader
 import inspect
 import re
 from pathlib import Path
@@ -16,6 +15,7 @@ from starlayer.graph import StarGraph
 from starlayer.graph import imports as graph_imports_module
 from starlayer.shacl import StarShaclProcessor, apply_rules, validate, validate_each
 from starlayer.sparql import srl
+from tests.support.loaders import as_test_loader
 
 ROOT = Path(__file__).resolve().parents[2]  # packages/starlayer
 TOOLS = ROOT.parents[1] / "tools"
@@ -44,7 +44,6 @@ def test_the_old_loader_keyword_is_left_nowhere_in_the_package_the_tests_or_the_
     "function",
     [
         StarGraph.resolved_imports,
-        graph_imports_module.resolve_imports,
         graph_imports_module.can_resolve_import,
         validate,
         validate_each,

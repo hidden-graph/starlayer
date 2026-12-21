@@ -56,7 +56,7 @@ def module_nodes(graph: Any, shapes_graph: Any) -> set[Any]:
 
     Raises ``ValueError`` when an ``owl:imports`` target is not typed as a ``sh:Graph`` in ``graph``: a shapes graph that
     imports another is asserting a dependency, so a missing one is an error, not something to skip. Fetch it first with
-    ``resolve_imports(imports_loader=...)``."""
+    ``resolve_imports()`` on a graph with its own ``imports_loader``."""
     return _engine.module_nodes(engine_view(graph, "graph"), to_engine(shapes_graph))
 
 

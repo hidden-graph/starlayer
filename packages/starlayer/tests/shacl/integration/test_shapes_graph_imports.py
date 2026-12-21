@@ -1,4 +1,4 @@
-from tests.support.loaders import as_test_loader
+from tests.support.loaders import as_test_loader, resolve_with
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarGraph
@@ -186,7 +186,7 @@ def test_pre_resolved_imports_are_satisfied_without_a_loader() -> None:
     """The two-call pattern: the caller resolves the imports into the shapes graph first. The ``owl:imports`` triples stay in the
     graph (a true fact about the document), but each imported IRI is now a subject (or the ``owl:versionIRI`` of a present ontology), so
     ``validate()`` has nothing left to resolve and needs neither a loader nor ``follow_imports=False``."""
-    pre_resolved = _myapp_shapes().resolve_imports(imports_loader=as_test_loader(_loader), mode="full")
+    pre_resolved = resolve_with(_myapp_shapes(), as_test_loader(_loader), mode="full")
     assert COMPANY_V2 in {i for i in pre_resolved.owl_imports()}
 
     data = StarGraph()

@@ -35,3 +35,10 @@ def as_test_loader(value: Any) -> Any:
     if hit is None or hit[0] is not value:
         hit = _KEPT[id(value)] = (value, FakeLoader(value))
     return hit[1]
+
+
+def resolve_with(graph: Any, loader: Any, **kw: Any) -> Any:
+    """``graph.resolve_imports(**kw)`` after giving the graph this loader and ``follow_imports=True``: a graph's imports are resolved with its own settings."""
+    graph.imports_loader = as_test_loader(loader)
+    graph.follow_imports = True
+    return graph.resolve_imports(**kw)

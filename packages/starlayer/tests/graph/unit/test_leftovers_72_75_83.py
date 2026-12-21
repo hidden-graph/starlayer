@@ -1,7 +1,7 @@
 """Leftovers of GitHub issues #72 (triple-term encoding, isomorphism, skolemize), #75 (native dirLangString
 and blank-node labels) and #83 (resolve_imports, RDF closure)."""
 
-from tests.support.loaders import as_test_loader
+from tests.support.loaders import as_test_loader, resolve_with
 import warnings
 
 import pyoxigraph as ox
@@ -135,9 +135,9 @@ def test_resolve_imports_follows_imports_declared_on_a_different_ontology_iri():
             return h
         return None
 
-    r = a.resolve_imports(imports_loader=as_test_loader(loader))
+    r = resolve_with(a, as_test_loader(loader))
     assert (E("z"), E("p"), E("w")) in r
-    assert set(r.resolve_imports(imports_loader=as_test_loader(loader))) == set(r)
+    assert set(resolve_with(r, as_test_loader(loader))) == set(r)
 
 
 def test_infer_rdf_is_a_closure():

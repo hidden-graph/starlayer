@@ -4,7 +4,7 @@ keywords and properties; the old ignore flag is retired, #226 stage 2, and ``tes
 
 from __future__ import annotations
 
-from tests.support.loaders import as_test_loader
+from tests.support.loaders import as_test_loader, resolve_with
 import copy
 import pickle
 
@@ -274,14 +274,22 @@ def test_a_named_graph_is_resolved_per_graph():
     assert FACT in ds.graph("urn:g:1").resolved_imports()
 
 
-def test_resolve_imports_uses_the_graph_setting_and_the_call_overrides():
+def test_resolve_imports_uses_the_graphs_own_loader_and_needs_follow_imports():
     loader = lib()
     g = importing(n("lib"), imports_loader=as_test_loader(loader))
+    with pytest.raises(ExecutionError, match="follow_imports=False") as caught:
+        g.resolve_imports()  # an import is found and the graph does not follow its imports
+    assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
+    assert StarGraph().resolve_imports() is not None  # nothing to resolve: no error whatever the setting
+    g.follow_imports = True
     assert FACT in set(g.resolve_imports().triples((None, None, None)))
     other = Loader({n("lib"): ontology(n("lib"), (n("c"), n("p"), n("d")))})
-    assert (n("c"), n("p"), n("d")) in set(g.resolve_imports(imports_loader=as_test_loader(other)).triples((None, None, None)))
+    g.imports_loader = as_test_loader(other)  # the loader belongs to the graph: change it there
+    assert (n("c"), n("p"), n("d")) in set(g.resolve_imports().triples((None, None, None)))
+    with pytest.raises(TypeError):
+        g.resolve_imports(imports_loader=as_test_loader(loader))  # not a parameter of the call
     full = g.resolve_imports()
-    assert full.imports_loader is as_test_loader(loader)
+    assert full.imports_loader is as_test_loader(other)
 
 
 def test_two_wrappers_of_one_store_share_the_cache_per_loader():

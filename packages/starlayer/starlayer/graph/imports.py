@@ -361,21 +361,30 @@ def ontology_imports(ont_graph: Any, imports_loader: StarLoader | None = None, *
     return graph_imports(ont_graph, imports_loader, collect=collect, own_settings=False)
 
 
-def resolve_imports(g: Any, *, imports_loader: StarLoader | None = None, mode: str = "full", target_graph: Any = None) -> Any:
+def resolve_imports(g: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
     """Follow the graph's ``owl:imports`` transitively and merge the result. ``mode`` is "full" (a new graph: self plus the
     imports), "delta" (a new graph with only the triples self lacks) or "in-place" (add the delta to self). Cycles and a
     versioned/unversioned pair of the same module are fetched once.
 
-    Every declared import must be resolved or the call raises (``resolve_or_raise``): ``ExecutionError`` kind ``"import"`` for an import
-    that is not a subject of the graph after loading (no ``imports_loader``, one that returns ``None`` or a graph without it, with the IRIs on
-    ``error.unresolved``), the same kind wrapping a loader's own exception. The call is explicit, so the graph's ``follow_imports`` is not read; ``imports_loader`` overrides the
-    graph's own ``imports_loader`` for this call (``graph_imports``)."""
+    The graph's own settings decide how: it needs ``follow_imports=True`` and an ``imports_loader`` (a ``StarLoader``). A graph that does not follow its
+    imports raises ``ExecutionError`` kind ``"import"`` if it declares an import that is not already satisfied (a graph with none resolves to itself, so
+    the call is safe on any graph); one that does follow them and has no loader raises the same kind. Every declared import must be resolved or the call
+    raises (``resolve_or_raise``): the error is ``ExecutionError`` kind ``"import"`` for an import that is not a subject of the graph after loading (the
+    loader returned ``None`` or a graph without it, with the IRIs on ``error.unresolved``), the same kind wrapping a loader's own exception."""
     if mode not in VALID_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_MODES)}, got {mode!r}")
     if mode == "in-place" and target_graph is not None:
         raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
 
-    all_imported = graph_imports(g, imports_loader)
+    if not getattr(g, "follow_imports", False):
+        pending = unresolved_imports(g)
+        if pending:
+            raise ExecutionError(
+                "the graph has follow_imports=False, so its imports are not followed: set follow_imports=True (and an imports_loader) to resolve "
+                + ", ".join(f"<{iri.value}>" for iri in pending),
+                kind="import", context="resolve_imports()", unresolved=tuple(pending),
+            )
+    all_imported = graph_imports(g)
 
     delta = set(all_imported) - set(g.triples())
     if mode == "in-place":
