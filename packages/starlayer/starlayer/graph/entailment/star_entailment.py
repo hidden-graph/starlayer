@@ -1,6 +1,6 @@
 """``StarEntailment``: the settings of an entailment regime in one object that also owns the entailed copies they make.
 
-The eight plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``, ``follow_imports``)
+The seven plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``follow_imports``)
 travel together through every call that applies a regime, and the copy a regime makes is kept per store, so lifetime is decided by
 the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
 graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
@@ -29,7 +29,7 @@ from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
 
 #: the names of the settings, in the order ``to_dict()`` lists them
-SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports")
+SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
 _ENGINES = ("hermit", "rustdl")
 #: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
 CACHE_MODES = ("auto", "no-refresh", "drop")
@@ -78,9 +78,6 @@ def _check_value(name: str, value: Any) -> Any:
     elif name == "imports_loader":
         if value is not None and not callable(value):
             raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
-    elif name == "ignore_imports":
-        if value is not None and not isinstance(value, bool):
-            raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
     elif name == "follow_imports":
         if not isinstance(value, bool):
             raise TypeError(f"follow_imports must be True or False, not {type(value).__name__}: {value!r}")
@@ -92,7 +89,7 @@ class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
 
     Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
-    exception, since a kept copy does not depend on it. Equality compares the eight settings (a graph or a loader by identity), never the
+    exception, since a kept copy does not depend on it. Equality compares the seven settings (a graph or a loader by identity), never the
     copies, and the object is unhashable: equal objects do not share copies, so a value hash would mislead. Sharing is by identity: give
     the one object to every caller that should share a closure.
 
@@ -114,10 +111,11 @@ class StarEntailment(Showable):
     ``follow_imports`` (a bool, ``True`` by default) and ``imports_loader`` govern the ``owl:imports`` of the ``ont_graph`` ONLY: with
     ``True`` the closure of the ontology's imports is loaded by this object's ``imports_loader`` and merged with the ontology (every import must be
     found, else ``ExecutionError`` kind ``"import"``); with ``False`` none is read and no loader is needed. The ontology graph's own
-    ``follow_imports``, ``imports_loader`` and ``ignore_imports`` are not read. They never affect the DATA graph: its imports are followed
+    ``follow_imports`` and ``imports_loader`` are not read. They never affect the DATA graph: its imports are followed
     when the data graph's own ``follow_imports`` is true (read with the graph's own ``imports_loader``), and not at all otherwise, with or
-    without a regime (#226; this reverses the reasoner-only loading of #224 and #225). ``ignore_imports=True`` loads and checks nothing
-    that this object reads (the ontology's imports, and the shapes graph's and a rule set's ``IMPORTS`` it was given to).
+    without a regime (#226; this reverses the reasoner-only loading of #224 and #225). Nor do they affect a shapes graph or a rule set's ``IMPORTS``:
+    those are the ``follow_imports`` and ``imports_loader`` of ``StarShaclProcessor`` and ``StarRuleSet`` (and of the calls that take them), and this
+    object's loader is never asked for them.
 
     A graph that follows its imports keeps its own resolved copy (``graph/followed.py``); the kept copy of this object is built on top of
     it, so the base of every action is the data, the data graph's imports (when it follows them), the ontology and what the regime entails.
@@ -137,10 +135,9 @@ class StarEntailment(Showable):
         timeout: float | None = None,
         cache: str = "auto",
         imports_loader: Callable[..., Any] | None = None,
-        ignore_imports: bool | None = None,
         follow_imports: bool = True,
     ) -> None:
-        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports, follow_imports=follow_imports)
+        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, follow_imports=follow_imports)
         values = {name: _check_value(name, value) for name, value in given.items()}
         self._init(values)
 
@@ -214,7 +211,7 @@ class StarEntailment(Showable):
 
         if regimes:
             _check_combination(regimes, v["engine"], v["timeout"], v["cache"])
-        base, ont_imported = base_and_ontology(data_graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"], v["follow_imports"])
+        base, ont_imported = base_and_ontology(data_graph, v["ont_graph"], v["imports_loader"], v["follow_imports"])
         if not regimes and v["ont_graph"] is None:
             return base
         ontology = _cache.ontology_for(v["ont_graph"], ont_imported)
@@ -330,7 +327,6 @@ class StarEntailment(Showable):
             "timeout": v["timeout"],
             "cache": v["cache"],
             "imports_loader": None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
-            "ignore_imports": v["ignore_imports"],
             "follow_imports": v["follow_imports"],
         }
 
@@ -342,12 +338,12 @@ class StarEntailment(Showable):
             a["regimes"] == b["regimes"]
             and a["ont_graph"] is b["ont_graph"]
             and a["imports_loader"] is b["imports_loader"]
-            and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports", "follow_imports"))
+            and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "follow_imports"))
         )
 
     def __repr__(self) -> str:
         shown = [f"regimes={sorted(self.regimes)!r}"]
-        defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None, "follow_imports": True}
+        defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "follow_imports": True}
         shown += [f"{n}={self._values[n]!r}" for n, d in defaults.items() if self._values[n] != d]
         return f"StarEntailment({', '.join(shown)})"
 
@@ -369,7 +365,7 @@ def resolve(value: Any) -> StarEntailment:
             found = object.__new__(StarEntailment)
             names = ", ".join(sorted(r.rsplit("/", 1)[-1] for r in regimes)) or "no regime"
             found._init(
-                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None, "follow_imports": True},
+                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "follow_imports": True},
                 frozen=f"this is the shared default for {names}; make StarEntailment(...) to change settings",
             )
             _defaults[regimes] = found

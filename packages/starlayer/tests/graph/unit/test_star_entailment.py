@@ -67,7 +67,23 @@ class TestConstruction:
     def test_defaults(self):
         e = StarEntailment(RDFS)
         assert e.regimes == frozenset({RDFS.value})
-        assert (e.ont_graph, e.engine, e.timeout, e.cache, e.imports_loader, e.ignore_imports) == (None, "hermit", None, "auto", None, None)
+        assert (e.ont_graph, e.engine, e.timeout, e.cache, e.imports_loader, e.follow_imports) == (None, "hermit", None, "auto", None, True)
+
+    def test_there_are_seven_settings(self):
+        import copy
+        import pickle
+
+        from starlayer.graph.entailment.star_entailment import SETTINGS
+
+        assert SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
+        e = StarEntailment(RDFS, follow_imports=False)
+        assert list(e.to_dict()) == list(SETTINGS)  # to_dict and to_json: the seven, in order
+        assert list(json.loads(e.to_json())) == list(SETTINGS)
+        assert e == StarEntailment(RDFS, follow_imports=False) and e != StarEntailment(RDFS)
+        assert e.copy() == e and copy.copy(e) == e and copy.deepcopy(e) == e and e.copy(follow_imports=True) == StarEntailment(RDFS)
+        assert pickle.loads(pickle.dumps(e)) == e
+        with pytest.raises(AttributeError, match="no setting"):
+            e.imports_follow = True
 
     def test_no_regime_is_an_object_that_changes_nothing(self):
         e = StarEntailment()
@@ -123,8 +139,8 @@ class TestConstruction:
             StarEntailment(DIRECT, timeout="soon")
         with pytest.raises(TypeError, match="imports_loader"):
             StarEntailment(RDFS, imports_loader="a path")
-        with pytest.raises(TypeError, match="ignore_imports"):
-            StarEntailment(RDFS, ignore_imports="yes")
+        with pytest.raises(TypeError, match="follow_imports"):
+            StarEntailment(RDFS, follow_imports="yes")
 
     def test_unknown_keyword_is_refused(self):
         with pytest.raises(TypeError):
@@ -141,7 +157,7 @@ class TestAssignment:
         with pytest.raises(ValueError, match="Unsupported engine"):
             e.engine = "pellet"
         with pytest.raises(TypeError):
-            e.ignore_imports = 1
+            e.follow_imports = 1
         with raises_kind("unsupported"):
             e.regimes = "http://example.org/not-a-regime"
         with pytest.raises(AttributeError, match="no setting"):
@@ -175,7 +191,7 @@ class TestAssignment:
         assert (my.engine, my.timeout) == ("rustdl", 30) and my.regimes == frozenset({DIRECT.value})
         assert my.view(graph()) is not None
 
-    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("ignore_imports", True), ("imports_loader", lambda iri: None)])
+    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("follow_imports", False), ("imports_loader", lambda iri: None)])
     def test_changing_a_setting_clears_the_copies(self, builds, name, value):
         e, g = StarEntailment(RDFS), graph()
         e.view(g)
@@ -301,7 +317,7 @@ class TestValue:
         def loader(iri):
             return None
 
-        e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, ignore_imports=False, follow_imports=True)
+        e = StarEntailment([RL, RDFS], ont_graph=graph(), imports_loader=loader, follow_imports=True)
         expected = {
             "regimes": sorted([RL.value, RDFS.value]),
             "ont_graph": {"type": "StarGraph", "triples": 2},
@@ -309,7 +325,6 @@ class TestValue:
             "timeout": None,
             "cache": "auto",
             "imports_loader": loader.__qualname__,
-            "ignore_imports": False,
             "follow_imports": True,
         }
         assert e.to_dict() == expected
@@ -539,7 +554,7 @@ def importing(root: str, *iris: ox.NamedNode, **kw) -> StarGraph:
 
 
 class TestImports:
-    """#226: the object's ``follow_imports`` / ``imports_loader`` / ``ignore_imports`` govern the ontology's imports; the data graph's imports are the graph's own."""
+    """#226: the object's ``follow_imports`` / ``imports_loader`` govern the ontology's imports; the data graph's imports are the graph's own."""
 
     def test_all_or_nothing_before_any_reasoning(self, builds):
         data = importing("data", n("a"), n("b"), follow_imports=True)
@@ -581,26 +596,26 @@ class TestImports:
         assert has_animal(v) and (n("Dog"), SUB, n("Animal")) in set(v.triples())
         assert (n("Dog"), SUB, n("Animal")) not in set(data.triples())
 
-    def test_ignore_imports_loads_and_checks_nothing_of_the_ontology(self, builds):
+    def test_follow_imports_false_loads_and_checks_nothing_of_the_ontology(self, builds):
         ont = importing("ont", n("missing"))
         data = StarGraph()
-        assert StarEntailment(RDFS, ont_graph=ont, ignore_imports=True).view(data) is not None
+        assert StarEntailment(RDFS, ont_graph=ont, follow_imports=False).view(data) is not None
         with raises_kind("import"):
             StarEntailment(RDFS, ont_graph=ont).view(data)
 
-    def test_ignore_imports_on_the_object_does_not_reach_the_data_graph(self, builds):
+    def test_follow_imports_false_on_the_object_does_not_reach_the_data_graph(self, builds):
         data = importing("data", n("missing"), follow_imports=True)
         with raises_kind("import"):
-            StarEntailment(RDFS, ignore_imports=True).view(data)
-        data.ignore_imports = True  # the graph's own flag does
+            StarEntailment(RDFS, follow_imports=False).view(data)
+        data.follow_imports = False  # the graph's own flag does
         assert StarEntailment(RDFS).view(data) is not None
 
     def test_the_object_exposes_the_import_settings(self):
         def loader(iri):
             return None
 
-        e = StarEntailment(RDFS, imports_loader=loader, ignore_imports=True)
-        assert e.imports_loader is loader and e.ignore_imports is True and e.follow_imports is True
+        e = StarEntailment(RDFS, imports_loader=loader)
+        assert e.imports_loader is loader and e.follow_imports is True
         with pytest.raises(TypeError):
             StarEntailment(RDFS, follow_imports=None)
 

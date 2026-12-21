@@ -99,20 +99,20 @@ def _graphs():
     }
 
 
-def test_no_loader_unresolved_import_raises_unless_ignored():
+def test_no_loader_unresolved_import_raises_unless_not_followed():
     g = _app()
     with pytest.raises(ExecutionError, match="owl:imports") as exc:
         resolve_imports(g)
     assert exc.value.kind == "import"
     assert exc.value.unresolved == (V2,)
-    assert resolve_imports(g, ignore_imports=True) is g
+    assert resolve_imports(g, None, False) is g
 
 
 def test_a_non_iri_import_is_a_malformed_shapes_graph():
     g = _g('ex:A owl:imports "not an iri" .')
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="needs an IRI"):
         resolve_imports(g)
-    assert resolve_imports(g, ignore_imports=True) is g
+    assert resolve_imports(g, None, False) is g
 
 
 def test_locally_satisfied_import_needs_no_loader():

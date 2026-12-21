@@ -577,7 +577,7 @@ def _rename_blank_nodes(term, mapping: dict):
     return term
 
 
-def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, location: str | None = None, ignore_imports: bool = False) -> srl_ast.StarRuleSet:
+def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, location: str | None = None) -> srl_ast.StarRuleSet:
     """Return the *resolved* rule set (§4.5): ``ruleset`` with every ``IMPORTS``
     document read, recursively, and its rules and ``DATA`` merged in. The result
     has no imports left. ``ruleset`` itself is not changed.
@@ -601,10 +601,9 @@ def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, locati
             ``ExecutionError`` kind ``"import"``. It may raise to say the document cannot be read (wrapped, see below).
         location: The IRI ``ruleset`` was read from, if any. It counts as already
             imported, so a document that imports itself is not read again.
-        ignore_imports: Load nothing and check nothing: ``ruleset`` is returned as it is, imports and all.
 
     Returns:
-        A new ``StarRuleSet`` with ``imports == []`` (``ruleset`` itself with ``ignore_imports=True``).
+        A new ``StarRuleSet`` with ``imports == []`` (``ruleset`` itself when it has none).
 
     Raises:
         ExecutionError: (kind ``"import"``) If an import is not resolved (no loader, or it returned ``None``; the IRIs are
@@ -612,16 +611,16 @@ def resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader=None, *, locati
         FormatError: (kind ``"srl"``) If the loader returns text that is not a valid rule set.
         ExecutionError: (kind ``"rule"``) If the rules of the combined rule set cannot be ordered.
     """
-    return _resolve_imports(ruleset, imports_loader, location=location, check=True, ignore_imports=ignore_imports)
+    return _resolve_imports(ruleset, imports_loader, location=location, check=True)
 
 
-def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: str | None, check: bool, ignore_imports: bool = False,
+def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: str | None, check: bool,
                      collect: ImportProblems | None = None) -> srl_ast.StarRuleSet:
     """``resolve_imports``; ``check=False`` leaves the stratification of the combined rule set unchecked (``StarRuleSet`` does not check it).
     The adapter of the rule set's ``IMPORTS`` on the shared resolver (``starlayer.graph.imports``: its loader contract, its error): with ``collect``
     the unresolved ones are gathered there (the rule set is then returned as far as it was resolved, unchecked) for a caller that raises once for
     every kind of import."""
-    if ignore_imports or not ruleset.imports:
+    if not ruleset.imports:
         return ruleset
     visited: set[str] = {str(location)} if location else set()
     unresolved: list = []
@@ -691,9 +690,9 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
     """The ``ExecutionError`` (kind ``"import"``, ``unresolved`` the IRIs) for ``IMPORTS`` of a rule set that are not resolved."""
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
-        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass entailment=StarEntailment(imports_loader=...) "
+        f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass imports_loader=... "
         "(to StarRuleSet(), apply_rules(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
-        "resolve them once with srl.resolve_imports(ruleset, imports_loader=...), or set ignore_imports=True to run the rules of the document alone.",
+        "resolve them once with srl.resolve_imports(ruleset, imports_loader=...), or set follow_imports=False to run the rules of the document alone.",
         kind="import", context=f"IMPORTS {names}", unresolved=iris,
     )
 

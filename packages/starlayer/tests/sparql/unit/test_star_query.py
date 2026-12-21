@@ -158,7 +158,7 @@ class TestOntologyOptions:
         assert self._subjects(q, data) == {EX.alice.value}
         assert seen == ["http://example.org/org"]
 
-    def test_follow_imports_and_ignore_imports_govern_the_ontology_graphs_imports_only(self):
+    def test_follow_imports_governs_the_ontology_graphs_imports_only(self):
         import pytest
         from starlayer.errors import ExecutionError
 
@@ -168,8 +168,7 @@ class TestOntologyOptions:
         with pytest.raises(ExecutionError) as caught:
             q.query(data)
         assert caught.value.kind == "import"
-        for skip in ({"ignore_imports": True}, {"follow_imports": False}):
-            assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, **skip)), data) == set()
+        assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, follow_imports=False)), data) == set()
         # the data graph's own import is not read at all unless the graph follows it
         importing = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
         assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS), importing) == set()

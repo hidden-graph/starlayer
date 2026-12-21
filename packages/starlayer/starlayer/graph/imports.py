@@ -6,16 +6,18 @@ is *satisfied* when, after resolution, its IRI is a subject of at least one trip
 ontology of the ``starontology`` registry (``builtin_import_keys``), loaded by the caller's loader, or named by an ``owl:versionIRI`` of an
 ontology that is present. An import that is not satisfied raises ``ExecutionError`` kind ``"import"`` naming it, with the IRIs on
 ``error.unresolved``: there was no loader, it returned ``None``, or it returned a graph in which the IRI is not a subject. A loader that
-raises is wrapped (kind ``"import"``, the loader's exception as ``__cause__``). ``ignore_imports=True`` loads nothing and checks nothing.
+raises is wrapped (kind ``"import"``, the loader's exception as ``__cause__``). An owner that does not follow its imports (``follow_imports=False``) loads nothing and checks nothing.
 The library never retries: an application reads ``unresolved_imports(graph)`` and may call again with a loader that knows more. A graph
 is fetched at most once in one resolution and cycles end.
 
-**On the graph.** A graph carries its own import settings (``StarGraph(imports_loader=..., ignore_imports=...)``, the ``imports_loader`` and
-``ignore_imports`` properties), and every consumer asks the graph, once, through ``graph.resolved_imports()`` (``graph_imports`` for any graph
-object): the triples its ``owl:imports`` closure loads, cached per store and kept until the store is written to or the loader or flag
-changes. A per-call ``imports_loader=`` / ``ignore_imports=`` overrides the graph's setting for that
-call. ``ignore_imports`` is tri-state on the graph and on ``StarEntailment`` (``None`` unset, ``True``, ``False``): the effective value is the
-call's (the ``StarEntailment``'s) when it is not ``None``, else the graph's when it is not ``None``, else ``False``. Resolution is lazy: nothing is loaded until an operation that reads imports asks, and a loader is called at most once per cached
+**Who owns which imports (#226).** Four owners, each with its own ``follow_imports`` and its own loader, and no loader ever stands in for another: the
+DATA graph (``StarGraph(follow_imports=..., imports_loader=...)``, default ``False``, read through ``followed()``), the ONTOLOGY
+(``StarEntailment.follow_imports`` / ``imports_loader``, default ``True``), the SHAPES graph (``StarShaclProcessor``, default ``True``) and a rule
+set's ``IMPORTS`` (``StarRuleSet``, default ``True``). Skipping imports is ``follow_imports=False`` of the owner (there is no separate ignore flag).
+
+**On the graph.** The explicit accessor ``graph.resolved_imports()`` (``graph_imports`` for any graph object) returns the triples a graph's
+``owl:imports`` closure loads, cached per store and kept until the store is written to or the loader changes; it is an explicit call, so the graph's
+``follow_imports`` is not read, and a per-call ``imports_loader=`` overrides the graph's loader for that call. Resolution is lazy: nothing is loaded until an operation that reads imports asks, and a loader is called at most once per cached
 result. A cached result is not kept when resolution raises. The imports of a graph are not copied into it (a graph holds only what was
 added to it).
 
@@ -28,8 +30,8 @@ the import expected (``check_loaded``). The signature is read once per loader (`
 
 **All or nothing.** A call that reads several kinds of import gathers every one into one ``ImportProblems`` first (the data graph's, the ontology
 graph's, the shapes graph's, a rule set's ``IMPORTS``) and raises once (``ImportProblems.raise_if_any``) with every unresolved IRI on ``error.unresolved``,
-before any reasoning or evaluation; ``ignore_imports=True`` skips every kind. The loader a call uses is, in order: the call's own, the object's it was called
-on (processor, rule set, ``StarQuery``; they pass theirs as the call's), the graph's own, and for an ontology or shapes graph the data graph's.
+before any reasoning or evaluation; an owner that does not follow its imports contributes none. The loader of each kind is its owner's alone (the call's
+own keyword, else the processor's or rule set's for shapes and rules, the ``StarEntailment``'s for the ontology, the graph's for the data graph).
 """
 
 from __future__ import annotations
@@ -234,14 +236,14 @@ def _satisfied(g: Any, iri: Any, subjects: Any, versions: Any) -> bool:
 def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> ExecutionError:
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
-        f"owl:imports {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Give the graph an imports_loader (imports_loader= when "
-        f"it is made, or graph.imports_loader = ...) or pass {loader_name}= to this call, a loader that returns a graph "
-        "that has each of them as a subject, or set ignore_imports=True (on the graph or on the call) to skip them.",
+        f"owl:imports {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Give the object that owns them an imports_loader "
+        f"(the graph's, the StarShaclProcessor's or the StarEntailment's; or pass {loader_name}= to this call), a loader that returns a graph "
+        "that has each of them as a subject, or set follow_imports=False on the object that owns them to skip them.",
         kind="import", context=f"owl:imports {names}", unresolved=iris,
     )
 
 
-def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, ignore_imports: bool = False, *,
+def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, *,
                      view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
                      loader_name: str = "imports_loader", collect: ImportProblems | None = None) -> set[tuple[Any, Any, Any]]:
     """The one resolution every path calls: follow ``g``'s ``owl:imports`` transitively with ``imports_loader`` and return the triples that were
@@ -249,13 +251,10 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
 
     An import that is already satisfied (a subject of ``g`` or of what was loaded so far, a built-in ontology, a ``owl:versionIRI`` of a
     present ontology) never reaches the loader; one fetched once is not fetched again, and a versioned and an unversioned name of one
-    module are fetched once. Further imports are read from every ``owl:imports`` triple of a loaded graph. ``ignore_imports=True`` returns
-    ``set()`` and checks nothing. ``view`` turns a loader's result into a graph with ``triples(pattern)`` (default: as it is), ``malformed``
+    module are fetched once. Further imports are read from every ``owl:imports`` triple of a loaded graph. ``view`` turns a loader's result into a graph with ``triples(pattern)`` (default: as it is), ``malformed``
     builds the error for an ``owl:imports`` object that is not an IRI and ``loader_name`` is the name of the loader parameter in messages.
     With ``collect`` an unresolved import is added there (and what was loaded returned) instead of raising, so the caller can gather the other
     kinds of import before it raises once."""
-    if ignore_imports:
-        return set()
     fetched: set = set()
     canonical_seen: set = set()
     imported: set = set()
@@ -299,7 +298,7 @@ def resolve_or_raise(g: Any, imports_loader: Callable[[Any], Any | None] | None 
                     pending.append(o)
     missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, subjects, versions)), key=lambda i: i.value))
     if missing:
-        why = (f"no loader was given (neither {loader_name}= nor the graph's imports_loader)" if imports_loader is None
+        why = (f"no loader was given (no {loader_name} for these imports)" if imports_loader is None
                else f"{loader_name} returned no graph that has {'it' if len(missing) == 1 else 'them'} as a subject")
         error = _unresolved_error(missing, why, loader_name)
         if collect is None:
@@ -362,34 +361,30 @@ def clear_cached_imports(g: Any) -> None:
         version.imports.clear()
 
 
-def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, ignore_imports: bool | None = None, *,
+def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, *,
                   view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
-                  loader_name: str = "imports_loader", fallback_loader: Callable[..., Any] | None = None,
+                  loader_name: str = "imports_loader",
                   collect: ImportProblems | None = None, own_settings: bool = True) -> frozenset[tuple[Any, Any, Any]]:
     """The one accessor every consumer of ``g``'s ``owl:imports`` calls: the triples its import closure loads (``frozenset``, empty
     when nothing is imported; ``g`` itself is not changed and does not hold them), or ``ExecutionError`` kind ``"import"`` (see the
-    module docstring). ``imports_loader`` and ``ignore_imports`` override ``g.imports_loader`` / ``g.ignore_imports`` for this call (``None``:
-    the graph's own setting; a graph object that has none, for instance an engine view, has no loader and does not ignore). So the effective
-    ``ignore_imports`` is the call's (the ``StarEntailment``'s) when it is not ``None``, else the graph's when that is not ``None``, else ``False``.
+    module docstring). ``imports_loader`` overrides ``g.imports_loader`` for this call (``None``: the graph's own loader, when ``own_settings``; a graph
+    object that has none, for instance an engine view, has no loader). This function never reads ``follow_imports``: a caller that does not follow
+    its imports does not call it.
 
     A graph of a store (``StarGraph``, ``StarDataset``, an engine view) keeps the result per store, keyed by what it reads
-    (its graph, or the dataset and ``default_union``), the loader object and the flag, and valid while the store's write count
+    (its graph, or the dataset and ``default_union``) and the loader object, and valid while the store's write count
     (``execution/union.py``) is unchanged: a write made through this package, a ``parse``, ``clear`` or ``remove`` drops it; a write on a
     raw store reference does not (``union.touch()`` after it). A loader that returns different graphs later is not seen until then or
     ``clear_cached_imports``. ``view`` and ``malformed`` are the consumer's way of reading a loader's graph and of naming a malformed
-    ``owl:imports`` object; they are not part of the key. ``fallback_loader`` is the loader when neither the call nor ``g`` has one (the data
-    graph's, for an ontology or shapes graph). With ``collect`` an unresolved import is added there and nothing is kept, so the caller raises once
+    ``owl:imports`` object; they are not part of the key. With ``own_settings`` false the graph's own loader is not read (a shapes graph, an
+    ontology graph: the owner of the imports gives its loader). With ``collect`` an unresolved import is added there and nothing is kept, so the caller raises once
     for every kind (``ImportProblems``); the result is then what could be loaded."""
-    if imports_loader is None:
-        imports_loader = (getattr(g, "imports_loader", None) if own_settings else None) or fallback_loader
-    if ignore_imports is None and own_settings:
-        ignore_imports = getattr(g, "ignore_imports", None)  # unset on the graph too: not ignored
-    if ignore_imports:
-        return frozenset()
+    if imports_loader is None and own_settings:
+        imports_loader = getattr(g, "imports_loader", None)
     version = getattr(g, "_version", None)
     read = _read_key(g) if version is not None else None
     if read is None:
-        return frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name, collect=collect))
+        return frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=collect))
     key = (read, id(imports_loader) if imports_loader is not None else None)
     cache = _cache_of(version)
     with cache.lock:
@@ -399,7 +394,7 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
             cache.entries.move_to_end(key)
             return hit[2]
         problems = ImportProblems()
-        result = frozenset(resolve_or_raise(g, imports_loader, False, view=view, malformed=malformed, loader_name=loader_name, collect=problems))
+        result = frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=problems))
         if problems:
             if collect is None:
                 problems.raise_if_any()
@@ -413,13 +408,12 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
         return result
 
 
-def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, *, follow: bool = True,
+def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, *, follow: bool = True,
                      collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
     """The triples the ``owl:imports`` of an ``ont_graph`` load, read with ``imports_loader`` (``StarEntailment.imports_loader``; the ontology graph's own
-    loader and ``ignore_imports`` are not read, nor the data graph's). ``ont_graph`` is a graph or an iterable of triples, which counts only when it holds
-    an ``owl:imports`` triple. ``frozenset()`` for ``None``, nothing imported, ``follow=False`` (``StarEntailment.follow_imports``) or
-    ``ignore_imports=True``; ``collect`` as for ``graph_imports``."""
-    if ont_graph is None or not follow or ignore_imports:
+    loader and ``follow_imports`` are not read, nor the data graph's). ``ont_graph`` is a graph or an iterable of triples, which counts only when it holds
+    an ``owl:imports`` triple. ``frozenset()`` for ``None``, nothing imported, ``follow=False`` (``StarEntailment.follow_imports``); ``collect`` as for ``graph_imports``."""
+    if ont_graph is None or not follow:
         return frozenset()
     if not hasattr(ont_graph, "triples"):
         try:
@@ -432,25 +426,24 @@ def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None =
 
         ont_graph = core.StarGraph()
         ont_graph.extend(declared)
-    return graph_imports(ont_graph, imports_loader, False, collect=collect, own_settings=False)
+    return graph_imports(ont_graph, imports_loader, collect=collect, own_settings=False)
 
 
-def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | None = None, mode: str = "full", target_graph: Any = None,
-                    ignore_imports: bool | None = None) -> Any:
+def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | None = None, mode: str = "full", target_graph: Any = None) -> Any:
     """Follow the graph's ``owl:imports`` transitively and merge the result. ``mode`` is "full" (a new graph: self plus the
     imports), "delta" (a new graph with only the triples self lacks) or "in-place" (add the delta to self). Cycles and a
     versioned/unversioned pair of the same module are fetched once.
 
     Every declared import must be resolved or the call raises (``resolve_or_raise``): ``ExecutionError`` kind ``"import"`` for an import
     that is not a subject of the graph after loading (no ``imports_loader``, one that returns ``None`` or a graph without it, with the IRIs on
-    ``error.unresolved``), the same kind wrapping a loader's own exception; ``ignore_imports=True`` returns the graph's own triples as they are.
-    ``imports_loader`` and ``ignore_imports`` override the graph's own ``imports_loader`` / ``ignore_imports`` for this call (``graph_imports``)."""
+    ``error.unresolved``), the same kind wrapping a loader's own exception. The call is explicit, so the graph's ``follow_imports`` is not read; ``imports_loader`` overrides the
+    graph's own ``imports_loader`` for this call (``graph_imports``)."""
     if mode not in VALID_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_MODES)}, got {mode!r}")
     if mode == "in-place" and target_graph is not None:
         raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
 
-    all_imported = graph_imports(g, imports_loader, ignore_imports)
+    all_imported = graph_imports(g, imports_loader)
 
     delta = set(all_imported) - set(g.triples())
     if mode == "in-place":
@@ -468,7 +461,7 @@ def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | Non
     if target_graph is None:
         from starlayer.graph.core import StarGraph
 
-        target_graph = StarGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, follow_imports=getattr(g, 'follow_imports', False))
+        target_graph = StarGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, follow_imports=getattr(g, 'follow_imports', False))
     elif not (hasattr(target_graph, "extend") and hasattr(target_graph, "store")):
         raise TypeError(f"resolve_imports() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     target_graph.extend(list(g.triples()) + list(delta))

@@ -72,10 +72,10 @@ def without_value(widgets):
     return {row.property_shapes[0]: row.default_widget for row in widgets.values()}
 
 
-def select_widget(*, property_shape, value_node=None, data_graph=None, shapes_graph, scoring_graph=None, role, implemented=EVERY_WIDGET, shift=True):
+def select_widget(*, property_shape, value_node=None, data_graph=None, shapes_graph, scoring_graph=None, role, implemented=EVERY_WIDGET, shift=True, **extra):
     """The widget of one property shape for one value (the field's ``default_widget`` without one): what ``select_widgets`` gives for it."""
     row = select_widgets(
         property_shape=property_shape, value_node=value_node, data_graph=data_graph, shapes_graph=shapes_graph,
-        scoring_graph=scoring_graph, role=role, implemented=implemented, shift=shift,
+        scoring_graph=scoring_graph, role=role, implemented=implemented, shift=shift, **extra,
     )[property_shape]
     return row.value_widgets.get(value_node, row.default_widget) if value_node is not None else row.default_widget

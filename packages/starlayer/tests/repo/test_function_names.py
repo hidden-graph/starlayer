@@ -319,11 +319,15 @@ def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the seven
-# settings it carries (stages 2 and 3 of docs/working/star-entailment-object-design-2026-12-16.md; no aliases).
+# Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the settings it
+# carries (stages 2 and 3 of docs/working/star-entailment-object-design-2026-12-16.md; no aliases). #226 stage 2: the settings are seven
+# (``imports_loader`` and ``follow_imports`` govern the ONTOLOGY's imports), and the calls that read a SHAPES graph or a rule set take
+# ``imports_loader=`` / ``follow_imports=`` of their own for the imports of that graph or rule set (``SHAPES_IMPORT_CALLS``), never the entailment's.
 
-STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports")
+STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
 REMOVED_SETTINGS = STANDARD_ENTAILMENT_OPTIONS[1:]
+OBJECT_ONLY_SETTINGS = ("ont_graph", "engine", "timeout", "cache")  # no call takes these
+IMPORT_KEYWORDS = ("imports_loader", "follow_imports")  # the shapes graph's / the rule set's own, on the calls of SHAPES_IMPORT_CALLS
 
 
 def _accepted_names(func):
@@ -360,13 +364,55 @@ def _applying_signatures():
     return [*graph_side, processor, *functions, *methods, *rule_set]
 
 
+def _shapes_import_calls():
+    """Every call that reads the imports of a shapes graph or a rule set (#226 stage 2): the SHACL functions and processor methods that resolve
+    the shapes graph, the processor, the rule set and its methods."""
+    import starlayer.shacl as shacl
+    from starlayer.sparql import StarRuleSet
+
+    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
+    methods = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")
+    return [
+        shacl.StarShaclProcessor,
+        *[getattr(shacl, name) for name in names],
+        *[getattr(shacl.StarShaclProcessor, name) for name in methods],
+        StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan, StarRuleSet.check,
+    ]
+
+
+SHAPES_IMPORT_CALLS = _shapes_import_calls()
+#: calls that read a shapes graph but apply no regime: they take the imports keywords and no ``entailment=``
+NO_REGIME_CALLS = ("close_shape", "derive_shape")
+
+
 @pytest.mark.parametrize("func", _applying_signatures(), ids=lambda f: getattr(f, "__qualname__", repr(f)))
-def test_every_entailment_applying_signature_takes_entailment_and_none_of_the_six_settings(func):
+def test_every_entailment_applying_signature_takes_entailment_and_none_of_the_object_settings(func):
     names = _accepted_names(func)
-    assert "entailment" in names, func.__qualname__
-    present = [n for n in REMOVED_SETTINGS if n in names]
-    assert not present, f"{func.__qualname__} still takes {present}"
+    if getattr(func, "__name__", "") not in NO_REGIME_CALLS:
+        assert "entailment" in names, func.__qualname__
+    else:
+        assert "entailment" not in names, func.__qualname__  # no regime applies to a shapes graph read as it is
+    forbidden = [n for n in (OBJECT_ONLY_SETTINGS if func in SHAPES_IMPORT_CALLS else REMOVED_SETTINGS) if n in names]
+    assert not forbidden, f"{func.__qualname__} still takes {forbidden}"
     assert not {"recompute", "inference"} & names, func.__qualname__
+
+
+@pytest.mark.parametrize("func", SHAPES_IMPORT_CALLS, ids=lambda f: getattr(f, "__qualname__", repr(f)))
+def test_every_call_that_reads_a_shapes_graph_or_a_rule_set_takes_its_own_import_keywords(func):
+    names = _accepted_names(func)
+    assert set(IMPORT_KEYWORDS) <= names, (func.__qualname__, sorted(set(IMPORT_KEYWORDS) - names))
+
+
+def test_the_object_less_calls_have_no_entailment_parameter_and_ignore_imports_is_gone_from_every_signature():
+    import inspect
+
+    import starlayer.shacl as shacl
+
+    for name in NO_REGIME_CALLS:
+        assert "entailment" not in inspect.signature(getattr(shacl, name)).parameters
+    assert "entailment" not in inspect.signature(shacl.StarShaclProcessor.close_shape).parameters
+    for func in [*_applying_signatures(), *SHAPES_IMPORT_CALLS]:
+        assert "ignore_imports" not in _accepted_names(func), func
 
 
 def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_query():
@@ -374,7 +420,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
     from starlayer.sparql import StarQuery
 
     g = StarGraph()
-    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True, "follow_imports": True}
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "follow_imports": True}
     for name, value in values.items():
         with pytest.raises(TypeError, match=name):
             g.query("ASK { ?s ?p ?o }", **{name: value})
@@ -401,7 +447,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
     from starlayer.sparql import StarRuleSet
 
     shapes, data = StarGraph(), StarGraph()
-    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True, "follow_imports": True}
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "ignore_imports": True}  # (imports_loader and follow_imports are the shapes graph's and rule set's own, #226)
     processor = StarShaclProcessor(shapes)
     rules = StarRuleSet(RULES)
     ds = StarDataset()

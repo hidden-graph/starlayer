@@ -237,7 +237,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     ``owl:imports`` closure loads (loaded with ``g``'s own ``imports_loader``; every import must be resolved or the call raises ``ExecutionError``
     kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved``); with it false no import of ``g`` is read, with or
     without a regime, and no loader is needed. The object cannot change this. The ``owl:imports`` of the object's ``ont_graph`` are followed when
-    the object's ``follow_imports`` is true, with its ``imports_loader`` (``ignore_imports=True`` loads nothing). The ``ont_graph`` is
+    the object's ``follow_imports`` is true, with its ``imports_loader`` (``follow_imports=False`` loads nothing). The ``ont_graph`` is
     an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result (the other
     actions read it as part of the base graph; ``infer()`` returns only triples that are not in it); neither are the imported triples.
 
@@ -278,7 +278,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
 
     from starlayer.graph.followed import base_and_ontology
 
-    base, ont_imported = base_and_ontology(g, ont_graph, settings.imports_loader, settings.ignore_imports, settings.follow_imports)  # every import, before any reasoning
+    base, ont_imported = base_and_ontology(g, ont_graph, settings.imports_loader, settings.follow_imports)  # every import, before any reasoning
     reasoned = _reasoned(base, ont_graph, ont_imported)
     if mode == "in-place":
         if target_graph is not None:

@@ -118,8 +118,8 @@ def test_defaults():
     options = StarEntailment()
     assert (options.regimes, options.engine, options.timeout, options.cache) == (frozenset(), "hermit", None, "auto")
     loader = lambda iri: None  # noqa: E731
-    kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=loader, ignore_imports=True)
-    assert kept.imports_loader is loader and kept.ignore_imports is True and kept.ont_graph == []
+    kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=loader, follow_imports=False)
+    assert kept.imports_loader is loader and kept.follow_imports is False and kept.ont_graph == []
 
 
 # ---- (b) the "(check)" claims of the design document, as today's behaviour ----------------------------------------------
@@ -148,9 +148,7 @@ def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_only_when_the_gr
         StarRuleSet(RULES).apply_rules(_importing(graph_loader, follow_imports=True), entailment=None)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
     assert calls == [n("lib")]
-    with pytest.raises(ExecutionError):  # the object's ignore_imports does not skip the data graph's imports
-        StarRuleSet(RULES).apply_rules(_importing(graph_loader, follow_imports=True), entailment=StarEntailment(None, ignore_imports=True))
-    with pytest.raises(ExecutionError):  # nor does its follow_imports=False
+    with pytest.raises(ExecutionError):  # the object's follow_imports=False does not skip the data graph's imports
         StarRuleSet(RULES).apply_rules(_importing(graph_loader, follow_imports=True), entailment=StarEntailment(None, follow_imports=False))
 
 
@@ -206,7 +204,7 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
         with pytest.raises(ExecutionError):
             g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=StarEntailment(regime, ont_graph=ont, imports_loader=loader))
     assert set(calls) == {n("missing")}
-    inferred = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True))
+    inferred = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))
     assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
 
 

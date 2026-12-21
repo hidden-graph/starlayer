@@ -267,9 +267,9 @@ def _property_shape_predicates(graph: Any, prop: Any) -> set:
     return found
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, ignore_imports: bool | None = None) -> Any:
-    """A copy of ``shapes_graph`` (with its ``owl:imports`` resolved: its own settings, overridden for the call by ``imports_loader`` /
-    ``ignore_imports``; the copy then holds the imported shapes too) in which ``shape`` and the shapes it reaches through ``sh:node``,
+def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+    """A copy of ``shapes_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and
+    not read with false; the copy then holds the imported shapes too) in which ``shape`` and the shapes it reaches through ``sh:node``,
     ``sh:qualifiedValueShape`` and the members of ``sh:and`` / ``sh:or`` / ``sh:xone`` are ``sh:closed true`` with no
     ``sh:ignoredProperties`` of their own, except what ``extract_subgraph`` adds: ``rdf:type`` where a class target,
     ``sh:class`` or class-typed shape is involved, and the predicates of ``sh:targetSubjectsOf``. Shapes reached only
@@ -280,10 +280,10 @@ def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any = None, ig
         raise ValueError("close_shape() needs a bound shapes graph")
     from starlayer.shacl.engine.imports import resolve_imports
 
-    shapes_graph = resolve_imports(engine_view(shapes_graph, "shapes graph"), imports_loader, ignore_imports)
+    shapes_graph = resolve_imports(engine_view(shapes_graph, "shapes graph"), imports_loader, True if follow_imports is None else follow_imports)
     shape = to_engine(shape)
     result = new_graph(shapes_graph)
-    result.imports_loader, result.ignore_imports = getattr(shapes_graph, "imports_loader", None), getattr(shapes_graph, "ignore_imports", False)
+    result.imports_loader = getattr(shapes_graph, "imports_loader", None)
     result.extend(list(shapes_graph.triples((None, None, None))))
 
     to_close: set = set()

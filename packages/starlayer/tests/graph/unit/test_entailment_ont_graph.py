@@ -221,9 +221,9 @@ def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_gra
     assert has(out, f"{EX}alice", f"{EX}described", "D")
     assert not holds_ontology(out)
     # the entailment object cannot switch it off
-    off = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False, ignore_imports=True)).apply_rules(data_graph=data)
+    off = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False)).apply_rules(data_graph=data)
     assert has(off, f"{EX}alice", f"{EX}described", "D")
-    data.ignore_imports = True  # the graph's own flag does
+    data.follow_imports = False  # the graph's own flag does
     skipped = rules.apply_rules(data_graph=data)
     assert not has(skipped, f"{EX}alice", f"{EX}described", "D")
 

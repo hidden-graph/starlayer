@@ -969,6 +969,8 @@ def select_widgets(
     per: Literal["node", "shape"] = "node",
     implemented: Any = EVERY_WIDGET,
     entailment: Any = None,
+    imports_loader: Any = None,
+    follow_imports: bool = True,
 ) -> WidgetSelection:
     """Select the ``shui:editor`` / ``shui:viewer`` widget for each field of ``node_shape`` (its own ``sh:property`` list), or for one field of it, for
     the given ``role`` (``"editor"`` or ``"viewer"``). ``node_shape`` is required. One field is named by ``path=`` (a result key, a field's ``path``
@@ -1036,10 +1038,11 @@ def select_widgets(
     the widget of one value). ``choice.needs_data`` False means one answer (``choice.widget_without_data``) serves every value. ``focus_node``,
     ``value_node`` and ``data_graph`` are not accepted with ``per="shape"``.
 
-    **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are resolved (the imported triples count as part of each graph)
-    and those of ``data_graph`` are checked, as for ``validate()``: each graph's own ``imports_loader`` / ``ignore_imports``, which the
-    ``imports_loader`` and ``ignore_imports`` of ``entailment`` (a ``StarEntailment``, or a regime or iterable of them, ``None`` for none) override for
-    this call; an import that is not resolved raises ``ExecutionError`` kind ``"import"``.
+    **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are followed when ``follow_imports`` is true (the default), with
+    ``imports_loader`` (the shapes graph's own loader: no other stands in for it; the imported triples count as part of each graph), and not read,
+    with nothing raised, when it is false. Those of ``data_graph`` are its own (checked when its own ``follow_imports`` is true, with its own
+    loader), and those of the ``entailment`` object's ontology graph its own (``StarEntailment.follow_imports`` / ``imports_loader``); an import
+    that is not resolved raises ``ExecutionError`` kind ``"import"``.
     """
     if per not in ("node", "shape"):
         raise ValueError("per must be 'node' or 'shape'")
@@ -1062,16 +1065,14 @@ def select_widgets(
     from starlayer.shacl.engine.imports import resolve_imports
 
     settings = star_entailment.resolve(entailment)
-    imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
     problems = ImportProblems()  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
-    data_loader = getattr(data_graph, "imports_loader", None)
-    shapes = resolve_imports(b.shapes_graph, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
+    shapes = resolve_imports(b.shapes_graph, imports_loader, follow_imports, collect=problems)
     if b.scoring_graph is None:
         extra = None
     else:
         group = b.scoring_graph if isinstance(b.scoring_graph, tuple) else (b.scoring_graph,)
         extra = tuple(
-            shapes if g is b.shapes_graph else resolve_imports(g, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
+            shapes if g is b.shapes_graph else resolve_imports(g, imports_loader, follow_imports, collect=problems)
             for g in group
         )
     if data_graph is not None:

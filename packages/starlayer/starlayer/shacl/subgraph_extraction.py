@@ -122,6 +122,8 @@ def extract_subgraph(
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
+    imports_loader: Any | None = None,
+    follow_imports: bool | None = None,
 ) -> Any:
     """Returns the subgraph covered by one shape+focus_node pair, or by
     every real entry point a whole shapes graph declares.
@@ -154,8 +156,11 @@ def extract_subgraph(
             every real target of each candidate shape (declared and implicit targets).
         entailment: A ``StarEntailment``, or an ``ENTAILMENT.*`` regime IRI or an iterable of them (the shared default object of that regime
             set). The object carries the ontology graph feeding entailment, the OWL-Direct reasoner and its time limit, when the kept entailed copy is
-            made again, and the ``imports_loader`` / ``ignore_imports`` that resolve the ``owl:imports`` of the data, shapes and ontology graphs as for
-            ``validate()`` (or ``ExecutionError`` kind ``"import"``; each graph's own settings are the fallback).
+            made again, and the ``imports_loader`` / ``follow_imports`` that resolve the ontology graph's ``owl:imports`` only.
+        imports_loader: The loader of the shapes graph's ``owl:imports`` (the data graph's when it is its own shapes graph); no other loader stands in for it.
+            An import not resolved is ``ExecutionError`` kind ``"import"``.
+        follow_imports: Whether the shapes graph's ``owl:imports`` are followed (``None``: true, with ``imports_loader``); false reads none and raises nothing.
+            The data graph's imports are its own (its ``follow_imports`` and ``imports_loader``).
         include_targets: Also return the triples that make each focus node a target of its shape
             (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` /
             ``sh:targetObjectsOf``: the triples with that predicate). The Shape Fragments paper includes them
@@ -178,4 +183,6 @@ def extract_subgraph(
         focus_node=focus_node,
         entailment=entailment,
         include_targets=include_targets,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )

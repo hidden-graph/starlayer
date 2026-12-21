@@ -24,7 +24,6 @@ from build_meta_shapes import (
 )
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor
 from starlayer.shacl.meta_shapes import (
     load_meta_shapes_graph,
@@ -378,7 +377,7 @@ def test_data_graph_owl_imports_without_ontology_type_is_an_info_note_that_does_
     """Mirrors the official draft's own shsh:DataGraphImportsShape (Info severity): a note, in the meta check's report, that does not
     make the shapes graph invalid (decision 2026-11-28).
 
-    ignore_imports=True: the owl:imports here is incidental probe data, not a genuine cross-module dependency."""
+    follow_imports=False: the owl:imports here is incidental probe data, not a genuine cross-module dependency."""
     shapes = Graph()
     shapes.parse(
         data="""
@@ -391,7 +390,7 @@ def test_data_graph_owl_imports_without_ontology_type_is_an_info_note_that_does_
     outcome = meta_validate(shapes)
     assert outcome.conforms is True
     assert "Info" in outcome.report_text
-    _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", entailment=StarEntailment(ignore_imports=True))
+    _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", follow_imports=False)
 
 
 def test_data_graph_with_owl_ontology_type_passes() -> None:
@@ -402,7 +401,7 @@ def test_data_graph_with_owl_ontology_type_passes() -> None:
         @prefix owl: <http://www.w3.org/2002/07/owl#> .
         ex:MyDataGraph a sh:DataGraph, owl:Ontology ; owl:imports ex:Other .
         """,
-        entailment=StarEntailment(ignore_imports=True),
+        follow_imports=False,
     )
 
 

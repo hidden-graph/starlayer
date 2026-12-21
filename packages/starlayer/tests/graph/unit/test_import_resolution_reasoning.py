@@ -60,7 +60,7 @@ def test_rdf_and_rdfs_entailment_resolve_the_imports_of_a_following_graph(regime
     with pytest.raises(ExecutionError) as caught:
         g.infer(regime)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
-    g.ignore_imports = True  # the graph's own flag skips them
+    g.follow_imports = False  # the graph's own flag skips them
     assert g.infer(entailment=StarEntailment(regime)) is not None
 
 
@@ -130,16 +130,17 @@ def test_the_entailment_object_cannot_change_the_graphs_imports():
     result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=other))  # the object's loader is the ontology's, not the data graph's
     assert (n("fido"), RDF_TYPE, n("Animal")) in result and (n("rex"), RDF_TYPE, n("Animal")) not in result
     assert other.calls == []
-    g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True, follow_imports=False))  # nor skip them
+    g.infer(entailment=StarEntailment(OWL_RL, follow_imports=False))  # nor skip them
     assert loader.calls == [n("a")]
     unresolved, _ = _dog_world()
     with pytest.raises(ExecutionError):
-        unresolved.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True, follow_imports=False, imports_loader=loader))
+        unresolved.infer(entailment=StarEntailment(OWL_RL, follow_imports=False, imports_loader=loader))
 
 
-def test_a_graph_that_ignores_its_imports_skips_the_step():
+def test_a_graph_that_does_not_follow_its_imports_skips_the_step():
     pytest.importorskip("owlrl")
-    g, _ = _dog_world(ignore_imports=True)
+    g, _ = _dog_world()
+    g.follow_imports = False
     assert g.infer(OWL_RL) is not None
     assert g.query("ASK { ?s ?p ?o }", entailment=OWL_RL).askAnswer is True
 

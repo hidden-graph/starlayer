@@ -241,10 +241,10 @@ def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[QueryProb
     return sorted(found, key=lambda problem: problem.message)
 
 
-def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, settings: Any) -> QueryCheck:
+def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: Any = None, follow_imports: bool = True) -> QueryCheck:
     """``StarRuleSet.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
-    declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``settings`` the ``StarEntailment``
-    whose loader resolves the ``IMPORTS``. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""
+    declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``imports_loader`` the rule set's (or
+    the call's) loader that resolves the ``IMPORTS`` when ``follow_imports`` is true. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""
     from starlayer.graph.imports import ImportProblems
 
     from . import srl, srl_eval, srl_semantic_checks
@@ -266,18 +266,18 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
                 return QueryCheck(None, (*problems, QueryProblem(kind, "error", error.why, error.line, error.col)))
             problems.append(QueryProblem("prefix", "warning", error.why, error.line, error.col))
             declared[match[1]] = f"{_PLACEHOLDER_NAMESPACE}{match[1]}/"
-    if parsed.imports and settings.ignore_imports:
+    if parsed.imports and not follow_imports:
         parsed = parsed._copy(imports=[])
     elif parsed.imports and not problems:  # the names in an IMPORTS may be among the undeclared prefixes: nothing is loaded for a placeholder
         gathered = ImportProblems()
         try:
-            parsed = parsed._with_imports_resolved(settings.imports_loader, False, collect=gathered)
+            parsed = parsed._with_imports_resolved(imports_loader, True, collect=gathered)
         except (ExecutionError, FormatError) as error:  # a loader that raises, or text that is no rule set
             if isinstance(error, ExecutionError):
                 reraise_unless(error, "import")
             problems.append(QueryProblem("imports", "warning", " ".join(str(error).split())))
             parsed = parsed._copy(imports=[])
-        why = "no imports_loader was given" if settings.imports_loader is None else "the imports_loader returned no rule set for it"
+        why = "no imports_loader was given" if imports_loader is None else "the imports_loader returned no rule set for it"
         problems.extend(QueryProblem("imports", "warning", f"IMPORTS <{iri.value}> is not resolved: {why}") for iri in gathered.unresolved)
     problems.extend(
         QueryProblem("srl", "error", srl_semantic_checks._describe(issue)) for issue in srl_semantic_checks._check_ruleset(parsed)

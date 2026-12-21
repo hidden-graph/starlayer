@@ -39,16 +39,12 @@ import pyoxigraph as ox
 
 from starlayer.errors import ExecutionError
 from starlayer.graph import terms
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.graph.namespaces import DCTERMS, RDFS, SH
 from starlayer.shacl.engine import xsd_values
 from starlayer.shacl.engine.terms import engine_view, to_engine
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.shapes_graphs import referenced_shapes
 from starlayer.shacl.validator import validate
-
-#: the self-checks read the shapes and data as they are: nothing they import is part of the derivation
-_NO_IMPORTS = StarEntailment(ignore_imports=True)
 
 _XSD = "http://www.w3.org/2001/XMLSchema#"
 _SH_NS = "http://www.w3.org/ns/shacl#"
@@ -367,7 +363,7 @@ def _check_view(shapes: Any, data: Any, shape_node: Any, target: _Target) -> Any
 
 
 def _self_check(data: Any, shapes: Any, shape_node: Any, target: _Target) -> None:
-    result = validate(data, shacl_graph=_check_view(shapes, data, shape_node, target), entailment=_NO_IMPORTS)
+    result = validate(data, shacl_graph=_check_view(shapes, data, shape_node, target), follow_imports=False)
     if result.conforms:
         return
     raise ExecutionError(
@@ -581,7 +577,7 @@ def _violated_values(
     for keep in values:
         probe = view.empty_like() if hasattr(view, "empty_like") else type(view)()
         probe.extend(t for t in view.triples((None, None, None)) if not (t[0] == source and t[1] == pred and t[2] != keep))
-        report = validate(data, shacl_graph=probe, entailment=_NO_IMPORTS, build="graph").report_graph
+        report = validate(data, shacl_graph=probe, follow_imports=False, build="graph").report_graph
         if any(v["component"] == component and v["source_shape"] == source for v in _iter_violations(report)):
             broken.append(keep)
     return broken or values
@@ -713,7 +709,7 @@ def _derive_with_template(
 
     specs = Plan(working).components()
     changes = _Changes()
-    detect = validate(data, shacl_graph=_check_view(working, data, shape_node, target), entailment=_NO_IMPORTS, build="graph")
+    detect = validate(data, shacl_graph=_check_view(working, data, shape_node, target), follow_imports=False, build="graph")
     seen: set[tuple[Any, Any]] = set()
     violations = sorted(
         (v for v in _iter_violations(detect.report_graph) if v["source_shape"] is not None and v["component"] is not None),
@@ -807,7 +803,8 @@ def derive_shape(
     ignored_properties: Any = None,
     use_default_ignored_properties: bool = True,
     include_subclasses: bool = True,
-    entailment: Any = None,
+    imports_loader: Any = None,
+    follow_imports: bool = True,
 ) -> Any:
     """Derive one closed ``sh:NodeShape`` from the data: a StarLayer feature, not part of SHACL. It exists so that a shape can be
     started from the data that is already there and then edited, instead of written from nothing. Returns a new
@@ -858,10 +855,11 @@ def derive_shape(
     ``include_subclasses=False`` the shape still targets subclass instances under SHACL's rules, so validating it by hand reports
     those that have other properties.
 
-    The ``owl:imports`` of ``template_graph`` (the shapes graph here) are resolved, so a template shape may reference shapes it imports, and
-    those of ``graph`` are checked, as for ``validate()`` (each graph's own ``imports_loader`` / ``ignore_imports``; those of ``entailment``, a
-    ``StarEntailment``, override them for this call: only its imports settings are read, since the shape is derived from the data as it is, so no
-    regime applies). The data graph's imported triples are not part of the data the shape is derived from.
+    The ``owl:imports`` of ``template_graph`` (the shapes graph here) are followed when ``follow_imports`` is true (the default), with ``imports_loader``
+    (the template's own loader; no other loader stands in for it), so a template shape may reference shapes it imports; with ``follow_imports=False``
+    they are not read and raise nothing. Those of ``graph`` (the data) are its own: followed when its own ``follow_imports`` is true, with its own
+    loader. No regime applies, since the shape is derived from the data as it is. The data graph's imported triples are part of the data the shape is
+    derived from when the graph follows them.
 
     Raises:
         ExecutionError: (kind ``"import"``) An ``owl:imports`` of ``graph`` or ``template_graph`` is not resolved.
@@ -871,13 +869,10 @@ def derive_shape(
         TypeError: a term is an rdflib term or of a kind the argument does not take, or a graph is not a StarLayer graph.
     """
     data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph")
-    from starlayer.graph.entailment import star_entailment
     from starlayer.graph.imports import ImportProblems
     from starlayer.graph.followed import followed
     from starlayer.shacl.engine.imports import resolve_imports
 
-    settings = star_entailment.resolve(entailment)
-    imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
     problems = ImportProblems()  # the data graph's and the template's imports: one error for both
     data = followed(data, collect=problems)  # the graph's own imports, when it follows them
     shape_term = None if shape is None else _as_term(shape, "shape", allowed=(ox.NamedNode,))
@@ -891,8 +886,8 @@ def derive_shape(
         if shape_term is None:
             raise ValueError("derive_shape() with template_graph= needs shape=, the IRI of the shape in template_graph to update")
         template = resolve_imports(
-            engine_view(normalize_to_starlayer_graph(template_graph, name="template_graph"), "template_graph"), imports_loader, ignore_imports,
-            fallback_loader=getattr(data, "imports_loader", None), collect=problems,
+            engine_view(normalize_to_starlayer_graph(template_graph, name="template_graph"), "template_graph"), imports_loader, follow_imports,
+            collect=problems,
         )
         problems.raise_if_any()
         target = _template_target(template, shape_term, include_subclasses)

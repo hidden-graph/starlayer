@@ -1,7 +1,6 @@
 """``StarRuleSet`` on the common entailment path (stage 3 of the star-entailment design): ``entailment=`` is the one ``StarEntailment`` (or the
 shorthand for one) that holds the regimes and every other setting, bound and replaced as a whole per call, the regime applied through
-``StarEntailment.view`` (the kept copy shared with ``query()`` and SHACL), every import gathered and raised once through the object's one
-loader, and ``infer()`` agreeing with the rule set on what a regime entails."""
+``StarEntailment.view`` (the kept copy shared with ``query()`` and SHACL), every import gathered and raised once (each by its owner, with its own loader), and ``infer()`` agreeing with the rule set on what a regime entails."""
 
 from __future__ import annotations
 
@@ -66,17 +65,18 @@ class TestOptionsBoundAndOverridden:
     def test_the_entailment_object_is_bound_and_shown_nested(self):
         loader = lambda iri, **_: None  # noqa: E731
         ont = _animals()
-        settings = StarEntailment(OWL_RL, ont_graph=ont, engine="hermit", timeout=None, cache="no-refresh", imports_loader=loader, ignore_imports=True)
+        settings = StarEntailment(OWL_RL, ont_graph=ont, engine="hermit", timeout=None, cache="no-refresh", imports_loader=loader, follow_imports=False)
         rules = StarRuleSet(SEEN, entailment=settings)
         shown = rules.to_dict()
         assert rules.entailment is settings
         assert shown["entailment"] == {
             "regimes": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
-            "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"], "ignore_imports": True,
-            "follow_imports": True,
+            "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"],
+            "follow_imports": False,
         }
         assert shown["entailment"]["imports_loader"].endswith("<lambda>")
-        assert not {"ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports"} & set(shown)  # no flat keys any more
+        assert not {"ont_graph", "engine", "timeout", "cache"} & set(shown)  # no flat keys any more (``imports_loader`` and ``follow_imports`` are the rule set's own)
+        assert shown["follow_imports"] is True and shown["imports_loader"] is None
         assert json.loads(rules.to_json()) == shown
 
     def test_a_bare_regime_shows_the_same_nested_shape_and_is_the_shared_default(self):
@@ -89,10 +89,11 @@ class TestOptionsBoundAndOverridden:
         rules = StarRuleSet(SEEN)
         assert rules.entailment is star_entailment.resolve(None)
         settings = rules.entailment
-        assert (settings.regimes, settings.ont_graph, settings.timeout, settings.ignore_imports) == (frozenset(), None, None, None)
+        assert (settings.regimes, settings.ont_graph, settings.timeout, settings.follow_imports) == (frozenset(), None, None, True)
         assert (settings.engine, settings.cache, settings.imports_loader) == ("hermit", "auto", None)
         assert rules.to_dict()["entailment"] == StarEntailment().to_dict()
-        assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"))
+        assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout", "cache"))
+        assert (rules.imports_loader, rules.follow_imports) == (None, True)  # the rule set's own, for its IMPORTS
 
     def test_the_entailment_attribute_can_be_assigned_a_shorthand_or_an_object(self):
         rules = StarRuleSet(SEEN)
@@ -130,9 +131,20 @@ class TestOptionsBoundAndOverridden:
         StarEntailment(ENTAILMENT.RDFS, engine="rustdl", timeout=5)  # ignored without OWL-Direct, not an error
         with pytest.raises(ValueError, match="cache must be one of"):
             StarEntailment(cache="bogus")
-        for name in ("ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"):
+        for name in ("ont_graph", "engine", "timeout", "cache"):
             with pytest.raises(TypeError, match=name):
                 StarRuleSet(SEEN, **{name: None})
+        with pytest.raises(TypeError, match="imports_loader"):
+            StarRuleSet(SEEN, imports_loader="a path")
+        with pytest.raises(TypeError, match="follow_imports"):
+            StarRuleSet(SEEN, follow_imports="yes")
+        with pytest.raises(TypeError, match="follow_imports"):
+            StarRuleSet(SEEN, follow_imports=None)
+        rules = StarRuleSet(SEEN)
+        with pytest.raises(TypeError, match="follow_imports"):
+            rules.follow_imports = 1
+        with pytest.raises(TypeError, match="follow_imports"):
+            rules.apply_rules(_animals(), follow_imports="no")
 
     def test_engine_and_timeout_are_accepted_with_owl_direct(self):
         pytest.importorskip("starlayer_reasoning")
@@ -205,7 +217,7 @@ class TestTheKeptCopy:
 
 
 class TestImportsThroughTheRuleSetsLoader:
-    def test_the_rule_texts_imports_use_the_objects_loader_and_the_data_graphs_its_own(self):
+    def test_the_rule_texts_imports_use_the_rule_sets_loader_and_the_data_graphs_its_own(self):
         asked: list = []
 
         def rule_set_loader(iri, *, kind):
@@ -222,12 +234,12 @@ class TestImportsThroughTheRuleSetsLoader:
 
         g = _animals(("lib",), follow=True)
         g.imports_loader = graph_loader
-        rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=rule_set_loader))
+        rules = StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS, imports_loader=rule_set_loader)
         assert len(rules.apply_rules(g)) == 2  # seen, known
         assert (RULE_IMPORT, "rules") in asked and (EX + "lib", "graph") not in asked  # #226: the data graph's import is the graph's own
         assert graph_asked == [EX + "lib"]
         mine = []
-        rules.apply_rules(g, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri))))
+        rules.apply_rules(g, imports_loader=lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri)))
         assert all(m.value != EX + "lib" for m in mine)  # the call's loader never serves the data graph's import
 
     def test_an_import_of_the_data_graph_is_resolved_only_when_the_graph_follows_its_imports(self):
@@ -237,9 +249,9 @@ class TestImportsThroughTheRuleSetsLoader:
         with pytest.raises(ExecutionError) as caught:
             rules.apply_rules(g)
         assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
-        with pytest.raises(ExecutionError):  # the object's ignore_imports does not skip the data graph's imports
-            rules.apply_rules(g, entailment=StarEntailment(ignore_imports=True))
-        g.ignore_imports = True
+        with pytest.raises(ExecutionError):  # neither the object's follow_imports=False nor the rule set's skips the data graph's imports
+            rules.apply_rules(g, entailment=StarEntailment(follow_imports=False), follow_imports=False)
+        g.follow_imports = False
         assert len(rules.apply_rules(g)) == 0
 
     def test_one_error_lists_the_data_ontology_and_rule_text_imports_together(self):
@@ -249,13 +261,17 @@ class TestImportsThroughTheRuleSetsLoader:
         g = _animals(("lib",), follow=True)
         g.imports_loader = lambda iri, **_: None  # the data graph's own loader resolves nothing
         rules = StarRuleSet(WITH_IMPORT, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
-        seen: list = []
+        ontology_asked: list = []
+        rules_asked: list = []
         with pytest.raises(ExecutionError) as caught:
-            rules.apply_rules(g, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=lambda iri, **_: seen.append(iri.value)))  # resolves nothing
+            rules.apply_rules(
+                g, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=lambda iri, **_: ontology_asked.append(iri.value)),  # resolves nothing
+                imports_loader=lambda iri, **_: rules_asked.append(iri.value),  # nor does this
+            )
         error = caught.value
         assert error.kind == "import"
         assert {i.value for i in error.unresolved} == {EX + "lib", EX + "ont-lib", RULE_IMPORT}
-        assert set(seen) == {EX + "ont-lib", RULE_IMPORT}  # everything the object's loader serves was asked before the error
+        assert ontology_asked == [EX + "ont-lib"] and rules_asked == [RULE_IMPORT]  # each loader serves its own owner only, all asked before the error
 
     def test_nothing_runs_before_every_import_is_resolved(self, builds):
         g = _animals(("lib",), follow=True)
@@ -263,8 +279,11 @@ class TestImportsThroughTheRuleSetsLoader:
             StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).apply_rules(g)
         assert builds == []
 
-    def test_a_loader_bound_on_the_graph_is_the_last_resort(self):
+    def test_a_loader_bound_on_the_graph_serves_the_graphs_imports_only_never_the_rule_text(self):
+        asked: list = []
+
         def loader(iri, *, kind):
+            asked.append(kind)
             if kind == "rules":
                 return SEEN
             lib = StarGraph()
@@ -273,7 +292,10 @@ class TestImportsThroughTheRuleSetsLoader:
 
         g = _animals(("lib",), follow=True)
         g.imports_loader = loader
-        assert len(StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).apply_rules(g)) == 2
+        with pytest.raises(ExecutionError) as caught:
+            StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS).apply_rules(g)
+        assert caught.value.unresolved == (ox.NamedNode(RULE_IMPORT),) and "rules" not in asked  # no fallback to the graph's loader
+        assert len(StarRuleSet(WITH_IMPORT, entailment=ENTAILMENT.RDFS, imports_loader=loader).apply_rules(g)) == 2
 
 
 def _lib(iri):

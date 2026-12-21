@@ -193,6 +193,8 @@ def validate(
     configuration_extra: dict[str, Any] | None = None,
     focus_filter: Any = None,
     build: str | None = None,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> Outcome:
     """Validate ``data_graph`` against ``shapes_graph`` (default: the data graph itself).
 
@@ -219,9 +221,11 @@ def validate(
     shape nesting; exceeding it raises ``ShapeError`` (the old validator raises too; its default is 500). ``None``
     removes the bound. Recursive shapes: see ``Context.conforms``.
 
-    ``meta_shacl`` and ``meta_shapes_extra`` are the seam for ``shacl.engine.meta`` (see the wiring comment in the body). Every graph's
-    ``owl:imports`` are read from the graph itself (its ``imports_loader`` / ``ignore_imports``); the object's ``imports_loader`` and
-    ``ignore_imports`` override those for this call (``None`` in the object: each graph's own). ``imports_resolved=True`` says the shapes and ontology graphs were resolved
+    ``meta_shacl`` and ``meta_shapes_extra`` are the seam for ``shacl.engine.meta`` (see the wiring comment in the body). Three kinds of
+    ``owl:imports`` are read, each by its owner (#226): the shapes graph's (the data graph's, when it is its own shapes graph) with ``imports_loader`` when
+    ``follow_imports`` is true (``None``: true; with false none is read and nothing is raised), the ontology graph's with the ``entailment`` object's
+    ``imports_loader`` and ``follow_imports``, and the data graph's own by the graph (its ``follow_imports`` and ``imports_loader``). No loader
+    stands in for another. ``imports_resolved=True`` says the shapes and ontology graphs were resolved
     already (``validate_each``): only the data graph's imports are read.
 
     ``plan``: a ``Plan`` already built over ``shapes_graph`` (used by ``validate_each`` to parse the shapes once); it
@@ -257,7 +261,6 @@ def validate(
     from starlayer.graph.entailment import star_entailment
     from starlayer.graph.followed import follows
     from starlayer.shacl.engine.entailment import (
-        ontology_graph,
         resolve_data_view,
         resolve_run_imports,
     )
@@ -271,13 +274,13 @@ def validate(
     shapes = engine_view(shapes_graph, "shapes graph")
     settings = star_entailment.resolve(entailment)  # the regimes, the ontology graph, the engine and the imports settings of this run
     # ``owl:imports`` of the data graph, the shapes graph (the data graph when there is no shapes graph) and the ontology graph are read
-    # from the graphs (``imports.resolve_inputs``, the rule of ``starlayer.graph.imports``) or the call raises; ``ignore_imports=True`` skips
-    # all of it. ``meta_shacl`` truthy runs the SHACL-SHACL preflight on the shapes graph.
+    # from their owners (``imports.resolve_inputs``, the rule of ``starlayer.graph.imports``) or the call raises; an owner with ``follow_imports``
+    # false contributes none. ``meta_shacl`` truthy runs the SHACL-SHACL preflight on the shapes graph.
     shapes_identity = _identity_of(shapes) if shapes is not None else None  # before imports make it a new anonymous graph
-    from starlayer.shacl.engine.imports import ignoring
+    shapes_follow = True if follow_imports is None else bool(follow_imports)
 
     if not imports_resolved:  # else the shapes, ontology and data graph's imports were resolved by the caller
-        shapes = resolve_run_imports(data_graph, shapes, settings)
+        shapes = resolve_run_imports(data_graph, shapes, settings, imports_loader=imports_loader, follow_imports=shapes_follow)
     if meta_shacl:
         try:
             from starlayer.shacl.engine.meta import meta_validate
@@ -349,8 +352,8 @@ def validate(
             "conformanceDisallows": conformance_disallows,
             "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
-            "ignoreImports": ignoring(settings.ignore_imports, data_graph, shapes_graph, ontology_graph(settings)),
-            **({"followImports": True} if follows(original_data) else {}),
+            "followImports": shapes_follow,
+            **({"followDataImports": True} if follows(original_data) else {}),
             "metaShacl": bool(meta_shacl),
             **_owl_direct_options(settings),
             **(configuration_extra or {}),
@@ -405,15 +408,17 @@ def validate_each(
     meta_shacl, extra = kwargs.pop("meta_shacl", None), kwargs.pop("meta_shapes_extra", ())
     resource = kwargs.pop("shapes_graph_resource", None)
     from starlayer.graph.imports import ImportProblems
+    from starlayer.graph.imports import ontology_imports
     from starlayer.shacl.engine.entailment import ontology_graph
     from starlayer.shacl.engine.imports import resolve_imports
 
-    loader, ignore = settings.imports_loader, settings.ignore_imports
+    shapes_loader, shapes_follow = kwargs.get("imports_loader"), kwargs.get("follow_imports")
+    shapes_follow = True if shapes_follow is None else bool(shapes_follow)
     problems = ImportProblems()  # the shapes graph's and the ontology graph's imports: resolved or raising once, for the batch
-    shapes = resolve_imports(shapes, imports_loader=loader, ignore_imports=ignore, collect=problems)
+    shapes = resolve_imports(shapes, shapes_loader, shapes_follow, collect=problems)
     ont_graph = ontology_graph(settings)
     if ont_graph is not None:
-        resolve_imports(engine_view(ont_graph, "ontology graph"), imports_loader=loader, ignore_imports=ignore, collect=problems)
+        ontology_imports(engine_view(ont_graph, "ontology graph"), settings.imports_loader, follow=settings.follow_imports, collect=problems)
     problems.raise_if_any()
     kwargs["imports_resolved"] = True  # the shapes and ontology graphs are resolved here, not again per item (each data graph reads its own)
     if meta_shacl:
@@ -441,20 +446,22 @@ def target_nodes(
     *,
     entailment: Any = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> list:
     """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
     order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``entailment`` (a
     ``StarEntailment``, or a regime or iterable of them) and of the shapes graph's own ``sh:entailment`` is applied first, over the data and the
     object's ontology graph, without changing either.
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
-    The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for :func:`validate` (the object's ``imports_loader`` and
-    ``ignore_imports`` override the graphs' own settings)."""
+    The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for :func:`validate` (``imports_loader`` and ``follow_imports``
+    are those of the shapes graph's imports)."""
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
     data_graph = engine_view(data_graph, "data graph")
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings)
+    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(data_graph, shapes, entailment=settings)
     plan = Plan(shapes_graph=shapes)
@@ -469,6 +476,8 @@ def target_shapes(
     *,
     entailment: Any = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> list:
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate`` checks the node against, the reverse of
     :func:`target_nodes`. A deactivated shape is left out. In shapes graph order (the order of ``Plan.all_shape_nodes``), as engine
@@ -478,7 +487,7 @@ def target_shapes(
 
     data_graph = engine_view(data_graph, "data graph")
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings)
+    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(data_graph, shapes, entailment=settings)
     plan = Plan(shapes_graph=shapes)

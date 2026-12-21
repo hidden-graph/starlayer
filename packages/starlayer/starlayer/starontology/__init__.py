@@ -813,7 +813,7 @@ def local_loader(iri: Any, *, kind: str = "graph") -> Any:
     raising. ``resolve_imports()`` treats ``None`` as "this loader does not
     know that one": an import of something genuinely external is then an
     unresolved import, ``ExecutionError`` kind ``"import"`` (nothing is
-    skipped silently; ``ignore_imports=True`` opts out).
+    skipped silently; ``follow_imports=False`` of the owner opts out).
 
     This is what makes resolving ``starontology``'s own imports safe to
     do without any of the caution a general, caller-supplied

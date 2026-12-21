@@ -44,6 +44,8 @@ def evaluate(
     rules_entailment: bool = False,
     validate: bool = False,
     plan: Plan | None = None,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> Any:
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
 
@@ -52,15 +54,15 @@ def evaluate(
     shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
     of those predicates. ``validate`` makes the evaluation conformance-gated (module docstring). Returns a new graph (an
-    ``StarGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
-    the object's ``imports_loader`` and ``ignore_imports`` override them).
+    ``StarGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each by its owner; ``imports_loader``
+    and ``follow_imports`` are those of the shapes graph's imports).
     """
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
     data_graph = engine_view(data_graph, "data graph")
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings)
+    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(data_graph, shapes, entailment=settings)
     if rules_entailment:

@@ -91,19 +91,19 @@ def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]:
 
 
 @documented(see="05.11")
-def close_shape(shapes_graph: Any, shape: Any, *, entailment: Any | None = None) -> Any:
+def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: Any | None = None, follow_imports: bool | None = None) -> Any:
     """A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
     an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the
-    same name of ``StarShaclProcessor`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are resolved first (its own
-    ``imports_loader`` / ``ignore_imports``, overridden by those of ``entailment``, a ``StarEntailment``), so the copy holds the
-    imported shapes too; an import that is not resolved raises ``ExecutionError`` kind ``"import"``. Only the imports settings of the object are
-    read: a shapes graph is read as it is, so no regime is applied."""
+    same name of ``StarShaclProcessor`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
+    (``None``: true), with ``imports_loader`` (no other loader stands in for it), so the copy holds the imported shapes too; an import that is not
+    resolved raises ``ExecutionError`` kind ``"import"``, and with ``follow_imports=False`` none is read and nothing is raised. A shapes graph is read as it
+    is, so no regime applies and there is no ``entailment`` argument."""
     from starlayer.shacl import _adapter
     from starlayer.shacl.normalization import normalize_to_starlayer_graph
 
     return _adapter.close_shape(
-        normalize_to_starlayer_graph(shapes_graph, name="shapes_graph"), shape, entailment=entailment
+        normalize_to_starlayer_graph(shapes_graph, name="shapes_graph"), shape, imports_loader=imports_loader, follow_imports=follow_imports
     )
 
 

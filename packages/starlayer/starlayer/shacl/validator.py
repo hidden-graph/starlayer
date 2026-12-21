@@ -11,7 +11,7 @@ from starlayer import help_examples as _examples
 from starlayer.help import documented, has_help
 
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import pyoxigraph as ox
@@ -72,23 +72,27 @@ def validate(
             ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's
             optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets,
             ``sh:rootClass`` and ``shnex:instancesOf`` from the shapes graph as well as the data graph, ``rdf:type`` from the data graph
-            only). An unknown option is a ``TypeError``; ``engine``, ``timeout``, ``cache``, ``ont_graph``, ``imports_loader``, ``ignore_imports`` and ``follow_imports``
+            only), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, below). An unknown option is a ``TypeError``; ``engine``, ``timeout``, ``cache`` and ``ont_graph``
             are unknown here, since they are settings of the ``entailment`` object.
 
             ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI such as ``ENTAILMENT.RDFS`` or an iterable of them (the shared
             default object of that regime set). The object holds the regimes, the ontology graph (its triples, and those of the ontologies it imports, are part of the
             graph validated, as if merged into ``data_graph`` by hand: a constraint a triple only the ontology holds satisfies passes, and an
             ontology node can be targeted and validated; ``data_graph`` itself is not changed), the ``engine`` (``"hermit"`` or ``"rustdl"``) and
-            ``timeout`` of the ``OWL-Direct`` regime, ``cache`` (when the entailed copy it keeps is made again) and the ``imports_loader``,
-            ``ignore_imports`` and ``follow_imports`` (``True`` by default) that govern the ``owl:imports`` of the ontology graph (and, ``imports_loader`` and
-            ``ignore_imports``, the shapes graph's) for this call (see ``StarEntailment``; the loader is called with the IRI as a ``NamedNode`` and, when it
-            declares ``kind``, ``kind="graph"``). The DATA graph's imports are its own: they are part of the graph validated when ``data_graph.follow_imports``
-            is true (read with the data graph's own ``imports_loader`` and ``ignore_imports``) and are not read, with or without a regime, otherwise;
-            the object cannot change that. Every import read is resolved before the run starts, and every one must end up a subject of the
+            ``timeout`` of the ``OWL-Direct`` regime, ``cache`` (when the entailed copy it keeps is made again) and the ``imports_loader`` and
+            ``follow_imports`` (``True`` by default) that govern the ``owl:imports`` of the ONTOLOGY graph only (see ``StarEntailment``).
+
+            There are three owners of imports, each with its own switch and its own loader (the loader is called with the IRI as a ``NamedNode`` and,
+            when it declares ``kind``, ``kind="graph"``), and no loader stands in for another. The SHAPES graph's imports (the data graph's, when
+            ``shacl_graph`` is ``None``) are followed when the ``follow_imports`` keyword of this call is true (``None``: true; SHACL asks a processor to
+            follow them) with its ``imports_loader`` keyword, and not read, with nothing raised, when it is false. The ontology graph's are the
+            ``entailment`` object's. The DATA graph's imports are its own: they are part of the graph validated when ``data_graph.follow_imports``
+            is true (read with the data graph's own ``imports_loader``) and are not read, with or without a regime, otherwise.
+            Every import read is resolved before the run starts, and every one must end up a subject of the
             graph, or the call raises one error that lists them all: ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs):
             no loader, a loader that returns ``None`` or a graph without the IRI, and a loader that raises (wrapped) are all that error. An import
-            of an ontology StarLayer has built in needs no loader; an ``owl:imports`` object that is not an IRI is a ``ShapeError``. The shapes graph
-            and ontology graph are extended with what they import. ``ignore_imports=True`` of the object loads and checks nothing of those. The entailed copy is the one the object keeps for the store, shared with every
+            of an ontology StarLayer has built in (``sh:``, SHACL UI, SHACL-SHACL, SKOS) needs no loader; an ``owl:imports`` object that is not an IRI is a
+            ``ShapeError``. The shapes graph and ontology graph are extended with what they import. The entailed copy is the one the object keeps for the store, shared with every
             call and class given that object. The ``sh:entailment`` of the shapes graph adds its regimes for the run alone and never changes the object.
 
     Returns:
@@ -164,6 +168,8 @@ def evaluate(
     properties: Any | None = None,
     rules_entailment: bool = False,
     validate: bool = False,
+    imports_loader: Any | None = None,
+    follow_imports: bool | None = None,
 ) -> Any:
     """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of ``shacl_graph`` and returns a shape-driven subgraph.
 
@@ -187,8 +193,9 @@ def evaluate(
             is then a lens that needs no conformance and costs no validation. To see why a node was left out, run ``validate()``;
             its report is the explanation.
 
-    The ``owl:imports`` of the shapes and ontology graphs are resolved (or ``ExecutionError`` kind ``"import"``) with the ``entailment`` object's
-    settings, those of the data graph by the data graph's own (``follow_imports``, ``imports_loader``). The object's ``ont_graph`` with what its imports load is part of the graph
+    The ``owl:imports`` of the shapes graph are followed when ``follow_imports`` is true (``None``: true) with ``imports_loader`` (or ``ExecutionError``
+    kind ``"import"``; false reads none and raises nothing), those of the ontology graph by the ``entailment`` object's ``follow_imports`` and
+    ``imports_loader``, and those of the data graph by the data graph's own. The object's ``ont_graph`` with what its imports load is part of the graph
     evaluated (as it is for every action), and so are the triples the data graph's imports load when its own ``follow_imports`` is true: targets,
     conformance gates and ``sh:values`` expressions all read that one graph, so an expression can reach into the ontology and an ontology node can
     become a focus node (as when the graphs are merged by hand).
@@ -201,6 +208,8 @@ def evaluate(
         properties=properties,
         rules_entailment=rules_entailment,
         validate=validate,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -229,7 +238,8 @@ def apply_rules(
         rule_set: Run only the rules of this ``sh:RuleSet`` (an IRI, or an iterable of IRIs).
         **kwargs: Only the options of :func:`validate` that rule execution uses: ``entailment`` (as for :func:`validate`: the regimes the
             rules match over, together with the shapes graph's own ``sh:entailment``, and, in the same object, the ontology graph, the reasoner's
-            ``engine``, ``timeout`` and ``cache`` and the ``imports_loader`` / ``ignore_imports`` that read and check the shapes graph),
+            ``engine``, ``timeout`` and ``cache`` and the ``imports_loader`` / ``follow_imports`` of the ontology's imports), ``imports_loader`` and
+            ``follow_imports`` (the shapes graph's ``owl:imports``, as for :func:`validate`),
             ``subclass_of_in_shapes_graph`` (also for the rules' class targets), ``meta_shacl`` and the named ``meta_shapes_extra``, and the rule limits
             ``max_iterations`` (default 1000: more iterations than that without reaching a fixpoint raise an ``ExecutionError`` of kind ``"limit"``)
             and ``max_triples`` (default 5,000,000: more inferred triples than that raise an ``ExecutionError`` of kind ``"limit"``;
@@ -259,6 +269,8 @@ def target_nodes(
     shape: Any,
     entailment: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: Any | None = None,
+    follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The nodes ``shape`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
     reports on for that shape (``sh:targetNode``, including a node expression, ``sh:targetClass`` with subclasses,
@@ -266,7 +278,8 @@ def target_nodes(
 
     ``shacl_graph=None`` reads the shapes from ``data_graph``. The shapes graph's own ``sh:entailment`` and ``entailment`` (as for
     :func:`validate`: a ``StarEntailment``, or a regime IRI or an iterable of them) are applied first, over the data graph and the object's ontology
-    graph, without changing either; the object's imports settings override each graph's own for the call. ``subclass_of_in_shapes_graph=True``
+    graph, without changing either. ``imports_loader`` and ``follow_imports`` are those of the shapes graph's ``owl:imports`` as for :func:`validate`
+    (``None``: followed, with the given loader); the object's are the ontology's. ``subclass_of_in_shapes_graph=True``
     reads the ``rdfs:subClassOf`` triples of ``sh:targetClass`` and implicit class targets from the shapes graph too, as the option of that name
     does in :func:`validate`."""
     return _adapter.target_nodes(
@@ -275,6 +288,8 @@ def target_nodes(
         shape=shape,
         entailment=entailment,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -286,6 +301,8 @@ def target_shapes(
     node: Any,
     entailment: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: Any | None = None,
+    follow_imports: bool | None = None,
 ) -> tuple[Any, ...]:
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate()`` checks it against, so the reverse of
     :func:`target_nodes` (``node in target_nodes(shape=s)`` exactly when ``s in target_shapes(node=node)``). A deactivated shape is not
@@ -297,6 +314,8 @@ def target_shapes(
         node=node,
         entailment=entailment,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -385,6 +404,8 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any | None = None,
     entailment: Any = None,
+    imports_loader: Any | None = None,
+    follow_imports: bool | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
 
@@ -422,6 +443,8 @@ def build_form(
     (merged with it when both are given): they select fields by class (an entailed ``rdf:type``, so ``rdfs:subClassOf`` is reasoned over), their values are shown with source ``"inferred"`` and are not editable, and ``sh:values`` /
     ``sh:defaultValue`` are computed over the data, the closure, the object's ``ont_graph`` (and what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, the way ``evaluate()`` computes them, so an expression can reach into the ontology; those triples are read as inferred ones (a value found only there is ``"inferred"``). Stored values stay ``"stored"`` and editable; editing writes the stored data only, never an entailed triple. The closure is the kept copy of the
     ``StarEntailment`` (shared with ``validate()`` and ``query()`` given the same object), and its ``owl:imports`` rules apply: an unresolved import raises ``ExecutionError`` of kind ``"import"`` from ``build_form()``.
+    ``imports_loader`` and ``follow_imports`` are those of the shapes graph's ``owl:imports`` when the closure is computed (``None``: followed, with the given loader; read only
+    when the data graph is entailed, as the closure is), as for :func:`validate`.
     The form keeps no entailment: ``load_data()`` and ``search()`` read as they do for ``inferred_graph``, and a ``data_graph`` given to ``load_data()`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with.
     With no ``entailment`` and no ``sh:entailment`` in the shapes graph, the form is what it was before this option.
     ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
@@ -453,6 +476,8 @@ def build_form(
         max_candidates=max_candidates,
         write_graph=write_graph,
         entailment=entailment,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -531,20 +556,21 @@ _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIM
 # processor's ``StarEntailment`` that it records. A test checks every name here against what a run records, so the two views cannot drift
 # apart. The rest of the recorded names are per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of
 # the settings below are not recorded. ``entailment`` is recorded under the same name; ``engine``, ``timeout`` and ``cache`` only when OWL-Direct is
-# in effect (they do nothing for another regime); ``imports_loader`` as ``shapesGraphLoader`` (that one was set, not which).
+# in effect (they do nothing for another regime). The processor's own imports settings are the shapes graph's: ``follow_imports`` as ``followImports`` and
+# ``imports_loader`` as ``shapesGraphLoader`` (recorded when one was set, not which).
 SLOPT_NAMES = {
     "entailment": "entailment",
     "meta_shacl": "metaShacl",
     "subclass_of_in_shapes_graph": "subclassOfInShapesGraph",
     "meta_shapes_extra": "metaShapesExtra",
+    "follow_imports": "followImports",
+    "imports_loader": "shapesGraphLoader",
 }
 ENTAILMENT_SLOPT_NAMES = {
     "regimes": "entailment",
-    "ignore_imports": "ignoreImports",
     "engine": "engine",
     "timeout": "timeout",
     "cache": "cache",
-    "imports_loader": "shapesGraphLoader",
 }
 
 _SETTINGS_OPTIONS = (
@@ -569,11 +595,20 @@ class StarShaclProcessor:
 
     ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI (``ENTAILMENT.RDFS``) or an iterable of them (the shared default
     object of that regime set), and is the default of every call. The object holds everything that shapes the closure: the regimes, the
-    ontology graph, the OWL-Direct ``engine`` and ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``ignore_imports`` that resolve
-    the ``owl:imports`` of the data, shapes and ontology graphs (each graph's own settings are the fallback). ``validate()``, ``validate_each()``,
+    ontology graph, the OWL-Direct ``engine`` and ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``follow_imports`` that resolve
+    the ``owl:imports`` of the ONTOLOGY graph (and nothing else). ``validate()``, ``validate_each()``,
     ``apply_rules()``, ``evaluate()``, ``target_nodes()`` and the other calls take ``entailment=`` too: a value given on a call REPLACES the
-    processor's object as a whole for that call only (nothing is merged, the imports settings included); ``entailment=None`` means no regime
-    and no setting of the call's own, and not giving it means the processor's. The shapes graph's own ``sh:entailment`` applies in every case
+    processor's object as a whole for that call only (nothing is merged, the ontology's imports settings included); ``entailment=None`` means no regime
+    and no setting of the call's own, and not giving it means the processor's.
+
+    **Imports of the shapes graph (#226).** ``follow_imports`` (a bool, ``True`` by default: SHACL asks a processor to follow the ``owl:imports``
+    closure of the shapes graph) and ``imports_loader`` are the processor's own, separate from the entailment object's (the ontology) and from the data
+    graph's (its own ``follow_imports`` and loader). With ``follow_imports=True`` every ``owl:imports`` of the shapes graph (the data graph's, when a call
+    gives no shapes graph and it is its own shapes graph) is loaded by ``imports_loader`` and merged into the shapes, or the call raises
+    ``ExecutionError`` kind ``"import"`` with the IRIs on ``unresolved``; the built-in ontologies (``sh:``, SHACL UI, SHACL-SHACL, SKOS) need no loader.
+    With ``follow_imports=False`` the imports are not read and nothing is raised. Every call that reads the shapes graph takes ``imports_loader=`` and
+    ``follow_imports=`` (``None``: the processor's) to replace them for that call only. Both are properties and can be assigned; a new value is read
+    at the next call. The shapes graph's own ``sh:entailment`` applies in every case
     (SHACL 1.2 Core), on top of whatever regime the object selects, for that run alone: it never changes the object. The entailed copy of the
     data is kept by the object per store and per set of regimes, so every class and call given the same object (``query()``,
     ``StarRuleSet``, another processor) shares it, and it stays until the data is written to (the object's ``cache`` as for ``query()``).
@@ -614,6 +649,8 @@ class StarShaclProcessor:
         scoring_graph: Any | None = None,
         implemented: Iterable[Any] | None = EVERY_WIDGET,
         entailment: Any | None = None,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool = True,
         allow_warnings: bool | None = None,
         allow_infos: bool | None = None,
         meta_shacl: bool | None = None,
@@ -629,8 +666,10 @@ class StarShaclProcessor:
         ``subclass_of_in_shapes_graph`` (``None``: built-in ``False``) makes ``validate()`` and ``apply_rules()`` read
         ``rdfs:subClassOf`` from the shapes graph too, as in :func:`validate`.
         ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime IRI or an iterable of them); the ontology graph, the
-        ``OWL-Direct`` ``engine`` and ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``ignore_imports`` are its settings, so
+        ``OWL-Direct`` ``engine`` and ``timeout``, the ``cache`` mode and the ontology's ``imports_loader`` / ``follow_imports`` are its settings, so
         two classes that should share one entailed copy are given the one object. A bad regime is refused here.
+        ``imports_loader`` and ``follow_imports`` are the processor's own, for the shapes graph's ``owl:imports`` (see the class docstring);
+        ``follow_imports`` must be a bool and ``imports_loader`` callable or ``None``.
         ``meta_shapes_extra`` is read once, so a generator works.
         ``implemented`` (the widget IRIs the application draws) is the default of the widget calls (``select_widgets``,
         ``explain_widgets``, ``build_form``). Not giving
@@ -647,8 +686,8 @@ class StarShaclProcessor:
         the shapes is raised by the constructor (a node shape with ``sh:path``, a ``sh:property`` value without ``sh:path``, a
         removed SHACL-AF construct, a malformed list, regex or flag, a constraint parameter of the wrong kind such as
         ``sh:minCount "many"``, whether or not any data has a focus node for it). With ``meta_shacl=True`` the meta-SHACL check
-        also runs here (``ShapeError`` of kind ``"meta"``), once; ``validate()`` does not repeat it. The ``imports_loader`` /
-        ``ignore_imports`` of the constructor's ``entailment`` object are used: ``owl:imports`` the shapes graph declares that are not in it, with neither given, do
+        also runs here (``ShapeError`` of kind ``"meta"``), once; ``validate()`` does not repeat it. The processor's ``imports_loader`` /
+        ``follow_imports`` are used: ``owl:imports`` the shapes graph declares that are not in it, with no loader given, do
         not raise here (a call may still pass a loader), the shapes are then read at the first ``validate()`` as before. A
         call's ``meta_shacl=True`` on a processor built without it runs the check at that call (and is remembered).
         What is still found only when a focus node reaches it: node expressions (``sh:values``, ``sh:expression``, target
@@ -667,6 +706,10 @@ class StarShaclProcessor:
         self._checked = _adapter.CheckedShapes()
         self.implemented = implemented if implemented is EVERY_WIDGET or implemented is None else tuple(implemented)
         self.entailment = entailment  # (the property: kept as the StarEntailment it stands for)
+        self._imports_loader = None
+        self._follow_imports = True
+        self.imports_loader = imports_loader
+        self.follow_imports = follow_imports
         self.allow_warnings = allow_warnings
         self.allow_infos = allow_infos
         self.meta_shacl = meta_shacl
@@ -682,10 +725,13 @@ class StarShaclProcessor:
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment object
-        (always its own description: regimes, ontology graph, engine, timeout, cache, imports settings), the widgets the application implements, and
-        each option as bound (None: not set). The graphs themselves are shown with ``serialize()``."""
+        (always its own description: regimes, ontology graph, engine, timeout, cache, the ontology's imports settings), the shapes graph's imports settings
+        (``follow_imports``, ``imports_loader``), the widgets the application implements, and each option as bound (None: not set). The graphs themselves are shown with ``serialize()``."""
         graphs = {name: None if self._sources[name] is None else len(self._bound(name)) for name in self._sources}
         options = {name: getattr(self, name) for name in _SETTINGS_OPTIONS}
+        loader = self._imports_loader
+        options["follow_imports"] = self._follow_imports
+        options["imports_loader"] = None if loader is None else getattr(loader, "__qualname__", type(loader).__name__)
         options["max_triples"] = None if self.max_triples is _UNSET else "no cap" if self.max_triples is None else self.max_triples  # unset, or explicitly no cap
         out: dict[str, Any] = {
             "graphs": graphs,
@@ -707,6 +753,46 @@ class StarShaclProcessor:
     def entailment(self, value: Any) -> None:
         self._entailment = star_entailment.resolve(value)
 
+    @property
+    @documented(group="Settings")
+    def imports_loader(self) -> Callable[..., Any] | None:
+        """The loader of the shapes graph's ``owl:imports`` (the processor's own: not the ``entailment`` object's, which serves the ontology graph, and not the
+        data graph's). Called with the IRI as a ``NamedNode`` (and ``kind="graph"`` when it declares ``kind``); returns a graph or ``None``. A new value is read at
+        the next call."""
+        return self._imports_loader
+
+    @imports_loader.setter
+    def imports_loader(self, value: Callable[..., Any] | None) -> None:
+        if value is not None and not callable(value):
+            raise TypeError(f"imports_loader must be a callable or None, not {type(value).__name__}: {value!r}")
+        self._imports_loader = value
+        self._checked = _adapter.CheckedShapes()  # the plan was compiled over the shapes as they were resolved
+
+    @property
+    @documented(group="Settings")
+    def follow_imports(self) -> bool:
+        """Whether the shapes graph's ``owl:imports`` closure is followed (``True``, the default: every import must be resolved by ``imports_loader`` or be a built-in
+        ontology, else ``ExecutionError`` kind ``"import"``) or not read at all (``False``: nothing is loaded and nothing is raised). A new value is read at the next call."""
+        return self._follow_imports
+
+    @follow_imports.setter
+    def follow_imports(self, value: bool) -> None:
+        if not isinstance(value, bool):
+            raise TypeError(f"follow_imports must be True or False, not {type(value).__name__}: {value!r}")
+        self._follow_imports = value
+        self._checked = _adapter.CheckedShapes()
+
+    def _call_imports(self, imports_loader: Any, follow_imports: Any) -> dict[str, Any]:
+        """The shapes graph's imports settings of one call: the call's keyword where it is given (``None``: not given), else the processor's."""
+        if imports_loader is not None and not callable(imports_loader):
+            raise TypeError(f"imports_loader must be a callable or None, not {type(imports_loader).__name__}: {imports_loader!r}")
+        if follow_imports is not None and not isinstance(follow_imports, bool):
+            raise TypeError(f"follow_imports must be True, False or None, not {type(follow_imports).__name__}: {follow_imports!r}")
+        return {
+            "imports_loader": self._imports_loader if imports_loader is None else imports_loader,
+            "follow_imports": self._follow_imports if follow_imports is None else follow_imports,
+        }
+
     def _call_entailment(self, given: Any) -> StarEntailment:
         """The object of one call: the call's (replacing the processor's as a whole; ``None`` is no regime), else the processor's."""
         return self._entailment if given is _UNSET else star_entailment.resolve(given)
@@ -715,20 +801,19 @@ class StarShaclProcessor:
         """Read and compile the bound shapes graph (``ShapeError``), and run the meta-SHACL check when ``meta_shacl`` is bound
         (``ShapeError`` of kind ``"meta"``, before the compile), so a bad shapes graph is refused when it is bound; ``validate()`` reuses both results.
 
-        The constructor's ``entailment`` object's ``imports_loader`` / ``ignore_imports``, else the shapes graph's own ``imports_loader`` /
-        ``ignore_imports``, decide the imports. Unsatisfied ``owl:imports`` with no loader from either skip the check (a call may still bring a loader): the
-        shapes are read at the first ``validate()``."""
+        The processor's ``imports_loader`` / ``follow_imports`` decide the imports. Unsatisfied ``owl:imports`` with no loader skip the check (a call may still
+        bring a loader): the shapes are read at the first ``validate()``."""
         shapes = self.shacl_graph
         self._checked = _adapter.CheckedShapes()
         if shapes is None:
             return
         from starlayer.shacl.engine.imports import resolve_imports
 
-        loader, ignore = self.entailment.imports_loader, self.entailment.ignore_imports
+        loader = self._imports_loader
         try:
-            resolved = resolve_imports(shapes, loader, ignore)
+            resolved = resolve_imports(shapes, loader, self._follow_imports)
         except ExecutionError as error:  # unresolved owl:imports and no loader to resolve them with: a call may bring one
-            if loader is not None or getattr(shapes, "imports_loader", None) is not None:
+            if loader is not None:
                 raise
             reraise_unless(error, "import")
             return
@@ -838,9 +923,11 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> tuple[Any, ...]:
         """The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
-        ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``).
+        ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``). ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
         ``entailment`` replaces the processor's object as a whole for this call (``None``: no regime and no setting of its own;
         ``<not set>``: the processor's); the shapes graph's ``sh:entailment`` applies either way."""
         if subclass_of_in_shapes_graph is None:
@@ -851,6 +938,7 @@ class StarShaclProcessor:
             shape=shape,
             entailment=self._call_entailment(entailment),
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Targets and subgraphs")
@@ -862,9 +950,11 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> tuple[Any, ...]:
         """The shapes of the bound shapes graph that target ``node`` in ``data_graph`` (default: the bound one); see :func:`target_shapes`. The
-        options default to the constructor's values, as for :meth:`target_nodes`."""
+        options default to the constructor's values, as for :meth:`target_nodes` (``imports_loader`` and ``follow_imports`` included)."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         return _adapter.target_shapes(
@@ -873,6 +963,7 @@ class StarShaclProcessor:
             node=node,
             entailment=self._call_entailment(entailment),
             subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Forms and widgets")
@@ -955,13 +1046,16 @@ class StarShaclProcessor:
         max_candidates: int = 10000,
         write_graph: Any | None = None,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
         constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
         ``entailment`` is as for the processor's other calls: it replaces the processor's object as a whole for this call (``None``: no regime and none of the object's settings;
         ``<not set>``: the processor's), the shapes graph's ``sh:entailment`` applies either way, and the closure of the data graph is computed here, once, and read as ``inferred_graph`` is
-        (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
+        (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``).
+        ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         if scoring_graph is None:
@@ -991,6 +1085,7 @@ class StarShaclProcessor:
             write_graph=write_graph,
             entailment=self._call_entailment(entailment),
             conformance_disallows=_adapter.conformance_disallows_for(defaults.get("allow_warnings"), defaults.get("allow_infos")),
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Validate", see="05.01", example=_examples.VALIDATE)
@@ -1007,9 +1102,12 @@ class StarShaclProcessor:
         include_used_configuration: bool = False,
         build: str | None = None,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
         **kwargs: Any,
     ) -> ValidationReport:
         """Validates ``data_graph`` (default: the bound data graph) against the bound shapes graph; see :func:`validate`.
+        ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
 
         ``entailment`` (a ``StarEntailment``, or a regime IRI or an iterable of them) REPLACES the processor's object as a whole for this call:
         ``None`` means no regime and none of the object's other settings, ``<not set>`` the processor's. The shapes graph's ``sh:entailment``
@@ -1025,7 +1123,7 @@ class StarShaclProcessor:
             shacl_graph=self.shacl_graph,
             entailment=entailment,
             mode=mode,
-            options=kwargs,
+            options={**kwargs, **self._call_imports(imports_loader, follow_imports)},
             option_defaults=self._option_defaults(_VALIDATION_DEFAULTS),
             meta_shapes_extra=meta_shapes_extra,
             data_graph_iri=data_graph_iri,
@@ -1055,6 +1153,8 @@ class StarShaclProcessor:
         rule_set: Any | None = None,
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
         **kwargs: Any,
     ) -> RulesResult:
         """Runs the rules of the bound shapes graph over ``data_graph`` (default: the bound one); see :func:`apply_rules`.
@@ -1064,7 +1164,8 @@ class StarShaclProcessor:
         this call (``None``: none of its own; ``<not set>``: the processor's), for the entailment the rules match over; the
         shapes graph's ``sh:entailment`` applies too. The rules run on the data, the object's ``ont_graph``
         (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its resolved imports, and select their targets from that merged graph (an ontology node can become a focus node, as when the graphs
-        are merged by hand); the result holds only triples not in that base."""
+        are merged by hand); the result holds only triples not in that base. ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the
+        processor's setting of the shapes graph's imports for this call only."""
         entailment = self._call_entailment(entailment)
         data_graph = self._resolve_data_graph(data_graph)
         return apply_rules(
@@ -1073,6 +1174,7 @@ class StarShaclProcessor:
             include_source_rule_provenance=include_source_rule_provenance,
             rule_set=rule_set,
             entailment=entailment,
+            **self._call_imports(imports_loader, follow_imports),
             **{**self._option_defaults(_RULES_DEFAULTS), **kwargs},  # no mode=, and no validation defaults: constructor values, then the call's
         )
 
@@ -1087,12 +1189,15 @@ class StarShaclProcessor:
         rules_entailment: bool = False,
         validate: bool = False,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> Any:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
         (default: the bound one); see :func:`evaluate`. ``entailment`` replaces the processor's object as a whole for this call
         (``None``: no regime and no setting of its own; ``<not set>``: the processor's); the shapes graph's ``sh:entailment`` applies either
         way. The graph evaluated holds the data, the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a
-        ``sh:values`` expression can reach into the ontology. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken."""
+        ``sh:values`` expression can reach into the ontology. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken.
+        ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only."""
         entailment = self._call_entailment(entailment)
         data_graph = self._resolve_data_graph(data_graph)
         return _adapter.evaluate(
@@ -1103,6 +1208,7 @@ class StarShaclProcessor:
             properties=properties,
             rules_entailment=rules_entailment,
             validate=validate,
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Forms and widgets", see="05.09", example=_examples.SELECT_WIDGETS)
@@ -1121,6 +1227,8 @@ class StarShaclProcessor:
         per: str = "node",
         implemented: Any | None = _UNSET,
         entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> WidgetSelection:
         """Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, or for the one field of it named by ``path`` and/or
         ``property_shape``, using the bound shapes graph.
@@ -1148,7 +1256,8 @@ class StarShaclProcessor:
             entailment: The entailment object the values are read under, as for :meth:`evaluate`: it replaces the processor's for this call
                 (``None``: no regime of its own, not given: the processor's), and the shapes graph's ``sh:entailment`` applies either way. The regimes
                 and the reasoner settings matter only when a ``focus_node`` or ``value_node`` is given: the data graph is then the entailed one, so
-                inferred values are values. Its imports settings resolve the imports of the shapes, scoring and data graphs.
+                inferred values are values. Its imports settings resolve the ontology graph's imports only.
+            imports_loader, follow_imports: The shapes graph's (and the scoring graph's) ``owl:imports`` for this call; ``None``: the processor's.
 
         Returns:
             A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the
@@ -1183,6 +1292,7 @@ class StarShaclProcessor:
             per=per,  # type: ignore[arg-type]
             implemented=self._widget_option("implemented", implemented),
             entailment=self._call_entailment(entailment),
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Targets and subgraphs", see="05.11")
@@ -1195,10 +1305,13 @@ class StarShaclProcessor:
         shapes_graph_resource: Any | None = None,
         entailment: Any | None = _UNSET,
         include_targets: bool = True,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> Any:
         """The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
         processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``entailment`` replaces the processor's object as a whole for
-        this call (``None``: no regime and no setting of its own; ``<not set>``: the processor's)."""
+        this call (``None``: no regime and no setting of its own; ``<not set>``: the processor's). ``imports_loader`` and ``follow_imports`` (``None``: the
+        processor's) replace the processor's setting of the shapes graph's imports for this call only."""
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
         return extract_subgraph(
@@ -1208,6 +1321,7 @@ class StarShaclProcessor:
             focus_node=focus_node,
             entailment=self._call_entailment(entailment),
             include_targets=include_targets,
+            **self._call_imports(imports_loader, follow_imports),
         )
 
     @documented(group="Forms and widgets", see="05.09")
@@ -1261,20 +1375,21 @@ class StarShaclProcessor:
         shape: Any,
         *,
         shapes_graph_resource: Any | None = None,
-        entailment: Any | None = _UNSET,
+        imports_loader: Callable[..., Any] | None = None,
+        follow_imports: bool | None = None,
     ) -> Any:
         """A copy of the whole bound shapes graph in which ``shape`` and the shapes it reaches as a value node's complete
         description (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are
         ``sh:closed true``: the strict form an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as
         they are; nothing is removed. See ``shacl.engine.shapes_graphs.close_shape`` for the exact rules. The shapes graph's ``owl:imports`` are
-        resolved first, by the ``imports_loader`` / ``ignore_imports`` of ``entailment`` (the processor's object unless the call gives its own,
-        else the graph's own); no regime is applied, since the shapes graph is read as it is."""
+        resolved first, by the processor's ``imports_loader`` / ``follow_imports`` (the call's keywords replace them for this call); no regime is applied, since
+        the shapes graph is read as it is, so there is no ``entailment`` argument."""
         shacl_graph_input = self._resolve_shacl_graph(shapes_graph_resource)
         if shacl_graph_input is None:
             raise ValueError(
                 "close_shape() needs a bound shapes graph - construct with StarShaclProcessor(shacl_graph=...)."
             )
-        return _adapter.close_shape(shacl_graph_input, shape, entailment=self._call_entailment(entailment))
+        return _adapter.close_shape(shacl_graph_input, shape, **self._call_imports(imports_loader, follow_imports))
 
     @documented(group="Targets and subgraphs")
     def extract_shapes_graph(self, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:

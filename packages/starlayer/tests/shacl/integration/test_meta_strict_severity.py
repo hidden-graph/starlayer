@@ -8,7 +8,6 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import ShapeError, StarShaclProcessor, meta_validate, validate
 
 SH_RESULT_SEVERITY = "http://www.w3.org/ns/shacl#resultSeverity"
@@ -38,7 +37,7 @@ def meta_answer(name: str) -> bool:
 
 def processor_answer(name: str, **options) -> bool:
     try:
-        StarShaclProcessor(shacl_graph=shapes(name), meta_shacl=True, entailment=StarEntailment(ignore_imports=True), **options)
+        StarShaclProcessor(shacl_graph=shapes(name), meta_shacl=True, follow_imports=False, **options)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return False
@@ -56,7 +55,7 @@ def test_the_processor_and_meta_validate_agree_whatever_the_processor_allows(nam
 @pytest.mark.parametrize("name", GRAPHS)
 def test_a_call_option_does_not_relax_the_check_either(name) -> None:
     def run():
-        return validate(Graph().parse(data=DATA, format="turtle"), shapes(name), meta_shacl=True, allow_warnings=True, allow_infos=True, entailment=StarEntailment(ignore_imports=True))
+        return validate(Graph().parse(data=DATA, format="turtle"), shapes(name), meta_shacl=True, allow_warnings=True, allow_infos=True, follow_imports=False)
 
     if name != "warning only":
         run()  # the meta check passes (the data itself is another question)

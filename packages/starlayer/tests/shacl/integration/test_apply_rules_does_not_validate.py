@@ -82,7 +82,7 @@ def test_the_options_rule_execution_uses_are_accepted() -> None:
     result = apply_rules(
         g(DATA),
         g(OWN_SHAPES),
-        entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto", ignore_imports=False, imports_loader=None),
+        entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto", follow_imports=True, imports_loader=None),
         subclass_of_in_shapes_graph=False,
         meta_shacl=False,
         meta_shapes_extra=(),

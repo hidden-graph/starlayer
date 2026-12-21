@@ -1,5 +1,5 @@
 """``StarShaclProcessor`` constructor defaults for the options that describe the shapes graph or are safety limits:
-``meta_shacl``, ``meta_shapes_extra``, ``ignore_imports``, ``imports_loader``, ``max_iterations``, ``max_triples``. Precedence, lowest first: built-in default, constructor, ``mode=`` preset, call keyword."""
+``meta_shacl``, ``meta_shapes_extra``, ``follow_imports``, ``imports_loader``, ``max_iterations``, ``max_triples``. Precedence, lowest first: built-in default, constructor, ``mode=`` preset, call keyword."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def test_meta_shacl_in_apply_rules() -> None:
     StarShaclProcessor(g(PLAIN_SHAPES)).apply_rules(g(DATA))
 
 
-# --- ignore_imports, imports_loader ------------------------------------------------------------------------------------
+# --- follow_imports, imports_loader ------------------------------------------------------------------------------------
 
 IMPORTED = "http://example.org/imported"
 IMPORTING = "<http://example.org/importing> owl:imports <http://example.org/imported> . ex:S a sh:NodeShape ; sh:targetClass ex:T ."
@@ -119,37 +119,61 @@ def importing(**kw) -> StarShaclProcessor:
 def test_unset_imports_behaviour_is_unchanged() -> None:
     with pytest.raises(ExecutionError, match="owl:imports"):
         importing().validate(g(DATA))
-    assert importing().validate(g(DATA), entailment=StarEntailment(ignore_imports=True)).conforms
-    assert not importing().validate(g(DATA), entailment=StarEntailment(imports_loader=loader)).conforms
+    assert importing().validate(g(DATA), follow_imports=False).conforms
+    assert not importing().validate(g(DATA), imports_loader=loader).conforms
 
 
-def test_constructor_ignore_imports() -> None:
-    p = importing(entailment=StarEntailment(ignore_imports=True))
+def test_constructor_follow_imports() -> None:
+    p = importing(follow_imports=False)
     assert p.validate(g(DATA)).conforms
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.validate(g(DATA), entailment=StarEntailment(ignore_imports=False))  # the default-looking value on the call's object wins
-    assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's ignore_imports applies to the rules' shapes graph too
+        p.validate(g(DATA), follow_imports=True)  # the call's value, the default-looking one included, wins
+    assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's follow_imports applies to the rules' shapes graph too
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA), entailment=StarEntailment(ignore_imports=False))
+        p.apply_rules(g(DATA), follow_imports=True)
+    assert p.validate(g(DATA)).conforms  # the call's value did not stay
+    assert p.follow_imports is False
 
 
 def test_constructor_loader() -> None:
-    p = importing(entailment=StarEntailment(imports_loader=loader))
+    p = importing(imports_loader=loader)
     assert not p.validate(g(DATA)).conforms  # the imported shape applies
     assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
+    assert not p.validate(g(DATA), entailment=StarEntailment()).conforms  # a call's entailment object neither replaces nor removes it
+    with pytest.raises(ExecutionError, match="owl:imports"):  # another loader replaces it for the call (and returns nothing: unresolved)
+        p.validate(g(DATA), imports_loader=lambda iri: None)
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA), entailment=StarEntailment(imports_loader=None))
+        p.apply_rules(g(DATA), imports_loader=lambda iri: None)
+    assert p.validate(g(DATA), follow_imports=False).conforms
+    assert not p.validate(g(DATA)).conforms  # and the processor's own is back
+    other = importing(entailment=StarEntailment(imports_loader=loader))  # the entailment's loader is the ontology's: it never serves the shapes graph
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.validate(g(DATA), entailment=StarEntailment(imports_loader=None))  # a call's object replaces the constructor's, loader and all
-    with pytest.raises(ExecutionError, match="owl:imports"):  # another loader replaces it (and returns nothing: unresolved)
-        p.validate(g(DATA), entailment=StarEntailment(imports_loader=lambda iri: None))
-    assert p.validate(g(DATA), entailment=StarEntailment(ignore_imports=True, imports_loader=None)).conforms
+        other.validate(g(DATA))
 
 
-def test_constructor_loader_and_ignore_imports_in_validate_each() -> None:
-    results = importing(entailment=StarEntailment(imports_loader=loader)).validate_each(dataset_of([g(DATA), g(DATA)]))
+def test_the_processor_has_the_two_settings_as_checked_properties() -> None:
+    p = importing()
+    assert p.follow_imports is True and p.imports_loader is None
+    p.imports_loader = loader
+    assert not p.validate(g(DATA)).conforms  # assigned after construction, read at the next call
+    p.follow_imports = False
+    assert p.validate(g(DATA)).conforms
+    for bad in ("yes", 1, None):
+        with pytest.raises(TypeError, match="follow_imports"):
+            p.follow_imports = bad
+        with pytest.raises(TypeError, match="follow_imports"):
+            importing(follow_imports=bad)
+    with pytest.raises(TypeError, match="imports_loader"):
+        p.imports_loader = "a path"
+    with pytest.raises(TypeError, match="follow_imports"):
+        p.validate(g(DATA), follow_imports="no")
+    assert p.to_dict()["follow_imports"] is False and p.to_dict()["imports_loader"] == "loader"
+
+
+def test_constructor_loader_and_follow_imports_in_validate_each() -> None:
+    results = importing(imports_loader=loader).validate_each(dataset_of([g(DATA), g(DATA)]))
     assert [r.conforms for r in results.values()] == [False, False]
-    assert all(r.conforms for r in importing(entailment=StarEntailment(ignore_imports=True)).validate_each(dataset_of([g(DATA)])).values())
+    assert all(r.conforms for r in importing(follow_imports=False).validate_each(dataset_of([g(DATA)])).values())
 
 
 # --- max_iterations (apply_rules only) -------------------------------------------------------------------------
@@ -210,6 +234,7 @@ def test_other_options_are_not_constructor_options() -> None:
 def test_signature_stays_readable() -> None:
     params = inspect.signature(StarShaclProcessor.validate).parameters
     assert repr(params["entailment"].default) == "<not set>"
-    assert not {"ignore_imports", "imports_loader", "ont_graph", "engine", "timeout", "cache"} & set(params)
+    assert not {"ont_graph", "engine", "timeout", "cache"} & set(params)
+    assert params["imports_loader"].default is None and params["follow_imports"].default is None  # the shapes graph's imports: None is the processor's setting
     assert "max_validation_depth" not in inspect.signature(StarShaclProcessor).parameters
     assert "max_triples" in inspect.signature(StarShaclProcessor).parameters

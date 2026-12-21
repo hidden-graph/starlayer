@@ -5,7 +5,7 @@ graph itself when it follows nothing and otherwise a read-only copy that holds t
 closure. Nothing outside the graph switches this on or off (not an entailment object, a processor or a rule set), and the graph itself never gains
 the imported triples: ``len``, iteration and ``serialize()`` show only what was added to it.
 
-**Where it lives.** One entry per (what the graph reads, its ``imports_loader``, its ``ignore_imports``) in ``StoreVersion.followed``, which belongs
+**Where it lives.** One entry per (what the graph reads, its ``imports_loader``) in ``StoreVersion.followed``, which belongs
 to the store, so a write through any wrapper of the store makes every entry stale and a dataset and its ``graph()`` views share one cache. An entry
 holds the kept DOCUMENTS (the answers of the loader, keyed by import IRI, blank nodes already standardized apart) and the merged COPY. The copy is
 built lazily on first use, rebuilt after a write from the kept documents without calling the loader, and a document is fetched again only when it is
@@ -118,12 +118,12 @@ def _cache_of(version: Any) -> FollowedCache:
 
 
 def follows(g: Any) -> bool:
-    """Whether ``g`` is a graph that follows its imports: ``follow_imports`` is true and ``ignore_imports`` is not."""
-    return bool(getattr(g, "follow_imports", False)) and not getattr(g, "ignore_imports", None) and _key(g) is not None
+    """Whether ``g`` is a graph that follows its imports: its ``follow_imports`` is true."""
+    return bool(getattr(g, "follow_imports", False)) and _key(g) is not None
 
 
 def followed(g: Any, *, collect: ImportProblems | None = None) -> Any:
-    """What an action reads of ``g``: ``g`` itself when it does not follow its imports (``follow_imports`` false, ``ignore_imports`` true, or
+    """What an action reads of ``g``: ``g`` itself when it does not follow its imports (``follow_imports`` false, or
     nothing to load), else the kept imports-resolved copy (see the module docstring). Every import must be satisfied (present, built in, or
     loaded by ``g.imports_loader``) or ``ExecutionError`` kind ``"import"`` is raised with every unresolved IRI on ``error.unresolved``; with
     ``collect`` the error is added there instead and ``g`` is returned, so the caller raises once for every kind of import (``ImportProblems``)."""
@@ -166,7 +166,7 @@ def _rebuild(g: Any, key: tuple, old: _Entry | None, stamp: Any, collect: Import
         return kept[iri]
 
     problems = ImportProblems()
-    imported = resolve_or_raise(g, load if loader is not None else None, False, collect=problems)
+    imported = resolve_or_raise(g, load if loader is not None else None, collect=problems)
     if problems:
         cache.entries.pop(key, None)  # a failure is not kept
         if collect is None:
@@ -210,16 +210,15 @@ def _build(g: Any, imported: Any) -> Any:
     return copy
 
 
-def base_and_ontology(g: Any, ont_graph: Any = None, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None,
-                      follow: bool = True) -> tuple[Any, frozenset]:
+def base_and_ontology(g: Any, ont_graph: Any = None, imports_loader: Callable[..., Any] | None = None, follow: bool = True) -> tuple[Any, frozenset]:
     """``(base, ontology imports)`` of one call: what ``g`` reads (``followed(g)``) and the triples the imports of ``ont_graph`` load (the
-    entailment's ``imports_loader``, ``ignore_imports`` and ``follow_imports``). Both are resolved before either is used and every unresolved
+    entailment's ``imports_loader`` and ``follow_imports``). Both are resolved before either is used and every unresolved
     IRI is on the one error that is raised."""
     from starlayer.graph.imports import ontology_imports
 
     problems = ImportProblems()
     base = followed(g, collect=problems)
-    ontology = ontology_imports(ont_graph, imports_loader, ignore_imports, follow=follow, collect=problems)
+    ontology = ontology_imports(ont_graph, imports_loader, follow=follow, collect=problems)
     problems.raise_if_any()
     return base, ontology
 

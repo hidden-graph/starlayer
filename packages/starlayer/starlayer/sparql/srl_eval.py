@@ -1370,12 +1370,13 @@ class Materialization:
     kept result keeps the ones it made.
     """
 
-    def __init__(self, ruleset: srl_ast.StarRuleSet, data_graph, *, entailment=None):
+    def __init__(self, ruleset: srl_ast.StarRuleSet, data_graph, *, entailment=None, imports_loader=None, follow_imports=True):
         from starlayer.graph.entailment import star_entailment
 
         self.ruleset = ruleset
         self._source = data_graph
         self._settings = star_entailment.resolve(entailment)
+        self._imports = (imports_loader, follow_imports)  # the rule set's ``IMPORTS``: the call's, else the rule set's own
         self._evaluation: _Evaluation | None = None
         self._inferred = None
         self._watch = None
@@ -1385,7 +1386,7 @@ class Materialization:
     def refresh(self) -> None:
         """Run the rules again on the graph as it is now, replacing what was kept."""
         stamp = self._stamp_now()  # taken first: a write that lands while the rules run makes the result stale
-        rules, base = self.ruleset._prepare(self._source, self._settings)  # the imports first, then the closed view as apply_rules() reads it
+        rules, base = self.ruleset._prepare(self._source, self._settings, *self._imports)  # the imports first, then the closed view as apply_rules() reads it
         self._evaluation = _evaluate(base, rules)
         self._inferred = None
         self._stamp = stamp

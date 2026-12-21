@@ -30,16 +30,11 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.graph.entailment.infer import ENTAILMENT
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.graph.show import Showable, plain
 from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.terms import RDF, RDFS, SH, engine_view
 
 _SH_NS = str(SH)
-#: the closure of the shapes graph read on its own: whatever it imports is not part of the shape types
-_RDFS_NO_IMPORTS = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)
-#: the rules run on the shapes graph as it is, whatever it imports
-_NO_IMPORTS = StarEntailment(ignore_imports=True)
 
 # Left out of the vocabulary: their domain is sh:Shape, which would make a property group a shape.
 _PREDICATES_WITHOUT_VOCABULARY_DOMAIN = (SH.name, SH.description, SH.order)
@@ -86,11 +81,11 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
     combined.extend(list(vocabulary.triples((None, None, None))))
     # Not the vocabulary's own terms: an object such as sh:NodeShape (from an earlier pass's output) is a class, not a shape.
     nodes = {n for n in set(data.subjects()) | set(data.objects()) if not _is_vocabulary_term(n)}
-    entailed = new_graph()
+    entailed = new_graph()  # (the closure of the shapes graph read on its own: whatever it imports is not part of the shape types)
     entailed.extend(
         [
             (s, p, o)
-            for s, p, o in combined.infer(_RDFS_NO_IMPORTS, mode="delta").triples((None, None, None))
+            for s, p, o in combined.infer(ENTAILMENT.RDFS, mode="delta").triples((None, None, None))
             if p == RDF.type and s in nodes and isinstance(o, ox.NamedNode) and o.value.startswith(_SH_NS)
         ]
     )
@@ -103,11 +98,11 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
     if explain:
         from starlayer.shacl import _adapter
 
-        found = _adapter.rules_with_all_sources(data_graph=working, shacl_graph=rules, options={"entailment": _NO_IMPORTS})
+        found = _adapter.rules_with_all_sources(data_graph=working, shacl_graph=rules, options={"follow_imports": False})  # the rules run on the shapes graph as it is, whatever it imports
         ruled = list(found.inferred)
         sources = found.source_rules
     else:
-        ruled = list(apply_rules(working, shacl_graph=rules, entailment=_NO_IMPORTS).inferred_graph.triples((None, None, None)))
+        ruled = list(apply_rules(working, shacl_graph=rules, follow_imports=False).inferred_graph.triples((None, None, None)))
 
     result = new_graph(data)
     for triples in (entailed.triples((None, None, None)), ruled):

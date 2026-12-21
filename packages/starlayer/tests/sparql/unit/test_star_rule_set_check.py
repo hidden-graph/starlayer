@@ -9,7 +9,6 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import ENTAILMENT, StarGraph
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.sparql import QueryCheck, StarQuery, StarRuleSet, srl
 from starlayer.sparql.sqe.vocab import SQE
 
@@ -133,7 +132,7 @@ class TestOverrides:
         rules = StarRuleSet(WITH_IMPORT)
         with pytest.raises(Exception, match="not resolved"):
             rules.plan()
-        assert len([r for s in rules.plan(entailment=StarEntailment(imports_loader=lambda iri: ANC)).strata for r in s.general]) == 2
+        assert len([r for s in rules.plan(imports_loader=lambda iri: ANC).strata for r in s.general]) == 2
 
     def test_schema_stays_on_infer_only(self):
         rules = StarRuleSet(ANC)
@@ -163,9 +162,9 @@ class TestHelp:
 class TestToDict:
     def test_the_keys_are_those_of_star_query_that_a_rule_set_has(self):
         shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS, data_graph=_graph()).to_dict()
-        assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph"]
+        assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
         assert shown["text"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX} and shown["data_graph"] == {"type": "StarGraph", "triples": 1}
-        assert list(shown) == [k for k in StarQuery("ASK { ?s ?p ?o }").to_dict() if k in shown]
+        assert [k for k in shown if k not in ("follow_imports", "imports_loader")] == [k for k in StarQuery("ASK { ?s ?p ?o }").to_dict() if k in shown]
         assert json.loads(StarRuleSet(ANC).to_json()) == StarRuleSet(ANC).to_dict()
 
     def test_rules_imports_and_data_are_attributes_not_keys(self):

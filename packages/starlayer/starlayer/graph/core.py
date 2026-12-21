@@ -253,7 +253,6 @@ class _Base:
     _prefix_owner: Any = None  # the dataset a view was taken from, which holds the one map they share
     _path: str | None = None
     _imports_loader: Callable[..., Any] | None = None
-    _ignore_imports: bool | None = None
     _follow_imports: bool = False
     _entailment: Any = None  # a StarEntailment, or None while none was given (the property then reads as the object of no regime)
 
@@ -283,9 +282,8 @@ class _Base:
         target._prefixes = held._view() if held.readonly else held.copy()
 
     # ---- construction ------------------------------------------------------------------------------------------
-    def _set_imports(self, loader: Callable[..., Any] | None, ignore_imports: bool | None, follow_imports: bool = False) -> None:
+    def _set_imports(self, loader: Callable[..., Any] | None, follow_imports: bool = False) -> None:
         self.imports_loader = loader
-        self.ignore_imports = ignore_imports
         self.follow_imports = follow_imports
 
     def _set_held_entailment(self, entailment: Any) -> None:
@@ -371,7 +369,7 @@ class _Base:
         graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
         a subject of the graph nor built in then raises when an operation needs it). The loader of the data graph's imports when
         ``follow_imports`` is true (every action then reads the resolved copy, see ``follow_imports``) and of ``resolve_imports()`` and ``resolved_imports()``
-        (which a call can override); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports). Set at
+        (which a call can override); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports, and a processor's or a rule set's loader serves the shapes graph's and the rule set's). Set at
         construction (``imports_loader=``) or here; a copy, a ``+`` result and a view of a dataset carry it; pickling does not (a loader is
         code). Changing it applies at the next consumption."""
         return self._imports_loader
@@ -397,20 +395,6 @@ class _Base:
         self._set_held_entailment(value)
 
     @property
-    def ignore_imports(self) -> bool | None:
-        """Whether this graph's ``owl:imports`` are skipped (nothing is loaded and nothing is checked, also with ``follow_imports``):
-        ``None`` (the default) says nothing, ``True`` skips them, ``False`` resolves them. A ``StarEntailment``'s ``ignore_imports`` does not
-        reach the data graph (it is read for the ontology graph, the shapes graph and a rule set's ``IMPORTS``); ``resolved_imports(ignore_imports=)`` overrides it for a call.
-        Anything but ``True``, ``False`` or ``None`` is a ``TypeError``. Carried like ``imports_loader``, and kept by pickling."""
-        return self._ignore_imports
-
-    @ignore_imports.setter
-    def ignore_imports(self, value: bool | None) -> None:
-        if value is not None and not isinstance(value, bool):
-            raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
-        self._ignore_imports = value
-
-    @property
     def follow_imports(self) -> bool:
         """Whether this graph owns its ``owl:imports`` closure (``False``, the default: none of its imports is loaded, for any action, with or
         without an entailment regime, and a missing or failing ``imports_loader`` raises nothing). ``True`` makes the graph keep a cached,
@@ -422,11 +406,12 @@ class _Base:
         ``StarEntailment``). A write to the store makes the copy stale and the next use merges it again from the kept documents; a document is
         fetched again only when the closure names an IRI that was not kept, or after ``refresh_imports()``. Built-in ontologies need no
         loader; any other import must be found or ``ExecutionError`` kind ``"import"`` is raised with every unresolved IRI on ``error.unresolved``
-        (no loader is the same error). ``ignore_imports=True`` on this graph skips them. On a dataset the copy holds the triples the dataset
+        (no loader is the same error). ``follow_imports=False`` (the default) is how a graph skips them. On a dataset the copy holds the triples the dataset
         reads (the union, or the default graph with ``default_union=False``) and the imports, which sit in its default graph; the copy of one
         named graph (``ds.graph(g)``) holds that graph's triples and the imports declared in that graph only. A graph made by
-        ``dataset.graph()`` starts with the dataset's setting. Carried like ``ignore_imports`` (a copy, a ``+`` result, a view of a dataset,
-        ``empty_like()``) and kept by pickling."""
+        ``dataset.graph()`` starts with the dataset's setting. Carried like ``imports_loader`` (a copy, a ``+`` result, a view of a dataset,
+        ``empty_like()``) and kept by pickling. A shapes graph or a rule set has its own setting (``StarShaclProcessor.follow_imports``,
+        ``StarRuleSet.follow_imports``): this one governs the graph as DATA."""
         return self._follow_imports
 
     @follow_imports.setter
@@ -436,16 +421,16 @@ class _Base:
         self._follow_imports = value
 
     @documented(group="Imports")
-    def resolved_imports(self, *, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None) -> frozenset:
+    def resolved_imports(self, *, imports_loader: Callable[..., Any] | None = None) -> frozenset:
         """The triples this graph's ``owl:imports`` closure loads, as the one rule of ``starlayer.graph.imports`` resolves them: every
         import must be a subject of the graph, built in or loaded, or ``ExecutionError`` kind ``"import"`` is raised (``error.unresolved``
         lists the IRIs; a loader that raises is wrapped). The imported triples are not added to the graph; ``frozenset()`` when there are
-        none or ``ignore_imports`` is set. ``imports_loader=`` / ``ignore_imports=`` override the graph's own settings for this call. The result is
-        kept until the store is written to (``parse``, ``add``, ``remove``, ``clear`` ...) or the loader or flag changes; see
+        none. ``imports_loader=`` overrides the graph's own loader for this call; the call is explicit, so ``follow_imports`` is not read. The result is
+        kept until the store is written to (``parse``, ``add``, ``remove``, ``clear`` ...) or the loader changes; see
         ``graph_imports``. ``unresolved_imports(graph)`` says what is missing without raising."""
         from starlayer.graph import imports
 
-        return imports.graph_imports(self, imports_loader, ignore_imports)
+        return imports.graph_imports(self, imports_loader)
 
     @documented(group="Imports")
     def refresh_imports(self) -> Any:
@@ -1105,7 +1090,7 @@ class _Base:
 
         ``entailment`` is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
         IRI or an iterable of them (``star_entailment.resolve``, which gives every caller naming the same regimes one shared object, so they
-        share its kept copy). Every other setting (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``, ``follow_imports``)
+        share its kept copy). Every other setting (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``follow_imports``)
         is reachable only through the object, and an object given here replaces the whole of what a ``StarQuery`` bound, with no
         field-by-field fallthrough. The object's own docstring says what each setting does and which combinations it refuses.
 
@@ -1149,7 +1134,7 @@ class _Base:
         if regimes:
             from starlayer.graph.followed import base_and_ontology
 
-            resolved, ont_imported = base_and_ontology(self, settings.ont_graph, settings.imports_loader, settings.ignore_imports, settings.follow_imports)  # all of them, before any reasoning
+            resolved, ont_imported = base_and_ontology(self, settings.ont_graph, settings.imports_loader, settings.follow_imports)  # all of them, before any reasoning
             # the OWL regimes and any set of regimes run on the closed copy; RDF and RDFS alone are the rewrite unless there is an ontology to
             # read besides this graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
             copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self or settings.ont_graph is not None
@@ -1464,7 +1449,7 @@ def _sharing(graph: Any, owner: Any) -> Any:
     and has, as made, the dataset's import settings."""
     graph._prefixes = owner._prefixes
     graph._prefix_owner = owner
-    graph._set_imports(owner._imports_loader, owner._ignore_imports, owner._follow_imports)
+    graph._set_imports(owner._imports_loader, owner._follow_imports)
     graph._set_held_entailment(owner._entailment)
     return graph
 
@@ -1483,15 +1468,15 @@ class StarGraph(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
-        """``imports_loader`` / ``ignore_imports`` are the graph's own ``owl:imports`` settings and ``entailment`` is the one its own ``infer()`` uses
+                 imports_loader: Callable[..., Any] | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
+        """``imports_loader`` / ``follow_imports`` are the graph's own ``owl:imports`` settings and ``entailment`` is the one its own ``infer()`` uses
         (see the properties of the same names).
         ``endpoint`` (an ``Endpoint``) holds this graph (the default graph, or the named graph ``identifier``) in a SPARQL endpoint;
         the graph keeps a full local copy, in memory or, with ``path``, on disk, in sync with the writes made through this object
         (``max_age`` seconds old at most, when given; ``pull=False`` opens an existing on-disk copy without asking the endpoint). See
         ``endpoint.py``."""
         _no_backend(backend)
-        self._set_imports(imports_loader, ignore_imports, follow_imports)
+        self._set_imports(imports_loader, follow_imports)
         self._set_held_entailment(entailment)
         self._g = terms.graph_name(identifier)
         if endpoint is not None:
@@ -1593,13 +1578,13 @@ class StarGraph(_Base):
         a, b = ox.Store(), ox.Store()
         a.extend(ox.Quad(*t, ox.DefaultGraph()) for t in self.triples())
         b.extend(ox.Quad(*t, ox.DefaultGraph()) for t in other.triples())
-        return StarGraph(store=fn(a, b), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports, follow_imports=self._follow_imports, entailment=self._entailment)
+        return StarGraph(store=fn(a, b), imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
 
     @documented(group="Change the graph")
     def copy(self) -> StarGraph:
         """An independent in-memory copy of this graph (same identifier; it follows the map this graph follows, if any, else has its own bindings). ``copy.copy`` and
         ``copy.deepcopy`` do the same, also for a graph opened with ``path=``."""
-        g = StarGraph(identifier=self._g, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports, follow_imports=self._follow_imports, entailment=self._entailment)
+        g = StarGraph(identifier=self._g, imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
         g.store.extend(self._quads(None, None, None))
         self._carry_prefixes(g)
         return g
@@ -1608,7 +1593,7 @@ class StarGraph(_Base):
         """Pickle: the quads of this graph, its identifier and prefixes (``pyoxigraph.Store`` is not picklable). A graph opened
         with ``path=`` is refused (``TypeError``), see ``_refuse_path_pickle``."""
         self._refuse_path_pickle()
-        return (_rebuild_graph, (self._g, dict(self.prefixes), list(self._quads(None, None, None)), self._ignore_imports, self._follow_imports))
+        return (_rebuild_graph, (self._g, dict(self.prefixes), list(self._quads(None, None, None)), self._follow_imports))
 
     def __repr__(self) -> str:
         """A short form with the graph name and the triple count."""
@@ -1624,14 +1609,14 @@ class StarDataset(_Base):
 
     def __init__(self, store: Any = None, path: Any = None, default_union: bool = True, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
-                 imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
+                 imports_loader: Callable[..., Any] | None = None, follow_imports: bool = False, entailment: Any = None) -> None:
         """``endpoint`` (an ``Endpoint``) holds the whole dataset in a SPARQL endpoint; ``path``, ``max_age`` and ``pull`` are as for
-        ``StarGraph`` (see ``endpoint.py``). ``imports_loader`` / ``ignore_imports`` are the dataset's own ``owl:imports`` settings: the
+        ``StarGraph`` (see ``endpoint.py``). ``imports_loader`` / ``follow_imports`` are the dataset's own ``owl:imports`` settings: the
         dataset's imports are those of the triples it reads (the union of its graphs with ``default_union``, else its default graph), and
         ``graph()`` / ``default_graph`` / ``graphs()`` views carry the settings they had when made (a view's later change is its own).
         ``entailment`` is the one the dataset's own ``infer()`` uses (see the property)."""
         _no_backend(backend)
-        self._set_imports(imports_loader, ignore_imports, follow_imports)
+        self._set_imports(imports_loader, follow_imports)
         self._set_held_entailment(entailment)
         if endpoint is not None:
             if store is not None:
@@ -1757,7 +1742,7 @@ class StarDataset(_Base):
     def to_graph(self) -> StarGraph:
         """Every triple of every graph merged into one new in-memory ``StarGraph`` (provenance by graph is lost; equal triples
         collapse). It is a copy: it can be queried or compared on its own."""
-        g = StarGraph(prefixes=dict(self.prefixes), imports_loader=self._imports_loader, ignore_imports=self._ignore_imports, follow_imports=self._follow_imports, entailment=self._entailment)
+        g = StarGraph(prefixes=dict(self.prefixes), imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
         g.extend(ox.Triple(q.subject, q.predicate, q.object) for q in self.store)
         return g
 
@@ -1839,12 +1824,12 @@ class StarDataset(_Base):
 
     def _combine(self, fn: Any, other: StarDataset) -> StarDataset:
         return StarDataset(store=fn(self.store, other.store), default_union=self._union,
-                                imports_loader=self._imports_loader, ignore_imports=self._ignore_imports, follow_imports=self._follow_imports, entailment=self._entailment)
+                                imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
 
     @documented(group="Change the graph")
     def copy(self) -> StarDataset:
         """An independent in-memory copy of this dataset, including empty named graphs, prefixes and ``default_union``."""
-        d = StarDataset(default_union=self._union, imports_loader=self._imports_loader, ignore_imports=self._ignore_imports, follow_imports=self._follow_imports, entailment=self._entailment)
+        d = StarDataset(default_union=self._union, imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
         d.store.extend(self.store)
         for name in self.store.named_graphs():  # empty named graphs have no quad to carry them
             d.store.add_graph(name)
@@ -1855,21 +1840,21 @@ class StarDataset(_Base):
         """Pickle: every quad, the named graphs (also empty ones), ``default_union`` and the prefixes. A dataset opened with
         ``path=`` is refused (``TypeError``), see ``_refuse_path_pickle``."""
         self._refuse_path_pickle()
-        return (_rebuild_dataset, (self._union, dict(self.prefixes), list(self.store), list(self.store.named_graphs()), self._ignore_imports, self._follow_imports))
+        return (_rebuild_dataset, (self._union, dict(self.prefixes), list(self.store), list(self.store.named_graphs()), self._follow_imports))
 
     def __repr__(self) -> str:
         """A short form with the quad count."""
         return f"<StarDataset ({len(self.store)} quads)>"
 
 
-def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], ignore_imports: bool | None = None, follow_imports: bool = False) -> StarGraph:
-    g = StarGraph(identifier=identifier, prefixes=prefixes, ignore_imports=ignore_imports, follow_imports=follow_imports)
+def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], follow_imports: bool = False) -> StarGraph:
+    g = StarGraph(identifier=identifier, prefixes=prefixes, follow_imports=follow_imports)
     g.store.extend(quads)
     return g
 
 
-def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], ignore_imports: bool | None = None, follow_imports: bool = False) -> StarDataset:
-    d = StarDataset(default_union=default_union, prefixes=prefixes, ignore_imports=ignore_imports, follow_imports=follow_imports)
+def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], follow_imports: bool = False) -> StarDataset:
+    d = StarDataset(default_union=default_union, prefixes=prefixes, follow_imports=follow_imports)
     d.store.extend(quads)
     for name in names:
         d.store.add_graph(name)

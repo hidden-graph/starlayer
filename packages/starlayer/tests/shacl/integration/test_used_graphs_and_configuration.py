@@ -48,7 +48,7 @@ def test_the_processor_settings_use_the_names_a_run_records():
     from starlayer.shacl.validator import ENTAILMENT_SLOPT_NAMES, SLOPT_NAMES
 
     processor = StarShaclProcessor(
-        _shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True, imports_loader=lambda iri: None), meta_shacl=True,
+        _shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=lambda iri: None), meta_shacl=True, imports_loader=lambda iri: None,
         subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()],
     )
     report = processor.validate(_valid_data(), include_used_configuration=True)
@@ -242,7 +242,7 @@ def test_the_configuration_records_every_option_in_effect_with_its_default() -> 
     result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_valid_data(), include_used_configuration=True)
     assert _options(result.report_graph) == {
         "abortOnFirst": "false", "inplace": "false", "maxValidationDepth": "500",
-        "subclassOfInShapesGraph": "false", "ignoreImports": "false", "metaShacl": "false",
+        "subclassOfInShapesGraph": "false", "followImports": "true", "metaShacl": "false",
     }
 
 

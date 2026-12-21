@@ -106,8 +106,7 @@ def test_catalog_with_owl_imports_does_not_crash():
         ex:s2 a shui:WidgetScore ; shui:widget shui:NumberFieldEditor ; shui:score 5 ; shui:shapesGraphShape ex:IsInt .
         ex:IsInt a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:integer ] ."""
     )
-    scoring.ignore_imports = True  # without_value(select_widgets()) resolves the scoring graph's owl:imports like any other graph's (or raises)
-    kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
+    kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor", "follow_imports": False}  # without_value(select_widgets()) resolves the scoring graph's owl:imports like any other shapes graph's (or raises)
     assert select_widget(property_shape=EX.p1, **kw) == SHUI.NumberFieldEditor
     assert without_value(select_widgets(node_shape=EX.S, **kw))[EX.p1] == SHUI.NumberFieldEditor
 

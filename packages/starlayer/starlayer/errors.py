@@ -35,7 +35,7 @@ one-liners cannot carry:
   resolution (or is a built-in ontology of the ``starontology`` registry; for SRL, when the loader produced a rule set for it); one that
   is not, because there was no loader or it returned nothing or a graph without that IRI, is this error, with the IRIs in ``unresolved``
   and ``context`` ``"owl:imports <iri>"``. A loader that raises is wrapped (this kind, the loader's exception as ``__cause__``).
-  ``ignore_imports=True`` skips the whole step. An imported SRL text that is not a valid rule set is a ``FormatError`` of kind ``"srl"``
+  An owner with ``follow_imports=False`` skips the step for its own imports. An imported SRL text that is not a valid rule set is a ``FormatError`` of kind ``"srl"``
   instead, and a malformed declaration (an ``owl:imports`` object that is not an IRI) is a ``FormatError`` of kind ``"owl"`` for a graph
   and a ``ShapeError`` of kind ``"compile"`` for a shapes graph.
 * ``"shared"``: a write to the prefixes of a graph or dataset that holds a caller's ``StarPrefixSet`` (``g.prefixes`` is then a read-only view, and ``g.bind()`` / ``g.unbind()`` refuse too).

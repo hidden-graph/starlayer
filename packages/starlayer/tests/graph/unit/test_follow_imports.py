@@ -296,11 +296,11 @@ def test_a_loader_that_raises_is_wrapped():
     assert caught.value.kind == "import" and isinstance(caught.value.__cause__, OSError)
 
 
-def test_ignore_imports_on_the_graph_skips_them():
+def test_follow_imports_false_on_the_graph_skips_them():
     g = following(via=Loader())
-    g.ignore_imports = True
+    g.follow_imports = False
     assert not g.query(ASK_GHOST).askAnswer  # nothing loaded, nothing checked, nothing raised
-    g.ignore_imports = False
+    g.follow_imports = True
     with pytest.raises(ExecutionError):
         g.query(ASK_GHOST)
 
@@ -440,7 +440,7 @@ def test_a_graph_that_follows_and_one_that_does_not_share_a_store_without_mixing
 def test_entailment_settings_do_not_affect_the_data_graphs_imports():
     own, other = lib_loader(), lib_loader()
     g = following(via=own)
-    for ent in (StarEntailment(ENTAILMENT.RDFS, imports_loader=other), StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), StarEntailment(ENTAILMENT.RDFS, follow_imports=False)):
+    for ent in (StarEntailment(ENTAILMENT.RDFS, imports_loader=other), StarEntailment(ENTAILMENT.RDFS, follow_imports=False)):
         assert g.query(ASK_GHOST, entailment=ent).askAnswer
     assert other.calls == []
     plain = turtle(f"<{EX}data> owl:imports <{EX}lib> .", imports_loader=own)
@@ -459,7 +459,7 @@ def test_the_entailments_follow_imports_governs_the_ontologys_imports_with_the_e
     with pytest.raises(ExecutionError):
         data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))  # no loader on the object: not the ontology graph's own
     assert not data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).askAnswer  # not followed: not read, no loader needed
-    ont.ignore_imports = True  # the ontology graph's own flag is not read either
+    ont.follow_imports = False  # the ontology graph's own flag is not read either
     with pytest.raises(ExecutionError):
         data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
 

@@ -271,6 +271,8 @@ class _Setup:
     time_zone: str | None = None
     max_candidates: int = 10000
     write_graph: Any = None
+    imports_loader: Any = None
+    follow_imports: bool = True
 
 
 @has_help
@@ -893,7 +895,7 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
     return engine_view(data, "data graph")
 
 
-def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> Any:
+def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
     """``inferred`` (the caller's inferred triples, or None) together with the triples the closure of ``data`` under ``entailment`` (plus the regimes
     the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. Those include the ``ont_graph`` with what its
     imports load, and the data graph's imports when the data graph's own ``follow_imports`` is true, so a ``sh:values`` expression is computed as ``evaluate()``
@@ -909,7 +911,7 @@ def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> An
     settings = run_settings(entailment, shapes)
     if not settings.adds_to(data):
         return inferred
-    resolved = resolve_run_imports(data, shapes, settings)
+    resolved = resolve_run_imports(data, shapes, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     closed = entailed_view(data, run_settings(entailment, resolved if resolved is not None else shapes))
     if closed is data:
         return inferred
@@ -946,6 +948,8 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any = None,
     entailment: Any = None,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> StarForm:
     """The ``StarForm`` of ``node_shape`` (no data loaded); the public call is ``starlayer.shacl.build_form`` (its docstring has the options)."""
     from starlayer.shacl import _adapter
@@ -963,7 +967,7 @@ def build_form(
     data_view = engine_view(_data, "data graph") if data_graph is not None else None
     inferred = engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None
     if data_view is not None:
-        inferred = _with_entailed(data_view, shapes_g, inferred, entailment)
+        inferred = _with_entailed(data_view, shapes_g, inferred, entailment, imports_loader, follow_imports)
     setup = _Setup(
         shapes=shapes_g,
         data=data_view,
@@ -984,6 +988,8 @@ def build_form(
         time_zone=time_zone,
         max_candidates=max_candidates,
         write_graph=_as_term(write_graph, shapes_g) if write_graph is not None else None,
+        imports_loader=imports_loader,
+        follow_imports=True if follow_imports is None else follow_imports,
         read_only_graphs=None if read_only_graphs is None else tuple(_as_term(g) for g in (read_only_graphs if isinstance(read_only_graphs, (list, tuple, set, frozenset)) else [read_only_graphs])),
     )
     return StarForm(setup)
@@ -1848,6 +1854,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         selection = select_widgets(
             node_shape=host, shapes_graph=shapes_g, scoring_graph=setup.scoring_graph, role=role, implemented=setup.implemented,
             focus_node=node, data_graph=builder.data if node is not None else None,
+            imports_loader=setup.imports_loader, follow_imports=setup.follow_imports,  # the shapes graph's imports, as the form was built with
         )
 
     # values of the fields

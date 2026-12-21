@@ -94,16 +94,17 @@ def ontology_graph(settings: Any) -> Any:
     return ont if ont is not None and hasattr(ont, "triples") else None
 
 
-def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any) -> Any:
-    """The ``owl:imports`` of the data, shapes and ontology graphs of a run, resolved or raising once (``imports.resolve_inputs``) with
-    the settings' ``imports_loader`` and ``ignore_imports`` (each graph's own are the fallback). Returns the shapes graph with its imports
-    (``None``: the data graph is its own shapes graph and imports nothing the shapes would need). The ontology graph's and the data graph's
-    imports are read again by the closure (``StarEntailment.view``), from the same kept result."""
+def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any, *, imports_loader: Any = None, follow_imports: bool | None = None) -> Any:
+    """The ``owl:imports`` of the data, shapes and ontology graphs of a run, resolved or raising once (``imports.resolve_inputs``). The shapes
+    graph's (or, with no shapes graph, the data graph's, read as shapes) are the processor's: ``follow_imports`` (``None``: true) and its own
+    ``imports_loader``. The ontology graph's are the settings' (``StarEntailment.follow_imports`` / ``imports_loader``); the data graph's own are
+    its own. Returns the shapes graph with its imports (``None``: the data graph is its own shapes graph and imports nothing the shapes would
+    need). The ontology graph's and the data graph's imports are read again by the closure (``StarEntailment.view``), from the same kept result."""
     from starlayer.shacl.engine.imports import resolve_inputs
 
     shapes, _ontology = resolve_inputs(
-        data_graph, shapes_graph, ontology_graph(settings), imports_loader=settings.imports_loader, ignore_imports=settings.ignore_imports,
-        follow_imports=settings.follow_imports,
+        data_graph, shapes_graph, ontology_graph(settings), imports_loader=imports_loader, follow_imports=True if follow_imports is None else follow_imports,
+        ontology_loader=settings.imports_loader, ontology_follow=settings.follow_imports,
     )
     return shapes
 

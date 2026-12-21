@@ -183,5 +183,5 @@ def _union_view(graph: Any) -> Any:
 
     if isinstance(graph, StarDataset) and not graph.default_union:
         return StarDataset(store=graph.store, default_union=True, prefixes=dict(graph.prefixes),
-                                imports_loader=graph.imports_loader, ignore_imports=graph.ignore_imports, follow_imports=graph.follow_imports)
+                                imports_loader=graph.imports_loader, follow_imports=graph.follow_imports)
     return graph

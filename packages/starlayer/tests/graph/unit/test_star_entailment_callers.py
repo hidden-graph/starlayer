@@ -170,9 +170,8 @@ class TestImports:
                 call()
             assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
 
-    def test_ignore_imports_on_the_object_skips_them(self):
+    def test_follow_imports_false_on_the_object_skips_them(self):
         ont, g = self._importing(), graph()
-        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True))) == {EX + "rex"}
         assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))) == {EX + "rex"}
 
 

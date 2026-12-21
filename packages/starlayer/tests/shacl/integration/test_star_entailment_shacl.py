@@ -111,7 +111,7 @@ def test_a_call_object_replaces_the_processors_as_a_whole(builds):
     assert p.entailment.ont_graph is ont  # the processor's own object is as it was
 
 
-def test_the_imports_settings_of_the_processor_are_replaced_with_its_object_too():
+def test_the_shapes_imports_settings_belong_to_the_processor_and_a_call_object_never_carries_them():
     shapes = g(SHAPES + f" <{EX}onto> <http://www.w3.org/2002/07/owl#imports> <{EX}mod> .")
     seen: list = []
 
@@ -119,11 +119,13 @@ def test_the_imports_settings_of_the_processor_are_replaced_with_its_object_too(
         seen.append(iri.value)
         return g(f"<{EX}mod> a <http://www.w3.org/2002/07/owl#Ontology> .")
 
-    p = StarShaclProcessor(shapes, entailment=StarEntailment(imports_loader=loader))
+    p = StarShaclProcessor(shapes, imports_loader=loader)
     assert p.validate(data()).conforms is not None and seen == [EX + "mod"]
+    assert p.validate(data(), entailment=StarEntailment(ENTAILMENT.RDFS)).conforms is not None  # the call's object does not touch the processor's loader
+    assert p.validate(data(), follow_imports=False).conforms is not None
+    ontology_only = StarShaclProcessor(shapes, entailment=StarEntailment(imports_loader=loader))
     with pytest.raises(Exception, match="owl:imports"):
-        p.validate(data(), entailment=StarEntailment(ENTAILMENT.RDFS))  # no loader on the call's object, and none borrowed
-    assert p.validate(data(), entailment=StarEntailment(ignore_imports=True)).conforms is not None
+        ontology_only.validate(data())  # the entailment's loader is the ontology's, so the shapes graph's import is unresolved
 
 
 # ---- sh:entailment is an override for one run -------------------------------------------------------------------------------------
@@ -131,7 +133,7 @@ def test_the_imports_settings_of_the_processor_are_replaced_with_its_object_too(
 
 def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouched(builds):
     declared = g(SHAPES + f" ex:S2 sh:entailment <{ENTAILMENT.RDFS.value}> .")
-    mine = StarEntailment(None, cache="no-refresh", ignore_imports=True)
+    mine = StarEntailment(None, cache="no-refresh", follow_imports=False)
     before = dict(mine.to_dict())
     d = data()
     assert violations(validate(d, declared, entailment=mine)) == 2
@@ -158,10 +160,10 @@ def _recorded(report) -> dict:
 
 def test_include_used_configuration_records_the_objects_fields_under_the_same_names():
     loader = lambda iri: None  # noqa: E731
-    mine = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True, imports_loader=loader)
-    recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine).validate(data(), include_used_configuration=True))
+    mine = StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=loader)
+    recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine, imports_loader=loader, follow_imports=False).validate(data(), include_used_configuration=True))
     assert ox.NamedNode(ENTAILMENT.RDFS.value) in recorded["entailment"]
-    assert recorded["ignoreImports"][0].value == "true" and "shapesGraphLoader" in recorded
+    assert recorded["followImports"][0].value == "false" and "shapesGraphLoader" in recorded  # the processor's: the shapes graph's imports
     assert not {"engine", "timeout", "cache"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
     # a bare regime records the same fields as the object that stands for it
     bare = _recorded(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(data(), include_used_configuration=True))
@@ -172,7 +174,7 @@ def test_include_used_configuration_records_the_objects_fields_under_the_same_na
 def test_the_owl_direct_fields_are_recorded_from_the_object():
     from starlayer.shacl.engine.api import _owl_direct_options
 
-    assert _owl_direct_options(StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)) == {}
+    assert _owl_direct_options(StarEntailment(ENTAILMENT.RDFS, follow_imports=False)) == {}
     direct = StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=7, cache="no-refresh")
     assert _owl_direct_options(direct) == {"engine": "rustdl", "timeout": 7, "cache": "no-refresh"}
     declared = StarEntailment(ENTAILMENT.RDFS).with_extra_regimes(ENTAILMENT["OWL-Direct"])  # a regime a shapes graph names counts for the run
@@ -181,14 +183,15 @@ def test_the_owl_direct_fields_are_recorded_from_the_object():
 
 def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_views():
     loader = lambda iri: None  # noqa: E731
-    mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:A a ex:B ."), imports_loader=loader, timeout=None, ignore_imports=False)
-    processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()])
+    mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:A a ex:B ."), imports_loader=loader, timeout=None, follow_imports=True)
+    processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()], imports_loader=loader)
     shown = json.loads(processor.to_json())
     assert shown["entailment"]["regimes"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarGraph", "triples": 1}
-    assert shown["entailment"]["ignore_imports"] is False and shown["entailment"]["imports_loader"].endswith("<lambda>")
-    assert not {"engine", "timeout", "cache", "ont_graph", "imports_loader", "ignore_imports"} & set(shown)  # flat keys are gone
+    assert shown["entailment"]["follow_imports"] is True and shown["entailment"]["imports_loader"].endswith("<lambda>")
+    assert not {"engine", "timeout", "cache", "ont_graph"} & set(shown)  # the object's flat keys are gone (``imports_loader`` and ``follow_imports`` are the processor's own)
+    assert shown["follow_imports"] is True and shown["imports_loader"].endswith("<lambda>")
     assert set(SLOPT_NAMES) <= set(shown)
-    assert {"engine", "timeout", "cache", "imports_loader", "ignore_imports"} <= set(shown["entailment"])
+    assert {"engine", "timeout", "cache", "imports_loader", "follow_imports"} <= set(shown["entailment"])
     assert set(ENTAILMENT_SLOPT_NAMES) <= {"entailment", *shown["entailment"]}
     bare = json.loads(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).to_json())
     assert set(bare["entailment"]) == set(shown["entailment"])  # a bare regime shows the same shape
@@ -373,9 +376,9 @@ def test_a_constraint_met_only_by_an_imported_triple_passes_only_when_the_graph_
     for regime in (None, ENTAILMENT.RDFS):
         assert not validate(importing(), shapes, entailment=StarEntailment(regime, imports_loader=_Loader(g2(IMPORTED)), follow_imports=True)).conforms
         assert validate(_followed(), shapes, entailment=StarEntailment(regime)).conforms
-        assert validate(_followed(), shapes, entailment=StarEntailment(regime, follow_imports=False, ignore_imports=True)).conforms  # not the object's to switch off
+        assert validate(_followed(), shapes, entailment=StarEntailment(regime, follow_imports=False)).conforms  # not the object's to switch off
         flagged = _followed()
-        flagged.ignore_imports = True
+        flagged.follow_imports = False
         assert not validate(flagged, shapes, entailment=StarEntailment(regime)).conforms  # the graph's own flag does
 
 
@@ -388,11 +391,11 @@ def test_follow_imports_with_an_unresolved_import_raises_an_import_error_with_or
         assert caught.value.kind == "import" and caught.value.unresolved == (ox.NamedNode("http://example.org/lib"),)
 
 
-def test_ignore_imports_on_the_entailment_does_not_skip_the_data_graphs_imports_and_an_unresolved_import_still_raises():
+def test_follow_imports_false_on_the_entailment_does_not_skip_the_data_graphs_imports_and_an_unresolved_import_still_raises():
     from starlayer.errors import ExecutionError
 
     with pytest.raises(ExecutionError) as caught:
-        shacl_rules(StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), data_graph=importing(follow_imports=True))
+        shacl_rules(StarEntailment(ENTAILMENT.RDFS, follow_imports=False), data_graph=importing(follow_imports=True))
     assert caught.value.kind == "import"
     assert HAIR not in triples_of(shacl_rules(StarEntailment(ENTAILMENT.RDFS), data_graph=importing()))  # no follow: nothing read, nothing raised
 

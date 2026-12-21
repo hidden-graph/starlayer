@@ -183,7 +183,7 @@ GRAPHS = ["ex:a a ex:T ; ex:p 1 .", "ex:a a ex:T . ex:b a ex:T .", "ex:z a ex:U 
 def test_validate_each_matches_the_old_function() -> None:
     from starlayer.shacl import validate_each as old_each
 
-    old = old_each(dataset_of([g(x) for x in GRAPHS]), g(SHAPES), meta_shacl=False, entailment=StarEntailment(ignore_imports=True))
+    old = old_each(dataset_of([g(x) for x in GRAPHS]), g(SHAPES), meta_shacl=False, follow_imports=False)
     new = validate_each([g(x) for x in GRAPHS], g(SHAPES))
     assert list(new) == [0, 1, 2]
     assert list(old) == [name_of(i) for i in range(3)]
@@ -269,14 +269,14 @@ TEXT_CASES = {
 @pytest.mark.parametrize("name", TEXT_CASES)
 def test_report_text_matches_the_old_validator(name: str) -> None:
     data, shapes = TEXT_CASES[name]
-    old = old_validate(g(data), g(shapes), meta_shacl=False, entailment=StarEntailment(ignore_imports=True))
+    old = old_validate(g(data), g(shapes), meta_shacl=False, follow_imports=False)
     new = validate(g(data), g(shapes))
     assert new.report_text == old.report_text
 
 
 def test_report_text_with_provenance_matches_the_old_validator() -> None:
     kw = {"data_graph_iri": EX + "d", "shapes_graph_iri": EX + "s"}
-    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, entailment=StarEntailment(ignore_imports=True), **kw)
+    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, follow_imports=False, **kw)
     new = validate(g("ex:a a ex:T ."), g(SHAPES), **kw)
     assert new.report_text == old.report_text
     assert "Provenance:" in new.report_text
@@ -294,7 +294,7 @@ def test_diagnostics() -> None:
     assert d.report_triples == len(out.report_graph) > 0
     assert d.encode_graph_calls == d.decode_graph_calls == d.encoded_triple_terms == d.decoded_triple_terms == 0
     assert d.recursion_revisits == 0 and d.inplace_data_triples == 0
-    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, entailment=StarEntailment(ignore_imports=True)).diagnostics
+    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, follow_imports=False).diagnostics
     assert type(d) is type(old)
 
 

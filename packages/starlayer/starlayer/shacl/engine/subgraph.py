@@ -479,6 +479,8 @@ def extract_subgraph(
     focus_node: Any | None = None,
     entailment: Any | None = None,
     include_targets: bool = True,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 
@@ -489,8 +491,8 @@ def extract_subgraph(
     focus node a target (class membership, subjects-of / objects-of triples). Raises ``TypeError`` for a ``str``
     ``shape`` / ``focus_node`` and ``ValueError`` for a shape that is not in the shapes graph, ``ShapeError`` for SHACL Advanced Features
     constructs SHACL 1.2 no longer defines (``sh:target``, ``sh:SPARQLTarget``, ``sh:SPARQLFunction``) and ``TypeError`` for a
-    ``StarDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each graph's own settings;
-    the ``entailment`` object's ``imports_loader`` and ``ignore_imports`` override them).
+    ``StarDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each by its owner; ``imports_loader``
+    and ``follow_imports`` are those of the shapes graph's imports).
     """
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:  # a bare str is not a term (an rdflib ``URIRef`` is a str subclass)
@@ -507,7 +509,7 @@ def extract_subgraph(
     from starlayer.shacl.engine.entailment import resolve_run_imports
 
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shacl_graph, settings)
+    shapes = resolve_run_imports(data_graph, shacl_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     shape, focus_node = to_engine(shape), to_engine(focus_node)
     plan = Plan(shapes_graph=shapes)

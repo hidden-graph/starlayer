@@ -11,7 +11,6 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarDataset, StarGraph
-from starlayer.graph.entailment.star_entailment import StarEntailment
 from tests.support.datasets import dataset_of
 
 SHAPES = """
@@ -179,7 +178,7 @@ def test_ontology_graph_validates_as_data():
     from starlayer.shacl import validate
 
     shapes = starontology.get_ontology_graph("shacl_shacl")
-    result = validate(_ox(SHAPES), shacl_graph=shapes, entailment=StarEntailment(ignore_imports=True))
+    result = validate(_ox(SHAPES), shacl_graph=shapes, follow_imports=False)
     assert_ox(result.report_graph, max_prefixes=20)  # the shapes graph's own prefixes come along
 
 

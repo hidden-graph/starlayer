@@ -3,7 +3,7 @@
 A graph that declares ``owl:imports`` must resolve them or raise ``ExecutionError`` kind ``"import"``. An import is satisfied when its
 IRI is a subject of the resulting graph (already present, a built-in ontology of the registry, or loaded), or the ``owl:versionIRI`` of
 a present ontology. A loader that returns ``None`` or a graph without the IRI is the error; a loader that raises is wrapped (``__cause__``);
-``ignore_imports=True`` loads and checks nothing; the application reads ``unresolved_imports()`` and may call again.
+``follow_imports=False`` of the owner loads and checks nothing; the application reads ``unresolved_imports()`` and may call again.
 """
 
 from __future__ import annotations
@@ -175,16 +175,17 @@ def test_a_loader_that_raises_is_wrapped_with_the_original_as_cause():
     assert caught.value.unresolved == (n("a"),)
 
 
-# ---- ignore_imports ---------------------------------------------------------------------------------------------------
+# ---- a graph that does not follow its imports -------------------------------------------------------------------------
 
 
-def test_ignore_imports_loads_nothing_and_checks_nothing():
-    g = importing(n("a"))
+def test_a_graph_that_does_not_follow_loads_nothing_and_checks_nothing():
+    from starlayer.graph import ENTAILMENT
+
     loader = Loader({})
-    result = g.resolve_imports(imports_loader=loader, ignore_imports=True)
-    assert set(result) == set(g) and loader.calls == []
-    assert g.resolve_imports(ignore_imports=True) is not None
-    assert set(g.resolve_imports(mode="delta", ignore_imports=True)) == set()
+    g = importing(n("a"))
+    g.imports_loader = loader  # follow_imports is False
+    assert g.query("ASK { ?s ?p ?o }").askAnswer and g.infer(ENTAILMENT.RDFS, mode="delta") is not None
+    assert loader.calls == []
 
 
 # ---- the application calls again --------------------------------------------------------------------------------------
@@ -236,11 +237,10 @@ def test_an_import_object_that_is_not_an_iri_is_a_format_error_of_kind_owl_for_a
     assert caught.value.kind == "owl"
     with pytest.raises(FormatError):
         unresolved_imports(g)
-    assert g.resolve_imports(ignore_imports=True) is not None
 
 
 def test_resolve_or_raise_takes_the_error_for_a_malformed_declaration_from_the_caller():
     g = StarGraph()
     g.add((n("root"), IMPORTS, ox.Literal("x")))
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile"):
-        resolve_or_raise(g, None, False, malformed=lambda term: ShapeError("bad", kind="compile"))
+        resolve_or_raise(g, None, malformed=lambda term: ShapeError("bad", kind="compile"))
