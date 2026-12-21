@@ -77,8 +77,8 @@ def resolve_inputs(
     """The ``owl:imports`` of the three graphs of a run, resolved or raising (``ExecutionError`` kind ``"import"``): ``(shapes, ont)`` to
     run with. All three are resolved before the call raises, once, with every unresolved IRI on ``error.unresolved``. ``shapes`` is ``shapes_graph`` extended with its imports (the shapes graph's import closure is part of the shapes), or, with no
     shapes graph, the data graph's own closure added to the data graph as shapes, and ``None`` when that adds nothing (the data graph is
-    then the shapes graph). ``ont`` is ``ont_graph`` with its imports, and the data graph's imports too: they are visible to entailment
-    only, like the ontology graph (a list of triples when anything was added to a graph; the data graph itself is never extended).
+    then the shapes graph). ``ont`` is ``ont_graph`` with its imports, and the data graph's imports too: they are checked here and read by the closure of
+    a regime (a list of triples when anything was added to a graph; the data graph itself is never extended).
     Each graph's own ``imports_loader`` / ``ignore_imports`` apply (the shapes and ontology graphs fall back to the data graph's loader);
     ``imports_loader`` and ``ignore_imports`` override them."""
     data_graph = engine_view(data_graph, "data graph")
@@ -98,7 +98,7 @@ def resolve_inputs(
 def with_data_imports(ont: Any, data_graph: Any, imports_loader: Loader | None = None, ignore_imports: bool | None = None, *,
                       collect: ImportProblems | None = None) -> Any:
     """``ont`` (an ontology graph, a list of triples or ``None``) with the triples the data graph's ``owl:imports`` load: ``ont`` itself when the
-    data graph imports nothing, else a list of triples. Also the check that every import of the data graph resolves, before the view of the run merges them as base data. Raises as ``resolve_imports`` does (or gathers into
+    data graph imports nothing, else a list of triples. Also the check that every import of the data graph resolves, before the run's view reads them (as base data when ``follow_imports`` is effective, else for the reasoner of a regime only). Raises as ``resolve_imports`` does (or gathers into
     ``collect``)."""
     data_imports = _imports_of(engine_view(data_graph, "data graph"), imports_loader, ignore_imports, None, collect)
     if not data_imports:

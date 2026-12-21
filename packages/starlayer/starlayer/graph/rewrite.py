@@ -36,8 +36,8 @@ def empty_like(g: Any) -> Any:
 
     prefixes = dict(g.prefixes)
     if isinstance(g, StarDataset):
-        return StarDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, entailment=g._entailment)
-    return StarGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, entailment=g._entailment)
+        return StarDataset(default_union=g.default_union, prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, follow_imports=g.follow_imports, entailment=g._entailment)
+    return StarGraph(prefixes=prefixes, imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, follow_imports=g.follow_imports, entailment=g._entailment)
 
 
 def _new_graph_like(g: Any) -> Any:

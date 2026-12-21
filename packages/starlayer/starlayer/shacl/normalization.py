@@ -28,7 +28,7 @@ def normalize_to_starlayer_graph(value: Any, *, name: str, force_default_union: 
     if isinstance(value, StarDataset):
         if force_default_union and not value.default_union:
             return StarDataset(store=value.store, prefixes=value.prefixes,
-                                    imports_loader=value.imports_loader, ignore_imports=value.ignore_imports)
+                                    imports_loader=value.imports_loader, ignore_imports=value.ignore_imports, follow_imports=value.follow_imports)
         return value
     if isinstance(value, StarGraph):
         return value

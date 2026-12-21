@@ -238,7 +238,8 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     (``starlayer.graph.imports``). An import is satisfied when its IRI is a subject of the graph, a built-in ontology of the ``starontology``
     registry, or loaded by the object's ``imports_loader`` (``g``'s own when it has none; nothing is fetched without one). The imported
     triples are read by the reasoner and are not part of the result; ``ignore_imports=True`` loads and checks nothing. The ``ont_graph`` is
-    an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result, like an import.
+    an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result, like an import (the other
+    actions read it as part of the base graph; ``infer()`` returns only triples that are not in it). ``follow_imports`` does not change what is returned.
 
     ``engine`` and ``timeout`` (``None``: 120 seconds for OWL-Direct) apply to OWL-Direct only. ``cache`` has no effect here: ``infer()``
     returns a new graph, never keeps a closed copy, and does not read the one ``query()`` and SHACL keep (``"in-place"`` writes to ``g``,

@@ -95,7 +95,8 @@ def test_the_ontology_graph_is_part_of_the_object_and_a_change_to_it_is_noticed(
     with_ont = ent.entailed_view(d, StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:Person rdfs:subClassOf ex:Agent .")))
     assert with_ont is not plain
     assert ox.NamedNode(EX + "Agent") in types_of(with_ont, "a") and ox.NamedNode(EX + "Agent") not in types_of(plain, "a")
-    assert not any(with_ont.triples((ox.NamedNode(EX + "Person"), None, ox.NamedNode(EX + "Agent"))))  # the ontology's own triples stay out
+    assert any(with_ont.triples((ox.NamedNode(EX + "Person"), None, ox.NamedNode(EX + "Agent"))))  # #225: the ontology's own triples are part of the base
+    assert not any(plain.triples((ox.NamedNode(EX + "Person"), None, ox.NamedNode(EX + "Agent"))))
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
     mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)
     first = ent.entailed_view(d, mine)

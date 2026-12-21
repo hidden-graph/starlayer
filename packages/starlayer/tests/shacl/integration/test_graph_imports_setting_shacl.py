@@ -94,12 +94,16 @@ def test_data_graph_is_resolved_too():
     assert validate(d, shapes).conforms
 
 
-def test_data_graph_imports_are_read_as_base_data_but_not_added_to_the_graph():
+def test_data_graph_imports_are_base_data_only_with_follow_imports_and_never_added_to_the_graph():
     ont = Loader({LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")})
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:bob a ex:Student .", imports_loader=ont)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    # #224: the imported triples are part of the base graph for every action; a class target reads rdfs:subClassOf from it, so bob is a
-    # target with or without a regime
+    # #225 (reverses #224): by default the imported triples are input to the reasoner of a regime only. With RDFS the closure makes bob a
+    # Person and a target; with no regime nothing reads them, so there is no target
+    assert validate(d, shapes).conforms
+    assert not validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
+    # follow_imports: they are part of the base graph, so a class target reads rdfs:subClassOf from them, with or without a regime
+    d.follow_imports = True
     assert not validate(d, shapes).conforms
     assert not validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
     assert len(d) == 2  # the data graph did not gain the imported triples

@@ -351,6 +351,7 @@ def validate(
             "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
             "ignoreImports": ignoring(settings.ignore_imports, data_graph, shapes_graph, ontology_graph(settings)),
+            **({"followImports": True} if settings.effective_follow_imports(original_data) else {}),
             "metaShacl": bool(meta_shacl),
             **_owl_direct_options(settings),
             **(configuration_extra or {}),

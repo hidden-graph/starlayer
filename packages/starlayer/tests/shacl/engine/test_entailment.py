@@ -91,13 +91,13 @@ def test_owlrl_equivalent_class_agrees() -> None:
     assert old == new and old[0] is False
 
 
-def test_ont_graph_axiom_is_seen_but_not_copied() -> None:
+def test_ont_graph_axiom_is_seen_and_part_of_the_base_graph() -> None:
     data = PFX + "ex:alice ex:worksAt ex:Acme ."
     ont = PFX + "ex:worksAt rdfs:domain ex:Employee ."
     old, new = _both(data, SHAPES, entailment=ENTAILMENT.RDFS, ont_ttl=ont)
     assert old == new and old[0] is False
     view = entailed_view(_g(data), StarEntailment(ENTAILMENT.RDFS, ont_graph=_g(ont)))
-    assert (EX.worksAt, RDFS.domain, EX.Employee) not in view
+    assert (EX.worksAt, RDFS.domain, EX.Employee) in view  # #225: the ontology is merged in full into the base graph
     assert (EX.alice, RDF.type, EX.Employee) in view
 
 

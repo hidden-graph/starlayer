@@ -193,23 +193,27 @@ def test_a_query_with_an_ontology_graph_also_reads_its_imported_ontology():
     assert graph(DATA).query(ASK_AXIOM, entailment=settings).askAnswer
 
 
-def test_shacl_validation_does_not_read_the_ontology_graph_as_data():
-    # the ontology holds a node of the targeted class; if it were part of the data it would be validated and fail the shape
+def test_shacl_validation_reads_the_ontology_graph_as_data():
+    # #225 (reverses #224): the ontology holds a node of the targeted class; it is part of the base graph, so it is validated and fails the shape
     from starlayer.shacl import validate
 
     shapes = graph(PREFIXES + "@prefix sh: <http://www.w3.org/ns/shacl#> . ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     ontology = graph(PREFIXES + "ex:ghost a ex:Marker .")
     report = validate(graph(DATA), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology))
-    assert report.conforms
+    assert not report.conforms
+    assert "ex:ghost" in report.report_text
+    assert validate(graph(DATA), shapes, entailment=ENTAILMENT.RDFS).conforms  # without the ontology there is no such node
 
 
-def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_and_apply_rules_leaves_them_out():
+def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_with_follow_imports_and_apply_rules_leaves_them_out():
     from starlayer.sparql import StarRuleSet
 
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
     text = f"RULE {{ ?x <{EX}described> ?d }} WHERE {{ ?x a ?c . ?c <{EX}hasDescription> ?d }}"
-    out = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).apply_rules(data_graph=data)
+    by_default = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).apply_rules(data_graph=data)
+    assert not has(by_default, f"{EX}alice", f"{EX}described", "D")  # #225: the reasoner reads the imports, the rule does not
+    out = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology, follow_imports=True)).apply_rules(data_graph=data)
     assert has(out, f"{EX}alice", f"{EX}described", "D")
     assert not holds_ontology(out)
     skipped = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology, ignore_imports=True)).apply_rules(data_graph=data)
@@ -219,7 +223,7 @@ def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_and_apply_rules_l
 def test_the_kept_copy_is_remade_when_the_imported_ontology_changes():
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     state = {"g": graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")}
-    settings = StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: state["g"])
+    settings = StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: state["g"], follow_imports=True)
     ask = f"ASK {{ <{EX}Employee> <{EX}hasDescription> 'D' }}"
     assert not data.query(ask, entailment=settings).askAnswer
     state["g"] = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")

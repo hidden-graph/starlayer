@@ -48,7 +48,7 @@ def evaluate(
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
 
     ``entailment`` (a ``StarEntailment``, or a regime or iterable of them) and the shapes graph's ``sh:entailment`` regimes close the data graph
-    first (the object's ontology graph is read as part of the data, as is what its imports and the data graph's imports load: targets, conformance gates and node expressions all read that one graph, so an ontology node can become a focus node, as when the graphs are merged by hand); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
+    first (the object's ontology graph and what its imports load are read as part of the data, as are the data graph's imports when ``follow_imports`` is effective: targets, conformance gates and node expressions all read that one graph, so an ontology node can become a focus node, as when the graphs are merged by hand); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
     shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
     of those predicates. ``validate`` makes the evaluation conformance-gated (module docstring). Returns a new graph (an
@@ -62,7 +62,7 @@ def evaluate(
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings)
     shapes = shapes if shapes is not None else data_graph
-    view = resolve_data_view(data_graph, shapes, entailment=settings, with_ontology=True)
+    view = resolve_data_view(data_graph, shapes, entailment=settings)
     if rules_entailment:
         from starlayer.shacl.engine.rules import apply_rules, entailment_selection
 

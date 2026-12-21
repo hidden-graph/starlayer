@@ -913,8 +913,9 @@ class StarRuleSet:
         Every import is gathered first and one ``ExecutionError`` kind ``"import"`` lists the unresolved ones of all kinds before any reasoning:
         the ``IMPORTS`` of this rule set (``kind="rules"``), the ``owl:imports`` of ``graph`` and of the object's ``ont_graph`` (``kind="graph"``): the
         one ``imports_loader`` of ``settings`` serves them all, else the graph's own; its ``ignore_imports`` (``None``: the graph's own setting for
-        its imports, false for the ``IMPORTS``) skips them all. What the data graph's imports load, and (with a regime) the ``ont_graph``'s own triples and what its imports load,
-        are part of the data the rules run on (``view(..., with_ontology=True)``)."""
+        its imports, false for the ``IMPORTS``) skips them all. The ``ont_graph``'s own triples and what its imports load are part of the data the rules run on (``view()``),
+        with or without a regime; what the data graph's imports load is read by the reasoner of a regime only, unless ``follow_imports`` is effective (the
+        object's, else the graph's), when it is part of the data too."""
         from starlayer.graph.imports import (
             ImportProblems,
             graph_imports,
@@ -936,7 +937,8 @@ class StarRuleSet:
         problems.raise_if_any()
         # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
         # the object's own (the derived snapshot holds it there), so every class given the object finds it
-        base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base, with_ontology=True)
+        follow = settings.effective_follow_imports(graph)
+        base = settings._derive(imports_loader=loader, ignore_imports=ignore, follow_imports=follow).view(base)
         return rules, base
 
     def apply_rules(
@@ -963,7 +965,7 @@ class StarRuleSet:
         processor or another rule set given the same object finds the same copy.
 
         Imports are all or nothing and are read before anything runs: this rule set's ``IMPORTS``, the ``owl:imports`` of ``graph``
-        and of the object's ``ont_graph`` (always, with or without a regime; the imported triples are for the reasoner and are not in the result) are
+        and of the object's ``ont_graph`` (always, with or without a regime; the imported triples of the data graph are for the reasoner and, unless ``follow_imports`` is effective, not in the data; none is in the result) are
         resolved by the one ``imports_loader`` of the object (else the graph's own), or one ``ExecutionError`` of kind
         ``"import"`` lists every unresolved IRI.
 

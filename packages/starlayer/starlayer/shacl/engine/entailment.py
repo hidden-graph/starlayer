@@ -4,7 +4,7 @@ The closure is the project's own (``StarGraph.infer``: the RDFS closure native o
 for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus the settings' ``ont_graph``.
 The settings are one ``StarEntailment`` (``graph/entailment/star_entailment.py``) and the result is the entailed copy that object keeps for
 the data's store: every class given the same object (``query()``, a processor, a ``StarRuleSet``) finds the copy another made. The copy
-holds the data and the entailed triples; the ontology graph's own triples are visible to the reasoning but never stored in it. The
+holds the data, the ontology graph's triples (with what its imports load), the data graph's imports when ``follow_imports`` is effective, and the entailed triples. The
 caller's graphs are never mutated and nothing may write to the copy (rules write to an overlay on top of it, ``rules.new_overlay``).
 Class targets and ``sh:class`` read ``rdf:type`` / ``rdfs:subClassOf`` straight from the copy, so the domain/range-inferred types and
 the subclass closure are seen like any other triple.
@@ -107,7 +107,7 @@ def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any) -> An
     return shapes
 
 
-def entailed_view(data_graph: Any, entailment: Any = None, *, with_ontology: bool = False) -> Any:
+def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
     """``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime or iterable of them), as the kept
     copy of its store that object makes; with no regime, ``data_graph`` itself. Never mutates ``data_graph`` or the ontology graph, and nothing
     may write to the result.
@@ -116,14 +116,14 @@ def entailed_view(data_graph: Any, entailment: Any = None, *, with_ontology: boo
     unchanged data again, or running the same object's regime in a SPARQL query, does not run the closure again; the object's ``cache``
     says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it).
 
-    The triples the data graph's ``owl:imports`` load are part of the result for every caller (``StarEntailment.view``); with no regime and no
-    import the result is ``data_graph`` itself. ``with_ontology`` also merges the ontology graph (and what its imports load) for the callers that
-    compute values (rules, ``evaluate``, forms); validation, ``validate_each`` and target selection leave it False."""
+    The result is the base of every action (``StarEntailment.view``): the data, the ontology graph and what its imports load, and (only when
+    ``follow_imports`` is effective) what the data graph's imports load, plus what the regimes entail. With no regime, no ontology graph and no
+    followed import the result is ``data_graph`` itself."""
     data_graph = engine_view(data_graph)
     settings = star_entailment.resolve(entailment)
     # validation keeps what it did before: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
     report = OWL_DIRECT_REGIME not in settings.regimes
-    return settings.view(data_graph, with_ontology=with_ontology, _report_inconsistent=report)
+    return settings.view(data_graph, _report_inconsistent=report)
 
 
 def declared_regimes(shapes: Any) -> frozenset:
@@ -143,14 +143,14 @@ def declared_regimes(shapes: Any) -> frozenset:
     return frozenset(out)
 
 
-def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None, with_ontology: bool = False) -> Any:
+def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None) -> Any:
     """The data view ``validate`` should run on: ``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime
     IRI or an iterable of them; names such as ``'rdfs'`` are not accepted) plus those the shapes graph declares with ``sh:entailment``.
-    ``data_graph`` itself when there are none and the data graph imports nothing. The set of regimes is part of the cache key (``StarEntailment.view``).
-    ``with_ontology`` is as for ``entailed_view``."""
+    ``data_graph`` itself when there is no regime, no ontology graph and no followed import. The set of regimes is part of the cache key
+    (``StarEntailment.view``); the ontology graph is part of the base, as for ``entailed_view``."""
     data_graph = engine_view(data_graph)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
-    return entailed_view(data_graph, run_settings(entailment, shapes), with_ontology=with_ontology)
+    return entailed_view(data_graph, run_settings(entailment, shapes))
 
 
 __all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "run_settings"]

@@ -190,7 +190,7 @@ def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
     whole = agrees(StarShaclProcessor())
     assert set(SLOPT_NAMES) <= set(whole) and whole["entailment"]["imports_loader"] is None and whole["implemented"] == "every widget"
     assert whole["entailment"]["regimes"] == [] and all(whole[name] is None for name in ("meta_shacl", "meta_shapes_extra"))
-    assert not {"engine", "timeout", "cache", "imports_loader", "ont_graph", "ignore_imports"} & set(whole)  # the object's settings are nested under entailment
+    assert not {"engine", "timeout", "cache", "imports_loader", "ont_graph", "ignore_imports", "follow_imports"} & set(whole)  # the object's settings are nested under entailment
     assert whole["graphs"] == {"shacl_graph": None, "data_graph": None, "scoring_graph": None}
     loaded = agrees(StarShaclProcessor(entailment=StarEntailment(imports_loader=loader, timeout=3), implemented=None))
     assert loaded["entailment"]["imports_loader"].endswith("<locals>.loader") and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None

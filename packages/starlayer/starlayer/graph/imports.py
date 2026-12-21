@@ -480,7 +480,7 @@ def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | Non
     if target_graph is None:
         from starlayer.graph.core import StarGraph
 
-        target_graph = StarGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, ignore_imports=g.ignore_imports)
+        target_graph = StarGraph(prefixes=dict(g.prefixes), imports_loader=g.imports_loader, ignore_imports=g.ignore_imports, follow_imports=getattr(g, 'follow_imports', False))
     elif not (hasattr(target_graph, "extend") and hasattr(target_graph, "store")):
         raise TypeError(f"resolve_imports() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     target_graph.extend(list(g.triples()) + list(delta))

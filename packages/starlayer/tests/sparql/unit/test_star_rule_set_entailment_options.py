@@ -73,9 +73,10 @@ class TestOptionsBoundAndOverridden:
         assert shown["entailment"] == {
             "regimes": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
             "cache": "no-refresh", "imports_loader": shown["entailment"]["imports_loader"], "ignore_imports": True,
+            "follow_imports": None,
         }
         assert shown["entailment"]["imports_loader"].endswith("<lambda>")
-        assert not {"ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports"} & set(shown)  # no flat keys any more
+        assert not {"ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports"} & set(shown)  # no flat keys any more
         assert json.loads(rules.to_json()) == shown
 
     def test_a_bare_regime_shows_the_same_nested_shape_and_is_the_shared_default(self):
@@ -227,7 +228,7 @@ class TestImportsThroughTheRuleSetsLoader:
         rules.apply_rules(g, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri))))
         assert n("lib") in mine  # the call's loader comes first
 
-    def test_an_import_of_the_data_graph_is_read_with_no_regime_and_ignore_imports_skips_it(self):
+    def test_an_import_of_the_data_graph_is_resolved_with_no_regime_and_ignore_imports_skips_it(self):
         g = _animals(("lib",))
         rules = StarRuleSet(SEEN)
         with pytest.raises(ExecutionError) as caught:

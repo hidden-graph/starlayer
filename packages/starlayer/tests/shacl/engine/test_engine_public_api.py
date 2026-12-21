@@ -197,11 +197,13 @@ class TestTranslation:
         assert not list(report.triples((node, SH.usedDataGraph, None)))
         assert not list(report.triples((node, SH.usedShapesGraph, None)))
 
-    def test_ont_graph_and_entailment_are_visible_to_entailment_only(self):
+    def test_ont_graph_is_part_of_the_base_graph_and_the_data_graph_is_not_changed(self):
         shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Super ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
         data = g("ex:a a ex:Sub .")
         ont = g("ex:Sub rdfs:subClassOf ex:Super .")
-        assert validate(data, shapes, entailment=StarEntailment(ont_graph=ont)).conforms is True  # an object with no regime applies none
+        assert validate(data, shapes).conforms is True
+        # #225: the ontology is part of the base graph with or without a regime, so a class target reads its rdfs:subClassOf as if merged by hand
+        assert validate(data, shapes, entailment=StarEntailment(ont_graph=ont)).conforms is False
         result = validate(data, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert result.conforms is False
         assert len(ont) == 1 and (URIRef(EX + "a"), RDF.type, URIRef(EX + "Super")) not in data

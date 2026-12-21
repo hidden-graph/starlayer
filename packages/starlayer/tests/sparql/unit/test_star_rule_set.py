@@ -214,6 +214,7 @@ class TestShow:
         assert shown["data_graph"] is None
         assert shown["entailment"] == {
             "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None,
+            "follow_imports": None,
         }
         assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph"]
         query_only = {"initBindings", "custom_functions", "custom_aggregate_functions"}

@@ -319,10 +319,10 @@ def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the six
+# Every call that applies an entailment regime takes ``entailment=`` (a ``StarEntailment`` or the shorthand for one) and none of the seven
 # settings it carries (stages 2 and 3 of docs/working/star-entailment-object-design-2026-12-16.md; no aliases).
 
-STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports")
 REMOVED_SETTINGS = STANDARD_ENTAILMENT_OPTIONS[1:]
 
 
@@ -374,7 +374,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
     from starlayer.sparql import StarQuery
 
     g = StarGraph()
-    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True}
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True, "follow_imports": True}
     for name, value in values.items():
         with pytest.raises(TypeError, match=name):
             g.query("ASK { ?s ?p ?o }", **{name: value})
@@ -401,7 +401,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
     from starlayer.sparql import StarRuleSet
 
     shapes, data = StarGraph(), StarGraph()
-    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True}
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": True, "follow_imports": True}
     processor = StarShaclProcessor(shapes)
     rules = StarRuleSet(RULES)
     ds = StarDataset()

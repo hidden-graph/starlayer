@@ -1,6 +1,6 @@
 """``StarEntailment``: the settings of an entailment regime in one object that also owns the entailed copies they make.
 
-The seven plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``)
+The eight plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``ignore_imports``, ``follow_imports``)
 travel together through every call that applies a regime, and the copy a regime makes is kept per store, so lifetime is decided by
 the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
 graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
@@ -29,7 +29,7 @@ from starlayer.graph.execution import union
 from starlayer.graph.show import Showable
 
 #: the names of the settings, in the order ``to_dict()`` lists them
-SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports")
+SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "ignore_imports", "follow_imports")
 _ENGINES = ("hermit", "rustdl")
 #: the values of ``cache``: rebuild the kept copy after a write (``"auto"``), use whatever is kept (``"no-refresh"``), keep none (``"drop"``)
 CACHE_MODES = ("auto", "no-refresh", "drop")
@@ -81,6 +81,9 @@ def _check_value(name: str, value: Any) -> Any:
     elif name == "ignore_imports":
         if value is not None and not isinstance(value, bool):
             raise TypeError(f"ignore_imports must be True, False or None, not {type(value).__name__}: {value!r}")
+    elif name == "follow_imports":
+        if value is not None and not isinstance(value, bool):
+            raise TypeError(f"follow_imports must be True, False or None, not {type(value).__name__}: {value!r}")
     return value
 
 
@@ -89,7 +92,7 @@ class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
 
     Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
-    exception, since a kept copy does not depend on it. Equality compares the seven settings (a graph or a loader by identity), never the
+    exception, since a kept copy does not depend on it. Equality compares the eight settings (a graph or a loader by identity), never the
     copies, and the object is unhashable: equal objects do not share copies, so a value hash would mislead. Sharing is by identity: give
     the one object to every caller that should share a closure.
 
@@ -98,18 +101,25 @@ class StarEntailment(Showable):
     and are ignored for another regime set, so ``regimes`` can be changed without clearing them. The cross-field checks (``cache``, and
     ``engine`` with OWL-Direct) run on construction as a whole and again when a view is made, not on each assignment.
 
-    ``ont_graph`` holds an ontology kept apart from the data. The reasoner always reads it, and ``infer()`` and ``apply_rules()`` leave it
-    out of what they return. The actions that compute values also read its triples (and the triples of the ontologies its ``owl:imports``
-    load) as part of the base graph: queries (``query()``, ``StarQuery``), rule sets (``StarRuleSet``), SHACL rules, ``evaluate`` and forms
-    run on the data, the ontology and what the regime entails, as if the ontology had been merged into the data graph before the regime was
-    applied (for SHACL rules and ``evaluate`` the targets are chosen from that merged graph too, so an ontology node can become a focus
-    node). Validation, ``validate_each``, ``target_nodes`` and ``target_shapes`` do not read its own triples, only the axioms through the
-    closure. A change to the ontology graph discards the copy at the next call (``cache="auto"``).
+    ``ont_graph`` is an ontology kept apart from the data and supplied with it. Its triples, and the triples of the ontologies its own
+    ``owl:imports`` load (resolved by ``imports_loader``), are merged IN FULL into the base graph for every action: queries (``query()``,
+    ``StarQuery``), rule sets (``StarRuleSet``), SHACL rules, ``evaluate``, forms, and validation (``validate``, ``validate_each``,
+    ``target_nodes``, ``target_shapes``, ``extract_subgraph``, ``select_widgets``). The actions run on the data, the ontology and what the regime
+    entails, as if the ontology had been merged into the data graph by hand before the regime was applied: a constraint can be satisfied by a
+    triple only the ontology holds, and an ontology node can be validated or targeted. (SHACL Core 6.2 expects the data graph to include the
+    ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_rules()`` leave the
+    ontology out of what they return, since they return only triples that are not in the base. A change to the ontology graph discards the
+    copy at the next call (``cache="auto"``).
 
-    ``imports_loader`` resolves every ``owl:imports`` the call reads (the data graph's, the ontology graph's, the shapes graph's); the triples
-    the DATA graph's imports load are part of the base graph for every action, validation included, and never appear in what ``infer()`` or
-    ``apply_rules()`` return. ``ignore_imports=True`` loads and checks nothing; an unresolved import raises ``ExecutionError`` of kind
-    ``"import"``.
+    ``imports_loader`` resolves every ``owl:imports`` the call reads (the data graph's, the ontology graph's, the shapes graph's). The triples
+    the DATA graph's imports load are input to the reasoner when a regime is applied, but not base data by default: no action reads them or
+    returns them, and with no regime they are not read at all. ``follow_imports`` changes that. ``ignore_imports=True`` loads and checks
+    nothing (and wins over ``follow_imports``); an unresolved import raises ``ExecutionError`` of kind ``"import"``.
+
+    ``follow_imports`` is ``True``, ``False`` or ``None`` (the default: use the graph's ``follow_imports``; a value that is not ``None``
+    wins over the graph's, the effective value being the object's, else the graph's, else ``False``). When effective, the ``owl:imports``
+    closure of the data graph (every import must be found) is base data for every action, with or without a regime, as the ontology is;
+    ``infer()`` and ``apply_rules()`` results leave it out and the data graph itself is not changed.
 
     ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
     read-only object whose copies live in the original's cache under their own key."""
@@ -126,8 +136,9 @@ class StarEntailment(Showable):
         cache: str = "auto",
         imports_loader: Callable[..., Any] | None = None,
         ignore_imports: bool | None = None,
+        follow_imports: bool | None = None,
     ) -> None:
-        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports)
+        given = dict(regimes=regimes, ont_graph=ont_graph, engine=engine, timeout=timeout, cache=cache, imports_loader=imports_loader, ignore_imports=ignore_imports, follow_imports=follow_imports)
         values = {name: _check_value(name, value) for name, value in given.items()}
         self._init(values)
 
@@ -176,45 +187,53 @@ class StarEntailment(Showable):
                 root._kept.pop(union.version_of(data_graph.store), None)
         return self
 
-    def view(self, data_graph: Any, *, with_ontology: bool = False, _report_inconsistent: bool = False) -> Any:
+    def effective_follow_imports(self, data_graph: Any) -> bool:
+        """Whether the ``owl:imports`` closure of ``data_graph`` is base data for this object: its ``follow_imports`` when that is not ``None``,
+        else the graph's (a graph object that has none, such as an engine view, does not follow), else ``False``. ``ignore_imports`` is not
+        considered here: it wins when the imports are resolved."""
+        value = self._values["follow_imports"]
+        return bool(value if value is not None else getattr(data_graph, "follow_imports", False))
+
+    def adds_to(self, data_graph: Any) -> bool:
+        """Whether ``view(data_graph)`` can differ from ``data_graph``: a regime, an ``ont_graph`` or a followed import. A caller that must stay
+        as it was with none of them (``query()``, a form) does not resolve any import then."""
+        return bool(self.regimes) or self._values["ont_graph"] is not None or self.effective_follow_imports(data_graph)
+
+    def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
         """The graph an action reads as its base: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
         that this object keeps (made, found or built for this call alone as ``cache`` says). Every import is resolved first, with this object's loader
         and flag only (a graph's own are the fallback ``graph_imports`` applies), so an unresolved one raises before any reasoning. An OWL regime
         that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless
         ``_report_inconsistent`` is true (private: SHACL keeps the ``err:ErrorMessage`` node).
 
-        The triples the ``owl:imports`` of ``data_graph`` load are part of the base for every caller: they are merged into the copy (with a regime,
-        before it is applied), so a pattern, a rule, a node expression or a constraint reads them like stored triples. With no regime the copy
-        is made only when the data graph imports something, and ``ont_graph`` is not read (it belongs to the regime).
-
-        ``with_ontology`` is for the callers that compute values (``query()``, ``StarQuery``, ``StarRuleSet``, SHACL rules, ``evaluate``, forms): the
-        triples of ``ont_graph`` and of the ontologies its ``owl:imports`` load are merged into the copy as well, so the copy holds data,
-        ontology and what the regime entails, and a pattern can join them. Without it (validation, ``validate_each``, target selection) the
-        ontology is read by the reasoner only. The flag is part of the key of the kept copy. It has no effect when ``ont_graph`` is not set
-        or no regime is set."""
+        The base of every caller holds the data, the triples of ``ont_graph`` and of the ontologies its ``owl:imports`` load, and, when
+        ``follow_imports`` is effective (``effective_follow_imports``), the triples the ``owl:imports`` of ``data_graph`` load; with a regime,
+        what it entails is added. The data graph's imports are otherwise input to the reasoner of a regime only (read by none of the actions, and
+        not read at all with no regime). With no regime, no ``ont_graph`` and no followed import the result is ``data_graph`` itself."""
         regimes = self.regimes
         v = self._values
         from starlayer.graph.entailment import infer as ent
-        from starlayer.graph.imports import graph_imports, reasoner_imports
+        from starlayer.graph.imports import graph_imports, ontology_imports, reasoner_imports
 
+        follow = self.effective_follow_imports(data_graph)
         if regimes:
             _check_combination(regimes, v["engine"], v["timeout"], v["cache"])
             data_imported, ont_imported = reasoner_imports(data_graph, v["ont_graph"], v["imports_loader"], v["ignore_imports"])
-            ontology = _cache.ontology_for(v["ont_graph"], data_imported | ont_imported)
         else:
-            data_imported = graph_imports(data_graph, v["imports_loader"], v["ignore_imports"])
-            if not data_imported:
+            if v["ont_graph"] is None and not follow:
                 return data_graph
-            ont_imported = frozenset()
-            ontology = _cache.ontology_for(None, data_imported)
+            data_imported = graph_imports(data_graph, v["imports_loader"], v["ignore_imports"]) if follow else frozenset()
+            ont_imported = ontology_imports(v["ont_graph"], v["imports_loader"], v["ignore_imports"], data_graph=data_graph)
+            if v["ont_graph"] is None and not data_imported:
+                return data_graph
+        ontology = _cache.ontology_for(v["ont_graph"], data_imported | ont_imported)
         engine, mode = v["engine"], v["cache"]
         timeout = ent.DEFAULT_TIMEOUT if v["timeout"] is None else v["timeout"]
         direct = OWL_DIRECT_REGIME in regimes
-        merged_ontology = bool(with_ontology and regimes and v["ont_graph"] is not None)
-        merged = list(data_imported)
-        if merged_ontology:
+        merged = list(data_imported) if follow else []
+        if v["ont_graph"] is not None:
             merged += ent._ontology_triples(v["ont_graph"]) + list(ont_imported)
-        key = (_cache._view_key(data_graph), regimes, engine if direct else None, merged_ontology, bool(data_imported))
+        key = (_cache._view_key(data_graph), regimes, engine if direct else None, follow)
         ont_key, ont_stamp, ont_version, ont_held = _cache._ont_identity(ontology)
         key += ont_key
         root = self._root()
@@ -319,6 +338,7 @@ class StarEntailment(Showable):
             "cache": v["cache"],
             "imports_loader": None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
             "ignore_imports": v["ignore_imports"],
+            "follow_imports": v["follow_imports"],
         }
 
     def __eq__(self, other: object) -> bool:
@@ -329,12 +349,12 @@ class StarEntailment(Showable):
             a["regimes"] == b["regimes"]
             and a["ont_graph"] is b["ont_graph"]
             and a["imports_loader"] is b["imports_loader"]
-            and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports"))
+            and all(a[n] == b[n] for n in ("engine", "timeout", "cache", "ignore_imports", "follow_imports"))
         )
 
     def __repr__(self) -> str:
         shown = [f"regimes={sorted(self.regimes)!r}"]
-        defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None}
+        defaults = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None, "follow_imports": None}
         shown += [f"{n}={self._values[n]!r}" for n, d in defaults.items() if self._values[n] != d]
         return f"StarEntailment({', '.join(shown)})"
 
@@ -356,7 +376,7 @@ def resolve(value: Any) -> StarEntailment:
             found = object.__new__(StarEntailment)
             names = ", ".join(sorted(r.rsplit("/", 1)[-1] for r in regimes)) or "no regime"
             found._init(
-                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None},
+                {"regimes": regimes, "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "ignore_imports": None, "follow_imports": None},
                 frozen=f"this is the shared default for {names}; make StarEntailment(...) to change settings",
             )
             _defaults[regimes] = found
