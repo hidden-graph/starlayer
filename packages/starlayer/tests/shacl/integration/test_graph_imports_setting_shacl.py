@@ -94,13 +94,14 @@ def test_data_graph_is_resolved_too():
     assert validate(d, shapes).conforms
 
 
-def test_data_graph_imports_feed_entailment_not_the_data():
+def test_data_graph_imports_are_read_as_base_data_but_not_added_to_the_graph():
     ont = Loader({LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")})
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:bob a ex:Student .", imports_loader=ont)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert validate(d, shapes).conforms  # without a regime bob is not a Person: no focus node
-    report = validate(d, shapes, entailment=ENTAILMENT.RDFS)
-    assert not report.conforms  # with it the imported subclass axiom makes bob a Person
+    # #224: the imported triples are part of the base graph for every action; a class target reads rdfs:subClassOf from it, so bob is a
+    # target with or without a regime
+    assert not validate(d, shapes).conforms
+    assert not validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
     assert len(d) == 2  # the data graph did not gain the imported triples
 
 

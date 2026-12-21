@@ -546,7 +546,7 @@ class TestImports:
         assert set(info.value.unresolved) == {n("a"), n("b")}
         assert builds == []
 
-    def test_a_loader_on_the_object_resolves_and_is_read_by_the_reasoner(self, builds):
+    def test_a_loader_on_the_object_resolves_and_is_read_by_the_reasoner_and_merged_into_the_copy(self, builds):
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         ontology.add((n("Dog"), SUB, n("Animal")))
@@ -555,7 +555,8 @@ class TestImports:
         e = StarEntailment(RDFS, imports_loader=lambda iri: ontology if iri == n("imp") else None)
         v = e.view(data)
         assert has_animal(v)
-        assert (n("Dog"), SUB, n("Animal")) not in set(v.triples())  # read by the reasoner, not added to the copy
+        assert (n("Dog"), SUB, n("Animal")) in set(v.triples())  # #224: the data graph's imports are part of the base, in the copy
+        assert (n("Dog"), SUB, n("Animal")) not in set(data.triples())
 
     def test_ignore_imports_loads_and_checks_nothing(self, builds):
         data = importing("data", n("missing"))

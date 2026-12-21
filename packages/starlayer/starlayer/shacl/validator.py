@@ -186,7 +186,9 @@ def evaluate(
             its report is the explanation.
 
     The ``owl:imports`` of the data, shapes and ontology graphs are resolved (or ``ExecutionError`` kind ``"import"``), by each graph's own
-    settings unless the ``entailment`` object overrides them.
+    settings unless the ``entailment`` object overrides them. The triples the data graph's imports load, and the object's ``ont_graph`` with
+    what its imports load, are part of the graph evaluated: targets, conformance gates and ``sh:values`` expressions all read that one graph, so an
+    expression can reach into the ontology and an ontology node can become a focus node (as when the graphs are merged by hand).
     """
     return _adapter.evaluate(
         data_graph,
@@ -415,7 +417,7 @@ def build_form(
     ``entailment`` (a regime IRI such as ``ENTAILMENT.RDFS``, an iterable of them, a ``StarEntailment``, or None for none) lets the form view the entailed graph: the closure of ``data_graph``
     (with the regimes its shapes graph declares with ``sh:entailment``) is computed once, here, and the triples it adds that ``data_graph`` does not store are handed to the form exactly as ``inferred_graph`` is
     (merged with it when both are given): they select fields by class (an entailed ``rdf:type``, so ``rdfs:subClassOf`` is reasoned over), their values are shown with source ``"inferred"`` and are not editable, and ``sh:values`` /
-    ``sh:defaultValue`` are computed over the data and the closure. Stored values stay ``"stored"`` and editable; editing writes the stored data only, never an entailed triple. The closure is the kept copy of the
+    ``sh:defaultValue`` are computed over the data, the closure, the object's ``ont_graph`` (and what its imports load) and the data graph's imports, the way ``evaluate()`` computes them, so an expression can reach into the ontology; those triples are read as inferred ones (a value found only there is ``"inferred"``). Stored values stay ``"stored"`` and editable; editing writes the stored data only, never an entailed triple. The closure is the kept copy of the
     ``StarEntailment`` (shared with ``validate()`` and ``query()`` given the same object), and its ``owl:imports`` rules apply: an unresolved import raises ``ExecutionError`` of kind ``"import"`` from ``build_form()``.
     The form keeps no entailment: ``load_data()`` and ``search()`` read as they do for ``inferred_graph``, and a ``data_graph`` given to ``load_data()`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with.
     With no ``entailment`` and no ``sh:entailment`` in the shapes graph, the form is what it was before this option.
@@ -956,7 +958,7 @@ class StarShaclProcessor:
         constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
         ``entailment`` is as for the processor's other calls: it replaces the processor's object as a whole for this call (``None``: no regime and none of the object's settings;
         ``<not set>``: the processor's), the shapes graph's ``sh:entailment`` applies either way, and the closure of the data graph is computed here, once, and read as ``inferred_graph`` is
-        (``sh:values`` values are computed over the data and the closure; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
+        (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         if scoring_graph is None:
@@ -1057,7 +1059,9 @@ class StarShaclProcessor:
         that rule execution uses are the defaults of the keywords of the same name here; ``allow_warnings`` and ``allow_infos``
         stay defaults of ``validate()`` only. ``entailment`` replaces the processor's object as a whole for
         this call (``None``: none of its own; ``<not set>``: the processor's), for the entailment the rules match over; the
-        shapes graph's ``sh:entailment`` applies too."""
+        shapes graph's ``sh:entailment`` applies too. The rules run on the data, the data graph's resolved imports and the object's ``ont_graph``
+        (with what its imports load), and select their targets from that merged graph (an ontology node can become a focus node, as when the graphs
+        are merged by hand); the result holds only triples not in that base."""
         entailment = self._call_entailment(entailment)
         data_graph = self._resolve_data_graph(data_graph)
         return apply_rules(
@@ -1084,7 +1088,8 @@ class StarShaclProcessor:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
         (default: the bound one); see :func:`evaluate`. ``entailment`` replaces the processor's object as a whole for this call
         (``None``: no regime and no setting of its own; ``<not set>``: the processor's); the shapes graph's ``sh:entailment`` applies either
-        way. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken."""
+        way. The graph evaluated holds the data, the data graph's imports and the object's ``ont_graph`` (with what its imports load), so a
+        ``sh:values`` expression can reach into the ontology. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken."""
         entailment = self._call_entailment(entailment)
         data_graph = self._resolve_data_graph(data_graph)
         return _adapter.evaluate(

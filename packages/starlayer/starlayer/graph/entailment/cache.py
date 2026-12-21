@@ -105,7 +105,7 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
             errors.extend(m for m in ent.inconsistency_messages(found) if m not in errors)
         return found
 
-    delta = entailed(graph)
+    delta = entailed(graph) if regimes else set()
     store = ox.Store()
     store.extend(graph.store)
     for name in graph.ox.named_graphs():
@@ -114,7 +114,7 @@ def build_entailed_copy(graph: Any, regimes: frozenset[str], *, engine: str, tim
         copy: Any = core.StarDataset(store=store, default_union=graph.default_union, prefixes=dict(graph.prefixes))
         for name in graph.ox.named_graphs():
             view = core._sharing(core.StarGraph(graph.store, identifier=name), graph)
-            if len(view):
+            if regimes and len(view):
                 store.extend(copy._quad(t, name) for t in entailed(view))
     else:
         copy = core.StarGraph(store=store, identifier=graph.identifier, prefixes=dict(graph.prefixes))

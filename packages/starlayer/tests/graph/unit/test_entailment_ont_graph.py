@@ -201,3 +201,27 @@ def test_shacl_validation_does_not_read_the_ontology_graph_as_data():
     ontology = graph(PREFIXES + "ex:ghost a ex:Marker .")
     report = validate(graph(DATA), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology))
     assert report.conforms
+
+
+def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_and_apply_rules_leaves_them_out():
+    from starlayer.sparql import StarRuleSet
+
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
+    ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
+    text = f"RULE {{ ?x <{EX}described> ?d }} WHERE {{ ?x a ?c . ?c <{EX}hasDescription> ?d }}"
+    out = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).apply_rules(data_graph=data)
+    assert has(out, f"{EX}alice", f"{EX}described", "D")
+    assert not holds_ontology(out)
+    skipped = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology, ignore_imports=True)).apply_rules(data_graph=data)
+    assert not has(skipped, f"{EX}alice", f"{EX}described", "D")
+
+
+def test_the_kept_copy_is_remade_when_the_imported_ontology_changes():
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
+    state = {"g": graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")}
+    settings = StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: state["g"])
+    ask = f"ASK {{ <{EX}Employee> <{EX}hasDescription> 'D' }}"
+    assert not data.query(ask, entailment=settings).askAnswer
+    state["g"] = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
+    data.clear_imports_cache()
+    assert data.query(ask, entailment=settings).askAnswer

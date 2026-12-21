@@ -913,7 +913,7 @@ class StarRuleSet:
         Every import is gathered first and one ``ExecutionError`` kind ``"import"`` lists the unresolved ones of all kinds before any reasoning:
         the ``IMPORTS`` of this rule set (``kind="rules"``), the ``owl:imports`` of ``graph`` and of the object's ``ont_graph`` (``kind="graph"``): the
         one ``imports_loader`` of ``settings`` serves them all, else the graph's own; its ``ignore_imports`` (``None``: the graph's own setting for
-        its imports, false for the ``IMPORTS``) skips them all. What the data graph's imports load is read by the reasoner only; the ``ont_graph``'s own triples (and what its imports load)
+        its imports, false for the ``IMPORTS``) skips them all. What the data graph's imports load, and (with a regime) the ``ont_graph``'s own triples and what its imports load,
         are part of the data the rules run on (``view(..., with_ontology=True)``)."""
         from starlayer.graph.imports import (
             ImportProblems,
@@ -934,10 +934,9 @@ class StarRuleSet:
         graph_imports(base, loader, ignore, collect=problems)
         ontology_imports(ont_graph, loader, ignore, data_graph=graph, collect=problems)
         problems.raise_if_any()
-        if settings.regimes:
-            # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
-            # the object's own (the derived snapshot holds it there), so every class given the object finds it
-            base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base, with_ontology=True)
+        # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
+        # the object's own (the derived snapshot holds it there), so every class given the object finds it
+        base = settings._derive(imports_loader=loader, ignore_imports=ignore).view(base, with_ontology=True)
         return rules, base
 
     def apply_rules(

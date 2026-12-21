@@ -209,3 +209,160 @@ def test_the_entailment_attribute_is_the_object_and_can_be_assigned():
     assert violations(p.validate(data())) == 2
     with pytest.raises(Exception, match="not a registered|unsupported|entailment regime"):
         p.entailment = "rdfs"
+
+
+# --- #224: the imports of the data graph and the ont_graph as part of the base graph --------------------------------------------------------
+PFX2 = PFX + "@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
+ONTO = "ex:Cat rdfs:subClassOf ex:Mammal . ex:Mammal ex:hasFeature ex:Hair ."
+HAIR = (ox.NamedNode(EX + "myCat"), ox.NamedNode(EX + "hasFeature"), ox.NamedNode(EX + "Hair"))
+FEATURE = (ox.NamedNode(EX + "myCat"), ox.NamedNode(EX + "feature"), ox.NamedNode(EX + "Hair"))
+FEATURE_RULE = (
+    "ex:R a sh:NodeShape ; sh:targetClass ex:Mammal ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:hasFeature ; "
+    "sh:object [ shnex:pathValues ( rdf:type ex:hasFeature ) ] ] ."
+)
+FEATURE_VALUES = "ex:V a sh:NodeShape ; sh:targetClass ex:Mammal ; sh:property [ sh:path ex:feature ; sh:values [ shnex:pathValues ( rdf:type ex:hasFeature ) ] ] ."
+
+
+def g2(ttl: str, **kw) -> StarGraph:
+    graph = StarGraph(**kw)
+    graph.parse(data=PFX2 + ttl, format="turtle")
+    return graph
+
+
+def onto() -> StarGraph:
+    return g2(ONTO)
+
+
+def cat() -> StarGraph:
+    return g2("ex:myCat a ex:Cat .")
+
+
+def triples_of(graph) -> set:
+    return set(graph.triples((None, None, None)))
+
+
+def subjects_of(graph) -> set:
+    return {t[0] for t in triples_of(graph)}
+
+
+def shacl_rules(ent, shapes=FEATURE_RULE, data_graph=None):
+    return StarShaclProcessor(shacl_graph=g2(shapes), entailment=ent).apply_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
+
+
+def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():
+    inferred = shacl_rules(StarEntailment(ENTAILMENT.RDFS, ont_graph=onto()))
+    assert HAIR in triples_of(inferred)
+    assert ox.NamedNode(EX + "Cat") not in subjects_of(inferred) and ox.NamedNode(EX + "Mammal") not in subjects_of(inferred)  # no ontology triple comes back
+    assert HAIR not in triples_of(shacl_rules(ENTAILMENT.RDFS))
+
+
+def test_evaluate_reads_the_ont_graph():
+    from starlayer.shacl import evaluate
+
+    assert FEATURE in triples_of(evaluate(cat(), g2(FEATURE_VALUES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto())))
+    assert not triples_of(evaluate(cat(), g2(FEATURE_VALUES), entailment=ENTAILMENT.RDFS))
+
+
+def _form_values(ent):
+    from starlayer.shacl import build_form
+
+    shapes = g2("ex:S a sh:NodeShape ; sh:property ex:F . ex:F sh:path ex:feature ; sh:values [ shnex:pathValues ( rdf:type ex:hasFeature ) ] .")
+    form = build_form(node_shape=ox.NamedNode(EX + "S"), shapes_graph=shapes, data_graph=cat(), entailment=ent)
+    form.load_data(ox.NamedNode(EX + "myCat"))
+    return [v.term for v in form.data.field(ox.NamedNode(EX + "feature")).values]
+
+
+def test_a_form_value_reads_the_ont_graph():
+    assert _form_values(StarEntailment(ENTAILMENT.RDFS, ont_graph=onto())) == [ox.NamedNode(EX + "Hair")]
+    assert _form_values(ENTAILMENT.RDFS) == []
+
+
+class _Loader:
+    def __init__(self, graph):
+        self.graph = graph
+
+    def __call__(self, iri):
+        return self.graph
+
+
+IMPORTED = "<http://example.org/lib> a owl:Ontology . ex:Cat rdfs:subClassOf ex:Mammal . ex:Mammal ex:hasFeature ex:Hair . ex:myCat ex:tag 'x' ."
+
+
+def importing(extra: str = "ex:myCat a ex:Cat .") -> StarGraph:
+    return g2("<http://example.org/data> owl:imports <http://example.org/lib> . " + extra)
+
+
+def test_the_imports_of_the_data_graph_are_read_by_a_query_a_sparql_rule_a_shacl_rule_and_evaluate():
+    from starlayer.shacl import evaluate
+
+    ent = StarEntailment(ENTAILMENT.RDFS, imports_loader=_Loader(g2(IMPORTED)))
+    assert importing().query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}", entailment=ent).askAnswer
+    rules = StarRuleSet(f"RULE {{ ?x <{EX}hasFeature> ?f }} WHERE {{ ?x a ?c . ?c <{EX}hasFeature> ?f }}", entailment=ent)
+    inferred = rules.apply_rules(data_graph=importing())
+    assert HAIR in triples_of(inferred)
+    assert ox.NamedNode(EX + "Cat") not in subjects_of(inferred)  # the imports are base, not inferred
+    assert HAIR in triples_of(shacl_rules(ent, data_graph=importing()))
+    assert FEATURE in triples_of(evaluate(importing(), g2(FEATURE_VALUES), entailment=ent))
+
+
+def test_a_constraint_met_only_by_an_imported_triple_passes_with_and_without_a_regime():
+    shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
+    loader = _Loader(g2(IMPORTED))
+    assert validate(importing(), shapes, entailment=StarEntailment(imports_loader=loader)).conforms
+    assert validate(importing(), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader)).conforms
+    assert not validate(importing(), shapes, entailment=StarEntailment(ignore_imports=True)).conforms
+    closed = importing().infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
+    assert not any(t[1] == ox.NamedNode(EX + "tag") for t in triples_of(closed))  # infer() leaves the imports out
+
+
+def test_ignore_imports_skips_them_and_an_unresolved_import_still_raises():
+    from starlayer.errors import ExecutionError
+
+    assert HAIR not in triples_of(shacl_rules(StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), data_graph=importing()))
+    with pytest.raises(ExecutionError) as caught:
+        shacl_rules(StarEntailment(ENTAILMENT.RDFS), data_graph=importing())
+    assert caught.value.kind == "import"
+
+
+def test_validation_does_not_read_the_ont_graph_but_reads_the_data_graphs_imports():
+    shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
+    tagged = g2("ex:myCat ex:tag 'x' .")
+    assert not validate(cat(), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=tagged)).conforms
+    lib = g2("<http://example.org/lib> a owl:Ontology . ex:myCat ex:tag 'x' .")
+    assert validate(importing(), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_Loader(lib))).conforms
+    # the imports of the ont_graph are read like the ont_graph: by the actions that compute values, not by validation
+    holder = g2("<http://example.org/ont> owl:imports <http://example.org/lib> .")
+    assert not validate(cat(), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=_Loader(lib))).conforms
+
+
+def test_target_nodes_do_not_read_the_ont_graph():
+    from starlayer.shacl import target_nodes
+
+    shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Marker .")
+    ent = StarEntailment(ENTAILMENT.RDFS, ont_graph=g2("ex:ghost a ex:Marker ."))
+    assert target_nodes(data_graph=cat(), shacl_graph=shapes, shape=ox.NamedNode(EX + "S"), entailment=ent) == ()
+
+
+def test_shacl_rules_choose_targets_from_the_merged_graph_so_an_ontology_node_can_be_a_focus_node():
+    rule = "ex:R a sh:NodeShape ; sh:targetClass ex:Marker ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:seen ; sh:object true ] ."
+    inferred = shacl_rules(StarEntailment(ENTAILMENT.RDFS, ont_graph=g2("ex:ghost a ex:Marker .")), rule)
+    assert ox.NamedNode(EX + "ghost") in subjects_of(inferred)
+
+
+def test_a_change_to_the_ont_graph_reaches_the_next_rule_run_and_no_refresh_keeps_the_old_answer():
+    ontology = g2("ex:Cat rdfs:subClassOf ex:Mammal .")
+    auto, frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology), StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
+    data = cat()
+    assert HAIR not in triples_of(shacl_rules(auto, data_graph=data)) and HAIR not in triples_of(shacl_rules(frozen, data_graph=data))
+    ontology.parse(data=PFX2 + "ex:Mammal ex:hasFeature ex:Hair .", format="turtle")
+    assert HAIR in triples_of(shacl_rules(auto, data_graph=data)) and HAIR not in triples_of(shacl_rules(frozen, data_graph=data))
+
+
+def test_one_object_serves_a_query_and_a_validation_without_mixing_copies():
+    ent = StarEntailment(ENTAILMENT.RDFS, ont_graph=g2("ex:ghost a ex:Marker ."))
+    data = cat()
+    ask = f"ASK {{ <{EX}ghost> a <{EX}Marker> }}"
+    assert data.query(ask, entailment=ent).askAnswer
+    shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
+    assert validate(data, shapes, entailment=ent).conforms  # the query's copy holds the ontology; the validation's must not
+    assert data.query(ask, entailment=ent).askAnswer

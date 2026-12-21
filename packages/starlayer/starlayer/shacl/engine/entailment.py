@@ -107,21 +107,23 @@ def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any) -> An
     return shapes
 
 
-def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
+def entailed_view(data_graph: Any, entailment: Any = None, *, with_ontology: bool = False) -> Any:
     """``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime or iterable of them), as the kept
     copy of its store that object makes; with no regime, ``data_graph`` itself. Never mutates ``data_graph`` or the ontology graph, and nothing
     may write to the result.
 
     The copy is returned again until the store of ``data_graph`` (or of the ontology graph) is written to through this package, so validating
     unchanged data again, or running the same object's regime in a SPARQL query, does not run the closure again; the object's ``cache``
-    says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it)."""
+    says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it).
+
+    The triples the data graph's ``owl:imports`` load are part of the result for every caller (``StarEntailment.view``); with no regime and no
+    import the result is ``data_graph`` itself. ``with_ontology`` also merges the ontology graph (and what its imports load) for the callers that
+    compute values (rules, ``evaluate``, forms); validation, ``validate_each`` and target selection leave it False."""
     data_graph = engine_view(data_graph)
     settings = star_entailment.resolve(entailment)
-    if not settings.regimes:
-        return data_graph
     # validation keeps what it did before: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
     report = OWL_DIRECT_REGIME not in settings.regimes
-    return settings.view(data_graph, _report_inconsistent=report)
+    return settings.view(data_graph, with_ontology=with_ontology, _report_inconsistent=report)
 
 
 def declared_regimes(shapes: Any) -> frozenset:
@@ -141,13 +143,14 @@ def declared_regimes(shapes: Any) -> frozenset:
     return frozenset(out)
 
 
-def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None) -> Any:
+def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None, with_ontology: bool = False) -> Any:
     """The data view ``validate`` should run on: ``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime
     IRI or an iterable of them; names such as ``'rdfs'`` are not accepted) plus those the shapes graph declares with ``sh:entailment``.
-    ``data_graph`` itself when there are none. The set of regimes is the cache key (``StarEntailment.view``)."""
+    ``data_graph`` itself when there are none and the data graph imports nothing. The set of regimes is part of the cache key (``StarEntailment.view``).
+    ``with_ontology`` is as for ``entailed_view``."""
     data_graph = engine_view(data_graph)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
-    return entailed_view(data_graph, run_settings(entailment, shapes))
+    return entailed_view(data_graph, run_settings(entailment, shapes), with_ontology=with_ontology)
 
 
 __all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "run_settings"]

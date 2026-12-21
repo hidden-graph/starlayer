@@ -498,7 +498,7 @@ def _run_rules(
     # the rules of an imported module run too: imports first, as validate() does (the graphs' own settings, the object's override them)
     shapes = resolve_run_imports(data, shapes, settings)
     # the rules see the entailed graph (kept as an overlay; entailed triples are not inferred)
-    base = resolve_data_view(data, shapes, entailment=settings)
+    base = resolve_data_view(data, shapes, entailment=settings, with_ontology=True)
     result = rules.apply_rules(
         base,
         shapes,

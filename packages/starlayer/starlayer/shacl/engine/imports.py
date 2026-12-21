@@ -97,8 +97,8 @@ def resolve_inputs(
 
 def with_data_imports(ont: Any, data_graph: Any, imports_loader: Loader | None = None, ignore_imports: bool | None = None, *,
                       collect: ImportProblems | None = None) -> Any:
-    """``ont`` (an ontology graph, a list of triples or ``None``) with the triples the data graph's ``owl:imports`` load, for entailment
-    only: ``ont`` itself when the data graph imports nothing, else a list of triples. Raises as ``resolve_imports`` does (or gathers into
+    """``ont`` (an ontology graph, a list of triples or ``None``) with the triples the data graph's ``owl:imports`` load: ``ont`` itself when the
+    data graph imports nothing, else a list of triples. Also the check that every import of the data graph resolves, before the view of the run merges them as base data. Raises as ``resolve_imports`` does (or gathers into
     ``collect``)."""
     data_imports = _imports_of(engine_view(data_graph, "data graph"), imports_loader, ignore_imports, None, collect)
     if not data_imports:
