@@ -530,8 +530,8 @@ class TestWithExtraRegimes:
 
 # ---- imports through the object's loader ------------------------------------------------------------------------------------
 
-def importing(root: str, *iris: ox.NamedNode) -> StarGraph:
-    g = StarGraph()
+def importing(root: str, *iris: ox.NamedNode, **kw) -> StarGraph:
+    g = StarGraph(**kw)
     g.add((n(root), TYPE, ONTOLOGY))
     for iri in iris:
         g.add((n(root), IMPORTS, iri))
@@ -539,58 +539,94 @@ def importing(root: str, *iris: ox.NamedNode) -> StarGraph:
 
 
 class TestImports:
+    """#226: the object's ``follow_imports`` / ``imports_loader`` / ``ignore_imports`` govern the ontology's imports; the data graph's imports are the graph's own."""
+
     def test_all_or_nothing_before_any_reasoning(self, builds):
-        data = importing("data", n("a"), n("b"))
+        data = importing("data", n("a"), n("b"), follow_imports=True)
         e = StarEntailment(RDFS, imports_loader=lambda iri: None)
         with raises_kind("import") as info:
             e.view(data)
         assert set(info.value.unresolved) == {n("a"), n("b")}
         assert builds == []
 
-    def test_a_loader_on_the_object_resolves_and_is_read_by_the_reasoner_and_merged_into_the_copy_only_with_follow_imports(self, builds):
+    def test_a_data_graph_that_does_not_follow_reads_no_import_whatever_the_object_says(self, builds):
+        data = importing("data", n("a"))
+        for e in (StarEntailment(RDFS), StarEntailment(RDFS, imports_loader=lambda iri: None), StarEntailment(RDFS, follow_imports=True)):
+            assert e.view(data) is not None
+        assert len(builds) == 3  # one copy per object, none of them read an import
+
+    def test_a_loader_on_the_object_resolves_the_ontologys_imports_and_merges_them_into_the_copy(self, builds):
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
         ontology.add((n("Dog"), SUB, n("Animal")))
-        data = importing("data", n("imp"))
+        data = StarGraph()
         data.add((n("rex"), TYPE, n("Dog")))
-        e = StarEntailment(RDFS, imports_loader=lambda iri: ontology if iri == n("imp") else None)
-        v = e.view(data)
-        assert has_animal(v)
-        assert (n("Dog"), SUB, n("Animal")) not in set(v.triples())  # #225: the data graph's imports are for the reasoner, not base data
-        followed = StarEntailment(RDFS, imports_loader=lambda iri: ontology if iri == n("imp") else None, follow_imports=True).view(data)
-        assert has_animal(followed) and (n("Dog"), SUB, n("Animal")) in set(followed.triples())
+        ont = importing("ont", n("imp"))
+        loader = lambda iri: ontology if iri == n("imp") else None  # noqa: E731
+        v = StarEntailment(RDFS, ont_graph=ont, imports_loader=loader).view(data)
+        assert has_animal(v) and (n("Dog"), SUB, n("Animal")) in set(v.triples())
         assert (n("Dog"), SUB, n("Animal")) not in set(data.triples())
-
-    def test_ignore_imports_loads_and_checks_nothing(self, builds):
-        data = importing("data", n("missing"))
-        assert StarEntailment(RDFS, ignore_imports=True).view(data) is not None
         with raises_kind("import"):
-            StarEntailment(RDFS).view(data)
+            StarEntailment(RDFS, ont_graph=ont).view(data)  # no loader on the object: the ontology graph's own and the data graph's are not read
+        skipped = StarEntailment(RDFS, ont_graph=ont, follow_imports=False).view(data)  # no import read, no loader needed
+        assert (n("Dog"), SUB, n("Animal")) not in set(skipped.triples())
 
-    def test_the_object_has_no_loader_so_the_graphs_own_is_the_fallback(self):
+    def test_the_data_graphs_own_follow_merges_its_imports_into_the_base(self, builds):
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
-        data = importing("data", n("imp"))
-        data.imports_loader = lambda iri: ontology
+        ontology.add((n("Dog"), SUB, n("Animal")))
+        data = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
+        data.add((n("rex"), TYPE, n("Dog")))
+        v = StarEntailment(RDFS).view(data)
+        assert has_animal(v) and (n("Dog"), SUB, n("Animal")) in set(v.triples())
+        assert (n("Dog"), SUB, n("Animal")) not in set(data.triples())
+
+    def test_ignore_imports_loads_and_checks_nothing_of_the_ontology(self, builds):
+        ont = importing("ont", n("missing"))
+        data = StarGraph()
+        assert StarEntailment(RDFS, ont_graph=ont, ignore_imports=True).view(data) is not None
+        with raises_kind("import"):
+            StarEntailment(RDFS, ont_graph=ont).view(data)
+
+    def test_ignore_imports_on_the_object_does_not_reach_the_data_graph(self, builds):
+        data = importing("data", n("missing"), follow_imports=True)
+        with raises_kind("import"):
+            StarEntailment(RDFS, ignore_imports=True).view(data)
+        data.ignore_imports = True  # the graph's own flag does
         assert StarEntailment(RDFS).view(data) is not None
 
-    def test_the_object_exposes_the_two_import_settings(self):
+    def test_the_object_exposes_the_import_settings(self):
         def loader(iri):
             return None
 
         e = StarEntailment(RDFS, imports_loader=loader, ignore_imports=True)
-        assert e.imports_loader is loader and e.ignore_imports is True
+        assert e.imports_loader is loader and e.ignore_imports is True and e.follow_imports is True
+        with pytest.raises(TypeError):
+            StarEntailment(RDFS, follow_imports=None)
 
     def test_a_changed_import_is_a_new_copy(self, builds):
         ontology = StarGraph()
         ontology.add((n("imp"), TYPE, ONTOLOGY))
-        data = importing("data", n("imp"))
+        data = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
         data.add((n("rex"), TYPE, n("Dog")))
-        e = StarEntailment(RDFS, imports_loader=lambda iri: ontology)
+        e = StarEntailment(RDFS)
         e.view(data)
         ontology.add((n("Dog"), SUB, n("Animal")))
-        data.clear_imports_cache()
+        data.refresh_imports()  # the loader's answer changed: the kept document is dropped
         assert has_animal(e.view(data)) and len(builds) == 2
+
+    def test_graphs_with_and_without_follow_do_not_share_a_copy(self, builds):
+        ontology = StarGraph()
+        ontology.add((n("imp"), TYPE, ONTOLOGY))
+        ontology.add((n("Dog"), SUB, n("Animal")))
+        plain = importing("data", n("imp"))
+        plain.add((n("rex"), TYPE, n("Dog")))
+        following = importing("data", n("imp"), follow_imports=True, imports_loader=lambda iri: ontology)
+        following.add((n("rex"), TYPE, n("Dog")))
+        e = StarEntailment(RDFS)
+        a, b = e.view(plain), e.view(following)
+        assert a is not b and not has_animal(a) and has_animal(b)
+        assert e.view(plain) is a and e.view(following) is b
 
 
 class TestPickling:

@@ -1058,7 +1058,8 @@ def select_widgets(
     b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
     from starlayer.graph.entailment import star_entailment
     from starlayer.graph.imports import ImportProblems
-    from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
+    from starlayer.graph.followed import followed
+    from starlayer.shacl.engine.imports import resolve_imports
 
     settings = star_entailment.resolve(entailment)
     imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
@@ -1074,7 +1075,7 @@ def select_widgets(
             for g in group
         )
     if data_graph is not None:
-        with_data_imports(None, _as_ox_graph(data_graph), imports_loader, ignore_imports, collect=problems)
+        followed(_as_ox_graph(data_graph), collect=problems)  # the graph's own imports, when it follows them: checked here, read by the data view below
     problems.raise_if_any()
     scoring = _catalog(extra)
     if (b.shape, None, None) not in shapes:

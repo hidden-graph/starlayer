@@ -4,7 +4,7 @@ The closure is the project's own (``StarGraph.infer``: the RDFS closure native o
 for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus the settings' ``ont_graph``.
 The settings are one ``StarEntailment`` (``graph/entailment/star_entailment.py``) and the result is the entailed copy that object keeps for
 the data's store: every class given the same object (``query()``, a processor, a ``StarRuleSet``) finds the copy another made. The copy
-holds the data, the ontology graph's triples (with what its imports load), the data graph's imports when ``follow_imports`` is effective, and the entailed triples. The
+holds the data, the ontology graph's triples (with what its imports load), the data graph's imports when the data graph's own ``follow_imports`` is true, and the entailed triples. The
 caller's graphs are never mutated and nothing may write to the copy (rules write to an overlay on top of it, ``rules.new_overlay``).
 Class targets and ``sh:class`` read ``rdf:type`` / ``rdfs:subClassOf`` straight from the copy, so the domain/range-inferred types and
 the subclass closure are seen like any other triple.
@@ -102,7 +102,8 @@ def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any) -> An
     from starlayer.shacl.engine.imports import resolve_inputs
 
     shapes, _ontology = resolve_inputs(
-        data_graph, shapes_graph, ontology_graph(settings), imports_loader=settings.imports_loader, ignore_imports=settings.ignore_imports
+        data_graph, shapes_graph, ontology_graph(settings), imports_loader=settings.imports_loader, ignore_imports=settings.ignore_imports,
+        follow_imports=settings.follow_imports,
     )
     return shapes
 
@@ -117,7 +118,7 @@ def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
     says when it is made again. A regime named by the shapes graph is not seen here (``run_settings`` adds it).
 
     The result is the base of every action (``StarEntailment.view``): the data, the ontology graph and what its imports load, and (only when
-    ``follow_imports`` is effective) what the data graph's imports load, plus what the regimes entail. With no regime, no ontology graph and no
+    the data graph's own ``follow_imports`` is true) what the data graph's imports load, plus what the regimes entail. With no regime, no ontology graph and no
     followed import the result is ``data_graph`` itself."""
     data_graph = engine_view(data_graph)
     settings = star_entailment.resolve(entailment)

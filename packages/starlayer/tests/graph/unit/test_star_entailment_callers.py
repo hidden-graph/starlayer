@@ -69,6 +69,7 @@ class TestShorthandAndObject:
     def test_the_interned_rdfs_default_takes_the_copy_path_for_a_graph_with_imports(self, builds):
         g = graph()
         g.imports_loader = lambda iri: _ontology(iri)
+        g.follow_imports = True  # #226: only a graph that follows its imports reads them
         g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
         assert rows(g.query(Q, entailment=ENTAILMENT.RDFS)) == {EX + "rex"}
@@ -124,20 +125,24 @@ class TestPerCallReplacement:
 
     def test_the_bound_loader_does_not_fall_through_either(self):
         data = StarGraph()
-        data.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
-        data.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
-        q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_ontology))
+        ont = StarGraph()
+        ont.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
+        ont.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
+        q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=_ontology))
         q.query(data)
         with pytest.raises(ExecutionError) as caught:
-            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert caught.value.kind == "import"
-        data.imports_loader = _ontology  # the graph's own loader is the lowest level, as for every call
-        q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))
+        data.imports_loader = _ontology  # the data graph's loader is not the ontology's (#226: the loaders never fall back to each other)
+        ont.imports_loader = _ontology
+        with pytest.raises(ExecutionError):
+            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
 
 
 class TestImports:
     def _importing(self) -> StarGraph:
-        g = graph()
+        """The ontology graph that imports ``lib`` (the data graph's own imports are the graph's: ``follow_imports``)."""
+        g = StarGraph()
         g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
         return g
@@ -149,25 +154,26 @@ class TestImports:
             seen.append(iri)
             return _ontology(iri)
 
-        g = self._importing()
-        assert rows(g.query(Q, entailment=StarEntailment(RL, imports_loader=loader))) == {EX + "rex"}
+        ont, g = self._importing(), graph()
+        assert rows(g.query(Q, entailment=StarEntailment(RL, ont_graph=ont, imports_loader=loader))) == {EX + "rex"}
         assert seen == [n("lib")]
-        g.infer(StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
+        g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=loader))
 
     def test_an_object_without_one_raises_the_all_or_nothing_error(self):
-        g = self._importing()
+        ont, g = self._importing(), graph()
         for call in (
-            lambda: g.query(Q, entailment=ENTAILMENT.RDFS),
-            lambda: g.query(Q, entailment=StarEntailment(RL)),
-            lambda: g.infer(StarEntailment(ENTAILMENT.RDFS)),
+            lambda: g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)),
+            lambda: g.query(Q, entailment=StarEntailment(RL, ont_graph=ont)),
+            lambda: g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)),
         ):
             with pytest.raises(ExecutionError) as caught:
                 call()
             assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
 
     def test_ignore_imports_on_the_object_skips_them(self):
-        g = self._importing()
-        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True))) == {EX + "rex"}
+        ont, g = self._importing(), graph()
+        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, ignore_imports=True))) == {EX + "rex"}
+        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))) == {EX + "rex"}
 
 
 class TestCacheSetting:

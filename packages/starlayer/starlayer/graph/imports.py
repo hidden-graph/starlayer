@@ -365,7 +365,7 @@ def clear_cached_imports(g: Any) -> None:
 def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = None, ignore_imports: bool | None = None, *,
                   view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
                   loader_name: str = "imports_loader", fallback_loader: Callable[..., Any] | None = None,
-                  collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
+                  collect: ImportProblems | None = None, own_settings: bool = True) -> frozenset[tuple[Any, Any, Any]]:
     """The one accessor every consumer of ``g``'s ``owl:imports`` calls: the triples its import closure loads (``frozenset``, empty
     when nothing is imported; ``g`` itself is not changed and does not hold them), or ``ExecutionError`` kind ``"import"`` (see the
     module docstring). ``imports_loader`` and ``ignore_imports`` override ``g.imports_loader`` / ``g.ignore_imports`` for this call (``None``:
@@ -381,8 +381,8 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
     graph's, for an ontology or shapes graph). With ``collect`` an unresolved import is added there and nothing is kept, so the caller raises once
     for every kind (``ImportProblems``); the result is then what could be loaded."""
     if imports_loader is None:
-        imports_loader = getattr(g, "imports_loader", None) or fallback_loader
-    if ignore_imports is None:
+        imports_loader = (getattr(g, "imports_loader", None) if own_settings else None) or fallback_loader
+    if ignore_imports is None and own_settings:
         ignore_imports = getattr(g, "ignore_imports", None)  # unset on the graph too: not ignored
     if ignore_imports:
         return frozenset()
@@ -413,12 +413,13 @@ def graph_imports(g: Any, imports_loader: Callable[[Any], Any | None] | None = N
         return result
 
 
-def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, *, data_graph: Any = None,
+def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None = None, ignore_imports: bool | None = None, *, follow: bool = True,
                      collect: ImportProblems | None = None) -> frozenset[tuple[Any, Any, Any]]:
-    """The triples the ``owl:imports`` of an ``ont_graph`` load: a graph (its own loader and flag apply unless the call gives its own, then the data
-    graph's) or an iterable of triples, which counts only when it holds an ``owl:imports`` triple. ``frozenset()`` for ``None`` or nothing imported;
-    ``collect`` as for ``graph_imports``."""
-    if ont_graph is None:
+    """The triples the ``owl:imports`` of an ``ont_graph`` load, read with ``imports_loader`` (``StarEntailment.imports_loader``; the ontology graph's own
+    loader and ``ignore_imports`` are not read, nor the data graph's). ``ont_graph`` is a graph or an iterable of triples, which counts only when it holds
+    an ``owl:imports`` triple. ``frozenset()`` for ``None``, nothing imported, ``follow=False`` (``StarEntailment.follow_imports``) or
+    ``ignore_imports=True``; ``collect`` as for ``graph_imports``."""
+    if ont_graph is None or not follow or ignore_imports:
         return frozenset()
     if not hasattr(ont_graph, "triples"):
         try:
@@ -431,20 +432,7 @@ def ontology_imports(ont_graph: Any, imports_loader: Callable[..., Any] | None =
 
         ont_graph = core.StarGraph()
         ont_graph.extend(declared)
-    if ignore_imports is None and not hasattr(ont_graph, "ignore_imports"):
-        ignore_imports = getattr(data_graph, "ignore_imports", None)
-    return graph_imports(ont_graph, imports_loader, ignore_imports, fallback_loader=getattr(data_graph, "imports_loader", None), collect=collect)
-
-
-def reasoner_imports(g: Any, ont_graph: Any = None, imports_loader: Callable[..., Any] | None = None,
-                     ignore_imports: bool | None = None) -> tuple[frozenset, frozenset]:
-    """``(data, ontology)``: the triples the imports of ``g`` and of ``ont_graph`` load, for a reasoner to read. Both are resolved before either is
-    used and every unresolved IRI is on the one error that is raised (``ImportProblems``)."""
-    problems = ImportProblems()
-    data = graph_imports(g, imports_loader, ignore_imports, collect=problems)
-    ontology = ontology_imports(ont_graph, imports_loader, ignore_imports, data_graph=g, collect=problems)
-    problems.raise_if_any()
-    return data, ontology
+    return graph_imports(ont_graph, imports_loader, False, collect=collect, own_settings=False)
 
 
 def resolve_imports(g: Any, *, imports_loader: Callable[[Any], Any | None] | None = None, mode: str = "full", target_graph: Any = None,

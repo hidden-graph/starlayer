@@ -331,7 +331,9 @@ class _Base:
         added to this one with ``mode="in-place"``. ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
         iterable of regimes); every other setting is the object's. Not given, the call uses this graph's own ``entailment``; given, it
         replaces that for this call, and ``entailment=None`` names no regime, exactly like ``query(entailment=None)``: nothing is entailed
-        ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged)."""
+        ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged). With ``follow_imports`` true the
+        closure is computed over the graph and its resolved imports, and the result still holds only this graph's triples and what is entailed
+        that is not in the base (no imported triple, no ontology triple); with it false no import of this graph is read."""
         from starlayer.graph.entailment import infer as m
         return m.infer(self, self._entailment if entailment is _HELD else entailment, mode=mode, target_graph=target_graph)
 
@@ -340,7 +342,7 @@ class _Base:
         """Runs a ``StarRuleSet`` on this graph: ``"delta"`` returns a new graph of the derived triples alone, ``"full"`` (the default)
         one of this graph's triples and the derived ones, ``"in-place"`` adds them to this graph and returns it; ``target_graph`` is meaningless
         with ``"in-place"``. The rule set's own ``entailment`` applies and this graph's held ``entailment`` is not used. The regime closure is
-        taken once, before the rules, and is in no result. A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
+        taken once, before the rules, and is in no result; neither are the imports of a graph that follows them (the rules read them). A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
         from starlayer.graph.entailment import infer as m
         return m.apply_rules(self, rules, mode=mode, target_graph=target_graph)
 
@@ -367,8 +369,9 @@ class _Base:
     def imports_loader(self) -> Callable[..., Any] | None:
         """How this graph's ``owl:imports`` are loaded: ``loader(iri)`` (a ``NamedNode``; ``loader(iri, *, kind)`` is also passed ``kind="graph"``) returns a
         graph or ``None`` (the one ``imports_loader`` contract of ``starlayer.graph.imports``; ``None`` as the loader: nothing is loaded; an import that is not
-        a subject of the graph nor built in then raises when an operation needs it). Every consumer of the graph's imports (SHACL
-        validation, ``infer()``, ``query(entailment=)``, ``resolve_imports()``) uses it unless the call passes its own loader. Set at
+        a subject of the graph nor built in then raises when an operation needs it). The loader of the data graph's imports when
+        ``follow_imports`` is true (every action then reads the resolved copy, see ``follow_imports``) and of ``resolve_imports()`` and ``resolved_imports()``
+        (which a call can override); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports). Set at
         construction (``imports_loader=``) or here; a copy, a ``+`` result and a view of a dataset carry it; pickling does not (a loader is
         code). Changing it applies at the next consumption."""
         return self._imports_loader
@@ -395,9 +398,9 @@ class _Base:
 
     @property
     def ignore_imports(self) -> bool | None:
-        """Whether this graph's ``owl:imports`` are skipped (nothing is loaded and nothing is checked), as ``StarEntailment.ignore_imports``:
-        ``None`` (the default) says nothing, ``True`` skips them, ``False`` resolves them. The effective value of a consumer is the
-        ``ignore_imports`` of the call's ``StarEntailment`` when that is not ``None``, else this one when it is not ``None``, else ``False``.
+        """Whether this graph's ``owl:imports`` are skipped (nothing is loaded and nothing is checked, also with ``follow_imports``):
+        ``None`` (the default) says nothing, ``True`` skips them, ``False`` resolves them. A ``StarEntailment``'s ``ignore_imports`` does not
+        reach the data graph (it is read for the ontology graph, the shapes graph and a rule set's ``IMPORTS``); ``resolved_imports(ignore_imports=)`` overrides it for a call.
         Anything but ``True``, ``False`` or ``None`` is a ``TypeError``. Carried like ``imports_loader``, and kept by pickling."""
         return self._ignore_imports
 
@@ -409,13 +412,21 @@ class _Base:
 
     @property
     def follow_imports(self) -> bool:
-        """Whether this graph's own ``owl:imports`` closure is base data for every action (``False``, the default, leaves it to the reasoner of a
-        regime: a query, a rule set, a validation or a form then reads only the triples the graph stores). ``True`` makes the triples the imports
-        load part of what ``query()``, SPARQL and SHACL rules, ``evaluate``, validation and forms read, with or without a regime; ``infer()`` and
-        ``apply_rules()`` results still leave them out and the graph itself never gains them. The effective value of a consumer is the
-        ``follow_imports`` of the call's ``StarEntailment`` when that is not ``None``, else this one. ``ignore_imports`` (effective) wins: nothing is
-        loaded. Every import must resolve, else ``ExecutionError`` kind ``"import"``. Carried like ``ignore_imports`` (a copy, a ``+`` result, a view
-        of a dataset, ``empty_like()``) and kept by pickling."""
+        """Whether this graph owns its ``owl:imports`` closure (``False``, the default: none of its imports is loaded, for any action, with or
+        without an entailment regime, and a missing or failing ``imports_loader`` raises nothing). ``True`` makes the graph keep a cached,
+        imports-resolved copy of itself (its triples plus the transitive closure, each imported document's blank nodes standardized apart),
+        built on first use with this graph's own ``imports_loader`` and read by every action: ``query()`` (with or without a regime), SPARQL and
+        SHACL rules, ``evaluate``, ``build_form``, ``validate``, ``validate_each``, ``target_nodes``, ``target_shapes``, ``extract_subgraph``,
+        ``select_widgets`` and the base graph of ``infer()`` / ``apply_rules()``, which never return imported triples. ``len()``, iteration and
+        ``serialize()`` show only the triples added to this graph. Nothing outside the graph can switch this on or off (not a
+        ``StarEntailment``). A write to the store makes the copy stale and the next use merges it again from the kept documents; a document is
+        fetched again only when the closure names an IRI that was not kept, or after ``refresh_imports()``. Built-in ontologies need no
+        loader; any other import must be found or ``ExecutionError`` kind ``"import"`` is raised with every unresolved IRI on ``error.unresolved``
+        (no loader is the same error). ``ignore_imports=True`` on this graph skips them. On a dataset the copy holds the triples the dataset
+        reads (the union, or the default graph with ``default_union=False``) and the imports, which sit in its default graph; the copy of one
+        named graph (``ds.graph(g)``) holds that graph's triples and the imports declared in that graph only. A graph made by
+        ``dataset.graph()`` starts with the dataset's setting. Carried like ``ignore_imports`` (a copy, a ``+`` result, a view of a dataset,
+        ``empty_like()``) and kept by pickling."""
         return self._follow_imports
 
     @follow_imports.setter
@@ -435,6 +446,15 @@ class _Base:
         from starlayer.graph import imports
 
         return imports.graph_imports(self, imports_loader, ignore_imports)
+
+    @documented(group="Imports")
+    def refresh_imports(self) -> Any:
+        """Drop what this graph keeps of its imports (``follow_imports``): the fetched documents and the merged copy, so the next action calls
+        the ``imports_loader`` again. Without it a document is fetched once and kept across writes. Returns this object."""
+        from starlayer.graph import followed
+
+        followed.refresh(self)
+        return self
 
     @documented(group="Imports")
     def clear_imports_cache(self) -> Any:
@@ -1097,17 +1117,18 @@ class _Base:
         ``"unsupported"``, and a value that is neither text nor an IRI a ``TypeError``. A set of regimes is accepted here, as by SHACL,
         since the object takes one (it was a ``TypeError`` before ``StarEntailment``).
 
-        The ``owl:imports`` of this graph and of the object's ``ont_graph`` count for every regime, as for ``infer()``: each must be a
-        subject of the graph, a built-in ontology or loaded by the object's ``imports_loader`` (else this graph's own), or the call raises
-        ``ExecutionError`` kind ``"import"``, ``error.unresolved`` lists the IRIs. The triples this graph's own imports load are read by the
-        reasoner and are not in the query's data unless ``follow_imports`` is effective.
+        The query reads this graph as it reads itself: with this graph's own ``follow_imports`` true, the triples of its ``owl:imports`` closure
+        too (the graph keeps a resolved copy, built on first use with this graph's ``imports_loader``; a plain query with no regime reads it as
+        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this.
+        The ``owl:imports`` of the object's ``ont_graph`` are followed when the object's ``follow_imports`` is true (the default), with the object's
+        ``imports_loader``. An import that is not a subject of the graph, a built-in ontology or loaded raises ``ExecutionError`` kind ``"import"``,
+        ``error.unresolved`` lists the IRIs.
 
         The triples of the object's ``ont_graph`` (and of the ontologies its ``owl:imports`` load) are in the query's data: the query reads this
         graph, the ontology and what the regime entails, as if the ontology had been merged into this graph before the regime was applied,
         so a pattern can join data with an annotation kept in the ontology (so does every other action, validation included). This graph is
-        not changed. ``infer()`` is different: its result is the closure of the data and leaves the ontology out. The triples this graph's own
-        ``owl:imports`` load are in the query's data only when ``follow_imports`` is effective (the object's, else this graph's), with or without a
-        regime; with no regime and no ``ont_graph`` or followed import, nothing is resolved and the query is the plain one.
+        not changed. ``infer()`` is different: its result is the closure of the data and leaves the ontology and the imports out. With no
+        regime, no ``ont_graph`` and no followed import, nothing is resolved and the query is the plain one.
 
         An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
         reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
@@ -1126,21 +1147,22 @@ class _Base:
         if regimes and isinstance(text, str):  # the rewrite reads the text, so its prefixes are settled first
             initNs = {**explicit_map(initNs), **self._text_prefixes(text, base, initNs).to_dict()}
         if regimes:
-            from starlayer.graph.imports import reasoner_imports
+            from starlayer.graph.followed import base_and_ontology
 
-            data_imported, ont_imported = reasoner_imports(self, settings.ont_graph, settings.imports_loader, settings.ignore_imports)  # all of them, before any reasoning
+            resolved, ont_imported = base_and_ontology(self, settings.ont_graph, settings.imports_loader, settings.ignore_imports, settings.follow_imports)  # all of them, before any reasoning
             # the OWL regimes and any set of regimes run on the closed copy; RDF and RDFS alone are the rewrite unless there is an ontology to
             # read besides this graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
-            copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(data_imported or ont_imported) or settings.ont_graph is not None
+            copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self or settings.ont_graph is not None
             if not copy_needed and isinstance(text, str):
                 from starlayer.sparql.sqe.entailment import rewrite_is_exact
 
                 copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=explicit_map(initNs), base=base)
-        elif settings.adds_to(self):  # no regime: an ont_graph or a followed import is still base data
+        elif settings.adds_to(self):  # no regime: an ont_graph or this graph's own followed imports are still base data
             copy_needed = True
-        if copy_needed:
-            result = settings.view(self).query(text, initNs=initNs, initBindings=initBindings, base=base,
-                                               custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
+        target = settings.view(self) if copy_needed else self  # the view is this graph itself when nothing is added (a following graph with nothing to load)
+        if target is not self:
+            result = target.query(text, initNs=initNs, initBindings=initBindings, base=base,
+                                  custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
             return result._set_query_prefixes(self._query_prefix_layer(text, base, shown)) if isinstance(result, Result) else result
         result = self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(
             self._query_store(), text, blanks=self._blank_labels(), prefixes=self.prefixes, init_ns=ns, init_bindings=initBindings, base=base,

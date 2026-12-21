@@ -18,8 +18,8 @@ PFX = (
 RDFS = ENTAILMENT.RDFS
 
 
-def g(turtle: str) -> StarGraph:
-    return StarGraph().parse(data=PFX + turtle, format="turtle")
+def g(turtle: str, **kw) -> StarGraph:
+    return StarGraph(**kw).parse(data=PFX + turtle, format="turtle")
 
 
 SHAPES = """
@@ -127,12 +127,13 @@ def test_a_shorthand_regime_and_a_star_entailment_with_an_ontology_graph():
     assert listed.data.field(EX.special) is not None
 
 
-def test_an_unresolved_import_raises_from_build_form():
+def test_an_unresolved_import_raises_from_build_form_only_for_a_graph_that_follows_its_imports():
     data = "ex:o a owl:Ontology ; owl:imports ex:missing . ex:x a ex:Sub ."
     with pytest.raises(ExecutionError) as caught:
-        form(StarEntailment(RDFS), data=data)
+        build_form(node_shape=EX.S, shapes_graph=g(SHAPES), data_graph=g(data, follow_imports=True), entailment=StarEntailment(RDFS))
     assert caught.value.kind == "import"
-    form(None, data=data)  # no regime: nothing is read
+    form(StarEntailment(RDFS), data=data).load_data(EX.x)  # not followed: nothing is read, nothing is raised
+    form(None, data=data)
 
 
 def test_with_nothing_entailed_the_form_is_the_same_with_and_without_the_regime():

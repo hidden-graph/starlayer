@@ -72,15 +72,19 @@ def resolve_imports(shapes_graph: Any, imports_loader: Loader | None = None, ign
 
 def resolve_inputs(
     data_graph: Any, shapes_graph: Any = None, ont_graph: Any = None, *, imports_loader: Loader | None = None,
-    ignore_imports: bool | None = None,
+    ignore_imports: bool | None = None, follow_imports: bool = True,
 ) -> tuple[Any, Any]:
-    """The ``owl:imports`` of the three graphs of a run, resolved or raising (``ExecutionError`` kind ``"import"``): ``(shapes, ont)`` to
-    run with. All three are resolved before the call raises, once, with every unresolved IRI on ``error.unresolved``. ``shapes`` is ``shapes_graph`` extended with its imports (the shapes graph's import closure is part of the shapes), or, with no
-    shapes graph, the data graph's own closure added to the data graph as shapes, and ``None`` when that adds nothing (the data graph is
-    then the shapes graph). ``ont`` is ``ont_graph`` with its imports, and the data graph's imports too: they are checked here and read by the closure of
-    a regime (a list of triples when anything was added to a graph; the data graph itself is never extended).
-    Each graph's own ``imports_loader`` / ``ignore_imports`` apply (the shapes and ontology graphs fall back to the data graph's loader);
-    ``imports_loader`` and ``ignore_imports`` override them."""
+    """The ``owl:imports`` a run reads, resolved or raising (``ExecutionError`` kind ``"import"``): ``(shapes, ont)``. All are resolved before the
+    call raises, once, with every unresolved IRI on ``error.unresolved``. ``shapes`` is ``shapes_graph`` extended with its imports (the shapes
+    graph's import closure is part of the shapes); with no shapes graph the data graph is its own shapes graph and its imports are resolved AS SHAPES
+    (a shapes graph's imports are followed whatever the data graph's ``follow_imports``, with ``imports_loader``, else the data graph's own loader;
+    ``None`` is returned when that adds nothing; stage 2 of #226 gives the shapes graph its own setting). ``ont`` is ``ont_graph`` with its imports, read with
+    ``imports_loader`` when ``follow_imports`` is true (the ontology graph's own settings are not read). The data graph's own imports are checked
+    here (they are read by ``StarEntailment.view`` from the graph's kept copy) when the DATA graph's ``follow_imports`` is true, with its own loader;
+    nothing the call passes changes that. The shapes graph falls back to the data graph's loader when it has none."""
+    from starlayer.graph.followed import followed
+    from starlayer.graph.imports import ontology_imports
+
     data_graph = engine_view(data_graph, "data graph")
     problems = ImportProblems()
     data_loader = getattr(data_graph, "imports_loader", None)
@@ -88,23 +92,13 @@ def resolve_inputs(
     resolved = resolve_imports(src, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
     shapes = resolved if shapes_graph is not None else (resolved if resolved is not src else None)
     ont = engine_view(ont_graph, "ontology graph") if ont_graph is not None else None
-    if ont is not None:
-        ont = resolve_imports(ont, imports_loader, ignore_imports, fallback_loader=data_loader, collect=problems)
-    ont = with_data_imports(ont, data_graph, imports_loader, ignore_imports, collect=problems)
+    ont_extra = ontology_imports(ont, imports_loader, ignore_imports, follow=follow_imports, collect=problems)
+    if ont is not None and ont_extra:
+        merged = [t for t in ont.triples((None, None, None))] if hasattr(ont, "triples") else list(ont)
+        ont = list(dict.fromkeys([*merged, *ont_extra]))
+    followed(data_graph, collect=problems)
     problems.raise_if_any()
     return shapes, ont
-
-
-def with_data_imports(ont: Any, data_graph: Any, imports_loader: Loader | None = None, ignore_imports: bool | None = None, *,
-                      collect: ImportProblems | None = None) -> Any:
-    """``ont`` (an ontology graph, a list of triples or ``None``) with the triples the data graph's ``owl:imports`` load: ``ont`` itself when the
-    data graph imports nothing, else a list of triples. Also the check that every import of the data graph resolves, before the run's view reads them (as base data when ``follow_imports`` is effective, else for the reasoner of a regime only). Raises as ``resolve_imports`` does (or gathers into
-    ``collect``)."""
-    data_imports = _imports_of(engine_view(data_graph, "data graph"), imports_loader, ignore_imports, None, collect)
-    if not data_imports:
-        return ont
-    base = [] if ont is None else list(ont.triples((None, None, None)) if hasattr(ont, "triples") else ont)
-    return list(dict.fromkeys([*base, *data_imports]))
 
 
 def ignoring(ignore_imports: bool | None, *graphs: Any) -> bool:
@@ -115,4 +109,4 @@ def ignoring(ignore_imports: bool | None, *graphs: Any) -> bool:
     return bool(read) and all(g.ignore_imports for g in read)
 
 
-__all__ = ["SHACL_VOCABULARY", "builtin_import_keys", "declared_imports", "is_builtin_import", "ignoring", "resolve_imports", "resolve_inputs", "with_data_imports"]
+__all__ = ["SHACL_VOCABULARY", "builtin_import_keys", "declared_imports", "is_builtin_import", "ignoring", "resolve_imports", "resolve_inputs"]

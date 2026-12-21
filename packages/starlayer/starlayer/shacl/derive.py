@@ -873,12 +873,13 @@ def derive_shape(
     data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph")
     from starlayer.graph.entailment import star_entailment
     from starlayer.graph.imports import ImportProblems
-    from starlayer.shacl.engine.imports import resolve_imports, with_data_imports
+    from starlayer.graph.followed import followed
+    from starlayer.shacl.engine.imports import resolve_imports
 
     settings = star_entailment.resolve(entailment)
     imports_loader, ignore_imports = settings.imports_loader, settings.ignore_imports
     problems = ImportProblems()  # the data graph's and the template's imports: one error for both
-    with_data_imports(None, data, imports_loader, ignore_imports, collect=problems)
+    data = followed(data, collect=problems)  # the graph's own imports, when it follows them
     shape_term = None if shape is None else _as_term(shape, "shape", allowed=(ox.NamedNode,))
     template = None
     if template_graph is not None:

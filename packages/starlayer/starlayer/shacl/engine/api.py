@@ -255,6 +255,7 @@ def validate(
     if build not in (None, "graph", "text"):
         raise ValueError(f"build must be None, 'graph' or 'text', not {build!r}")
     from starlayer.graph.entailment import star_entailment
+    from starlayer.graph.followed import follows
     from starlayer.shacl.engine.entailment import (
         ontology_graph,
         resolve_data_view,
@@ -273,11 +274,9 @@ def validate(
     # from the graphs (``imports.resolve_inputs``, the rule of ``starlayer.graph.imports``) or the call raises; ``ignore_imports=True`` skips
     # all of it. ``meta_shacl`` truthy runs the SHACL-SHACL preflight on the shapes graph.
     shapes_identity = _identity_of(shapes) if shapes is not None else None  # before imports make it a new anonymous graph
-    from starlayer.shacl.engine.imports import ignoring, with_data_imports
+    from starlayer.shacl.engine.imports import ignoring
 
-    if imports_resolved:  # the shapes and ontology graphs were resolved by the caller; the data graph's imports are this item's own
-        with_data_imports(None, data_graph, settings.imports_loader, settings.ignore_imports)
-    else:
+    if not imports_resolved:  # else the shapes, ontology and data graph's imports were resolved by the caller
         shapes = resolve_run_imports(data_graph, shapes, settings)
     if meta_shacl:
         try:
@@ -351,7 +350,7 @@ def validate(
             "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
             "ignoreImports": ignoring(settings.ignore_imports, data_graph, shapes_graph, ontology_graph(settings)),
-            **({"followImports": True} if settings.effective_follow_imports(original_data) else {}),
+            **({"followImports": True} if follows(original_data) else {}),
             "metaShacl": bool(meta_shacl),
             **_owl_direct_options(settings),
             **(configuration_extra or {}),

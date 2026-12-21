@@ -1,6 +1,7 @@
-"""The one import rule for the OWL regimes of ``infer()`` and ``query(entailment=)`` (maintainer decision 2026-11-26): an ontology that
-declares ``owl:imports`` must resolve them (``imports_loader=``) or raise ``ExecutionError`` kind ``"import"``; RDF and RDFS give imports no
-meaning; ``ignore_imports=True`` skips the step. The rule itself is tested in ``test_import_resolution.py``."""
+"""The one import rule for ``infer()`` and ``query(entailment=)`` (#226, stage 1; it reverses the reasoner-only loading of #224 and #225): a data
+graph whose ``follow_imports`` is true must resolve its ``owl:imports`` with its own ``imports_loader`` or raise ``ExecutionError`` kind
+``"import"``, for every regime; a graph that does not follow reads none and needs no loader; ``StarEntailment`` settings do not reach the data
+graph. The rule itself is tested in ``test_import_resolution.py``."""
 
 from __future__ import annotations
 
@@ -49,59 +50,65 @@ class Loader:
 # ---- infer() and query(entailment=) -----------------------------------------------------------------------------------
 
 OWL_RL = ENTAILMENT["OWL-RDF-Based"]
+SUBCLASS = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
 
 
 @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS])
-def test_rdf_and_rdfs_entailment_resolve_imports_too(regime):
-    g = importing(n("a"))
+def test_rdf_and_rdfs_entailment_resolve_the_imports_of_a_following_graph(regime):
+    g = importing(n("a"), follow_imports=True)
     g.add((n("x"), n("p"), n("y")))
     with pytest.raises(ExecutionError) as caught:
         g.infer(regime)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
-    assert g.infer(entailment=StarEntailment(regime, ignore_imports=True)) is not None
+    g.ignore_imports = True  # the graph's own flag skips them
+    assert g.infer(entailment=StarEntailment(regime)) is not None
+
+
+@pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS, OWL_RL])
+def test_a_graph_that_does_not_follow_reads_no_import_and_needs_no_loader(regime):
+    pytest.importorskip("owlrl")
+    g = importing(n("a"))
+    g.add((n("x"), n("p"), n("y")))
+    assert g.infer(regime) is not None
+    assert g.query("ASK { ?s ?p ?o }", entailment=regime).askAnswer is True
 
 
 def test_rdfs_entailment_reads_the_imported_ontology_and_leaves_it_out_of_the_result():
-    sub = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
-    g = importing(n("a"))
+    g = importing(n("a"), follow_imports=True)
     g.add((n("fido"), RDF_TYPE, n("Dog")))
-    loader = Loader({n("a"): ontology(n("a"), (n("Dog"), sub, n("Animal")))})
-    result = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
+    g.imports_loader = Loader({n("a"): ontology(n("a"), (n("Dog"), SUBCLASS, n("Animal")))})
+    result = g.infer(entailment=ENTAILMENT.RDFS)
     assert (n("fido"), RDF_TYPE, n("Animal")) in result
-    assert (n("Dog"), sub, n("Animal")) not in result
+    assert (n("Dog"), SUBCLASS, n("Animal")) not in result
 
 
 def test_infer_with_an_owl_regime_raises_for_an_unresolved_import_and_accepts_a_loader():
     pytest.importorskip("owlrl")
-    g = importing(n("a"))
-    g.add((n("Dog"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf"), n("Animal")))
+    g = importing(n("a"), follow_imports=True)
+    g.add((n("Dog"), SUBCLASS, n("Animal")))
     with pytest.raises(ExecutionError) as caught:
         g.infer(OWL_RL)
     assert caught.value.kind == "import" and caught.value.unresolved == (n("a"),)
-    assert g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True)) is not None
-    loader = Loader({n("a"): ontology(n("a"), (n("fido"), RDF_TYPE, n("Dog")))})
-    result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=loader))
+    g.imports_loader = Loader({n("a"): ontology(n("a"), (n("fido"), RDF_TYPE, n("Dog")))})
+    result = g.infer(OWL_RL)
     assert (n("fido"), RDF_TYPE, n("Animal")) in result  # the imported fact took part in the reasoning
     assert (n("fido"), RDF_TYPE, n("Dog")) not in result  # and is not part of the result
 
 
 def test_query_with_an_owl_regime_raises_for_an_unresolved_import():
     pytest.importorskip("owlrl")
-    g = importing(n("a"))
+    g = importing(n("a"), follow_imports=True)
     with pytest.raises(ExecutionError) as caught:
         g.query("ASK { ?s ?p ?o }", entailment=OWL_RL)
     assert caught.value.kind == "import"
-    assert g.query("ASK { ?s ?p ?o }", entailment=StarEntailment(OWL_RL, ignore_imports=True)).askAnswer is True
 
 
-# ---- the graph's own settings (maintainer decision 2026-11-26) --------------------------------------------------------------
-
-SUBCLASS = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+# ---- the graph's own settings (#226) ----------------------------------------------------------------------------------------
 
 
 def _dog_world(**kw) -> tuple[StarGraph, Loader]:
     loader = Loader({n("a"): ontology(n("a"), (n("fido"), RDF_TYPE, n("Dog")))})
-    g = importing(n("a"), **kw)
+    g = importing(n("a"), follow_imports=True, **kw)
     g.add((n("Dog"), SUBCLASS, n("Animal")))
     return g, loader
 
@@ -112,20 +119,22 @@ def test_infer_and_query_use_the_loader_the_graph_carries():
     g.imports_loader = loader
     assert (n("fido"), RDF_TYPE, n("Animal")) in g.infer(OWL_RL)
     assert g.query("ASK { <http://example.org/fido> a <http://example.org/Animal> }", entailment=OWL_RL).askAnswer is True
-    assert loader.calls == [n("a")]  # one resolution served both, kept until the graph changes
+    assert loader.calls == [n("a")]  # one fetch served both, kept until the imports change
 
 
-def test_the_call_overrides_the_graph_setting():
+def test_the_entailment_object_cannot_change_the_graphs_imports():
     pytest.importorskip("owlrl")
     g, loader = _dog_world()
     g.imports_loader = loader
     other = Loader({n("a"): ontology(n("a"), (n("rex"), RDF_TYPE, n("Dog")))})
-    result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=other))
-    assert (n("rex"), RDF_TYPE, n("Animal")) in result and (n("fido"), RDF_TYPE, n("Animal")) not in result
-    assert g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True)) is not None  # beats the graph's loader
-    flagged, _ = _dog_world(ignore_imports=True)
+    result = g.infer(entailment=StarEntailment(OWL_RL, imports_loader=other))  # the object's loader is the ontology's, not the data graph's
+    assert (n("fido"), RDF_TYPE, n("Animal")) in result and (n("rex"), RDF_TYPE, n("Animal")) not in result
+    assert other.calls == []
+    g.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True, follow_imports=False))  # nor skip them
+    assert loader.calls == [n("a")]
+    unresolved, _ = _dog_world()
     with pytest.raises(ExecutionError):
-        flagged.infer(entailment=StarEntailment(OWL_RL, ignore_imports=False))  # and beats the graph's flag
+        unresolved.infer(entailment=StarEntailment(OWL_RL, ignore_imports=True, follow_imports=False, imports_loader=loader))
 
 
 def test_a_graph_that_ignores_its_imports_skips_the_step():
@@ -147,7 +156,7 @@ def test_a_changed_loader_is_a_different_entailed_copy():
 
 def test_rdf_and_rdfs_ask_the_loader_like_the_owl_regimes():
     loader = Loader({n("a"): ontology(n("a"))})
-    g = importing(n("a"), imports_loader=loader)
+    g = importing(n("a"), imports_loader=loader, follow_imports=True)
     g.infer(ENTAILMENT.RDFS)
     g.query("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS)
     assert n("a") in loader.calls

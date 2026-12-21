@@ -896,7 +896,7 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
 def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any) -> Any:
     """``inferred`` (the caller's inferred triples, or None) together with the triples the closure of ``data`` under ``entailment`` (plus the regimes
     the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. Those include the ``ont_graph`` with what its
-    imports load, and the data graph's imports when ``follow_imports`` is effective, so a ``sh:values`` expression is computed as ``evaluate()``
+    imports load, and the data graph's imports when the data graph's own ``follow_imports`` is true, so a ``sh:values`` expression is computed as ``evaluate()``
     computes it. With no regime, no ``ont_graph`` and no followed import the caller's ``inferred`` is returned as it is and no import is read.
     Unresolved ``owl:imports`` raise ``ExecutionError`` of kind ``"import"`` here, in ``build_form``."""
     from starlayer.graph import StarGraph

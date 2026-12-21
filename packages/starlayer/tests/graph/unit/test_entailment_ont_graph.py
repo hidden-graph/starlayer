@@ -14,8 +14,8 @@ DATA = PREFIXES + "ex:alice a ex:Manager ."
 ALICE_EMPLOYEE = (f"{EX}alice", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", f"{EX}Employee")
 
 
-def graph(text):
-    g = StarGraph()
+def graph(text, **kw):
+    g = StarGraph(**kw)
     g.parse(data=text, format="turtle")
     return g
 
@@ -87,10 +87,13 @@ def test_query_with_rdf_or_rdfs_reads_the_ontology_graph_through_the_closed_copy
     assert len(data) == 1
 
 
-def test_query_with_rdfs_reads_the_imported_ontology():
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
+def test_query_with_rdfs_reads_the_imported_ontology_of_a_graph_that_follows_its_imports():
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
-    assert data.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).askAnswer
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    assert data.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
+    plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", imports_loader=lambda iri: ontology)  # follow_imports false: nothing is read
+    assert not plain.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
+    assert not plain.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=lambda iri: ontology)).askAnswer
 
 
 # ---- queries read the ontology graph's own triples (issue #223) -----------------------------------------------------------------
@@ -180,9 +183,9 @@ def test_the_same_object_serves_a_query_and_infer_with_different_content():
 
 
 def test_infer_leaves_out_the_imported_ontology():
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
-    closed = data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology))
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    closed = data.infer(entailment=ENTAILMENT.RDFS)
     assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)
 
 
@@ -205,27 +208,32 @@ def test_shacl_validation_reads_the_ontology_graph_as_data():
     assert validate(graph(DATA), shapes, entailment=ENTAILMENT.RDFS).conforms  # without the ontology there is no such node
 
 
-def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_with_follow_imports_and_apply_rules_leaves_them_out():
+def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_graph_follows_them_and_apply_rules_leaves_them_out():
     from starlayer.sparql import StarRuleSet
 
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
     text = f"RULE {{ ?x <{EX}described> ?d }} WHERE {{ ?x a ?c . ?c <{EX}hasDescription> ?d }}"
-    by_default = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology)).apply_rules(data_graph=data)
-    assert not has(by_default, f"{EX}alice", f"{EX}described", "D")  # #225: the reasoner reads the imports, the rule does not
-    out = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology, follow_imports=True)).apply_rules(data_graph=data)
+    rules = StarRuleSet(text, entailment=ENTAILMENT.RDFS)
+    plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")  # follow_imports false (the default): no import, no loader needed
+    assert not has(rules.apply_rules(data_graph=plain), f"{EX}alice", f"{EX}described", "D")
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: ontology)
+    out = rules.apply_rules(data_graph=data)
     assert has(out, f"{EX}alice", f"{EX}described", "D")
     assert not holds_ontology(out)
-    skipped = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: ontology, ignore_imports=True)).apply_rules(data_graph=data)
+    # the entailment object cannot switch it off
+    off = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False, ignore_imports=True)).apply_rules(data_graph=data)
+    assert has(off, f"{EX}alice", f"{EX}described", "D")
+    data.ignore_imports = True  # the graph's own flag does
+    skipped = rules.apply_rules(data_graph=data)
     assert not has(skipped, f"{EX}alice", f"{EX}described", "D")
 
 
 def test_the_kept_copy_is_remade_when_the_imported_ontology_changes():
-    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")
     state = {"g": graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")}
-    settings = StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: state["g"], follow_imports=True)
+    data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=lambda iri: state["g"])
+    settings = StarEntailment(ENTAILMENT.RDFS)
     ask = f"ASK {{ <{EX}Employee> <{EX}hasDescription> 'D' }}"
     assert not data.query(ask, entailment=settings).askAnswer
     state["g"] = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
-    data.clear_imports_cache()
+    data.refresh_imports()  # the loader's answer changed: the kept document is dropped, the copy and the entailed copy are made again
     assert data.query(ask, entailment=settings).askAnswer

@@ -326,34 +326,36 @@ def test_the_value_survives_copy_pickle_and_dataset_views():
         assert ds.default_graph.ignore_imports is value and ds.to_graph().ignore_imports is value
 
 
-def test_graph_value_decides_when_the_entailment_object_leaves_it_none():
+def test_the_graph_value_decides_for_a_graph_that_follows_its_imports():
     from starlayer.graph import ENTAILMENT, StarEntailment
 
-    unset = StarEntailment(ENTAILMENT.RDFS)  # ignore_imports None: the graph's own setting
-    assert unset.ignore_imports is None
-    ignoring = importing(n("missing"), ignore_imports=True)
+    unset = StarEntailment(ENTAILMENT.RDFS)
+    ignoring = importing(n("missing"), ignore_imports=True, follow_imports=True)
     assert ignoring.infer(unset, mode="delta") is not None  # nothing is loaded or checked
     assert ignoring.resolved_imports() == frozenset()
-    for graph in (importing(n("missing")), importing(n("missing"), ignore_imports=False)):  # None and False both resolve, and so fail
+    for graph in (importing(n("missing"), follow_imports=True), importing(n("missing"), ignore_imports=False, follow_imports=True)):  # None and False both resolve, and so fail
         with pytest.raises(ExecutionError) as e:
             graph.infer(unset, mode="delta")
         assert e.value.kind == "import"
         with pytest.raises(ExecutionError):
             graph.resolved_imports()
+    assert importing(n("missing")).infer(unset, mode="delta") is not None  # a graph that does not follow reads nothing
 
 
-def test_a_set_entailment_value_beats_the_graph_either_way():
+def test_the_entailment_objects_import_settings_never_reach_the_data_graph():
     from starlayer.graph import ENTAILMENT, StarEntailment
 
-    skip, resolve = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), StarEntailment(ENTAILMENT.RDFS, ignore_imports=False)
-    for graph_value in (None, False, True):
-        assert importing(n("missing"), ignore_imports=graph_value).infer(skip, mode="delta") is not None
-    with pytest.raises(ExecutionError) as e:
-        importing(n("missing"), ignore_imports=True).infer(resolve, mode="delta")  # an explicit False beats a graph that ignores
-    assert e.value.kind == "import"
-    loader = lib()
-    assert importing(n("lib"), imports_loader=loader, ignore_imports=True).infer(StarEntailment(ENTAILMENT.RDFS, ignore_imports=False, imports_loader=loader), mode="delta") is not None
-    assert loader.calls == [n("lib")]
+    skip = StarEntailment(ENTAILMENT.RDFS, ignore_imports=True, follow_imports=False)
+    for graph_value in (None, False):
+        with pytest.raises(ExecutionError) as e:
+            importing(n("missing"), ignore_imports=graph_value, follow_imports=True).infer(skip, mode="delta")  # the object's ignore does not skip them
+        assert e.value.kind == "import"
+    resolve = StarEntailment(ENTAILMENT.RDFS, ignore_imports=False, follow_imports=True)
+    assert importing(n("missing"), ignore_imports=True, follow_imports=True).infer(resolve, mode="delta") is not None  # nor does its False undo the graph's flag
+    loader, other = lib(), lib()
+    g = importing(n("lib"), imports_loader=loader, follow_imports=True)
+    assert g.infer(StarEntailment(ENTAILMENT.RDFS, imports_loader=other), mode="delta") is not None
+    assert loader.calls == [n("lib")] and other.calls == []
 
 
 def test_a_call_that_names_the_flag_beats_the_graph_in_resolved_imports():

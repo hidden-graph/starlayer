@@ -84,24 +84,25 @@ def test_call_overrides_the_graph_setting():
     assert not validate(data(), skipping, entailment=StarEntailment(ignore_imports=False)).conforms  # and the other way
 
 
-def test_data_graph_is_resolved_too():
-    d = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .")
+def test_data_graph_is_resolved_too_when_it_follows_its_imports():
+    d = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .", follow_imports=True)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person .")
     with pytest.raises(ExecutionError) as e:
         validate(d, shapes)
     assert e.value.kind == "import" and e.value.unresolved == (NamedNode("http://example.org/missing"),)
     d.ignore_imports = True
     assert validate(d, shapes).conforms
+    plain = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .")
+    assert validate(plain, shapes).conforms  # #226: a graph that does not follow reads no import and needs no loader
 
 
 def test_data_graph_imports_are_base_data_only_with_follow_imports_and_never_added_to_the_graph():
     ont = Loader({LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")})
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:bob a ex:Student .", imports_loader=ont)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    # #225 (reverses #224): by default the imported triples are input to the reasoner of a regime only. With RDFS the closure makes bob a
-    # Person and a target; with no regime nothing reads them, so there is no target
+    # #226 (reverses #225): by default the imported triples are not read at all, not even by the reasoner of a regime: bob is no Person
     assert validate(d, shapes).conforms
-    assert not validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
+    assert validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
     # follow_imports: they are part of the base graph, so a class target reads rdfs:subClassOf from them, with or without a regime
     d.follow_imports = True
     assert not validate(d, shapes).conforms
@@ -110,14 +111,18 @@ def test_data_graph_imports_are_base_data_only_with_follow_imports_and_never_add
 
 
 def test_ont_graph_is_resolved_from_its_own_loader():
-    ont = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .", imports_loader=Loader(
-        {LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")}))
+    lib = Loader({LIB: graph("<http://example.org/lib> a owl:Ontology . ex:Student rdfs:subClassOf ex:Person .")})
+    ont = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
     d = graph("ex:bob a ex:Student .")
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert not validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).conforms
-    bare = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
+    assert not validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=lib)).conforms
+    # #226: the ontology's imports are read with the entailment's loader; the ontology graph's own loader and the data graph's are not
+    own = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .", imports_loader=lib)
     with pytest.raises(ExecutionError):
-        validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=bare))
+        validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=own))
+    with pytest.raises(ExecutionError):
+        validate(graph("ex:bob a ex:Student .", imports_loader=lib), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+    assert validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).conforms  # not followed: bob is no Person
 
 
 def test_processor_uses_the_graph_setting_and_constructor_and_call_override():
@@ -196,7 +201,9 @@ def test_derive_shape_resolves_the_data_and_template_graphs():
     assert derive_shape(d, shape=EX.PersonShape, template_graph=template) is not None
     with pytest.raises(ExecutionError):
         derive_shape(d, shape=EX.PersonShape, template_graph=shapes_importing())
-    bare = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .")
+    bare = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .", follow_imports=True)
     with pytest.raises(ExecutionError):
         derive_shape(bare, cls=EX.Person)
-    assert derive_shape(bare, cls=EX.Person, entailment=StarEntailment(ignore_imports=True)) is not None
+    bare.ignore_imports = True  # the graph's own flag (the entailment's does not reach the data graph)
+    assert derive_shape(bare, cls=EX.Person) is not None
+    assert derive_shape(graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' ."), cls=EX.Person) is not None

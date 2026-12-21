@@ -147,7 +147,7 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
         assert shared == {"zz": OTHER} and g.prefixes == {"zz": OTHER}
 
     def test_a_failing_query_changes_nothing(self):
-        g = StarGraph(prefixes={})
+        g = StarGraph(prefixes={}, follow_imports=True)  # #226: only a graph that follows its imports reads them
         g.parse(data=f"<{EX}o> <http://www.w3.org/2002/07/owl#imports> <{OTHER}missing> .", format="turtle")  # an import nobody can load
         q = StarQuery(f"PREFIX ex: <{EX}> " + SELECT, entailment="http://www.w3.org/ns/entailment/RDFS")
         with pytest.raises(ExecutionError):

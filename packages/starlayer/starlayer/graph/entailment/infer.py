@@ -205,15 +205,15 @@ def _ontology_triples(ont_graph: Any) -> list:
     return triples
 
 
-def _reasoned(g: Any, imported: Any, ont_graph: Any, ont_imported: Any) -> Any:
-    """``g`` as the reasoner reads it: ``g`` plus the triples its ``owl:imports`` load, ``ont_graph`` and the triples its own imports load
-    (the imports are resolved or the call raised, ``imports.reasoner_imports``); ``g`` itself when there is nothing to add."""
-    if not imported and ont_graph is None and not ont_imported:
+def _reasoned(g: Any, ont_graph: Any, ont_imported: Any) -> Any:
+    """``g`` as the reasoner reads it (the base: ``g`` itself, or its resolved copy when it follows its imports) plus ``ont_graph`` and the
+    triples its imports load; ``g`` itself when there is nothing to add."""
+    if ont_graph is None and not ont_imported:
         return g
     from starlayer.graph import core
 
     combined = core.StarGraph()
-    combined.extend(list(g.triples()) + list(imported) + _ontology_triples(ont_graph) + list(ont_imported))
+    combined.extend(list(g.triples()) + _ontology_triples(ont_graph) + list(ont_imported))
     return combined
 
 
@@ -233,13 +233,13 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an
     ``StarGraph`` / ``StarDataset``.
 
-    Every other setting is the object's. The ``owl:imports`` of ``g`` and of its ``ont_graph`` count for every regime: each must be resolved
-    or the call raises ``ExecutionError`` kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved``
-    (``starlayer.graph.imports``). An import is satisfied when its IRI is a subject of the graph, a built-in ontology of the ``starontology``
-    registry, or loaded by the object's ``imports_loader`` (``g``'s own when it has none; nothing is fetched without one). The imported
-    triples are read by the reasoner and are not part of the result; ``ignore_imports=True`` loads and checks nothing. The ``ont_graph`` is
-    an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result, like an import (the other
-    actions read it as part of the base graph; ``infer()`` returns only triples that are not in it). ``follow_imports`` does not change what is returned.
+    Every other setting is the object's. The base graph is ``g`` as it reads itself: with ``g.follow_imports`` true, ``g`` plus the triples its
+    ``owl:imports`` closure loads (loaded with ``g``'s own ``imports_loader``; every import must be resolved or the call raises ``ExecutionError``
+    kind ``"import"`` before any reasoning, with every unresolved IRI on ``error.unresolved``); with it false no import of ``g`` is read, with or
+    without a regime, and no loader is needed. The object cannot change this. The ``owl:imports`` of the object's ``ont_graph`` are followed when
+    the object's ``follow_imports`` is true, with its ``imports_loader`` (``ignore_imports=True`` loads nothing). The ``ont_graph`` is
+    an ontology kept apart from the data that every regime reads with ``g`` and that is never part of the result (the other
+    actions read it as part of the base graph; ``infer()`` returns only triples that are not in it); neither are the imported triples.
 
     ``engine`` and ``timeout`` (``None``: 120 seconds for OWL-Direct) apply to OWL-Direct only. ``cache`` has no effect here: ``infer()``
     returns a new graph, never keeps a closed copy, and does not read the one ``query()`` and SHACL keep (``"in-place"`` writes to ``g``,
@@ -276,10 +276,10 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     engine, ont_graph = settings.engine, settings.ont_graph
     timeout = DEFAULT_TIMEOUT if settings.timeout is None and OWL_DIRECT_REGIME in regimes else settings.timeout
 
-    from starlayer.graph.imports import reasoner_imports
+    from starlayer.graph.followed import base_and_ontology
 
-    imported, ont_imported = reasoner_imports(g, ont_graph, settings.imports_loader, settings.ignore_imports)  # every import, before any reasoning
-    reasoned = _reasoned(g, imported, ont_graph, ont_imported)
+    base, ont_imported = base_and_ontology(g, ont_graph, settings.imports_loader, settings.ignore_imports, settings.follow_imports)  # every import, before any reasoning
+    reasoned = _reasoned(base, ont_graph, ont_imported)
     if mode == "in-place":
         if target_graph is not None:
             raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")

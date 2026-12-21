@@ -211,7 +211,7 @@ def test_the_entailment_attribute_is_the_object_and_can_be_assigned():
         p.entailment = "rdfs"
 
 
-# --- #224/#225: the ont_graph is part of the base graph for every action; the imports of the data graph only with follow_imports --------------------------------------------------------
+# --- #224/#225/#226: the ont_graph is part of the base graph for every action; the imports of the data graph only with the graph's own follow_imports --------------------------------------------------------
 PFX2 = PFX + "@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . "
 ONTO = "ex:Cat rdfs:subClassOf ex:Mammal . ex:Mammal ex:hasFeature ex:Hair ."
 HAIR = (ox.NamedNode(EX + "myCat"), ox.NamedNode(EX + "hasFeature"), ox.NamedNode(EX + "Hair"))
@@ -281,16 +281,18 @@ def test_a_form_value_reads_the_ont_graph():
 class _Loader:
     def __init__(self, graph):
         self.graph = graph
+        self.calls = []
 
     def __call__(self, iri):
+        self.calls.append(iri)
         return self.graph
 
 
 IMPORTED = "<http://example.org/lib> a owl:Ontology . ex:Cat rdfs:subClassOf ex:Mammal . ex:Mammal ex:hasFeature ex:Hair . ex:myCat ex:tag 'x' ."
 
 
-def importing(extra: str = "ex:myCat a ex:Cat .") -> StarGraph:
-    return g2("<http://example.org/data> owl:imports <http://example.org/lib> . " + extra)
+def importing(extra: str = "ex:myCat a ex:Cat .", **kw) -> StarGraph:
+    return g2("<http://example.org/data> owl:imports <http://example.org/lib> . " + extra, **kw)
 
 
 def _base_asks(graph, ent):
@@ -305,65 +307,76 @@ def _base_asks(graph, ent):
     return query, sparql_rule, shacl_rule, evaluated
 
 
-def _followed(graph, flag=True):
+def _followed(graph=None, via=None, flag=True):
+    graph = importing() if graph is None else graph
+    graph.imports_loader = via if via is not None else _Loader(g2(IMPORTED))
     graph.follow_imports = flag
     return graph
 
 
-def test_the_imports_of_the_data_graph_are_for_the_reasoner_and_not_read_by_default():
-    ent = StarEntailment(ENTAILMENT.RDFS, imports_loader=_Loader(g2(IMPORTED)))
-    assert _base_asks(importing(), ent) == (False, False, False, False)
-    assert importing().query(f"ASK {{ <{EX}myCat> a <{EX}Mammal> }}", entailment=ent).askAnswer  # the closure used them
-    closed = importing().infer(entailment=ent)
+def test_the_imports_of_the_data_graph_are_not_read_at_all_by_default_not_even_by_the_reasoner():
+    loader = _Loader(g2(IMPORTED))
+    graph = importing(imports_loader=loader)
+    ent = StarEntailment(ENTAILMENT.RDFS, imports_loader=loader)
+    assert _base_asks(graph, ent) == (False, False, False, False)
+    assert not graph.query(f"ASK {{ <{EX}myCat> a <{EX}Mammal> }}", entailment=ent).askAnswer  # #226: #225's reasoner-only loading is gone
+    closed = graph.infer(entailment=ent)
     assert SUB_MAMMAL not in triples_of(closed) and not any(t[1] == ox.NamedNode(EX + "tag") for t in triples_of(closed))
+    assert loader.calls == []
 
 
-def test_with_no_regime_the_imports_of_the_data_graph_are_not_read_and_nothing_is_raised():
-    graph = importing()  # imports an ontology nobody can load
-    assert not graph.query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}").askAnswer
+@pytest.mark.parametrize("regime", [None, ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]])
+def test_with_follow_imports_false_nothing_is_read_and_nothing_is_raised_whatever_the_loader(regime):
+    pytest.importorskip("owlrl")
+
+    def boom(iri):
+        raise OSError("down")
+
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
-    loaded = StarEntailment(imports_loader=_Loader(g2(IMPORTED)))
-    assert not validate(importing(), shapes, entailment=loaded).conforms  # nothing imported is read
+    for graph in (importing(), importing(imports_loader=boom)):  # no loader; a loader that raises
+        assert not graph.query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}", entailment=regime).askAnswer
+        assert not validate(graph, shapes, entailment=regime).conforms
+        assert graph.infer(entailment=regime or ENTAILMENT.RDFS) is not None
     plain = importing()
     assert StarEntailment(imports_loader=_Loader(g2(IMPORTED))).view(plain) is plain  # no regime, no ont_graph, no follow: nothing is read
 
 
 @pytest.mark.parametrize("regime", [ENTAILMENT.RDFS, None])
 def test_follow_imports_on_the_graph_makes_the_imports_base_data_for_every_action(regime):
-    ent = StarEntailment(regime, imports_loader=_Loader(g2(IMPORTED)))
-    graph = _followed(importing())
+    ent = StarEntailment(regime)
+    graph = _followed()
     asks = _base_asks(graph, ent)
     # with no regime Cat is not entailed to be a Mammal, so only the query, which reads the imported triple itself, answers
     assert asks == ((True, True, True, True) if regime is not None else (True, False, False, False))
-    closed = graph.infer(entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=_Loader(g2(IMPORTED)), follow_imports=True))
+    closed = graph.infer(entailment=StarEntailment(ENTAILMENT.RDFS))
     assert SUB_MAMMAL not in triples_of(closed)
     assert not any(t[1] == ox.NamedNode(EX + "tag") for t in triples_of(closed))  # infer() leaves the imports out
     assert not any(t[1] == ox.NamedNode(EX + "tag") for t in triples_of(graph))  # the graph itself never gains them
+    assert len(graph) == len(importing())
 
 
-@pytest.mark.parametrize("regime", [ENTAILMENT.RDFS, None])
-def test_follow_imports_on_the_entailment_does_the_same(regime):
-    asks = _base_asks(importing(), StarEntailment(regime, imports_loader=_Loader(g2(IMPORTED)), follow_imports=True))
-    assert asks == ((True, True, True, True) if regime is not None else (True, False, False, False))
+def test_a_plain_query_reads_the_imports_of_a_graph_that_follows_them():
+    ask = f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}"
+    assert _followed().query(ask).askAnswer and not importing().query(ask).askAnswer
 
 
-def test_the_entailments_value_wins_over_the_graphs_and_none_defers_to_it():
+def test_the_entailment_objects_follow_imports_never_reaches_the_data_graph():
     loader = _Loader(g2(IMPORTED))
     ask = f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}"
-    assert not _followed(importing()).query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader, follow_imports=False)).askAnswer
-    assert _followed(importing()).query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader, follow_imports=None)).askAnswer
-    assert importing().query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader, follow_imports=True)).askAnswer
+    assert _followed().query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader, follow_imports=False)).askAnswer
+    assert not importing().query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader, follow_imports=True)).askAnswer
+    assert loader.calls == []  # the object's loader serves the ontology only
 
 
-def test_a_constraint_met_only_by_an_imported_triple_passes_only_when_the_imports_are_followed():
+def test_a_constraint_met_only_by_an_imported_triple_passes_only_when_the_graph_follows_its_imports():
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
-    loader = _Loader(g2(IMPORTED))
     for regime in (None, ENTAILMENT.RDFS):
-        assert not validate(importing(), shapes, entailment=StarEntailment(regime, imports_loader=loader)).conforms
-        assert validate(importing(), shapes, entailment=StarEntailment(regime, imports_loader=loader, follow_imports=True)).conforms
-        assert validate(_followed(importing()), shapes, entailment=StarEntailment(regime, imports_loader=loader)).conforms
-        assert not validate(_followed(importing()), shapes, entailment=StarEntailment(regime, imports_loader=loader, follow_imports=False)).conforms
-        assert not validate(_followed(importing()), shapes, entailment=StarEntailment(regime, ignore_imports=True, follow_imports=True)).conforms  # ignore wins
+        assert not validate(importing(), shapes, entailment=StarEntailment(regime, imports_loader=_Loader(g2(IMPORTED)), follow_imports=True)).conforms
+        assert validate(_followed(), shapes, entailment=StarEntailment(regime)).conforms
+        assert validate(_followed(), shapes, entailment=StarEntailment(regime, follow_imports=False, ignore_imports=True)).conforms  # not the object's to switch off
+        flagged = _followed()
+        flagged.ignore_imports = True
+        assert not validate(flagged, shapes, entailment=StarEntailment(regime)).conforms  # the graph's own flag does
 
 
 def test_follow_imports_with_an_unresolved_import_raises_an_import_error_with_or_without_a_regime():
@@ -371,17 +384,17 @@ def test_follow_imports_with_an_unresolved_import_raises_an_import_error_with_or
 
     for regime in (None, ENTAILMENT.RDFS):
         with pytest.raises(ExecutionError) as caught:
-            importing().query("ASK { ?s ?p ?o }", entailment=StarEntailment(regime, follow_imports=True))
-        assert caught.value.kind == "import"
+            importing(follow_imports=True).query("ASK { ?s ?p ?o }", entailment=StarEntailment(regime))
+        assert caught.value.kind == "import" and caught.value.unresolved == (ox.NamedNode("http://example.org/lib"),)
 
 
-def test_ignore_imports_skips_them_and_an_unresolved_import_still_raises():
+def test_ignore_imports_on_the_entailment_does_not_skip_the_data_graphs_imports_and_an_unresolved_import_still_raises():
     from starlayer.errors import ExecutionError
 
-    assert HAIR not in triples_of(shacl_rules(StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), data_graph=importing()))
     with pytest.raises(ExecutionError) as caught:
-        shacl_rules(StarEntailment(ENTAILMENT.RDFS), data_graph=importing())
+        shacl_rules(StarEntailment(ENTAILMENT.RDFS, ignore_imports=True), data_graph=importing(follow_imports=True))
     assert caught.value.kind == "import"
+    assert HAIR not in triples_of(shacl_rules(StarEntailment(ENTAILMENT.RDFS), data_graph=importing()))  # no follow: nothing read, nothing raised
 
 
 def test_validation_reads_the_ont_graph_and_its_imports_as_data():
@@ -431,35 +444,36 @@ def test_a_change_to_the_ont_graph_reaches_validation_and_no_refresh_keeps_the_o
     assert validate(data, shapes, entailment=auto).conforms and not validate(data, shapes, entailment=frozen).conforms
 
 
-def test_a_change_to_an_imported_ontology_invalidates_the_kept_copy_and_no_refresh_keeps_the_old_answer():
+def test_a_change_to_an_imported_ontology_needs_refresh_imports_and_then_remakes_the_kept_copy():
     state = {"g": g2(IMPORTED)}
-    auto = StarEntailment(ENTAILMENT.RDFS, imports_loader=lambda iri: state["g"], follow_imports=True)
-    data = importing()
+    auto = StarEntailment(ENTAILMENT.RDFS)
+    data = _followed(via=lambda iri: state["g"])
     ask = f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Wings> }}"
     assert not data.query(ask, entailment=auto).askAnswer
     state["g"] = g2(IMPORTED + " ex:Mammal ex:hasFeature ex:Wings .")
-    data.clear_imports_cache()
-    assert data.query(ask, entailment=auto).askAnswer  # the imported content is part of the key of the kept copy
+    data.refresh_imports()
+    assert data.query(ask, entailment=auto).askAnswer  # the imported content is part of what the kept copy was built on
 
 
 def test_one_object_serves_a_query_and_a_validation_and_graphs_with_and_without_follow_imports_without_mixing_copies():
-    ent = StarEntailment(ENTAILMENT.RDFS, ont_graph=g2("ex:ghost a ex:Marker ."), imports_loader=_Loader(g2(IMPORTED)))
+    ent = StarEntailment(ENTAILMENT.RDFS, ont_graph=g2("ex:ghost a ex:Marker ."))
     data = cat()
     ask = f"ASK {{ <{EX}ghost> a <{EX}Marker> }}"
     assert data.query(ask, entailment=ent).askAnswer
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     assert not validate(data, shapes, entailment=ent).conforms  # the same copy holds the ontology for both
     assert data.query(ask, entailment=ent).askAnswer
-    plain, followed = importing(), _followed(importing())
+    plain, followed = importing(), _followed()
     imported = f"ASK {{ <{EX}myCat> <{EX}tag> 'x' }}"
     assert not plain.query(imported, entailment=ent).askAnswer and followed.query(imported, entailment=ent).askAnswer
-    assert not plain.query(imported, entailment=ent).askAnswer
+    assert not plain.query(imported, entailment=ent).askAnswer  # the copy made for the following graph is not served to the plain one
+    assert followed.query(imported, entailment=ent).askAnswer
 
 
 def test_the_follow_imports_setting_is_carried_compared_shown_pickled_and_discards_the_kept_copies(builds):
     import pickle
 
-    graph = _followed(importing())
+    graph = _followed()
     assert graph.copy().follow_imports is True and (graph + importing()).follow_imports is True and graph.empty_like().follow_imports is True
     assert pickle.loads(pickle.dumps(graph)).follow_imports is True and StarGraph().follow_imports is False
     from starlayer.graph import StarDataset
@@ -467,11 +481,13 @@ def test_the_follow_imports_setting_is_carried_compared_shown_pickled_and_discar
     ds = StarDataset(follow_imports=True)
     assert ds.follow_imports is True and ds.copy().follow_imports is True and ds.default_graph.follow_imports is True
     assert pickle.loads(pickle.dumps(ds)).follow_imports is True and StarDataset().follow_imports is False
-    ent = StarEntailment(ENTAILMENT.RDFS, follow_imports=True)
-    assert ent.copy().follow_imports is True and ent.copy(follow_imports=None).follow_imports is None
-    assert pickle.loads(pickle.dumps(ent)).follow_imports is True
-    assert ent == ent.copy() and ent != ent.copy(follow_imports=False) and json.loads(ent.to_json())["follow_imports"] is True
-    assert StarEntailment(ENTAILMENT.RDFS).follow_imports is None and StarEntailment().to_dict()["follow_imports"] is None
+    ent = StarEntailment(ENTAILMENT.RDFS, follow_imports=False)
+    assert ent.copy().follow_imports is False and ent.copy(follow_imports=True).follow_imports is True
+    assert pickle.loads(pickle.dumps(ent)).follow_imports is False
+    assert ent == ent.copy() and ent != ent.copy(follow_imports=True) and json.loads(ent.to_json())["follow_imports"] is False
+    assert StarEntailment(ENTAILMENT.RDFS).follow_imports is True and StarEntailment().to_dict()["follow_imports"] is True  # #226: a bool, True by default
+    with pytest.raises(TypeError):
+        StarEntailment(follow_imports=None)
     with pytest.raises(TypeError):
         StarEntailment(follow_imports="yes")
     with pytest.raises(TypeError):
@@ -481,6 +497,6 @@ def test_the_follow_imports_setting_is_carried_compared_shown_pickled_and_discar
     held.view(data)
     held.view(data)
     assert builds == [1]
-    held.follow_imports = True
+    held.follow_imports = False
     held.view(data)
     assert builds == [1, 1]

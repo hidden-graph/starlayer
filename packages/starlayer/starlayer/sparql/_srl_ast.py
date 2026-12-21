@@ -911,16 +911,13 @@ class StarRuleSet:
         closed read-only view (``StarEntailment.view``, the copy the object keeps per its ``cache``) when ``settings`` name a regime, else the graph as it is.
 
         Every import is gathered first and one ``ExecutionError`` kind ``"import"`` lists the unresolved ones of all kinds before any reasoning:
-        the ``IMPORTS`` of this rule set (``kind="rules"``), the ``owl:imports`` of ``graph`` and of the object's ``ont_graph`` (``kind="graph"``): the
-        one ``imports_loader`` of ``settings`` serves them all, else the graph's own; its ``ignore_imports`` (``None``: the graph's own setting for
-        its imports, false for the ``IMPORTS``) skips them all. The ``ont_graph``'s own triples and what its imports load are part of the data the rules run on (``view()``),
-        with or without a regime; what the data graph's imports load is read by the reasoner of a regime only, unless ``follow_imports`` is effective (the
-        object's, else the graph's), when it is part of the data too."""
-        from starlayer.graph.imports import (
-            ImportProblems,
-            graph_imports,
-            ontology_imports,
-        )
+        the ``IMPORTS`` of this rule set (``kind="rules"``, loaded by the object's ``imports_loader``, else the graph's own), the ``owl:imports`` of the
+        data graph when ITS ``follow_imports`` is true (loaded by the graph's own loader; none is read otherwise) and those of the object's ``ont_graph``
+        when the object's ``follow_imports`` is true (the object's loader only). The object's ``ignore_imports`` skips the ``IMPORTS`` and the ontology's
+        imports. The ``ont_graph``'s own triples and what its imports load are part of the data the rules run on (``view()``), with or without a
+        regime, and so are the data graph's own imports when it follows them."""
+        from starlayer.graph.followed import followed
+        from starlayer.graph.imports import ImportProblems, ontology_imports
 
         from . import srl_eval
 
@@ -928,18 +925,12 @@ class StarRuleSet:
         ignore = settings.ignore_imports
         if ignore is None:
             ignore = bool(getattr(graph, "ignore_imports", None))
-        base = srl_eval.flatten_dataset(graph)
-        ont_graph = settings.ont_graph
         problems = ImportProblems()
         rules = self._with_imports_resolved(loader, ignore, collect=problems)
-        graph_imports(base, loader, ignore, collect=problems)
-        ontology_imports(ont_graph, loader, ignore, data_graph=graph, collect=problems)
+        resolved = followed(graph, collect=problems)
+        ontology_imports(settings.ont_graph, settings.imports_loader, settings.ignore_imports, follow=settings.follow_imports, collect=problems)
         problems.raise_if_any()
-        # the loader and flag resolved against the original graph (a flattened dataset has neither), as the checks above did; the kept copy is
-        # the object's own (the derived snapshot holds it there), so every class given the object finds it
-        follow = settings.effective_follow_imports(graph)
-        base = settings._derive(imports_loader=loader, ignore_imports=ignore, follow_imports=follow).view(base)
-        return rules, base
+        return rules, settings.view(srl_eval.flatten_dataset(resolved))
 
     def apply_rules(
         self,
@@ -965,8 +956,8 @@ class StarRuleSet:
         processor or another rule set given the same object finds the same copy.
 
         Imports are all or nothing and are read before anything runs: this rule set's ``IMPORTS``, the ``owl:imports`` of ``graph``
-        and of the object's ``ont_graph`` (always, with or without a regime; the imported triples of the data graph are for the reasoner and, unless ``follow_imports`` is effective, not in the data; none is in the result) are
-        resolved by the one ``imports_loader`` of the object (else the graph's own), or one ``ExecutionError`` of kind
+        and of the object's ``ont_graph`` (always, with or without a regime; none is in the result) are
+        resolved by the object's ``imports_loader``, or one ``ExecutionError`` of kind
         ``"import"`` lists every unresolved IRI.
 
         Args:

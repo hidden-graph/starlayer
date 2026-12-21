@@ -29,10 +29,11 @@ MAX_ENTRIES = 4
 class _Entry:
     """One kept copy, with the write count of its store (and of its ontology graph) at the time it was made."""
 
-    __slots__ = ("copy", "errors", "ont_hold", "ont_stamp", "stamp")
+    __slots__ = ("base", "copy", "errors", "ont_hold", "ont_stamp", "stamp")
 
-    def __init__(self, copy: Any, stamp: Any, ont_stamp: Any, ont_hold: Any, errors: tuple[str, ...] = ()) -> None:
+    def __init__(self, copy: Any, stamp: Any, ont_stamp: Any, ont_hold: Any, errors: tuple[str, ...] = (), base: Any = None) -> None:
         self.copy = copy
+        self.base = base  # the data graph's own resolved copy this entry was built on (held, compared by identity), or None when it follows nothing
         self.errors = errors  # the inconsistency texts the closure found (what a raising call raises); empty when consistent
         self.stamp = stamp
         self.ont_stamp = ont_stamp

@@ -144,29 +144,35 @@ class TestOntologyOptions:
         assert self._subjects(q, data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)) == {EX.alice.value}
         assert self._subjects(q, data) == set()
 
-    def test_imports_loader_resolves_an_import(self):
+    def test_imports_loader_resolves_an_import_of_the_ontology_graph(self):
         org = _graph(self.ONT + " <http://example.org/org> a <http://www.w3.org/2002/07/owl#Ontology> .")
-        data = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
+        data = _graph(self.DATA)
+        holder = _graph("<http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
         seen = []
 
         def loader(iri):
             seen.append(iri.value)
             return org
 
-        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=loader))
+        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=loader))
         assert self._subjects(q, data) == {EX.alice.value}
         assert seen == ["http://example.org/org"]
 
-    def test_ignore_imports_skips_the_loader(self):
+    def test_follow_imports_and_ignore_imports_govern_the_ontology_graphs_imports_only(self):
         import pytest
         from starlayer.errors import ExecutionError
 
-        data = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
-        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS)
+        data = _graph(self.DATA)
+        holder = _graph("<http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
+        q = StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder))
         with pytest.raises(ExecutionError) as caught:
             q.query(data)
         assert caught.value.kind == "import"
-        assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ignore_imports=True)), data) == set()
+        for skip in ({"ignore_imports": True}, {"follow_imports": False}):
+            assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, **skip)), data) == set()
+        # the data graph's own import is not read at all unless the graph follows it
+        importing = _graph(self.DATA + " <http://example.org/staff> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <http://example.org/org> .")
+        assert self._subjects(StarQuery(self.Q, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS), importing) == set()
 
 
 class TestBoundGraph:
