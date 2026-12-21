@@ -14,14 +14,13 @@ in pySHACL and by its own IRI local name here.
 
 from __future__ import annotations
 
-from starlayer.graph.prefixes import StarPrefixSet
-
 from typing import Any
 from urllib.parse import unquote
 
 import pyoxigraph as ox
 
 from starlayer.graph.namespaces import PROV
+from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.shacl.engine import terms as T
 from starlayer.shacl.engine import xsd_values as xv
 from starlayer.shacl.engine.executor import Result
@@ -148,8 +147,8 @@ def _blank(graph: Any, node: ox.BlankNode, depth: int) -> str:
         if not objs:
             continue
         texts = ["<self>" if o == node else stringify_node(graph, o, depth + 1) for o in objs]
-        rendered[_n3(graph, p)] = ", ".join(sorted(texts)) if len(texts) > 1 else texts[0]
-    return "[ {} ]".format(" ; ".join(f"{p} {o}" for p, o in sorted(rendered.items())))  # str-ok: rendered text
+        rendered["a" if p == RDF.type else _n3(graph, p)] = ", ".join(sorted(texts)) if len(texts) > 1 else texts[0]
+    return "[ {} ]".format(" ; ".join(f"{p} {o}" for p, o in sorted(rendered.items(), key=lambda kv: (kv[0] != "a", kv[0]))))  # str-ok: rendered text, the type first as Turtle writes it
 
 
 def computed_list_type() -> type:
