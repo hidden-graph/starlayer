@@ -2683,8 +2683,8 @@ Settings:
 - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
 - ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
   on, along the shortest way a document is reached. A document deeper than that raises ``ExecutionError`` kind ``"import"`` naming it; it is never
-  skipped. The walk down the chain is the resolver's (``imports.resolve_or_raise``, shared by every owner of imports), which asks this loader for
-  one document at a time and reads ``max_depth`` from it; the owners (graph, ontology, shapes graph, rule set) never see the depth.
+  skipped. The loader follows the chain itself: ``resolve()`` reads a document, then its own imports, fetching each once and ending cycles, and
+  every owner of imports (a graph, an ontology, a shapes graph, a rule set) hands the loader its imports and gets the triples back or an error.
 - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
   matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
   IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -2707,10 +2707,44 @@ or when a folder is named. Everything else that goes wrong raises (a refusal, an
 document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
 Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, held here and enforced by the resolver; a blank-node import described with ``schema:url`` is not supported;
+treats the built-in ontologies as satisfied), so one call reads one document and ``resolve()`` follows the chain (limited by ``max_depth``); a blank-node import described with ``schema:url`` is not supported;
 the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
 
-**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L49-L265)
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L61-L345)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader-resolve"></a>
+### `StarLoader.resolve`  _(method)_
+
+```python
+def resolve(self, g: Any, *, view: Any=None, malformed: Any=None, loader_name: str='imports_loader', collect: Any=None, documents: dict | None=None, snapshot: Any=None) -> set
+```
+
+Follow ``g``'s ``owl:imports`` transitively with this loader and return the triples that were loaded (the caller merges them as it
+needs), or raise ``ExecutionError`` kind ``"import"``. ``g`` is not changed. This is what an application gets by giving a loader to a graph,
+an ontology, a shapes graph or (for ``IMPORTS``, which has its own walk in ``srl``) a rule set: it reads each document with ``self(iri)``,
+reads that document's own imports in turn, fetches each document once, ends cycles, stops at ``max_depth`` (the importing graph's own imports
+are depth 1, theirs 2, and so on, counted along the shortest way a document is reached; one deeper raises, it is never skipped) and leaves out
+what is already satisfied (a subject of ``g`` or of what was loaded so far, a built-in ontology, the ``owl:versionIRI`` of a present ontology).
+``view`` turns a loader's result into a graph with ``triples(pattern)``, ``malformed`` builds the error for an ``owl:imports`` object that
+is not an IRI, ``loader_name`` is the name of the loader parameter in messages, and with ``collect`` an unresolved import is added there
+(and what was loaded returned) instead of raising. With ``documents`` (a dict the caller keeps, import IRI to document) a document already
+there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``.
+
+**Parameters:**
+
+- `g: Any`
+- `view: Any = None`
+- `malformed: Any = None`
+- `loader_name: str = 'imports_loader'`
+- `collect: Any = None`
+- `documents: dict | None = None`
+- `snapshot: Any = None`
+
+**Returns:** `set`
+
+**Source:** [starlayer.graph.star_loader.StarLoader.resolve](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L152-L218)
 
 ---
 

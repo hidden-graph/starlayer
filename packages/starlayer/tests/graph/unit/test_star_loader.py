@@ -465,3 +465,14 @@ def test_rule_set_imports_stop_at_max_depth(tmp_path):
         StarRuleSet(text, imports_loader=as_test_loader(loader))
     assert caught.value.kind == "import"
     assert len(StarRuleSet(text, imports_loader=StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=4)).rules) == 5
+
+
+def test_resolve_is_a_method_of_the_loader_and_follows_the_chain(tmp_path):
+    base = _chain(tmp_path, 3)
+    g = StarGraph()
+    g.parse(data=P + "ex:data owl:imports <http://example.org/lib/c1> .", format="turtle")
+    triples = StarLoader(base=base).resolve(g)
+    assert any(s == node("http://example.org/lib/c3") for s, p, o in triples)  # the whole chain, not only the first document
+    assert len(g) == 1  # the graph is not changed
+    with pytest.raises(ExecutionError, match="max_depth=2"):
+        StarLoader(base=base, max_depth=2).resolve(g)

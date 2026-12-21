@@ -11,8 +11,20 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+import pyoxigraph as ox
+
 from starlayer.errors import ExecutionError
 from starlayer.graph import formats as formats_module
+from starlayer.graph.imports import (
+    OWL_IMPORTS,
+    OWL_VERSION_IRI,
+    _declared,
+    _malformed_import,
+    _satisfied,
+    _triples,
+    _unresolved_error,
+    check_depth,
+)
 from starlayer.help import has_help
 
 _ACCEPT = ("text/turtle, application/rdf+xml;q=0.9, application/ld+json;q=0.9, application/n-triples, application/trig, "
@@ -66,8 +78,8 @@ class StarLoader:
     - ``max_bytes``: the largest document read (default 50 MiB, web or file); a larger one raises. ``None`` is no limit.
     - ``max_depth``: how deep an import chain may go (default 10; ``None`` is no limit). The imports of the importing graph are depth 1, theirs 2, and so
       on, along the shortest way a document is reached. A document deeper than that raises ``ExecutionError`` kind ``"import"`` naming it; it is never
-      skipped. The walk down the chain is the resolver's (``imports.resolve_or_raise``, shared by every owner of imports), which asks this loader for
-      one document at a time and reads ``max_depth`` from it; the owners (graph, ontology, shapes graph, rule set) never see the depth.
+      skipped. The loader follows the chain itself: ``resolve()`` reads a document, then its own imports, fetching each once and ending cycles, and
+      every owner of imports (a graph, an ontology, a shapes graph, a rule set) hands the loader its imports and gets the triples back or an error.
     - ``base``: a mapping from an IRI prefix to a folder, ``{"http://example.org/lib/": "/data/lib/"}``. An import whose IRI starts with the longest
       matching prefix is read from that folder (the rest of the IRI is the file name, ``..`` is refused), never from the web, so an ontology
       IRI can be served from a local copy. A name with no file of that name is also tried with ``.ttl``, ``.rdf``, ``.owl``, ``.nt``,
@@ -90,7 +102,7 @@ class StarLoader:
     document over ``max_bytes``, a parse error); the resolver wraps it as ``ExecutionError`` kind ``"import"`` with the error as ``__cause__``.
 
     Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
-    treats the built-in ontologies as satisfied), so a document is read alone; the depth of the closure is limited by ``max_depth``, held here and enforced by the resolver; a blank-node import described with ``schema:url`` is not supported;
+    treats the built-in ontologies as satisfied), so one call reads one document and ``resolve()`` follows the chain (limited by ``max_depth``); a blank-node import described with ``schema:url`` is not supported;
     the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept."""
 
     def __init__(self, allow: Iterable[str] | None = None, timeout: float | None = 30, max_bytes: int | None = 50 * 1024 * 1024,
@@ -136,6 +148,74 @@ class StarLoader:
         if name in ("http", "https"):
             return self._from_web(text, kind)
         raise _fail(f"<{text}> is not read: the {name}: scheme is not supported (only file:, a local path, http: and https:)", text)
+
+    def resolve(self, g: Any, *, view: Any = None, malformed: Any = None, loader_name: str = "imports_loader", collect: Any = None,
+                documents: dict | None = None, snapshot: Any = None) -> set:
+        """Follow ``g``'s ``owl:imports`` transitively with this loader and return the triples that were loaded (the caller merges them as it
+        needs), or raise ``ExecutionError`` kind ``"import"``. ``g`` is not changed. This is what an application gets by giving a loader to a graph,
+        an ontology, a shapes graph or (for ``IMPORTS``, which has its own walk in ``srl``) a rule set: it reads each document with ``self(iri)``,
+        reads that document's own imports in turn, fetches each document once, ends cycles, stops at ``max_depth`` (the importing graph's own imports
+        are depth 1, theirs 2, and so on, counted along the shortest way a document is reached; one deeper raises, it is never skipped) and leaves out
+        what is already satisfied (a subject of ``g`` or of what was loaded so far, a built-in ontology, the ``owl:versionIRI`` of a present ontology).
+        ``view`` turns a loader's result into a graph with ``triples(pattern)``, ``malformed`` builds the error for an ``owl:imports`` object that
+        is not an IRI, ``loader_name`` is the name of the loader parameter in messages, and with ``collect`` an unresolved import is added there
+        (and what was loaded returned) instead of raising. With ``documents`` (a dict the caller keeps, import IRI to document) a document already
+        there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
+        limit = self.max_depth
+        fetched: set = set()
+        canonical_seen: set = set()
+        imported: set = set()
+        subjects: set = set()
+        versions: set = set()
+        declared: list = list(_declared(g, malformed))
+        pending = list(declared)
+        depth: dict = {iri: 1 for iri in declared}
+        while pending:
+            iri = pending.pop(0)
+            if iri in fetched:
+                continue
+            fetched.add(iri)
+            if _satisfied(g, iri, subjects, versions):
+                continue
+            check_depth(iri, depth[iri], limit, f"owl:imports <{iri.value}>")
+            try:
+                result = documents[iri] if documents is not None and iri in documents else self(iri, "graph")
+            except Exception as exc:
+                raise ExecutionError(
+                    f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
+                    kind="import", context=f"owl:imports <{iri.value}>", unresolved=(iri,),
+                ) from exc
+            if result is None:
+                continue
+            if documents is not None and iri not in documents:
+                result = documents[iri] = snapshot(result, iri) if snapshot is not None else result
+            triples = _triples(view(result) if view is not None else result)
+            canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
+            if canonical in canonical_seen:
+                continue
+            canonical_seen.add(canonical)
+            fetched.add(canonical)
+            imported.update(triples)
+            for s, p, o in triples:
+                subjects.add(s)
+                if p == OWL_VERSION_IRI:
+                    versions.add(o)
+                elif p == OWL_IMPORTS:
+                    if not isinstance(o, ox.NamedNode):
+                        raise (malformed or _malformed_import)(o)
+                    if o not in declared:
+                        declared.append(o)
+                    if o not in fetched:
+                        pending.append(o)
+                        depth.setdefault(o, depth.get(iri, 1) + 1)
+        missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, subjects, versions)), key=lambda i: i.value))
+        if missing:
+            why = f"{loader_name} returned no graph that has {'it' if len(missing) == 1 else 'them'} as a subject"
+            error = _unresolved_error(missing, why, loader_name)
+            if collect is None:
+                raise error
+            collect.add(error)
+        return imported
 
     # ---- allow-list -----------------------------------------------------------------------------------------------
     def _check_web(self, url: str, iri: str) -> None:

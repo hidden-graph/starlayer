@@ -227,62 +227,16 @@ def resolve_or_raise(g: Any, imports_loader: StarLoader | None = None, *,
     shortest way a document is reached); one deeper raises, it is never skipped. With ``documents`` (a dict the caller keeps, import IRI to
     document) a document already there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
     loader = check_imports_loader(imports_loader)
-    limit = loader.max_depth if loader is not None else None
-    fetched: set = set()
-    canonical_seen: set = set()
-    imported: set = set()
-    subjects: set = set()
-    versions: set = set()
-    declared: list = list(_declared(g, malformed))
-    pending = list(declared)
-    depth: dict = {iri: 1 for iri in declared}
-    while pending:
-        iri = pending.pop(0)
-        if iri in fetched:
-            continue
-        fetched.add(iri)
-        if loader is None or _satisfied(g, iri, subjects, versions):
-            continue
-        check_depth(iri, depth[iri], limit, f"owl:imports <{iri.value}>")
-        try:
-            result = documents[iri] if documents is not None and iri in documents else loader(iri, "graph")
-        except Exception as exc:
-            raise ExecutionError(
-                f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
-                kind="import", context=f"owl:imports <{iri.value}>", unresolved=(iri,),
-            ) from exc
-        if result is None:
-            continue
-        if documents is not None and iri not in documents:
-            result = documents[iri] = snapshot(result, iri) if snapshot is not None else result
-        triples = _triples(view(result) if view is not None else result)
-        canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
-        if canonical in canonical_seen:
-            continue
-        canonical_seen.add(canonical)
-        fetched.add(canonical)
-        imported.update(triples)
-        for s, p, o in triples:
-            subjects.add(s)
-            if p == OWL_VERSION_IRI:
-                versions.add(o)
-            elif p == OWL_IMPORTS:
-                if not isinstance(o, ox.NamedNode):
-                    raise (malformed or _malformed_import)(o)
-                if o not in declared:
-                    declared.append(o)
-                if o not in fetched:
-                    pending.append(o)
-                    depth.setdefault(o, depth.get(iri, 1) + 1)
-    missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, subjects, versions)), key=lambda i: i.value))
+    if loader is not None:
+        return loader.resolve(g, view=view, malformed=malformed, loader_name=loader_name, collect=collect, documents=documents, snapshot=snapshot)
+    declared = list(_declared(g, malformed))  # no loader: whatever is not already satisfied is unresolved
+    missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, set(), set())), key=lambda i: i.value))
     if missing:
-        why = (f"no loader was given (no {loader_name} for these imports)" if loader is None
-               else f"{loader_name} returned no graph that has {'it' if len(missing) == 1 else 'them'} as a subject")
-        error = _unresolved_error(missing, why, loader_name)
+        error = _unresolved_error(missing, f"no loader was given (no {loader_name} for these imports)", loader_name)
         if collect is None:
             raise error
         collect.add(error)
-    return imported
+    return set()
 
 
 #: resolved imports kept per store (the most recently used first dropped last)
