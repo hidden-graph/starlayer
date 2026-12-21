@@ -248,13 +248,22 @@ class ImportsCache:
     that two threads ask for at the same time (it is called with the lock held, so it must not wait on another thread that asks this
     store for its imports)."""
 
-    __slots__ = ("entries", "lock")
+    __slots__ = ("entries", "documents", "lock")
 
     def __init__(self) -> None:
         self.entries: OrderedDict[tuple, tuple[Any, Any, frozenset]] = OrderedDict()
+        #: the fetched documents per loader (by ``id``, the loader held with them): import IRI -> document. They are kept across writes to the graph, so
+        #: a write re-merges what was fetched and asks the loader only for an import that is new; ``clear()`` forgets them (``refresh_imports()``)
+        self.documents: dict[int | None, tuple[Any, dict]] = {}
         self.lock = threading.RLock()
 
     def clear(self) -> None:
+        with self.lock:
+            self.entries.clear()
+            self.documents.clear()
+
+    def drop_results(self) -> None:
+        """Forget the merged results but keep the documents (the graph was written to)."""
         with self.lock:
             self.entries.clear()
 
@@ -287,7 +296,8 @@ def _cache_of(version: Any) -> ImportsCache:
 
 
 def clear_cached_imports(g: Any) -> None:
-    """Drop the resolved imports kept for the store of ``g`` (the next consumer resolves again)."""
+    """Drop the resolved imports AND the fetched documents kept for the store of ``g`` (the next consumer asks the loader for every import again). This is
+    the reload behind ``StarEntailment.refresh_imports()`` and ``StarShaclProcessor.refresh_imports()``."""
     version = getattr(g, "_version", None)
     if version is not None and version.imports is not None:
         version.imports.clear()
@@ -326,7 +336,13 @@ def graph_imports(g: Any, imports_loader: StarLoader | None = None, *,
             cache.entries.move_to_end(key)
             return hit[2]
         problems = ImportProblems()
-        result = frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=problems))
+        kept = None
+        if imports_loader is not None:  # the documents fetched for this loader are kept across writes (see ImportsCache.documents)
+            from starlayer.graph.followed import _snapshot
+
+            kept = cache.documents.setdefault(id(imports_loader), (imports_loader, {}))[1]
+        result = frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=problems,
+                                            documents=kept, snapshot=_snapshot if kept is not None else None))
         if problems:
             if collect is None:
                 problems.raise_if_any()

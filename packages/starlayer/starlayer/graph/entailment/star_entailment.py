@@ -198,6 +198,15 @@ class StarEntailment(Showable):
 
         return bool(self.regimes) or self._values["ont_graph"] is not None or follows(data_graph)
 
+    def refresh_imports(self) -> StarEntailment:
+        """Load the imports of the ``ont_graph`` again. They are fetched once and kept: a change to the ontology graph merges what was fetched again and asks
+        the loader only for an import that is new. Call this when you know the imported documents themselves have changed. The entailed copies that
+        depended on the old documents are made again by the next action (they are keyed by the ontology with its imports). Returns this object."""
+        from starlayer.graph.imports import clear_cached_imports
+
+        clear_cached_imports(self.ont_graph)
+        return self
+
     def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
         """The graph an action reads as its base: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
         that this object keeps (made, found or built for this call alone as ``cache`` says). Every import is resolved first (the data graph's own,

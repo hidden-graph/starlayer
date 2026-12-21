@@ -1133,7 +1133,7 @@ it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``
 use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
 default shows as ``<not set>`` (a call's ``entailment``).
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L593-L1413)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L593-L1422)
 
 ---
 
@@ -1167,7 +1167,7 @@ processor's setting of the shapes graph's imports for this call only.
 
 **Returns:** `RulesResult`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1156-L1186)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1165-L1195)
 
 ---
 
@@ -1212,7 +1212,7 @@ constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` 
 
 **Returns:** `StarForm`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1034-L1096)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1043-L1105)
 
 ---
 
@@ -1237,7 +1237,7 @@ constructor's ``allow_warnings`` / ``allow_infos``.
 
 **Returns:** `Candidates`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L977-L1000)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L986-L1009)
 
 ---
 
@@ -1262,7 +1262,7 @@ Whether ``value`` would be accepted for the field of ``property_shape`` of the b
 
 **Returns:** `ValueCheck`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1008-L1031)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1017-L1040)
 
 ---
 
@@ -1289,7 +1289,7 @@ the shapes graph is read as it is, so there is no ``entailment`` argument.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1380-L1399)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1389-L1408)
 
 ---
 
@@ -1304,7 +1304,7 @@ The default data graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDatas
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.data_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L878-L880)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.data_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L887-L889)
 
 ---
 
@@ -1352,7 +1352,7 @@ way. The graph evaluated holds the data, the object's ``ont_graph`` (with what i
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1189-L1219)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1198-L1228)
 
 ---
 
@@ -1386,7 +1386,7 @@ Raises:
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1335-L1377)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1344-L1386)
 
 ---
 
@@ -1411,7 +1411,7 @@ dangling.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1402-L1413)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1411-L1422)
 
 ---
 
@@ -1440,7 +1440,7 @@ processor's) replace the processor's setting of the shapes graph's imports for t
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1306-L1332)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1315-L1341)
 
 ---
 
@@ -1477,6 +1477,22 @@ the next call.
 
 ---
 
+<a id="entity-starlayer-shacl-validator-StarShaclProcessor-refresh_imports"></a>
+### `StarShaclProcessor.refresh_imports`  _(method)_
+
+```python
+def refresh_imports(self) -> StarShaclProcessor
+```
+
+Load the imports of the shapes graph again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
+loader only for an import that is new. Call this when you know the imported documents themselves have changed. Returns this object.
+
+**Returns:** `StarShaclProcessor`
+
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L791-L798)
+
+---
+
 <a id="entity-starlayer-shacl-validator-StarShaclProcessor-scoring_graph"></a>
 ### `StarShaclProcessor.scoring_graph`  _(method)_
 
@@ -1488,7 +1504,7 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L889-L891)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L898-L900)
 
 ---
 
@@ -1525,7 +1541,7 @@ can be overridden per call.
 
 **Returns:** `WidgetSelection` - A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the ``path`` (as the shapes graph writes it), the ``property_shapes`` with it, ``multi`` (True when ``focus_node`` has more than one value for it, None without a ``focus_node``), ``default_widget`` (the widget that does not depend on a value: the one for a new value, ``None`` for a property that has no widget), ``value_widgets`` (``{value: widget}`` for every value when some value gets another widget) and ``value_dependence`` (``"none"``, ``"same"``, ``"differs"`` or ``"unchecked"``). ``.unimplemented`` and ``.unimplemented_pinned`` list the widgets that matched or were pinned and are not implemented.
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1222-L1303)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1231-L1312)
 
 ---
 
@@ -1540,7 +1556,7 @@ The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``).
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.shacl_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L861-L863)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.shacl_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L870-L872)
 
 ---
 
@@ -1568,7 +1584,7 @@ The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``val
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L925-L949)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L934-L958)
 
 ---
 
@@ -1594,7 +1610,7 @@ options default to the constructor's values, as for :meth:`target_nodes` (``impo
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L952-L974)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L961-L983)
 
 ---
 
@@ -1631,7 +1647,7 @@ applies in every case, in addition. ``shapes_graph_resource`` validates against 
 
 **Returns:** `ValidationReport`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1099-L1143)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1108-L1152)
 
 ---
 
@@ -1653,7 +1669,7 @@ shapes are parsed once for the whole batch. ``dataset`` and the result's keys ar
 
 **Returns:** `dict[Any, ValidationReport]`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1146-L1153)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1155-L1162)
 
 ---
 
@@ -1672,7 +1688,7 @@ How the value of the field of ``property_shape`` of the bound shapes graph is he
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.validator.StarShaclProcessor.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1003-L1005)
+**Source:** [starlayer.shacl.validator.StarShaclProcessor.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1012-L1014)
 
 ---
 
@@ -2548,7 +2564,7 @@ it, so the base of every action is the data, the data graph's imports (when it f
 ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
 read-only object whose copies live in the original's cache under their own key.
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L93-L353)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L93-L362)
 
 ---
 
@@ -2607,7 +2623,24 @@ A new, writable object with the same settings but ``changes`` applied and no cop
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L280-L285)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L289-L294)
+
+---
+
+<a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment-refresh_imports"></a>
+### `StarEntailment.refresh_imports`  _(method)_
+
+```python
+def refresh_imports(self) -> StarEntailment
+```
+
+Load the imports of the ``ont_graph`` again. They are fetched once and kept: a change to the ontology graph merges what was fetched again and asks
+the loader only for an import that is new. Call this when you know the imported documents themselves have changed. The entailed copies that
+depended on the old documents are made again by the next action (they are keyed by the ontology with its imports). Returns this object.
+
+**Returns:** `StarEntailment`
+
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L201-L208)
 
 ---
 
@@ -2636,7 +2669,7 @@ triples its ``owl:imports`` closure loads too, never because of this object), th
 
 **Returns:** `Any`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.view](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L201-L268)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.view](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L210-L277)
 
 ---
 
@@ -2657,7 +2690,7 @@ key (the regime set is part of the key), so it is found again, counted with this
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.with_extra_regimes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L292-L296)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.with_extra_regimes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L301-L305)
 
 ---
 
@@ -2710,7 +2743,7 @@ Differences from pySHACL's importer, deliberately: it does not follow imports it
 treats the built-in ontologies as satisfied), so one call reads one document and ``resolve()`` follows the chain (limited by ``max_depth``); a blank-node import described with ``schema:url`` is not supported;
 the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
 
-**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L61-L345)
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L61-L350)
 
 ---
 
@@ -2744,7 +2777,7 @@ there is not asked for again, and each one loaded is stored there through ``snap
 
 **Returns:** `set`
 
-**Source:** [starlayer.graph.star_loader.StarLoader.resolve](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L152-L218)
+**Source:** [starlayer.graph.star_loader.StarLoader.resolve](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L152-L223)
 
 ---
 

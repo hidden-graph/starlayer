@@ -178,8 +178,9 @@ class StarLoader:
             if _satisfied(g, iri, subjects, versions):
                 continue
             check_depth(iri, depth[iri], limit, f"owl:imports <{iri.value}>")
+            cached = documents is not None and iri in documents
             try:
-                result = documents[iri] if documents is not None and iri in documents else self(iri, "graph")
+                result = documents[iri] if cached else self(iri, "graph")
             except Exception as exc:
                 raise ExecutionError(
                     f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
@@ -187,9 +188,13 @@ class StarLoader:
                 ) from exc
             if result is None:
                 continue
-            if documents is not None and iri not in documents:
-                result = documents[iri] = snapshot(result, iri) if snapshot is not None else result
-            triples = _triples(view(result) if view is not None else result)
+            if cached:
+                triples = _triples(result)
+            else:
+                shown = view(result) if view is not None else result
+                if documents is not None:
+                    shown = documents[iri] = snapshot(shown, iri) if snapshot is not None else shown
+                triples = _triples(shown)
             canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
             if canonical in canonical_seen:
                 continue

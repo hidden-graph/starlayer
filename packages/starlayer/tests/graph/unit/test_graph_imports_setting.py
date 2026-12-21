@@ -123,19 +123,20 @@ def test_lazy_nothing_loaded_until_consumed():
     assert loader.calls == [n("lib")]
 
 
-def test_cached_and_invalidated_by_writes():
+def test_the_fetched_documents_are_kept_across_writes_and_reloaded_on_request():
     loader = lib()
     g = importing(n("lib"), imports_loader=as_test_loader(loader))
     first = g.resolved_imports()
     assert g.resolved_imports() is first and len(loader.calls) == 1
-    g.add((n("x"), n("p"), n("y")))  # any write to the store
+    g.add((n("x"), n("p"), n("y")))  # a write: the result is merged again, the document is not fetched again
     g.resolved_imports()
-    assert len(loader.calls) == 2
-    g.resolved_imports()
-    assert len(loader.calls) == 2
+    assert len(loader.calls) == 1
     g.remove((n("x"), n("p"), n("y")))
     g.resolved_imports()
-    assert len(loader.calls) == 3
+    assert len(loader.calls) == 1
+    g.clear_imports_cache()  # the explicit reload
+    g.resolved_imports()
+    assert len(loader.calls) == 2
 
 
 def test_parse_that_adds_an_import_invalidates():

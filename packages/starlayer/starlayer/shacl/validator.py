@@ -788,6 +788,15 @@ class StarShaclProcessor:
         self._follow_imports = value
         self._checked = _adapter.CheckedShapes()
 
+    def refresh_imports(self) -> StarShaclProcessor:
+        """Load the imports of the shapes graph again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
+        loader only for an import that is new. Call this when you know the imported documents themselves have changed. Returns this object."""
+        from starlayer.graph.imports import clear_cached_imports
+
+        clear_cached_imports(self.shacl_graph)
+        self._checked = _adapter.CheckedShapes()  # the plan was compiled over the shapes as they were resolved
+        return self
+
     def _call_imports(self, imports_loader: StarLoader | None, follow_imports: Any) -> dict[str, Any]:
         """The shapes graph's imports settings of one call: the call's keyword where it is given (``None``: not given), else the processor's."""
         from starlayer.graph.imports import check_imports_loader
