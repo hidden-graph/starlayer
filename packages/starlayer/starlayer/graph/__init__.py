@@ -22,6 +22,7 @@ from starlayer.graph.bnode_align import Alignment, BlankNodePair, align_blank_no
 from starlayer.graph.compare import isomorphic
 from starlayer.graph.config import DEFAULT_PREFIX_SET
 from starlayer.graph.core import StarDataset, StarGraph, as_store
+from starlayer.graph.default_imports_loader import DefaultImportsLoader
 from starlayer.graph.delta import GraphDelta, diff
 from starlayer.graph.endpoint import Endpoint, EndpointError
 from starlayer.graph.entailment import ENTAILMENT
@@ -77,6 +78,7 @@ __all__ = [
     "StarDataset",
     "GraphDelta",
     "GraphProfile",
+    "DefaultImportsLoader",
     "PropertyUse",
     "StarGraph",
     "align_blank_nodes",
