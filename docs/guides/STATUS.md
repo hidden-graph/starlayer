@@ -6,11 +6,11 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 21 guides, in the table below.
+- **Not yet Good:** 20 guides, in the table below.
 
 **Signed Off (18 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, 04.02, 04.03, Appendix F, Appendix H.
 
-**Good (9 of 48):** 01.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
+**Good (10 of 48):** 01.02, 01.03, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
 
 *Changed after sign-off, 2026-12-21: 02.05.5, 02.06.6.1, 03.04.1 and 03.04.3 (all reviewed and approved by the maintainer the same day) follow the single-loader model of #226. 03.04 says that the ontology's imports follow the entailment's own `follow_imports` and `imports_loader`, independent of a data graph's own. 02.06.6.1 also says that an `ont_graph` can import with the entailment's own settings, that the data graph and the entailment never change each other's settings, and that imports are fetched once and kept. 02.05.5 also says that a graph keeps the documents it fetched (`refresh_imports()` loads them again), that a `StarLoader` can be called on its own, and that five objects follow imports independently. The imports examples build a folder and use `StarLoader(base=...)` instead of a loader function, and `StarGraph.resolve_imports()` uses the graph's own loader and needs `follow_imports=True` (a graph with an import to resolve raises otherwise). Appendix G.4 and G.7 say the same (five owners, a graph's `resolve_imports()` needing `follow_imports=True`, kept documents, `refresh_imports()` on `StarEntailment`, `StarShaclProcessor` and `StarRuleSet`), reviewed and approved in its review copy. Appendix F, the user guide to `StarLoader`, was renamed "owl:imports and StarLoader" and signed off the same day.*
 
@@ -42,7 +42,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Appendix C OWL 2 Manchester syntax reference | Medium | Constructs not covered (`Ontology:`, `Import:`, `inverse`, ...); unexplained fidelity warning (cell 37); `PositiveInt` defined as `>= 0`; no limits note. |
 | Appendix D How StarLayer classifies errors | Medium | `to_dict()` and `to_json()` on errors not covered; the cascade never shows `ShapeError` or `EndpointError`; seven `ExecutionError` kinds only listed. |
 | Appendix E Objects as dicts, JSON and tables | Medium | `typed=True`, `prefixes="full"`, `prefixes=True` and `indent` described, not run; "all objects" claim too broad; E.5.1 is a single subsection. |
-| 01.03 Using help() | Medium | Added 2026-12-19 from another session, runs clean, not yet reviewed. |
 
 *Reviewed 2026-12-11, all 44 guides (the previous full review was earlier the same day).*
 
@@ -103,7 +102,7 @@ Cross-cutting:
 |---|---|---|---|---|
 | 01.01 Getting started | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 01.02 Working with prefixes | 2026-12-19 | 2026-12-21 | yes | Good |
-| 01.03 Using help() | 2026-12-19 | 2026-12-19 | yes | Not yet reviewed |
+| 01.03 Using help() | 2026-12-19 | 2026-12-21 | yes | Good |
 | 02.01 Graphs | 2026-12-17 | 2026-12-17 | yes | Signed Off |
 | 02.02 Working with datasets | 2026-12-13 | 2026-12-13 | yes | Signed Off |
 | 02.03 The Oxigraph-backed graph | 2026-12-13 | 2026-12-13 | yes | Signed Off |
@@ -158,6 +157,7 @@ Cross-cutting:
 
 **01.02 Working with prefixes** (High, new 2026-12-19). `StarPrefixSet` and how a graph, dataset, query or rule set uses one: internal and shared sets (a shared set is held through a read-only view and an edit through an object that uses it raises `ExecutionError` kind `"shared"`), `DEFAULT_PREFIX_SET` (empty in the library, filled by the application, used to read text and to write names, never bound to an object), prefixed names (`qname`, `qname_term`, `compute_qname`, `expand_curie`), how a prefix is read from a document or text, and how output is written. Built from the review copy with the maintainer; the rules are in the guide. Not yet shown: a query adding the prefixes it uses to an internal graph set, and the graph adding what it finds to a query's set (section 01.02.6 describes the document case only). Reviewed with the maintainer 2026-12-21 in a review copy: the opening says what the guide covers before the RDF background; `header()` is shown; the 01.02.3 example builds a `StarDataset` and a `StarRuleSet` too; a new cell shows that an object using a shared set cannot change it (`ExecutionError`, kind `shared`) and another that an unresolved prefix is a `FormatError`; 01.02.1 says what a valid prefix name is; `used_prefixes()` and `iris="full"` are explained.
 
+**01.03 Using help()** (Medium, good, reviewed 2026-12-21). `help()` on a class, a method, a function and the error classes, `starlayer.help_index()`, runnable examples with `exec()`, and `Help.to_json()`. Added 2026-12-19 from another session. Reviewed by Claude, with the changes made directly at the maintainer's request: the standard 'How to run' wording, the fields list now names `name` and `group`, the claim about which classes `starlayer` exports is corrected (`StarForm` and `ValidationReport` are in `starlayer.shacl`), a pointer to Appendix D for the error kinds, and the stale count of members of `StarGraph` (68, now 73) is replaced by a stable example. The maintainer has not yet read it. The `validate` example in the library docstring imports `NamedNode` and does not use it.
 ### 02 Graphs
 
 **02.01 Graphs** (High, signed off 2026-12-13). A well-ordered tour of triple terms, reifiers, annotations and Turtle 1.2 syntax with current APIs. Reviewed with the maintainer: a reifier is shown in three labelled, self-contained ways (02.01.1.1 to 02.01.1.3), the methods example builds its own graph, the nested example explains that the inner `<< >>` stands for its reifier and prints the flat form, and 02.01.1.6 points to 07.01.3 for `rdf_version="1.1"`. The imports are in the first cell. The unused `@prefix rdf:` lines in 02.01.2.3 and 02.01.2.6 were left, since removing them changes the printed Turtle. Updated 2026-12-17: a closing section 02.01.3 shows reifiers with the Oxigraph store methods (`StarGraph.ox.add()`, `StarGraph.ox.quads_for_pattern()`), and the 07.01.3 reference is a link.
