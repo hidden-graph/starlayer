@@ -135,10 +135,10 @@ class TestOverrides:
             rules.plan()
         assert len([r for s in rules.plan(imports_loader=as_test_loader(lambda iri: ANC)).strata for r in s.general]) == 2
 
-    def test_schema_stays_on_infer_only(self):
+    def test_shapes_stays_on_apply_rules_only(self):
         rules = StarRuleSet(ANC)
-        with pytest.raises(TypeError, match="schema"):
-            rules.query("?x ex:anc ?y", _graph(), schema=StarGraph())
+        with pytest.raises(TypeError, match="shapes"):
+            rules.query("?x ex:anc ?y", _graph(), shapes=StarGraph())
 
 
 class TestHelp:

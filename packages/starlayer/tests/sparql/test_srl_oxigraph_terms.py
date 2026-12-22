@@ -122,7 +122,7 @@ def test_infer_with_a_schema_has_no_default_prefixes(ruleset):
         data="@prefix sh: <http://www.w3.org/ns/shacl#> . [] a sh:NodeShape ; sh:targetClass <http://example.org/Nothing> .",
         format="turtle",
     )
-    result = ruleset.apply_rules(_graph(), schema=shapes)
+    result = ruleset.apply_rules(_graph(), shapes=shapes)
     assert dict(result.inferred_graph.prefixes) == {"ex": EX}
 
 

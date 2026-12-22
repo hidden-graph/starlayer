@@ -301,7 +301,7 @@ def test_srl_infer_with_a_schema_on_oxigraph():
     from starlayer.sparql import srl
 
     schema = _ox(StarGraph, SHAPES)
-    result = srl.StarRuleSet(RULES).apply_rules(_ox(StarGraph, BASE), schema=schema)
+    result = srl.StarRuleSet(RULES).apply_rules(_ox(StarGraph, BASE), shapes=schema)
     assert isinstance(result.inferred_graph, StarGraph)
     assert result.validation.conforms is True
 

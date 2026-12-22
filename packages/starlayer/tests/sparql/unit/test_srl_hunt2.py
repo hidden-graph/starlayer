@@ -76,4 +76,4 @@ def test_schema_validates_the_base_graph_plus_the_inferred_triples():
         format="turtle",
     )
     rules = StarRuleSet(PREFIX + "RULE { ?x :q 1 } WHERE { ?x :p ?y }")
-    assert rules.apply_rules(_graph(":a :p 1 ."), schema=shapes).validation.conforms is True
+    assert rules.apply_rules(_graph(":a :p 1 ."), shapes=shapes).validation.conforms is True

@@ -33,7 +33,7 @@ def test_rules_result_shape() -> None:
 
 
 def test_checked_inference_result_is_a_rules_result_with_a_validation() -> None:
-    """What SRL's ``apply_rules(schema=...)`` returns: the one result that still carries a validation."""
+    """What SRL's ``apply_rules(shapes=...)`` returns: the one result that still carries a validation."""
     validation = ValidationReport(
         conforms=False,
         report_graph={"r": 1},

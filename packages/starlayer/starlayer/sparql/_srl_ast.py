@@ -988,7 +988,7 @@ class StarRuleSet:
         self,
         data_graph: Any = None,
         *,
-        schema: Any | None = None,
+        shapes: Any | None = None,
         **overrides: Any,
     ):
         """Runs this rule set against ``data_graph`` to a fixpoint and
@@ -998,7 +998,7 @@ class StarRuleSet:
         locally since ``srl_eval.py`` itself imports this module, so a
         top-level import here would be circular.
 
-        ``schema`` is per-call only: it is not bound with the other options, because a bound shapes graph
+        ``shapes`` is per-call only: it is not bound with the other options, because a bound shapes graph
         would make a plain ``apply_rules()`` return a validated result without the call asking for one. ``entailment``
         defaults to the object bound at construction, and one given here replaces it as a whole for this call only. See
         ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
@@ -1015,10 +1015,10 @@ class StarRuleSet:
         Args:
             data_graph: The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there
                 is neither).
-            schema: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
+            shapes: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
                 bare SHACL shapes graph, to validate the inferred result
                 against. A bare shapes graph is wrapped in a throwaway
-                ``StarShaclProcessor(shacl_graph=schema)`` first; an already-
+                ``StarShaclProcessor(shacl_graph=shapes)`` first; an already-
                 constructed ``StarShaclProcessor`` is used as-is, so its own
                 bound ``entailment`` object is honored too.
                 ``None`` (default) skips validation entirely.
@@ -1048,12 +1048,12 @@ class StarRuleSet:
 
         Returns:
             The inferred-triples-only graph (a plain graph object), when
-            ``schema`` is omitted - the unchanged, pre-existing return
-            shape. When ``schema`` is given, a
+            ``shapes`` is omitted - the unchanged, pre-existing return
+            shape. When ``shapes`` is given, a
             a ``starlayer.shacl.results.CheckedInferenceResult`` instead: a
             ``RulesResult`` (``inferred_graph``) that also has ``validation``,
             the report of the base data together with the inferred triples
-            against ``schema`` (``apply_rules()`` itself validates nothing).
+            against ``shapes`` (``apply_rules()`` itself validates nothing).
         """
         from . import srl_eval
 
@@ -1065,13 +1065,13 @@ class StarRuleSet:
         inferred = srl_eval._srl_infer(base_graph, rules)
         self._write_used_prefixes(original_graph, init_ns)
 
-        if schema is None:
+        if shapes is None:
             return self._with_own_prefixes(self._with_prefixes_of(inferred, original_graph))
 
         from starlayer.shacl import StarShaclProcessor
         from starlayer.shacl.results import CheckedInferenceResult
 
-        resolved_schema = schema if isinstance(schema, StarShaclProcessor) else StarShaclProcessor(shacl_graph=schema)
+        processor = shapes if isinstance(shapes, StarShaclProcessor) else StarShaclProcessor(shacl_graph=shapes)
         # the evaluation graph (base plus inferred): validating the inferred
         # triples alone reported violations for constraints the base graph satisfies (GitHub issue #96)
         # (a StarGraph with no prefixes of its own, so the report does not carry an old graph's 29 default prefixes)
@@ -1080,7 +1080,7 @@ class StarRuleSet:
         evaluation = new_graph()
         evaluation.extend(srl_eval._default_quads(base_graph))
         evaluation.extend(srl_eval._default_quads(inferred))
-        validation = resolved_schema.validate(data_graph=evaluation)
+        validation = processor.validate(data_graph=evaluation)
         result = CheckedInferenceResult(inferred_graph=self._with_prefixes_of(inferred, original_graph), validation=validation)
         self._with_own_prefixes(result.inferred_graph)
         return result
