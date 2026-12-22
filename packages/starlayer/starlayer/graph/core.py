@@ -345,7 +345,7 @@ class _Base:
     def apply_rules(self, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
         """Runs a ``StarRuleSet`` on this graph: ``"delta"`` returns a new graph of the derived triples alone, ``"full"`` (the default)
         one of this graph's triples and the derived ones, ``"in-place"`` adds them to this graph and returns it; ``target_graph`` is meaningless
-        with ``"in-place"``. The rule set's own ``entailment`` applies and this graph's held ``entailment`` is not used. The regime closure is
+        with ``"in-place"``. The rules run on what this graph's held ``entailment`` makes of it (see ``entailment``), with the rule set's own ``entailment`` applied over that. The regime closure is
         taken once, before the rules, and is in no result; neither are the imports of a graph that follows them (the rules read them). A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
         from starlayer.graph.entailment import infer as m
         return m.apply_rules(self, rules, mode=mode, target_graph=target_graph)
@@ -392,10 +392,13 @@ class _Base:
 
     @property
     def entailment(self) -> Any:
-        """The ``StarEntailment`` this graph's own ``infer()`` uses when it is given no ``entailment=``: what was given at construction or
-        assigned (a ``StarEntailment`` is held as it is, shared by identity; a regime or an iterable of regimes is the shared default object
-        of that set), else the object of no regime. Nothing else reads it: ``query()``, ``StarQuery``, ``StarRuleSet`` and the SHACL
-        processor take their own ``entailment=``, so ``g.query(text, entailment=g.entailment)`` is how a query uses it. A copy, a ``+``
+        """The ``StarEntailment`` this graph holds: what was given at construction or assigned (a ``StarEntailment`` is held as it is, shared by
+        identity; a regime or an iterable of regimes is the shared default object of that set), else the object of no regime. A graph that holds
+        one with a regime or an ``ont_graph`` is only ever read as what it makes of the graph: every action that targets the graph (``query()``,
+        ``StarQuery``, ``StarRuleSet``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
+        ontology and what the regimes entail, and keeps that copy. The entailment of a caller works over that result (the graph's, then the
+        caller's) and can neither replace nor drop it. The graph's own ``infer()`` uses it when it is given no ``entailment=``, and a call's own
+        replaces it for that call alone, like any per-call argument, without changing the property. A copy, a ``+``
         result and a view of a dataset carry it (the same object); pickling does not, as it does not carry ``imports_loader``, because
         the object may hold a loader or an ontology graph that cannot be pickled."""
         return self._resolved_entailment(self._entailment)
@@ -1115,7 +1118,8 @@ class _Base:
 
         The query reads this graph as it reads itself: with this graph's own ``follow_imports`` true, the triples of its ``owl:imports`` closure
         too (the graph keeps a resolved copy, built on first use with this graph's ``imports_loader``; a plain query with no regime reads it as
-        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this.
+        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this. A graph that itself holds an entailment (``entailment``) is read as what that makes of it, and the object's regimes
+        and ontology work over that result.
         The ``owl:imports`` of the object's ``ont_graph`` are followed when the object's ``follow_imports`` is true (the default), with the object's
         ``imports_loader``. An import that is not a subject of the graph, a built-in ontology or loaded raises ``ExecutionError`` kind ``"import"``,
         ``error.unresolved`` lists the IRIs.
@@ -1148,7 +1152,8 @@ class _Base:
             resolved, ont_imported = base_and_ontology(self, settings.ont_graph, settings.imports_loader, settings.follow_imports)  # all of them, before any reasoning
             # the OWL regimes and any set of regimes run on the closed copy; RDF and RDFS alone are the rewrite unless there is an ontology to
             # read besides this graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
-            copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self or settings.ont_graph is not None
+            copy_needed = (len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self
+                           or settings.ont_graph is not None or star_entailment.held_entailment(self) is not None)
             if not copy_needed and isinstance(text, str):
                 from starlayer.sparql.sqe.entailment import rewrite_is_exact
 

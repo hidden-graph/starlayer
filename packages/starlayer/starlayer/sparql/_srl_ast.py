@@ -985,6 +985,13 @@ class StarRuleSet:
         resolved = followed(graph, collect=problems)
         ontology_imports(settings.ont_graph, settings.imports_loader, follow=settings.follow_imports, collect=problems)
         problems.raise_if_any()
+        from starlayer.graph.entailment.star_entailment import held_entailment
+
+        held = held_entailment(graph)  # a graph that holds an entailment is only ever read as what it makes of the graph: the rules run on that
+        if held is not None:
+            resolved = held.view(graph)
+            if held._root() is settings._root():
+                return rules, srl_eval.flatten_dataset(resolved)
         return rules, settings.view(srl_eval.flatten_dataset(resolved))
 
     def apply_rules(

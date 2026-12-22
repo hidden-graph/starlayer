@@ -197,7 +197,7 @@ class StarEntailment(Showable):
         that must stay as it was with none of them (``query()``, a form) does not resolve any import then."""
         from starlayer.graph.followed import follows
 
-        return bool(self.regimes) or self._values["ont_graph"] is not None or follows(data_graph)
+        return bool(self.regimes) or self._values["ont_graph"] is not None or follows(data_graph) or held_entailment(data_graph) is not None
 
     def refresh_imports(self) -> StarEntailment:
         """Load the imports of the ``ont_graph`` again. They are fetched once and kept: a change to the ontology graph merges what was fetched again and asks
@@ -209,7 +209,13 @@ class StarEntailment(Showable):
         return self
 
     def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
-        """The graph an action reads as its base: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
+        """The graph an action reads as its base, with the entailment the data graph itself holds applied first: a graph that holds a
+        ``StarEntailment`` (``StarGraph(entailment=)``, ``graph.entailment``) is only ever read as what that object makes of it (its imports,
+        its ontology, what its regimes entail), and this object then works over that result, so the base is the data graph's own, then this
+        object's. A caller cannot replace or drop what the graph holds; the graph's own ``infer(entailment=)`` is the one call that names another
+        for itself. When the graph holds this very object (or the one this was derived from) it is applied once.
+
+        What this object makes of the graph as it is read: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
         that this object keeps (made, found or built for this call alone as ``cache`` says). Every import is resolved first (the data graph's own,
         when it follows them, with its own loader; the ontology's with this object's loader and flags), so an unresolved one raises before any reasoning. An OWL regime
         that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless
@@ -219,6 +225,13 @@ class StarEntailment(Showable):
         triples its ``owl:imports`` closure loads too, never because of this object), the triples of ``ont_graph`` and, when
         ``follow_imports`` is true, of the ontologies its ``owl:imports`` load; with a regime, what it entails is added. With no regime, no
         ``ont_graph`` and no followed import the result is ``data_graph`` itself."""
+        held = held_entailment(data_graph)
+        if held is not None and held._root() is not self._root():
+            data_graph = held.view(data_graph, _report_inconsistent=_report_inconsistent)  # what the graph is: the base this object works over
+        return self._view_over(data_graph, _report_inconsistent=_report_inconsistent)
+
+    def _view_over(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:
+        """``view`` of ``data_graph`` as it is: this object's own imports, ontology and regimes over ``followed(data_graph)``, nothing held by the graph applied."""
         regimes = self.regimes
         v = self._values
         from starlayer.graph.entailment import infer as ent
@@ -365,6 +378,15 @@ class StarEntailment(Showable):
 
 _defaults: dict[frozenset[str], StarEntailment] = {}
 _defaults_lock = threading.Lock()
+
+
+
+def held_entailment(graph: Any) -> StarEntailment | None:
+    """The ``StarEntailment`` ``graph`` holds when it makes the graph read as something other than itself (a regime or an ``ont_graph``), else ``None``."""
+    held = getattr(graph, "_entailment", None)
+    if held is None or not (held.regimes or held._values["ont_graph"] is not None):
+        return None
+    return held
 
 
 def resolve(value: Any) -> StarEntailment:

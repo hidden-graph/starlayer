@@ -1,4 +1,5 @@
-"""A graph or dataset holds its own entailment, read only by its own ``infer()``; ``apply_rules()`` runs a ``StarRuleSet``."""
+"""A graph or dataset holds its own entailment: every action that targets it reads what that makes of it (its imports, its ontology, what its regimes
+entail), and a caller's own entailment works over that; the graph's own ``infer()`` takes another for the call. ``apply_rules()`` runs a ``StarRuleSet``."""
 
 from __future__ import annotations
 
@@ -29,6 +30,18 @@ def animals(**kw) -> StarGraph:
     g.add((n("Dog"), SUB, n("Animal")))
     g.add((n("rex"), TYPE, n("Dog")))
     return g
+
+
+def _chain(sub: str, sup: str) -> StarGraph:
+    o = StarGraph()
+    o.add((n(sub), SUB, n(sup)))
+    return o
+
+
+def _plain(g: StarGraph) -> StarGraph:
+    out = StarGraph()
+    out.extend(g.triples())
+    return out
 
 
 def has_rex_animal(g) -> bool:
@@ -103,25 +116,28 @@ def test_infer_held_entailment_dataset_and_in_place():
 # --- nothing else reads it ----------------------------------------------------------------------------------------
 
 
-def test_query_does_not_inherit():
+def test_query_reads_the_held_entailment():
     g = animals(entailment=RDFS)
-    assert {r.x.value for r in g.query(Q)} == set()
-    assert {r.x.value for r in g.query(Q, entailment=g.entailment)} == {EX + "rex"}
+    assert {r.x.value for r in g.query(Q)} == {EX + "rex"}
+    assert {r.x.value for r in g.query(Q, entailment=g.entailment)} == {EX + "rex"}  # naming the held object applies it once
+    assert {r.x.value for r in g.query(Q, entailment=None)} == {EX + "rex"}  # a call cannot drop it
+    assert {r.x.value for r in g.query(Q, entailment=ENTAILMENT.RDF)} == {EX + "rex"}  # nor replace it
+    assert len(g) == 2
 
 
-def test_dataset_query_does_not_inherit():
+def test_dataset_query_reads_the_held_entailment():
     d = StarDataset(entailment=RDFS)
     d.add((n("Dog"), SUB, n("Animal")))
     d.add((n("rex"), TYPE, n("Dog")))
-    assert {r.x.value for r in d.query(Q)} == set()
+    assert {r.x.value for r in d.query(Q)} == {EX + "rex"}
     assert {r.x.value for r in d.query(Q, entailment=d.entailment)} == {EX + "rex"}
 
 
-def test_star_query_rule_set_and_processor_do_not_inherit():
+def test_star_query_rule_set_and_processor_read_the_held_entailment():
     g = animals(entailment=RDFS)
-    assert {r.x.value for r in StarQuery(Q, data_graph=g).query()} == set()
+    assert {r.x.value for r in StarQuery(Q, data_graph=g).query()} == {EX + "rex"}
     text = f"RULE {{ ?x <{EX}seen> true }} WHERE {{ ?x a <{EX}Animal> }}"
-    assert len(StarRuleSet(text).apply_rules(data_graph=g)) == 0
+    assert len(StarRuleSet(text).apply_rules(data_graph=g)) == 1
     assert len(StarRuleSet(text, entailment=RDFS).apply_rules(data_graph=g)) == 1
     sub = StarGraph(entailment=RDFS)
     sub.add((n("p"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subPropertyOf"), n("q")))
@@ -132,17 +148,33 @@ def test_star_query_rule_set_and_processor_do_not_inherit():
         ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .""",
         format="turtle",
     )
-    assert not StarShaclProcessor(shacl_graph=shapes).validate(data_graph=sub).conforms  # ex:a ex:q is entailed only under RDFS
+    assert StarShaclProcessor(shacl_graph=shapes).validate(data_graph=sub).conforms  # ex:a ex:q is entailed by what the graph holds
     assert StarShaclProcessor(shacl_graph=shapes, entailment=RDFS).validate(data_graph=sub).conforms
+    assert not StarShaclProcessor(shacl_graph=shapes).validate(data_graph=_plain(sub)).conforms
 
 
-def test_entailment_cache_does_not_read_it(builds):
+def test_the_held_copy_is_built_once_and_shared_by_every_caller(builds):
     g = animals(entailment=RL)
     g.query(Q)
     StarQuery(Q, data_graph=g).query()
-    assert builds == []
     g.query(Q, entailment=g.entailment)
     assert builds == [1]
+    g.add((n("tom"), TYPE, n("Dog")))  # a write makes it stale: made again, once
+    assert {r.x.value for r in g.query(Q)} == {EX + "rex", EX + "tom"}
+    assert builds == [1, 1]
+
+
+def test_a_callers_entailment_works_over_the_held_one(builds):
+    held = StarEntailment(RDFS, ont_graph=_chain("Dog", "Animal"))
+    g = StarGraph(entailment=held)
+    g.add((n("rex"), TYPE, n("Dog")))
+    own = StarEntailment(RL, ont_graph=_chain("Animal", "Thing"))
+    thing = f"SELECT ?x WHERE {{ ?x a <{EX}Thing> }}"
+    assert {r.x.value for r in g.query(thing)} == set()
+    assert {r.x.value for r in g.query(thing, entailment=own)} == {EX + "rex"}  # E2 sees what E1 entailed
+    assert {r.x.value for r in StarQuery(thing, entailment=own).query(g)} == {EX + "rex"}
+    assert builds == [1, 1]  # the held copy once, the chained one once
+    assert len(g) == 1
 
 
 # --- copies, results and views carry it ---------------------------------------------------------------------------
@@ -246,10 +278,10 @@ def test_rules_closure_is_applied_once_before_the_rules():
     assert set(g.apply_rules(rules, mode="delta").triples()) == {MANAGER}
 
 
-def test_rules_ignore_the_graphs_held_entailment():
+def test_rules_read_the_graphs_held_entailment():
     g = staff_graph(entailment=StarEntailment(RDFS, ont_graph=onto()))
     g.add(MANAGER)
-    assert len(g.apply_rules(StarRuleSet(STAFF), mode="delta")) == 0  # the held regime would have made bob an Employee
+    assert set(g.apply_rules(StarRuleSet(STAFF), mode="delta").triples()) == {IS_STAFF}  # the held regime makes bob an Employee
 
 
 def test_rules_on_a_dataset():
