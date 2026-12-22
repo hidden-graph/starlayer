@@ -6,11 +6,11 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 23 guides, in the table below.
+- **Not yet Good:** 22 guides, in the table below.
 
 **Signed Off (15 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, Appendix F.
 
-**Good (10 of 48):** 01.02, 04.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
+**Good (11 of 48):** 01.02, 04.02, 04.03, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
 
 *Changed after sign-off, 2026-12-21: 02.05.5, 02.06.6.1, 03.04.1 and 03.04.3 (all reviewed and approved by the maintainer the same day) follow the single-loader model of #226. 03.04 says that the ontology's imports follow the entailment's own `follow_imports` and `imports_loader`, independent of a data graph's own. 02.06.6.1 also says that an `ont_graph` can import with the entailment's own settings, that the data graph and the entailment never change each other's settings, and that imports are fetched once and kept. 02.05.5 also says that a graph keeps the documents it fetched (`refresh_imports()` loads them again), that a `StarLoader` can be called on its own, and that five objects follow imports independently. The imports examples build a folder and use `StarLoader(base=...)` instead of a loader function, and `StarGraph.resolve_imports()` uses the graph's own loader and needs `follow_imports=True` (a graph with an import to resolve raises otherwise). Appendix G.4 and G.7 say the same (five owners, a graph's `resolve_imports()` needing `follow_imports=True`, kept documents, `refresh_imports()` on `StarEntailment`, `StarShaclProcessor` and `StarRuleSet`), reviewed and approved in its review copy. Appendix F, the user guide to `StarLoader`, was renamed "owl:imports and StarLoader" and signed off the same day.*
 
@@ -22,7 +22,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 | Guide | Importance | Summary of problems |
 |---|---|---|
-| 04.03 SRL: more features | Medium | The `NOW()` section has no code; unused `isomorphic`; a comment points to a "safe" rule in 04.03.4 that is not there. |
 | 04.04 SRL vs. SPARQL | Medium | At the size limit (49 cells); unused import; the dataset claim and custom functions are not shown; `INSERT DATA` is in the summary only; the cleanup update is repeated three times. |
 | 05.01 Validating with SHACL 1.2 | High | Long opening before the first example; a markdown cell repeats output; unused `SH`; names rebound; `abort_on_first`, validating a Store and `result.to_json()` not shown. |
 | 05.04 The StarLayer SHACL engine | High | Unused imports; the fidelity warning suppressed in cell 11 is unexplained; the "Discussed in" references were not re-checked. |
@@ -80,7 +79,7 @@ Ordered by impact, which is importance times how much is wrong, not by how bad t
 | 4 | 05.06 and 05.08 | High / Medium | 05.06 is 73 cells with `####` headings (STYLE_GUIDE section 4), an example that is correct only in 2026 and a `StarLayerFidelityWarning` in cell 42 that the text does not explain. 05.08 has an unnumbered heading, plain-text guide references and a live timestamp in cell 57; the text says the rule adds `rdf:reifies` but the grouped output hides it. |
 | 5 | 05.12 Building on SHACL | Medium | `StarForm` `save`, `changes`, `search` and `refresh` are not shown; the widget section is one call; `warnings.simplefilter("ignore")` hides every later warning; cell 12 builds `sh:path` by hand although `SH` is imported. |
 | 6 | 02.02, 02.03 | Medium / High | 02.02: bold "3.1" and "3.2" contradict the headings, nothing parses TriG or N-Quads into a dataset, no graph removal, union semantics or `from_rdflib`. 02.03: cell 8 uses names from 02.03.1, nothing links to 07.02, and the parked 02.03 file points at a section that no longer exists. |
-| 7 | 04.02, 04.03, 04.04 | Medium | 04.02: a case labelled "a rule that depends on itself" has two rules. 04.03: the `NOW()` section is two sentences with no code. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
+| 7 | 04.02, 04.04 | Medium | 04.02: a case labelled "a rule that depends on itself" has two rules. 04.04: `INSERT DATA` is in the summary but not the section; the dataset claim has no demonstration; the same cleanup update is repeated three times. |
 | 8 | Appendix D and the library | Medium | Not covered: `to_dict()` / `to_json()` on errors, a cascade that includes `ShapeError` and `EndpointError`, and seven undemonstrated `ExecutionError` kinds. |
 | 9 | Appendix B1, C, A | Low / Medium | B1: the Turtle snippet in cell 7 is unfenced and starts with a stray `[`, and the whole private tree is printed. C: an unexplained `StarLayerFidelityWarning` in the output of cell 37; `PositiveInt` is defined as `>= 0`; no limits note. A: lists none of the bundled `shacl12-*` files except `shacl12-shacl.ttl`, and says it is "a work in progress". |
 | 10 | README and STYLE_GUIDE | Medium | README: "Last reviewed 2026-11-17", the Appendix A and D descriptions, the "How to run" claim. STYLE_GUIDE: names guides that no longer exist (`04a` to `04f`, `06b`), says "21 notebooks", and has no appendix numbering or template. |
@@ -90,11 +89,11 @@ Cross-cutting:
 - The grouped default and `format="flat"` are used consistently, and 07.01 covers the RDF 1.1 write and read. 02.01 and 02.03 do not mention `parse(..., rdf_version="1.1")`, and 01.01 does not mention the `sqe:` syntax-tree route.
 - Saved outputs in 05.10 (cells 6, 19 and 31) and Appendix C (cell 37) include `StarLayerFidelityWarning` text, some with local file paths, and nothing in the text explains them. 05.06 (cell 42) and 05.11 (cell 31) have the same.
 - Style drift: `####` headings in 05.06 and 05.08 (STYLE_GUIDE section 4), unnumbered `###` headings in 05.08, and appendix sections numbered "1." instead of "A.1".
-- Many guides open with a list or a general statement rather than one concrete capability (STYLE_GUIDE section 2): 01.01, 02.01 to 02.05, 04.03, 05.01, 05.12, 06.01, Appendices A to C and E.
+- Many guides open with a list or a general statement rather than one concrete capability (STYLE_GUIDE section 2): 01.01, 02.01 to 02.05, 05.01, 05.12, 06.01, Appendices A to C and E.
 - Setup cells repeat the `SH` / `DEFAULT_PREFIX_SET.set_prefixes` boilerplate. That fills a process-wide set in 05.13 and Appendix C without saying so.
 - Cells in several guides depend on variables from earlier cells (02.03, 04.04, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
-- Unused imports and variables: 04.03 (`isomorphic`), 04.04 (`StarDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
+- Unused imports and variables: 04.04 (`StarDataset`), 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
 - `docs/working/notes-on-guides.md`: item 8 (complete the profiling section) is done and can be dropped; item 7 (introduce `StarLayerSchema` when SHACL starts) is not done and the term appears nowhere in the library or the guides; item 9 (inference on a backend) is open; item 11 (registry URLs) is open.
 - Statements found in the review that are not checked against the library or the spec: 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.04 (`sh:maxCount` "recomputed" against "never stricter"); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
 - Spelling and wording were last proofread across all notebooks, the README and the STYLE_GUIDE on 2026-12-11.
@@ -120,7 +119,7 @@ Cross-cutting:
 | 03.04 SPARQL entailment | 2026-12-18 | 2026-12-18 | yes | Signed Off |
 | 04.01 SRL (SPARQL Rules) | 2026-12-19 | 2026-12-19 | yes | Signed Off |
 | 04.02 SRL: how a rule set runs | 2026-12-19 | 2026-12-19 | yes | Good |
-| 04.03 SRL: more features | 2026-12-11 | 2026-12-11 | yes | Minor issues |
+| 04.03 SRL: more features | 2026-12-11 | 2026-12-21 | yes | Good |
 | 04.04 SRL vs. SPARQL | 2026-12-11 | 2026-12-11 | yes | Minor issues |
 | 05.01 Validating with SHACL 1.2 | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.02 SHACL 1.2 constraints | 2026-12-11 | 2026-12-11 | yes | Good |
@@ -194,7 +193,7 @@ Cross-cutting:
 
 **04.02 SRL: how a rule set runs** (Medium, good). The plan, run-once rules, rejection cases, errors, `materialize()`, `DATA`, `GROUND` and `IMPORTS`, with a useful reference table. Cell 4 prose uses `:frontend` while the code uses `ex:`; a case labelled "a rule that depends on itself" is two rules; "three steps" is followed by a fourth way. Reviewed with the maintainer 2026-12-19: the setup cell fills `DEFAULT_PREFIX_SET` and the examples declare no prefixes (the import libraries keep their own `PREFIX` lines, because a library is read on its own); `StarRuleSet.check()` replaces `validate_sparql_tree()` in the errors table and gets an example; the loader is always given in a `StarEntailment` that the guide defines once and reuses; new sentences on the three graphs of a `DATA` example, the plan table columns and `ignore_imports=True`. Reworked 2026-12-21 for the imports model (#226): `ignore_imports` is retired; a graph's `follow_imports`, and `follow_imports` with an `imports_loader` on the entailment, the SHACL processor and the rule set, replace it; text and examples updated. Reworked 2026-12-21 for the single-loader model of #226 (`StarLoader`, folder examples); the imports text in 04.02.11 was reviewed by the maintainer the same day and now says that a rule set reads its imports once and that `StarRuleSet.refresh_imports()` reads them again.
 
-**04.03 SRL: more features** (Medium, minor issues). Triple terms, annotations, provenance, paths, `GROUP`, entailment and `schema=`. Section 04.03.6 (`NOW()`) is two sentences with no code and is not in the opening list; `isomorphic` is imported and unused; a comment in cell 5 points to a "safe" rule in 04.03.4 that is not there.
+**04.03 SRL: more features** (Medium, good, reviewed 2026-12-21). Triple terms, annotations, provenance, paths, `GROUP`, entailment and `shapes=`. Brought up to the style of 04.01 and 04.02: `DEFAULT_PREFIX_SET` in the setup in place of `prefixes=`, `PREFIX` lines, `bind()` and the `show()` helper, `data_graph=` in each call, and no unused import or duplicating asserts. 04.03.6 (`NOW()`) now has an example, 04.03.5 describes `shapes=` and its `CheckedInferenceResult` (base and inferred triples are validated together), and the opening says what a rule can do. Reviewed with the maintainer in a review copy.
 
 **04.04 SRL vs. SPARQL** (Medium, minor issues). A thorough comparison, with each construct checked against a `CONSTRUCT` using `isomorphic()`. At 49 cells it is at the size limit. `StarDataset` is imported and unused; the dataset claim (cell 8) and custom functions (cell 49) have no demonstration; the summary lists `INSERT DATA` but the section does not; the same cleanup update appears three times.
 
