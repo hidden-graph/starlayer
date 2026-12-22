@@ -8,9 +8,9 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
 - **Not yet Good:** 21 guides, in the table below.
 
-**Signed Off (17 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, 04.02, 04.03, Appendix F.
+**Signed Off (18 of 48):** 01.01, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, 04.02, 04.03, Appendix F, Appendix H.
 
-**Good (10 of 48):** 01.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G, Appendix H.
+**Good (9 of 48):** 01.02, 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
 
 *Changed after sign-off, 2026-12-21: 02.05.5, 02.06.6.1, 03.04.1 and 03.04.3 (all reviewed and approved by the maintainer the same day) follow the single-loader model of #226. 03.04 says that the ontology's imports follow the entailment's own `follow_imports` and `imports_loader`, independent of a data graph's own. 02.06.6.1 also says that an `ont_graph` can import with the entailment's own settings, that the data graph and the entailment never change each other's settings, and that imports are fetched once and kept. 02.05.5 also says that a graph keeps the documents it fetched (`refresh_imports()` loads them again), that a `StarLoader` can be called on its own, and that five objects follow imports independently. The imports examples build a folder and use `StarLoader(base=...)` instead of a loader function, and `StarGraph.resolve_imports()` uses the graph's own loader and needs `follow_imports=True` (a graph with an import to resolve raises otherwise). Appendix G.4 and G.7 say the same (five owners, a graph's `resolve_imports()` needing `follow_imports=True`, kept documents, `refresh_imports()` on `StarEntailment`, `StarShaclProcessor` and `StarRuleSet`), reviewed and approved in its review copy. Appendix F, the user guide to `StarLoader`, was renamed "owl:imports and StarLoader" and signed off the same day.*
 
@@ -119,7 +119,7 @@ Cross-cutting:
 | 04.01 SRL (SPARQL Rules) | 2026-12-19 | 2026-12-19 | yes | Signed Off |
 | 04.02 SRL: how a rule set runs | 2026-12-19 | 2026-12-21 | yes | Signed Off |
 | 04.03 SRL: more features | 2026-12-11 | 2026-12-21 | yes | Signed Off |
-| Appendix H SRL vs. SPARQL | 2026-12-11 | 2026-12-21 | yes | Good |
+| Appendix H SRL vs. SPARQL | 2026-12-11 | 2026-12-21 | yes | Signed Off |
 | 05.01 Validating with SHACL 1.2 | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.02 SHACL 1.2 constraints | 2026-12-11 | 2026-12-11 | yes | Good |
 | 05.03 SHACL 1.2 targets, severity and values | 2026-12-11 | 2026-12-11 | yes | Good |
@@ -194,7 +194,7 @@ Cross-cutting:
 
 **04.03 SRL: more features** (Medium, signed off 2026-12-21). Triple terms, annotations, provenance, paths, `GROUP`, entailment and `shapes=`. Brought up to the style of 04.01 and 04.02: `DEFAULT_PREFIX_SET` in the setup in place of `prefixes=`, `PREFIX` lines, `bind()` and the `show()` helper, `data_graph=` in each call, and no unused import or duplicating asserts. 04.03.6 (`NOW()`) now has an example, 04.03.5 describes `shapes=` and its `CheckedInferenceResult` (base and inferred triples are validated together), and the opening says what a rule can do. Reviewed with the maintainer in a review copy.
 
-**Appendix H SRL vs. SPARQL** (Medium, good, reviewed 2026-12-21; was guide 04.04 until 2026-12-21, when the maintainer moved it to an appendix because it is a reference to look things up in, not a step in the learning path). A thorough comparison, with each construct checked against a `CONSTRUCT` using `isomorphic()`. Brought up to the style of 04.01 to 04.03: `DEFAULT_PREFIX_SET` in the setup in place of `prefixes=`, `PREFIX` lines, `bind()` and the `show()` helper, and `data_graph=` in each call. New: a dataset example and one for the rejected functions and the cast (H.3, H.13), a sentence on `INSERT DATA` (H.5), one `delete_marked()` helper in place of the same update three times, and correct timing for the `aggregate_in_expression` error (a run-time `FormatError`, not a parse error). It has 54 cells, past the 40 to 50 guideline, which a reference appendix is allowed. XSD casts are written with the full IRI because the prefixed form is rejected (#227). Reviewed with the maintainer in a review copy. Sections are H.1 to H.14; references to 04.04 in 04.01 and 04.03 point here.
+**Appendix H SRL vs. SPARQL** (Medium, signed off 2026-12-21; was guide 04.04 until 2026-12-21, when the maintainer moved it to an appendix because it is a reference to look things up in, not a step in the learning path). A thorough comparison, with each construct checked against a `CONSTRUCT` using `isomorphic()`. Brought up to the style of 04.01 to 04.03: `DEFAULT_PREFIX_SET` in the setup in place of `prefixes=`, `PREFIX` lines, `bind()` and the `show()` helper, and `data_graph=` in each call. New: a dataset example and one for the rejected functions and the cast (H.3, H.13), a sentence on `INSERT DATA` (H.5), one `delete_marked()` helper in place of the same update three times, and correct timing for the `aggregate_in_expression` error (a run-time `FormatError`, not a parse error). It has 54 cells, past the 40 to 50 guideline, which a reference appendix is allowed. XSD casts are written with the full IRI because the prefixed form is rejected (#227). Reviewed with the maintainer in a review copy. Sections are H.1 to H.14; references to 04.04 in 04.01 and 04.03 point here.
 
 ### 05 SHACL
 
