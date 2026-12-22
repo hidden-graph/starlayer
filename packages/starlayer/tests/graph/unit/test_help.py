@@ -24,7 +24,7 @@ def test_the_class_help_lists_the_public_methods_one_line_each():
     h = StarGraph.help()
     names = {m.name.rsplit(".", 1)[-1] for m in h.members}
     assert {"query", "parse", "serialize", "update"} <= names and not any(n.startswith("_") for n in names)
-    assert "query" in h.text and h.to_json()["members"]
+    assert "query" in h.text and h.to_dict()["members"]
     assert StarDataset.help().name == "StarDataset"
 
 
@@ -42,7 +42,7 @@ def test_the_decorator_leaves_the_method_unchanged():
         """Add."""
         return a + b
 
-    assert f(None, 1, b=2) == 3 and f.help().to_json()["see"] == "x"
+    assert f(None, 1, b=2) == 3 and f.help().to_dict()["see"] == "x"
 
 
 def _documented_methods():
@@ -163,7 +163,7 @@ def test_every_exported_class_has_help_and_every_member_is_described(name):
     h = cls.help()
     assert h.name == name and h.summary
     assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
-    assert h.to_json()["name"] == name and h.text
+    assert h.to_dict()["name"] == name and h.text
 
 
 def _exported_functions():
@@ -189,7 +189,7 @@ def test_the_index_lists_every_exported_class_and_function_by_area():
     assert set(_exported_classes()) <= names, "every exported class is in it"
     assert {"StarGraph", "StarShaclProcessor", "validate", "check_query"} <= names
     assert {m.group for m in index.members} == {"Graphs and datasets", "SHACL", "SPARQL"}
-    assert "validate" in index.text and index.to_json()["members"]
+    assert "validate" in index.text and index.to_dict()["members"]
 
 
 def test_the_sibling_packages_functions_have_help():
@@ -209,3 +209,16 @@ def test_an_error_class_lists_its_kinds(name):
     h = cls.help()
     kinds = {m.name.split(".")[1] for m in h.members if m.group == "Kinds"}
     assert kinds == set(cls.KINDS) and all(m.summary for m in h.members)
+
+
+def test_help_as_data_follows_the_to_dict_and_to_json_rule():
+    """``to_dict()`` is plain Python values; ``to_json()`` is the same data as JSON text (indented by default), as on the other objects."""
+    import json
+
+    h = StarGraph.parse.help()
+    assert isinstance(h.to_dict(), dict) and isinstance(h.to_json(), str)
+    assert json.loads(h.to_json()) == h.to_dict()
+    assert h.to_json().startswith("{\n  ")
+    assert h.to_json(indent=None).startswith('{"name"')
+    members = StarGraph.help().to_dict()["members"]
+    assert isinstance(members, list) and all(isinstance(m, dict) for m in members)

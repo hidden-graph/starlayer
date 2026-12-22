@@ -149,7 +149,7 @@ class TestHelp:
         assert {"check", "apply_rules", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
         assert "normal_text" not in names
         assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
-        assert h.to_json()["name"] == "StarRuleSet" and "StarRuleSet" in h.text
+        assert h.to_dict()["name"] == "StarRuleSet" and "StarRuleSet" in h.text
 
     def test_one_group_can_be_asked_for(self):
         assert {m.name.rsplit(".", 1)[-1] for m in StarRuleSet.help("As data").members} >= {"to_dict", "to_json"}

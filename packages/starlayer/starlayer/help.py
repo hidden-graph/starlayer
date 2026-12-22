@@ -6,6 +6,7 @@ a method without it still has ``help()`` from its docstring. ``help()`` returns 
 from __future__ import annotations
 
 import inspect
+import json
 import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable
@@ -54,11 +55,16 @@ class Help:
     def __repr__(self) -> str:
         return self.text
 
-    def to_json(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
+        """The description as plain Python values; a class or the index gives its ``members`` as a list of the same dictionaries."""
         out: dict[str, Any] = {"name": self.name, "summary": self.summary, "signature": self.signature, "detail": self.detail, "see": self.see, "example": self.example, "group": self.group}
         if self.members:
-            out["members"] = [m.to_json() for m in self.members]
+            out["members"] = [m.to_dict() for m in self.members]
         return out
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The ``to_dict()`` data as JSON text."""
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
 def _line(text: str, width: int = 110) -> str:
