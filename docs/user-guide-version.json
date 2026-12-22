@@ -26,7 +26,6 @@
       "docs/guides/04.01-srl-sparql-rules.ipynb",
       "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb",
       "docs/guides/04.03-srl-more-features.ipynb",
-      "docs/guides/04.04-srl-vs-sparql.ipynb",
       "docs/guides/05.01-validating-with-shacl-1.2.ipynb",
       "docs/guides/05.02-shacl-1.2-constraints.ipynb",
       "docs/guides/05.03-shacl-1.2-targets-severity-values.ipynb",
@@ -55,7 +54,8 @@
       "docs/guides/appendix-d-how-starlayer-classifies-errors.ipynb",
       "docs/guides/appendix-e-objects-as-dicts-json-and-tables.ipynb",
       "docs/guides/appendix-f-owl-imports-and-starloader.ipynb",
-      "docs/guides/appendix-g-entailment.ipynb"
+      "docs/guides/appendix-g-entailment.ipynb",
+      "docs/guides/appendix-h-srl-vs-sparql.ipynb"
     ],
     "markdown": []
   },
