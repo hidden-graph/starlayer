@@ -33,11 +33,12 @@ class Help:
 
     @property
     def text(self) -> str:
-        lines = [f"{self.name}{self.signature}", f"  {self.summary}"] if self.signature else [f"{self.name}: {self.summary}"]
+        summary = _inline_code(self.summary)
+        lines = [f"{self.name}{self.signature}", f"  {summary}"] if self.signature else [f"{self.name}: {summary}"]
         if self.see:
             lines.append(f"  Guide: {self.see}")
         if self.detail and not self.members:
-            lines += ["", *("  " + ln if ln else "" for ln in self.detail.splitlines())]
+            lines += ["", *("  " + ln if ln else "" for ln in _inline_code(self.detail).splitlines())]
         if self.example:
             lines += ["  Example:", *("      " + ln for ln in self.example.splitlines())]
         if self.members:
@@ -46,10 +47,10 @@ class Help:
             for m in self.members:
                 groups.setdefault(m.group or OTHER, []).append(m)
             if set(groups) == {OTHER}:
-                lines += ["", *(f"  {_short(m.name):<{width}}  {_line(m.summary)}" for m in groups[OTHER])]
+                lines += ["", *(f"  {_short(m.name):<{width}}  {_line(_inline_code(m.summary))}" for m in groups[OTHER])]
                 groups = {}
             for name in sorted(groups, key=lambda g: (g == OTHER, self.group_order.index(g) if g in self.group_order else len(self.group_order), g)):
-                lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {_line(m.summary)}" for m in groups[name])]
+                lines += ["", f"  {name}", *(f"    {_short(m.name):<{width}}  {_line(_inline_code(m.summary))}" for m in groups[name])]
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -65,6 +66,11 @@ class Help:
     def to_json(self, indent: int | None = 2) -> str:
         """The ``to_dict()`` data as JSON text."""
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+def _inline_code(text: str) -> str:
+    """Docstrings mark code in reStructuredText (``name``); the printed help marks it as markdown does (`name`). ``to_dict()`` keeps the docstring as written."""
+    return re.sub(r"``([^`\n]+)``", r"`\1`", text)
 
 
 def _line(text: str, width: int = 110) -> str:

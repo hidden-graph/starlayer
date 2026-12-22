@@ -222,3 +222,12 @@ def test_help_as_data_follows_the_to_dict_and_to_json_rule():
     assert h.to_json(indent=None).startswith('{"name"')
     members = StarGraph.help().to_dict()["members"]
     assert isinstance(members, list) and all(isinstance(m, dict) for m in members)
+
+
+def test_printed_help_marks_code_with_single_backticks_and_the_data_keeps_the_docstring():
+    """The docstrings write code as ``name``; ``text`` prints it as `name`, and ``to_dict()`` keeps the docstring text."""
+    h = StarGraph.infer.help()
+    assert "``" in h.to_dict()["summary"] + h.to_dict()["detail"]
+    assert "``" not in h.text.split("Example:")[0]
+    assert "`entailment`" in h.text
+    assert "``" not in StarGraph.help().text
