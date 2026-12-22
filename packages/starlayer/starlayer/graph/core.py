@@ -396,9 +396,10 @@ class _Base:
         identity; a regime or an iterable of regimes is the shared default object of that set), else the object of no regime. A graph that holds
         one with a regime or an ``ont_graph`` is only ever read as what it makes of the graph: every action that targets the graph (``query()``,
         ``StarQuery``, ``StarRuleSet``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
-        ontology and what the regimes entail, and keeps that copy. The entailment of a caller works over that result (the graph's, then the
-        caller's) and can neither replace nor drop it. The graph's own ``infer()`` uses it when it is given no ``entailment=``, and a call's own
-        replaces it for that call alone, like any per-call argument, without changing the property. A copy, a ``+``
+        ontology and what the regimes entail, and keeps that copy. The entailment of another object that targets the graph (a ``StarQuery``,
+        a rule set, the SHACL processor) works over that result (the graph's, then the caller's) and can neither replace nor drop it. The graph's own
+        methods (``query()``, ``infer()``) use it when they are given no ``entailment=``, and a call's own replaces it for that call alone, like any
+        per-call argument, without changing the property (``entailment=None``: none). ``stored()`` is the graph with no imports, loader or entailment. A copy, a ``+``
         result and a view of a dataset carry it (the same object); pickling does not, as it does not carry ``imports_loader``, because
         the object may hold a loader or an ontology graph that cannot be pickled."""
         return self._resolved_entailment(self._entailment)
@@ -1094,7 +1095,7 @@ class _Base:
     # ---- SPARQL -------------------------------------------------------------------------------------------------
     @documented(group="Query and infer", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-              base: str | None = None, *, entailment: Any = None, custom_functions: Mapping[Any, Any] | None = None,
+              base: str | None = None, *, entailment: Any = _HELD, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None, prefixes: Mapping[str, str] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``prefixes`` is ``initNs`` under the name the Star objects use (a dict or a ``StarPrefixSet``);
         give one of the two, both is a ``TypeError``. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
@@ -1102,7 +1103,9 @@ class _Base:
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
-        ``entailment`` is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
+        ``entailment`` is what this call applies to the graph. Not given, the call reads the graph as it reads itself: its imports (when it follows them)
+        and what the entailment it holds makes of it (``entailment``). Given, it replaces the held one for this call alone, as for ``infer()``, and the
+        property is unchanged; ``entailment=None`` names no regime, so the call reads the graph and its imports alone. It is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
         IRI or an iterable of them (``star_entailment.resolve``, which gives every caller naming the same regimes one shared object, so they
         share its kept copy). Every other setting (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``follow_imports``)
         is reachable only through the object, and an object given here replaces the whole of what a ``StarQuery`` bound, with no
@@ -1140,7 +1143,7 @@ class _Base:
         from starlayer.graph.entailment import star_entailment
 
         initNs = _one_prefix_argument(initNs, prefixes)
-        settings = star_entailment.resolve(entailment)
+        settings = star_entailment.resolve(self._entailment if entailment is _HELD else entailment)
         regimes = settings.regimes
         copy_needed = False
         shown = explicit_map(initNs)  # what the call declares: with the text's PREFIX lines, the prefixes the result is written with first (the found ones are the graph's or the defaults')
@@ -1152,15 +1155,14 @@ class _Base:
             resolved, ont_imported = base_and_ontology(self, settings.ont_graph, settings.imports_loader, settings.follow_imports)  # all of them, before any reasoning
             # the OWL regimes and any set of regimes run on the closed copy; RDF and RDFS alone are the rewrite unless there is an ontology to
             # read besides this graph or the rewrite cannot give this query's answers exactly (a property path, a triple term, SELECT * with no variable)
-            copy_needed = (len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self
-                           or settings.ont_graph is not None or star_entailment.held_entailment(self) is not None)
+            copy_needed = len(regimes) > 1 or bool(regimes & {ent.OWL_RL_REGIME, ent.OWL_DIRECT_REGIME}) or bool(ont_imported) or resolved is not self or settings.ont_graph is not None
             if not copy_needed and isinstance(text, str):
                 from starlayer.sparql.sqe.entailment import rewrite_is_exact
 
                 copy_needed = not rewrite_is_exact(text, next(iter(regimes)), prefixes=explicit_map(initNs), base=base)
         elif settings.adds_to(self):  # no regime: an ont_graph or this graph's own followed imports are still base data
             copy_needed = True
-        target = settings.view(self) if copy_needed else self  # the view is this graph itself when nothing is added (a following graph with nothing to load)
+        target = settings._view_over(self) if copy_needed else self  # this graph's own call: the entailment it holds is this call's, or replaced by it  # the view is this graph itself when nothing is added (a following graph with nothing to load)
         if target is not self:
             result = target.query(text, initNs=initNs, initBindings=initBindings, base=base,
                                   custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
@@ -1596,6 +1598,15 @@ class StarGraph(_Base):
         b.extend(ox.Quad(*t, ox.DefaultGraph()) for t in other.triples())
         return StarGraph(store=fn(a, b), imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
 
+    @documented(group="Read")
+    def stored(self) -> StarGraph:
+        """This graph as it is stored: a view of the same store (a write through either shows in both) that follows no imports, has no loader and holds no entailment, so
+        a query, a rule set or a validation that targets it reads only the triples stored here. It shares this graph's ``prefixes``."""
+        g = StarGraph(self.store, identifier=self._g)
+        g._prefixes = self._prefixes
+        g._prefix_owner = self
+        return g
+
     @documented(group="Change")
     def copy(self) -> StarGraph:
         """An independent in-memory copy of this graph (same identifier; it follows the map this graph follows, if any, else has its own bindings). ``copy.copy`` and
@@ -1841,6 +1852,15 @@ class StarDataset(_Base):
     def _combine(self, fn: Any, other: StarDataset) -> StarDataset:
         return StarDataset(store=fn(self.store, other.store), default_union=self._union,
                                 imports_loader=self._imports_loader, follow_imports=self._follow_imports, entailment=self._entailment)
+
+    @documented(group="Read")
+    def stored(self) -> StarDataset:
+        """This dataset as it is stored: a view of the same store (a write through either shows in both) with its ``default_union`` that follows no imports, has no loader and
+        holds no entailment, so a query, a rule set or a validation that targets it reads only the quads stored here. It shares this dataset's ``prefixes``."""
+        d = StarDataset(self.store, default_union=self._union)
+        d._prefixes = self._prefixes
+        d._prefix_owner = self
+        return d
 
     @documented(group="Change")
     def copy(self) -> StarDataset:

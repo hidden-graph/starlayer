@@ -366,12 +366,17 @@ class StarQuery:
         # a bare Store has no StarLayer query() keywords: it becomes a dataset; an rdflib graph is a TypeError
         # The wrapper runs the query text on Oxigraph. A regime the rewrite answers exactly rewrites the text; the others run on the copy
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
-        result = data_graph.query(
+        from starlayer.graph.entailment.star_entailment import held_entailment, resolve
+
+        target, entailment = data_graph, kwargs["entailment"]
+        if held_entailment(data_graph) is not None:  # the graph is only ever read as what it makes of itself: this entailment works over that (the graph's own call replaces it, a query's never does)
+            target, entailment = resolve(entailment).view(data_graph), None
+        result = target.query(
             self._text,
             initNs=self._prefixes_for(kwargs["prefixes"]),
             initBindings=kwargs["initBindings"],
             base=kwargs.get("base", self._base),
-            entailment=kwargs["entailment"],
+            entailment=entailment,
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
         )

@@ -118,11 +118,31 @@ def test_infer_held_entailment_dataset_and_in_place():
 
 def test_query_reads_the_held_entailment():
     g = animals(entailment=RDFS)
+    held = g.entailment
     assert {r.x.value for r in g.query(Q)} == {EX + "rex"}
     assert {r.x.value for r in g.query(Q, entailment=g.entailment)} == {EX + "rex"}  # naming the held object applies it once
-    assert {r.x.value for r in g.query(Q, entailment=None)} == {EX + "rex"}  # a call cannot drop it
-    assert {r.x.value for r in g.query(Q, entailment=ENTAILMENT.RDF)} == {EX + "rex"}  # nor replace it
+    # the graph's own call replaces the held one for that call alone; the property is unchanged
+    assert {r.x.value for r in g.query(Q, entailment=None)} == set()
+    assert {r.x.value for r in g.query(Q, entailment=ENTAILMENT.RDF)} == set()
+    assert {r.x.value for r in g.query(Q)} == {EX + "rex"} and g.entailment is held
+    # another object that targets the graph can neither replace nor drop it
+    assert {r.x.value for r in StarQuery(Q, entailment=None).query(g)} == {EX + "rex"}
+    assert {r.x.value for r in StarQuery(Q, entailment=ENTAILMENT.RDF).query(g)} == {EX + "rex"}
     assert len(g) == 2
+
+
+def test_stored_reads_only_what_is_stored():
+    g = animals(entailment=RDFS)
+    s = g.stored()
+    assert {r.x.value for r in s.query(Q)} == set() and s.entailment.regimes == frozenset() and s.follow_imports is False
+    assert {r.x.value for r in s.query(Q, entailment=RDFS)} == {EX + "rex"}  # stored() composes with a call's own entailment
+    g.add((n("tom"), TYPE, n("Dog")))
+    assert len(s) == 3 and s.prefixes is not None  # one store: a write through the graph shows in the view
+    assert {r.x.value for r in g.query(Q)} == {EX + "rex", EX + "tom"}
+    d = StarDataset(entailment=RDFS)
+    d.add((n("Dog"), SUB, n("Animal")))
+    d.add((n("rex"), TYPE, n("Dog")))
+    assert {r.x.value for r in d.stored().query(Q)} == set() and {r.x.value for r in d.query(Q)} == {EX + "rex"}
 
 
 def test_dataset_query_reads_the_held_entailment():
@@ -171,9 +191,10 @@ def test_a_callers_entailment_works_over_the_held_one(builds):
     own = StarEntailment(RL, ont_graph=_chain("Animal", "Thing"))
     thing = f"SELECT ?x WHERE {{ ?x a <{EX}Thing> }}"
     assert {r.x.value for r in g.query(thing)} == set()
-    assert {r.x.value for r in g.query(thing, entailment=own)} == {EX + "rex"}  # E2 sees what E1 entailed
+    assert {r.x.value for r in g.query(thing, entailment=own)} == set()  # the graph's own call replaces E1: E2 alone does not know Dog < Animal
+    assert {r.x.value for r in StarQuery(thing, entailment=own).query(g)} == {EX + "rex"}  # another object's E2 sees what E1 entailed
     assert {r.x.value for r in StarQuery(thing, entailment=own).query(g)} == {EX + "rex"}
-    assert builds == [1, 1]  # the held copy once, the chained one once
+    assert len(builds) == 3  # held, replaced (E2 over the graph), chained: each once
     assert len(g) == 1
 
 
