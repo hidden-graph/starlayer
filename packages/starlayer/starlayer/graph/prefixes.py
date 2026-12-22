@@ -61,7 +61,8 @@ def prefix_header(prefixes: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None
     return "".join(f"PREFIX {p}: <{n}>{separator}" for p, n in pairs)
 
 
-@has_help(groups=("Change", "Read", "Names", "SPARQL text", "As data"))
+@has_help(groups=("Read", "Change", "Shorten and expand", "As data"),
+          default_groups={"get": "Read", "items": "Read", "keys": "Read", "values": "Read", "setdefault": "Change"})
 class StarPrefixSet(MutableMapping):
     """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names."""
 
@@ -228,14 +229,14 @@ class StarPrefixSet(MutableMapping):
         return out
 
     # ---- names -------------------------------------------------------------------------------------------------
-    @documented(group="Names")
+    @documented(group="Shorten and expand")
     def qname(self, iri: Any) -> str:
         """``prefix:local`` for an IRI (``local`` alone for the empty prefix), by the longest namespace that leaves a local name Turtle can write: this map's, then
         ``DEFAULT_PREFIX_SET``'s for a prefix name the map does not bind. The map is never changed: ``KeyError`` when none fits (``compute_qname(generate=True)`` makes a prefix)."""
         prefix, _namespace, local = self.compute_qname(iri, generate=False)
         return f"{prefix}:{local}" if prefix else local
 
-    @documented(group="Names")
+    @documented(group="Shorten and expand")
     def compute_qname(self, iri: Any, generate: bool = True) -> tuple[str, str, str]:
         """``(prefix, namespace, local)`` for an IRI, from this map and then ``DEFAULT_PREFIX_SET`` (a default prefix is returned, never bound here). With ``generate`` true an
         IRI no namespace fits gets a new ``ns1``, ``ns2``, ... prefix, bound here; with it false that is a ``KeyError``. ``FormatError`` when the IRI has no local name Turtle can write."""
@@ -246,12 +247,12 @@ class StarPrefixSet(MutableMapping):
                 raise
         return qnames.compute_qname(self, iri, True)
 
-    @documented(group="Names")
+    @documented(group="Shorten and expand")
     def expand_curie(self, curie: str) -> ox.NamedNode:
         """The IRI of ``prefix:local``, from this map and then ``DEFAULT_PREFIX_SET``; ``<iri>`` and a name whose prefix is not bound but looks like a scheme are taken as they are. ``FormatError`` for text that is not a CURIE."""
         return qnames.expand_curie(qnames.writing_prefixes(self), curie)
 
-    @documented(group="Names")
+    @documented(group="Shorten and expand")
     def namespace(self, prefix: str) -> Any:
         """The ``Namespace`` of ``prefix``, from this map and then ``DEFAULT_PREFIX_SET``: ``prefixes.namespace("ex").alice`` is the IRI that ``ex:alice`` stands for. ``KeyError`` when neither binds the prefix."""
         from starlayer.graph.namespaces import Namespace
@@ -261,13 +262,13 @@ class StarPrefixSet(MutableMapping):
             raise KeyError(f"no namespace is bound for the prefix {prefix!r}")
         return Namespace(str(found))
 
-    @documented(group="Names")
+    @documented(group="Shorten and expand")
     def qname_term(self, term: Any) -> str:
         """The Turtle form of any term with its IRIs abbreviated by this map and then ``DEFAULT_PREFIX_SET`` (``ex:alice``, ``"5"^^xsd:integer``, ``_:b0``); an IRI no namespace fits stays ``<iri>``. The map is never changed."""
         return qnames.n3(qnames.writing_prefixes(self), term)
 
     # ---- SPARQL text -------------------------------------------------------------------------------------------
-    @documented(group="SPARQL text")
+    @documented(group="As data")
     def header(self, *, separator: str = "\n") -> str:
         """The ``PREFIX p: <namespace>`` lines of this map, each ending with ``separator``: what goes in front of SPARQL or SRL text so its prefixed names resolve."""
         return prefix_header(self._map, separator=separator)

@@ -492,7 +492,10 @@ def _namespaces(*sources: Any) -> dict[str, str]:
     return merged
 
 
-@has_help
+@has_help(groups=("Read", "Query and infer", "Imports", "Settings", "As data"),
+          default_groups={"text": "Read", "standard_ruleset": "Read", "apply_rules": "Query and infer", "materialize": "Query and infer", "plan": "Query and infer",
+                          "query": "Query and infer", "check": "Query and infer", "is_resolved": "Imports", "refresh_imports": "Imports", "found_prefixes": "Settings",
+                          "copy": "Settings"})
 @showable
 @dataclass(init=False, repr=False)
 class StarRuleSet:

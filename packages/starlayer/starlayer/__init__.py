@@ -34,7 +34,7 @@ def __getattr__(name: str):
 from . import errors as _errors  # noqa: E402
 
 for _cls in (_errors.ShapeError, _errors.ExecutionError, _errors.FormatError, _errors.EndpointError):
-    _has_help(groups=("Kinds", "As data"))(_cls)
+    _has_help(groups=("Kinds", "Settings", "As data"))(_cls)
 
 __all__ = [
     "StarDataset",

@@ -13,8 +13,9 @@ from typing import Any, Callable
 
 OTHER = "Other"
 #: the order a class shows its groups in: what most callers want first
-GROUP_ORDER = ("Read triples", "Change the graph", "Lists", "Parse and write", "SPARQL and inference", "Prefixes and names",
-               "Quoted triples and annotations", "Named graphs", "Imports", "Store and engine", "Settings")
+#: and the vocabulary every class takes its group names from, by what the caller wants to do: a class uses only the ones it needs, in this order,
+#: and may add a few of its own (named by a verb phrase) to the ``groups`` of its ``@has_help``
+GROUP_ORDER = ("Read", "Find and extract", "Change", "Parse and write", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
 
 
 @dataclass(frozen=True)
@@ -103,13 +104,15 @@ def documented(*, group: str | None = None, see: str | None = None, example: str
     return attach
 
 
-def has_help(cls: type | None = None, *, groups: tuple[str, ...] = ()) -> Any:
+def has_help(cls: type | None = None, *, groups: tuple[str, ...] = (), default_groups: dict[str, str] | None = None) -> Any:
     """Class decorator: give a public class ``help()``, as ``StarGraph.help()`` (its methods and settings, in the ``groups`` they name with
-    ``@documented(group=...)``, shown in the order of ``groups``). ``@has_help`` alone gives a flat list."""
+    ``@documented(group=...)``, shown in the order of ``groups``). ``default_groups`` gives the group of a member (by name) that has no ``@documented(group=...)`` of its own,
+    such as one a class inherits. ``@has_help`` alone gives a flat list."""
 
     def attach(target: type) -> type:
         target.help = classmethod(lambda cls, group=None: class_help(cls, group))  # type: ignore[attr-defined]
         target._help_groups = tuple(groups)  # type: ignore[attr-defined]
+        target._help_default_groups = dict(default_groups or {})  # type: ignore[attr-defined]
         return target
 
     return attach(cls) if cls is not None else attach
@@ -123,15 +126,16 @@ def class_help(cls: type, group: str | None = None) -> Help:
     """The ``Help`` of a class: its summary and one line for each public method and setting, in groups (``group`` shows just that one)."""
     summary, detail = _split(cls.__doc__)
     members = []
+    defaults = {**DEFAULT_GROUPS, **getattr(cls, "_help_default_groups", {})}
     for name, member in inspect.getmembers(cls):
         if name.startswith("_") or name == "help":
             continue
         if inspect.isfunction(member) or inspect.ismethod(member):
             h = help_of(member, cls.__name__)
-            members.append(h if h.group else replace(h, group=DEFAULT_GROUPS.get(name)))
+            members.append(h if h.group else replace(h, group=defaults.get(name)))
         elif isinstance(member, property):
             text, more = _split(member.fget.__doc__ if member.fget else None)
-            members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group=getattr(member.fget, "_help_extra", {}).get("group") or "Settings"))
+            members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group=getattr(member.fget, "_help_extra", {}).get("group") or defaults.get(name) or "Settings"))
     for kind, meaning in (getattr(cls, "KINDS", None) or {}).items():  # an error class: one line for each kind
         members.append(Help(f"{cls.__name__}.{kind}", _split(str(meaning))[0] or "(no description yet)", group="Kinds"))
     if group is not None:

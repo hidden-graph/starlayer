@@ -79,7 +79,9 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
         _check_mapping(name, value)
 
 
-@has_help
+@has_help(groups=("Read", "Query and infer", "Settings", "As data"),
+          default_groups={"text": "Read", "is_update": "Read", "standard_query": "Read", "query": "Query and infer", "update": "Query and infer", "check": "Query and infer",
+                          "found_prefixes": "Settings", "copy": "Settings"})
 @showable
 class StarQuery:
     """A SPARQL request, prepared once, bound with the options ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes per

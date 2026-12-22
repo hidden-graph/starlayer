@@ -1119,7 +1119,7 @@ def _number(value: float | None) -> float | int | None:
     return int(value) if value is not None and float(value).is_integer() else value
 
 
-@has_help(groups=("This field", "Change values", "As data"))
+@has_help(groups=("Read", "Change", "As data"))
 @showable
 @dataclass
 class StarFormDataField:
@@ -1142,55 +1142,55 @@ class StarFormDataField:
     _loaded: dict = field(default_factory=dict, repr=False, compare=False)  # the stored values load_data read, by term: what a save compares the values to
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def name(self) -> Any | None:
         """The label of the field, as in the template."""
         return self._field.name if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def default_widget(self) -> Any | None:
         """The widget of the field when no value is consulted, as in the template."""
         return self._field.default_widget if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def value_dependence(self) -> str | None:
         """``WidgetField.value_dependence`` once the values were checked (``"same"`` or ``"differs"``); None for a hidden field."""
         return self._field.value_dependence if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def value_widgets(self) -> dict:
         """``WidgetField.value_widgets``: the widget of each value that differs from the field's default (empty when none does)."""
         return dict(self._field.value_widgets) if self._field is not None else {}
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def min_count(self) -> int | None:
         """``FormField.min_count`` at this node: a ``sh:minCount`` that a node expression computes (Dynamic SHACL) is evaluated here."""
         return self._field.min_count if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def max_count(self) -> int | None:
         """``FormField.max_count`` at this node (a computed ``sh:maxCount`` is evaluated here)."""
         return self._field.max_count if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def required(self) -> bool:
         """``FormField.required`` at this node: ``min_count`` above 0."""
         return self._field.required if self._field is not None else False
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def choices(self) -> tuple[FormChoice, ...] | None:
         """``FormField.choices`` at this node: the members of ``sh:in``, an ``sh:in`` that is a node expression (Dynamic SHACL) evaluated here; None when there are none."""
         return self._field.choices if self._field is not None else None
 
     @property
-    @documented(group="This field")
+    @documented(group="Read")
     def computed(self) -> tuple[str, ...]:
         """The parameters (``sh:minCount``, ``sh:maxCount``, ``sh:in``) that a node expression computes for this field, as prefixed names."""
         return self._field.computed if self._field is not None else ()
@@ -1207,7 +1207,7 @@ class StarFormDataField:
         shown = Literal(term.value) if isinstance(term, ox.Literal) else Literal(_local_name(term))
         return FormValue(term, "stored", True, None, None, (), shown)
 
-    @documented(group="Change values")
+    @documented(group="Change")
     def add_value(self, value: Any, *, language: str | None = None) -> FormValue:
         """Add a value to the field and return it: a term, or a number, a boolean or text made into a term for this field (``language`` makes a language-tagged literal). A value the field already has is not added again."""
         self._check_editable()
@@ -1231,7 +1231,7 @@ class StarFormDataField:
         except ValueError:
             return False
 
-    @documented(group="Change values")
+    @documented(group="Change")
     def remove_value(self, value: Any) -> None:
         """Take a value away (a ``FormValue``, its term, or the text or number it was made from). A value that is not editable cannot be taken away."""
         self._check_editable()
@@ -1240,7 +1240,7 @@ class StarFormDataField:
             raise ValueError(f"the value {found.term.value} of {self.path} cannot be changed ({found.reason})")
         self.values = tuple(v for v in self.values if v is not found)
 
-    @documented(group="Change values")
+    @documented(group="Change")
     def replace_value(self, old: Any, new: Any, *, language: str | None = None) -> FormValue:
         """Replace one value by another, in the same place, and return the new one."""
         self._check_editable()
@@ -1251,7 +1251,7 @@ class StarFormDataField:
         self.values = tuple(made if v is found else v for v in self.values)
         return made
 
-    @documented(group="Change values")
+    @documented(group="Change")
     def set_values(self, values: Any) -> None:
         """Make the stored values of the field exactly ``values`` (terms, or numbers, booleans and text): a value that stays keeps its entry; the inferred, computed and default values are left as they are."""
         self._check_editable()
@@ -1260,14 +1260,14 @@ class StarFormDataField:
         stored = tuple(kept.get(m.term, m) for m in wanted)
         self.values = (*stored, *(v for v in self.values if v.source != "stored"))
 
-    @documented(group="This field")
+    @documented(group="Read")
     def widget_for(self, value: Any) -> Any:
         """``WidgetField.widget_for`` of the field this data came from."""
         if self._field is None:
             raise ValueError("this field is hidden for the node, so it has no widgets")
         return self._field.widget_for(value)
 
-    @documented(group="This field")
+    @documented(group="Read")
     def check(self, value: Any) -> ValueCheck:
         """Whether ``value`` would be accepted for this field of the node (``FormField.check``)."""
         if self._field is None:
@@ -1365,7 +1365,7 @@ def _value_dict(words: Any, data_field: StarFormDataField, value: FormValue) -> 
     return out
 
 
-@has_help(groups=("The form", "Data and saving", "Settings", "As data"))
+@has_help(groups=("Read", "Load, search and save", "Settings", "As data"))
 class StarForm:
     """The form of one node shape: the template (fields, groups, labels, alerts, widgets) and, once ``load_data`` has run, the data of one node.
 
@@ -1386,43 +1386,43 @@ class StarForm:
 
     # -- the template
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def node_shape(self) -> Any:
         """The node shape the form is built for."""
         return self._assembly.node_shape
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def role(self) -> str:
         """The role of the form: ``"editor"`` or ``"viewer"``."""
         return self._assembly.role
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def label(self) -> Any | None:
         """The label of the node shape."""
         return self._assembly.label
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def alerts(self) -> tuple[FormAlert, ...]:
         """The alerts the node shape declares with ``shui:alert``."""
         return self._assembly.alerts
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def languages(self) -> tuple[str, ...]:
         """The languages labels and texts are chosen in, in order of preference."""
         return self._assembly.languages
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def notes(self) -> tuple[str, ...]:
         """What was left out or ignored while the form was built (a note for each)."""
         return self._assembly.notes
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def nested_forms(self) -> dict[Any, FormTemplate]:
         """The templates of the nested forms of the fields, each once, keyed by node shape: a ``sh:node`` that several fields share is one entry, a nested template can name further shapes
         in the same map, and the form's own shape needs no entry (its template is this one)."""
@@ -1435,13 +1435,13 @@ class StarForm:
         return self._setup.max_candidates
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def roles(self) -> dict[Any, FormField]:
         """Which field plays each role of ``shui:propertyRole``: ``{role: field}`` (``shui:LabelRole`` and the other four of the draft, or a role of your own). A form with no roles has ``{}``; two fields that claim one role: the first in field order."""
         return dict(self._assembly.roles)
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def label_preference(self) -> tuple[Any, ...] | None:
         """The properties that label a field, a group or a value, in order of preference: the call's, else the ``shui:labelPreference`` of the configuration; None when neither says."""
         return self._assembly.settings["label_preference"]
@@ -1471,30 +1471,30 @@ class StarForm:
         return self._assembly.read_only_graphs
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def items(self) -> tuple[FormField | FormGroup, ...]:
         """The top level of the form in order: its fields and groups, the groups holding the rest."""
         return self._assembly.items
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def fields(self) -> tuple[FormField, ...]:
         """The fields of the template in order, those in groups too."""
         return self._assembly.fields
 
     @property
-    @documented(group="The form")
+    @documented(group="Read")
     def groups(self) -> tuple[FormGroup, ...]:
         """Every group of the template, the nested ones too, in order."""
         return self._assembly.groups
 
-    @documented(group="The form")
+    @documented(group="Read")
     def field(self, path: Any) -> FormField | None:
         """The field for ``path``: a ``sh:path`` term or predicate IRI, a field's ``path`` text (Turtle), its canonical key, or the same path in SPARQL; None when there is none."""
         return _find_field(self.fields, self._setup.shapes, path)
 
     # -- the data
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def load_data(self, focus_node: Any, *, data_graph: Any | None = None, report: Any | None = None, max_depth: int = DEFAULT_MAX_DEPTH) -> StarFormData:
         """Read ``focus_node`` from the data graph (the processor's, or ``data_graph``) into ``data``, replacing the data held, and return it.
 
@@ -1528,7 +1528,7 @@ class StarForm:
         self._last = (focus_node, report, data_graph, max_depth)
         return self.data
 
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def other_shape(self, focus_node: Any, *, data_graph: Any | None = None, inbound: bool = False) -> Any:
         """The shape that gives ``focus_node``'s other properties their fields: a new ``StarGraph`` (the shapes graph's prefixes plus ``sh``) of triples that add, to this form's node shape,
         one ``sh:property`` for each predicate the node has that no field of the form covers (a hidden field's predicate counts as covered). Each property shape holds only its ``sh:path`` and an
@@ -1622,7 +1622,7 @@ class StarForm:
             return value
         return replace(value, form_data=self._load(replace(setup, node_shape=shape), template, term, report, depth + 1, max_depth, seen, locked, words))
 
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def refresh(self) -> None:
         """Build the template again, widgets included, after the shapes graph or the scoring graph changed. The data held is read again for its node."""
         self._assembly = _assemble(self._setup, None, None)
@@ -1639,7 +1639,7 @@ class StarForm:
         return self._setup.write_graph
 
     # -- saving
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def changes(self, data: Any | None = None, *, check: str = "node") -> SaveResult:
         """What ``save()`` would do, and whether the check allows it, without writing anything: the triples to delete and to insert, worked out from ``data`` (the working copy, or the JSON of it that
         the front end hands back) against what ``load_data`` read, and the check at the level ``check`` says (``"node"``, ``"graph"`` or ``"none"``). ``saved`` is always False."""
@@ -1647,7 +1647,7 @@ class StarForm:
         ok, report = _save.run_check(self, check, plan)
         return SaveResult(False, ok, report, tuple(plan.deleted), tuple(plan.inserted), check)
 
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def save(self, data: Any | None = None, *, check: str = "node") -> SaveResult:
         """Check the changes of ``data`` and write them to the data graph; see ``starlayer.shacl.save`` for the steps. ``saved`` is False, with the report, when the check refuses the change (it adds a
         result that blocks conformance); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure."""
@@ -1678,7 +1678,7 @@ class StarForm:
                     self._saved(value.form_data)
 
     # -- search
-    @documented(group="Data and saving")
+    @documented(group="Load, search and save")
     def search(
         self,
         path: Any,

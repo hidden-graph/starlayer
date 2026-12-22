@@ -89,7 +89,8 @@ def _check_value(name: str, value: Any) -> Any:
     return value
 
 
-@has_help
+@has_help(groups=("Read", "Change", "As data"),
+          default_groups={"adds_to": "Read", "view": "Read", "clear": "Change", "copy": "Change", "with_extra_regimes": "Change", "refresh_imports": "Change"})
 class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
 

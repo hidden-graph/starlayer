@@ -5,7 +5,7 @@ import inspect
 import pytest
 
 from starlayer import StarDataset, StarGraph
-from starlayer.help import Help, documented, help_of
+from starlayer.help import GROUP_ORDER, Help, documented, help_of
 
 
 def test_a_decorated_method_has_help_from_its_docstring_and_the_decorator():
@@ -84,10 +84,59 @@ def test_every_public_method_and_setting_has_a_group_and_a_description(cls):
 
 
 def test_one_group_can_be_asked_for():
-    h = StarGraph.help("Lists")
-    assert {m.name.rsplit(".", 1)[-1] for m in h.members} == {"add_list", "set_list", "remove_list"}
-    with pytest.raises(ValueError, match="no group"):
+    h = StarGraph.help("Find and extract")
+    assert {m.name.rsplit(".", 1)[-1] for m in h.members} == {"cbd", "profile", "relevant_subgraph", "transitive_objects", "transitive_subjects"}
+    with pytest.raises(ValueError, match="no group.*Change.*Read"):
         StarGraph.help("Nope")
+
+
+def test_the_graph_groups_are_the_shared_vocabulary_in_order():
+    assert StarGraph.help().group_order == GROUP_ORDER == (
+        "Read", "Find and extract", "Change", "Parse and write", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
+    shown = [name for name in StarGraph.help().text.splitlines() if name.startswith("  ") and not name.startswith("   ")]
+    assert [n.strip() for n in shown if n.strip() in GROUP_ORDER] == [g for g in GROUP_ORDER if g in {m.group for m in StarGraph.help().members}]
+
+
+def _classes_with_help():
+    import importlib
+    import pkgutil
+    import sys
+
+    import starlayer
+
+    for info in pkgutil.walk_packages(starlayer.__path__, "starlayer."):
+        try:
+            importlib.import_module(info.name)
+        except Exception:  # noqa: BLE001 - an optional dependency that is not installed
+            continue
+    found = {}
+    for module in list(sys.modules.values()):
+        if getattr(module, "__name__", "").startswith("starlayer"):
+            for obj in vars(module).values():
+                if inspect.isclass(obj) and obj.__module__.startswith("starlayer") and "_help_groups" in vars(obj):
+                    found[obj] = None
+    return sorted([*found, StarGraph, StarDataset], key=lambda c: c.__qualname__)
+
+
+def test_a_class_that_uses_groups_puts_every_member_in_one_of_its_groups():
+    """Every documented member of a class with groups has a group; the groups are the shared vocabulary plus at most three of the class's own."""
+    from starlayer.help import class_help
+
+    checked = []
+    for cls in _classes_with_help():
+        declared = tuple(getattr(cls, "_help_groups", ()) or ())
+        if not declared and cls not in (StarGraph, StarDataset):
+            continue
+        checked.append(cls.__name__)
+        declared = declared or GROUP_ORDER  # the graph classes take the shared vocabulary itself
+        members = class_help(cls).members
+        assert [m.name for m in members if not m.group] == [], cls.__name__
+        assert {m.group for m in members} <= set(declared), (cls.__name__, {m.group for m in members} - set(declared))
+        domain = [g for g in declared if g not in GROUP_ORDER and g != "Kinds"]
+        assert len(domain) <= 3, (cls.__name__, domain)
+        shared = [g for g in declared if g in GROUP_ORDER]
+        assert shared == [g for g in GROUP_ORDER if g in shared], (cls.__name__, "shared groups out of order")
+    assert {"StarGraph", "StarDataset", "StarQuery", "StarRuleSet", "StarEntailment", "StarShaclProcessor", "StarPrefixSet", "StarForm"} <= set(checked)
 
 
 def _exported_classes():
