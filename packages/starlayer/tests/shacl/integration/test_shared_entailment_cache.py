@@ -223,8 +223,10 @@ def test_alternating_regimes_compute_each_closure_once(closures):
     p = StarShaclProcessor(shapes(), entailment=ENTAILMENT.RDFS)
     for _ in range(3):
         assert violations(p.validate(d)) == 2
-        assert violations(p.validate(d, entailment=OWL_RL)) == 2
-        p.validate(d, entailment=None)  # no regime of its own: no entry (class targets read rdfs:subClassOf from the data anyway)
+        p.entailment = OWL_RL
+        assert violations(p.validate(d)) == 2
+        p.entailment = None
+        p.validate(d)  # no regime of its own: no entry (class targets read rdfs:subClassOf from the data anyway)
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
@@ -289,8 +291,10 @@ def test_cache_is_bound_on_the_processor_and_a_call_object_replaces_it(closures)
     p.validate(d)
     assert len(closures) == 2
     auto = StarEntailment(OWL_RL, cache="auto")
-    p.validate(d, entailment=auto)
-    p.validate(d, entailment=auto)
+    p.entailment = auto
+    p.validate(d)
+    p.entailment = auto
+    p.validate(d)
     assert len(closures) == 3
 
 
@@ -323,7 +327,7 @@ def test_a_bad_cache_is_a_value_error():
     with pytest.raises(ValueError, match=r"cache must be one of \['auto', 'drop', 'no-refresh'\], got 'sometimes'"):
         validate(data(), shapes(), entailment=StarEntailment(OWL_RL, cache="sometimes"))
     with pytest.raises(ValueError, match="cache must be one of"):
-        StarShaclProcessor(shapes(), entailment=OWL_RL).validate(data(), entailment=StarEntailment(cache="sometimes"))
+        StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="sometimes")).validate(data())
 
 
 def test_recompute_is_a_type_error_on_the_processor_and_the_functions():

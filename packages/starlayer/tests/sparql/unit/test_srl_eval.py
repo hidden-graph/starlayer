@@ -308,7 +308,8 @@ class TestInferAndQueryEntailmentParameter:
 
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        gi = ruleset.apply_rules(base, entailment=ENTAILMENT.RDFS)
+        ruleset.entailment = ENTAILMENT.RDFS
+        gi = ruleset.apply_rules(base)
         assert len(gi) == 1
         ((s, p, o),) = gi
         assert s == _p("bob") and p == _p("flagged") and o.value == "true"
@@ -320,7 +321,8 @@ class TestInferAndQueryEntailmentParameter:
         base = self._base_with_subclass_only()
         before = len(base)
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
-        ruleset.apply_rules(base, entailment=ENTAILMENT.RDFS)
+        ruleset.entailment = ENTAILMENT.RDFS
+        ruleset.apply_rules(base)
         assert len(base) == before
 
     def test_query_entailment_parameter_sees_the_subclass_fact_too(self):
@@ -331,7 +333,8 @@ class TestInferAndQueryEntailmentParameter:
         base = self._base_with_subclass_only()
         ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         goal = ruleset.rules[0].head[0]  # ?x :flagged true
-        rows = ruleset.query(goal, base, entailment=ENTAILMENT.RDFS)
+        ruleset.entailment = ENTAILMENT.RDFS
+        rows = ruleset.query(goal, base)
         assert {r.x.value for r in rows} == {_p("bob").value}
 
 
@@ -727,4 +730,5 @@ class TestMaterialize:
         )
         ruleset = StarRuleSet(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:seen true }} WHERE {{ ?x a ex:Animal }}")
         assert not ruleset.materialize(base).query("ex:rex ex:seen ?v")
-        assert ruleset.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
+        ruleset.entailment = ENTAILMENT.RDFS
+        assert ruleset.materialize(base).query("ex:rex ex:seen ?v")

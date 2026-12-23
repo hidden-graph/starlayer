@@ -96,23 +96,26 @@ class TestBoundOptionsAreUsed:
         assert len(plain.query("ex:rex ex:seen ?v", base)) == 0 and len(bound.query("ex:rex ex:seen ?v", base)) == 1
         assert not plain.materialize(base).query("ex:rex ex:seen ?v") and bound.materialize(base).query("ex:rex ex:seen ?v")
 
-    def test_a_call_that_turns_follow_imports_on_can_bring_its_own_loader(self):
-        # follow_imports=False kept them out of the construction-time resolution; the call's keywords replace the bound ones for that call only
+    def test_a_copy_that_turns_follow_imports_on_uses_the_bound_loader_and_the_original_is_unchanged(self):
+        # follow_imports=False kept them out of the construction-time resolution; a copy with the change reads them with the bound loader
         rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(_loader), follow_imports=False)
-        assert len(rules.apply_rules(_graph())) == 0  # the bound follow_imports=False: the document's own rule alone, which needs ex:anc
-        assert len(rules.apply_rules(_graph(), follow_imports=True)) == 2  # the bound loader serves the call
-        assert len(rules.query("?x ex:known ?y", _graph(), follow_imports=True)) == 1
-        assert len(rules.plan(follow_imports=True).strata) >= 1
-        assert len(rules.materialize(_graph(), follow_imports=True).inferred) == 2
-        with pytest.raises(ExecutionError):  # a call's loader that knows nothing replaces the bound one
-            rules.apply_rules(_graph(), follow_imports=True, imports_loader=as_test_loader(lambda iri: None))
-        assert len(rules.apply_rules(_graph())) == 0  # the call's setting did not stay
+        assert len(rules.apply_rules(_graph())) == 0  # follow_imports=False: the document's own rule alone, which needs ex:anc
+        following = rules.copy(follow_imports=True)
+        assert len(following.apply_rules(_graph())) == 2
+        assert len(following.query("?x ex:known ?y", _graph())) == 1
+        assert len(following.plan().strata) >= 1
+        assert len(following.materialize(_graph()).inferred) == 2
+        with pytest.raises(ExecutionError):  # a copy with a loader that knows nothing
+            rules.copy(follow_imports=True, imports_loader=as_test_loader(lambda iri: None)).apply_rules(_graph())
+        assert len(rules.apply_rules(_graph())) == 0  # the original did not change
 
     def test_an_entailment_object_never_brings_a_loader_for_the_imports(self):
         rules = StarRuleSet(WITH_IMPORT)
         with pytest.raises(ExecutionError):
-            rules.apply_rules(_graph(), entailment=StarEntailment(imports_loader=as_test_loader(_loader)))  # the ontology's loader, not the rule set's
-        assert len(rules.apply_rules(_graph(), imports_loader=as_test_loader(_loader))) == 2
+            rules.entailment = StarEntailment(imports_loader=as_test_loader(_loader))
+            rules.apply_rules(_graph())  # the ontology's loader, not the rule set's
+        rules.imports_loader = as_test_loader(_loader)
+        assert len(rules.apply_rules(_graph())) == 2
 
     def test_a_bound_follow_imports_false_applies_to_every_method(self):
         rules = StarRuleSet(WITH_IMPORT, follow_imports=False)
@@ -164,7 +167,7 @@ class TestFollowImports:
         graph = _graph()
         graph.imports_loader = as_test_loader(other)
         with pytest.raises(ExecutionError):
-            StarRuleSet(WITH_IMPORT).apply_rules(graph, entailment=StarEntailment(imports_loader=as_test_loader(other)))
+            StarRuleSet(WITH_IMPORT, entailment=StarEntailment(imports_loader=as_test_loader(other))).apply_rules(graph)
         assert asked == []
 
     def test_the_rule_sets_loader_never_serves_the_ontology_or_the_data_graph(self):
@@ -177,50 +180,62 @@ class TestFollowImports:
         ont = StarGraph()
         ont.parse(data=f"<{EX}ont> <http://www.w3.org/2002/07/owl#imports> <{EX}onto-lib> .", format="turtle")
         with pytest.raises(ExecutionError) as raised:
-            StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(rules_only)).apply_rules(_graph(), entailment=StarEntailment(ont_graph=ont))
+            StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(rules_only), entailment=StarEntailment(ont_graph=ont)).apply_rules(_graph())
         assert raised.value.unresolved == (ox.NamedNode(EX + "onto-lib"),)  # the ontology's import, which this loader does not serve
         assert asked == [(LIB, "rules")]
 
-    def test_check_and_plan_read_the_rule_sets_setting_and_a_call_replaces_it(self):
+    def test_check_and_plan_read_the_rule_sets_own_setting(self):
         rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(_loader), follow_imports=False)
-        assert len(rules.plan().strata[0].general) == 1 and len(rules.plan(follow_imports=True).strata[0].general) == 2
-        assert rules.check(follow_imports=True).ok and rules.check().ok
+        assert len(rules.plan().strata[0].general) == 1 and len(rules.copy(follow_imports=True).plan().strata[0].general) == 2
+        assert rules.copy(follow_imports=True).check().ok and rules.check().ok
         unbound = StarRuleSet(WITH_IMPORT)
         assert [p.kind for p in unbound.check().problems] == ["imports"]  # a warning: the import cannot be resolved
-        assert not unbound.check(follow_imports=False).problems
-        assert not unbound.check(imports_loader=as_test_loader(_loader)).problems
+        assert not unbound.copy(follow_imports=False).check().problems
+        assert not unbound.copy(imports_loader=as_test_loader(_loader)).check().problems
 
 
-class TestOverridesWinForOneCall:
-    def test_a_call_entailment_wins_and_leaves_the_bound_value(self):
+class TestASettingIsTheRuleSetsOwn:
+    def test_an_entailment_set_on_the_object_or_its_copy_applies_and_a_call_cannot_bring_one(self):
         rules = StarRuleSet(SEEN)
         base = _animals()
         assert len(rules.apply_rules(base)) == 0
-        assert len(rules.apply_rules(base, entailment=ENTAILMENT.RDFS)) == 1
-        assert rules.entailment.regimes == frozenset()
-        assert len(rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)) == 1
-        assert rules.materialize(base, entailment=ENTAILMENT.RDFS).query("ex:rex ex:seen ?v")
-        assert len(rules.apply_rules(base)) == 0
+        with pytest.raises(TypeError, match="entailment"):
+            rules.apply_rules(base, entailment=ENTAILMENT.RDFS)
+        with pytest.raises(TypeError, match="entailment"):
+            rules.query("ex:rex ex:seen ?v", base, entailment=ENTAILMENT.RDFS)
+        with pytest.raises(TypeError, match="entailment"):
+            rules.materialize(base, entailment=ENTAILMENT.RDFS)
+        changed = rules.copy(entailment=ENTAILMENT.RDFS)
+        assert len(changed.apply_rules(base)) == 1
+        assert len(changed.query("ex:rex ex:seen ?v", base)) == 1
+        assert changed.materialize(base).query("ex:rex ex:seen ?v")
+        assert rules.entailment.regimes == frozenset() and len(rules.apply_rules(base)) == 0
+        rules.entailment = ENTAILMENT.RDFS  # or set the property
+        assert len(rules.apply_rules(base)) == 1
 
-    def test_entailment_none_switches_a_bound_entailment_off_for_one_call(self):
+    def test_entailment_none_on_a_copy_switches_a_bound_entailment_off(self):
         rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         base = _animals()
         assert len(rules.apply_rules(base)) == 1
-        assert len(rules.apply_rules(base, entailment=None)) == 0
-        assert len(rules.query("ex:rex ex:seen ?v", base, entailment=None)) == 0
-        assert not rules.materialize(base, entailment=None).query("ex:rex ex:seen ?v")
+        off = rules.copy(entailment=None)
+        assert len(off.apply_rules(base)) == 0
+        assert len(off.query("ex:rex ex:seen ?v", base)) == 0
+        assert not off.materialize(base).query("ex:rex ex:seen ?v")
         assert rules.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
-        assert len(rules.apply_rules(base)) == 1  # bound again on the next call
+        assert len(rules.apply_rules(base)) == 1
 
-    def test_a_call_loader_wins_over_the_bound_one(self):
+    def test_a_copy_with_another_loader_wins_over_the_bound_one_and_a_call_cannot(self):
         def refusing(iri):
             return None
 
         rules = StarRuleSet(WITH_IMPORT, imports_loader=as_test_loader(refusing), follow_imports=False)
         with pytest.raises(ExecutionError):
-            rules.apply_rules(_graph(), imports_loader=as_test_loader(refusing), follow_imports=True)
-        assert len(rules.apply_rules(_graph(), imports_loader=as_test_loader(_loader), follow_imports=True)) == 2
+            rules.copy(follow_imports=True).apply_rules(_graph())
+        assert len(rules.copy(imports_loader=as_test_loader(_loader), follow_imports=True).apply_rules(_graph())) == 2
         assert rules.imports_loader is as_test_loader(refusing) and rules.follow_imports is False
+        for name, value in (("imports_loader", as_test_loader(_loader)), ("follow_imports", True)):
+            with pytest.raises(TypeError, match=name):
+                rules.apply_rules(_graph(), **{name: value})
 
     def test_an_unknown_keyword_is_a_type_error(self):
         rules = StarRuleSet(ANC)
@@ -579,8 +594,10 @@ class TestPrefixesResolvedWhenMade:
         graph = _bound("http://text/")
         assert len(list(rules.query("?c ex:childOf ?p", graph))) == 1
         # the rule set's own line comes before prefixes and the graph, for the goal as for the rules
-        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://graph/"), prefixes={"ex": "http://call/"}))) == 0
-        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://text/"), prefixes={"ex": "http://call/"}))) == 1
+        rules.prefixes = {"ex": "http://call/"}
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://graph/")))) == 0
+        rules.prefixes = {"ex": "http://call/"}
+        assert len(list(rules.query("?c ex:childOf ?p", _bound("http://text/")))) == 1
 
     def test_an_imported_text_is_still_strict_about_its_prefixes(self):
         loader = lambda iri: "RULE { ?x ez:p ?y } WHERE { ?x ez:q ?y }"  # noqa: E731
@@ -589,7 +606,7 @@ class TestPrefixesResolvedWhenMade:
 
     def test_a_per_call_init_ns_is_checked(self):
         with pytest.raises(TypeError, match="prefixes"):
-            StarRuleSet(ANC).apply_rules(_graph(), prefixes=5)
+            StarRuleSet(ANC, prefixes=5).apply_rules(_graph())
 
     def test_to_dict_lists_base_and_init_ns(self):
         shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}).to_dict()

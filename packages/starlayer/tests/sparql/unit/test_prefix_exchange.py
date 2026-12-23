@@ -177,9 +177,11 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
         StarQuery(f'PREFIX ex: <{EX}> PREFIX un: <{OTHER}> SELECT ?s WHERE {{ ?s <{EX}un:p> "un:x" . ?s ex:p ?o }}').query(g)
         assert g.prefixes == {"ex": EX}
 
-    def test_a_call_override_of_prefixes_is_what_the_run_wrote(self):
+    def test_an_assigned_set_of_prefixes_is_what_the_run_wrote(self):
         g = _graph()
-        StarQuery(_text(StarQuery), prefixes={"ex": OTHER}).query(g, prefixes={"ex": EX})
+        q = StarQuery(_text(StarQuery), prefixes={"ex": OTHER})
+        q.prefixes = {"ex": EX}
+        q.query(g)
         assert g.prefixes == {"ex": EX}
 
     def test_the_graph_given_at_creation_is_written_too(self):

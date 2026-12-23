@@ -143,14 +143,14 @@ def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_only_when_the_gr
     def graph_loader(iri):
         calls.append(iri)
 
-    inferred = StarRuleSet(RULES).apply_rules(_importing(graph_loader), entailment=None)
+    inferred = StarRuleSet(RULES, entailment=None).apply_rules(_importing(graph_loader))
     assert (n("a"), n("anc"), n("b")) in set(inferred.triples()) and calls == []  # the graph does not follow: nothing is read
     with pytest.raises(ExecutionError) as caught:
-        StarRuleSet(RULES).apply_rules(_importing(graph_loader, follow_imports=True), entailment=None)
+        StarRuleSet(RULES, entailment=None).apply_rules(_importing(graph_loader, follow_imports=True))
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
     assert calls == [n("lib")]
     with pytest.raises(ExecutionError):  # the object's follow_imports=False does not skip the data graph's imports
-        StarRuleSet(RULES).apply_rules(_importing(graph_loader, follow_imports=True), entailment=StarEntailment(None, follow_imports=False))
+        StarRuleSet(RULES, entailment=StarEntailment(None, follow_imports=False)).apply_rules(_importing(graph_loader, follow_imports=True))
 
 
 def test_srl_reads_the_data_imports_with_the_graphs_loader_not_the_rule_sets():

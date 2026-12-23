@@ -241,9 +241,11 @@ def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> No
         loaded.append(iri)
         return g(IMPORTED_SHAPES)
 
-    assert isinstance(processor.validate(g(DATA), imports_loader=as_test_loader(loader)), ValidationReport)
+    processor.imports_loader = as_test_loader(loader)
+    assert isinstance(processor.validate(g(DATA)), ValidationReport)
     assert loaded
-    assert isinstance(processor.validate(g(DATA), follow_imports=False), ValidationReport)
+    processor.follow_imports = False
+    assert isinstance(processor.validate(g(DATA)), ValidationReport)
 
 
 def test_with_a_constructor_loader_the_resolved_graph_is_checked() -> None:

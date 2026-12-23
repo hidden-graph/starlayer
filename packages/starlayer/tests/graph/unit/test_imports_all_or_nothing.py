@@ -137,7 +137,8 @@ def test_a_rule_sets_imports_are_resolved_before_the_regime_runs(monkeypatch):
     monkeypatch.setattr(StarGraph, "infer", spy)
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     with pytest.raises(ExecutionError):
-        ruleset.apply_rules(StarGraph(), entailment=ENTAILMENT.RDFS)
+        ruleset.entailment = ENTAILMENT.RDFS
+        ruleset.apply_rules(StarGraph())
     assert calls == []
 
 
@@ -255,7 +256,8 @@ def test_a_star_query_loader_serves_the_ontology_and_a_call_beats_the_star_query
     query = StarQuery("ASK { ?s ?p ?o }", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(bound)))
     query.query(data)
     assert bound.calls == [n("schema")] and graph.calls == [n("schema")]
-    query.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(call)))
+    query.entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(call))
+    query.query(data)
     assert call.calls == [n("schema")] and bound.calls == [n("schema")] and graph.calls == [n("schema")]  # the graph's document is kept
 
 
@@ -269,24 +271,27 @@ def test_a_processor_loader_serves_the_shapes_and_a_call_beats_the_processor_and
     shapes2 = importing("shapes", n("schema"), imports_loader=as_test_loader(graph))
     processor = StarShaclProcessor(shacl_graph=shapes2, imports_loader=as_test_loader(bound))
     before = len(bound.calls)
-    processor.validate(data, imports_loader=as_test_loader(call))
+    processor.imports_loader = as_test_loader(call)
+    processor.validate(data)
     assert call.calls == [n("schema")] and graph.calls == [] and len(bound.calls) == before  # the call's loader, for that call only
     with pytest.raises(ExecutionError):  # neither the entailment's nor the data graph's loader serves the shapes graph
         StarShaclProcessor(shacl_graph=importing("shapes", n("schema")), entailment=StarEntailment(imports_loader=as_test_loader(entailment_loader))).validate(StarGraph(imports_loader=as_test_loader(entailment_loader)))
     assert entailment_loader.calls == []
 
 
-def test_a_rule_sets_bound_loader_is_used_and_a_calls_beats_it():
+def test_a_rule_sets_own_loader_is_used_and_a_copy_can_have_another():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
     ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", imports_loader=as_test_loader(lambda iri: seen.append("bound") or docs), follow_imports=False)
     ruleset.apply_rules(StarGraph())  # follow_imports=False: the IMPORTS are ignored, nothing is asked
     assert seen == []
-    ruleset.apply_rules(StarGraph(), follow_imports=True, imports_loader=as_test_loader(lambda iri: seen.append("call") or docs))
-    assert seen == ["call"]  # the call's loader replaces the bound one for that call
-    ruleset.apply_rules(StarGraph(), follow_imports=True)
-    assert seen == ["call", "bound"]
+    ruleset.copy(imports_loader=as_test_loader(lambda iri: seen.append("copy") or docs), follow_imports=True).apply_rules(StarGraph())
+    assert seen == ["copy"]  # a copy with another loader: the loader is the rule set's own
+    ruleset.follow_imports = True
+    ruleset.apply_rules(StarGraph())
+    assert seen == ["copy", "bound"]  # the original kept its loader
     ruleset.follow_imports = True
     seen.clear()
-    ruleset.apply_rules(StarGraph(), entailment=StarEntailment(imports_loader=as_test_loader(lambda iri: seen.append("entailment") or docs)))
+    ruleset.entailment = StarEntailment(imports_loader=as_test_loader(lambda iri: seen.append("entailment") or docs))
+    ruleset.apply_rules(StarGraph())
     assert seen == ["bound"]  # the entailment object's loader never serves a rule set's IMPORTS

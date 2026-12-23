@@ -360,9 +360,7 @@ def _applying_signatures():
     processor = shacl.StarShaclProcessor
     names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
-    methods = [getattr(processor, name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")]
-    rule_set = [StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan]
-    return [*graph_side, processor, *functions, *methods, *rule_set]
+    return [*graph_side, processor, *functions, StarRuleSet]
 
 
 def _shapes_import_calls():
@@ -372,13 +370,15 @@ def _shapes_import_calls():
     from starlayer.sparql import StarRuleSet
 
     names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
-    methods = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")
-    return [
-        shacl.StarShaclProcessor,
-        *[getattr(shacl, name) for name in names],
-        *[getattr(shacl.StarShaclProcessor, name) for name in methods],
-        StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarRuleSet.plan, StarRuleSet.check,
-    ]
+    return [shacl.StarShaclProcessor, *[getattr(shacl, name) for name in names], StarRuleSet]
+
+
+#: the methods of the objects: the transformation settings are the object's own (2026-12-22), so none takes ``entailment=``, ``imports_loader=`` or ``follow_imports=``
+METHODS_WITHOUT_SETTINGS = [
+    *[("StarShaclProcessor", name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")],
+    *[("StarRuleSet", name) for name in ("apply_rules", "query", "materialize", "plan", "check")],
+    ("StarQuery", "query"),
+]
 
 
 SHAPES_IMPORT_CALLS = _shapes_import_calls()
@@ -402,6 +402,18 @@ def test_every_entailment_applying_signature_takes_entailment_and_none_of_the_ob
 def test_every_call_that_reads_a_shapes_graph_or_a_rule_set_takes_its_own_import_keywords(func):
     names = _accepted_names(func)
     assert set(IMPORT_KEYWORDS) <= names, (func.__qualname__, sorted(set(IMPORT_KEYWORDS) - names))
+
+
+@pytest.mark.parametrize("owner, name", METHODS_WITHOUT_SETTINGS, ids=lambda v: v)
+def test_a_method_of_an_object_takes_none_of_the_transformation_settings(owner, name):
+    import inspect
+
+    import starlayer.shacl as shacl
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    func = getattr({"StarShaclProcessor": shacl.StarShaclProcessor, "StarRuleSet": StarRuleSet, "StarQuery": StarQuery}[owner], name)
+    taken = {"entailment", "imports_loader", "follow_imports"} & set(inspect.signature(func).parameters)
+    assert not taken, (owner, name, sorted(taken))
 
 
 def test_the_object_less_calls_have_no_entailment_parameter_and_ignore_imports_is_gone_from_every_signature():
@@ -491,6 +503,36 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
             rules.materialize(data, **kw)
         with pytest.raises(TypeError, match=name):
             rules.plan(**kw)
+
+
+def test_the_settings_of_an_object_are_refused_per_call_with_a_type_error():
+    from starlayer.graph import StarDataset, StarGraph
+    from starlayer.shacl import StarShaclProcessor
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    data = StarGraph()
+    processor, rules, query = StarShaclProcessor(StarGraph()), StarRuleSet(RULES), StarQuery("ASK { ?s ?p ?o }")
+    for name, value in (("entailment", None), ("imports_loader", None), ("follow_imports", True), ("prefixes", None), ("base", None), ("custom_functions", {}), ("custom_aggregate_functions", {})):
+        kw = {name: value}
+        for call in (
+            *([] if name in ("prefixes", "base", "custom_functions", "custom_aggregate_functions") else [
+            lambda: processor.validate(data, **kw),
+            lambda: processor.validate_each(StarDataset(), **kw),
+            lambda: processor.apply_rules(data, **kw),
+            lambda: processor.evaluate(data, **kw),
+            lambda: processor.target_nodes(data_graph=data, shape=None, **kw),
+            lambda: processor.target_shapes(node=None, data_graph=data, **kw),
+            lambda: processor.extract_subgraph(data, **kw),
+            lambda: processor.close_shape(None, **kw)]),
+            lambda: rules.apply_rules(data, **kw),
+            lambda: rules.query("?s ?p ?o", data, **kw),
+            lambda: rules.materialize(data, **kw),
+            lambda: rules.plan(**kw),
+            lambda: rules.check(**kw),
+            lambda: query.query(data, **kw),
+        ):
+            with pytest.raises(TypeError, match=name):
+                call()
 
 
 def test_no_other_public_callable_that_takes_entailment_lacks_the_listed_names():

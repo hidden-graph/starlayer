@@ -67,7 +67,7 @@ def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
 
 
 def test_infer_with_a_loader_uses_the_imported_rules():
-    inferred = StarRuleSet(ROOT).apply_rules(_graph(), imports_loader=as_test_loader(_Loader(DOCS)))
+    inferred = StarRuleSet(ROOT, imports_loader=as_test_loader(_Loader(DOCS))).apply_rules(_graph())
     assert {tuple(t) for t in inferred} == {
         (_u("a"), _u("exposedTo"), _u("v1")),
         (_u("b"), _u("exposedTo"), _u("v1")),
@@ -81,8 +81,10 @@ def test_query_and_plan_accept_a_loader_too():
     goal = srl.TriplePattern(
         subject=_u("a"), predicate=_u("status"), object=_u("critical")
     )
-    assert root.query(goal, _graph(), imports_loader=as_test_loader(_Loader(DOCS))).askAnswer is True
-    assert len(root.plan(imports_loader=as_test_loader(_Loader(DOCS))).strata[0].general) >= 2
+    root.imports_loader = as_test_loader(_Loader(DOCS))
+    assert root.query(goal, _graph()).askAnswer is True
+    root.imports_loader = as_test_loader(_Loader(DOCS))
+    assert len(root.plan().strata[0].general) >= 2
 
 
 def test_a_document_imported_twice_is_read_only_once():
@@ -306,11 +308,15 @@ class TestTheImportRule:
 
     def test_infer_query_materialize_and_plan_run_the_documents_own_rules_with_follow_imports_false(self):
         root = StarRuleSet(ROOT)
-        inferred = root.apply_rules(_graph(), follow_imports=False)
+        root.follow_imports = False
+        inferred = root.apply_rules(_graph())
         assert len(inferred) == 0  # ex:status needs ex:exposedTo, which only the imports derive
-        assert len(root.query("?x ex:status ex:critical", _graph(), follow_imports=False)) == 0
-        assert root.materialize(_graph(), follow_imports=False).inferred is not None
-        assert len(root.plan(follow_imports=False).strata) >= 1
+        root.follow_imports = False
+        assert len(root.query("?x ex:status ex:critical", _graph())) == 0
+        root.follow_imports = False
+        assert root.materialize(_graph()).inferred is not None
+        root.follow_imports = False
+        assert len(root.plan().strata) >= 1
         bound = StarRuleSet(ROOT, follow_imports=False)  # or bound on the object
         assert len(bound.apply_rules(_graph())) == 0 and len(bound.query("?x ex:status ex:critical", _graph())) == 0
         assert bound.materialize(_graph()).inferred is not None and len(bound.plan().strata) >= 1

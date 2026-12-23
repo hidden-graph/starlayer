@@ -63,7 +63,7 @@ class TestCheck:
     def test_the_prefixes_of_the_graph_or_of_init_ns_declare_it_when_the_rule_set_is_made(self):
         assert StarRuleSet(UNDECLARED, data_graph=_graph()).check().problems == ()  # the graph it is made on counts
         assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()
-        assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check(prefixes={"zz": EX}).problems == ()  # a call's prefixes adds to the rule set's own prefixes
+        assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()  # a call's prefixes adds to the rule set's own prefixes
 
         assert StarRuleSet._of(StarRuleSet(ANC).rules).check().ok
 
@@ -85,7 +85,7 @@ RELATIVE = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
 
 
 class TestOverrides:
-    def test_every_call_takes_the_same_overrides_and_no_other(self):
+    def test_no_call_takes_an_override(self):
         rules = StarRuleSet(ANC, data_graph=_graph())
         for call in (
             lambda **o: rules.apply_rules(**o),
@@ -98,31 +98,33 @@ class TestOverrides:
                 call(custom_functions={})
             with pytest.raises(TypeError, match="unexpected option.*initBindings"):
                 call(initBindings={})
-            call(prefixes={"ex": EX}, base=EX, entailment=None)  # all three are accepted
+            for name in ("prefixes", "base", "entailment", "imports_loader", "follow_imports"):  # the settings are the rule set's own
+                with pytest.raises(TypeError, match=f"unexpected option.*{name}"):
+                    call(**{name: None})
 
     def test_the_message_names_the_call(self):
         with pytest.raises(TypeError, match=r"StarRuleSet\.plan\(\)"):
             StarRuleSet(ANC).plan(nope=1)
 
-    def test_a_base_replaces_the_bound_one_for_one_call(self):
+    def test_a_copy_with_another_base_resolves_the_relative_iris_with_it(self):
         rules = StarRuleSet(RELATIVE, base=EX + "one/")
         assert {t[1].value for t in rules.apply_rules(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
-        # the data is in another namespace: the relative IRIs of the rules are resolved with the call's base
+        # the data is in another namespace: the relative IRIs of the rules are resolved with the copy's base
         two = _graph(EX + "two/", predicate="q", bind=False)
-        assert {t[1].value for t in rules.apply_rules(two, base=EX + "two/")} == {EX + "two/p"}
+        assert {t[1].value for t in rules.copy(base=EX + "two/").apply_rules(two)} == {EX + "two/p"}
         assert rules.base == EX + "one/" and len(rules.apply_rules(two)) == 0
 
-    def test_a_base_must_be_text(self):
-        with pytest.raises(TypeError, match="base"):
-            StarRuleSet(ANC).apply_rules(_graph(), base=5)
-
-    def test_init_ns_of_a_call_resolves_the_prefixes_of_a_goal_not_those_of_the_rules(self):
+    def test_the_prefixes_of_the_rule_set_resolve_the_prefixes_of_a_goal(self):
         rules = StarRuleSet(ANC)
         bare = _graph(bind=False)
-        assert len(rules.apply_rules(bare, prefixes={"zz": EX})) == 1
-        assert rules.plan(prefixes={"zz": EX}).strata
-        assert len(rules.materialize(bare, prefixes={"zz": EX}).inferred) == 1
-        assert len(list(rules.query("?x zz:anc ?y", bare, prefixes={"zz": EX}))) == 1
+        rules.prefixes = {"zz": EX}
+        assert len(rules.apply_rules(bare)) == 1
+        rules.prefixes = {"zz": EX}
+        assert rules.plan().strata
+        rules.prefixes = {"zz": EX}
+        assert len(rules.materialize(bare).inferred) == 1
+        rules.prefixes = {"zz": EX}
+        assert len(list(rules.query("?x zz:anc ?y", bare))) == 1
 
     def test_a_graph_given_at_creation_supplies_the_prefixes_plan_and_every_run_use(self):
         assert StarRuleSet(UNDECLARED, data_graph=_graph()).plan().strata
@@ -133,7 +135,8 @@ class TestOverrides:
         rules = StarRuleSet(WITH_IMPORT)
         with pytest.raises(Exception, match="not resolved"):
             rules.plan()
-        assert len([r for s in rules.plan(imports_loader=as_test_loader(lambda iri: ANC)).strata for r in s.general]) == 2
+        rules.imports_loader = as_test_loader(lambda iri: ANC)
+        assert len([r for s in rules.plan().strata for r in s.general]) == 2
 
     def test_shapes_stays_on_apply_rules_only(self):
         rules = StarRuleSet(ANC)

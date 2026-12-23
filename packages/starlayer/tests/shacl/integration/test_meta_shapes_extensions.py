@@ -45,7 +45,8 @@ def _validate(data_ttl: str, shapes_ttl: str, **kwargs):
     # meta_shacl is off by default (a development-time check); these tests are about it
     kwargs.setdefault("meta_shacl", True)
     # a bad shapes graph is refused when the processor is built, so the options the meta check reads are bound there too
-    processor = StarShaclProcessor(shacl_graph=shapes, meta_shacl=kwargs["meta_shacl"])
+    follow_imports = kwargs.pop("follow_imports", True)
+    processor = StarShaclProcessor(shacl_graph=shapes, meta_shacl=kwargs["meta_shacl"], follow_imports=follow_imports)
     return processor.validate(data_graph=data, **kwargs)
 
 

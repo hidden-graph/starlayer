@@ -717,8 +717,10 @@ def test_a_processor_reads_the_values_under_its_entailment_regime() -> None:
     assert not plain.select_widgets(**call)[_key(EX.label)].value_widgets  # no ex:label value without entailment
     assert [v.value for v in entailed.select_widgets(**call)[_key(EX.label)].value_widgets] == ["L"]
     # a call's entailment replaces the constructor's
-    assert [v.value for v in plain.select_widgets(entailment=ENTAILMENT.RDFS, **call)[_key(EX.label)].value_widgets] == ["L"]
-    assert not entailed.select_widgets(entailment=None, **call)[_key(EX.label)].value_widgets
+    plain.entailment = ENTAILMENT.RDFS
+    assert [v.value for v in plain.select_widgets(**call)[_key(EX.label)].value_widgets] == ["L"]
+    entailed.entailment = None
+    assert not entailed.select_widgets(**call)[_key(EX.label)].value_widgets
 
 
 def test_paths_that_are_equal_are_one_field_whatever_their_blank_nodes_are() -> None:

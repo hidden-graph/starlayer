@@ -89,10 +89,12 @@ def test_the_processor_entailment_applies_to_forms_and_none_switches_it_off():
     on = proc.build_form(EX.S)
     on.load_data(EX.x)
     assert on.data.field(EX.special) is not None
-    off = proc.build_form(EX.S, entailment=None)
+    proc.entailment = None
+    off = proc.build_form(EX.S)
     off.load_data(EX.x)
     assert off.data.field(EX.special) is None
-    again = proc.build_form(EX.S, entailment=RDFS)
+    proc.entailment = RDFS
+    again = proc.build_form(EX.S)
     again.load_data(EX.x)
     assert again.data.field(EX.special) is not None
     bare = StarShaclProcessor(shacl_graph=g(SHAPES), data_graph=g(DATA)).build_form(EX.S)

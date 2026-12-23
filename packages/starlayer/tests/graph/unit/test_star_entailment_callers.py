@@ -112,17 +112,19 @@ class TestSharedCopies:
         assert len(builds) == 1
 
 
-class TestPerCallReplacement:
-    def test_a_run_object_replaces_the_bound_one_as_a_whole(self):
+class TestTheObjectsEntailmentIsItsOwn:
+    def test_another_object_replaces_the_bound_one_as_a_whole_and_a_call_cannot(self):
         ont = StarGraph()
         ont.add((n("Dog"), SUB, n("Animal")))
         data = StarGraph()
         data.add((n("rex"), TYPE, n("Dog")))
         q = StarQuery(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert rows(q.query(data)) == {EX + "rex"}
-        assert rows(q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == set()  # the bound ont_graph does not fall through
-        assert rows(q.query(data, entailment=ENTAILMENT.RDFS)) == set()
+        assert rows(q.copy(entailment=StarEntailment(ENTAILMENT.RDFS)).query(data)) == set()  # the bound ont_graph does not fall through
+        assert rows(q.copy(entailment=ENTAILMENT.RDFS).query(data)) == set()
         assert rows(q.query(data)) == {EX + "rex"}  # and the bound one is unchanged
+        with pytest.raises(TypeError, match="entailment"):
+            q.query(data, entailment=ENTAILMENT.RDFS)
 
     def test_the_bound_loader_does_not_fall_through_either(self):
         data = StarGraph()
@@ -132,12 +134,12 @@ class TestPerCallReplacement:
         q = StarQuery("ASK {}", entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(_ontology)))
         q.query(data)
         with pytest.raises(ExecutionError) as caught:
-            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+            q.copy(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).query(data)
         assert caught.value.kind == "import"
         data.imports_loader = as_test_loader(_ontology)  # the data graph's loader is not the ontology's (#226: the loaders never fall back to each other)
         ont.imports_loader = as_test_loader(_ontology)
         with pytest.raises(ExecutionError):
-            q.query(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+            q.copy(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).query(data)
 
 
 class TestImports:

@@ -36,9 +36,7 @@ from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_found, write_used
 
-_OVERRIDABLE = frozenset({"prefixes", "initBindings", "entailment", "base", "custom_functions", "custom_aggregate_functions"})
-_CHECK_OVERRIDABLE = frozenset({"prefixes", "base", "custom_functions", "custom_aggregate_functions"})
-_UPDATE_OVERRIDABLE = frozenset({"prefixes", "initBindings", "base", "custom_functions", "custom_aggregate_functions"})
+_NOT_GIVEN: Any = object()  # ``initBindings`` of a call: omitted means the bound one (``None`` is a real value)
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
 _READ_ONLY = ("text", "base", "is_update", "found_prefixes")
@@ -127,7 +125,7 @@ class StarQuery:
                 when the graph or the defaults do, and those found in ``data_graph`` are also written into an internal set (as the text's ``PREFIX`` lines are; a shared set is not changed, the defaults are never written); a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
-            entailment: What to apply on every :meth:`query` call, unless overridden per call: a ``StarEntailment`` or the shorthand
+            entailment: What to apply on every :meth:`query` call (a call takes no other): a ``StarEntailment`` or the shorthand
                 for one (a regime or an iterable of regimes), as for ``StarGraph.query()``. Every other entailment setting
                 (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``follow_imports``) lives on the object,
                 which is held by reference: changing it changes this query, and runs sharing it share its kept copy. The triples of its ``ont_graph``
@@ -322,25 +320,22 @@ class StarQuery:
             return self.entailment.to_dict()
         return sorted(resolve(self.entailment).regimes)
 
-    def query(self, data_graph: Any = None, **overrides: Any) -> Any:
+    def query(self, data_graph: Any = None, *, initBindings: Any = _NOT_GIVEN) -> Any:
         """Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.
 
-        Any option bound at construction can be overridden for just this
-        one call via ``**overrides`` - the bound value itself is never
-        changed.
+        Every setting is the object's own (``prefixes``, ``base``, ``entailment``, ``custom_functions``, ``custom_aggregate_functions``, ``data_graph``):
+        to run with others, assign the property or make a ``copy(...)`` with the change. Naming one here is a ``TypeError``.
 
         Args:
             data_graph: The graph to query for this call only, the bound graph
                 being kept; omit it to use the graph bound at construction.
                 A ``StarGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``prefixes``/``initBindings``/``entailment``/``base``/``custom_functions``/
-                ``custom_aggregate_functions``, overriding the bound value (or ``StarGraph.query()``'s own default) for this
-                call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
+            initBindings: The initial bindings for this call only, replacing the bound ones.
 
         Returns:
             Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
-            DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then ``prefixes`` of the call or the bound set). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
+            DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then the object's ``prefixes``). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
         """
         if self._is_update:
             raise _wrong_method("query", "update")
@@ -351,10 +346,8 @@ class StarQuery:
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        unknown = sorted(set(overrides) - _OVERRIDABLE)
-        if unknown:
-            raise TypeError(f"StarQuery.query() got unexpected option(s): {', '.join(unknown)}")
-        kwargs.update(overrides)
+        if initBindings is not _NOT_GIVEN:
+            kwargs["initBindings"] = initBindings
 
         if data_graph is None:
             data_graph = self.data_graph
@@ -385,25 +378,17 @@ class StarQuery:
         write_used(data_graph, self._text_used, self._text_prefixes, kwargs["prefixes"])  # only now the run succeeded
         return result
 
-    def check(self, **overrides: Any) -> Any:
+    def check(self) -> Any:
         """``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
 
-        The prefixes that count as declared are the ones the object was created with (``found_prefixes``), with ``prefixes`` replacing the bound one for this call.
-
-        Args:
-            **overrides: Any of ``prefixes``/``base``/``custom_functions``/``custom_aggregate_functions``, replacing the bound value for this
-                call only. Any other name raises ``TypeError``.
+        The prefixes that count as declared are the ones the object was created with (``found_prefixes``).
         """
-        unknown = sorted(set(overrides) - _CHECK_OVERRIDABLE)
-        if unknown:
-            raise TypeError(f"StarQuery.check() got unexpected option(s): {', '.join(unknown)}")
         kwargs: dict[str, Any] = dict(
             prefixes=self.prefixes,
             base=self._base,
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        kwargs.update(overrides)
         from starlayer.sparql.check import check_query
 
         return check_query(
@@ -414,21 +399,17 @@ class StarQuery:
             base=kwargs["base"],
         )
 
-    def update(self, data_graph: Any = None, **overrides: Any) -> None:
+    def update(self, data_graph: Any = None, *, initBindings: Any = _NOT_GIVEN) -> None:
         """Run the bound SPARQL Update text on ``data_graph``, changing it. Query text raises ``ExecutionError`` (kind
         ``"unsupported"``) naming :meth:`query`.
 
         Args:
             data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
                 ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
-            **overrides: Any of ``prefixes``/``initBindings``/``base``/``custom_functions``/``custom_aggregate_functions``, the options
-                ``StarGraph.update()`` takes, replacing the bound value for this call only. Any other name raises ``TypeError``.
+            initBindings: The initial bindings for this call only, replacing the bound ones. Every other setting is the object's own (``TypeError`` when named).
         """
         if not self._is_update:
             raise _wrong_method("update", "query")
-        unknown = sorted(set(overrides) - _UPDATE_OVERRIDABLE)
-        if unknown:
-            raise TypeError(f"StarQuery.update() got unexpected option(s): {', '.join(unknown)}")
         kwargs: dict[str, Any] = dict(
             prefixes=self.prefixes,
             initBindings=self.initBindings,
@@ -436,7 +417,8 @@ class StarQuery:
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        kwargs.update(overrides)
+        if initBindings is not _NOT_GIVEN:
+            kwargs["initBindings"] = initBindings
         if data_graph is None:
             data_graph = self.data_graph
         if data_graph is None:

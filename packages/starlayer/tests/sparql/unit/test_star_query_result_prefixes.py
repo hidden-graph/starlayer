@@ -67,10 +67,11 @@ def test_changing_an_internal_set_later_does_not_change_an_existing_result():
     assert json.loads(result.to_json(prefix_map=True))["prefixes"] == {"p": PEOPLE}
 
 
-def test_a_per_call_override_replaces_the_set_for_the_call():
+def test_an_assigned_set_replaces_the_bound_one():
     query = StarQuery(SELECT, prefixes={"p": PEOPLE})
-    assert column(query.query(people(), prefixes={"z": PEOPLE})) == ["z:bob"]
     assert column(query.query(people())) == ["p:bob"]
+    query.prefixes = {"z": PEOPLE}
+    assert column(query.query(people())) == ["z:bob"]
 
 
 def test_the_texts_prefix_line_comes_before_the_set():

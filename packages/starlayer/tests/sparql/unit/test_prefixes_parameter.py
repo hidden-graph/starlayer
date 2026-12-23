@@ -60,7 +60,8 @@ class TestPerCallOverrides:
     def test_query_takes_prefixes_and_refuses_initNs(self):
         q = StarQuery(SELECT, prefixes={"ex": "http://other.example/"})
         assert list(q.query(_data())) == []
-        assert len(list(q.query(_data(), prefixes={"ex": EX}))) == 1
+        q.prefixes = {"ex": EX}
+        assert len(list(q.query(_data()))) == 1
         with pytest.raises(TypeError, match="initNs"):
             q.query(_data(), initNs={"ex": EX})
 
@@ -70,14 +71,22 @@ class TestPerCallOverrides:
         q.update(g)
         assert len(g) == 1
         g = _bare()
-        StarQuery("INSERT DATA { ex:a ex:p ex:b }", prefixes={"ex": "http://x/"}).update(g, prefixes={"ex": EX})
+        other = StarQuery("INSERT DATA { ex:a ex:p ex:b }", prefixes={"ex": "http://x/"})
+        other.update(g)
+        assert [t[0].value for t in g] == ["http://x/a"]
+        with pytest.raises(TypeError, match="prefixes"):
+            other.update(_bare(), prefixes={"ex": EX})
+        g = _bare()
+        other.prefixes = {"ex": EX}
+        other.update(g)
         assert [t[0].value for t in g] == [EX + "a"]
         with pytest.raises(TypeError, match="initNs"):
             q.update(_bare(), initNs={"ex": EX})
 
     def test_check_takes_prefixes_and_refuses_initNs(self):
         q = StarQuery(SELECT, prefixes={"ex": "urn:other:"})
-        assert not q.check(prefixes={"ex": EX}).problems
+        q.prefixes = {"ex": EX}
+        assert not q.check().problems
         with pytest.raises(TypeError, match="initNs"):
             q.check(initNs={"ex": EX})
 
@@ -85,11 +94,16 @@ class TestPerCallOverrides:
         rules = StarRuleSet(RULES, prefixes={"ex": EX})
         bare = _bare()
         bare.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="turtle")
-        assert len(rules.apply_rules(bare, prefixes={"ex": EX})) == 1
-        assert rules.plan(prefixes={"ex": EX}).strata
-        assert len(rules.materialize(bare, prefixes={"ex": EX}).inferred) == 1
-        assert len(list(rules.query("?x ex:q ?y", bare, prefixes={"ex": EX}))) == 1
-        assert not rules.check(prefixes={"ex": EX}).problems
+        rules.prefixes = {"ex": EX}
+        assert len(rules.apply_rules(bare)) == 1
+        rules.prefixes = {"ex": EX}
+        assert rules.plan().strata
+        rules.prefixes = {"ex": EX}
+        assert len(rules.materialize(bare).inferred) == 1
+        rules.prefixes = {"ex": EX}
+        assert len(list(rules.query("?x ex:q ?y", bare))) == 1
+        rules.prefixes = {"ex": EX}
+        assert not rules.check().problems
         for call in (rules.apply_rules, rules.materialize, rules.query):
             args = ("?x ex:q ?y", bare) if call == rules.query else (bare,)
             with pytest.raises(TypeError, match="initNs"):
@@ -169,7 +183,8 @@ class TestFoundPrefixes:
         g = StarGraph(prefixes={})
         g.parse(data="<http://graph.example/a> <http://graph.example/p> <http://graph.example/b> .", format="turtle")
         assert len(list(q.query(g))) == 1  # the found one is used
-        assert list(q.query(g, prefixes={"ex": EX})) == []  # the call's prefixes come before the found ones
+        q.prefixes = {"ex": EX}
+        assert list(q.query(g)) == []  # the call's prefixes come before the found ones
         assert list(StarQuery("PREFIX ex: <urn:x:> " + SELECT, prefixes={"ex": EX}, data_graph=graph).query(g)) == []  # the text's own line first
 
 
@@ -412,14 +427,15 @@ class TestCopyAndShowWithSets:
         assert "prefixes" in repr(make(_text(make, declared), prefixes={"zz": OTHER}))
         assert "prefixes" in repr(make(_text(make, declared), prefixes=StarPrefixSet()))
 
-    def test_check_uses_the_objects_prefixes_and_a_per_call_set_replaces_them_for_the_call(self):
+    def test_check_uses_the_objects_prefixes_and_an_assigned_set_replaces_them(self):
         q = StarQuery(SELECT, prefixes={"ex": OTHER})
         assert not q.check().problems
-        assert not q.check(prefixes=StarPrefixSet({"ex": EX})).problems
-        assert q.prefixes == {"ex": OTHER}
+        q.prefixes = StarPrefixSet({"ex": EX})
+        assert not q.check().problems
         rules = StarRuleSet(RULES, prefixes=StarPrefixSet({"ex": EX}))
         assert not rules.check().problems
-        assert len(list(q.query(_data(), prefixes=StarPrefixSet({"ex": EX})))) == 1
+        q.prefixes = StarPrefixSet({"ex": EX})
+        assert len(list(q.query(_data()))) == 1
 
 
 class TestFoundPrefixesAreUnchanged:

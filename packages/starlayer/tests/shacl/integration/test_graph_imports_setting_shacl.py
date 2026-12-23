@@ -79,17 +79,25 @@ def test_shapes_graph_without_loader_raises_and_follow_imports_false_skips():
     assert validate(data(), shapes_importing(), follow_imports=False).conforms  # nothing imported: no shape applies
 
 
-def test_call_overrides_the_processors_setting_for_that_call_only():
+def test_the_processors_settings_are_its_own_and_a_call_cannot_override_them():
     own, other = lib_shapes(), lib_shapes()
     processor = StarShaclProcessor(shapes_importing(), imports_loader=as_test_loader(own))
-    assert not processor.validate(data(), imports_loader=as_test_loader(other)).conforms
+    with pytest.raises(TypeError, match="imports_loader"):
+        processor.validate(data(), imports_loader=as_test_loader(other))
+    with pytest.raises(TypeError, match="follow_imports"):
+        processor.validate(data(), follow_imports=False)
+    processor.imports_loader = as_test_loader(other)  # assigning the property changes the processor
+    assert not processor.validate(data()).conforms
     assert other.calls == [LIB] and own.calls == [LIB]  # (the constructor asked its own loader once, to compile the shapes)
-    assert processor.validate(data(), follow_imports=False).conforms  # the call's flag beats the processor's loader
-    assert not processor.validate(data()).conforms  # and the processor's setting is back for the next call
+    processor.follow_imports = False
+    assert processor.validate(data()).conforms  # the flag beats the loader
+    processor.follow_imports = True
+    assert not processor.validate(data()).conforms
     skipping = StarShaclProcessor(shapes_importing(), imports_loader=as_test_loader(own), follow_imports=False)
     assert skipping.validate(data()).conforms
-    assert not skipping.validate(data(), follow_imports=True).conforms  # and the other way
-    assert skipping.follow_imports is False and skipping.imports_loader is as_test_loader(own)
+    skipping.follow_imports = True
+    assert not skipping.validate(data()).conforms  # and the other way
+    assert skipping.imports_loader is as_test_loader(own)
 
 
 def test_data_graph_is_resolved_too_when_it_follows_its_imports():
@@ -141,10 +149,12 @@ def test_processor_uses_its_own_setting_and_the_call_overrides_it():
     assert not processor.validate(data()).conforms
     bare = shapes_importing()
     p2 = StarShaclProcessor(bare)  # built without a loader: a call may still bring one (as before)
-    assert not p2.validate(data(), imports_loader=as_test_loader(lib_shapes())).conforms
+    p2.imports_loader = as_test_loader(lib_shapes())
+    assert not p2.validate(data()).conforms
     p3 = StarShaclProcessor(bare, imports_loader=as_test_loader(lib_shapes()))
     assert not p3.validate(data()).conforms
-    assert p3.validate(data(), follow_imports=False).conforms
+    p3.follow_imports = False
+    assert p3.validate(data()).conforms
     p4 = StarShaclProcessor(bare, entailment=StarEntailment(imports_loader=as_test_loader(lib_shapes())))  # the entailment's loader is the ontology's, never the shapes graph's
     with pytest.raises(ExecutionError):
         p4.validate(data())
@@ -192,7 +202,7 @@ def test_close_shape_resolves_the_shapes_graph_and_holds_the_imported_shapes():
     assert not any(True for _ in close_shape(shapes_importing(), EX.PersonShape, follow_imports=False).triples((EX.PersonShape, SH.targetClass, None)))  # not followed: the imported shape is not there
     processor = StarShaclProcessor(shapes_importing(), imports_loader=as_test_loader(lib_shapes()))
     assert any(True for _ in processor.close_shape(EX.PersonShape).triples((EX.PersonShape, SH.closed, None)))
-    assert any(True for _ in StarShaclProcessor(shapes_importing()).close_shape(EX.PersonShape, imports_loader=as_test_loader(lib_shapes())).triples((EX.PersonShape, SH.closed, None)))
+    assert any(True for _ in StarShaclProcessor(shapes_importing(), imports_loader=as_test_loader(lib_shapes())).close_shape(EX.PersonShape).triples((EX.PersonShape, SH.closed, None)))
 
 
 def test_select_widgets_resolves_the_shapes_graph():
@@ -241,7 +251,7 @@ def _dataset():
 def _build_form(shapes, **kw):
     from starlayer.shacl import build_form
 
-    return build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data(), entailment=ENTAILMENT.RDFS, **kw)
+    return build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data(), **kw)
 
 
 def _function_calls() -> dict:
@@ -272,7 +282,7 @@ PROCESSOR_CALLS = {
     "extract_subgraph": lambda p, **kw: p.extract_subgraph(data(), **kw),
     "select_widgets": lambda p, **kw: p.select_widgets(node_shape=EX.S, role="editor", **kw),
     "close_shape": lambda p, **kw: p.close_shape(EX.S, **kw),
-    "build_form": lambda p, **kw: p.build_form(EX.S, data_graph=data(), entailment=ENTAILMENT.RDFS, **kw),
+    "build_form": lambda p, **kw: p.build_form(EX.S, data_graph=data(), **kw),
 }
 
 
@@ -296,26 +306,31 @@ def test_a_function_that_reads_the_shapes_graph_takes_the_call_keywords(name):
 
 
 @pytest.mark.parametrize("name", sorted(PROCESSOR_CALLS))
-def test_a_processor_method_takes_the_call_keywords_and_they_replace_the_processors_for_that_call_only(name):
+def test_a_processor_method_uses_the_processors_own_settings_and_takes_no_call_keywords(name):
     call = PROCESSOR_CALLS[name]
     own, other = lib_shapes(), lib_shapes()
     processor = StarShaclProcessor(local_shapes(), imports_loader=as_test_loader(own))
     call(processor)
     assert LIB in own.calls  # the processor's own loader serves it
-    before = len(own.calls)
-    call(processor, imports_loader=as_test_loader(other))
-    assert other.calls == [LIB] and len(own.calls) == before  # the call's loader served this call, the processor's was not asked
+    for keyword, value in (("imports_loader", as_test_loader(other)), ("follow_imports", False), ("entailment", None)):
+        with pytest.raises(TypeError, match=keyword):
+            call(processor, **{keyword: value})
+    assert other.calls == []
+    processor.imports_loader = as_test_loader(other)  # the property is the way
     call(processor)
-    assert len(other.calls) == 1  # and the call's loader did not stay
+    assert other.calls == [LIB]
     call(StarShaclProcessor(local_shapes(), imports_loader=as_test_loader(_must_not_be_asked), follow_imports=False))  # the processor's own follow_imports=False
     unbound = StarShaclProcessor(local_shapes())  # follow_imports true, no loader
     with pytest.raises(ExecutionError) as caught:
         call(unbound)
     assert caught.value.unresolved == (LIB,)
-    call(unbound, follow_imports=False)
-    call(unbound, imports_loader=as_test_loader(lib_shapes()))
-    with pytest.raises(ExecutionError):  # the call can turn following on; with no loader that is the error
-        call(StarShaclProcessor(local_shapes(), follow_imports=False), follow_imports=True)
+    unbound.follow_imports = False
+    call(unbound)
+    unbound.follow_imports = True
+    unbound.imports_loader = as_test_loader(lib_shapes())
+    call(unbound)
+    with pytest.raises(ExecutionError):  # following on, with no loader, is the error
+        call(StarShaclProcessor(local_shapes(), follow_imports=True))
 
 
 def test_built_in_ontologies_need_no_loader_and_the_loader_is_not_asked_for_them():

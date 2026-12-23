@@ -671,8 +671,10 @@ class TestStarQueryOnOxGraph:
         g = _graph()
         q = StarQuery(_QUERY, entailment=ENTAILMENT.RDFS)
         assert _col(q.query(g)) == _alice()
-        assert list(q.query(g, entailment=None)) == []
-        assert _col(q.query(g, entailment=ENTAILMENT["OWL-RDF-Based"])) == _alice()
+        q.entailment = None
+        assert list(q.query(g)) == []
+        q.entailment = ENTAILMENT["OWL-RDF-Based"]
+        assert _col(q.query(g)) == _alice()
         assert _col(q.query(g)) == _alice()  # repeated, still bound
 
     def test_rdf_regime(self):

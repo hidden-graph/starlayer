@@ -130,15 +130,17 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
         # Deliberately broad: parametrized over every sht:Failure fixture in
         # the W3C suite, which fail via different pySHACL exception types.
         with pytest.raises(Exception):  # noqa: B017
-            validator.validate(data_graph=data_graph, meta_shacl=False, follow_imports=False)
+            validator.follow_imports = False
+            validator.validate(data_graph=data_graph, meta_shacl=False)
         return
 
     expected_graph = node_closure(entry.graph, expected)
     expected_report_node = find_report_node(expected_graph)
     extra_kwargs = _conformance_disallows_kwargs(expected_graph, expected_report_node)
 
+    validator.follow_imports = False
     result = validator.validate(
-        data_graph=data_graph, meta_shacl=False, follow_imports=False, **extra_kwargs
+        data_graph=data_graph, meta_shacl=False, **extra_kwargs
     )
 
     actual_report_node = find_report_node(result.report_graph)

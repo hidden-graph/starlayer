@@ -545,9 +545,12 @@ class TestBoundDataGraphAndEntailment:
 
     def test_entailment_passed_per_call_is_accepted_by_validate_target_nodes_and_evaluate(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
-        assert schema.validate(entailment=None).conforms is True
-        assert tuple(schema.target_nodes(shape=EX.PersonShape, entailment=None)) == (EX.alice,)
-        schema.evaluate(entailment=None)  # accepted (it was a TypeError before)
+        schema.entailment = None
+        assert schema.validate().conforms is True
+        schema.entailment = None
+        assert tuple(schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
+        schema.entailment = None
+        schema.evaluate()  # accepted (it was a TypeError before)
 
     def test_validate_each_falls_back_to_bound_data_graph(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=dataset_of([self._data(name_present=True)]))
@@ -579,9 +582,11 @@ class TestInputsAndHelpers:
     def test_the_schema_accepts_entailment_per_call_and_refuses_an_unknown_keyword(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._graph(self.SHAPES))
         empty = self._graph("@prefix ex: <http://example.org/> .")
-        assert schema.validate(data_graph=empty, entailment=None).conforms  # the per-call regime: see test_processor_entailment_override.py
+        schema.entailment = None
+        assert schema.validate(data_graph=empty).conforms  # the per-call regime: see test_processor_entailment_override.py
         with pytest.raises(ExecutionError, match="Unsupported entailment regime") as info:
-            schema.validate(data_graph=empty, entailment="x")
+            schema.entailment = "x"
+            schema.validate(data_graph=empty)
         assert info.value.kind == "unsupported"
         with pytest.raises(TypeError):
             schema.validate(data_graph=empty, inferrence=None)

@@ -110,21 +110,25 @@ class TestOptionsBoundAndOverridden:
         ont = _animals()
         bound = StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert len(bound.apply_rules(data)) == 1  # rex is an ex:Animal only through the ontology
-        assert len(bound.apply_rules(data, entailment=StarEntailment(ENTAILMENT.RDFS))) == 0  # a call's object replaces the bound one as a whole: no ontology
-        assert len(StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS).apply_rules(data, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))) == 1
+        assert len(bound.copy(entailment=StarEntailment(ENTAILMENT.RDFS)).apply_rules(data)) == 0  # another object replaces the bound one as a whole: no ontology
+        assert len(StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).apply_rules(data)) == 1
         assert len(bound.query("ex:rex ex:seen ?v", data)) == 1
         assert bound.materialize(data).query("ex:rex ex:seen ?v")
 
-    def test_a_call_object_replaces_the_bound_one_as_a_whole(self):
+    def test_an_assigned_object_replaces_the_bound_one_as_a_whole_and_a_call_cannot(self):
         mine = StarEntailment(ENTAILMENT.RDFS, cache="drop")
         rules = StarRuleSet(SEEN, entailment=mine)
         g = _animals()
         rules.apply_rules(g)
         assert _entries(g, mine) == 0
         other = StarEntailment(ENTAILMENT.RDFS, cache="auto")
-        rules.apply_rules(g, entailment=other)
+        with pytest.raises(TypeError, match="entailment"):
+            rules.apply_rules(g, entailment=other)
+        assert _entries(g, other) == 0
+        assert rules.copy(entailment=other).apply_rules(g) is not None
         assert _entries(g, other) == 1 and _entries(g, mine) == 0 and rules.entailment is mine
-        assert len(rules.apply_rules(g, entailment=None)) == 0  # None: no regime, and none of the bound object's settings
+        rules.entailment = None
+        assert len(rules.apply_rules(g)) == 0  # None: no regime, and none of the bound object's settings
 
     def test_a_bad_setting_is_refused_when_the_object_is_made(self):
         with pytest.raises(ValueError, match="Unsupported engine 'bogus'"):
@@ -145,7 +149,8 @@ class TestOptionsBoundAndOverridden:
         with pytest.raises(TypeError, match="follow_imports"):
             rules.follow_imports = 1
         with pytest.raises(TypeError, match="follow_imports"):
-            rules.apply_rules(_animals(), follow_imports="no")
+            rules.follow_imports = "no"
+            rules.apply_rules(_animals())
 
     def test_engine_and_timeout_are_accepted_with_owl_direct(self):
         pytest.importorskip("starlayer_reasoning")
@@ -194,13 +199,16 @@ class TestTheKeptCopy:
         g = _animals()
         rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
         dropping, keeping = StarEntailment(ENTAILMENT.RDFS, cache="drop"), StarEntailment(ENTAILMENT.RDFS, cache="no-refresh")
-        rules.apply_rules(g, entailment=dropping)
-        rules.apply_rules(g, entailment=dropping)
+        rules.entailment = dropping
+        rules.apply_rules(g)
+        rules.apply_rules(g)
         assert len(builds) == 2 and _entries(g, dropping) == 0
-        assert len(rules.apply_rules(g, entailment=keeping)) == 1 and len(builds) == 3 and _entries(g, keeping) == 1
+        rules.entailment = keeping
+        assert len(rules.apply_rules(g)) == 1 and len(builds) == 3 and _entries(g, keeping) == 1
         g.add((n("tom"), RDF_TYPE, n("Dog")))
-        assert len(rules.apply_rules(g, entailment=keeping)) == 1  # the kept closure: tom is not in it
+        assert len(rules.apply_rules(g)) == 1  # the kept closure: tom is not in it
         assert len(builds) == 3
+        rules.entailment = ENTAILMENT.RDFS
         assert len(rules.apply_rules(g)) == 2 and len(builds) == 4  # "auto" sees the write
 
     def test_a_materialization_refreshes_on_the_same_view_and_is_stale_after_an_ontology_write(self, builds):
@@ -240,7 +248,8 @@ class TestImportsThroughTheRuleSetsLoader:
         assert (RULE_IMPORT, "rules") in asked and (EX + "lib", "graph") not in asked  # #226: the data graph's import is the graph's own
         assert graph_asked == [EX + "lib"]
         mine = []
-        rules.apply_rules(g, imports_loader=as_test_loader(lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri))))
+        rules.imports_loader = as_test_loader(lambda iri, **_: mine.append(iri) or (SEEN if iri.value == RULE_IMPORT else _lib(iri)))
+        rules.apply_rules(g)
         assert all(m.value != EX + "lib" for m in mine)  # the call's loader never serves the data graph's import
 
     def test_an_import_of_the_data_graph_is_resolved_only_when_the_graph_follows_its_imports(self):
@@ -251,7 +260,9 @@ class TestImportsThroughTheRuleSetsLoader:
             rules.apply_rules(g)
         assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
         with pytest.raises(ExecutionError):  # neither the object's follow_imports=False nor the rule set's skips the data graph's imports
-            rules.apply_rules(g, entailment=StarEntailment(follow_imports=False), follow_imports=False)
+            rules.follow_imports = False
+            rules.entailment = StarEntailment(follow_imports=False)
+            rules.apply_rules(g)
         g.follow_imports = False
         assert len(rules.apply_rules(g)) == 0
 
@@ -265,9 +276,10 @@ class TestImportsThroughTheRuleSetsLoader:
         ontology_asked: list = []
         rules_asked: list = []
         with pytest.raises(ExecutionError) as caught:
+            rules.imports_loader = as_test_loader(lambda iri, **_: rules_asked.append(iri.value))
+            rules.entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(lambda iri, **_: ontology_asked.append(iri.value)))
             rules.apply_rules(
-                g, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(lambda iri, **_: ontology_asked.append(iri.value))),  # resolves nothing
-                imports_loader=as_test_loader(lambda iri, **_: rules_asked.append(iri.value)),  # nor does this
+                g,  # nor does this
             )
         error = caught.value
         assert error.kind == "import"

@@ -99,17 +99,21 @@ def test_a_changed_setting_of_the_shared_object_reaches_the_processor_that_holds
 # ---- a call's object replaces the processor's as a whole -------------------------------------------------------------------------
 
 
-def test_a_call_object_replaces_the_processors_as_a_whole(builds):
+def test_an_assigned_object_replaces_the_processors_as_a_whole(builds):
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
     shapes = g("ex:SA a sh:NodeShape ; sh:targetClass ex:Agent ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     p = StarShaclProcessor(shapes, entailment=StarEntailment(OWL_RL, ont_graph=ont))
     d = data()
     pytest.importorskip("owlrl")
     assert violations(p.validate(d)) == 2  # agents through the processor's ontology graph
-    assert violations(p.validate(d, entailment=OWL_RL)) == 0  # the call's object has none: the ontology graph is not borrowed
-    assert violations(p.validate(d, entailment=StarEntailment(OWL_RL, ont_graph=ont))) == 2
-    assert violations(p.validate(d, entailment=None)) == 0  # None: no regime and none of the object's settings
-    assert p.entailment.ont_graph is ont  # the processor's own object is as it was
+    p.entailment = OWL_RL
+    assert violations(p.validate(d)) == 0  # the assigned object has none: the ontology graph is not borrowed
+    p.entailment = StarEntailment(OWL_RL, ont_graph=ont)
+    assert violations(p.validate(d)) == 2
+    p.entailment = None
+    assert violations(p.validate(d)) == 0  # None: no regime and none of the object's settings
+    with pytest.raises(TypeError, match="entailment"):
+        p.validate(d, entailment=OWL_RL)  # a call brings none
 
 
 def test_the_shapes_imports_settings_belong_to_the_processor_and_a_call_object_never_carries_them():
@@ -122,8 +126,10 @@ def test_the_shapes_imports_settings_belong_to_the_processor_and_a_call_object_n
 
     p = StarShaclProcessor(shapes, imports_loader=as_test_loader(loader))
     assert p.validate(data()).conforms is not None and seen == [EX + "mod"]
-    assert p.validate(data(), entailment=StarEntailment(ENTAILMENT.RDFS)).conforms is not None  # the call's object does not touch the processor's loader
-    assert p.validate(data(), follow_imports=False).conforms is not None
+    p.entailment = StarEntailment(ENTAILMENT.RDFS)
+    assert p.validate(data()).conforms is not None  # the call's object does not touch the processor's loader
+    p.follow_imports = False
+    assert p.validate(data()).conforms is not None
     ontology_only = StarShaclProcessor(shapes, entailment=StarEntailment(imports_loader=as_test_loader(loader)))
     with pytest.raises(Exception, match="owl:imports"):
         ontology_only.validate(data())  # the entailment's loader is the ontology's, so the shapes graph's import is unresolved
