@@ -12,6 +12,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarDataset, StarGraph
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -215,7 +216,7 @@ def test_a_graph_that_does_not_follow_its_imports_reads_and_checks_none_of_them(
     from starlayer.graph import ENTAILMENT
 
     g = importing(n("missing"))  # follow_imports is False by default: no loader needed, nothing raised
-    assert g.infer(ENTAILMENT.RDFS, mode="delta") is not None
+    assert entail(g, ENTAILMENT.RDFS).infer(mode="delta") is not None
     assert g.query("ASK { ?s ?p ?o }").askAnswer
 
 
@@ -353,11 +354,11 @@ def test_the_graph_value_decides_for_the_data_graph():
     unset = StarEntailment(ENTAILMENT.RDFS)
     following = importing(n("missing"), follow_imports=True)
     with pytest.raises(ExecutionError) as e:
-        following.infer(unset, mode="delta")
+        entail(following, unset).infer(mode="delta")
     assert e.value.kind == "import"
-    assert importing(n("missing")).infer(unset, mode="delta") is not None  # a graph that does not follow reads nothing
+    assert entail(importing(n("missing")), unset).infer(mode="delta") is not None  # a graph that does not follow reads nothing
     following.follow_imports = False
-    assert following.infer(unset, mode="delta") is not None  # nothing is loaded or checked
+    assert entail(following, unset).infer(mode="delta") is not None  # nothing is loaded or checked
 
 
 def test_the_entailment_objects_import_settings_never_reach_the_data_graph():
@@ -365,11 +366,11 @@ def test_the_entailment_objects_import_settings_never_reach_the_data_graph():
 
     skip = StarEntailment(ENTAILMENT.RDFS, follow_imports=False)
     with pytest.raises(ExecutionError) as e:
-        importing(n("missing"), follow_imports=True).infer(skip, mode="delta")  # the object's follow_imports=False does not skip them
+        entail(importing(n("missing"), follow_imports=True), skip).infer(mode="delta")  # the object's follow_imports=False does not skip them
     assert e.value.kind == "import"
     loader, other = lib(), lib()
     g = importing(n("lib"), imports_loader=as_test_loader(loader), follow_imports=True)
-    assert g.infer(StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(other)), mode="delta") is not None
+    assert entail(g, StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(other))).infer(mode="delta") is not None
     assert loader.calls == [n("lib")] and other.calls == []
 
 

@@ -7,6 +7,7 @@ import pytest
 from starlayer.errors import FormatError
 from starlayer.sparql import sparql_to_tree, tree_to_sparql
 from starlayer.sparql.parse_sparql import parse_sparql
+from tests.support.entailment import entail
 
 
 def _resolved(base, ref):
@@ -124,7 +125,7 @@ def test_entailment_rewrite_of_very_deep_nesting_is_a_nesting_error():
     depth = 400
     text = "SELECT * WHERE { " + "{ " * depth + "?s a ?c" + " }" * depth + " }"
     try:
-        StarGraph().query(text, entailment=ENTAILMENT["RDFS"])
+        entail(StarGraph(), ENTAILMENT["RDFS"]).query(text)
     except ExecutionError as e:
         assert e.kind == "limit"
     except Exception as e:  # a parse-depth limit is an acceptable clean error too

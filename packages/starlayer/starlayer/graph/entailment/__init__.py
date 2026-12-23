@@ -1,7 +1,6 @@
 """Canonical entailment regime IRIs, from the SPARQL 1.2 Entailment Regimes
 spec (https://www.w3.org/TR/sparql12-entailment/) - fetched directly, not
-invented. These are the values both ``infer()``'s ``entailment=`` and
-``query()``'s own ``entailment=`` accept, and the same IRIs a SHACL shapes
+invented. These are the values a graph's ``entailment`` (and a ``StarEntailment``) accepts, and the same IRIs a SHACL shapes
 graph's own ``sh:entailment`` triples carry (see
 ``starlayer.shacl.engine.entailment``), so every layer speaks one vocabulary with
 no separate translation table in between.

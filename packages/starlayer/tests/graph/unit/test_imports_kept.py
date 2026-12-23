@@ -7,6 +7,7 @@ import pyoxigraph as ox
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.shacl import StarShaclProcessor
 from tests.support.loaders import FakeLoader
+from tests.support.entailment import entail
 
 OWL = "http://www.w3.org/2002/07/owl#"
 EX = "http://example.org/"
@@ -57,13 +58,13 @@ def test_an_ontology_keeps_its_imports_across_writes_until_refresh_imports():
     data.parse(data=f"<{EX}x> a <{EX}Manager> .", format="turtle")
     entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=loader)
     ask = f"ASK {{ ?s a <{EX}Employee> }}"
-    assert data.query(ask, entailment=entailment).askAnswer
+    assert entail(data, entailment).query(ask).askAnswer
     assert calls == ["onto"]
     ontology.add(TRIPLE)
-    assert data.query(ask, entailment=entailment).askAnswer  # the imported document is still part of it
+    assert entail(data, entailment).query(ask).askAnswer  # the imported document is still part of it
     assert calls == ["onto"]
     assert entailment.refresh_imports() is entailment
-    data.query(ask, entailment=entailment)
+    entail(data, entailment).query(ask)
     assert calls == ["onto", "onto"]
 
 

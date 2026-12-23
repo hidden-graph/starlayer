@@ -24,6 +24,7 @@ from starlayer.shacl import (
     validate,
 )
 from starlayer.sparql import StarRuleSet
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -109,10 +110,10 @@ def test_with_follow_imports_false_no_import_is_loaded_even_with_a_regime(regime
         raise OSError("down")
 
     g = turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", imports_loader=as_test_loader(boom if loader == "raises" else None))
-    assert not g.query(ASK_GHOST, entailment=regime).askAnswer
+    assert not entail(g, regime).query(ASK_GHOST).askAnswer
     shapes = turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Mammal .")
     assert validate(g, shapes, entailment=regime).conforms
-    assert len(g.infer(entailment=regime or ENTAILMENT.RDFS, mode="delta")) >= 0
+    assert len(entail(g, regime or ENTAILMENT.RDFS).infer(mode="delta")) >= 0
     assert StarRuleSet("RULE { ?x a <http://example.org/Seen> } WHERE { ?x a <http://example.org/Mammal> }", entailment=regime).apply_rules(data_graph=g) is not None
     assert calls == []
 
@@ -207,11 +208,11 @@ def test_sparql_rules_and_shacl_rules_read_the_imports():
 
 def test_infer_and_apply_rules_read_the_copy_but_never_return_imported_triples():
     g = following("ex:myCat a ex:Cat .", via=Loader({"lib": doc("lib", "ex:Cat rdfs:subClassOf ex:Mammal . ex:ghost a ex:Marker .")}))
-    closed = g.infer(entailment=ENTAILMENT.RDFS)
+    closed = entail(g, ENTAILMENT.RDFS).infer()
     triples = set(closed.triples((None, None, None)))
     assert (n("myCat"), RDF_TYPE, n("Mammal")) in triples  # entailed from the imported subclass axiom
     assert (n("ghost"), RDF_TYPE, n("Marker")) not in triples and (n("Cat"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf"), n("Mammal")) not in triples
-    delta = set(g.infer(entailment=ENTAILMENT.RDFS, mode="delta").triples((None, None, None)))
+    delta = set(entail(g, ENTAILMENT.RDFS).infer(mode="delta").triples((None, None, None)))
     assert (n("ghost"), RDF_TYPE, n("Marker")) not in delta
     rules = StarRuleSet("RULE { ?x <http://example.org/seen> ?x } WHERE { ?x a <http://example.org/Marker> }")
     out = set(g.apply_rules(rules, mode="full").triples((None, None, None)))
@@ -432,8 +433,8 @@ def test_a_graph_that_follows_and_one_that_does_not_share_a_store_without_mixing
         assert on.query(ASK_GHOST).askAnswer and not off.query(ASK_GHOST).askAnswer
     assert not ds.query(ASK_GHOST).askAnswer  # the dataset itself does not follow
     with_entailment = StarEntailment(ENTAILMENT.RDFS)
-    assert on.query(ASK_GHOST, entailment=with_entailment).askAnswer and not off.query(ASK_GHOST, entailment=with_entailment).askAnswer
-    assert on.query(ASK_GHOST, entailment=with_entailment).askAnswer and not off.query(ASK_GHOST, entailment=with_entailment).askAnswer
+    assert entail(on, with_entailment).query(ASK_GHOST).askAnswer and not entail(off, with_entailment).query(ASK_GHOST).askAnswer
+    assert entail(on, with_entailment).query(ASK_GHOST).askAnswer and not entail(off, with_entailment).query(ASK_GHOST).askAnswer
 
 
 # ---- the entailment object cannot reach the data graph ---------------------------------------------------------------------
@@ -442,10 +443,10 @@ def test_entailment_settings_do_not_affect_the_data_graphs_imports():
     own, other = lib_loader(), lib_loader()
     g = following(via=own)
     for ent in (StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(other)), StarEntailment(ENTAILMENT.RDFS, follow_imports=False)):
-        assert g.query(ASK_GHOST, entailment=ent).askAnswer
+        assert entail(g, ent).query(ASK_GHOST).askAnswer
     assert other.calls == []
     plain = turtle(f"<{EX}data> owl:imports <{EX}lib> .", imports_loader=as_test_loader(own))
-    assert not plain.query(ASK_GHOST, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(other))).askAnswer
+    assert not entail(plain, StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(other))).query(ASK_GHOST).askAnswer
     assert other.calls == []
 
 
@@ -456,14 +457,14 @@ def test_the_entailments_follow_imports_governs_the_ontologys_imports_with_the_e
     mine = Loader({"lib": doc("lib", "ex:Dog rdfs:subClassOf ex:Animal .")})
     data = turtle("ex:rex a ex:Dog .")
     ask = f"ASK {{ <{EX}rex> a <{EX}Animal> }}"
-    assert data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(mine))).askAnswer
+    assert entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(mine))).query(ask).askAnswer
     assert mine.calls == ["lib"] and own.calls == []
     with pytest.raises(ExecutionError):
-        data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))  # no loader on the object: not the ontology graph's own)
-    assert not data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).askAnswer  # not followed: not read, no loader needed
+        entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).query(ask)  # no loader on the object: not the ontology graph's own)
+    assert not entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).query(ask).askAnswer  # not followed: not read, no loader needed
     ont.follow_imports = False  # the ontology graph's own flag is not read either
     with pytest.raises(ExecutionError):
-        data.query(ask, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+        entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).query(ask)
 
 
 def test_the_kept_entailed_copy_follows_the_graphs_resolved_copy():

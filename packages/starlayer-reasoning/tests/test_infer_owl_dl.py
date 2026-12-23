@@ -29,6 +29,7 @@ import pytest
 from reasoning_kinds import raises_kind
 from starlayer.graph import RDF, Namespace, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
+from tests.support.entailment import entail
 
 try:
     import owlready2  # noqa: F401
@@ -79,17 +80,17 @@ class TestOwlDlDisjunctiveEntailment:
         # so the entailment=ENTAILMENT['OWL-Direct'] result below isn't redundant with it.
         pytest.importorskip("owlrl")
         g = self._disjunctive_graph()
-        closed = g.infer(entailment=ENTAILMENT['OWL-RDF-Based'])
+        closed = entail(g, ENTAILMENT['OWL-RDF-Based']).infer()
         assert (EX.alice, RDF.type, EX.Woman) not in closed
 
     def test_owl_dl_derives_the_disjunctive_entailment(self):
         g = self._disjunctive_graph()
-        closed = g.infer(entailment=ENTAILMENT['OWL-Direct'])
+        closed = entail(g, ENTAILMENT['OWL-Direct']).infer()
         assert (EX.alice, RDF.type, EX.Woman) in closed
 
     def test_delta_contains_just_the_new_fact(self):
         g = self._disjunctive_graph()
-        delta = g.infer(entailment=ENTAILMENT['OWL-Direct'], mode="delta")
+        delta = entail(g, ENTAILMENT['OWL-Direct']).infer(mode="delta")
         assert (EX.alice, RDF.type, EX.Woman) in delta
         # the originally-asserted facts are not repeated in delta
         assert (EX.alice, RDF.type, EX.Person) not in delta
@@ -97,7 +98,7 @@ class TestOwlDlDisjunctiveEntailment:
     def test_original_graph_untouched_by_mode_full(self):
         g = self._disjunctive_graph()
         before_count = len(g)
-        g.infer(entailment=ENTAILMENT['OWL-Direct'], mode="full")
+        entail(g, ENTAILMENT['OWL-Direct']).infer(mode="full")
         assert len(g) == before_count
 
 
@@ -121,7 +122,7 @@ class TestOwlDlSubClassClosure:
             ex:Employee rdfs:subClassOf ex:Person .
             ex:alice a ex:Manager .
         """, format="turtle")
-        closed = g.infer(entailment=ENTAILMENT['OWL-Direct'])
+        closed = entail(g, ENTAILMENT['OWL-Direct']).infer()
         assert (EX.alice, RDF.type, EX.Employee) in closed
         assert (EX.alice, RDF.type, EX.Person) in closed
 
@@ -139,7 +140,7 @@ class TestOwlDlInconsistency:
             ex:bob a ex:Man, ex:Woman .
         """, format="turtle")
         with raises_kind('inconsistent'):
-            g.infer(entailment=ENTAILMENT['OWL-Direct'])
+            entail(g, ENTAILMENT['OWL-Direct']).infer()
 
     def test_consistent_ontology_does_not_raise(self):
         g = StarGraph()
@@ -150,7 +151,7 @@ class TestOwlDlInconsistency:
             ex:Man owl:disjointWith ex:Woman .
             ex:bob a ex:Man .
         """, format="turtle")
-        closed = g.infer(entailment=ENTAILMENT['OWL-Direct'])  # should not raise
+        closed = entail(g, ENTAILMENT['OWL-Direct']).infer()  # should not raise
         assert (EX.bob, RDF.type, EX.Man) in closed
 
 
@@ -166,8 +167,9 @@ class TestOwlDlModes:
             ex:Manager rdfs:subClassOf ex:Employee .
             ex:alice a ex:Manager .
         """, format="turtle")
-        result = g.infer(entailment=ENTAILMENT['OWL-Direct'], mode="in-place")
-        assert result is g
+        view = entail(g, ENTAILMENT['OWL-Direct'])
+        result = view.infer(mode="in-place")
+        assert result is view
         assert (EX.alice, RDF.type, EX.Employee) in g
 
 
@@ -192,15 +194,15 @@ class TestOwlDlTimeout:
         return g
 
     def test_default_timeout_does_not_interfere_with_a_normal_call(self):
-        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit"))
+        closed = entail(self._simple_graph(), StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit")).infer()
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         with raises_kind('timeout'):
-            self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=0.001))
+            entail(self._simple_graph(), StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=0.001)).infer()
 
     def test_timeout_none_disables_it(self):
-        closed = self._simple_graph().infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=None))
+        closed = entail(self._simple_graph(), StarEntailment(ENTAILMENT['OWL-Direct'], engine="hermit", timeout=None)).infer()
         assert (EX.alice, RDF.type, EX.Animal) in closed
 
 
@@ -208,7 +210,7 @@ def test_timeout_ignored_for_non_owl_dl_entailment():
     g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    assert set(g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=5))) == set(g.infer(entailment=ENTAILMENT.RDFS))
+    assert set(entail(g, StarEntailment(ENTAILMENT.RDFS, timeout=5)).infer()) == set(entail(g, ENTAILMENT.RDFS).infer())
 
 
 def test_missing_owlready2_raises_actionable_error(monkeypatch):
@@ -232,14 +234,14 @@ def test_invalid_engine_raises_value_error():
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
     with pytest.raises(ValueError, match="Unsupported engine"):
-        g.infer(entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="not-a-real-engine"))
+        entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], engine="not-a-real-engine")).infer()
 
 
 def test_engine_ignored_for_non_owl_dl_entailment():
     g = StarGraph()
     g.bind("ex", EX)
     g.add((EX.alice, RDF.type, EX.Person))
-    assert set(g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, engine="rustdl"))) == set(g.infer(entailment=ENTAILMENT.RDFS))
+    assert set(entail(g, StarEntailment(ENTAILMENT.RDFS, engine="rustdl")).infer()) == set(entail(g, ENTAILMENT.RDFS).infer())
 
 
 @owl_dl_extra

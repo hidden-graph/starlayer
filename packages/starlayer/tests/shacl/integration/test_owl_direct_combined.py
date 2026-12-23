@@ -22,6 +22,7 @@ from starlayer.shacl import (
     validate,
 )
 from tests.support.entailment import kept_copies
+from tests.support.entailment import entail
 
 try:
     import owlready2  # noqa: F401
@@ -179,7 +180,7 @@ def test_an_unknown_engine_is_a_value_error_in_a_set():
 # (6) infer() keeps rejecting the combination (starlayer-reasoning pins it)
 def test_infer_still_rejects_the_combination():
     with pytest.raises(ValueError, match="Unsupported entailment regime combination"):
-        data().infer(entailment={DIRECT, RDFS})
+        entail(data(), {DIRECT, RDFS}).infer()
 
 
 # (7) the other entry points

@@ -10,6 +10,7 @@ import pickle
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarDataset, StarGraph
+from tests.support.entailment import entail
 
 XSD = "http://www.w3.org/2001/XMLSchema#"
 A, B, C = (ox.NamedNode("http://e/" + x) for x in "abc")
@@ -196,5 +197,5 @@ def test_owl_rl_inconsistency_message_is_not_repeated_per_pass():
     from starlayer.errors import ExecutionError
 
     with pytest.raises(ExecutionError) as info:
-        graph.infer(entailment=ENTAILMENT["OWL-RDF-Based"])
+        entail(graph, ENTAILMENT["OWL-RDF-Based"]).infer()
     assert str(info.value).count("have a common individual") == 1

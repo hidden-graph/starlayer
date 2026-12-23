@@ -15,6 +15,7 @@ from starlayer.graph import (
     config,
     reification,
 )
+from tests.support.entailment import entail
 
 N = ox.NamedNode
 EX = "http://example.org/"
@@ -461,7 +462,7 @@ def test_query_graph_view_sees_its_graph_as_default_dataset_sees_the_union():
 
 def test_query_rejects_unbuilt_features(g):
     with pytest.raises(ExecutionError) as info:
-        g.query("ASK {}", entailment="rdfs")
+        entail(g, "rdfs").query("ASK {}")
     assert info.value.kind == "unsupported"
     with pytest.raises(NotImplementedError):
         g.query(object())

@@ -12,6 +12,7 @@ object of an ``rdfs:subPropertyOf`` triple ``rdf:Property`` even if nothing uses
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
+from tests.support.entailment import entail
 
 PREFIXES = """@prefix ex: <http://example.org/> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -83,9 +84,9 @@ def _graph(turtle):
 def test_the_query_answers_what_the_closure_holds(name, pattern):
     g = _graph(GRAPHS[name])
     text, wanted = PATTERNS[pattern]
-    closure = {(_key(s), _key(p), _key(o)) for s, p, o in g.infer(entailment=ENTAILMENT.RDFS).triples() if wanted(_key(s), _key(p), _key(o))}
+    closure = {(_key(s), _key(p), _key(o)) for s, p, o in entail(g, ENTAILMENT.RDFS).infer().triples() if wanted(_key(s), _key(p), _key(o))}
     names = [v for v in "spo" if f"?{v}" in text.split("WHERE")[0]]
-    rows = {tuple(_key(r[v]) for v in names) for r in g.query(PREFIXES.replace("@prefix", "PREFIX").replace(" .\n", "\n") + text, entailment=ENTAILMENT.RDFS)}
+    rows = {tuple(_key(r[v]) for v in names) for r in entail(g, ENTAILMENT.RDFS).query(PREFIXES.replace("@prefix", "PREFIX").replace(" .\n", "\n") + text)}
     expected = {tuple({"s": s, "p": p, "o": o}[v] for v in names) for s, p, o in closure}
     assert rows == expected, (sorted(expected - rows)[:6], sorted(rows - expected)[:6])
 
@@ -93,11 +94,11 @@ def test_the_query_answers_what_the_closure_holds(name, pattern):
 @pytest.mark.parametrize("name", GRAPHS)
 def test_an_ask_for_a_resource_typing_agrees_with_the_closure(name):
     g = _graph(GRAPHS[name])
-    terms = {t for s, p, o in g.infer(entailment=ENTAILMENT.RDFS).triples() for t in (s, p, o) if hasattr(t, "value") and t.__class__.__name__ == "NamedNode"}
-    typed = {_key(s) for s, p, o in g.infer(entailment=ENTAILMENT.RDFS).triples() if _key(p) == RDF_TYPE and _key(o) == RESOURCE}
+    terms = {t for s, p, o in entail(g, ENTAILMENT.RDFS).infer().triples() for t in (s, p, o) if hasattr(t, "value") and t.__class__.__name__ == "NamedNode"}
+    typed = {_key(s) for s, p, o in entail(g, ENTAILMENT.RDFS).infer().triples() if _key(p) == RDF_TYPE and _key(o) == RESOURCE}
     for t in sorted(terms, key=_key)[:12]:
         ask = f"ASK {{ <{_key(t)}> <{RDF_TYPE}> <{RESOURCE}> }}"
-        assert bool(g.query(ask, entailment=ENTAILMENT.RDFS)) == (_key(t) in typed), _key(t)
+        assert bool(entail(g, ENTAILMENT.RDFS).query(ask)) == (_key(t) in typed), _key(t)
 
 
 CONSTANT_PATTERNS = {
@@ -115,10 +116,10 @@ CONSTANT_PATTERNS = {
 def test_a_pattern_with_one_term_answers_what_the_closure_holds(name, pattern):
     g = _graph(GRAPHS[name])
     template, wanted, var = CONSTANT_PATTERNS[pattern]
-    closure = [(_key(s), _key(p), _key(o)) for s, p, o in g.infer(entailment=ENTAILMENT.RDFS).triples()]
+    closure = [(_key(s), _key(p), _key(o)) for s, p, o in entail(g, ENTAILMENT.RDFS).infer().triples()]
     iris = sorted({k for triple in closure for k in triple if k.startswith("http")})
     prologue = PREFIXES.replace("@prefix", "PREFIX").replace(" .\n", "\n")
     for t in iris:
         expected = {{"s": s, "o": o}[var] for s, p, o in closure if wanted(s, p, o, t)}
-        rows = {_key(r[var]) for r in g.query(prologue + template.format(t=t), entailment=ENTAILMENT.RDFS)}
+        rows = {_key(r[var]) for r in entail(g, ENTAILMENT.RDFS).query(prologue + template.format(t=t))}
         assert rows == expected, (t, sorted(expected - rows)[:4], sorted(rows - expected)[:4])

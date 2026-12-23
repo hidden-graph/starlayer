@@ -17,3 +17,13 @@ def kept_copies(graph: Any) -> dict:
         for key, entry in (holder._kept.get(version) or {}).items():
             found[(id(holder), *key)] = entry
     return found
+
+
+def entail(graph: Any, entailment: Any) -> Any:
+    """A view of ``graph``'s store that follows the imports ``graph`` follows (same loader) and holds ``entailment`` instead of ``graph``'s own, so a test
+    can ask what another entailment makes of the same data without changing ``graph`` (``graph.stored()`` with the imports settings and the entailment set)."""
+    view = graph.stored()
+    view.imports_loader = graph.imports_loader
+    view.follow_imports = graph.follow_imports
+    view.entailment = entailment
+    return view

@@ -14,6 +14,7 @@ from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache, star_entailment
 from starlayer.graph.execution import union
 from starlayer.sparql import StarRuleSet
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -179,7 +180,7 @@ class TestTheKeptCopy:
         # the shorthand is the shared default object of the regime, so query() and every rule set that names it keep one copy
         pytest.importorskip("owlrl")
         g = _animals()
-        g.query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}", entailment=OWL_RL)
+        entail(g, OWL_RL).query(f"ASK {{ <{EX}rex> a <{EX}Animal> }}")
         assert len(builds) == 1
         assert len(StarRuleSet(SEEN, entailment=OWL_RL).apply_rules(g)) == 1
         assert len(builds) == 1  # the rule set found the copy query() made
@@ -332,7 +333,7 @@ class TestAgreesWithGraphInfer:
         pytest.importorskip("owlrl")
         g = _animals()
         g.add((n("rex"), n("owns"), n("bone")))
-        expected = self._tags(g.infer(regime))
+        expected = self._tags(entail(g, regime).infer())
         derived = set(StarRuleSet(self.TAG, entailment=regime).apply_rules(g).triples())
         assert (n("rex"), n("in"), n("Animal")) in derived and derived == expected
         assert set(StarRuleSet(self.TAG).apply_rules(g).triples()) == {(n("rex"), n("in"), n("Dog"))}  # no regime: the graph as it is
@@ -341,7 +342,7 @@ class TestAgreesWithGraphInfer:
         data = StarGraph()
         data.add((n("rex"), RDF_TYPE, n("Dog")))
         ont = _animals()
-        expected = self._tags(data.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)))
+        expected = self._tags(entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).infer())
         derived = set(StarRuleSet(self.TAG, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).apply_rules(data).triples())
         assert (n("rex"), n("in"), n("Animal")) in derived and derived == expected
 
@@ -349,29 +350,29 @@ class TestAgreesWithGraphInfer:
 class TestInferTimeoutAndCache:
     def test_timeout_none_is_the_default_and_a_timeout_without_owl_direct_is_ignored(self):
         g = _animals()
-        expected = g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=None), mode="delta")
+        expected = entail(g, StarEntailment(ENTAILMENT.RDFS, timeout=None)).infer(mode="delta")
         assert len(expected) > 0
         for ignored in (5, 120.0):
-            assert set(g.infer(StarEntailment(ENTAILMENT.RDFS, timeout=ignored), mode="delta")) == set(expected)
+            assert set(entail(g, StarEntailment(ENTAILMENT.RDFS, timeout=ignored)).infer(mode="delta")) == set(expected)
 
     def test_a_bad_timeout_for_owl_direct_is_passed_to_the_reasoner(self):
         pytest.importorskip("starlayer_reasoning")
         with pytest.raises((ValueError, TypeError, ExecutionError)):
-            _animals().infer(StarEntailment(DIRECT, timeout="soon"))
+            entail(_animals(), StarEntailment(DIRECT, timeout="soon")).infer()
 
     def test_cache_is_accepted_and_changes_nothing_for_infer(self, builds):
         g = _animals()
         for mode in ("auto", "no-refresh", "drop"):
-            assert set(g.infer(StarEntailment(ENTAILMENT.RDFS, cache=mode)).triples()) == set(g.infer(ENTAILMENT.RDFS).triples())
+            assert set(entail(g, StarEntailment(ENTAILMENT.RDFS, cache=mode)).infer().triples()) == set(entail(g, ENTAILMENT.RDFS).infer().triples())
         assert builds == [] and _entries(g, ENTAILMENT.RDFS) == 0  # infer() keeps no closed copy and does not make one
         with pytest.raises(ValueError, match="cache must be one of"):
-            g.infer(StarEntailment(ENTAILMENT.RDFS, cache="sometimes"))
+            entail(g, StarEntailment(ENTAILMENT.RDFS, cache="sometimes")).infer()
 
     def test_a_set_of_regimes_is_accepted_but_not_owl_direct_with_another(self):
         g = _animals()
-        assert len(g.infer([ENTAILMENT.RDF, ENTAILMENT.RDFS], mode="delta")) > 0
+        assert len(entail(g, [ENTAILMENT.RDF, ENTAILMENT.RDFS]).infer(mode="delta")) > 0
         with pytest.raises(ValueError, match="OWL-Direct cannot be combined"):
-            g.infer([DIRECT, ENTAILMENT.RDFS])
+            entail(g, [DIRECT, ENTAILMENT.RDFS]).infer()
 
 
 class TestRulesReadTheOntologyGraph:

@@ -1,5 +1,6 @@
 """A graph or dataset holds its own entailment: every action that targets it reads what that makes of it (its imports, its ontology, what its regimes
-entail), and a caller's own entailment works over that; the graph's own ``infer()`` takes another for the call. ``apply_rules()`` runs a ``StarRuleSet``."""
+entail), and a caller's own entailment works over that; the graph's entailment is its property and its own ``query()`` and ``infer()`` take none; ``stored()`` plus an ``entailment`` of its own
+is the way to see another transformation. ``apply_rules()`` runs a ``StarRuleSet``."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
 from starlayer.shacl import StarShaclProcessor
 from starlayer.sparql import StarQuery, StarRuleSet
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
@@ -89,13 +91,46 @@ def test_assignment_is_checked_like_construction(make):
 # --- infer() ------------------------------------------------------------------------------------------------------
 
 
-def test_infer_uses_held_entailment_and_call_replaces_it():
+def test_infer_uses_the_held_entailment_and_takes_none_of_its_own():
     g = animals(entailment=RDFS)
     assert has_rex_animal(g.infer())
-    assert has_rex_animal(g.infer(entailment=RDFS))
-    assert len(g.infer(entailment=None)) == len(g)  # an explicit None: no regime for this call
-    assert len(g.infer(entailment=None, mode="delta")) == 0
-    assert not has_rex_animal(g.infer(entailment=ENTAILMENT.RDF))  # the call's value replaces the held one as a whole
+    for call in (lambda: g.infer(RDFS), lambda: g.infer(entailment=RDFS), lambda: g.infer(entailment=None)):
+        with pytest.raises(TypeError):
+            call()
+    g.entailment = None  # to entail nothing, hold nothing
+    assert len(g.infer()) == len(g) and len(g.infer(mode="delta")) == 0
+    g.entailment = ENTAILMENT.RDF
+    assert not has_rex_animal(g.infer())
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_a_graph_and_a_dataset_refuse_an_entailment_on_infer_and_query(make):
+    g = make(entailment=RDFS)
+    with pytest.raises(TypeError):
+        g.infer(ENTAILMENT.RDFS)
+    with pytest.raises(TypeError, match="entailment"):
+        g.infer(entailment=ENTAILMENT.RDFS)
+    with pytest.raises(TypeError, match="entailment"):
+        g.query(Q, entailment=ENTAILMENT.RDFS)
+    with pytest.raises(TypeError, match="entailment"):
+        g.query(Q, entailment=None)
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_two_stored_views_with_different_entailments_give_two_closures_and_follow_the_store(make):
+    g = make()
+    g.add((n("Dog"), SUB, n("Animal")))
+    g.add((n("rex"), TYPE, n("Dog")))
+    plain, rdfs, rdf = g.stored(), g.stored(), g.stored()
+    rdfs.entailment = RDFS
+    rdf.entailment = ENTAILMENT.RDF
+    assert not has_rex_animal(plain.infer()) and has_rex_animal(rdfs.infer()) and not has_rex_animal(rdf.infer())
+    assert {r.x.value for r in rdfs.query(Q)} == {EX + "rex"} and {r.x.value for r in plain.query(Q)} == set()
+    g.add((n("tom"), TYPE, n("Dog")))  # one store: the views are in step with a write through the original
+    assert (n("tom"), TYPE, n("Animal")) in set(rdfs.infer().triples())
+    assert {r.x.value for r in rdfs.query(Q)} == {EX + "rex", EX + "tom"}
+    assert (n("tom"), TYPE, n("Animal")) not in set(plain.infer().triples())
+    assert g.entailment.regimes == frozenset()  # the original holds none
 
 
 def test_infer_with_no_held_entailment_is_no_regime():
@@ -120,10 +155,8 @@ def test_query_reads_the_held_entailment():
     g = animals(entailment=RDFS)
     held = g.entailment
     assert {r.x.value for r in g.query(Q)} == {EX + "rex"}
-    assert {r.x.value for r in g.query(Q, entailment=g.entailment)} == {EX + "rex"}  # naming the held object applies it once
-    # the graph's own call replaces the held one for that call alone; the property is unchanged
-    assert {r.x.value for r in g.query(Q, entailment=None)} == set()
-    assert {r.x.value for r in g.query(Q, entailment=ENTAILMENT.RDF)} == set()
+    assert {r.x.value for r in entail(g, None).query(Q)} == set()  # another view of the store, with another entailment
+    assert {r.x.value for r in entail(g, ENTAILMENT.RDF).query(Q)} == set()
     assert {r.x.value for r in g.query(Q)} == {EX + "rex"} and g.entailment is held
     # another object that targets the graph can neither replace nor drop it
     assert {r.x.value for r in StarQuery(Q, entailment=None).query(g)} == {EX + "rex"}
@@ -135,7 +168,7 @@ def test_stored_reads_only_what_is_stored():
     g = animals(entailment=RDFS)
     s = g.stored()
     assert {r.x.value for r in s.query(Q)} == set() and s.entailment.regimes == frozenset() and s.follow_imports is False
-    assert {r.x.value for r in s.query(Q, entailment=RDFS)} == {EX + "rex"}  # stored() composes with a call's own entailment
+    assert {r.x.value for r in entail(s, RDFS).query(Q)} == {EX + "rex"}  # stored() composes with an entailment of its own
     g.add((n("tom"), TYPE, n("Dog")))
     assert len(s) == 3 and s.prefixes is not None  # one store: a write through the graph shows in the view
     assert {r.x.value for r in g.query(Q)} == {EX + "rex", EX + "tom"}
@@ -150,7 +183,6 @@ def test_dataset_query_reads_the_held_entailment():
     d.add((n("Dog"), SUB, n("Animal")))
     d.add((n("rex"), TYPE, n("Dog")))
     assert {r.x.value for r in d.query(Q)} == {EX + "rex"}
-    assert {r.x.value for r in d.query(Q, entailment=d.entailment)} == {EX + "rex"}
 
 
 def test_star_query_rule_set_and_processor_read_the_held_entailment():
@@ -177,7 +209,7 @@ def test_the_held_copy_is_built_once_and_shared_by_every_caller(builds):
     g = animals(entailment=RL)
     g.query(Q)
     StarQuery(Q, data_graph=g).query()
-    g.query(Q, entailment=g.entailment)
+    g.query(Q)
     assert builds == [1]
     g.add((n("tom"), TYPE, n("Dog")))  # a write makes it stale: made again, once
     assert {r.x.value for r in g.query(Q)} == {EX + "rex", EX + "tom"}
@@ -191,7 +223,7 @@ def test_a_callers_entailment_works_over_the_held_one(builds):
     own = StarEntailment(RL, ont_graph=_chain("Animal", "Thing"))
     thing = f"SELECT ?x WHERE {{ ?x a <{EX}Thing> }}"
     assert {r.x.value for r in g.query(thing)} == set()
-    assert {r.x.value for r in g.query(thing, entailment=own)} == set()  # the graph's own call replaces E1: E2 alone does not know Dog < Animal
+    assert {r.x.value for r in entail(g, own).query(thing)} == set()  # a view with E2 alone does not know Dog < Animal
     assert {r.x.value for r in StarQuery(thing, entailment=own).query(g)} == {EX + "rex"}  # another object's E2 sees what E1 entailed
     assert {r.x.value for r in StarQuery(thing, entailment=own).query(g)} == {EX + "rex"}
     assert len(builds) == 3  # held, replaced (E2 over the graph), chained: each once
@@ -230,10 +262,10 @@ def test_two_graphs_with_one_object_share_its_kept_copy(builds):
     mine = StarEntailment(RL)
     g, h = animals(entailment=mine), animals(entailment=mine)
     assert g.entailment is h.entailment
-    g.query(Q, entailment=g.entailment)
-    h.query(Q, entailment=h.entailment)
+    g.query(Q)
+    h.query(Q)
     assert len(builds) == 2  # one copy per store ...
-    g.query(Q, entailment=g.entailment)
+    g.query(Q)
     assert len(builds) == 2  # ... and the second call on one graph finds it
     assert mine.view(g) is mine.view(g)
 
@@ -332,6 +364,6 @@ def test_two_wrappers_of_one_store_with_one_object_share_the_kept_copy(builds):
     mine = StarEntailment(RL)
     g = animals(entailment=mine)
     h = StarGraph(store=g.store, entailment=mine)
-    g.query(Q, entailment=g.entailment)
-    h.query(Q, entailment=h.entailment)
+    g.query(Q)
+    h.query(Q)
     assert len(builds) == 1

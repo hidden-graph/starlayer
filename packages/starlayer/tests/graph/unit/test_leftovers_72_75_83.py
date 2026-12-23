@@ -9,6 +9,7 @@ import pytest
 from starlayer.graph import StarGraph, isomorphic
 from starlayer.graph.entailment import ENTAILMENT
 from tests.support.terms import OWL, RDF
+from tests.support.entailment import entail
 
 warnings.simplefilter("ignore")
 E = lambda n: ox.NamedNode("http://e/" + n)  # noqa: E731
@@ -143,9 +144,9 @@ def test_resolve_imports_follows_imports_declared_on_a_different_ontology_iri():
 def test_infer_rdf_is_a_closure():
     g = StarGraph()
     g.add((E("a"), E("p"), E("b")))
-    f = g.infer(ENTAILMENT.RDF)
+    f = entail(g, ENTAILMENT.RDF).infer()
     assert (RDF.type, RDF.type, RDF.Property) in f
-    assert set(f.infer(ENTAILMENT.RDF)) == set(f)
+    assert set(entail(f, ENTAILMENT.RDF).infer()) == set(f)
 
 
 def test_skolemize_needs_an_authority_and_uses_the_well_known_path():

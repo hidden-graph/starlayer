@@ -37,6 +37,7 @@ REIFIES = NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies")
 
 
 from starlayer.graph.rdflib_bridge import foreign_to_engine  # noqa: E402
+from tests.support.entailment import entail
 
 
 def _expand_to_fixpoint(semantics, graph):
@@ -65,7 +66,7 @@ class TestInferRdfs:
     def test_matches_owlrl_run_directly(self) -> None:
         g = _rdfs_graph()
 
-        closed = g.infer(ENTAILMENT.RDFS)
+        closed = entail(g, ENTAILMENT.RDFS).infer()
 
         oracle = g
         _expand_to_fixpoint(owlrl.RDFS_Semantics, oracle)
@@ -73,14 +74,14 @@ class TestInferRdfs:
         assert set(closed) == set(oracle)
 
     def test_entails_the_subclass_type(self) -> None:
-        closed = _rdfs_graph().infer(ENTAILMENT.RDFS)
+        closed = entail(_rdfs_graph(), ENTAILMENT.RDFS).infer()
         assert (EX.fido, RDF.type, EX.Animal) in closed
 
     def test_returns_a_new_graph_original_untouched(self) -> None:
         g = _rdfs_graph()
         before = set(g)
 
-        closed = g.infer(ENTAILMENT.RDFS)
+        closed = entail(g, ENTAILMENT.RDFS).infer()
 
         assert set(g) == before
         assert closed is not g
@@ -92,7 +93,7 @@ class TestInferRdfs:
         target.bind("ex", EX)
         target.add((EX.someone, EX.marker, EX.value))
 
-        result = g.infer(ENTAILMENT.RDFS, target_graph=target)
+        result = entail(g, ENTAILMENT.RDFS).infer(target_graph=target)
 
         assert result is target
         assert (EX.someone, EX.marker, EX.value) in result
@@ -100,11 +101,11 @@ class TestInferRdfs:
 
     def test_target_graph_must_be_a_starlayergraph(self) -> None:
         with pytest.raises(TypeError, match="StarGraph"):
-            _rdfs_graph().infer(ENTAILMENT.RDFS, target_graph=Graph())
+            entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(target_graph=Graph())
 
     def test_unsupported_entailment_raises(self) -> None:
         with pytest.raises(ExecutionError, match="bogus") as info:
-            _rdfs_graph().infer(entailment="bogus")
+            entail(_rdfs_graph(), "bogus").infer()
         assert info.value.kind == "unsupported"
 
 
@@ -123,7 +124,7 @@ class TestInferRdf:
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
-        closed = g.infer(entailment=ENTAILMENT.RDF)
+        closed = entail(g, ENTAILMENT.RDF).infer()
 
         assert (EX.knows, RDF.type, RDF.Property) in closed
 
@@ -133,7 +134,7 @@ class TestInferRdf:
         g.add((EX.alice, EX.knows, EX.bob))
         g.add((EX.knows, RDF.type, RDF.Property))
 
-        delta = set(g.infer(entailment=ENTAILMENT.RDF, mode="delta"))
+        delta = set(entail(g, ENTAILMENT.RDF).infer(mode="delta"))
 
         # The already-asserted fact itself isn't re-derived as "new" -
         # but using rdf:type as a predicate here (to assert it) is itself
@@ -152,7 +153,7 @@ class TestInferRdf:
         g.add((EX.list1, RDF.rest, RDF.nil))
         g.add((EX.x, RDF._1, EX.y))
 
-        delta = set(g.infer(entailment=ENTAILMENT.RDF, mode="delta"))
+        delta = set(entail(g, ENTAILMENT.RDF).infer(mode="delta"))
 
         assert delta == {
             (RDF.first, RDF.type, RDF.Property),
@@ -174,7 +175,7 @@ class TestInferRdf:
         g.add((EX.alice, EX.knows, EX.bob))
         before = set(g)
 
-        closed = g.infer(entailment=ENTAILMENT.RDF)
+        closed = entail(g, ENTAILMENT.RDF).infer()
 
         assert set(g) == before
         assert closed is not g
@@ -184,9 +185,10 @@ class TestInferRdf:
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
-        result = g.infer(entailment=ENTAILMENT.RDF, mode="in-place")
+        view = entail(g, ENTAILMENT.RDF)
+        result = view.infer(mode="in-place")
 
-        assert result is g
+        assert result is view
         assert (EX.knows, RDF.type, RDF.Property) in g
 
 
@@ -201,8 +203,8 @@ class TestInferOwlRl:
         g.add((EX.Dog, OWL.equivalentClass, EX.Canine))
         g.add((EX.fido, RDF.type, EX.Canine))
 
-        rdfs_only = g.infer(entailment=ENTAILMENT.RDFS)
-        owl_rl = g.infer(entailment=ENTAILMENT["OWL-RDF-Based"])
+        rdfs_only = entail(g, ENTAILMENT.RDFS).infer()
+        owl_rl = entail(g, ENTAILMENT["OWL-RDF-Based"]).infer()
 
         assert (EX.fido, RDF.type, EX.Dog) not in rdfs_only
         assert (EX.fido, RDF.type, EX.Dog) in owl_rl
@@ -213,7 +215,7 @@ class TestInferOwlRl:
         g.add((EX.Dog, OWL.equivalentClass, EX.Canine))
         g.add((EX.fido, RDF.type, EX.Canine))
 
-        closed = g.infer(entailment=ENTAILMENT["OWL-RDF-Based"])
+        closed = entail(g, ENTAILMENT["OWL-RDF-Based"]).infer()
 
         oracle = g
         _expand_to_fixpoint(owlrl.OWLRL_Semantics, oracle)
@@ -226,7 +228,7 @@ class TestInferDelta:
     def test_delta_excludes_originals_includes_new_facts(self) -> None:
         g = _rdfs_graph()
 
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
 
         assert (EX.Dog, RDFS.subClassOf, EX.Animal) not in delta
         assert (EX.fido, RDF.type, EX.Dog) not in delta
@@ -237,8 +239,8 @@ class TestInferDelta:
 
         g = _rdfs_graph()
 
-        closure = g.infer(ENTAILMENT.RDFS, mode="full")
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        closure = entail(g, ENTAILMENT.RDFS).infer(mode="full")
+        delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
         original_decomposed = _decompose(g)
 
         assert set(closure) == {tuple(foreign_to_engine(term) for term in t) for t in original_decomposed} | set(delta)
@@ -249,7 +251,7 @@ class TestInferDelta:
         target.bind("ex", EX)
         target.add((EX.someone, EX.marker, EX.value))
 
-        result = g.infer(ENTAILMENT.RDFS, mode="delta", target_graph=target)
+        result = entail(g, ENTAILMENT.RDFS).infer(mode="delta", target_graph=target)
 
         assert result is target
         assert (EX.someone, EX.marker, EX.value) in result
@@ -270,7 +272,7 @@ class TestInferDelta:
         g = _rdfs_graph()
         g.add((EX.claim, REIFIES, ox.Triple(EX.alice, EX.knows, EX.bob)))
 
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
 
         oracle_before = _decompose(g)
         oracle_after = Graph()
@@ -288,7 +290,7 @@ class TestInferDelta:
 
     def test_unsupported_mode_raises(self) -> None:
         with pytest.raises(ValueError, match="bogus"):
-            _rdfs_graph().infer(ENTAILMENT.RDFS, mode="bogus")
+            entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(mode="bogus")
 
 
 @owlrl_extra
@@ -302,7 +304,7 @@ class TestInferWithTripleTerms:
         g = _rdfs_graph()
         g.add((EX.claim, REIFIES, ox.Triple(EX.alice, EX.knows, EX.bob)))
 
-        closed = g.infer(ENTAILMENT.RDFS)
+        closed = entail(g, ENTAILMENT.RDFS).infer()
 
         assert (EX.fido, RDF.type, EX.Animal) in closed
 
@@ -318,7 +320,7 @@ class TestInferWithTripleTerms:
         tt = ox.Triple(EX.alice, EX.knows, EX.bob)
         g.add((EX.claim, REIFIES, tt))
 
-        closed = g.infer(ENTAILMENT.RDFS)
+        closed = entail(g, ENTAILMENT.RDFS).infer()
 
         assert (EX.claim, REIFIES, tt) in closed
 
@@ -342,7 +344,7 @@ class TestInferWithTripleTerms:
         g = _rdfs_graph()
         g.add((EX.claim, REIFIES, ox.Triple(EX.alice, EX.knows, EX.bob)))
 
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
 
         oracle_before = _decompose(g)
         oracle_after = Graph()
@@ -368,8 +370,8 @@ class TestInferWithTripleTerms:
         g = _rdfs_graph()
         g.add((EX.claim, REIFIES, ox.Triple(EX.alice, EX.knows, EX.bob)))
 
-        closure = g.infer(ENTAILMENT.RDFS, mode="full")
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        closure = entail(g, ENTAILMENT.RDFS).infer(mode="full")
+        delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
 
         union = StarGraph()
         for t in g:
@@ -394,8 +396,8 @@ class TestInferCombinedRegime:
         # OWLRL_Semantics.rules() never calls RDFS_Semantics.rules() -
         # confirmed live - so universal rdfs:Resource typing only shows up
         # once RDFS's own rules run alongside OWL-RL's.
-        owl_rl_only = self._domain_graph().infer(entailment=ENTAILMENT["OWL-RDF-Based"])
-        combined = self._domain_graph().infer(entailment={ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]})
+        owl_rl_only = entail(self._domain_graph(), ENTAILMENT["OWL-RDF-Based"]).infer()
+        combined = entail(self._domain_graph(), {ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}).infer()
 
         assert (EX.a, RDF.type, RDFS.Resource) not in owl_rl_only
         assert (EX.a, RDF.type, RDFS.Resource) in combined
@@ -403,7 +405,7 @@ class TestInferCombinedRegime:
     def test_matches_owlrl_run_directly(self) -> None:
         g = self._domain_graph()
 
-        closed = g.infer(entailment={ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]})
+        closed = entail(g, {ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}).infer()
 
         oracle = g
         _expand_to_fixpoint(owlrl.RDFS_OWLRL_Semantics, oracle)
@@ -436,7 +438,7 @@ class TestInferCombinedWithRdf:
     def test_rdf_plus_rdfs_unions_both_deltas(self) -> None:
         g = self._list_and_subclass_graph()
 
-        combined = set(g.infer(entailment={ENTAILMENT.RDF, ENTAILMENT.RDFS}, mode="delta"))
+        combined = set(entail(g, {ENTAILMENT.RDF, ENTAILMENT.RDFS}).infer(mode="delta"))
 
         # Present only via the native RDF side:
         assert (RDF.nil, RDF.type, RDF.List) in combined
@@ -447,7 +449,7 @@ class TestInferCombinedWithRdf:
         g = self._list_and_subclass_graph()
         g.add((EX.Dog, OWL.disjointWith, EX.Cat))
 
-        combined = set(g.infer(entailment={ENTAILMENT.RDF, ENTAILMENT["OWL-RDF-Based"]}, mode="delta"))
+        combined = set(entail(g, {ENTAILMENT.RDF, ENTAILMENT["OWL-RDF-Based"]}).infer(mode="delta"))
 
         assert (RDF.nil, RDF.type, RDF.List) in combined
         # OWL-RL-only entailment (owl:sameAs reflexivity over named
@@ -462,7 +464,7 @@ class TestInferCombinedWithRdf:
         g = self._list_and_subclass_graph()
         g.add((EX.Dog, OWL.disjointWith, EX.Cat))
 
-        combined = set(g.infer(entailment={ENTAILMENT.RDF, ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}, mode="delta"))
+        combined = set(entail(g, {ENTAILMENT.RDF, ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]}).infer(mode="delta"))
 
         assert (RDF.nil, RDF.type, RDF.List) in combined
         assert (EX.fido, RDF.type, EX.Animal) in combined
@@ -476,7 +478,7 @@ class TestInferCombinedWithRdf:
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
-        delta = set(g.infer(entailment={ENTAILMENT.RDF}, mode="delta"))
+        delta = set(entail(g, {ENTAILMENT.RDF}).infer(mode="delta"))
 
         # rdf:type, the predicate of the entailed triple, is typed too (closure, issue #83).
         assert delta == {(EX.knows, RDF.type, RDF.Property), (RDF.type, RDF.type, RDF.Property)}
@@ -485,7 +487,7 @@ class TestInferCombinedWithRdf:
         g = self._list_and_subclass_graph()
 
         with pytest.raises(ValueError, match="Unsupported entailment regime combination"):
-            g.infer(entailment={ENTAILMENT.RDF, ENTAILMENT["OWL-Direct"]})
+            entail(g, {ENTAILMENT.RDF, ENTAILMENT["OWL-Direct"]}).infer()
 
 
 @owlrl_extra
@@ -494,9 +496,10 @@ class TestInferInPlace:
         g = _rdfs_graph()
         before = len(g)
 
-        result = g.infer(ENTAILMENT.RDFS, mode="in-place")
+        view = entail(g, ENTAILMENT.RDFS)
+        result = view.infer(mode="in-place")
 
-        assert result is g
+        assert result is view
         assert len(g) > before
         assert (EX.fido, RDF.type, EX.Animal) in g
 
@@ -504,7 +507,7 @@ class TestInferInPlace:
         g = _rdfs_graph()
         target = StarGraph()
         with pytest.raises(ValueError, match="target_graph"):
-            g.infer(ENTAILMENT.RDFS, mode="in-place", target_graph=target)
+            entail(g, ENTAILMENT.RDFS).infer(mode="in-place", target_graph=target)
 
 
     def test_triple_term_bearing_self_preserves_the_real_triple_term(self) -> None:
@@ -512,9 +515,10 @@ class TestInferInPlace:
         tt = ox.Triple(EX.alice, EX.knows, EX.bob)
         g.add((EX.claim, REIFIES, tt))
 
-        result = g.infer(ENTAILMENT.RDFS, mode="in-place")
+        view = entail(g, ENTAILMENT.RDFS)
+        result = view.infer(mode="in-place")
 
-        assert result is g
+        assert result is view
         assert (EX.claim, REIFIES, tt) in g
         assert (EX.fido, RDF.type, EX.Animal) in g
 
@@ -522,12 +526,12 @@ class TestInferInPlace:
         g_in_place = _rdfs_graph()
         g_delta_source = _rdfs_graph()
         original = set(g_delta_source)
-        delta = g_delta_source.infer(ENTAILMENT.RDFS, mode="delta")
+        delta = entail(g_delta_source, ENTAILMENT.RDFS).infer(mode="delta")
 
-        g_in_place.infer(ENTAILMENT.RDFS, mode="in-place")
+        entail(g_in_place, ENTAILMENT.RDFS).infer(mode="in-place")
 
         assert set(g_in_place) == original | set(delta)
 
     def test_unsupported_entailment_still_raises(self) -> None:
         with pytest.raises(ExecutionError, match="bogus"):
-            _rdfs_graph().infer(entailment="bogus", mode="in-place")
+            entail(_rdfs_graph(), "bogus").infer(mode="in-place")

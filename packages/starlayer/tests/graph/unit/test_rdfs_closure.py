@@ -8,6 +8,7 @@ import pytest
 from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
 from starlayer_reasoning import owl_rl
+from tests.support.entailment import entail
 
 warnings.simplefilter("ignore")
 pytest.importorskip("owlrl")
@@ -68,13 +69,13 @@ def test_infer_uses_the_native_closure_in_every_mode_and_for_rdf_plus_rdfs(monke
 
     monkeypatch.setattr(owl_rl, "delta", refuse)
     g = _graph(GRAPHS["domain_range"])
-    delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+    delta = entail(g, ENTAILMENT.RDFS).infer(mode="delta")
     assert (ox.NamedNode("http://e/x"), ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), ox.NamedNode("http://e/A")) in delta.triples()
-    assert len(g.infer(ENTAILMENT.RDFS, mode="full")) == len(g) + len(delta)
-    combined = g.infer([ENTAILMENT.RDF, ENTAILMENT.RDFS], mode="delta")
+    assert len(entail(g, ENTAILMENT.RDFS).infer(mode="full")) == len(g) + len(delta)
+    combined = entail(g, [ENTAILMENT.RDF, ENTAILMENT.RDFS]).infer(mode="delta")
     assert set(delta.triples()) <= set(combined.triples())
     n = len(g)
-    g.infer(ENTAILMENT.RDFS, mode="in-place")
+    entail(g, ENTAILMENT.RDFS).infer(mode="in-place")
     assert len(g) == n + len(delta)
 
 
@@ -107,4 +108,4 @@ def test_infer_with_no_entailment_names_no_regime_in_every_mode():
         g.infer(mode="in-place", target_graph=StarGraph())
     with pytest.raises(TypeError, match="target_graph"):
         g.infer(target_graph=object())
-    assert len(g.infer(ENTAILMENT.RDFS, mode="delta")) > 0  # a named regime still entails
+    assert len(entail(g, ENTAILMENT.RDFS).infer(mode="delta")) > 0  # a named regime still entails

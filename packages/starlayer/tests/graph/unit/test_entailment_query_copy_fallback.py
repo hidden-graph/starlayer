@@ -13,6 +13,7 @@ from starlayer.graph.entailment import cache
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.sqe.entailment import rewrite_for_entailment, rewrite_is_exact
 from starlayer.sparql.star_query import StarQuery
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 P = ("PREFIX ex: <http://example.org/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> "
@@ -61,22 +62,22 @@ def _builds(monkeypatch) -> list:
 @pytest.mark.parametrize("query", PATH_QUERIES)
 def test_a_path_query_answers_what_infer_then_the_plain_query_answers(regime, query):
     g = _graph()
-    assert _rows(g.query(P + query, entailment=regime)) == _rows(g.infer(entailment=regime).query(P + query))
+    assert _rows(entail(g, regime).query(P + query)) == _rows(entail(g, regime).infer().query(P + query))
 
 
 def test_the_alternative_path_finds_the_entailed_answer_under_rdfs():
     g = _graph()
     q = P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }"
     assert _rows(g.query(q)) == [(EX + "eve",)]
-    assert _rows(g.query(q, entailment=ENTAILMENT.RDFS)) == [(EX + "alice",), (EX + "carol",), (EX + "eve",)]
+    assert _rows(entail(g, ENTAILMENT.RDFS).query(q)) == [(EX + "alice",), (EX + "carol",), (EX + "eve",)]
 
 
 def test_a_path_that_cannot_reach_rdf_type_stays_on_the_rewrite_under_rdf(monkeypatch):
     builds = _builds(monkeypatch)
     g = _graph()
-    assert len(list(g.query(P + "SELECT ?x WHERE { ?x ex:p+ ?y }", entailment=ENTAILMENT.RDF))) == 1
+    assert len(list(entail(g, ENTAILMENT.RDF).query(P + "SELECT ?x WHERE { ?x ex:p+ ?y }"))) == 1
     assert builds == []
-    g.query(P + "SELECT ?x WHERE { ?x a|ex:p ?y }", entailment=ENTAILMENT.RDF)
+    entail(g, ENTAILMENT.RDF).query(P + "SELECT ?x WHERE { ?x a|ex:p ?y }")
     assert len(builds) == 1
 
 
@@ -84,9 +85,9 @@ def test_a_path_that_cannot_reach_rdf_type_stays_on_the_rewrite_under_rdf(monkey
 def test_select_star_and_describe_star_without_a_variable_use_the_copy(regime):
     g = _graph()
     ask = P + "SELECT * WHERE { ex:alice a ex:Person }"
-    assert len(list(g.query(ask, entailment=regime))) == len(list(g.infer(entailment=regime).query(ask)))
+    assert len(list(entail(g, regime).query(ask))) == len(list(entail(g, regime).infer().query(ask)))
     d = P + "DESCRIBE * WHERE { ex:alice a ex:Person }"
-    assert len(g.query(d, entailment=regime)) == len(g.infer(entailment=regime).query(d))
+    assert len(entail(g, regime).query(d)) == len(entail(g, regime).infer().query(d))
 
 
 def test_a_triple_term_in_a_pattern_uses_the_copy_under_rdfs_only():
@@ -94,7 +95,7 @@ def test_a_triple_term_in_a_pattern_uses_the_copy_under_rdfs_only():
     assert rewrite_is_exact(q, ENTAILMENT.RDFS) is False
     assert rewrite_is_exact(q, ENTAILMENT.RDF) is True
     g = _graph()
-    assert _rows(g.query(q, entailment=ENTAILMENT.RDFS)) == _rows(g.infer(entailment=ENTAILMENT.RDFS).query(q)) == [(EX + "acme",)]
+    assert _rows(entail(g, ENTAILMENT.RDFS).query(q)) == _rows(entail(g, ENTAILMENT.RDFS).infer().query(q)) == [(EX + "acme",)]
 
 
 def test_a_service_body_and_a_construct_template_are_not_judged():
@@ -105,7 +106,7 @@ def test_a_service_body_and_a_construct_template_are_not_judged():
 def test_a_query_the_rewrite_handles_builds_no_copy(monkeypatch):
     builds = _builds(monkeypatch)
     g = _graph()
-    assert _rows(g.query(P + "SELECT ?x WHERE { ?x a ex:Employee }", entailment=ENTAILMENT.RDFS)) == [(EX + "alice",), (EX + "carol",)]
+    assert _rows(entail(g, ENTAILMENT.RDFS).query(P + "SELECT ?x WHERE { ?x a ex:Employee }")) == [(EX + "alice",), (EX + "carol",)]
     assert builds == []
 
 
@@ -114,43 +115,43 @@ def test_the_copy_is_kept_and_rebuilt_after_a_write(monkeypatch):
     g = _graph()
     q = P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }"
     rdfs = StarEntailment(ENTAILMENT.RDFS)
-    g.query(q, entailment=rdfs)
-    g.query(q, entailment=rdfs)
+    entail(g, rdfs).query(q)
+    entail(g, rdfs).query(q)
     assert len(builds) == 1
     g.update(P + "INSERT DATA { ex:frank a ex:Manager }")
-    assert (EX + "frank",) in _rows(g.query(q, entailment=rdfs))
+    assert (EX + "frank",) in _rows(entail(g, rdfs).query(q))
     assert len(builds) == 2
     rdfs.cache = "drop"  # the copies made under "auto" go with the change
-    g.query(q, entailment=rdfs)
+    entail(g, rdfs).query(q)
     assert len(builds) == 3  # nothing kept: built for the call alone
-    g.query(q, entailment=rdfs)
+    entail(g, rdfs).query(q)
     assert len(builds) == 4
 
 
 def test_two_path_queries_share_one_copy(monkeypatch):
     builds = _builds(monkeypatch)
     g = _graph()
-    g.query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=ENTAILMENT.RDFS)
-    g.query(P + "SELECT * WHERE { ex:alice a ex:Person }", entailment=ENTAILMENT.RDFS)
+    entail(g, ENTAILMENT.RDFS).query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }")
+    entail(g, ENTAILMENT.RDFS).query(P + "SELECT * WHERE { ex:alice a ex:Person }")
     assert len(builds) == 1
 
 
 @pytest.mark.parametrize("kwargs", [{"engine": "rustdl"}, {"timeout": 5}])
 def test_engine_and_timeout_are_ignored_for_a_path_query(kwargs):
     text = P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }"
-    expected = list(_graph().query(text, entailment=ENTAILMENT.RDFS))
-    assert list(_graph().query(text, entailment=StarEntailment(ENTAILMENT.RDFS, **kwargs))) == expected
+    expected = list(entail(_graph(), ENTAILMENT.RDFS).query(text))
+    assert list(entail(_graph(), StarEntailment(ENTAILMENT.RDFS, **kwargs)).query(text)) == expected
 
 
 def test_a_bad_cache_raises_for_a_path_query():
     with pytest.raises(ValueError):
-        _graph().query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }", entailment=StarEntailment(ENTAILMENT.RDFS, cache="sometimes"))
+        entail(_graph(), StarEntailment(ENTAILMENT.RDFS, cache="sometimes")).query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }")
 
 
 def test_too_deep_a_query_is_still_a_limit_error():
     text = "SELECT ?x WHERE { " + "{ " * 3000 + "?x a ?c" + " }" * 3000 + " }"
     with pytest.raises(ExecutionError) as caught:
-        _graph().query(text, entailment=ENTAILMENT.RDFS)
+        entail(_graph(), ENTAILMENT.RDFS).query(text)
     assert caught.value.kind == "limit"
 
 

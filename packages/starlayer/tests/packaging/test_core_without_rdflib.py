@@ -245,7 +245,8 @@ def test_rdfs_inference_and_infer_types_run_without_rdflib():
 
         g = StarGraph()
         g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :A rdfs:subClassOf :B . :x a :A .")
-        delta = g.infer(ENTAILMENT.RDFS, mode="delta")
+        g.entailment = ENTAILMENT.RDFS
+        delta = g.infer(mode="delta")
         assert any(str(o) == "<http://e/B>" for _s, _p, o in delta.triples()), "subclass typing missing"
         shapes = StarGraph()
         shapes.parse(format="turtle", data="@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . :S sh:property [ sh:path :p ; sh:group :G ] .")
@@ -321,7 +322,8 @@ def test_the_exists_rewrite_and_the_entailment_rewrite_work_without_rdflib():
     assert rewrite_for_entailment(plain, ENTAILMENT.RDFS) != plain
     g = StarGraph()
     g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :D rdfs:subClassOf :C . :a a :D .")
-    rows = list(g.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C }", entailment=ENTAILMENT.RDFS))
+    g.entailment = ENTAILMENT.RDFS
+    rows = list(g.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C }"))
     assert len(rows) == 1
     print("done")
     """)
@@ -453,9 +455,9 @@ def test_the_sqe_text_path_loads_no_rdflib_module():
         "from starlayer.graph import StarGraph; StarGraph().to_rdflib()",
         "from starlayer.graph import StarGraph; StarGraph.from_rdflib(None)",
         "from starlayer.graph import StarGraph, ENTAILMENT; g = StarGraph(); "
-        "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.infer(entailment=ENTAILMENT['OWL-RDF-Based'])",
+        "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.entailment = ENTAILMENT['OWL-RDF-Based']; g.infer()",
         "from starlayer.graph import StarGraph, ENTAILMENT; g = StarGraph(); "
-        "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.infer(entailment=[ENTAILMENT.RDFS, ENTAILMENT['OWL-RDF-Based']])",
+        "g.update('INSERT DATA { <http://e/s> a <http://e/C> }'); g.entailment = [ENTAILMENT.RDFS, ENTAILMENT['OWL-RDF-Based']]; g.infer()",
     ],
 )
 def test_an_rdflib_feature_raises_a_clear_import_error(code):

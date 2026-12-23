@@ -22,6 +22,7 @@ from starlayer.graph import (
     Triple,
 )
 from starlayer.graph.entailment import ENTAILMENT
+from tests.support.entailment import entail
 
 PACKAGE = Path(__file__).resolve().parents[1] / "starlayer_reasoning"
 EX = Namespace("http://example.org/")
@@ -64,7 +65,7 @@ def test_a_triple_term_a_direction_literal_and_a_blank_node_individual_come_thro
     g.add((anonymous, RDF.type, EX.Manager))
     g.add((anonymous, EX.knows, EX.alice))
 
-    delta = set(g.infer(entailment=StarEntailment(ENTAILMENT["OWL-Direct"], engine=engine), mode="delta"))
+    delta = set(entail(g, StarEntailment(ENTAILMENT["OWL-Direct"], engine=engine)).infer(mode="delta"))
 
     assert (EX.alice, RDF.type, EX.Employee) in delta
     assert (anonymous, RDF.type, EX.Employee) in delta  # the blank node individual keeps its own name

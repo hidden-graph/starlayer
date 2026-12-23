@@ -6,6 +6,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarDataset, StarGraph
 from tests.support.errors import raises_kind
+from tests.support.entailment import entail
 
 UP = "urn:fn:upper"
 JOIN = "urn:fn:join"
@@ -75,7 +76,7 @@ def test_update_on_a_default_union_dataset_can_call_a_custom_function():
 
 def test_the_function_reaches_a_query_run_under_an_entailment_regime():
     g = _graph()
-    rows = g.query(f'SELECT (<{UP}>("a") AS ?u) WHERE {{}}', entailment=ENTAILMENT.RDFS, custom_functions={UP: _upper})
+    rows = entail(g, ENTAILMENT.RDFS).query(f'SELECT (<{UP}>("a") AS ?u) WHERE {{}}', custom_functions={UP: _upper})
     assert [r.u.value for r in rows] == ["A"]
 
 

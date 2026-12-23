@@ -16,6 +16,7 @@ import pytest
 from starlayer.errors import ExecutionError, FormatError, ShapeError
 from starlayer.graph import StarGraph, unresolved_imports
 from starlayer.graph.imports import is_builtin_import, resolve_or_raise
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -186,7 +187,7 @@ def test_a_graph_that_does_not_follow_loads_nothing_and_checks_nothing():
     loader = Loader({})
     g = importing(n("a"))
     g.imports_loader = as_test_loader(loader)  # follow_imports is False
-    assert g.query("ASK { ?s ?p ?o }").askAnswer and g.infer(ENTAILMENT.RDFS, mode="delta") is not None
+    assert g.query("ASK { ?s ?p ?o }").askAnswer and entail(g, ENTAILMENT.RDFS).infer(mode="delta") is not None
     assert loader.calls == []
 
 

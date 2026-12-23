@@ -6,6 +6,7 @@ from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 PREFIXES = f"@prefix ex: <{EX}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "
@@ -32,34 +33,35 @@ def holds_ontology(g):
 @pytest.mark.parametrize("regime", [ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]])
 def test_infer_reads_the_ontology_graph_and_leaves_its_triples_out_of_the_result(regime):
     data, ontology = graph(DATA), graph(ONTOLOGY)
-    closed = data.infer(entailment=StarEntailment(regime, ont_graph=ontology))
+    closed = entail(data, StarEntailment(regime, ont_graph=ontology)).infer()
     assert has(closed, *ALICE_EMPLOYEE)
     assert not holds_ontology(closed)
     assert len(data) == 1 and len(ontology) == 2  # neither input is changed
 
 
 def test_infer_without_the_ontology_graph_does_not_know_the_ontology():
-    assert not has(graph(DATA).infer(entailment=ENTAILMENT.RDFS), *ALICE_EMPLOYEE)
+    assert not has(entail(graph(DATA), ENTAILMENT.RDFS).infer(), *ALICE_EMPLOYEE)
 
 
 def test_infer_delta_and_in_place_modes_take_the_ontology_graph_too():
     data = graph(DATA)
-    delta = data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY)), mode="delta")
+    delta = entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY))).infer(mode="delta")
     assert has(delta, *ALICE_EMPLOYEE) and not holds_ontology(delta)
-    same = data.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY)), mode="in-place")
-    assert same is data and has(data, *ALICE_EMPLOYEE) and not holds_ontology(data)
+    view = entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY)))
+    same = view.infer(mode="in-place")
+    assert same is view and has(data, *ALICE_EMPLOYEE) and not holds_ontology(data)
 
 
 def test_infer_takes_an_iterable_of_triples_as_the_ontology():
     triples = list(graph(ONTOLOGY).triples())
-    assert has(graph(DATA).infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=triples)), *ALICE_EMPLOYEE)
+    assert has(entail(graph(DATA), StarEntailment(ENTAILMENT.RDFS, ont_graph=triples)).infer(), *ALICE_EMPLOYEE)
 
 
 def test_infer_rejects_an_ontology_that_is_not_triples():
     with pytest.raises(TypeError, match="ont_graph"):
-        graph(DATA).infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=5))
+        entail(graph(DATA), StarEntailment(ENTAILMENT.RDFS, ont_graph=5)).infer()
     with pytest.raises(TypeError, match="triples"):
-        graph(DATA).infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=["not a triple"]))
+        entail(graph(DATA), StarEntailment(ENTAILMENT.RDFS, ont_graph=["not a triple"])).infer()
 
 
 ASK = f"ASK {{ <{EX}alice> a <{EX}Employee> }}"
@@ -67,23 +69,23 @@ ASK = f"ASK {{ <{EX}alice> a <{EX}Employee> }}"
 
 def test_query_with_an_owl_regime_reads_the_ontology_graph():
     data = graph(DATA)
-    assert not data.query(ASK, entailment=ENTAILMENT["OWL-RDF-Based"]).askAnswer
-    assert data.query(ASK, entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=graph(ONTOLOGY))).askAnswer
+    assert not entail(data, ENTAILMENT["OWL-RDF-Based"]).query(ASK).askAnswer
+    assert entail(data, StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=graph(ONTOLOGY))).query(ASK).askAnswer
     assert len(data) == 1
 
 
 def test_query_sees_a_change_to_the_ontology_graph_with_cache_auto():
     data, ontology = graph(DATA), graph(PREFIXES)
-    assert not data.query(ASK, entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology)).askAnswer
+    assert not entail(data, StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology)).query(ASK).askAnswer
     ontology.parse(data=ONTOLOGY, format="turtle")
-    assert data.query(ASK, entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology)).askAnswer
+    assert entail(data, StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ontology)).query(ASK).askAnswer
 
 
 @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS])
 def test_query_with_rdf_or_rdfs_reads_the_ontology_graph_through_the_closed_copy(regime):
     data = graph(DATA)
-    assert not data.query(ASK, entailment=regime).askAnswer
-    answer = data.query(ASK, entailment=StarEntailment(regime, ont_graph=graph(ONTOLOGY))).askAnswer
+    assert not entail(data, regime).query(ASK).askAnswer
+    answer = entail(data, StarEntailment(regime, ont_graph=graph(ONTOLOGY))).query(ASK).askAnswer
     assert answer is (regime == ENTAILMENT.RDFS)
     assert len(data) == 1
 
@@ -91,10 +93,10 @@ def test_query_with_rdf_or_rdfs_reads_the_ontology_graph_through_the_closed_copy
 def test_query_with_rdfs_reads_the_imported_ontology_of_a_graph_that_follows_its_imports():
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
-    assert data.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
+    assert entail(data, ENTAILMENT.RDFS).query(ASK).askAnswer
     plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", imports_loader=as_test_loader(lambda iri: ontology))  # follow_imports false: nothing is read
-    assert not plain.query(ASK, entailment=ENTAILMENT.RDFS).askAnswer
-    assert not plain.query(ASK, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))).askAnswer
+    assert not entail(plain, ENTAILMENT.RDFS).query(ASK).askAnswer
+    assert not entail(plain, StarEntailment(ENTAILMENT.RDFS, follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))).query(ASK).askAnswer
 
 
 # ---- queries read the ontology graph's own triples (issue #223) -----------------------------------------------------------------
@@ -115,9 +117,9 @@ def described(regime=ENTAILMENT.RDFS, **kw):
 
 def test_a_query_joins_the_data_the_ontology_and_what_the_regime_entails():
     data = graph(DATA)
-    assert rows(data.query(JOIN, entailment=described())) == ONE_ROW
-    assert data.query(ASK_AXIOM, entailment=described()).askAnswer
-    assert not data.query(ASK_AXIOM, entailment=ENTAILMENT.RDFS).askAnswer  # no ontology graph: nothing to read
+    assert rows(entail(data, described()).query(JOIN)) == ONE_ROW
+    assert entail(data, described()).query(ASK_AXIOM).askAnswer
+    assert not entail(data, ENTAILMENT.RDFS).query(ASK_AXIOM).askAnswer  # no ontology graph: nothing to read
     assert len(data) == 1  # the data graph is never changed
 
 
@@ -126,7 +128,7 @@ def test_a_dataset_query_reads_the_ontology_graph_too():
 
     ds = StarDataset()
     ds.parse(data=DATA, format="turtle")
-    assert rows(ds.query(JOIN, entailment=described())) == ONE_ROW
+    assert rows(entail(ds, described()).query(JOIN)) == ONE_ROW
 
 
 def test_a_star_query_reads_the_ontology_graph():
@@ -138,7 +140,7 @@ def test_a_star_query_reads_the_ontology_graph():
 def test_the_rdfs_query_with_an_ontology_graph_answers_as_the_merged_graph_does():
     merged = graph(DATA)
     merged += graph(ONTOLOGY + " " + DESCRIPTION)
-    assert rows(graph(DATA).query(JOIN, entailment=described())) == rows(merged.query(JOIN, entailment=ENTAILMENT.RDFS)) == ONE_ROW
+    assert rows(entail(graph(DATA), described()).query(JOIN)) == rows(entail(merged, ENTAILMENT.RDFS).query(JOIN)) == ONE_ROW
 
 
 def test_an_ontology_graph_makes_the_closed_copy_and_a_bare_regime_keeps_the_rewrite(monkeypatch):
@@ -149,9 +151,9 @@ def test_an_ontology_graph_makes_the_closed_copy_and_a_bare_regime_keeps_the_rew
     real = cache.build_entailed_copy
     monkeypatch.setattr(cache, "build_entailed_copy", lambda *a, **k: made.append(1) or real(*a, **k))
     data = graph(DATA)
-    data.query(ASK, entailment=ENTAILMENT.RDFS)
+    entail(data, ENTAILMENT.RDFS).query(ASK)
     assert made == []
-    data.query(ASK, entailment=described())
+    entail(data, described()).query(ASK)
     assert made == [1]
 
 
@@ -159,34 +161,34 @@ def test_a_change_to_the_ontology_graph_reaches_the_next_query_and_no_refresh_ke
     data, ontology = graph(DATA), graph(ONTOLOGY)
     auto = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology)
     frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
-    assert rows(data.query(JOIN, entailment=auto)) == [] and rows(data.query(JOIN, entailment=frozen)) == []
+    assert rows(entail(data, auto).query(JOIN)) == [] and rows(entail(data, frozen).query(JOIN)) == []
     ontology.parse(data=PREFIXES + DESCRIPTION, format="turtle")
-    assert rows(data.query(JOIN, entailment=auto)) == ONE_ROW
-    assert rows(data.query(JOIN, entailment=frozen)) == []  # no-refresh uses whatever is kept
+    assert rows(entail(data, auto).query(JOIN)) == ONE_ROW
+    assert rows(entail(data, frozen).query(JOIN)) == []  # no-refresh uses whatever is kept
 
 
 def test_clear_drops_the_copy_that_holds_the_ontology_and_the_next_query_makes_it_again():
     data = graph(DATA)
     settings = described()
-    assert rows(data.query(JOIN, entailment=settings)) == ONE_ROW
+    assert rows(entail(data, settings).query(JOIN)) == ONE_ROW
     settings.clear()
-    assert rows(data.query(JOIN, entailment=settings)) == ONE_ROW
+    assert rows(entail(data, settings).query(JOIN)) == ONE_ROW
 
 
 def test_the_same_object_serves_a_query_and_infer_with_different_content():
     data = graph(DATA)
     settings = described()
-    assert data.query(ASK_AXIOM, entailment=settings).askAnswer
-    closed = data.infer(entailment=settings)
+    assert entail(data, settings).query(ASK_AXIOM).askAnswer
+    closed = entail(data, settings).infer()
     assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)  # infer() is the closure of the data only
     assert not has(closed, f"{EX}Employee", f"{EX}hasDescription", "A person employed by the company")
-    assert data.query(ASK_AXIOM, entailment=settings).askAnswer
+    assert entail(data, settings).query(ASK_AXIOM).askAnswer
 
 
 def test_infer_leaves_out_the_imported_ontology():
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology .")
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
-    closed = data.infer(entailment=ENTAILMENT.RDFS)
+    closed = entail(data, ENTAILMENT.RDFS).infer()
     assert has(closed, *ALICE_EMPLOYEE) and not holds_ontology(closed)
 
 
@@ -194,7 +196,7 @@ def test_a_query_with_an_ontology_graph_also_reads_its_imported_ontology():
     ontology = graph(PREFIXES + f"<{EX}ont> owl:imports <{EX}more> .")
     more = graph(ONTOLOGY + f" <{EX}more> a owl:Ontology .")
     settings = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=as_test_loader(lambda iri: more))
-    assert graph(DATA).query(ASK_AXIOM, entailment=settings).askAnswer
+    assert entail(graph(DATA), settings).query(ASK_AXIOM).askAnswer
 
 
 def test_shacl_validation_reads_the_ontology_graph_as_data():
@@ -234,7 +236,7 @@ def test_the_kept_copy_is_remade_when_the_imported_ontology_changes():
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: state["g"]))
     settings = StarEntailment(ENTAILMENT.RDFS)
     ask = f"ASK {{ <{EX}Employee> <{EX}hasDescription> 'D' }}"
-    assert not data.query(ask, entailment=settings).askAnswer
+    assert not entail(data, settings).query(ask).askAnswer
     state["g"] = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
     data.refresh_imports()  # the loader's answer changed: the kept document is dropped, the copy and the entailed copy are made again
-    assert data.query(ask, entailment=settings).askAnswer
+    assert entail(data, settings).query(ask).askAnswer

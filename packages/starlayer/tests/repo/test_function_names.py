@@ -356,7 +356,7 @@ def _applying_signatures():
     from starlayer.graph.entailment import infer as infer_module
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    graph_side = [StarGraph.query, StarGraph.infer, infer_module.infer, StarQuery]
+    graph_side = [infer_module.infer, StarQuery]
     processor = shacl.StarShaclProcessor
     names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
@@ -378,6 +378,10 @@ METHODS_WITHOUT_SETTINGS = [
     *[("StarShaclProcessor", name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")],
     *[("StarRuleSet", name) for name in ("apply_rules", "query", "materialize", "plan", "check")],
     ("StarQuery", "query"),
+    ("StarGraph", "query"),
+    ("StarGraph", "infer"),
+    ("StarDataset", "query"),
+    ("StarDataset", "infer"),
 ]
 
 
@@ -411,7 +415,9 @@ def test_a_method_of_an_object_takes_none_of_the_transformation_settings(owner, 
     import starlayer.shacl as shacl
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    func = getattr({"StarShaclProcessor": shacl.StarShaclProcessor, "StarRuleSet": StarRuleSet, "StarQuery": StarQuery}[owner], name)
+    from starlayer.graph import StarDataset, StarGraph
+
+    func = getattr({"StarShaclProcessor": shacl.StarShaclProcessor, "StarRuleSet": StarRuleSet, "StarQuery": StarQuery, "StarGraph": StarGraph, "StarDataset": StarDataset}[owner], name)
     taken = {"entailment", "imports_loader", "follow_imports"} & set(inspect.signature(func).parameters)
     assert not taken, (owner, name, sorted(taken))
 

@@ -361,18 +361,13 @@ class StarQuery:
         # the entailment object keeps (see StarGraph.query), where a misuse of its settings raises.
         from starlayer.graph.entailment.star_entailment import held_entailment, resolve
 
-        target, entailment = data_graph, kwargs["entailment"]
-        if held_entailment(data_graph) is not None:  # the graph is only ever read as what it makes of itself: this entailment works over that (the graph's own call replaces it, a query's never does)
-            target, entailment = resolve(entailment).view(data_graph), None
-        result = target.query(
-            self._text,
-            initNs=self._prefixes_for(kwargs["prefixes"]),
-            initBindings=kwargs["initBindings"],
-            base=kwargs.get("base", self._base),
-            entailment=entailment,
-            custom_functions=kwargs["custom_functions"],
-            custom_aggregate_functions=kwargs["custom_aggregate_functions"],
-        )
+        entailment = resolve(kwargs["entailment"])
+        arguments = (self._text, self._prefixes_for(kwargs["prefixes"]), kwargs["initBindings"], kwargs.get("base", self._base))
+        functions = (kwargs["custom_functions"], kwargs["custom_aggregate_functions"])
+        if held_entailment(data_graph) is not None:  # the graph is only ever read as what it makes of itself: this entailment works over that (a query's never replaces it)
+            result = entailment.view(data_graph)._run_query(*arguments, resolve(None), *functions)
+        else:  # the graph holds none: this query's own is the one applied
+            result = data_graph._run_query(*arguments, entailment, *functions)
         if hasattr(result, "_set_query_prefixes"):  # the fallback layer of the result: what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
             result._set_query_prefixes({**explicit_map(kwargs["prefixes"]), **self._text_prefixes})
         write_used(data_graph, self._text_used, self._text_prefixes, kwargs["prefixes"])  # only now the run succeeded

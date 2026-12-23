@@ -28,6 +28,7 @@ from starlayer.graph import (
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment import infer as ent
 from starlayer.graph.execution import union
+from tests.support.entailment import entail
 
 try:
     import owlready2  # noqa: F401
@@ -88,23 +89,23 @@ def _disjunctive_graph():
 class TestEntailmentDirect:
     def test_direct_entailment_answers_disjunctive_query(self):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct']))
+        rows = list(entail(g, ENTAILMENT['OWL-Direct']).query(_Q_WOMAN))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_engine_kwarg_ignored_for_other_entailment(self):
         g = _disjunctive_graph()
-        expected = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based']))
-        assert list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], engine="rustdl"))) == expected
+        expected = list(entail(g, ENTAILMENT['OWL-RDF-Based']).query(_Q_WOMAN))
+        assert list(entail(g, StarEntailment(ENTAILMENT['OWL-RDF-Based'], engine="rustdl")).query(_Q_WOMAN)) == expected
 
     def test_timeout_kwarg_ignored_for_other_entailment(self):
         g = _disjunctive_graph()
-        expected = list(g.query(_Q_WOMAN, entailment=ENTAILMENT['OWL-RDF-Based']))
-        assert list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-RDF-Based'], timeout=5))) == expected
+        expected = list(entail(g, ENTAILMENT['OWL-RDF-Based']).query(_Q_WOMAN))
+        assert list(entail(g, StarEntailment(ENTAILMENT['OWL-RDF-Based'], timeout=5)).query(_Q_WOMAN)) == expected
 
     def test_tiny_timeout_raises_a_timeout_error(self):
         g = _disjunctive_graph()
         with raises_kind('timeout'):
-            list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], timeout=0.001)))
+            list(entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], timeout=0.001)).query(_Q_WOMAN))
 
     def test_inconsistent_ontology_propagates(self):
         g = StarGraph()
@@ -117,18 +118,18 @@ class TestEntailmentDirect:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Man }"
         with raises_kind('inconsistent'):
-            list(g.query(q, entailment=ENTAILMENT['OWL-Direct']))
+            list(entail(g, ENTAILMENT['OWL-Direct']).query(q))
 
     def test_direct_entailment_is_accepted_on_an_empty_graph(self):
         # The regime is dispatched (no NotImplementedError) and an empty graph has no answers.
-        assert list(StarGraph().query(_Q_WOMAN, entailment=ENTAILMENT['OWL-Direct'])) == []
+        assert list(entail(StarGraph(), ENTAILMENT['OWL-Direct']).query(_Q_WOMAN)) == []
 
 
 @rustdl_extra
 class TestEntailmentDirectRustdl:
     def test_engine_rustdl_selectable_via_query(self):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], engine="rustdl")))
+        rows = list(entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], engine="rustdl")).query(_Q_WOMAN))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
 
@@ -140,20 +141,20 @@ class TestEntailmentDirectRecomputeArgumentWithHermit:
     @pytest.mark.parametrize("cache", ["drop", "no-refresh", "auto"])
     def test_every_documented_value_gives_the_same_answer(self, cache):
         g = _disjunctive_graph()
-        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache=cache)))
+        rows = list(entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], cache=cache)).query(_Q_WOMAN))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_a_mutation_is_seen_by_the_next_query(self):
         g = _disjunctive_graph()
-        list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")))
+        list(entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")).query(_Q_WOMAN))
         g.add((EX.carol, RDF.type, EX.Person))
-        rows = list(g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")))
+        rows = list(entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], cache="auto")).query(_Q_WOMAN))
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_an_unknown_value_is_rejected(self):
         g = _disjunctive_graph()
         with pytest.raises(ValueError, match="cache must be one of"):
-            g.query(_Q_WOMAN, entailment=StarEntailment(ENTAILMENT['OWL-Direct'], cache="sometimes"))
+            entail(g, StarEntailment(ENTAILMENT['OWL-Direct'], cache="sometimes")).query(_Q_WOMAN)
 
 
 _ALICE, _WOMAN = ox.NamedNode(EX.alice.value), ox.NamedNode(EX.Woman.value)
@@ -181,8 +182,8 @@ class TestEntailedTriplesAreKept:  # the copy of the store with the entailed tri
         return g
 
     @staticmethod
-    def _who(g, **kw):
-        return sorted(r.x.value for r in g.query(_Q_WOMAN, **kw))
+    def _who(g, entailment=None):
+        return sorted(r.x.value for r in entail(g, entailment).query(_Q_WOMAN))
 
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_an_unchanged_graph_is_reasoned_about_once(self, calls, regime):
@@ -257,8 +258,8 @@ class TestClearEntailmentCache:
         return g
 
     @staticmethod
-    def _who(g, **kw):
-        return sorted(r.x.value for r in g.query(_Q_WOMAN, **kw))
+    def _who(g, entailment=None):
+        return sorted(r.x.value for r in entail(g, entailment).query(_Q_WOMAN))
 
     @pytest.mark.parametrize("regime", _REGIMES)
     def test_the_next_query_reasons_again_after_clearing(self, calls, regime):

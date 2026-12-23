@@ -26,6 +26,7 @@ from starlayer.shacl import (
 )
 from tests.support.entailment import kept_copies
 from tests.support.errors import raises_kind
+from tests.support.entailment import entail
 
 try:
     import owlready2  # noqa: F401
@@ -93,7 +94,7 @@ def entries(graph) -> dict:
 # ---- one copy for both ---------------------------------------------------------------------------------------------------------
 def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
     d, s = data(), shapes()
-    assert len(list(d.query(QUERY, entailment=OWL_RL))) == 2
+    assert len(list(entail(d, OWL_RL).query(QUERY))) == 2
     assert violations(validate(d, s, entailment=OWL_RL)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
@@ -101,7 +102,7 @@ def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
 def test_shacl_then_a_sparql_owl_query_builds_one_copy(closures):
     d, s = data(), shapes()
     assert violations(validate(d, s, entailment=OWL_RL)) == 2
-    assert len(list(d.query(QUERY, entailment=OWL_RL))) == 2
+    assert len(list(entail(d, OWL_RL).query(QUERY))) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
@@ -111,7 +112,7 @@ def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_the_same_regime_
     mine = StarEntailment(OWL_RL)
     validate(d, declared, entailment=mine)
     validate(d, shapes(), entailment=mine)
-    list(d.query(QUERY, entailment=mine))
+    list(entail(d, mine).query(QUERY))
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
@@ -145,7 +146,7 @@ def test_sh_entailment_with_no_object_uses_the_shared_default_of_no_regime(closu
 
 def test_rdfs_is_the_rewrite_in_sparql_and_a_copy_in_shacl(closures):
     d, s = data(), shapes()
-    assert len(list(d.query(QUERY, entailment=ENTAILMENT.RDFS))) == 2
+    assert len(list(entail(d, ENTAILMENT.RDFS).query(QUERY))) == 2
     assert closures == [] and not entries(d)  # the rewrite: no copy, no closure
     assert violations(validate(d, s, entailment=ENTAILMENT.RDFS)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
@@ -158,8 +159,8 @@ def test_a_sparql_rdfs_query_after_a_shacl_rdfs_validation_neither_builds_nor_re
     def forbidden(*a, **kw):
         raise AssertionError("SPARQL RDFS must use the rewrite, not the shared copy")
     monkeypatch.setattr(StarEntailment, "view", forbidden)
-    assert len(list(d.query(QUERY, entailment=ENTAILMENT.RDFS))) == 2
-    assert len(list(d.query(QUERY, entailment=ENTAILMENT.RDF))) == 0
+    assert len(list(entail(d, ENTAILMENT.RDFS).query(QUERY))) == 2
+    assert len(list(entail(d, ENTAILMENT.RDF).query(QUERY))) == 0
     assert len(closures) == 1
 
 
@@ -177,19 +178,19 @@ def test_the_stamp_does_not_move_across_validations_and_queries():
     stamp = union.version_of(d.store).stamp()
     validate(d, s, entailment=OWL_RL)
     validate(d, s, entailment=ENTAILMENT.RDFS)
-    list(d.query(QUERY, entailment=OWL_RL))
+    list(entail(d, OWL_RL).query(QUERY))
     assert union.version_of(d.store).stamp() == stamp
 
 
 def test_a_write_invalidates_both_routes(closures):
     d, s = data(), shapes()
     validate(d, s, entailment=OWL_RL)
-    list(d.query(QUERY, entailment=OWL_RL))
+    list(entail(d, OWL_RL).query(QUERY))
     assert len(closures) == 1
     d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
     assert violations(validate(d, s, entailment=OWL_RL)) == 3
     assert len(closures) == 2
-    assert len(list(d.query(QUERY, entailment=OWL_RL))) == 3  # the copy SHACL made after the write
+    assert len(list(entail(d, OWL_RL).query(QUERY))) == 3  # the copy SHACL made after the write
     assert len(closures) == 2
 
 
@@ -374,7 +375,7 @@ def test_the_ontology_graph_is_part_of_the_key_and_a_change_to_it_invalidates(cl
     ont.add((N(EX + "Agent"), SUBCLASS, N(EX + "Thing")))
     validate(d, shape_agent, entailment=with_ont)
     assert len(closures) == 3
-    list(d.query(QUERY, entailment=without))  # the object that has no ontology graph keeps its copy for SPARQL too
+    list(entail(d, without).query(QUERY))  # the object that has no ontology graph keeps its copy for SPARQL too
     assert len(closures) == 3
 
 
@@ -393,7 +394,7 @@ def test_a_dataset_union_copy_is_the_one_sparql_uses(closures):
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
     assert violations(validate(ds, shapes(), entailment=OWL_RL)) == 1
     n = len(closures)
-    assert len(list(ds.query(QUERY, entailment=OWL_RL))) == 1
+    assert len(list(entail(ds, OWL_RL).query(QUERY))) == 1
     assert len(closures) == n
 
 
@@ -453,7 +454,7 @@ def test_an_unknown_engine_is_a_value_error_for_owl_direct():
 def test_owl_direct_through_shacl_and_the_copy_is_shared_with_sparql(closures):
     d, s = data(), shapes()
     assert violations(validate(d, s, entailment=DIRECT)) == 2
-    assert len(list(d.query(QUERY, entailment=DIRECT))) == 2
+    assert len(list(entail(d, DIRECT).query(QUERY))) == 2
     assert len(closures) == 1
     assert violations(validate(d, s, entailment=DIRECT)) == 2 and len(closures) == 1
 

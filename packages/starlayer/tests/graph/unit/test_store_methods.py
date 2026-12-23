@@ -6,6 +6,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import NamedNode, StarDataset, StarEntailment, StarGraph
 from starlayer.graph.execution import union
+from tests.support.entailment import entail
 
 TTL = b"<http://e/s> <http://e/p> <http://e/o> ."
 G = NamedNode("http://e/g")
@@ -173,9 +174,9 @@ def test_a_write_through_ox_refreshes_a_cached_entailment():
     g = StarGraph()
     g.ox.load(b"<http://e/A> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://e/B> . <http://e/x> a <http://e/A> .", ox.RdfFormat.TURTLE)
     q = "ASK { <http://e/x> a <http://e/C> }"
-    assert not g.query(q, entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto")).askAnswer
+    assert not entail(g, StarEntailment(ENTAILMENT.RDFS, cache="auto")).query(q).askAnswer
     g.ox.bulk_load(b"<http://e/B> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://e/C> .", ox.RdfFormat.TURTLE)
-    assert g.query(q, entailment=StarEntailment(ENTAILMENT.RDFS, cache="auto")).askAnswer
+    assert entail(g, StarEntailment(ENTAILMENT.RDFS, cache="auto")).query(q).askAnswer
 
 
 def test_remove_graph_is_on_the_dataset_and_on_ox(pair):

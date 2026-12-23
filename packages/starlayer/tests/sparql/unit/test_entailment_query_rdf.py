@@ -7,6 +7,7 @@ from starlayer.graph import StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.sqe.entailment import rewrite_for_entailment
 from tests.support.terms import RDF, Namespace
+from tests.support.entailment import entail
 
 _REGIME = ENTAILMENT.RDF
 
@@ -45,7 +46,7 @@ def Graph():  # noqa: N802
 
 def _run(graph, text, regime, ns):
     ns = {k: str(v) for k, v in (ns or {}).items()}
-    res = graph.query(text, initNs=ns, entailment=regime)
+    res = entail(graph, regime).query(text, initNs=ns)
     return res if res.type == "ASK" else _rows(res)
 
 

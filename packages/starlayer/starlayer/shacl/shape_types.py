@@ -30,6 +30,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer.graph.entailment.infer import ENTAILMENT
+from starlayer.graph.entailment.infer import infer as _infer
 from starlayer.graph.show import Showable, plain
 from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.terms import RDF, RDFS, SH, engine_view
@@ -85,7 +86,7 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
     entailed.extend(
         [
             (s, p, o)
-            for s, p, o in combined.infer(ENTAILMENT.RDFS, mode="delta").triples((None, None, None))
+            for s, p, o in _infer(combined, ENTAILMENT.RDFS, mode="delta").triples((None, None, None))
             if p == RDF.type and s in nodes and isinstance(o, ox.NamedNode) and o.value.startswith(_SH_NS)
         ]
     )

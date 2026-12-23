@@ -6,6 +6,7 @@ from __future__ import annotations
 from tests.support.loaders import as_test_loader
 import pyoxigraph as ox
 import pytest
+from tests.support.entailment import entail
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.shacl.engine.entailment import entailed_view
@@ -36,9 +37,9 @@ def _real(caller: str, entailment, **kw):
     """What the entry point gives for these options (``query()`` and ``infer()`` take them through a ``StarEntailment``)."""
     g = StarGraph()
     if caller == "query":
-        return _caught(lambda: g.query("ASK {}", entailment=StarEntailment(entailment, **kw)))
+        return _caught(lambda: entail(g, StarEntailment(entailment, **kw)).query("ASK {}"))
     if caller == "infer":
-        return _caught(lambda: g.infer(StarEntailment(entailment, **kw)))
+        return _caught(lambda: entail(g, StarEntailment(entailment, **kw)).infer())
     return _caught(lambda: entailed_view(g, StarEntailment(entailment, **kw)))
 
 
@@ -77,7 +78,7 @@ def test_bad_options_give_the_objects_error_on_every_entry_point(caller, entailm
 def test_infer_only_errors(entailment, message):
     """``infer()`` returns one graph from one closure, so it still refuses what the object accepts (the SHACL engine combines them)."""
     with pytest.raises(ValueError, match=message):
-        StarGraph().infer(entailment)
+        entail(StarGraph(), entailment).infer()
 
 
 def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
@@ -85,9 +86,9 @@ def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
     assert StarEntailment([ENTAILMENT.RDFS, OWL_RL], timeout=None).regimes == frozenset({ENTAILMENT.RDFS.value, OWL_RL.value})
     assert StarEntailment(DIRECT, timeout=30).timeout == 30
     for ignored in (120.0, 5):
-        assert StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, timeout=ignored)) is not None
+        assert entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, timeout=ignored)).infer() is not None
     assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
-    assert StarGraph().infer(entailment=StarEntailment(ENTAILMENT.RDFS, cache="drop")) is not None  # accepted; infer() keeps no copy, so it has no effect
+    assert entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, cache="drop")).infer() is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
@@ -102,7 +103,7 @@ def test_query_takes_a_set_of_regimes_through_the_object_and_the_shorthand():
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     both = [ENTAILMENT.RDFS, OWL_RL]
     assert _real("query", both) is None
-    assert list(g.query("ASK {}", entailment=both)) == list(g.query("ASK {}", entailment=StarEntailment(both)))
+    assert list(entail(g, both).query("ASK {}")) == list(entail(g, StarEntailment(both)).query("ASK {}"))
 
 
 @pytest.mark.parametrize("caller", ["query", "shacl", "infer"])
@@ -199,13 +200,13 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
     g.add((n("rex"), RDF_TYPE, n("Dog")))
     ont = _ont_with_unresolvable_import()
     with pytest.raises(ExecutionError) as caught:
-        g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader)))
+        entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader))).infer()
     assert caught.value.kind == "import" and caught.value.unresolved == (n("missing"),)
     for regime in (ENTAILMENT.RDFS, OWL_RL):
         with pytest.raises(ExecutionError):
-            g.query("SELECT ?c WHERE { <%srex> a ?c }" % EX, entailment=StarEntailment(regime, ont_graph=ont, imports_loader=as_test_loader(loader)))
+            entail(g, StarEntailment(regime, ont_graph=ont, imports_loader=as_test_loader(loader))).query("SELECT ?c WHERE { <%srex> a ?c }" % EX)
     assert set(calls) == {n("missing")}
-    inferred = g.infer(entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))
+    inferred = entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).infer()
     assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
 
 

@@ -4,6 +4,7 @@ import warnings
 
 import pytest
 from starlayer.graph import ENTAILMENT, StarGraph
+from tests.support.entailment import entail
 
 warnings.simplefilter("ignore")
 SCHEMA = """@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -28,24 +29,24 @@ def _members(rows):
     [("Child", ["a", "c", "d"]), ("Person", ["a", "c", "d"]), ("Parent", ["b"])],
 )
 def test_type_query_sees_domain_range_and_typing_through_subproperties(cls, expected):
-    rows = _graph().query(f"PREFIX : <http://e/> SELECT ?x {{ ?x a :{cls} }}", entailment=ENTAILMENT.RDFS)
+    rows = entail(_graph(), ENTAILMENT.RDFS).query(f"PREFIX : <http://e/> SELECT ?x {{ ?x a :{cls} }}")
     assert _members(rows) == expected
 
 
 @pytest.mark.parametrize("cls", ["Child", "Person", "Parent"])
 def test_rewrite_agrees_with_the_materialized_closure(cls):
     g = _graph()
-    closure = g.infer(entailment=ENTAILMENT.RDFS, mode="full")
+    closure = entail(g, ENTAILMENT.RDFS).infer(mode="full")
     materialized = sorted(
         {s.value.rsplit("/", 1)[-1] for s, p, o in closure.triples((None, None, None))
          if p.value == RDF_TYPE and getattr(o, "value", None) == f"http://e/{cls}"}
     )
-    rows = g.query(f"PREFIX : <http://e/> SELECT ?x {{ ?x a :{cls} }}", entailment=ENTAILMENT.RDFS)
+    rows = entail(g, ENTAILMENT.RDFS).query(f"PREFIX : <http://e/> SELECT ?x {{ ?x a :{cls} }}")
     assert _members(rows) == materialized
 
 
 def test_a_subproperty_query_still_works():
-    rows = _graph().query("PREFIX : <http://e/> SELECT ?x { ?x :hasParent ?y }", entailment=ENTAILMENT.RDFS)
+    rows = entail(_graph(), ENTAILMENT.RDFS).query("PREFIX : <http://e/> SELECT ?x { ?x :hasParent ?y }")
     assert _members(rows) == ["a"]
 
 
@@ -58,8 +59,8 @@ def test_infer_is_idempotent(regimes):
     g = _graph(
         "@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :a :p :b . :p rdfs:domain :C ."
     )
-    once = g.infer(entailment=regimes, mode="full")
-    twice = once.infer(entailment=regimes, mode="full")
+    once = entail(g, regimes).infer(mode="full")
+    twice = entail(once, regimes).infer(mode="full")
     assert set(twice) == set(once)
 
 
@@ -70,17 +71,16 @@ def test_infer_is_idempotent(regimes):
 def test_filter_exists_sees_the_entailed_triples(pattern, expected_exists):
     g = _graph()
     base = "PREFIX : <http://e/> SELECT ?x { VALUES ?x { :a :b :c :d } FILTER %s { " + pattern + " } }"
-    assert _members(g.query(base % "EXISTS", entailment=ENTAILMENT.RDFS)) == expected_exists
-    absent = _members(g.query(base % "NOT EXISTS", entailment=ENTAILMENT.RDFS))
+    assert _members(entail(g, ENTAILMENT.RDFS).query(base % "EXISTS")) == expected_exists
+    absent = _members(entail(g, ENTAILMENT.RDFS).query(base % "NOT EXISTS"))
     assert sorted(set(expected_exists) | set(absent)) == ["a", "b", "c", "d"]
     assert not set(expected_exists) & set(absent)
 
 
 def test_filter_exists_sees_the_rdf_regime_too():
     g = _graph("@prefix : <http://e/> . :a :p :b .")
-    rows = g.query(
+    rows = entail(g, ENTAILMENT.RDF).query(
         "PREFIX : <http://e/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> "
         "SELECT ?x { VALUES ?x { :p :q } FILTER EXISTS { ?x a rdf:Property } }",
-        entailment=ENTAILMENT.RDF,
     )
     assert _members(rows) == ["p"]

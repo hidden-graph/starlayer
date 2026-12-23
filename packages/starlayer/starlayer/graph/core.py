@@ -229,16 +229,6 @@ def _one_prefix_argument(init_ns: Mapping[str, str] | None, prefixes: Mapping[st
         raise TypeError("give prefixes or initNs, not both: prefixes is initNs under the name StarQuery uses")
     return prefixes if prefixes is not None else init_ns
 
-class _Held:
-    """The marker of an ``infer(entailment=)`` that was not given: ``None`` is a real value there (no regime), so an omitted keyword needs its own."""
-
-    def __repr__(self) -> str:
-        return "<this graph's entailment>"
-
-
-_HELD = _Held()
-
-
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -330,16 +320,15 @@ class _Base:
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
     @documented(group="Query and infer", see="02.06", example=_examples.INFER)
-    def infer(self, entailment: Any = _HELD, *, mode: str = "full", target_graph: Any = None) -> Any:
-        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure as a new graph, or
-        added to this one with ``mode="in-place"``. ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime or an
-        iterable of regimes); every other setting is the object's. Not given, the call uses this graph's own ``entailment``; given, it
-        replaces that for this call, and ``entailment=None`` names no regime, exactly like ``query(entailment=None)``: nothing is entailed
-        ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged). With ``follow_imports`` true the
-        closure is computed over the graph and its resolved imports, and the result still holds only this graph's triples and what is entailed
-        that is not in the base (no imported triple, no ontology triple); with it false no import of this graph is read."""
+    def infer(self, *, mode: str = "full", target_graph: Any = None) -> Any:
+        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure of what this graph's ``entailment`` entails, as a new graph, or
+        added to this one with ``mode="in-place"``. The entailment is the graph's own property and a call takes none (a regime or ``entailment=`` is a
+        ``TypeError``): to see another transformation of the same data, make a view with ``stored()`` and set its ``entailment``. A graph that holds no
+        entailment entails nothing ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged). With
+        ``follow_imports`` true the closure is computed over the graph and its resolved imports, and the result still holds only this graph's triples and
+        what is entailed that is not in the base (no imported triple, no ontology triple); with it false no import of this graph is read."""
         from starlayer.graph.entailment import infer as m
-        return m.infer(self, self._entailment if entailment is _HELD else entailment, mode=mode, target_graph=target_graph)
+        return m.infer(self, self._entailment, mode=mode, target_graph=target_graph)
 
     @documented(group="Query and infer", see="02.06")
     def apply_rules(self, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
@@ -398,8 +387,9 @@ class _Base:
         ``StarQuery``, ``StarRuleSet``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
         ontology and what the regimes entail, and keeps that copy. The entailment of another object that targets the graph (a ``StarQuery``,
         a rule set, the SHACL processor) works over that result (the graph's, then the caller's) and can neither replace nor drop it. The graph's own
-        methods (``query()``, ``infer()``) use it when they are given no ``entailment=``, and a call's own replaces it for that call alone, like any
-        per-call argument, without changing the property (``entailment=None``: none). ``stored()`` is the graph with no imports, loader or entailment. A copy, a ``+``
+        methods (``query()``, ``infer()``) use it and take no ``entailment`` of their own: the entailment is this property. To see another
+        transformation of the same data, make a view with ``stored()`` (the same store, with no imports, loader or entailment) and set its ``entailment``
+        (and ``follow_imports`` / ``imports_loader`` if imports are wanted); two such views compare two regimes. A copy, a ``+``
         result and a view of a dataset carry it (the same object); pickling does not, as it does not carry ``imports_loader``, because
         the object may hold a loader or an ontology graph that cannot be pickled."""
         return self._resolved_entailment(self._entailment)
@@ -1095,7 +1085,7 @@ class _Base:
     # ---- SPARQL -------------------------------------------------------------------------------------------------
     @documented(group="Query and infer", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-              base: str | None = None, *, entailment: Any = _HELD, custom_functions: Mapping[Any, Any] | None = None,
+              base: str | None = None, *, custom_functions: Mapping[Any, Any] | None = None,
               custom_aggregate_functions: Mapping[Any, Any] | None = None, prefixes: Mapping[str, str] | None = None) -> Result:
         """Run SPARQL ``text`` on Oxigraph as it is. ``prefixes`` is ``initNs`` under the name the Star objects use (a dict or a ``StarPrefixSet``);
         give one of the two, both is a ``TypeError``. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
@@ -1103,13 +1093,10 @@ class _Base:
         pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
         graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
-        ``entailment`` is what this call applies to the graph. Not given, the call reads the graph as it reads itself: its imports (when it follows them)
-        and what the entailment it holds makes of it (``entailment``). Given, it replaces the held one for this call alone, as for ``infer()``, and the
-        property is unchanged; ``entailment=None`` names no regime, so the call reads the graph and its imports alone. It is a ``StarEntailment`` (``starlayer.graph.StarEntailment``), or the shorthand for one with no other setting: a regime
-        IRI or an iterable of them (``star_entailment.resolve``, which gives every caller naming the same regimes one shared object, so they
-        share its kept copy). Every other setting (``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader``, ``follow_imports``)
-        is reachable only through the object, and an object given here replaces the whole of what a ``StarQuery`` bound, with no
-        field-by-field fallthrough. The object's own docstring says what each setting does and which combinations it refuses.
+        The call reads the graph as it reads itself: its imports (when it follows them) and what the entailment it holds makes of it (``entailment``,
+        a ``StarEntailment`` or the shorthand for one; every other setting, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader`` and
+        ``follow_imports``, is the object's). A call takes no ``entailment`` (a ``TypeError``): to query another transformation of the same data, make a view
+        with ``stored()`` and set its ``entailment``. The object's own docstring says what each setting does and which combinations it refuses.
 
         ``ENTAILMENT.RDF`` / ``ENTAILMENT.RDFS`` alone: the query is rewritten (see ``sparql/sqe/entailment.py``), the data is not touched or
         copied. Any other regime, a set of regimes, an ``ont_graph``, imports to read, or a query the rewrite cannot answer exactly (a
@@ -1121,8 +1108,7 @@ class _Base:
 
         The query reads this graph as it reads itself: with this graph's own ``follow_imports`` true, the triples of its ``owl:imports`` closure
         too (the graph keeps a resolved copy, built on first use with this graph's ``imports_loader``; a plain query with no regime reads it as
-        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this. A graph that itself holds an entailment (``entailment``) is read as what that makes of it, and the object's regimes
-        and ontology work over that result.
+        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this.
         The ``owl:imports`` of the object's ``ont_graph`` are followed when the object's ``follow_imports`` is true (the default), with the object's
         ``imports_loader``. An import that is not a subject of the graph, a built-in ontology or loaded raises ``ExecutionError`` kind ``"import"``,
         ``error.unresolved`` lists the IRIs.
@@ -1139,11 +1125,16 @@ class _Base:
         ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
         returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
         objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
-        from starlayer.graph.entailment import infer as ent
         from starlayer.graph.entailment import star_entailment
 
         initNs = _one_prefix_argument(initNs, prefixes)
-        settings = star_entailment.resolve(self._entailment if entailment is _HELD else entailment)
+        return self._run_query(text, initNs, initBindings, base, star_entailment.resolve(self._entailment), custom_functions, custom_aggregate_functions)
+
+    def _run_query(self, text: Any, initNs: Any, initBindings: Any, base: Any, settings: Any,  # noqa: N803
+                   custom_functions: Any, custom_aggregate_functions: Any) -> Any:
+        """``query()`` with the entailment object ``settings`` applied to this graph: the held one for ``query()``, a ``StarQuery``'s own for a graph that holds none."""
+        from starlayer.graph.entailment import infer as ent
+
         regimes = settings.regimes
         copy_needed = False
         shown = explicit_map(initNs)  # what the call declares: with the text's PREFIX lines, the prefixes the result is written with first (the found ones are the graph's or the defaults')

@@ -12,6 +12,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarDataset, StarGraph
 from tests.support.datasets import dataset_of
+from tests.support.entailment import entail
 
 SHAPES = """
 @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -271,5 +272,5 @@ def test_graph_helpers_return_ox():
     from starlayer.graph import ENTAILMENT
 
     g = _ox(DATA)
-    assert_ox(g.infer(ENTAILMENT.RDFS))
+    assert_ox(entail(g, ENTAILMENT.RDFS).infer())
     assert_ox(g.cbd(ox.NamedNode("http://example.org/alice")))

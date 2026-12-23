@@ -42,6 +42,7 @@ from starlayer.errors import ExecutionError
 from starlayer.graph import StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from tests.support.terms import RDF, RDFS, Namespace
+from tests.support.entailment import entail
 
 EX = Namespace("http://example.org/")
 
@@ -65,16 +66,16 @@ def _graph() -> StarGraph:
 class TestEntailmentIsPerQueryNotPerGraph:
     def test_unsupported_entailment_raises(self):
         with pytest.raises(ExecutionError, match="Unsupported entailment regime") as info:
-            _graph().query(_QUERY, entailment="owl")
+            entail(_graph(), "owl").query(_QUERY)
         assert info.value.kind == "unsupported" and info.value.context == "entailment regime"
 
     def test_a_value_that_is_not_text_or_an_iri_is_a_type_error(self):
         with pytest.raises(TypeError, match="entailment regime"):
-            _graph().query(_QUERY, entailment=5)
+            entail(_graph(), 5).query(_QUERY)
 
     def test_a_near_miss_names_the_closest_regime(self):
         with pytest.raises(ExecutionError, match="did you mean 'http://www.w3.org/ns/entailment/RDFS'"):
-            _graph().query(_QUERY, entailment="http://www.w3.org/ns/entailment/RDFs")
+            entail(_graph(), "http://www.w3.org/ns/entailment/RDFs").query(_QUERY)
 
 
 
@@ -83,8 +84,8 @@ class TestEntailmentIsPerQueryNotPerGraph:
     def test_one_graph_answers_different_entailment_per_call(self):
         g = _graph()
         assert list(g.query(_QUERY)) == []
-        assert [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT.RDFS)] == [EX.alice.value]
-        assert [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"])] == [EX.alice.value]
+        assert [r.x.value for r in entail(g, ENTAILMENT.RDFS).query(_QUERY)] == [EX.alice.value]
+        assert [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY)] == [EX.alice.value]
         # plain again - not left in a rewritten/materialized state by the
         # earlier calls, since entailment is per-call, not sticky
         assert list(g.query(_QUERY)) == []
@@ -95,19 +96,19 @@ class TestQueryTimeRdfsRewrite:
         assert list(_graph().query(_QUERY)) == []
 
     def test_entailment_rdfs_finds_the_subclass_fact(self):
-        rows = _graph().query(_QUERY, entailment=ENTAILMENT.RDFS)
+        rows = entail(_graph(), ENTAILMENT.RDFS).query(_QUERY)
         assert [r.x.value for r in rows] == [EX.alice.value]
 
     def test_no_data_is_copied_or_added(self):
         g = _graph()
         before = len(g)
-        list(g.query(_QUERY, entailment=ENTAILMENT.RDFS))
+        list(entail(g, ENTAILMENT.RDFS).query(_QUERY))
         assert len(g) == before == 2
 
     def test_repeated_call_hits_the_prepared_query_cache_and_stays_correct(self):
         g = _graph()
-        first = [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT.RDFS)]
-        second = [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT.RDFS)]
+        first = [r.x.value for r in entail(g, ENTAILMENT.RDFS).query(_QUERY)]
+        second = [r.x.value for r in entail(g, ENTAILMENT.RDFS).query(_QUERY)]
         assert first == second == [EX.alice.value]
 
     def test_matches_infer_oracle_for_a_richer_hierarchy(self):
@@ -115,9 +116,9 @@ class TestQueryTimeRdfsRewrite:
         g.add((EX.Employee, RDFS.subClassOf, EX.Person))
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Person }"
 
-        rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
+        rewritten = {r.x.value for r in entail(g, ENTAILMENT.RDFS).query(q)}
 
-        oracle = g.infer(entailment=ENTAILMENT.RDFS)
+        oracle = entail(g, ENTAILMENT.RDFS).infer()
         materialized = {s.value for s in oracle.subjects(RDF.type, EX.Person)}
 
         assert rewritten == materialized == {EX.alice.value}
@@ -133,9 +134,9 @@ class TestQueryTimeRdfsRewrite:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Person }"
 
-        rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
+        rewritten = {r.x.value for r in entail(g, ENTAILMENT.RDFS).query(q)}
 
-        oracle = g.infer(entailment=ENTAILMENT.RDFS)
+        oracle = entail(g, ENTAILMENT.RDFS).infer()
         materialized = {s.value for s in oracle.subjects(RDF.type, EX.Person)}
 
         assert rewritten == materialized == {EX.alice.value}
@@ -151,9 +152,9 @@ class TestQueryTimeRdfsRewrite:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:Organization }"
 
-        rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
+        rewritten = {r.x.value for r in entail(g, ENTAILMENT.RDFS).query(q)}
 
-        oracle = g.infer(entailment=ENTAILMENT.RDFS)
+        oracle = entail(g, ENTAILMENT.RDFS).infer()
         materialized = {s.value for s in oracle.subjects(RDF.type, EX.Organization)}
 
         assert rewritten == materialized == {EX.Acme.value}
@@ -169,9 +170,9 @@ class TestQueryTimeRdfsRewrite:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ex:alice ex:hasRelative ?x }"
 
-        rewritten = {r.x.value for r in g.query(q, entailment=ENTAILMENT.RDFS)}
+        rewritten = {r.x.value for r in entail(g, ENTAILMENT.RDFS).query(q)}
 
-        oracle = g.infer(entailment=ENTAILMENT.RDFS)
+        oracle = entail(g, ENTAILMENT.RDFS).infer()
         materialized = {o.value for o in oracle.objects(EX.alice, EX.hasRelative)}
 
         assert rewritten == materialized == {EX.bob.value}
@@ -194,7 +195,7 @@ class TestQueryTimeRdfEntailment:
     def test_entailment_rdf_finds_predicates_used_in_the_graph(self):
         g = _graph()
         q = "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> SELECT ?p WHERE { ?p a rdf:Property }"
-        rows = {r.p.value for r in g.query(q, entailment=ENTAILMENT.RDF)}
+        rows = {r.p.value for r in entail(g, ENTAILMENT.RDF).query(q)}
         # _DATA uses rdfs:subClassOf and rdf:type (via "a") as predicates
         assert rows == {RDFS.subClassOf.value, RDF.type.value}
 
@@ -202,7 +203,7 @@ class TestQueryTimeRdfEntailment:
         g = _graph()
         before = len(g)
         q = "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> SELECT ?p WHERE { ?p a rdf:Property }"
-        list(g.query(q, entailment=ENTAILMENT.RDF))
+        list(entail(g, ENTAILMENT.RDF).query(q))
         assert len(g) == before
 
     def test_variable_class_query_is_not_rewritten(self):
@@ -212,7 +213,7 @@ class TestQueryTimeRdfEntailment:
         g = _graph()
         q = "SELECT ?x ?c WHERE { ?x a ?c }"
         plain = {(r.x.value, r.c.value) for r in g.query(q)}
-        rewritten = {(r.x.value, r.c.value) for r in g.query(q, entailment=ENTAILMENT.RDF)}
+        rewritten = {(r.x.value, r.c.value) for r in entail(g, ENTAILMENT.RDF).query(q)}
         assert plain == rewritten == {(EX.alice.value, EX.Manager.value)}
 
 
@@ -220,13 +221,13 @@ class TestEntailmentOwlRl:
     def test_no_data_is_copied_or_added_to_self(self):
         g = _graph()
         before = len(g)
-        list(g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"]))
+        list(entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY))
         assert len(g) == before == 2
 
     def test_matches_rdfs_rewrite_for_the_subclass_case(self):
         g = _graph()
-        via_rewrite = [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT.RDFS)]
-        via_materialization = [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"])]
+        via_rewrite = [r.x.value for r in entail(g, ENTAILMENT.RDFS).query(_QUERY)]
+        via_materialization = [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY)]
         assert via_rewrite == via_materialization == [EX.alice.value]
 
     def test_covers_owl_constructs_rdfs_rewrite_cannot(self):
@@ -240,17 +241,17 @@ class TestEntailmentOwlRl:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x a ex:TeamLead }"
 
-        assert list(g.query(q, entailment=ENTAILMENT.RDFS)) == []
-        assert [r.x.value for r in g.query(q, entailment=ENTAILMENT["OWL-RDF-Based"])] == [EX.alice.value]
+        assert list(entail(g, ENTAILMENT.RDFS).query(q)) == []
+        assert [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(q)] == [EX.alice.value]
 
     def test_default_infer_changed_mode_reflects_a_mutation_in_between(self):
         # the default cache="auto" mode recomputes after a real mutation
         # - no explicit "re-run reasoning" step needed after a graph edit.
         g = _graph()
-        assert [r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"])] == [EX.alice.value]
+        assert [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY)] == [EX.alice.value]
 
         g.add((EX.bob, RDF.type, EX.Manager))
-        rows = sorted(r.x.value for r in g.query(_QUERY, entailment=ENTAILMENT["OWL-RDF-Based"]))
+        rows = sorted(r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY))
         assert rows == [EX.alice.value, EX.bob.value]
 
 
@@ -263,13 +264,13 @@ class TestEntailmentOwlRlCaching:
     def test_unsupported_infer_mode_raises(self):
         g = _graph()
         with pytest.raises(ValueError, match="bogus"):
-            g.query(_QUERY, entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus"))
+            entail(g, StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus")).query(_QUERY)
 
     def test_a_bad_cache_raises_without_entailment_too(self):
         # the cache value is checked on every path, also when there is no regime and so no copy to keep
         g = _graph()
         with pytest.raises(ValueError, match="cache must be one of"):
-            list(g.query(_QUERY, entailment=StarEntailment(cache="bogus")))
+            list(entail(g, StarEntailment(cache="bogus")).query(_QUERY))
 
 
 class TestEntailmentOwlRlUnionDesign:
@@ -297,9 +298,9 @@ class TestEntailmentOwlRlUnionDesign:
         """, format="turtle")
         q = "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?x ?y WHERE { ?x rdfs:subClassOf+ ?y }"
 
-        via_union = sorted((r.x.value, r.y.value) for r in g.query(q, entailment=ENTAILMENT["OWL-RDF-Based"]))
+        via_union = sorted((r.x.value, r.y.value) for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(q))
 
-        closure = g.infer(entailment=ENTAILMENT["OWL-RDF-Based"])
+        closure = entail(g, ENTAILMENT["OWL-RDF-Based"]).infer()
         oracle = closure
         via_flattened = sorted(
             (x.value, y.value) for x, y in oracle.query(q)
@@ -329,7 +330,7 @@ class TestEntailmentOwlRlCorrectness:
         """, format="turtle")
         q = "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ex:SalesTeam ex:partOf ?x }"
 
-        via_query = {r.x.value for r in g.query(q, entailment=ENTAILMENT["OWL-RDF-Based"])}
+        via_query = {r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(q)}
 
         import rdflib
 

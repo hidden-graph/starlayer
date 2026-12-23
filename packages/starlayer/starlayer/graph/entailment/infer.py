@@ -227,7 +227,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarGraph.infer`` for the contract.
 
     ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
-    "in-place" adds the new triples to ``g`` and returns it. ``entailment=None`` (the default) names no regime, as in ``query()``, so
+    "in-place" adds the new triples to ``g`` and returns it. ``entailment=None`` (the default) names no regime, so
     nothing is entailed: "full" returns a new graph equal to ``g``, "delta" an empty graph, "in-place" returns ``g`` unchanged (no import
     is read). ``entailment`` is otherwise a ``StarEntailment`` or the shorthand for one with no other
     setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an

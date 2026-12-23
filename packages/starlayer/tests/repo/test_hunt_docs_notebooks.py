@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from starlayer.sparql import sparql_to_tree, tree_to_sparql
+from tests.support.entailment import entail
 
 GUIDES = Path(__file__).resolve().parents[4] / "docs" / "guides"
 
@@ -85,7 +86,7 @@ def test_guides_02b_02c_do_not_say_query_entailment_raises():
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        rows = list(g.query("SELECT ?x WHERE { ?x a <http://e.org/B> }", entailment=ENTAILMENT.RDFS))
+        rows = list(entail(g, ENTAILMENT.RDFS).query("SELECT ?x WHERE { ?x a <http://e.org/B> }"))
     assert len(rows) == 1
     for name in ("02.06-graph-inferencing-using-rdf-rdfs-and-owl-2-rl.ipynb", "02.07-owl-2-dl-reasoning.ipynb"):
         t = _text(name)

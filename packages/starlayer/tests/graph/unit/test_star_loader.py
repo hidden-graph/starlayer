@@ -15,6 +15,7 @@ from starlayer.graph import StarLoader, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShaclProcessor
 from starlayer.sparql import StarRuleSet
+from tests.support.entailment import entail
 
 P = "@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
 EX = "http://example.org/"
@@ -303,7 +304,7 @@ def test_entailment_reads_the_ontology_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:x a ex:Employee .", format="turtle")
     entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("http://example.org/lib/top"), imports_loader=as_test_loader(library))
-    assert data.query("ASK { ex:x a ex:Person }", prefixes=PFX, entailment=entailment).askAnswer
+    assert entail(data, entailment).query("ASK { ex:x a ex:Person }", prefixes=PFX).askAnswer
 
 
 def test_processor_reads_the_shapes_graph_imports(library):
@@ -447,7 +448,7 @@ def test_the_ontology_and_the_shapes_graph_stop_at_max_depth(tmp_path):
     data.parse(data=P + "ex:a a ex:C .", format="turtle")
     entailment = StarEntailment(regimes=ENTAILMENT.RDFS, ont_graph=ontology, imports_loader=StarLoader(base=base, max_depth=2))
     with pytest.raises(ExecutionError, match="max_depth=2"):
-        data.infer(entailment=entailment)
+        entail(data, entailment).infer()
     shapes = StarGraph()
     shapes.parse(data=P + "ex:s owl:imports <http://example.org/lib/c1> .", format="turtle")
     with pytest.raises(ExecutionError, match="max_depth=2"):

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 import pytest
+from tests.support.entailment import entail
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.execution import union
@@ -119,7 +120,7 @@ def test_the_view_holds_the_data_and_what_the_closure_adds_and_the_data_is_untou
     before = set(d.triples((None, None, None)))
     view = ent.entailed_view(d, ENTAILMENT.RDFS)
     assert set(d.triples((None, None, None))) == before
-    assert set(view.triples((None, None, None))) - before == set(d.infer(entailment=ENTAILMENT.RDFS, mode="delta").triples((None, None, None)))
+    assert set(view.triples((None, None, None))) - before == set(entail(d, ENTAILMENT.RDFS).infer(mode="delta").triples((None, None, None)))
     assert before <= set(view.triples((None, None, None)))
 
 

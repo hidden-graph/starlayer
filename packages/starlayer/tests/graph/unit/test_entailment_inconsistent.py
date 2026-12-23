@@ -9,6 +9,7 @@ from starlayer.graph import StarDataset, StarEntailment, StarGraph
 from starlayer.graph.entailment.infer import ENTAILMENT
 from starlayer.sparql.star_query import StarQuery
 from tests.support.errors import raises_kind
+from tests.support.entailment import entail
 
 RL = ENTAILMENT["OWL-RDF-Based"]
 DIRECT = ENTAILMENT["OWL-Direct"]
@@ -42,7 +43,7 @@ def _g(data: str = _BAD) -> StarGraph:
 class TestNoPublicOption:
     def test_the_option_is_an_unknown_keyword(self):
         with pytest.raises(TypeError):
-            _g(_GOOD).infer(entailment=RL, on_inconsistent="report")
+            entail(_g(_GOOD), RL).infer(on_inconsistent="report")
         with pytest.raises(TypeError):
             _g(_GOOD).query(_Q, on_inconsistent="report")
         with pytest.raises(TypeError):
@@ -53,20 +54,20 @@ class TestRdfAndRdfsNeverRaise:
     @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS])
     def test_a_graph_owl_rl_rejects_is_fine(self, regime):
         g = _g()
-        assert len(g.infer(entailment=regime)) >= len(g)
-        assert list(g.query(_Q, entailment=regime)) is not None
+        assert len(entail(g, regime).infer()) >= len(g)
+        assert list(entail(g, regime).query(_Q)) is not None
 
 
 class TestOwlRl:
     def test_infer_raises_with_the_message_text(self):
         with raises_kind("inconsistent") as info:
-            _g().infer(entailment=RL)
+            entail(_g(), RL).infer()
         assert "OWL-RDF-Based" in str(info.value)
         assert "inconsistent" in str(info.value) and "http://e/" in str(info.value)
 
     def test_query_raises(self):
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=RL))
+            list(entail(_g(), RL).query(_Q))
 
     def test_star_query_raises(self):
         with raises_kind("inconsistent"):
@@ -76,13 +77,13 @@ class TestOwlRl:
         g = _g()
         before = len(g)
         with raises_kind("inconsistent"):
-            g.infer(entailment=RL, mode="in-place")
+            entail(g, RL).infer(mode="in-place")
         assert len(g) == before
 
     def test_a_consistent_graph_works(self):
         g = _g(_GOOD)
-        assert len(g.infer(entailment=RL)) >= len(g)
-        assert len(list(g.query(_Q, entailment=RL))) == 1
+        assert len(entail(g, RL).infer()) >= len(g)
+        assert len(list(entail(g, RL).query(_Q))) == 1
 
     def test_the_kept_copy_raises_again_without_a_new_build(self, monkeypatch):
         from starlayer.graph.entailment import cache
@@ -98,26 +99,26 @@ class TestOwlRl:
         monkeypatch.setattr(cache, "build_entailed_copy", counting)
         for _ in range(2):
             with raises_kind("inconsistent"):
-                list(g.query(_Q, entailment=RL))
+                list(entail(g, RL).query(_Q))
         assert len(builds) == 1
 
     def test_cache_drop_raises(self):
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=StarEntailment(RL, cache="drop")))
+            list(entail(_g(), StarEntailment(RL, cache="drop")).query(_Q))
 
     def test_a_dataset_raises(self):
         d = StarDataset()
         d.parse(data=_BAD, format="turtle")
         with raises_kind("inconsistent"):
-            list(d.query(_Q, entailment=RL))
+            list(entail(d, RL).query(_Q))
 
     def test_a_write_that_repairs_the_graph_clears_the_raise(self):
         g = _g()
         with raises_kind("inconsistent"):
-            list(g.query(_Q, entailment=RL))
+            list(entail(g, RL).query(_Q))
         g.remove((None, None, None))
         g.parse(data=_GOOD, format="turtle")
-        assert len(list(g.query(_Q, entailment=RL))) == 1
+        assert len(list(entail(g, RL).query(_Q))) == 1
 
 
 @hermit
@@ -126,19 +127,19 @@ class TestOwlDirectHermit:
 
     def test_infer_and_query_raise(self):
         with raises_kind("inconsistent") as info:
-            _g().infer(entailment=StarEntailment(DIRECT, engine=self.engine))
+            entail(_g(), StarEntailment(DIRECT, engine=self.engine)).infer()
         assert "OWL-Direct" in str(info.value)
         with raises_kind("inconsistent"):
-            list(_g().query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))
+            list(entail(_g(), StarEntailment(DIRECT, engine=self.engine)).query(_Q))
 
     def test_the_kept_copy_raises_again(self):
         g = _g()
         for _ in range(2):
             with raises_kind("inconsistent"):
-                list(g.query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))
+                list(entail(g, StarEntailment(DIRECT, engine=self.engine)).query(_Q))
 
     def test_a_consistent_graph_works(self):
-        assert len(list(_g(_GOOD).query(_Q, entailment=StarEntailment(DIRECT, engine=self.engine)))) == 1
+        assert len(list(entail(_g(_GOOD), StarEntailment(DIRECT, engine=self.engine)).query(_Q))) == 1
 
 
 @rustdl_needed
@@ -161,13 +162,13 @@ class TestShaclKeepsItsOldBehaviour:
         g = _g()
         assert self._validate(g, RL).conforms
         with raises_kind("inconsistent"):
-            list(g.query(_Q, entailment=RL))
+            list(entail(g, RL).query(_Q))
         assert self._validate(g, RL).conforms
 
     def test_a_query_first_does_not_stop_validation(self):
         g = _g()
         with raises_kind("inconsistent"):
-            list(g.query(_Q, entailment=RL))
+            list(entail(g, RL).query(_Q))
         assert self._validate(g, RL).conforms
 
     @hermit

@@ -11,6 +11,7 @@ from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
 from starlayer.sparql import StarQuery
+from tests.support.entailment import entail
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -52,19 +53,19 @@ class TestShorthandAndObject:
     @pytest.mark.parametrize("regime", [ENTAILMENT.RDF, ENTAILMENT.RDFS, RL])
     def test_query_gives_the_same_answers(self, regime):
         g = graph()
-        assert rows(g.query(Q, entailment=regime)) == rows(g.query(Q, entailment=StarEntailment(regime)))
-        assert rows(g.query(Q, entailment=[regime])) == rows(g.query(Q, entailment=StarEntailment([regime])))
+        assert rows(entail(g, regime).query(Q)) == rows(entail(g, StarEntailment(regime)).query(Q))
+        assert rows(entail(g, [regime]).query(Q)) == rows(entail(g, StarEntailment([regime])).query(Q))
 
     @pytest.mark.parametrize("regime", [ENTAILMENT.RDFS, RL])
     def test_infer_gives_the_same_triples(self, regime):
         g = graph()
-        assert set(g.infer(regime).triples()) == set(g.infer(StarEntailment(regime)).triples())
-        assert set(g.infer([regime], mode="delta").triples()) == set(g.infer(StarEntailment([regime]), mode="delta").triples())
+        assert set(entail(g, regime).infer().triples()) == set(entail(g, StarEntailment(regime)).infer().triples())
+        assert set(entail(g, [regime]).infer(mode="delta").triples()) == set(entail(g, StarEntailment([regime])).infer(mode="delta").triples())
 
     def test_the_shorthand_is_the_shared_default_object(self, builds):
         g = graph()
-        list(g.query(Q, entailment=[RL]))
-        list(g.query(Q, entailment=RL))
+        list(entail(g, [RL]).query(Q))
+        list(entail(g, RL).query(Q))
         assert len(builds) == 1  # one interned default for the regime set: one copy
 
     def test_the_interned_rdfs_default_takes_the_copy_path_for_a_graph_with_imports(self, builds):
@@ -73,7 +74,7 @@ class TestShorthandAndObject:
         g.follow_imports = True  # #226: only a graph that follows its imports reads them
         g.add((n("root"), TYPE, ox.NamedNode(OWL + "Ontology")))
         g.add((n("root"), ox.NamedNode(OWL + "imports"), n("lib")))
-        assert rows(g.query(Q, entailment=ENTAILMENT.RDFS)) == {EX + "rex"}
+        assert rows(entail(g, ENTAILMENT.RDFS).query(Q)) == {EX + "rex"}
         assert len(builds) == 1  # a graph with imports to read is not the rewrite
 
 
@@ -87,28 +88,28 @@ class TestSharedCopies:
     def test_query_then_star_query_with_one_object_share_one_copy(self, builds):
         g = graph()
         obj = StarEntailment(RL)
-        assert rows(g.query(Q, entailment=obj)) == {EX + "rex"}
+        assert rows(entail(g, obj).query(Q)) == {EX + "rex"}
         assert rows(StarQuery(Q, entailment=obj).query(g)) == {EX + "rex"}
         assert len(builds) == 1
 
     def test_two_objects_hold_separate_copies(self, builds):
         g = graph()
         a, b = StarEntailment(RL), StarEntailment(RL)
-        g.query(Q, entailment=a)
-        g.query(Q, entailment=b)
-        g.query(Q, entailment=a)
+        entail(g, a).query(Q)
+        entail(g, b).query(Q)
+        entail(g, a).query(Q)
         assert len(builds) == 2
         a.clear(g)
-        g.query(Q, entailment=b)  # b's copy is not a's to clear
+        entail(g, b).query(Q)  # b's copy is not a's to clear
         assert len(builds) == 2
 
     def test_infer_keeps_no_copy_and_reads_no_copy(self, builds):
         g = graph()
         obj = StarEntailment(RL)
-        g.infer(obj)
+        entail(g, obj).infer()
         assert builds == [] and not obj._kept
-        g.query(Q, entailment=obj)
-        g.infer(obj)
+        entail(g, obj).query(Q)
+        entail(g, obj).infer()
         assert len(builds) == 1
 
 
@@ -158,16 +159,16 @@ class TestImports:
             return _ontology(iri)
 
         ont, g = self._importing(), graph()
-        assert rows(g.query(Q, entailment=StarEntailment(RL, ont_graph=ont, imports_loader=as_test_loader(loader)))) == {EX + "rex"}
+        assert rows(entail(g, StarEntailment(RL, ont_graph=ont, imports_loader=as_test_loader(loader))).query(Q)) == {EX + "rex"}
         assert seen == [n("lib")]
-        g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader)))
+        entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(loader))).infer()
 
     def test_an_object_without_one_raises_the_all_or_nothing_error(self):
         ont, g = self._importing(), graph()
         for call in (
-            lambda: g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)),
-            lambda: g.query(Q, entailment=StarEntailment(RL, ont_graph=ont)),
-            lambda: g.infer(StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)),
+            lambda: entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).query(Q),
+            lambda: entail(g, StarEntailment(RL, ont_graph=ont)).query(Q),
+            lambda: entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).infer(),
         ):
             with pytest.raises(ExecutionError) as caught:
                 call()
@@ -175,27 +176,27 @@ class TestImports:
 
     def test_follow_imports_false_on_the_object_skips_them(self):
         ont, g = self._importing(), graph()
-        assert rows(g.query(Q, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False))) == {EX + "rex"}
+        assert rows(entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).query(Q)) == {EX + "rex"}
 
 
 class TestCacheSetting:
     def test_changing_the_setting_between_calls_takes_effect(self, builds):
         g = graph()
         obj = StarEntailment(RL)
-        g.query(Q, entailment=obj)
-        g.query(Q, entailment=obj)
+        entail(g, obj).query(Q)
+        entail(g, obj).query(Q)
         assert len(builds) == 1
         obj.cache = "drop"  # discards what was made under "auto", and keeps nothing from now on
-        g.query(Q, entailment=obj)
-        g.query(Q, entailment=obj)
+        entail(g, obj).query(Q)
+        entail(g, obj).query(Q)
         assert len(builds) == 3 and not obj._kept.get(next(iter(obj._kept), None))
         obj.cache = "no-refresh"
-        g.query(Q, entailment=obj)
+        entail(g, obj).query(Q)
         g.add((n("tom"), TYPE, n("Dog")))
-        assert rows(g.query(Q, entailment=obj)) == {EX + "rex"}  # the kept copy is served though the data changed
+        assert rows(entail(g, obj).query(Q)) == {EX + "rex"}  # the kept copy is served though the data changed
         assert len(builds) == 4
         obj.cache = "auto"
-        assert rows(g.query(Q, entailment=obj)) == {EX + "rex", EX + "tom"}
+        assert rows(entail(g, obj).query(Q)) == {EX + "rex", EX + "tom"}
 
     def test_a_bad_value_is_refused_where_it_is_set(self):
         with pytest.raises(ValueError, match="cache must be one of"):

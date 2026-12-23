@@ -19,6 +19,7 @@ from starlayer.shacl.engine.terms import (
     engine_view,
     to_engine_triple,
 )
+from tests.support.entailment import entail
 
 Literal, URIRef = ox.Literal, ox.NamedNode
 
@@ -55,7 +56,7 @@ def entailed_view(data: StarGraph, regime) -> InferredView:
     """What the engine's entailment used to return: the entailed triples in the selected overlay on top of the data. (``entailed_view``
     now returns a shared copy of the store, so the overlay classes are exercised directly.)"""
     view = new_overlay(engine_view(data))
-    for t in data.infer(entailment=regime, mode="delta").triples((None, None, None)):
+    for t in entail(data, regime).infer(mode="delta").triples((None, None, None)):
         view.add(t)
     return view
 
