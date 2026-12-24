@@ -23,7 +23,7 @@ typing, the fixed axiomatic triples) - see entailment_rdfs.py's own
 module docstring for exactly what's covered and why.
 entailment=ENTAILMENT["OWL-RDF-Based"] queries a materialized RDFS/OWL-RL closure (via infer()),
 cached on the graph (self._owl_rl_cache) and reused across calls according to
-the separate cache= kwarg ("auto" (default) recomputes only after a real
+the kept copy (recomputed only after a real
 mutation, tracked via self._mutation_generation/_on_mutated(); "drop"
 uses a current kept copy and then keeps none; "no-refresh" reuses whatever is cached no matter what,
 computing only when nothing is cached yet - see TestEntailmentOwlRlCaching).
@@ -245,7 +245,7 @@ class TestEntailmentOwlRl:
         assert [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(q)] == [EX.alice.value]
 
     def test_default_infer_changed_mode_reflects_a_mutation_in_between(self):
-        # the default cache="auto" mode recomputes after a real mutation
+        # a kept copy is recomputed after a real mutation
         # - no explicit "re-run reasoning" step needed after a graph edit.
         g = _graph()
         assert [r.x.value for r in entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY)] == [EX.alice.value]
@@ -261,16 +261,10 @@ class TestEntailmentOwlRlCaching:
 
 
 
-    def test_unsupported_infer_mode_raises(self):
-        g = _graph()
-        with pytest.raises(ValueError, match="bogus"):
-            entail(g, StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus")).query(_QUERY)
+    def test_the_cache_setting_is_gone(self):
+        with pytest.raises(TypeError, match="cache"):
+            StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="auto")
 
-    def test_a_bad_cache_raises_without_entailment_too(self):
-        # the cache value is checked on every path, also when there is no regime and so no copy to keep
-        g = _graph()
-        with pytest.raises(ValueError, match="cache must be one of"):
-            list(entail(g, StarEntailment(cache="bogus")).query(_QUERY))
 
 
 class TestEntailmentOwlRlUnionDesign:

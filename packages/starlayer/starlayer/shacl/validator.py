@@ -77,14 +77,14 @@ def validate(
             ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's
             optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets,
             ``sh:rootClass`` and ``shnex:instancesOf`` from the shapes graph as well as the data graph, ``rdf:type`` from the data graph
-            only), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, below). An unknown option is a ``TypeError``; ``engine``, ``timeout``, ``cache`` and ``ont_graph``
+            only), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, below). An unknown option is a ``TypeError``; ``engine``, ``timeout`` and ``ont_graph``
             are unknown here, since they are settings of the ``entailment`` object.
 
             ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI such as ``ENTAILMENT.RDFS`` or an iterable of them (the shared
             default object of that regime set). The object holds the regimes, the ontology graph (its triples, and those of the ontologies it imports, are part of the
             graph validated, as if merged into ``data_graph`` by hand: a constraint a triple only the ontology holds satisfies passes, and an
             ontology node can be targeted and validated; ``data_graph`` itself is not changed), the ``engine`` (``"hermit"`` or ``"rustdl"``) and
-            ``timeout`` of the ``OWL-Direct`` regime, ``cache`` (when the entailed copy it keeps is made again) and the ``imports_loader`` and
+            ``timeout`` of the ``OWL-Direct`` regime and the ``imports_loader`` and
             ``follow_imports`` (``True`` by default) that govern the ``owl:imports`` of the ONTOLOGY graph only (see ``StarEntailment``).
 
             There are three owners of imports, each with its own switch and its own loader (the loader is called with the IRI as a ``NamedNode`` and,
@@ -186,7 +186,7 @@ def evaluate(
     Args:
         data_graph: The RDF data to evaluate over.
         shacl_graph: The shapes graph; ``None`` reads the shapes from ``data_graph``.
-        entailment: As for :func:`validate`: a ``StarEntailment`` (regimes, ontology graph, ``OWL-Direct`` engine and timeout, ``cache``, imports
+        entailment: As for :func:`validate`: a ``StarEntailment`` (regimes, ontology graph, ``OWL-Direct`` engine and timeout, imports
             settings), or a regime IRI or an iterable of them. Applied together with the shapes graph's own ``sh:entailment`` before evaluating.
         focus_nodes: Restrict evaluation to these focus nodes (``None``: every node the shapes target).
         properties: Restrict evaluation to property shapes with one of these ``sh:path`` IRIs (``None``: all).
@@ -243,7 +243,7 @@ def apply_rules(
         rule_set: Run only the rules of this ``sh:RuleSet`` (an IRI, or an iterable of IRIs).
         **kwargs: Only the options of :func:`validate` that rule execution uses: ``entailment`` (as for :func:`validate`: the regimes the
             rules match over, together with the shapes graph's own ``sh:entailment``, and, in the same object, the ontology graph, the reasoner's
-            ``engine``, ``timeout`` and ``cache`` and the ``imports_loader`` / ``follow_imports`` of the ontology's imports), ``imports_loader`` and
+            ``engine`` and ``timeout`` and the ``imports_loader`` / ``follow_imports`` of the ontology's imports), ``imports_loader`` and
             ``follow_imports`` (the shapes graph's ``owl:imports``, as for :func:`validate`),
             ``subclass_of_in_shapes_graph`` (also for the rules' class targets), ``meta_shacl`` and the named ``meta_shapes_extra``, and the rule limits
             ``max_iterations`` (default 1000: more iterations than that without reaching a fixpoint raise an ``ExecutionError`` of kind ``"limit"``)
@@ -537,7 +537,7 @@ _UNSET: Any = _Unset()
 # - the limit of rule execution (``apply_rules()`` only).
 # ``apply_rules()`` takes the ``_RULES_DEFAULTS`` among them: the options that only describe a validation stay out.
 # Precedence, lowest first: built-in default, constructor, ``mode=`` preset, keyword on the call.
-# The regimes, the ontology graph, the reasoner's engine and timeout, the cache mode and the imports settings are not among them: they are
+# The regimes, the ontology graph, the reasoner's engine and timeout and the imports settings are not among them: they are
 # the settings of the one ``StarEntailment`` the processor holds (``entailment``), which is the processor's alone: a call cannot replace it.
 _VALIDATION_DEFAULTS = (
     "allow_warnings",
@@ -560,7 +560,7 @@ _CONSTRUCTOR_OPTIONS = _VALIDATION_DEFAULTS + _SHAPES_GRAPH_DEFAULTS + _RULE_LIM
 # The processor options that ``validate(include_used_configuration=True)`` also records, under these ``slopt:`` names, and the fields of the
 # processor's ``StarEntailment`` that it records. A test checks every name here against what a run records, so the two views cannot drift
 # apart. The rest of the recorded names are per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of
-# the settings below are not recorded. ``entailment`` is recorded under the same name; ``engine``, ``timeout`` and ``cache`` only when OWL-Direct is
+# the settings below are not recorded. ``entailment`` is recorded under the same name; ``engine`` and ``timeout`` only when OWL-Direct is
 # in effect (they do nothing for another regime). The processor's own imports settings are the shapes graph's: ``follow_imports`` as ``followImports`` and
 # ``imports_loader`` as ``shapesGraphLoader`` (recorded when one was set, not which).
 SLOPT_NAMES = {
@@ -575,7 +575,6 @@ ENTAILMENT_SLOPT_NAMES = {
     "regimes": "entailment",
     "engine": "engine",
     "timeout": "timeout",
-    "cache": "cache",
 }
 
 _SETTINGS_OPTIONS = (
@@ -600,7 +599,7 @@ class StarShaclProcessor:
 
     ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI (``ENTAILMENT.RDFS``) or an iterable of them (the shared default
     object of that regime set), and is the default of every call. The object holds everything that shapes the closure: the regimes, the
-    ontology graph, the OWL-Direct ``engine`` and ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``follow_imports`` that resolve
+    ontology graph, the OWL-Direct ``engine`` and ``timeout`` and the ``imports_loader`` / ``follow_imports`` that resolve
     the ``owl:imports`` of the ONTOLOGY graph (and nothing else). ``validate()``, ``validate_each()``,
     ``apply_rules()``, ``evaluate()``, ``target_nodes()`` and the other calls use it as it is: a call takes no ``entailment=`` (a ``TypeError``). To run with
     another, assign ``processor.entailment`` or build another processor.
@@ -614,7 +613,7 @@ class StarShaclProcessor:
     at the next call. The shapes graph's own ``sh:entailment`` applies in every case
     (SHACL 1.2 Core), on top of whatever regime the object selects, for that run alone: it never changes the object. The entailed copy of the
     data is kept by the object per store and per set of regimes, so every class and call given the same object (``query()``,
-    ``StarRuleSet``, another processor) shares it, and it stays until the data is written to (the object's ``cache`` as for ``query()``).
+    ``StarRuleSet``, another processor) shares it, and it stays until the data is written to.
 
     **A bad shapes graph is refused when the processor is built.** With a ``shacl_graph``, the constructor reads and compiles the
     shapes (every ``ShapeError`` that reading them can raise, constraint parameters included) and, with ``meta_shacl=True``, runs the
@@ -669,7 +668,7 @@ class StarShaclProcessor:
         ``subclass_of_in_shapes_graph`` (``None``: built-in ``False``) makes ``validate()`` and ``apply_rules()`` read
         ``rdfs:subClassOf`` from the shapes graph too, as in :func:`validate`.
         ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime IRI or an iterable of them); the ontology graph, the
-        ``OWL-Direct`` ``engine`` and ``timeout``, the ``cache`` mode and the ontology's ``imports_loader`` / ``follow_imports`` are its settings, so
+        ``OWL-Direct`` ``engine`` and ``timeout`` and the ontology's ``imports_loader`` / ``follow_imports`` are its settings, so
         two classes that should share one entailed copy are given the one object. A bad regime is refused here.
         ``imports_loader`` and ``follow_imports`` are the processor's own, for the shapes graph's ``owl:imports`` (see the class docstring);
         ``follow_imports`` must be a bool and ``imports_loader`` callable or ``None``.
@@ -728,7 +727,7 @@ class StarShaclProcessor:
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment object
-        (always its own description: regimes, ontology graph, engine, timeout, cache, the ontology's imports settings), the shapes graph's imports settings
+        (always its own description: regimes, ontology graph, engine, timeout, the ontology's imports settings), the shapes graph's imports settings
         (``follow_imports``, ``imports_loader``), the widgets the application implements, and each option as bound (None: not set). The graphs themselves are shown with ``serialize()``."""
         graphs = {name: None if self._sources[name] is None else len(self._bound(name)) for name in self._sources}
         options = {name: getattr(self, name) for name in _SETTINGS_OPTIONS}

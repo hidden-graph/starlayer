@@ -140,11 +140,11 @@ def _identity_of(graph: Any) -> Any:
 
 
 def _owl_direct_options(settings: Any) -> dict[str, Any]:
-    """The OWL-Direct settings (``engine``, ``timeout``, ``cache``) of the run's object when that regime is in effect: they change what is
+    """The OWL-Direct settings (``engine``, ``timeout``) of the run's object when that regime is in effect: they change what is
     derived, and do nothing for any other regime."""
     if OWL_DIRECT_REGIME not in settings.regimes:
         return {}
-    return {"engine": settings.engine, "timeout": settings.timeout, "cache": settings.cache}
+    return {"engine": settings.engine, "timeout": settings.timeout}
 
 
 def _iri_or_none(value: Any) -> Any:

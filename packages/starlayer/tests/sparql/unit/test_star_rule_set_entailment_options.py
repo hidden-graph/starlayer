@@ -67,17 +67,17 @@ class TestOptionsBoundAndOverridden:
     def test_the_entailment_object_is_bound_and_shown_nested(self):
         loader = lambda iri, **_: None  # noqa: E731
         ont = _animals()
-        settings = StarEntailment(OWL_RL, ont_graph=ont, engine="hermit", timeout=None, cache="no-refresh", imports_loader=as_test_loader(loader), follow_imports=False)
+        settings = StarEntailment(OWL_RL, ont_graph=ont, engine="hermit", timeout=None, imports_loader=as_test_loader(loader), follow_imports=False)
         rules = StarRuleSet(SEEN, entailment=settings)
         shown = rules.to_dict()
         assert rules.entailment is settings
         assert shown["entailment"] == {
             "regimes": [OWL_RL.value], "ont_graph": {"type": "StarGraph", "triples": 2}, "engine": "hermit", "timeout": None,
-            "cache": "no-refresh", "imports_loader": as_test_loader(shown["entailment"]["imports_loader"]),
+            "imports_loader": as_test_loader(shown["entailment"]["imports_loader"]),
             "follow_imports": False,
         }
         assert shown["entailment"]["imports_loader"] == "FakeLoader"
-        assert not {"ont_graph", "engine", "timeout", "cache"} & set(shown)  # no flat keys any more (``imports_loader`` and ``follow_imports`` are the rule set's own)
+        assert not {"ont_graph", "engine", "timeout"} & set(shown)  # no flat keys any more (``imports_loader`` and ``follow_imports`` are the rule set's own)
         assert shown["follow_imports"] is True and shown["imports_loader"] is None
         assert json.loads(rules.to_json()) == shown
 
@@ -92,16 +92,16 @@ class TestOptionsBoundAndOverridden:
         assert rules.entailment is star_entailment.resolve(None)
         settings = rules.entailment
         assert (settings.regimes, settings.ont_graph, settings.timeout, settings.follow_imports) == (frozenset(), None, None, True)
-        assert (settings.engine, settings.cache, settings.imports_loader) == ("hermit", "auto", None)
+        assert (settings.engine, settings.imports_loader) == ("hermit", None)
         assert rules.to_dict()["entailment"] == StarEntailment().to_dict()
-        assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout", "cache"))
+        assert not any(hasattr(rules, name) for name in ("ont_graph", "engine", "timeout"))
         assert (rules.imports_loader, rules.follow_imports) == (None, True)  # the rule set's own, for its IMPORTS
 
     def test_the_entailment_attribute_can_be_assigned_a_shorthand_or_an_object(self):
         rules = StarRuleSet(SEEN)
         rules.entailment = ENTAILMENT.RDFS
         assert rules.entailment is star_entailment.resolve(ENTAILMENT.RDFS)
-        mine = StarEntailment(ENTAILMENT.RDFS, cache="drop")
+        mine = StarEntailment(ENTAILMENT.RDFS)
         rules.entailment = mine
         assert rules.entailment is mine
 
@@ -117,17 +117,17 @@ class TestOptionsBoundAndOverridden:
         assert bound.materialize(data).query("ex:rex ex:seen ?v")
 
     def test_an_assigned_object_replaces_the_bound_one_as_a_whole_and_a_call_cannot(self):
-        mine = StarEntailment(ENTAILMENT.RDFS, cache="drop")
+        mine = StarEntailment(ENTAILMENT.RDFS)
         rules = StarRuleSet(SEEN, entailment=mine)
         g = _animals()
         rules.apply_rules(g)
-        assert _entries(g, mine) == 0
-        other = StarEntailment(ENTAILMENT.RDFS, cache="auto")
+        assert _entries(g, mine) == 1
+        other = StarEntailment(ENTAILMENT.RDFS)
         with pytest.raises(TypeError, match="entailment"):
             rules.apply_rules(g, entailment=other)
         assert _entries(g, other) == 0
         assert rules.copy(entailment=other).apply_rules(g) is not None
-        assert _entries(g, other) == 1 and _entries(g, mine) == 0 and rules.entailment is mine
+        assert _entries(g, other) == 1 and _entries(g, mine) == 1 and rules.entailment is mine
         rules.entailment = None
         assert len(rules.apply_rules(g)) == 0  # None: no regime, and none of the bound object's settings
 
@@ -135,9 +135,9 @@ class TestOptionsBoundAndOverridden:
         with pytest.raises(ValueError, match="Unsupported engine 'bogus'"):
             StarEntailment(ENTAILMENT.RDFS, engine="bogus")
         StarEntailment(ENTAILMENT.RDFS, engine="rustdl", timeout=5)  # ignored without OWL-Direct, not an error
-        with pytest.raises(ValueError, match="cache must be one of"):
-            StarEntailment(cache="bogus")
-        for name in ("ont_graph", "engine", "timeout", "cache"):
+        with pytest.raises(TypeError, match="cache"):
+            StarEntailment(cache="auto")
+        for name in ("ont_graph", "engine", "timeout"):
             with pytest.raises(TypeError, match=name):
                 StarRuleSet(SEEN, **{name: None})
         with pytest.raises(TypeError, match="imports_loader"):
@@ -173,7 +173,7 @@ class TestTheKeptCopy:
         kept = rules.materialize(g)
         assert len(builds) == 1 and _entries(g, OWL_RL) == 1
         assert set(first.triples()) == set(second.triples()) and len(rows) == 1 and kept.query("ex:rex ex:seen ?v")
-        g.add((n("tom"), RDF_TYPE, n("Dog")))  # cache="auto": a write builds again
+        g.add((n("tom"), RDF_TYPE, n("Dog")))  # a write builds again
         assert len(rules.apply_rules(g)) == 2 and len(builds) == 2
 
     def test_the_copy_is_the_one_query_makes(self, builds):
@@ -196,21 +196,6 @@ class TestTheKeptCopy:
         assert len(StarRuleSet(SEEN, entailment=StarEntailment(ENTAILMENT.RDFS)).apply_rules(g)) == 1
         assert len(builds) == 2  # an equal but distinct object keeps its own copy
 
-    def test_drop_keeps_no_copy_and_no_refresh_keeps_the_old_closure_after_a_write(self, builds):
-        g = _animals()
-        rules = StarRuleSet(SEEN, entailment=ENTAILMENT.RDFS)
-        dropping, keeping = StarEntailment(ENTAILMENT.RDFS, cache="drop"), StarEntailment(ENTAILMENT.RDFS, cache="no-refresh")
-        rules.entailment = dropping
-        rules.apply_rules(g)
-        rules.apply_rules(g)
-        assert len(builds) == 2 and _entries(g, dropping) == 0
-        rules.entailment = keeping
-        assert len(rules.apply_rules(g)) == 1 and len(builds) == 3 and _entries(g, keeping) == 1
-        g.add((n("tom"), RDF_TYPE, n("Dog")))
-        assert len(rules.apply_rules(g)) == 1  # the kept closure: tom is not in it
-        assert len(builds) == 3
-        rules.entailment = ENTAILMENT.RDFS
-        assert len(rules.apply_rules(g)) == 2 and len(builds) == 4  # "auto" sees the write
 
     def test_a_materialization_refreshes_on_the_same_view_and_is_stale_after_an_ontology_write(self, builds):
         data = StarGraph()
@@ -360,13 +345,6 @@ class TestInferTimeoutAndCache:
         with pytest.raises((ValueError, TypeError, ExecutionError)):
             entail(_animals(), StarEntailment(DIRECT, timeout="soon")).infer()
 
-    def test_cache_is_accepted_and_changes_nothing_for_infer(self, builds):
-        g = _animals()
-        for mode in ("auto", "no-refresh", "drop"):
-            assert set(entail(g, StarEntailment(ENTAILMENT.RDFS, cache=mode)).infer().triples()) == set(entail(g, ENTAILMENT.RDFS).infer().triples())
-        assert builds == [] and _entries(g, ENTAILMENT.RDFS) == 0  # infer() keeps no closed copy and does not make one
-        with pytest.raises(ValueError, match="cache must be one of"):
-            entail(g, StarEntailment(ENTAILMENT.RDFS, cache="sometimes")).infer()
 
     def test_a_set_of_regimes_is_accepted_but_not_owl_direct_with_another(self):
         g = _animals()

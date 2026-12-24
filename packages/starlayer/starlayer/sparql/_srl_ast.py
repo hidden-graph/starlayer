@@ -580,7 +580,7 @@ class StarRuleSet:
                 run resolves the prefixes of a goal given as text, not those of the rules.
             entailment: A ``starlayer.graph.StarEntailment``, or a regime IRI or an iterable of them (the shared default object of that regime set),
                 applied to the graph before each run, as for :meth:`apply_rules`. The object also holds the ontology graph, the OWL-Direct ``engine`` and
-                ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``follow_imports`` of the ONTOLOGY's ``owl:imports`` (never the ``IMPORTS`` of
+                ``timeout`` and the ``imports_loader`` / ``follow_imports`` of the ONTOLOGY's ``owl:imports`` (never the ``IMPORTS`` of
                 the rules). A rule set and a processor given the same object share the entailed copy it keeps.
             imports_loader: The loader of this rule set's ``IMPORTS``: called with the IRI as a ``NamedNode`` (and ``kind="rules"`` when it declares ``kind``),
                 returning rule-set text or a ``StarRuleSet``, or ``None``. There is no default loader, and no other loader (the entailment object's, the
@@ -808,7 +808,7 @@ class StarRuleSet:
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """What ``to_dict()`` and ``to_json()`` write, the keys of ``StarQuery.to_dict()`` that a rule set has and in its order: the ``text`` as written, ``base``,
-        ``prefixes``, the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout, cache and the ontology's imports settings),
+        ``prefixes``, the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout and the ontology's imports settings),
         the bound graph (by its size, never its content) and the rule set's own imports settings (``follow_imports``, ``imports_loader``). The rules, imports and DATA blocks are read from ``rules``, ``imports`` and ``data``, not shown."""
 
         def graph_size(bound: Any) -> Any:

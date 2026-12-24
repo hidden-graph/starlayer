@@ -375,14 +375,10 @@ class TestEntailmentOwlRl:
         assert _col(entail(g, ENTAILMENT["OWL-RDF-Based"]).query(_QUERY)) == _alice()
         assert len(g) == 3
 
-    def test_unsupported_infer_mode_raises(self):
-        with pytest.raises(ValueError, match="bogus"):
-            entail(_graph(), StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus")).query(_QUERY)
+    def test_the_cache_setting_is_gone(self):
+        with pytest.raises(TypeError, match="cache"):
+            StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="bogus")
 
-    def test_a_bad_cache_raises_without_an_owl_regime_too(self):
-        for regime in (None, ENTAILMENT.RDFS):
-            with pytest.raises(ValueError, match="cache must be one of"):
-                list(entail(_graph(), StarEntailment(regime, cache="bogus")).query(_QUERY))
 
     def test_engine_and_timeout_are_ignored_for_other_regimes(self):
         # the settings do nothing for a set without OWL-Direct, so the answer is the one without them
@@ -438,8 +434,7 @@ class TestEntailmentDirectRustdl:
 
 # ---- each regime keeps its own entailed triples -------------------------------------------------------------------------
 #
-# ``cache="no-refresh"`` uses whatever the graph kept for a regime and computes only when it kept nothing. A write after a regime was
-# queried makes its kept triples out of date, so a regime that answers from fresh data has not used them.
+# A kept copy is reused while the store is unchanged and made again after a write, so every regime answers from the data as it is.
 
 
 def _add_bob() -> tuple:
@@ -452,27 +447,26 @@ _ALICE_AND_BOB = [EX + "alice", EX + "bob"]
 class TestEachRegimeKeepsItsOwnEntailedTriples:
     def test_the_owl_rl_copy_is_not_used_by_the_rdfs_rewrite(self):
         g = _graph()
-        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="no-refresh")
+        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"])
         assert _col(entail(g, rl).query(_QUERY)) == _alice()  # computed and kept
         g.add(_add_bob())
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()  # the kept copy, out of date
+        assert _col(entail(g, rl).query(_QUERY)) == _ALICE_AND_BOB  # the copy was made again after the write
         assert _col(entail(g, ENTAILMENT.RDFS).query(_QUERY)) == _ALICE_AND_BOB  # the rewrite reads the data as it is
 
     @owl_dl_extra
     @java_required
     def test_owl_direct_does_not_use_the_owl_rl_copy_and_leaves_it_as_it_was(self):
         g = _graph()
-        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="no-refresh")
-        direct = StarEntailment(ENTAILMENT["OWL-Direct"], cache="no-refresh")
+        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"])
+        direct = StarEntailment(ENTAILMENT["OWL-Direct"])
         assert _col(entail(g, rl).query(_QUERY)) == _alice()
         g.add(_add_bob())
-        # OWL-Direct has kept nothing, so "no-refresh" computes it from the data as it is now
         assert _col(entail(g, direct).query(_QUERY)) == _ALICE_AND_BOB
-        # computing it did not replace the OWL-RL copy
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()
-        # and the OWL-Direct copy is now kept too: a later write does not reach it
+        # computing it did not disturb the OWL-RL copy, which is made again for the written store
+        assert _col(entail(g, rl).query(_QUERY)) == _ALICE_AND_BOB
+        # and a later write reaches both
         g.add((N(EX + "cy"), N(RDF_TYPE), N(EX + "Manager")))
-        assert _col(entail(g, direct).query(_QUERY)) == _ALICE_AND_BOB
+        assert _col(entail(g, direct).query(_QUERY)) == _ALICE_AND_BOB + [EX + "cy"]
 
     @owl_dl_extra
     @java_required
@@ -480,25 +474,13 @@ class TestEachRegimeKeepsItsOwnEntailedTriples:
     def test_each_owl_direct_engine_keeps_its_own_copy(self):
         g = _graph()
         direct = ENTAILMENT["OWL-Direct"]
-        hermit = StarEntailment(direct, engine="hermit", cache="no-refresh")
+        hermit = StarEntailment(direct, engine="hermit")
         assert _col(entail(g, hermit).query(_QUERY)) == _alice()
         g.add(_add_bob())
-        # nothing is kept for rustdl yet, so it is computed from the data as it is now
-        assert _col(entail(g, StarEntailment(direct, engine="rustdl", cache="no-refresh")).query(_QUERY)) == _ALICE_AND_BOB
-        # the HermiT copy is still the one from before the write
-        assert _col(entail(g, hermit).query(_QUERY)) == _alice()
+        assert _col(entail(g, StarEntailment(direct, engine="rustdl")).query(_QUERY)) == _ALICE_AND_BOB
+        # each engine has its own copy, and the HermiT one is made again for the written store
+        assert _col(entail(g, hermit).query(_QUERY)) == _ALICE_AND_BOB
 
-    def test_drop_builds_after_a_write_and_keeps_none(self):
-        g = _graph()
-        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"])
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()  # computed and kept
-        g.add(_add_bob())
-        rl.cache = "drop"
-        assert _col(entail(g, rl).query(_QUERY)) == _ALICE_AND_BOB  # computed again; what was kept is dropped
-        g.add((N(EX + "cy"), N(RDF_TYPE), N(EX + "Manager")))
-        # nothing is kept, so "no-refresh" computes them from the data as it is now. A kept copy would have stopped at bob.
-        rl.cache = "no-refresh"
-        assert _col(entail(g, rl).query(_QUERY)) == [*_ALICE_AND_BOB, EX + "cy"]
 
     def test_the_copy_is_made_once_and_again_after_a_write(self):
         g = _graph()
@@ -520,7 +502,7 @@ class TestEachRegimeKeepsItsOwnEntailedTriples:
 
     def test_the_prefixes_bound_after_the_copy_was_made_reach_it(self):
         g = _graph()
-        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"], cache="no-refresh")
+        rl = StarEntailment(ENTAILMENT["OWL-RDF-Based"])
         list(entail(g, rl).query(_QUERY))
         g.prefixes["e"] = EX
         assert _col(entail(g, rl).query("SELECT ?x WHERE { ?x a e:Employee }")) == _alice()
@@ -555,7 +537,6 @@ class TestCacheModes:
 
     def test_auto_reuses_without_a_write_and_builds_after_one(self, monkeypatch):
         g, builds, entries, rl = self._graph_and_builds(monkeypatch)
-        rl.cache = "auto"
         for _ in range(2):
             assert _col(entail(g, rl).query(_QUERY)) == _alice()
         assert len(builds) == 1 and entries() == 1
@@ -563,41 +544,9 @@ class TestCacheModes:
         assert _col(entail(g, rl).query(_QUERY)) == _ALICE_AND_BOB
         assert len(builds) == 2 and entries() == 1
 
-    def test_no_refresh_serves_the_old_copy_after_a_write_and_builds_when_none_is_kept(self, monkeypatch):
-        g, builds, entries, rl = self._graph_and_builds(monkeypatch)
-        rl.cache = "no-refresh"
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()  # none kept: built, and kept
-        assert len(builds) == 1 and entries() == 1
-        g.add(_add_bob())
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()
-        assert len(builds) == 1 and entries() == 1
 
-    def test_drop_leaves_no_kept_copy_and_uses_a_current_one(self, monkeypatch):
-        g, builds, entries, rl = self._graph_and_builds(monkeypatch)
-        rl.cache = "drop"
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()  # none kept: built for the call
-        assert len(builds) == 1 and entries() == 0
-        assert _col(entail(g, rl).query(_QUERY)) == _alice()  # still none kept: built again
-        assert len(builds) == 2 and entries() == 0
-        rl.cache = "auto"  # a change of setting takes effect on the next call
-        entail(g, rl).query(_QUERY)  # kept
-        entail(g, rl).query(_QUERY)
-        assert len(builds) == 3 and entries() == 1
-        rl.cache = "drop"  # and discards what was made under the old one
-        assert entries() == 0
 
-    def test_drop_after_a_write_builds_and_removes_the_stale_copy(self, monkeypatch):
-        g, builds, entries, rl = self._graph_and_builds(monkeypatch)
-        entail(g, rl).query(_QUERY)
-        g.add(_add_bob())
-        rl.cache = "drop"
-        assert _col(entail(g, rl).query(_QUERY)) == _ALICE_AND_BOB
-        assert len(builds) == 2 and entries() == 0
 
-    def test_a_bad_value_is_a_value_error_with_or_without_a_copy(self):
-        for regime in (None, ENTAILMENT.RDFS, ENTAILMENT["OWL-RDF-Based"]):
-            with pytest.raises(ValueError, match=r"cache must be one of \['auto', 'drop', 'no-refresh'\], got 'sometimes'"):
-                entail(_graph(), StarEntailment(regime, cache="sometimes")).query(_QUERY)
 
     def test_recompute_is_a_type_error(self):
         with pytest.raises(TypeError):

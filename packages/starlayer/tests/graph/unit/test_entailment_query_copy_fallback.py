@@ -121,11 +121,8 @@ def test_the_copy_is_kept_and_rebuilt_after_a_write(monkeypatch):
     g.update(P + "INSERT DATA { ex:frank a ex:Manager }")
     assert (EX + "frank",) in _rows(entail(g, rdfs).query(q))
     assert len(builds) == 2
-    rdfs.cache = "drop"  # the copies made under "auto" go with the change
     entail(g, rdfs).query(q)
-    assert len(builds) == 3  # nothing kept: built for the call alone
-    entail(g, rdfs).query(q)
-    assert len(builds) == 4
+    assert len(builds) == 2  # kept again for the written store
 
 
 def test_two_path_queries_share_one_copy(monkeypatch):
@@ -143,9 +140,6 @@ def test_engine_and_timeout_are_ignored_for_a_path_query(kwargs):
     assert list(entail(_graph(), StarEntailment(ENTAILMENT.RDFS, **kwargs)).query(text)) == expected
 
 
-def test_a_bad_cache_raises_for_a_path_query():
-    with pytest.raises(ValueError):
-        entail(_graph(), StarEntailment(ENTAILMENT.RDFS, cache="sometimes")).query(P + "SELECT ?x WHERE { ?x (a|ex:p) ex:Employee }")
 
 
 def test_too_deep_a_query_is_still_a_limit_error():

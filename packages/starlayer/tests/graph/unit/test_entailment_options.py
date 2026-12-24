@@ -87,8 +87,9 @@ def test_infer_takes_timeout_none_as_unset_and_a_valid_set_is_accepted():
     assert StarEntailment(DIRECT, timeout=30).timeout == 30
     for ignored in (120.0, 5):
         assert entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, timeout=ignored)).infer() is not None
-    assert _real("infer", ENTAILMENT.RDFS, cache="bogus") == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
-    assert entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, cache="drop")).infer() is not None  # accepted; infer() keeps no copy, so it has no effect
+    with pytest.raises(TypeError, match="cache"):
+        StarEntailment(ENTAILMENT.RDFS, cache="drop")
+    assert entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS)).infer() is not None  # accepted; infer() keeps no copy, so it has no effect
 
 
 def test_shacl_accepts_a_combination_with_owl_direct_and_a_set_and_no_regime():
@@ -106,19 +107,11 @@ def test_query_takes_a_set_of_regimes_through_the_object_and_the_shorthand():
     assert list(entail(g, both).query("ASK {}")) == list(entail(g, StarEntailment(both)).query("ASK {}"))
 
 
-@pytest.mark.parametrize("caller", ["query", "shacl", "infer"])
-def test_cache_value_check_is_the_one_every_entry_point_gives(caller):
-    real = _real(caller, OWL_RL, cache="bogus")
-    mine = _normalised(OWL_RL, cache="bogus")
-    assert mine == (ValueError, "cache must be one of ['auto', 'drop', 'no-refresh'], got 'bogus'", None)
-    assert real == mine
-    for good in ("auto", "no-refresh", "drop"):
-        assert StarEntailment(OWL_RL, cache=good).cache == good
 
 
 def test_defaults():
     options = StarEntailment()
-    assert (options.regimes, options.engine, options.timeout, options.cache) == (frozenset(), "hermit", None, "auto")
+    assert (options.regimes, options.engine, options.timeout) == (frozenset(), "hermit", None)
     loader = lambda iri: None  # noqa: E731
     kept = StarEntailment(ENTAILMENT.RDFS, ont_graph=[], imports_loader=as_test_loader(loader), follow_imports=False)
     assert kept.imports_loader is as_test_loader(loader) and kept.follow_imports is False and kept.ont_graph == []

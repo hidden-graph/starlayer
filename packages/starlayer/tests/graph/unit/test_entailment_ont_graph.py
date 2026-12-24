@@ -157,14 +157,6 @@ def test_an_ontology_graph_makes_the_closed_copy_and_a_bare_regime_keeps_the_rew
     assert made == [1]
 
 
-def test_a_change_to_the_ontology_graph_reaches_the_next_query_and_no_refresh_keeps_the_old_answer():
-    data, ontology = graph(DATA), graph(ONTOLOGY)
-    auto = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology)
-    frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
-    assert rows(entail(data, auto).query(JOIN)) == [] and rows(entail(data, frozen).query(JOIN)) == []
-    ontology.parse(data=PREFIXES + DESCRIPTION, format="turtle")
-    assert rows(entail(data, auto).query(JOIN)) == ONE_ROW
-    assert rows(entail(data, frozen).query(JOIN)) == []  # no-refresh uses whatever is kept
 
 
 def test_clear_drops_the_copy_that_holds_the_ontology_and_the_next_query_makes_it_again():

@@ -291,8 +291,8 @@ def test_inference_is_a_plain_type_error_on_a_rule_set_and_on_a_processor():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# The option that says when the kept entailed copy is built again is ``cache=`` (values "auto", "no-refresh", "drop"); ``recompute=``
-# was removed with no alias (maintainer decision 2026-12-16)
+# ``recompute=`` was removed with no alias (maintainer decision 2026-12-16), and so was ``cache=`` (2026-12-24): a kept copy is reused while the
+# store is unchanged and made again after a write
 
 
 def test_no_public_entailment_applying_callable_has_a_parameter_called_recompute():
@@ -309,12 +309,14 @@ def test_no_public_entailment_applying_callable_has_a_parameter_called_recompute
     assert not offenders, offenders
 
 
-def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
+def test_the_cache_option_is_gone_from_the_object_and_from_every_call():
     import inspect
 
     from starlayer.graph import StarEntailment
 
-    assert "cache" in inspect.signature(StarEntailment).parameters
+    assert "cache" not in inspect.signature(StarEntailment).parameters
+    with pytest.raises(TypeError, match="cache"):
+        StarEntailment(cache="auto")
     for func in _applying_signatures():
         assert "cache" not in _accepted_names(func), func
 
@@ -325,9 +327,9 @@ def test_the_cache_option_is_a_setting_of_the_object_and_no_call_takes_it():
 # (``imports_loader`` and ``follow_imports`` govern the ONTOLOGY's imports), and the calls that read a SHAPES graph or a rule set take
 # ``imports_loader=`` / ``follow_imports=`` of their own for the imports of that graph or rule set (``SHAPES_IMPORT_CALLS``)), never the entailment's.
 
-STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
+STANDARD_ENTAILMENT_OPTIONS = ("entailment", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
 REMOVED_SETTINGS = STANDARD_ENTAILMENT_OPTIONS[1:]
-OBJECT_ONLY_SETTINGS = ("ont_graph", "engine", "timeout", "cache")  # no call takes these
+OBJECT_ONLY_SETTINGS = ("ont_graph", "engine", "timeout")  # no call takes these
 IMPORT_KEYWORDS = ("imports_loader", "follow_imports")  # the shapes graph's / the rule set's own, on the calls of SHAPES_IMPORT_CALLS
 
 
@@ -439,7 +441,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_query_infer_and_star_quer
     from starlayer.sparql import StarQuery
 
     g = StarGraph()
-    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None, "follow_imports": True}
+    values = {"ont_graph": None, "engine": "hermit", "timeout": None, "imports_loader": None, "follow_imports": True}
     for name, value in values.items():
         with pytest.raises(TypeError, match=name):
             g.query("ASK { ?s ?p ?o }", **{name: value})

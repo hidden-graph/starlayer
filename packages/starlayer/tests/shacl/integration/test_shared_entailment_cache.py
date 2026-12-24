@@ -119,10 +119,10 @@ def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_the_same_regime_
 def test_sh_entailment_adds_its_regime_for_the_run_and_never_changes_the_object(closures):
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
-    mine = StarEntailment(ENTAILMENT.RDFS, cache="no-refresh")
-    before = (mine.to_dict(), mine.regimes, mine.cache)
+    mine = StarEntailment(ENTAILMENT.RDFS)
+    before = (mine.to_dict(), mine.regimes)
     assert violations(validate(d, declared, entailment=mine)) == 2
-    assert (mine.to_dict(), mine.regimes, mine.cache) == before and mine.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
+    assert (mine.to_dict(), mine.regimes) == before and mine.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
     assert not hasattr(mine, "extra") and mine.copy().regimes == mine.regimes
     # the closure of the extended regime set is held by the user's object under its own key, so a second run finds it
     assert len(closures) == 1 and len(entries(d)) == 1
@@ -131,8 +131,6 @@ def test_sh_entailment_adds_its_regime_for_the_run_and_never_changes_the_object(
     # and the object itself, used without the shapes graph's regime, makes the copy of its own regime set beside it
     validate(d, shapes(), entailment=mine)
     assert len(closures) == 2 and len(entries(d)) == 2
-    mine.cache = "drop"  # the object stays writable after a run that used a derived one
-    assert mine.cache == "drop"
 
 
 def test_sh_entailment_with_no_object_uses_the_shared_default_of_no_regime(closures):
@@ -249,86 +247,18 @@ def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closure
 
 
 # ---- cache ------------------------------------------------------------------------------------------------------------------
-def test_cache_no_refresh_uses_what_the_object_keeps_even_after_a_write(closures):
-    d, s = data(), shapes()
-    keep = StarEntailment(OWL_RL, cache="no-refresh")
-    validate(d, s, entailment=keep)
-    d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, entailment=keep)) == 2  # out of date, as asked
-    assert len(closures) == 1
-    assert violations(validate(d, s, entailment=OWL_RL)) == 3  # auto, another object: made again
-    keep.clear()  # the way to refresh a no-refresh object
-    assert violations(validate(d, s, entailment=keep)) == 3
 
 
-def test_cache_no_refresh_computes_when_nothing_is_kept(closures):
-    d, s = data(), shapes()
-    assert violations(validate(d, s, entailment=StarEntailment(OWL_RL, cache="no-refresh"))) == 2
-    assert len(closures) == 1
 
 
-def test_cache_drop_keeps_nothing_in_the_object(closures):
-    d, s = data(), shapes()
-    drop = StarEntailment(OWL_RL, cache="drop")
-    validate(d, s, entailment=drop)
-    assert len(closures) == 1 and not entries(d)  # built for the call alone
-    validate(d, s, entailment=drop)
-    assert len(closures) == 2 and not entries(d)
 
 
-def test_cache_drop_builds_again_after_a_write(closures):
-    d, s = data(), shapes()
-    drop = StarEntailment(OWL_RL, cache="drop")
-    validate(d, s, entailment=drop)
-    d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, entailment=drop)) == 3
-    assert len(closures) == 2 and not entries(d)
 
 
-def test_cache_is_bound_on_the_processor_and_a_call_object_replaces_it(closures):
-    d = data()
-    p = StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="drop"))
-    p.validate(d)
-    p.validate(d)
-    assert len(closures) == 2
-    auto = StarEntailment(OWL_RL, cache="auto")
-    p.entailment = auto
-    p.validate(d)
-    p.entailment = auto
-    p.validate(d)
-    assert len(closures) == 3
 
 
-def test_the_three_cache_values_on_a_processor(closures):
-    d = data()
-    auto = StarShaclProcessor(shapes(), entailment=OWL_RL)
-    auto.validate(d)
-    auto.validate(d)
-    assert len(closures) == 1 and len(entries(d)) == 1  # auto: reused while nothing is written
-    frozen = StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="no-refresh"))
-    frozen.validate(d)  # its own object, its own copy
-    assert len(closures) == 2 and len(entries(d)) == 2
-    d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(frozen.validate(d)) == 2  # the old copy
-    assert len(closures) == 2
-    assert violations(auto.validate(d)) == 3  # auto: rebuilt after the write
-    assert len(closures) == 3 and len(entries(d)) == 2
-    drop = StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="drop"))
-    drop.validate(d)  # built for the call, not kept
-    assert len(closures) == 4 and len(entries(d)) == 2
-    drop.validate(d)
-    assert len(closures) == 5 and len(entries(d)) == 2
-    fresh = data()
-    holder = StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="no-refresh"))
-    assert violations(holder.validate(fresh)) == 2
-    assert len(entries(fresh)) == 1  # no-refresh builds when none is kept, and keeps it (for as long as the object lives)
 
 
-def test_a_bad_cache_is_a_value_error():
-    with pytest.raises(ValueError, match=r"cache must be one of \['auto', 'drop', 'no-refresh'\], got 'sometimes'"):
-        validate(data(), shapes(), entailment=StarEntailment(OWL_RL, cache="sometimes"))
-    with pytest.raises(ValueError, match="cache must be one of"):
-        StarShaclProcessor(shapes(), entailment=StarEntailment(OWL_RL, cache="sometimes")).validate(data())
 
 
 def test_recompute_is_a_type_error_on_the_processor_and_the_functions():
@@ -340,25 +270,6 @@ def test_recompute_is_a_type_error_on_the_processor_and_the_functions():
         validate(data(), shapes(), recompute="auto")
 
 
-@pytest.mark.parametrize("entry", ["evaluate", "target_nodes"])
-def test_cache_reaches_evaluate_and_target_nodes(closures, entry):
-    d, s = data(), shapes()
-    node = N(EX + "S")
-    drop = StarEntailment(OWL_RL, cache="drop")
-
-    def call(entailment):
-        if entry == "evaluate":
-            return evaluate(d, s, entailment=entailment)
-        return target_nodes(data_graph=d, shacl_graph=s, shape=node, entailment=entailment)
-
-    call(drop)
-    call(drop)
-    assert len(closures) == 2
-    p = StarShaclProcessor(s, entailment=drop)
-    n = len(closures)
-    for _ in range(2):
-        p.evaluate(d) if entry == "evaluate" else p.target_nodes(data_graph=d, shape=node)
-    assert len(closures) == n + 2
 
 
 # ---- the ontology graph is part of the key ----------------------------------------------------------------------------------

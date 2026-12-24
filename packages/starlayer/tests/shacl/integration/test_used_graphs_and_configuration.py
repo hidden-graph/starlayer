@@ -55,7 +55,7 @@ def test_the_processor_settings_use_the_names_a_run_records():
     report = processor.validate(_valid_data(), include_used_configuration=True)
     recorded = {str(p.value)[len(_OPTION):] for _s, p, _o in report.report_graph if str(p.value).startswith(_OPTION)}
     owl_direct = set(_owl_direct_options(StarEntailment(ENTAILMENT["OWL-Direct"])))
-    assert owl_direct == {"engine", "timeout", "cache"}
+    assert owl_direct == {"engine", "timeout"}
     # the processor's own options and the fields of its object are recorded under the slopt: names the saved reports have always had
     assert (set(SLOPT_NAMES.values()) | set(ENTAILMENT_SLOPT_NAMES.values())) - owl_direct <= recorded
     shown = json.loads(processor.to_json())
@@ -263,14 +263,14 @@ def test_the_configuration_records_the_owl_direct_settings_for_that_regime() -> 
     pytest.importorskip("jpype")
     processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT["OWL-Direct"])
     options = _options(processor.validate(data_graph=_valid_data(), include_used_configuration=True).report_graph)
-    assert options["engine"] == "hermit" and options["cache"] == "auto"
+    assert options["engine"] == "hermit"
 
 
 def test_the_owl_direct_settings_are_picked_out_only_for_that_regime() -> None:
     from starlayer.graph.entailment import ENTAILMENT, OWL_DIRECT_REGIME
     from starlayer.shacl.engine.api import _owl_direct_options
 
-    assert _owl_direct_options(StarEntailment([OWL_DIRECT_REGIME, ENTAILMENT.RDFS.value], engine="hermit", timeout=30, cache="auto")) == {"engine": "hermit", "timeout": 30, "cache": "auto"}
+    assert _owl_direct_options(StarEntailment([OWL_DIRECT_REGIME, ENTAILMENT.RDFS.value], engine="hermit", timeout=30)) == {"engine": "hermit", "timeout": 30}
     assert _owl_direct_options(StarEntailment(ENTAILMENT.RDFS)) == {}
     assert _owl_direct_options(StarEntailment(None)) == {}
 

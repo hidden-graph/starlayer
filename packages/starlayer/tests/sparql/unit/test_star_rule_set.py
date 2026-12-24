@@ -309,7 +309,7 @@ class TestShow:
         shown = StarRuleSet(ANC).to_dict()
         assert shown["data_graph"] is None
         assert shown["entailment"] == {
-            "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "imports_loader": None,
+            "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "imports_loader": None,
             "follow_imports": True,
         }
         assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph", "follow_imports", "imports_loader"]

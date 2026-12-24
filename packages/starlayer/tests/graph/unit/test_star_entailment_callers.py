@@ -179,28 +179,3 @@ class TestImports:
         assert rows(entail(g, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).query(Q)) == {EX + "rex"}
 
 
-class TestCacheSetting:
-    def test_changing_the_setting_between_calls_takes_effect(self, builds):
-        g = graph()
-        obj = StarEntailment(RL)
-        entail(g, obj).query(Q)
-        entail(g, obj).query(Q)
-        assert len(builds) == 1
-        obj.cache = "drop"  # discards what was made under "auto", and keeps nothing from now on
-        entail(g, obj).query(Q)
-        entail(g, obj).query(Q)
-        assert len(builds) == 3 and not obj._kept.get(next(iter(obj._kept), None))
-        obj.cache = "no-refresh"
-        entail(g, obj).query(Q)
-        g.add((n("tom"), TYPE, n("Dog")))
-        assert rows(entail(g, obj).query(Q)) == {EX + "rex"}  # the kept copy is served though the data changed
-        assert len(builds) == 4
-        obj.cache = "auto"
-        assert rows(entail(g, obj).query(Q)) == {EX + "rex", EX + "tom"}
-
-    def test_a_bad_value_is_refused_where_it_is_set(self):
-        with pytest.raises(ValueError, match="cache must be one of"):
-            StarEntailment(RL, cache="sometimes")
-        obj = StarEntailment(RL)
-        with pytest.raises(ValueError, match="cache must be one of"):
-            obj.cache = "sometimes"

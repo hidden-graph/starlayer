@@ -68,17 +68,17 @@ class TestConstruction:
     def test_defaults(self):
         e = StarEntailment(RDFS)
         assert e.regimes == frozenset({RDFS.value})
-        assert (e.ont_graph, e.engine, e.timeout, e.cache, e.imports_loader, e.follow_imports) == (None, "hermit", None, "auto", None, True)
+        assert (e.ont_graph, e.engine, e.timeout, e.imports_loader, e.follow_imports) == (None, "hermit", None, None, True)
 
-    def test_there_are_seven_settings(self):
+    def test_there_are_six_settings(self):
         import copy
         import pickle
 
         from starlayer.graph.entailment.star_entailment import SETTINGS
 
-        assert SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports")
+        assert SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
         e = StarEntailment(RDFS, follow_imports=False)
-        assert list(e.to_dict()) == list(SETTINGS)  # to_dict and to_json: the seven, in order
+        assert list(e.to_dict()) == list(SETTINGS)  # to_dict and to_json: the six, in order
         assert list(json.loads(e.to_json())) == list(SETTINGS)
         assert e == StarEntailment(RDFS, follow_imports=False) and e != StarEntailment(RDFS)
         assert e.copy() == e and copy.copy(e) == e and copy.deepcopy(e) == e and e.copy(follow_imports=True) == StarEntailment(RDFS)
@@ -120,12 +120,6 @@ class TestConstruction:
         with raises_kind("unsupported", "not implemented"):
             StarEntailment(ENTAILMENT.D)
 
-    def test_bad_cache_and_engine_have_the_documented_text(self):
-        with pytest.raises(ValueError) as info:
-            StarEntailment(RDFS, cache="sometimes")
-        assert str(info.value) == star_entailment._cache_message("sometimes")
-        with pytest.raises(ValueError, match="Unsupported engine 'x'"):
-            StarEntailment(DIRECT, engine="x")
 
     def test_engine_and_timeout_are_ignored_without_owl_direct(self):
         e = StarEntailment(RDFS, engine="rustdl", timeout=5)
@@ -153,8 +147,6 @@ class TestConstruction:
 class TestAssignment:
     def test_each_setting_is_checked_on_assignment(self):
         e = StarEntailment(RDFS)
-        with pytest.raises(ValueError):
-            e.cache = "never"
         with pytest.raises(ValueError, match="Unsupported engine"):
             e.engine = "pellet"
         with pytest.raises(TypeError):
@@ -163,7 +155,9 @@ class TestAssignment:
             e.regimes = "http://example.org/not-a-regime"
         with pytest.raises(AttributeError, match="no setting"):
             e.flavour = 1
-        assert e.cache == "auto" and e.regimes == frozenset({RDFS.value})
+        assert e.regimes == frozenset({RDFS.value})
+        with pytest.raises(AttributeError, match="no setting"):
+            e.cache = "drop"  # the cache setting is gone
 
     def test_regimes_accepts_one_an_iterable_or_none(self):
         e = StarEntailment(RDFS)
@@ -192,7 +186,7 @@ class TestAssignment:
         assert (my.engine, my.timeout) == ("rustdl", 30) and my.regimes == frozenset({DIRECT.value})
         assert my.view(graph()) is not None
 
-    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("cache", "no-refresh"), ("follow_imports", False), ("imports_loader", as_test_loader(lambda iri: None))])
+    @pytest.mark.parametrize("name,value", [("ont_graph", [(n("a"), TYPE, n("b"))]), ("follow_imports", False), ("imports_loader", as_test_loader(lambda iri: None))])
     def test_changing_a_setting_clears_the_copies(self, builds, name, value):
         e, g = StarEntailment(RDFS), graph()
         e.view(g)
@@ -238,10 +232,7 @@ class TestResolve:
     def test_an_interned_default_is_read_only(self):
         d = resolve(RDFS)
         with pytest.raises(TypeError, match="shared default for RDFS; make StarEntailment"):
-            d.cache = "drop"
-        with pytest.raises(TypeError, match="shared default"):
             d.regimes = RL
-        assert d.cache == "auto"
 
     def test_a_default_equals_a_user_made_object_but_is_not_it(self):
         assert resolve(RDFS) == StarEntailment(RDFS)
@@ -275,7 +266,7 @@ class TestValue:
     def test_equal_by_value_and_unhashable(self):
         assert StarEntailment(RDFS) == StarEntailment([RDFS.value])
         assert StarEntailment(RDFS) != StarEntailment(RL)
-        assert StarEntailment(RDFS) != StarEntailment(RDFS, cache="drop")
+        assert StarEntailment(RDFS) != StarEntailment(RDFS, timeout=5, engine="rustdl", ont_graph=graph())
         assert StarEntailment(RDFS) != "x"
         with pytest.raises(TypeError, match="unhashable"):
             hash(StarEntailment(RDFS))
@@ -301,8 +292,8 @@ class TestValue:
     def test_copy_changes_settings_and_shares_no_copies(self, builds):
         e, g = StarEntailment(RDFS), graph()
         first = e.view(g)
-        c = e.copy(cache="no-refresh")
-        assert c.cache == "no-refresh" and e.cache == "auto" and c.regimes == e.regimes
+        c = e.copy(timeout=5)
+        assert c.timeout == 5 and e.timeout is None and c.regimes == e.regimes
         assert c.view(g) is not first and len(builds) == 2
         assert copy_module.copy(e) == e and copy_module.deepcopy(e) == e
         assert copy_module.copy(e).view(g) is not first
@@ -311,8 +302,8 @@ class TestValue:
 
     def test_copy_of_a_default_is_writable(self):
         c = resolve(RDFS).copy()
-        c.cache = "drop"
-        assert c.cache == "drop"
+        c.timeout = 9
+        assert c.timeout == 9
 
     def test_to_dict_and_to_json_list_regimes_sorted_in_every_case(self):
         def loader(iri):
@@ -324,7 +315,6 @@ class TestValue:
             "ont_graph": {"type": "StarGraph", "triples": 2},
             "engine": "hermit",
             "timeout": None,
-            "cache": "auto",
             "imports_loader": as_test_loader("FakeLoader"),
             "follow_imports": True,
         }
@@ -336,7 +326,7 @@ class TestValue:
 
     def test_repr_names_what_differs_from_the_defaults(self):
         assert repr(StarEntailment(RDFS)) == f"StarEntailment(regimes=[{RDFS.value!r}])"
-        assert "cache='drop'" in repr(StarEntailment(RDFS, cache="drop"))
+        assert "timeout=9" in repr(StarEntailment(RDFS, timeout=9))
 
 
 # ---- the object-owned cache -----------------------------------------------------------------------------------------------
@@ -354,27 +344,8 @@ class TestCache:
         assert va is not vb and len(builds) == 2
         assert e.view(a) is va and e.view(b) is vb and len(builds) == 2
 
-    def test_auto_rebuilds_after_a_write_and_no_refresh_does_not(self, builds):
-        auto, frozen, g = StarEntailment(RDFS), StarEntailment(RDFS, cache="no-refresh"), graph()
-        a1, f1 = auto.view(g), frozen.view(g)
-        g.add((n("tom"), TYPE, n("Dog")))
-        a2, f2 = auto.view(g), frozen.view(g)
-        assert a2 is not a1 and (n("tom"), TYPE, n("Animal")) in set(a2.triples())
-        assert f2 is f1 and (n("tom"), TYPE, n("Animal")) not in set(f2.triples())
-        assert len(builds) == 3
 
-    def test_no_refresh_builds_when_none_is_kept_and_clear_refreshes(self, builds):
-        e, g = StarEntailment(RDFS, cache="no-refresh"), graph()
-        e.view(g)
-        e.clear()
-        e.view(g)
-        assert len(builds) == 2
 
-    def test_drop_keeps_nothing(self, builds):
-        e, g = StarEntailment(RDFS, cache="drop"), graph()
-        a, b = e.view(g), e.view(g)
-        assert a is not b and len(builds) == 2 and has_animal(a)
-        assert not e._kept.get(star_entailment.union.version_of(g.store))
 
     def test_a_graph_that_goes_away_frees_its_copy(self):
         e = StarEntailment(RDFS)
@@ -507,19 +478,17 @@ class TestSharing:
 
 class TestWithExtraRegimes:
     def test_the_original_is_unchanged_and_the_derived_differs(self):
-        e = StarEntailment(RDFS, cache="no-refresh")
+        e = StarEntailment(RDFS)
         d = e.with_extra_regimes([RL])
         assert e.regimes == frozenset({RDFS.value})
         assert d.regimes == frozenset({RDFS.value, RL.value})
-        assert d != e and d.cache == "no-refresh"
+        assert d != e
 
     def test_the_derived_is_read_only_and_a_snapshot(self):
         e = StarEntailment(RDFS)
         d = e.with_extra_regimes(RDF)
         with pytest.raises(TypeError, match="with_extra_regimes"):
-            d.cache = "drop"
-        e.cache = "drop"
-        assert d.cache == "auto"
+            d.timeout = 3
 
     def test_a_bad_extra_regime_raises_what_normalise_raises(self):
         with raises_kind("unsupported"):
@@ -650,7 +619,7 @@ class TestPickling:
     def test_an_object_pickles_by_its_settings_without_its_copies(self, builds):
         import pickle
 
-        e, g = StarEntailment(RL, cache="no-refresh"), graph()
+        e, g = StarEntailment(RL), graph()
         e.view(g)
         loaded = pickle.loads(pickle.dumps(e))
         assert loaded == e and loaded is not e and not loaded._kept
@@ -664,7 +633,7 @@ class TestPickling:
         loaded = pickle.loads(pickle.dumps(snapshot))
         assert loaded == snapshot
         with pytest.raises(TypeError):
-            loaded.cache = "drop"
+            loaded.timeout = 3
 
 
 # ---- the regime setting is `regimes` (2026-12-20); `entailment` names a whole StarEntailment everywhere else ----------------------

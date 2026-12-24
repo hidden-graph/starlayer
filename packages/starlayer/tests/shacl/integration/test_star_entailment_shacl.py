@@ -141,7 +141,7 @@ def test_the_shapes_imports_settings_belong_to_the_processor_and_a_call_object_n
 
 def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouched(builds):
     declared = g(SHAPES + f" ex:S2 sh:entailment <{ENTAILMENT.RDFS.value}> .")
-    mine = StarEntailment(None, cache="no-refresh", follow_imports=False)
+    mine = StarEntailment(None, follow_imports=False)
     before = dict(mine.to_dict())
     d = data()
     assert violations(validate(d, declared, entailment=mine)) == 2
@@ -151,8 +151,6 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     assert result.inferred_graph is not None and mine.regimes == frozenset()
     # validate(), the processor and apply_rules() on the same object and shapes graph found the one copy the override made
     assert len(builds) == 1
-    mine.cache = "auto"  # still the user's, still writable (and the copies it kept are dropped)
-    assert mine.cache == "auto"
 
 
 # ---- the configuration record -----------------------------------------------------------------------------------------------------
@@ -172,7 +170,7 @@ def test_include_used_configuration_records_the_objects_fields_under_the_same_na
     recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False).validate(data(), include_used_configuration=True))
     assert ox.NamedNode(ENTAILMENT.RDFS.value) in recorded["entailment"]
     assert recorded["followImports"][0].value == "false" and "shapesGraphLoader" in recorded  # the processor's: the shapes graph's imports
-    assert not {"engine", "timeout", "cache"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
+    assert not {"engine", "timeout"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
     # a bare regime records the same fields as the object that stands for it
     bare = _recorded(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(data(), include_used_configuration=True))
     default = _recorded(StarShaclProcessor(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS)).validate(data(), include_used_configuration=True))
@@ -183,10 +181,10 @@ def test_the_owl_direct_fields_are_recorded_from_the_object():
     from starlayer.shacl.engine.api import _owl_direct_options
 
     assert _owl_direct_options(StarEntailment(ENTAILMENT.RDFS, follow_imports=False)) == {}
-    direct = StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=7, cache="no-refresh")
-    assert _owl_direct_options(direct) == {"engine": "rustdl", "timeout": 7, "cache": "no-refresh"}
+    direct = StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl", timeout=7)
+    assert _owl_direct_options(direct) == {"engine": "rustdl", "timeout": 7}
     declared = StarEntailment(ENTAILMENT.RDFS).with_extra_regimes(ENTAILMENT["OWL-Direct"])  # a regime a shapes graph names counts for the run
-    assert set(_owl_direct_options(declared)) == {"engine", "timeout", "cache"}
+    assert set(_owl_direct_options(declared)) == {"engine", "timeout"}
 
 
 def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_views():
@@ -196,10 +194,10 @@ def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_v
     shown = json.loads(processor.to_json())
     assert shown["entailment"]["regimes"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarGraph", "triples": 1}
     assert shown["entailment"]["follow_imports"] is True and shown["entailment"]["imports_loader"] == "FakeLoader"
-    assert not {"engine", "timeout", "cache", "ont_graph"} & set(shown)  # the object's flat keys are gone (``imports_loader`` and ``follow_imports`` are the processor's own)
+    assert not {"engine", "timeout", "ont_graph"} & set(shown)  # the object's flat keys are gone (``imports_loader`` and ``follow_imports`` are the processor's own)
     assert shown["follow_imports"] is True and shown["imports_loader"] == "FakeLoader"
     assert set(SLOPT_NAMES) <= set(shown)
-    assert {"engine", "timeout", "cache", "imports_loader", "follow_imports"} <= set(shown["entailment"])
+    assert {"engine", "timeout", "imports_loader", "follow_imports"} <= set(shown["entailment"])
     assert set(ENTAILMENT_SLOPT_NAMES) <= {"entailment", *shown["entailment"]}
     bare = json.loads(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).to_json())
     assert set(bare["entailment"]) == set(shown["entailment"])  # a bare regime shows the same shape
@@ -436,23 +434,8 @@ def test_shacl_rules_choose_targets_from_the_merged_graph_so_an_ontology_node_ca
     assert ox.NamedNode(EX + "ghost") in subjects_of(inferred)
 
 
-def test_a_change_to_the_ont_graph_reaches_the_next_rule_run_and_no_refresh_keeps_the_old_answer():
-    ontology = g2("ex:Cat rdfs:subClassOf ex:Mammal .")
-    auto, frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology), StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
-    data = cat()
-    assert HAIR not in triples_of(shacl_rules(auto, data_graph=data)) and HAIR not in triples_of(shacl_rules(frozen, data_graph=data))
-    ontology.parse(data=PFX2 + "ex:Mammal ex:hasFeature ex:Hair .", format="turtle")
-    assert HAIR in triples_of(shacl_rules(auto, data_graph=data)) and HAIR not in triples_of(shacl_rules(frozen, data_graph=data))
 
 
-def test_a_change_to_the_ont_graph_reaches_validation_and_no_refresh_keeps_the_old_answer():
-    shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
-    ontology = g2("ex:other ex:tag 'y' .")
-    auto, frozen = StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology), StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology, cache="no-refresh")
-    data = cat()
-    assert not validate(data, shapes, entailment=auto).conforms and not validate(data, shapes, entailment=frozen).conforms
-    ontology.parse(data=PFX2 + "ex:myCat ex:tag 'x' .", format="turtle")
-    assert validate(data, shapes, entailment=auto).conforms and not validate(data, shapes, entailment=frozen).conforms
 
 
 def test_a_change_to_an_imported_ontology_needs_refresh_imports_and_then_remakes_the_kept_copy():
