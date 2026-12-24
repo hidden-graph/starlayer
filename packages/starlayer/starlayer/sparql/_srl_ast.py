@@ -453,7 +453,6 @@ _BOUND = object()
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("prefixes", "entailment", "data_graph", "imports_loader", "follow_imports")
 _READ_ONLY = ("text", "base", "found_prefixes")
-#: what one call may replace for itself alone; the graph is the call's own argument, and ``apply_rules()`` also takes ``schema``
 
 
 def _check_setting(name: str, value: Any) -> None:
@@ -600,6 +599,8 @@ class StarRuleSet:
         from .parse_srl import parse_srl
         from .prefix_resolution import held_prefixes, resolve_prefixes, write_found
 
+        if base is not None and not isinstance(base, str):
+            raise TypeError(f"base must be text or None, not {type(base).__name__}: {base!r}")
         for name, value in dict(prefixes=prefixes, entailment=entailment, data_graph=data_graph, imports_loader=imports_loader, follow_imports=follow_imports).items():
             _check_setting(name, value)
         star_entailment.resolve(entailment)
@@ -917,9 +918,9 @@ class StarRuleSet:
         well-formedness conditions, whether the rules can be ordered (as :meth:`plan` does) and an ``IMPORTS`` that cannot be resolved. A rule set
         loads any text the grammar accepts, so the text may well have problems; this is where they are listed.
 
-        The prefixes are the rule set's own (``prefixes``: its text's, ``prefixes`` and those found when it was made), overridden by a call's ``prefixes``;
+        The prefixes are the rule set's own (``prefixes``: its text's, ``prefixes`` and those found when it was made);
         a graph plays no part, since a prefix nothing declared was already refused when the rule set was made. With an ``imports_loader``
-        (the rule set's, or the call's) the ``IMPORTS`` are resolved first, so the checks cover the imported rules too, and one the loader cannot
+        (the rule set's) the ``IMPORTS`` are resolved first, so the checks cover the imported rules too, and one the loader cannot
         provide is a warning, as it is in ``validate_sparql_tree``; ``follow_imports=False`` leaves them out.
 
         Args:
@@ -981,7 +982,7 @@ class StarRuleSet:
 
         ``shapes`` is per-call only: it is not bound with the other options, because a bound shapes graph
         would make a plain ``apply_rules()`` return a validated result without the call asking for one. ``entailment``
-        defaults to the object bound at construction, and one given here replaces it as a whole for this call only. See
+        is the rule set's own. See
         ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
 
         The data the rules run on is the closed view of ``graph`` that ``query()`` and SHACL validation also use: with a regime

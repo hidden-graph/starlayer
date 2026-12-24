@@ -195,6 +195,10 @@ class TestFollowImports:
 
 
 class TestASettingIsTheRuleSetsOwn:
+    def test_a_base_must_be_text(self):
+        with pytest.raises(TypeError, match="base"):
+            StarRuleSet(ANC, base=5)
+
     def test_an_entailment_set_on_the_object_or_its_copy_applies_and_a_call_cannot_bring_one(self):
         rules = StarRuleSet(SEEN)
         base = _animals()

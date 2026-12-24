@@ -223,6 +223,13 @@ def _check_delta(delta: Iterable[tuple[Any, Any, Any]], regimes: frozenset[str],
         raise_inconsistent(messages, regimes, engine)
 
 
+def _new_result(g: Any) -> Any:
+    """The empty graph a result is written into: ``g``'s kind, prefixes and import settings, and no entailment, since what it holds is already closed."""
+    result = g.empty_like()
+    result._set_held_entailment(None)
+    return result
+
+
 def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarGraph.infer`` for the contract.
 
@@ -257,7 +264,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
         if mode == "in-place":
             return g
         if target_graph is None:
-            target_graph = g.empty_like()
+            target_graph = _new_result(g)
         elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
             raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
         if mode == "full":
@@ -288,7 +295,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
         g.extend(delta)
         return g
     if target_graph is None:
-        target_graph = g.empty_like()
+        target_graph = _new_result(g)
     elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
         raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     delta = _delta_for(reasoned, regimes, engine, timeout)
@@ -299,7 +306,7 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
 
 def apply_rules(g: Any, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
     """What ``rules.apply_rules(data_graph=g)`` derives, returned as ``infer()`` returns a closure
-    (``mode`` and ``target_graph`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; ``g``'s held one is not read."""
+    (``mode`` and ``target_graph`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; the rules run on what ``g``'s held entailment makes of ``g``."""
     from starlayer.sparql import StarRuleSet
 
     if not isinstance(rules, StarRuleSet):
@@ -315,6 +322,6 @@ def apply_rules(g: Any, rules: Any, *, mode: str = "full", target_graph: Any = N
         g.extend(derived)
         return g
     if target_graph is None:
-        target_graph = g.empty_like()
+        target_graph = _new_result(g)
     target_graph.extend(list(g.triples()) + derived if mode == "full" else derived)
     return target_graph

@@ -241,7 +241,7 @@ def test_copies_sums_and_views_carry_the_same_object():
     assert copy.copy(g).entailment is mine and copy.deepcopy(g).entailment is mine
     assert (g + other).entailment is mine
     assert g.empty_like().entailment is mine
-    assert g.infer().entailment is mine
+    assert g.infer().entailment.regimes == frozenset()  # a result is closed already: it holds no entailment
     d = StarDataset(entailment=mine)
     assert d.copy().entailment is mine
     assert d.graph(n("g1")).entailment is mine
@@ -367,3 +367,12 @@ def test_two_wrappers_of_one_store_with_one_object_share_the_kept_copy(builds):
     g.query(Q)
     h.query(Q)
     assert len(builds) == 1
+
+
+def test_a_result_holds_no_entailment():
+    g = animals(entailment=RDFS)
+    closed = g.infer()
+    assert closed.entailment.regimes == frozenset() and g.entailment.regimes
+    assert {r.x.value for r in closed.query(Q)} == {EX + "rex"}
+    delta = g.infer(mode="delta")
+    assert delta.entailment.regimes == frozenset()
