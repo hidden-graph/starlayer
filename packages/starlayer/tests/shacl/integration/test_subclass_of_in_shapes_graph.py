@@ -88,7 +88,7 @@ def test_option_reads_subclass_of_from_the_shapes_graph(feature: str) -> None:
 def test_module_validate_and_processor_agree(feature: str) -> None:
     shapes, data = build(feature)
     expected = conforms_when_subclass_visible(feature)
-    assert StarShaclProcessor(shapes).validate(data, subclass_of_in_shapes_graph=True).conforms is expected
+    assert StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True).validate(data).conforms is expected
     assert StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True).validate(data).conforms is expected
 
 
@@ -99,9 +99,11 @@ def test_call_keyword_beats_constructor_value_both_ways(feature: str) -> None:
     on = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True)
     off = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=False)
     assert on.validate(data).conforms is visible
-    assert on.validate(data, subclass_of_in_shapes_graph=False).conforms is not visible
+    on.subclass_of_in_shapes_graph = False
+    assert on.validate(data).conforms is not visible
     assert off.validate(data).conforms is not visible
-    assert off.validate(data, subclass_of_in_shapes_graph=True).conforms is visible
+    off.subclass_of_in_shapes_graph = True
+    assert off.validate(data).conforms is visible
 
 
 def test_constructor_none_is_not_set() -> None:
@@ -178,9 +180,11 @@ def test_with_an_ontology_graph_that_has_the_subclass_triple() -> None:
     shapes_only, data_only = build("sh:class")
     p = StarShaclProcessor(shapes_only, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
     assert p.validate(data_only).conforms is True  # the ontology graph already contributes (to entailment)
-    assert p.validate(data_only, subclass_of_in_shapes_graph=True).conforms is True  # nothing breaks, nothing is counted twice
+    p.subclass_of_in_shapes_graph = True
+    assert p.validate(data_only).conforms is True  # nothing breaks, nothing is counted twice
     p2 = StarShaclProcessor(shapes_only, entailment=StarEntailment(ont_graph=g("ex:Cat rdfs:subClassOf ex:Animal .")))
-    assert p2.validate(data_only, subclass_of_in_shapes_graph=True).conforms is True
+    p2.subclass_of_in_shapes_graph = True
+    assert p2.validate(data_only).conforms is True
     assert shapes is not None and data is not None
 
 
@@ -191,10 +195,12 @@ def test_target_nodes() -> None:
     assert target_nodes(**kwargs, subclass_of_in_shapes_graph=True) == (EX.rex,)
     p = StarShaclProcessor(shapes)
     assert p.target_nodes(shape=EX.S, data_graph=data) == ()
-    assert p.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=True, data_graph=data) == (EX.rex,)
+    p.subclass_of_in_shapes_graph = True
+    assert p.target_nodes(shape=EX.S, data_graph=data) == (EX.rex,)
     on = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True)
     assert on.target_nodes(shape=EX.S, data_graph=data) == (EX.rex,)  # the constructor value is the default
-    assert on.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=False, data_graph=data) == ()
+    on.subclass_of_in_shapes_graph = False
+    assert on.target_nodes(shape=EX.S, data_graph=data) == ()
 
 
 def test_implicit_class_target_nodes() -> None:
@@ -215,7 +221,8 @@ def test_apply_rules_honours_the_option_for_class_targets() -> None:
     assert len(apply_rules(data, shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
     p = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True)
     assert len(p.apply_rules(data).inferred_graph) == 1
-    assert len(p.apply_rules(data, subclass_of_in_shapes_graph=False).inferred_graph) == 0
+    p.subclass_of_in_shapes_graph = False
+    assert len(p.apply_rules(data).inferred_graph) == 0
 
 
 def test_validate_with_rules_uses_the_option_after_the_rules() -> None:
@@ -229,7 +236,7 @@ def test_unknown_options_are_still_rejected() -> None:
     shapes, data = build("sh:class")
     with pytest.raises(TypeError, match="subclass_of_in_shapes_graph"):  # the message lists the known options
         validate(data, shapes, subclass_of_in_shapes_graf=True)
-    with pytest.raises(TypeError, match="unknown option"):
-        StarShaclProcessor(shapes).validate(data, rdfs_subclass_reasoning_includes_shapes_graph=True)
+    with pytest.raises(TypeError, match="rdfs_subclass_reasoning_includes_shapes_graph"):
+        StarShaclProcessor(shapes, rdfs_subclass_reasoning_includes_shapes_graph=True)
     with pytest.raises(TypeError, match="unknown option"):
         apply_rules(data, shapes, nonsense=True)

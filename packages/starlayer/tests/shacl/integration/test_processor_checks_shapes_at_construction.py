@@ -172,9 +172,11 @@ def test_the_meta_check_runs_once_for_construction_and_later_calls(monkeypatch: 
     assert len(calls) == 1
     data = g(DATA)
     processor.validate(data)
-    processor.validate(data, meta_shacl=True)
+    processor.meta_shacl = True
+    processor.validate(data)
     assert len(calls) == 1
-    processor.validate(data, meta_shacl=False)  # allowed, and nothing re-runs
+    processor.meta_shacl = False
+    processor.validate(data)  # allowed, and nothing re-runs
     assert len(calls) == 1
 
 
@@ -214,14 +216,18 @@ def test_per_call_meta_shacl_runs_at_that_call_and_is_remembered(monkeypatch: py
     monkeypatch.setattr(_adapter, "_meta_preflight", lambda *a, **k: calls.append(a) or original(*a, **k))
     assert ok.validate(g(DATA)).conforms
     assert calls == []
-    ok.validate(g(DATA), meta_shacl=True)
-    ok.validate(g(DATA), meta_shacl=True)
+    ok.meta_shacl = True
+    ok.validate(g(DATA))
+    ok.meta_shacl = True
+    ok.validate(g(DATA))
     assert len(calls) == 1
     bad = StarShaclProcessor(shacl_graph=g(META_BAD["two datatypes"]))
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        bad.validate(g(DATA), meta_shacl=True)
+        bad.meta_shacl = True
+        bad.validate(g(DATA))
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):  # a failing graph is not remembered as good
-        bad.validate(g(DATA), meta_shacl=True)
+        bad.meta_shacl = True
+        bad.validate(g(DATA))
 
 
 # --- (f) owl:imports ----------------------------------------------------------------------------------------------------

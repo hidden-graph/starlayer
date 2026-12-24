@@ -68,7 +68,7 @@ def test_datatype_dirlangstring_conforms_for_genuine_dirlangstring_value() -> No
           sh:property [ sh:path ex:greeting ; sh:datatype rdf:dirLangString ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -83,7 +83,7 @@ def test_datatype_dirlangstring_violates_for_plain_string() -> None:
           sh:property [ sh:path ex:greeting ; sh:datatype rdf:dirLangString ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert SH.DatatypeConstraintComponent in _violation_components(result)
 
@@ -103,7 +103,7 @@ def test_language_in_matches_dirlangstring_by_real_language_tag() -> None:
           sh:property [ sh:path ex:greeting ; sh:languageIn ( "ar" "en" ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -119,7 +119,7 @@ def test_language_in_violates_for_dirlangstring_with_unlisted_language() -> None
           sh:property [ sh:path ex:greeting ; sh:languageIn ( "fr" "en" ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert SH.LanguageInConstraintComponent in _violation_components(result)
 
@@ -137,7 +137,7 @@ def test_language_in_still_matches_subtag_ranges_for_plain_lang_strings() -> Non
           sh:property [ sh:path ex:greeting ; sh:languageIn ( "en" ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -151,7 +151,7 @@ def test_language_in_violates_for_plain_string_with_no_language() -> None:
           sh:property [ sh:path ex:greeting ; sh:languageIn ( "en" ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
 
 
@@ -173,7 +173,7 @@ def test_unique_lang_flags_genuine_duplicate_same_language_and_direction() -> No
           sh:property [ sh:path ex:greeting ; sh:uniqueLang true ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert SH.UniqueLangConstraintComponent in _violation_components(result)
 
@@ -194,7 +194,7 @@ def test_unique_lang_allows_same_language_different_direction() -> None:
           sh:property [ sh:path ex:greeting ; sh:uniqueLang true ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -214,7 +214,7 @@ def test_unique_lang_allows_same_language_with_and_without_direction() -> None:
           sh:property [ sh:path ex:greeting ; sh:uniqueLang true ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -237,7 +237,7 @@ def test_unique_lang_still_flags_plain_language_duplicates() -> None:
           sh:property [ sh:path ex:greeting ; sh:uniqueLang true ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert SH.UniqueLangConstraintComponent in _violation_components(result)
 
@@ -266,7 +266,7 @@ def test_unique_lang_string_literal_false_is_rejected_not_silently_enabled() -> 
         """
     )
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        _validator(shapes).validate(data_graph=data, meta_shacl=False)
+        _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
 
 
 # --- list-valued sh:class/sh:datatype/sh:nodeKind gained DirLangString awareness too ----
@@ -286,7 +286,7 @@ def test_list_valued_datatype_recognizes_dirlangstring_member() -> None:
           sh:property [ sh:path ex:greeting ; sh:datatype ( xsd:string rdf:dirLangString rdf:langString ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -302,5 +302,5 @@ def test_list_valued_node_kind_recognizes_dirlangstring_as_literal() -> None:
           sh:property [ sh:path ex:greeting ; sh:nodeKind ( sh:Literal sh:IRI ) ] .
         """
     )
-    result = _validator(shapes).validate(data_graph=data, meta_shacl=False)
+    result = _validator(shapes).copy(meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True

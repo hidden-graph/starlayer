@@ -26,7 +26,7 @@ def _closes(data_graph, shapes_ttl: str) -> bool:
     re-validated against the same shape but with sh:closed true and no
     ignored properties, must itself conform."""
     closed_shapes = _graph(shapes_ttl)
-    return StarShaclProcessor(shacl_graph=closed_shapes).validate(data_graph=data_graph, meta_shacl=False).conforms
+    return StarShaclProcessor(shacl_graph=closed_shapes, meta_shacl=False).validate(data_graph=data_graph).conforms
 
 
 class TestBasicExtractionAndAcceptanceTest:
@@ -380,7 +380,7 @@ class TestCloseShape:
         assert len(result) > 0
 
         strict_shapes = StarShaclProcessor(shacl_graph=prod_shapes).close_shape(EX.JEShape)
-        check = StarShaclProcessor(shacl_graph=strict_shapes).validate(data_graph=result, meta_shacl=False)
+        check = StarShaclProcessor(shacl_graph=strict_shapes, meta_shacl=False).validate(data_graph=result)
         assert check.conforms is True
 
 

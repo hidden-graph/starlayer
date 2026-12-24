@@ -63,7 +63,7 @@ ENTRY_POINTS = {
     "module validate with rules": lambda: validate(_graph(DATA), _graph(SHAPES), rules=True),
     "processor validate": lambda: StarShaclProcessor(_graph(SHAPES)).validate(_graph(DATA)),
     "processor validate_each": lambda: StarShaclProcessor(_graph(SHAPES)).validate_each(_dataset(DATA)),
-    "processor validate with rules": lambda: StarShaclProcessor(_graph(SHAPES)).validate(_graph(DATA), rules=True),
+    "processor validate with rules": lambda: StarShaclProcessor(_graph(SHAPES), rules=True).validate(_graph(DATA)),
     "engine api.validate": lambda: api.validate(_engine_graph(DATA), _engine_graph(SHAPES)),
 }
 

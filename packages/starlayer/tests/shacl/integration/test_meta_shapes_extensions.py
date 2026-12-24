@@ -46,8 +46,8 @@ def _validate(data_ttl: str, shapes_ttl: str, **kwargs):
     kwargs.setdefault("meta_shacl", True)
     # a bad shapes graph is refused when the processor is built, so the options the meta check reads are bound there too
     follow_imports = kwargs.pop("follow_imports", True)
-    processor = StarShaclProcessor(shacl_graph=shapes, meta_shacl=kwargs["meta_shacl"], follow_imports=follow_imports)
-    return processor.validate(data_graph=data, **kwargs)
+    processor = StarShaclProcessor(shacl_graph=shapes, follow_imports=follow_imports, **kwargs)  # every option is the processor's
+    return processor.validate(data_graph=data)
 
 
 _TRIVIAL_DATA = "@prefix ex: <http://example.org/> . ex:r1 a ex:Record ."
@@ -936,8 +936,11 @@ class TestNodeExpressionWellFormedness:
         shapes.parse(data=_FUNCTION_CALL_SHAPES, format="turtle")
 
         processor = StarShaclProcessor(shacl_graph=shapes)
-        result = processor.apply_rules(data_graph=data, meta_shacl=True)
-        assert processor.validate(data_graph=data, meta_shacl=True, rules=True).conforms is True
+        processor.meta_shacl = True
+        result = processor.apply_rules(data_graph=data)
+        processor.rules = True
+        processor.meta_shacl = True
+        assert processor.validate(data_graph=data).conforms is True
         derived = list(result.inferred_graph.triples((EX.alice, EX.derivedFn, None)))
         assert len(derived) == 1
 
@@ -1378,7 +1381,7 @@ class TestSparqlQueryTextValidation:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="sh:ask"):
-            StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=True)
+            StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
 
 
 class TestSparqlQueryStructureValidation:
@@ -1500,7 +1503,7 @@ class TestSparqlQueryStructureValidation:
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="sh:select"):
-            StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=True)
+            StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
 
     def test_meta_shacl_is_off_by_default(self) -> None:
         # The preflight is a development-time check on the shapes graph, so a
@@ -1518,8 +1521,8 @@ class TestSparqlQueryStructureValidation:
         data = Graph()
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)
-        StarShaclProcessor(shacl_graph=shapes).validate(
-            data_graph=data, meta_shacl=False
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(
+            data_graph=data
         )  # must not raise
 
 

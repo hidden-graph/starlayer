@@ -72,7 +72,8 @@ def test_report_text_humanizes_triple_term_value_node() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert "urn:starlayer:tt:" not in result.report_text

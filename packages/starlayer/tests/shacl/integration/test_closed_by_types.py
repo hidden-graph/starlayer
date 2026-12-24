@@ -33,7 +33,8 @@ def test_conforms_with_only_own_and_superclass_properties() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -52,7 +53,8 @@ def test_violates_with_a_property_from_neither_shape() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.ClosedConstraintComponent in _violation_components(result)
@@ -87,7 +89,8 @@ def test_sibling_shape_reached_via_target_class_extends_allowed_properties() -> 
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -128,7 +131,7 @@ class TestClosedMalformedValueRejectedCleanly:
         data.parse(data=self._data(), format="turtle")
 
         with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="sh:closed must be an xsd:boolean"):
-            StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+            StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     def test_iri_value_is_still_rejected_cleanly(self) -> None:
         shapes = StarGraph()
@@ -137,7 +140,7 @@ class TestClosedMalformedValueRejectedCleanly:
         data.parse(data=self._data(), format="turtle")
 
         with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="sh:closed must be an xsd:boolean"):
-            StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+            StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     def test_real_boolean_true_still_works(self) -> None:
         shapes = StarGraph()
@@ -151,7 +154,7 @@ class TestClosedMalformedValueRejectedCleanly:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False
         assert SH.ClosedConstraintComponent in _violation_components(result)
 
@@ -167,7 +170,7 @@ class TestClosedMalformedValueRejectedCleanly:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is True
 
 
@@ -200,6 +203,7 @@ def test_linked_shape_via_sh_node_extends_allowed_properties() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True

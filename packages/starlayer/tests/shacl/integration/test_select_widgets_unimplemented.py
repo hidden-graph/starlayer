@@ -168,10 +168,13 @@ def test_a_processor_binds_implemented_and_a_call_overrides_it() -> None:
     # not given anywhere: the application implements every widget
     assert one(unbound) == RICH_TEXT
     # a call's value replaces the constructor's; EVERY_WIDGET says every widget, None and an empty list say none
-    assert one(bound, implemented=EVERY_WIDGET) == RICH_TEXT
-    assert one(bound, implemented=[TEXT_FIELD]) == TEXT_FIELD
-    assert one(bound, implemented=[]) is None
-    assert one(bound, implemented=None) is None
+    assert one(bound.copy(implemented=EVERY_WIDGET)) == RICH_TEXT
+    assert one(bound.copy(implemented=[TEXT_FIELD])) == TEXT_FIELD
+    assert one(bound.copy(implemented=[])) is None
+    assert one(bound.copy(implemented=None)) is None
+    with pytest.raises(TypeError, match="implemented"):
+        one(bound, implemented=[TEXT_FIELD])  # a call takes none
+    assert one(bound) == TEXT_AREA  # the processor is unchanged
     assert one(StarShaclProcessor(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)), implemented=None)) is None
 
 

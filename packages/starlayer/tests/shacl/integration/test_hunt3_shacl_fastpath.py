@@ -163,7 +163,8 @@ class TestModuleLevelValidateKeywords:
         assert validate(g(data), g(MODULES), shapes_graph_resource=EX.M1).conforms is True
         assert validate(g(data), g(MODULES), shapes_graph_resource=EX.M2).conforms is False
         schema = StarShaclProcessor(shacl_graph=g(MODULES))
-        assert schema.validate(g(data), shapes_graph_resource=EX.M1).conforms is True
+        schema.shapes_graph_resource = EX.M1
+        assert schema.validate(g(data)).conforms is True
 
     def test_shapes_graph_resource_without_a_shapes_graph_raises(self) -> None:
         with pytest.raises(ValueError, match="shapes_graph_resource"):
@@ -190,7 +191,8 @@ class TestModuleMemberWithNamedPropertyShapeOutsideTheModule:
 
     def test_validation_of_the_module_does_not_crash(self) -> None:
         schema = StarShaclProcessor(shacl_graph=g(self.SHAPES))
-        assert schema.validate(g("ex:a a ex:Dog ."), shapes_graph_resource=EX.M1).conforms is True
+        schema.shapes_graph_resource = EX.M1
+        assert schema.validate(g("ex:a a ex:Dog .")).conforms is True
         assert validate(g("ex:a a ex:Dog ."), g(self.SHAPES), shapes_graph_resource=EX.M1).conforms is True
 
     def test_the_whole_graph_still_checks_the_named_property_shape(self) -> None:
@@ -199,7 +201,8 @@ class TestModuleMemberWithNamedPropertyShapeOutsideTheModule:
     def test_a_member_named_property_shape_is_still_checked(self) -> None:
         shapes = self.SHAPES + "ex:PS rdfs:isDefinedBy ex:M1 ."
         schema = StarShaclProcessor(shacl_graph=g(shapes))
-        assert schema.validate(g("ex:a a ex:Dog ."), shapes_graph_resource=EX.M1).conforms is False
+        schema.shapes_graph_resource = EX.M1
+        assert schema.validate(g("ex:a a ex:Dog .")).conforms is False
 
 
 class TestNodeKindMessage:

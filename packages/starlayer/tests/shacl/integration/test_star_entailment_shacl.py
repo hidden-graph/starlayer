@@ -167,13 +167,13 @@ def _recorded(report) -> dict:
 def test_include_used_configuration_records_the_objects_fields_under_the_same_names():
     loader = lambda iri: None  # noqa: E731
     mine = StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=as_test_loader(loader))
-    recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False).validate(data(), include_used_configuration=True))
+    recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False, include_used_configuration=True).validate(data()))
     assert ox.NamedNode(ENTAILMENT.RDFS.value) in recorded["entailment"]
     assert recorded["followImports"][0].value == "false" and "shapesGraphLoader" in recorded  # the processor's: the shapes graph's imports
     assert not {"engine", "timeout"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
     # a bare regime records the same fields as the object that stands for it
-    bare = _recorded(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(data(), include_used_configuration=True))
-    default = _recorded(StarShaclProcessor(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS)).validate(data(), include_used_configuration=True))
+    bare = _recorded(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS, include_used_configuration=True).validate(data()))
+    default = _recorded(StarShaclProcessor(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS), include_used_configuration=True).validate(data()))
     assert bare == default
 
 

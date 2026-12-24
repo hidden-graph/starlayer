@@ -6,6 +6,7 @@ from __future__ import annotations
 from tests.support.loaders import as_test_loader
 import inspect
 
+import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError, reraise_unless
 from starlayer.graph import StarGraph
@@ -37,7 +38,7 @@ LABEL_RULE = "[] a sh:NodeShape ; sh:targetClass sh:NodeShape ; sh:property [ sh
 
 def meta_fails(p: StarShaclProcessor, **kw) -> bool:
     try:
-        p.validate(g(DATA), **kw)
+        (p.copy(**kw) if kw else p).validate(g(DATA))
     except ShapeError as error:
         reraise_unless(error, "meta")
         return True
@@ -47,41 +48,12 @@ def meta_fails(p: StarShaclProcessor, **kw) -> bool:
 # --- meta_shacl, meta_shapes_extra ------------------------------------------------------------------------------------------
 
 
-def test_meta_shacl_constructor_and_call() -> None:
-    extra = [g(LABEL_RULE)]
-    assert not meta_fails(StarShaclProcessor(g(PLAIN_SHAPES)), meta_shapes_extra=extra)  # off by default: the extra is not applied
-    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):  # meta_shacl bound at construction checks the shapes there
-        StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True, meta_shapes_extra=extra)
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True)  # passes; the extras are bound afterwards, as a default of the calls
-    p.meta_shapes_extra = tuple(extra)
-    assert meta_fails(p)
-    assert not meta_fails(p, meta_shacl=False)  # the call beats the constructor
-    assert meta_fails(StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=extra), meta_shacl=True)
-    assert not meta_fails(StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=False), meta_shacl=False)
 
 
-def test_meta_shapes_extra_constructor_and_call() -> None:
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=[g(LABEL_RULE)])
-    assert meta_fails(p, meta_shacl=True)
-    assert not meta_fails(p, meta_shacl=True, meta_shapes_extra=())  # () is a value: it drops the constructor's extras
-    assert meta_fails(StarShaclProcessor(g(PLAIN_SHAPES)), meta_shacl=True, meta_shapes_extra=[g(LABEL_RULE)])
-    assert not meta_fails(StarShaclProcessor(g(PLAIN_SHAPES)), meta_shacl=True)
 
 
-def test_meta_shapes_extra_generator_is_read_once() -> None:
-    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):  # the constructor reads the generator once, and checks with it
-        StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True, meta_shapes_extra=(x for x in [g(LABEL_RULE)]))
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=(x for x in [g(LABEL_RULE)]))
-    assert meta_fails(p, meta_shacl=True)
-    assert meta_fails(p, meta_shacl=True)  # a second call still has the extras
 
 
-@pytest.mark.parametrize("mode", ["validation", "rules", "debug"])
-def test_mode_preset_does_not_reset_meta_shacl(mode: str) -> None:
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True)  # passes at construction; the extras are bound afterwards
-    p.meta_shapes_extra = (g(LABEL_RULE),)
-    assert meta_fails(p, mode=mode)
-    assert not meta_fails(p, mode=mode, meta_shacl=False)
 
 
 def test_presets_name_only_what_they_change() -> None:
@@ -92,14 +64,6 @@ def test_presets_name_only_what_they_change() -> None:
     assert get_mode("debug").options == {"debug": True}
 
 
-def test_meta_shacl_in_apply_rules() -> None:
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True)  # passes at construction; the extras are bound afterwards
-    p.meta_shapes_extra = (g(LABEL_RULE),)
-    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        p.apply_rules(g(DATA))
-    p.apply_rules(g(DATA), meta_shacl=False)
-    p.apply_rules(g(DATA), meta_shapes_extra=())  # () beats the constructor's extras: the check passes
-    StarShaclProcessor(g(PLAIN_SHAPES)).apply_rules(g(DATA))
 
 
 # --- follow_imports, imports_loader ------------------------------------------------------------------------------------
@@ -209,16 +173,12 @@ def test_max_iterations_constructor_and_call() -> None:
     p = StarShaclProcessor(linear_shapes(), max_iterations=3)
     with raises_kind("limit", match="fixpoint"):
         p.apply_rules(data)
-    p.apply_rules(data, max_iterations=50)  # the call beats the constructor
+    p.max_iterations = 50
+    p.apply_rules(data)  # the call beats the constructor
     with raises_kind("limit", match="fixpoint"):
-        StarShaclProcessor(linear_shapes()).apply_rules(data, max_iterations=3)
+        StarShaclProcessor(linear_shapes(), max_iterations=3).apply_rules(data)
 
 
-def test_rule_limits_are_not_validate_options() -> None:
-    p = StarShaclProcessor(linear_shapes(), max_iterations=3)
-    assert p.validate(linear_chain(2)).conforms  # a bound limit does not reach validate(), which has no rules to cap
-    with pytest.raises(TypeError):
-        p.validate(linear_chain(2), max_iterations=3)
 
 
 # --- the closed set ---------------------------------------------------------------------------------------------------------
@@ -234,10 +194,6 @@ def test_unknown_names_are_still_type_errors() -> None:
         StarShaclProcessor(g(PLAIN_SHAPES)).validate(g(DATA), meta_shacls=True)
 
 
-def test_other_options_are_not_constructor_options() -> None:
-    for name in ("rules", "inplace", "abort_on_first", "debug", "mode", "data_graph_iri", "shapes_graph_iri", "include_used_configuration"):
-        with pytest.raises(TypeError):
-            StarShaclProcessor(g(PLAIN_SHAPES), **{name: True})  # type: ignore[arg-type]
 
 
 def test_signature_stays_readable() -> None:
@@ -245,3 +201,66 @@ def test_signature_stays_readable() -> None:
     assert not {"entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports"} & set(params)  # the settings are the processor's own
     assert "max_validation_depth" not in inspect.signature(StarShaclProcessor).parameters
     assert "max_triples" in inspect.signature(StarShaclProcessor).parameters
+
+
+# --- the options are the processor's own (2026-12-24) ----------------------------------------------------------------------
+
+
+def test_meta_shacl_is_checked_at_construction_and_at_assignment() -> None:
+    extra = [g(LABEL_RULE)]
+    assert not meta_fails(StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=extra))  # off by default: the extra is not applied
+    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
+        StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True, meta_shapes_extra=extra)
+    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=extra)
+    with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
+        p.meta_shacl = True  # checked as the constructor checks it
+    assert p.meta_shacl is None  # and the processor is as it was
+    p.meta_shapes_extra = ()
+    p.meta_shacl = True
+    assert not meta_fails(p)
+
+
+@pytest.mark.parametrize("mode", ["validation", "rules", "debug"])
+def test_a_mode_is_an_option_and_an_unknown_one_is_refused(mode: str) -> None:
+    p = StarShaclProcessor(g(PLAIN_SHAPES), mode=mode, meta_shacl=True)
+    assert p.mode == mode and p.meta_shacl is True
+    assert p.validate(g(DATA)) is not None
+    with pytest.raises(ValueError):
+        StarShaclProcessor(g(PLAIN_SHAPES), mode="no-such-mode")
+
+
+def test_a_call_takes_no_option_and_copy_changes_one() -> None:
+    p = StarShaclProcessor(g(PLAIN_SHAPES), max_iterations=3)
+    shape = ox.NamedNode("http://example.org/S")
+    for call in (
+        lambda: p.validate(g(DATA), allow_warnings=True),
+        lambda: p.validate(g(DATA), meta_shacl=True),
+        lambda: p.apply_rules(g(DATA), max_iterations=3),
+        lambda: p.apply_rules(g(DATA), rule_set=None),
+        lambda: p.evaluate(g(DATA), rules_entailment=True),
+        lambda: p.extract_subgraph(g(DATA), include_targets=False),
+        lambda: p.select_widgets(role="editor", per="shape"),
+        lambda: p.build_form(shape, languages=["en"]),
+        lambda: p.target_nodes(data_graph=g(DATA), shape=shape, subclass_of_in_shapes_graph=True),
+        lambda: p.close_shape(shape, shapes_graph_resource=None),
+    ):
+        with pytest.raises(TypeError):
+            call()
+    changed = p.copy(max_iterations=7, allow_warnings=True)
+    assert (changed.max_iterations, changed.allow_warnings, p.max_iterations, p.allow_warnings) == (7, True, 3, None)
+    with pytest.raises(TypeError, match="no setting"):
+        p.copy(nonsense=1)
+    for name, value in (("max_candidates", -1), ("per", "both"), ("allow_warnings", "yes"), ("max_iterations", "3")):
+        with pytest.raises((TypeError, ValueError)):
+            setattr(p, name, value)  # the checks of the constructor run on assignment
+        with pytest.raises((TypeError, ValueError)):
+            StarShaclProcessor(g(PLAIN_SHAPES), **{name: value})
+
+
+def test_every_option_shows_in_to_dict_and_repr() -> None:
+    from starlayer.shacl.validator import _OPTION_DEFAULTS
+
+    p = StarShaclProcessor(g(PLAIN_SHAPES), allow_warnings=True, per="shape")
+    shown = p.to_dict()
+    assert set(_OPTION_DEFAULTS) <= set(shown) and shown["allow_warnings"] is True and shown["per"] == "shape"
+    assert "allow_warnings" in repr(p) and "per" in repr(p)

@@ -35,8 +35,8 @@ class TestStarDatasetDefaultUnion:
         data = _dataset_with_named_graph(_PERSON_DATA)
         shapes = _dataset_with_named_graph(_PERSON_SHAPE)
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(
-            data_graph=data, meta_shacl=False
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(
+            data_graph=data
         )
 
         assert result.conforms is False
@@ -49,8 +49,8 @@ class TestStarDatasetDefaultUnion:
         shapes = StarDataset(default_union=True)
         shapes.graph(EX.g1).parse(data=_PERSON_SHAPE, format="turtle")
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(
-            data_graph=data, meta_shacl=False
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(
+            data_graph=data
         )
 
         assert result.conforms is False
@@ -73,8 +73,8 @@ class TestStarDatasetDefaultUnion:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(
-            data_graph=data, meta_shacl=False
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(
+            data_graph=data
         )
 
         assert result.conforms is True
@@ -121,9 +121,8 @@ class TestOntGraphDatasetAutoUnion:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont)).validate(
+        result = StarShaclProcessor(shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont), meta_shacl=False).validate(
             data_graph=data,
-            meta_shacl=False,
         )
 
         # ex:rex only conforms to ex:Dog explicitly - it's only a target of

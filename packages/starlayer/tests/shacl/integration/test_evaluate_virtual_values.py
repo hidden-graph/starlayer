@@ -172,7 +172,7 @@ class TestBasicComputation:
         # validate() sees the UNION {99, 2} - sh:hasValue 2 conforms because
         # 2 (the computed value) is a member of that set, not because 99 (the
         # real stored value) was ever discarded.
-        validate_result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        validate_result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
         assert validate_result.conforms is True
 
         # sh:hasValue 99 (the *real* stored value) must equally conform -
@@ -189,7 +189,7 @@ class TestBasicComputation:
             """,
             format="turtle",
         )
-        validate_result_99 = StarShaclProcessor(shacl_graph=shapes_99).validate(data_graph=data, meta_shacl=False)
+        validate_result_99 = StarShaclProcessor(shacl_graph=shapes_99, meta_shacl=False).validate(data_graph=data)
         assert validate_result_99.conforms is True
 
         eval_result = StarShaclProcessor(shacl_graph=shapes).evaluate(data_graph=data)
@@ -332,7 +332,7 @@ class TestIsolationFromApplyRules:
             """,
             format="turtle",
         )
-        rule_result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        rule_result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
         assert list(rule_result.inferred_graph.objects(EX.alice, EX.echoedCount)) == []
         assert list(rule_result.inferred_graph.triples((None, EX.friendCount, None))) == []
 
@@ -349,7 +349,7 @@ class TestIsolationFromApplyRules:
             """,
             format="turtle",
         )
-        rule_result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        rule_result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
         assert [py(v) for v in rule_result.inferred_graph.objects(EX.alice, EX.friendCount)] == [2]
 
     def test_evaluate_and_apply_rules_compose_without_interference(self) -> None:
@@ -373,7 +373,7 @@ class TestIsolationFromApplyRules:
             format="turtle",
         )
         eval_result = StarShaclProcessor(shacl_graph=shapes).evaluate(data_graph=data)
-        rule_result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        rule_result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
 
         assert [py(v) for v in eval_result.objects(EX.alice, EX.friendCount)] == [2]
         assert list(eval_result.objects(EX.alice, EX.greeting)) == []  # evaluate() never runs rules

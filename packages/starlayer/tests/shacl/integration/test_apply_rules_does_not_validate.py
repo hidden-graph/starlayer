@@ -61,7 +61,7 @@ def test_an_option_that_describes_a_validation_is_refused(option: str) -> None:
     kwargs = {option: REMOVED[option]}
     with pytest.raises(TypeError, match="validate"):
         apply_rules(g(DATA), g(OWN_SHAPES), **kwargs)
-    with pytest.raises(TypeError, match="validate"):
+    with pytest.raises(TypeError, match=option):  # a call takes no option: the processor holds it, and apply_rules() ignores one that only describes a validation
         StarShaclProcessor(g(OWN_SHAPES)).apply_rules(g(DATA), **kwargs)
 
 

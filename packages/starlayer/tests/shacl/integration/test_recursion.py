@@ -30,7 +30,7 @@ def _graph(ttl: str) -> StarGraph:
 def _validate(shapes: str, data: str):
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # any ShapeRecursionWarning fails the test
-        return StarShaclProcessor(shacl_graph=_graph(shapes), follow_imports=False).validate(data_graph=_graph(data), meta_shacl=False)
+        return StarShaclProcessor(shacl_graph=_graph(shapes), follow_imports=False, meta_shacl=False).validate(data_graph=_graph(data))
 
 
 def _chain(length: int, *, last_has_name: bool, cycle: bool = False) -> str:
@@ -111,8 +111,8 @@ def test_recursion_through_the_logical_constraints_finds_the_violation(shape) ->
 def test_no_shape_recursion_warning_is_raised() -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        StarShaclProcessor(shacl_graph=_graph(RECURSIVE), follow_imports=False).validate(
-            data_graph=_graph(_chain(8, last_has_name=False, cycle=True)), meta_shacl=False
+        StarShaclProcessor(shacl_graph=_graph(RECURSIVE), follow_imports=False, meta_shacl=False).validate(
+            data_graph=_graph(_chain(8, last_has_name=False, cycle=True))
         )
     assert not [w for w in caught if "Recursive" in str(w.message)]
 
@@ -127,8 +127,8 @@ def test_a_nested_shapes_graph_is_checked_against_shacl_shacl_at_depth() -> None
         return f"ex:S a sh:NodeShape ; sh:and ( {shape} ) ."
 
     for depth in (0, 2, 4, 6):
-        result = StarShaclProcessor(shacl_graph=starontology.get_ontology_graph("shacl_shacl"), follow_imports=False).validate(
-            data_graph=_graph(nested(depth)), meta_shacl=False
+        result = StarShaclProcessor(shacl_graph=starontology.get_ontology_graph("shacl_shacl"), follow_imports=False, meta_shacl=False).validate(
+            data_graph=_graph(nested(depth))
         )
         assert not result.conforms
 

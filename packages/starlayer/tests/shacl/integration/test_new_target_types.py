@@ -38,7 +38,8 @@ def test_shape_target_only_targets_nodes_with_explicit_sh_shape_triple() -> None
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     # Only Alice was targeted (via sh:shape) - Bob, despite also being an
@@ -61,7 +62,8 @@ def test_shape_target_conforms_when_target_node_has_required_property() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -81,7 +83,8 @@ def test_implicit_class_target_validates_shapes_own_instances() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert _violating_focus_nodes(result) == {EX.Alice}
@@ -107,7 +110,8 @@ def test_shape_class_implicit_target_validates_shapes_own_instances() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert _violating_focus_nodes(result) == {EX.Alice}
@@ -158,7 +162,8 @@ def test_shape_class_implicit_target_follows_rdfs_subclassof_and_needs_no_separa
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert _violating_focus_nodes(result) == {EX.InvalidInstance}
@@ -200,7 +205,8 @@ def test_select_based_target_node_targets_query_results() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     # ex:Adult is never a candidate at all (the SELECT excludes her); only
@@ -224,7 +230,8 @@ def test_target_where_only_targets_conforming_nodes() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     # Alice never becomes a candidate at all (she doesn't conform to the
@@ -273,7 +280,8 @@ def test_target_where_candidate_not_excluded_by_unrelated_focus_node_data() -> N
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     # ex:Carol (Person, age 25) genuinely conforms to where_shape and must
@@ -297,6 +305,7 @@ def test_target_where_conforms_when_targeted_node_satisfies_outer_shape() -> Non
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True

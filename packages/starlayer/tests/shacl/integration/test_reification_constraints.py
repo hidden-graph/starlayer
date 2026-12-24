@@ -36,7 +36,8 @@ def test_conforms_when_reifier_has_full_provenance() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -53,7 +54,8 @@ def test_violates_when_no_reifier_present() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert any(
@@ -77,7 +79,8 @@ def test_violates_when_reifier_missing_required_provenance_property() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
 
@@ -111,4 +114,4 @@ def test_reification_required_string_literal_false_is_rejected_not_silently_enab
     )
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)

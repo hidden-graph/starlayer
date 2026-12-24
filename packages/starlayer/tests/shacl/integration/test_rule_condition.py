@@ -183,4 +183,4 @@ def test_property_rule_sh_values_is_not_implemented() -> None:
     """, format="turtle")
 
     with pytest.raises(ShapeError):
-        StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)

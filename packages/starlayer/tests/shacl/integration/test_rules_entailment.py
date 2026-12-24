@@ -157,4 +157,5 @@ class TestEvaluateWithRulesEntailment:
         schema = StarShaclProcessor(shacl_graph=shapes)
 
         assert not list(schema.evaluate(data).triples((EX.n, EX.name, None)))
-        assert list(schema.evaluate(data, rules_entailment=True).triples((EX.n, EX.name, None)))
+        schema.rules_entailment = True
+        assert list(schema.evaluate(data).triples((EX.n, EX.name, None)))

@@ -206,7 +206,7 @@ def engine_text(body: str) -> str | None:
     """What the engine raises (a ShapeError, or an ExecutionError for a rule) for the shapes graph, or None when it accepts it."""
     shapes = Graph().parse(data=HEAD + body, format="turtle")
     try:
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=graph(DATA), rules=True)
+        StarShaclProcessor(shacl_graph=shapes, rules=True).validate(data_graph=graph(DATA))
     except (ShapeError, ExecutionError) as error:
         return str(error)
     return None

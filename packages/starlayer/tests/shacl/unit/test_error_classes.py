@@ -241,7 +241,8 @@ def test_an_unresolvable_import_is_an_execution_error_of_kind_import_at_the_firs
     shapes = g("<http://example.org/shapes> owl:imports <http://example.org/other> . ex:S a sh:NodeShape ; sh:targetNode ex:a .")
     processor = StarShaclProcessor(shacl_graph=shapes)  # nothing raised yet: a call may bring a loader
     with pytest.raises(ExecutionError, match="owl:imports") as exc:
-        processor.validate(data_graph=g("ex:a ex:p 1 ."), meta_shacl=False)
+        processor.meta_shacl = False
+        processor.validate(data_graph=g("ex:a ex:p 1 ."))
     assert exc.value.kind == "import" and not isinstance(exc.value, ShapeError)  # the shapes graph is fine; its imports were not resolved
 
 

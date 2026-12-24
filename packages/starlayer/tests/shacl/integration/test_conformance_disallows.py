@@ -42,8 +42,9 @@ def _data_with_bad_age() -> StarGraph:
 
 def test_default_conformance_disallows_includes_all_three_severities() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_warning_severity())
+    validator.meta_shacl = False
     result = validator.validate(
-        data_graph=_data_with_bad_age(), meta_shacl=False
+        data_graph=_data_with_bad_age()
     )
 
     disallowed = {o for _, _, o in result.report_graph.triples((None, SH.conformanceDisallows, None))}
@@ -54,8 +55,9 @@ def test_default_conforms_is_false_for_warning_only_result() -> None:
     # A Warning-severity-only result flips sh:conforms to false by default,
     # matching the spec's default disallow set including sh:Warning.
     validator = StarShaclProcessor(shacl_graph=_shapes_with_warning_severity())
+    validator.meta_shacl = False
     result = validator.validate(
-        data_graph=_data_with_bad_age(), meta_shacl=False
+        data_graph=_data_with_bad_age()
     )
 
     assert result.conforms is False
@@ -63,10 +65,10 @@ def test_default_conforms_is_false_for_warning_only_result() -> None:
 
 def test_allow_warnings_removes_warning_from_disallowed_set_and_conforms() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_warning_severity())
+    validator.allow_warnings = True
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_data_with_bad_age(),
-        meta_shacl=False,
-        allow_warnings=True,
     )
 
     disallowed = {o for _, _, o in result.report_graph.triples((None, SH.conformanceDisallows, None))}
@@ -110,8 +112,9 @@ def test_debug_and_trace_severities_never_block_conforms(severity: str) -> None:
     sh:resultSeverity) - only the aggregate sh:conforms is affected.
     """
     validator = StarShaclProcessor(shacl_graph=_shapes_with_severity(severity))
+    validator.meta_shacl = False
     result = validator.validate(
-        data_graph=_data_with_bad_age(), meta_shacl=False
+        data_graph=_data_with_bad_age()
     )
 
     assert result.conforms is True

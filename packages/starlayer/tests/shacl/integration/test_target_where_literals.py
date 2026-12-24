@@ -20,7 +20,7 @@ def _g(ttl: str) -> Graph:
 
 def _focus(data: str, method: bool) -> set:
     d, s = _g(data), _g(SHAPES)
-    result = StarShaclProcessor(shacl_graph=s).validate(data_graph=d, meta_shacl=False) if method else validate(d, s, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=s, meta_shacl=False).validate(data_graph=d) if method else validate(d, s, meta_shacl=False)
     return set(result.report_graph.objects(None, SH.focusNode)), result.conforms
 
 

@@ -29,7 +29,7 @@ def _graph(ttl: str) -> Graph:
 
 def _validate(shapes_ttl: str, data_ttl: str = _PEOPLE, **kwargs):
     kwargs.setdefault("meta_shacl", True)
-    return StarShaclProcessor(shacl_graph=_graph(shapes_ttl)).validate(data_graph=_graph(data_ttl), **kwargs)
+    return StarShaclProcessor(shacl_graph=_graph(shapes_ttl), **kwargs).validate(data_graph=_graph(data_ttl))
 
 
 def _failures(result) -> dict[str, str]:

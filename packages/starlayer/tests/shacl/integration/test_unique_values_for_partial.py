@@ -24,7 +24,7 @@ def _violating_focus(shapes: str, data: str) -> set:
     sg, dg = StarGraph(), StarGraph()
     sg.parse(data=shapes, format="turtle")
     dg.parse(data=PREFIXES + data, format="turtle")
-    result = StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=sg, meta_shacl=False).validate(data_graph=dg)
     return {o for _, _, o in rd(result.report_graph).triples((None, SH.focusNode, None))}
 
 
@@ -65,7 +65,7 @@ def _messages(shapes: str, data: str) -> dict:
     sg, dg = StarGraph(), StarGraph()
     sg.parse(data=shapes, format="turtle")
     dg.parse(data=PREFIXES + data, format="turtle")
-    report = rd(StarShaclProcessor(shacl_graph=sg).validate(data_graph=dg, meta_shacl=False).report_graph)
+    report = rd(StarShaclProcessor(shacl_graph=sg, meta_shacl=False).validate(data_graph=dg).report_graph)
     out = {}
     for res, _, focus in report.triples((None, SH.focusNode, None)):
         out[focus] = (

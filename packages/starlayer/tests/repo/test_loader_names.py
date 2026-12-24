@@ -48,7 +48,6 @@ def test_the_old_loader_keyword_is_left_nowhere_in_the_package_the_tests_or_the_
         validate,
         validate_each,
         apply_rules,
-        StarShaclProcessor.validate,
         srl.resolve_imports,
     ],
 )

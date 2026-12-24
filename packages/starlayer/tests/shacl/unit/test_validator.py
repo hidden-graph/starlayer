@@ -61,7 +61,7 @@ class TestBareFunctionsWorkWithoutStarShaclProcessor:
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
         bare_result = validate(data, shapes, meta_shacl=False)
-        method_result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        method_result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
         assert bare_result.conforms == method_result.conforms is False
 
@@ -205,7 +205,8 @@ def test_validate_reification_required_violation_when_no_reifier_exists() -> Non
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert any(
@@ -274,7 +275,8 @@ def test_validate_reifier_shape_violation_survives_advanced_mode() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert any(
@@ -311,7 +313,8 @@ def test_validate_reification_required_conforms_when_reifier_exists() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -350,7 +353,8 @@ def test_validate_reifier_shape_violation_when_reifier_does_not_conform() -> Non
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert any(
@@ -393,7 +397,8 @@ def test_validate_reifier_shape_conforms_when_reifier_conforms() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -457,7 +462,8 @@ def test_apply_rules_evaluates_shnex_filter_shape_in_a_rule() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.apply_rules(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.apply_rules(data_graph=data)
 
     derived = {o for _, _, o in result.inferred_graph.triples((EX.alice, EX.derivedAdultFriends, None))}
     assert derived == {EX.bob}

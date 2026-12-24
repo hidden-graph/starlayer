@@ -35,7 +35,8 @@ def test_path_valued_equals_conforms_via_sequence_path() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -55,7 +56,8 @@ def test_path_valued_equals_violates_on_mismatch() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.EqualsConstraintComponent in _violation_components(result)
@@ -76,7 +78,8 @@ def test_path_valued_disjoint_violates_when_paths_overlap() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.DisjointConstraintComponent in _violation_components(result)
@@ -97,7 +100,8 @@ def test_path_valued_disjoint_conforms_when_no_overlap() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -117,7 +121,8 @@ def test_path_valued_less_than_or_equals_conforms() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -137,7 +142,8 @@ def test_path_valued_less_than_or_equals_allows_equal_values() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -157,7 +163,8 @@ def test_path_valued_less_than_or_equals_violates() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.LessThanOrEqualsConstraintComponent in _violation_components(result)
@@ -191,6 +198,7 @@ def test_simple_iri_valued_equals_still_handled_by_pyshacl_directly() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True

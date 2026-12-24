@@ -31,7 +31,8 @@ def test_single_line_conforms_and_allows_explicit_multiline_opt_out() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -51,7 +52,8 @@ def test_single_line_violates_when_value_contains_line_break() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.SingleLineConstraintComponent in _violation_components(result)
@@ -86,7 +88,7 @@ def test_single_line_string_literal_false_is_rejected_not_silently_enabled() -> 
     )
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
 
 def test_some_value_conforms_when_one_value_matches() -> None:
@@ -104,7 +106,8 @@ def test_some_value_conforms_when_one_value_matches() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -123,7 +126,8 @@ def test_some_value_violates_when_no_value_matches() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.SomeValueConstraintComponent in _violation_components(result)

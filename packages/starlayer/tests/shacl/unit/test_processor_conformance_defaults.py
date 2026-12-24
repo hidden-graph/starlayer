@@ -28,7 +28,8 @@ def proc(severity: str, **kw) -> StarShaclProcessor:
 
 
 def conforms(p: StarShaclProcessor, **kw) -> bool:
-    return p.validate(g(DATA), **kw).conforms
+    """``p`` (or a copy of it with the options ``kw``) validates the data: a call takes no option, the processor holds it."""
+    return (p.copy(**kw) if kw else p).validate(g(DATA)).conforms
 
 
 def test_default_unchanged() -> None:
@@ -68,8 +69,7 @@ def test_apply_rules_does_not_apply_the_constructor_defaults() -> None:
     assert not conforms(p)  # validate() still uses it
     assert conforms(proc("sh:Warning", allow_warnings=True))
     assert len(proc("sh:Info", allow_infos=True).apply_rules(g(DATA)).inferred_graph) == 0
-    with pytest.raises(TypeError, match="validate"):
-        p.apply_rules(g(DATA), allow_warnings=True)
+    assert len(p.copy(allow_warnings=True).apply_rules(g(DATA)).inferred_graph) == 0  # an option that only describes a validation is held, and not used here
 
 
 @pytest.mark.parametrize("mode", ["validation", "rules", "debug"])

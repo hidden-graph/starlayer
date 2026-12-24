@@ -36,7 +36,8 @@ def test_list_valued_class_conforms_for_any_listed_class() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -56,7 +57,8 @@ def test_list_valued_class_violates_for_unlisted_class() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.ClassConstraintComponent in _violation_components(result)
@@ -76,7 +78,8 @@ def test_list_valued_datatype_conforms_for_string_and_lang_string() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -95,7 +98,8 @@ def test_list_valued_datatype_violates_for_unlisted_datatype() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.DatatypeConstraintComponent in _violation_components(result)
@@ -115,7 +119,8 @@ def test_list_valued_node_kind_conforms_for_iri_and_blank_node() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -134,7 +139,8 @@ def test_list_valued_node_kind_violates_for_literal() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.NodeKindConstraintComponent in _violation_components(result)
@@ -208,7 +214,8 @@ def test_scalar_triple_term_node_kind_conforms_for_real_triple_term(meta_shacl: 
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=meta_shacl)
+    validator.meta_shacl = meta_shacl
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -229,7 +236,8 @@ def test_scalar_triple_term_node_kind_violates_for_non_triple_term(meta_shacl: b
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=meta_shacl)
+    validator.meta_shacl = meta_shacl
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.NodeKindConstraintComponent in _violation_components(result)
@@ -263,6 +271,7 @@ def test_simple_iri_valued_class_still_handled_by_pyshacl_directly() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True

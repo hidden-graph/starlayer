@@ -375,11 +375,13 @@ def test_schema_method_uses_the_bound_shapes_graph() -> None:
         [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 9.0 .
     """)
     schema = StarShaclProcessor(shapes)
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=scoring, data_graph=_graph(""))) == {
+    schema.scoring_graph = scoring
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph(""))) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: SHUI.DatePickerEditor,
     }
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph(), data_graph=_graph(""))) == {
+    schema.scoring_graph = StarGraph()
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph(""))) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: None,
     }
@@ -414,13 +416,13 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
     # bound catalog used when the call gives none
     assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph("")))[EX.BirthDateProp] == SHUI.DatePickerEditor
     # a per-call catalog overrides it
+    schema.scoring_graph = other
     assert without_value(schema.select_widgets(
-        node_shape=EX.PersonShape, role="editor", scoring_graph=other
-    , data_graph=_graph("")))[EX.BirthDateProp] == SHUI.TextAreaEditor
+        node_shape=EX.PersonShape, role="editor", data_graph=_graph("")))[EX.BirthDateProp] == SHUI.TextAreaEditor
     # an empty graph is no extra layer: the bound catalog is not used for this call (and the W3C scores have no rule for this property)
+    schema.scoring_graph = StarGraph()
     assert without_value(schema.select_widgets(
-        node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph()
-    , data_graph=_graph("")))[EX.BirthDateProp] is None
+        node_shape=EX.PersonShape, role="editor", data_graph=_graph("")))[EX.BirthDateProp] is None
 
 
 def test_schema_data_graph_can_be_overridden_per_call() -> None:

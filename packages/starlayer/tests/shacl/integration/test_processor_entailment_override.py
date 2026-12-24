@@ -131,12 +131,14 @@ def test_apply_rules_uses_the_processors_entailment():
     over = proc.apply_rules(g(DATA))
     assert any(True for _ in over.inferred_graph.triples((A, ox.NamedNode(EX + "seen"), None)))
     proc.entailment = OWL
-    assert focus(proc.validate(g(DATA), rules=True)) == {A, REX}  # rules, then validation, same regime
+    proc.rules = True
+    assert focus(proc.validate(g(DATA))) == {A, REX}  # rules, then validation, same regime
     proc.entailment = None
     again = proc.apply_rules(g(DATA))
     assert len(again.inferred_graph) == 0
     proc.entailment = None
-    assert focus(proc.validate(g(DATA), rules=True)) == set()
+    proc.rules = True
+    assert focus(proc.validate(g(DATA))) == set()
 
 
 def test_an_unknown_keyword_is_still_a_type_error():

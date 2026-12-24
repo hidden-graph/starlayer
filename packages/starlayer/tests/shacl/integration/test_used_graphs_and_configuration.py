@@ -52,7 +52,8 @@ def test_the_processor_settings_use_the_names_a_run_records():
         _shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=as_test_loader(lambda iri: None)), meta_shacl=True, imports_loader=as_test_loader(lambda iri: None),
         subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()],
     )
-    report = processor.validate(_valid_data(), include_used_configuration=True)
+    processor.include_used_configuration = True
+    report = processor.validate(_valid_data())
     recorded = {str(p.value)[len(_OPTION):] for _s, p, _o in report.report_graph if str(p.value).startswith(_OPTION)}
     owl_direct = set(_owl_direct_options(StarEntailment(ENTAILMENT["OWL-Direct"])))
     assert owl_direct == {"engine", "timeout"}
@@ -101,7 +102,7 @@ def _shapes() -> StarGraph:
     ],
 )
 def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, shapes, config) -> None:
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_valid_data(), meta_shacl=False, **kwargs)
+    result = StarShaclProcessor(shacl_graph=_shapes(), **{"meta_shacl": False, **kwargs}).validate(data_graph=_valid_data())
     g = result.report_graph
     activity = _activity(g)
     assert (activity, RDF.type, SH.ValidationActivity) in g
@@ -121,7 +122,7 @@ def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, sh
 
 
 def test_no_activity_without_names_or_configuration_request() -> None:
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_valid_data(), meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=_shapes(), meta_shacl=False).validate(data_graph=_valid_data())
     g = result.report_graph
     assert list(g.triples((None, RDF.type, SH.ValidationActivity))) == []
     assert list(g.triples((None, PROV.generated, None))) == []
@@ -129,8 +130,8 @@ def test_no_activity_without_names_or_configuration_request() -> None:
 
 
 def test_activity_report_serialises_with_the_prov_prefix() -> None:
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(
-        data_graph=_valid_data(), meta_shacl=False, data_graph_iri="http://example.org/d"
+    result = StarShaclProcessor(shacl_graph=_shapes(), data_graph_iri="http://example.org/d", meta_shacl=False).validate(
+        data_graph=_valid_data()
     )
     ttl = result.report_graph.serialize(format="turtle")
     assert "prov:generated" in ttl and "@prefix prov:" in ttl
@@ -139,16 +140,16 @@ def test_activity_report_serialises_with_the_prov_prefix() -> None:
 def test_non_conforming_run_has_the_activity_but_no_conforms_to_shapes_graph() -> None:
     bad = StarGraph()
     bad.add((EX.alice, EX.age, lit("old")))
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(
-        data_graph=bad, meta_shacl=False, data_graph_iri="http://example.org/d", shapes_graph_resource="http://example.org/s"
+    result = StarShaclProcessor(shacl_graph=_shapes(), shapes_graph_resource="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
+        data_graph=bad
     )
     assert (_activity(result.report_graph), SH.usedDataGraph, NamedNode("http://example.org/d")) in result.report_graph
     assert list(result.report_graph.triples((None, SH.conformsToShapesGraph, None))) == []
 
 
 def test_report_text_provenance_reads_the_activity() -> None:
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(
-        data_graph=_valid_data(), meta_shacl=False, data_graph_iri="http://example.org/d", shapes_graph_resource="http://example.org/s"
+    result = StarShaclProcessor(shacl_graph=_shapes(), shapes_graph_resource="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
+        data_graph=_valid_data()
     )
     text_out = result.report_text
     assert "Provenance:" in text_out
@@ -158,7 +159,8 @@ def test_report_text_provenance_reads_the_activity() -> None:
 
 def test_used_data_graph_and_shapes_graph_absent_by_default() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=_valid_data(), meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=_valid_data())
 
     assert list(result.report_graph.triples((None, SH.usedDataGraph, None))) == []
     assert list(result.report_graph.triples((None, SH.usedShapesGraph, None))) == []
@@ -166,11 +168,11 @@ def test_used_data_graph_and_shapes_graph_absent_by_default() -> None:
 
 def test_used_data_graph_and_shapes_graph_added_when_iris_supplied() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
+    validator.data_graph_iri = "http://example.org/graphs/data1"
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_valid_data(),
-        meta_shacl=False,
-        data_graph_iri="http://example.org/graphs/data1",
-        shapes_graph_resource="http://example.org/graphs/shapes1",
     )
 
     report_node = _activity(result.report_graph)
@@ -182,11 +184,11 @@ def test_used_data_graph_accepts_a_real_uriref_and_versioned_literal() -> None:
     # The spec explicitly allows "the version IRI of a data/shapes graph"
     # as a value too - a Literal in the general case, not always a NamedNode.
     validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator.shapes_graph_resource = lit("http://example.org/graphs/shapes1#v2")
+    validator.data_graph_iri = NamedNode("http://example.org/graphs/data1")
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_valid_data(),
-        meta_shacl=False,
-        data_graph_iri=NamedNode("http://example.org/graphs/data1"),
-        shapes_graph_resource=lit("http://example.org/graphs/shapes1#v2"),
     )
 
     report_node = _activity(result.report_graph)
@@ -200,7 +202,8 @@ def test_used_data_graph_accepts_a_real_uriref_and_versioned_literal() -> None:
 
 def test_used_configuration_absent_by_default() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=_valid_data(), meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=_valid_data())
 
     assert list(result.report_graph.triples((None, SH.usedConfiguration, None))) == []
     assert list(result.report_graph.triples((None, RDF.type, SH.ProcessorConfiguration))) == []
@@ -208,10 +211,10 @@ def test_used_configuration_absent_by_default() -> None:
 
 def test_used_configuration_added_when_opted_in() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator.include_used_configuration = True
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_valid_data(),
-        meta_shacl=False,
-        include_used_configuration=True,
     )
 
     report_node = _activity(result.report_graph)
@@ -234,13 +237,14 @@ def test_the_options_the_agent_and_the_regime_print_as_prefixed_names() -> None:
     from starlayer.graph import ENTAILMENT
 
     processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT.RDFS)
-    text_ = processor.validate(data_graph=_valid_data(), include_used_configuration=True).report_graph.serialize(format="turtle")
+    processor.include_used_configuration = True
+    text_ = processor.validate(data_graph=_valid_data()).report_graph.serialize(format="turtle")
     for expected in ("slopt:abortOnFirst", "starlayer:shacl a sh:ValidationAgent", "slopt:entailment ent:RDFS"):
         assert expected in text_, expected
 
 
 def test_the_configuration_records_every_option_in_effect_with_its_default() -> None:
-    result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_valid_data(), include_used_configuration=True)
+    result = StarShaclProcessor(shacl_graph=_shapes(), include_used_configuration=True).validate(data_graph=_valid_data())
     assert _options(result.report_graph) == {
         "abortOnFirst": "false", "inplace": "false", "maxValidationDepth": "500",
         "subclassOfInShapesGraph": "false", "followImports": "true", "metaShacl": "false",
@@ -251,7 +255,9 @@ def test_the_configuration_records_the_settings_that_were_turned_on() -> None:
     from starlayer.graph import ENTAILMENT
 
     processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True, meta_shacl=True)
-    options = _options(processor.validate(data_graph=_valid_data(), include_used_configuration=True, abort_on_first=True).report_graph)
+    processor.abort_on_first = True
+    processor.include_used_configuration = True
+    options = _options(processor.validate(data_graph=_valid_data()).report_graph)
     assert options["subclassOfInShapesGraph"] == "true" and options["metaShacl"] == "true" and options["abortOnFirst"] == "true"
     assert options["entailment"] == "http://www.w3.org/ns/entailment/RDFS"
     assert "engine" not in options and "timeout" not in options  # the OWL-Direct settings are recorded only for that regime
@@ -262,7 +268,8 @@ def test_the_configuration_records_the_owl_direct_settings_for_that_regime() -> 
 
     pytest.importorskip("jpype")
     processor = StarShaclProcessor(shacl_graph=_shapes(), entailment=ENTAILMENT["OWL-Direct"])
-    options = _options(processor.validate(data_graph=_valid_data(), include_used_configuration=True).report_graph)
+    processor.include_used_configuration = True
+    options = _options(processor.validate(data_graph=_valid_data()).report_graph)
     assert options["engine"] == "hermit"
 
 
@@ -298,14 +305,15 @@ class TestUsedGraphsFallBackToGraphIdentifier:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
         assert (None, SH.usedDataGraph, EX.MyDataGraph) in result.report_graph
         assert (None, SH.usedShapesGraph, EX.MyShapesGraph) in result.report_graph
 
     def test_default_bnode_identifier_is_never_used(self) -> None:
         validator = StarShaclProcessor(shacl_graph=_shapes())
-        result = validator.validate(data_graph=_valid_data(), meta_shacl=False)
+        validator.meta_shacl = False
+        result = validator.validate(data_graph=_valid_data())
 
         assert not any(True for _ in result.report_graph.triples((None, SH.usedDataGraph, None)))
         assert not any(True for _ in result.report_graph.triples((None, SH.usedShapesGraph, None)))
@@ -314,10 +322,8 @@ class TestUsedGraphsFallBackToGraphIdentifier:
         data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
 
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(
+        result = StarShaclProcessor(shacl_graph=_shapes(), data_graph_iri="http://example.org/graphs/explicit", meta_shacl=False).validate(
             data_graph=data,
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/explicit",
         )
 
         used = list(result.report_graph.triples((None, SH.usedDataGraph, None)))
@@ -346,11 +352,8 @@ class TestAutomaticConformsToDerivation:
     merge itself doesn't care which path produced them."""
 
     def test_both_iris_given_conforming_report_gets_conforms_to(self) -> None:
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(
+        result = StarShaclProcessor(shacl_graph=_shapes(), shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/data1",
-            shapes_graph_resource="http://example.org/graphs/shapes1",
         )
         assert result.conforms is True
         assert (
@@ -366,15 +369,13 @@ class TestAutomaticConformsToDerivation:
         """derive_conforms_to() would raise ValueError if only one graph
         identity were resolvable - this must never be attempted unless
         both are present, not just left to fail silently."""
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(
+        result = StarShaclProcessor(shacl_graph=_shapes(), data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/data1",
         )
         assert not any(True for _ in result.report_graph.triples((None, SH.conformsToShapesGraph, None)))
 
     def test_neither_iri_given_no_conforms_to(self) -> None:
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_valid_data(), meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=_shapes(), meta_shacl=False).validate(data_graph=_valid_data())
         assert not any(True for _ in result.report_graph.triples((None, SH.conformsToShapesGraph, None)))
 
     def test_non_conforming_report_gets_no_conforms_to(self) -> None:
@@ -390,11 +391,8 @@ class TestAutomaticConformsToDerivation:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=bad_shapes).validate(
+        result = StarShaclProcessor(shacl_graph=bad_shapes, shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/data1",
-            shapes_graph_resource="http://example.org/graphs/shapes1",
         )
         assert result.conforms is False
         assert not any(True for _ in result.report_graph.triples((None, SH.conformsToShapesGraph, None)))
@@ -434,7 +432,7 @@ class TestAutomaticConformsToDerivation:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
         assert (EX.MyDataGraph, SH.conformsToShapesGraph, EX.MyShapesGraph) in result.report_graph
 
 
@@ -466,20 +464,19 @@ class TestValidateSpecificationGraphParameter:
         graph.add((shapes_graph_iri, self.PROF.isProfileOf, specification_iri))
         return graph
 
-    def test_schema_rejects_specification_graph_as_a_construction_kwarg(self) -> None:
+    def test_the_specification_graph_is_a_setting_of_the_processor(self) -> None:
+        processor = StarShaclProcessor(shacl_graph=_shapes(), specification_graph=StarGraph())
+        assert processor.specification_graph is not None
         with pytest.raises(TypeError):
-            StarShaclProcessor(shacl_graph=_shapes(), specification_graph=StarGraph())
+            processor.validate(_valid_data(), specification_graph=StarGraph())  # a call takes none
 
     def test_explicit_derive_conforms_to_after_validate_derives_dcterms_conforms_to(self) -> None:
         from starlayer.shacl.profiling import derive_conforms_to
 
         shapes_iri = NamedNode("http://example.org/graphs/shapes1")
         spec_iri = NamedNode("http://example.org/specs/my-spec")
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(
+        result = StarShaclProcessor(shacl_graph=_shapes(), shapes_graph_resource=shapes_iri, data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/data1",
-            shapes_graph_resource=shapes_iri,
         )
         assert result.conforms is True
         assert (NamedNode("http://example.org/graphs/data1"), SH.conformsToShapesGraph, shapes_iri) in result.report_graph
@@ -498,11 +495,8 @@ class TestValidateSpecificationGraphParameter:
     def test_no_specification_graph_only_sh_conforms_to_as_before(self) -> None:
         """validate() alone, with no application-level derive_conforms_to()
         call afterward, never produces dcterms:conformsTo."""
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(
+        result = StarShaclProcessor(shacl_graph=_shapes(), shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
-            meta_shacl=False,
-            data_graph_iri="http://example.org/graphs/data1",
-            shapes_graph_resource="http://example.org/graphs/shapes1",
         )
         assert not any(True for _ in result.report_graph.triples((None, self.DCTERMS.conformsTo, None)))
 

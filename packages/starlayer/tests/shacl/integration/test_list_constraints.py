@@ -33,7 +33,8 @@ def test_member_shape_conforms_when_all_members_match() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -49,7 +50,8 @@ def test_member_shape_violates_when_a_member_does_not_conform() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.MemberShapeConstraintComponent in _violation_components(result)
@@ -69,7 +71,8 @@ def test_list_length_and_uniqueness_conform() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -88,7 +91,8 @@ def test_list_length_and_uniqueness_all_violate_independently() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     components = _violation_components(result)
@@ -115,7 +119,8 @@ def test_non_list_value_violates_each_active_sub_constraint() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=_shapes())
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is False
     assert _violation_components(result) == {SH.MinListLengthConstraintComponent}
@@ -150,4 +155,4 @@ def test_unique_members_string_literal_false_is_rejected_not_silently_enabled() 
     )
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)

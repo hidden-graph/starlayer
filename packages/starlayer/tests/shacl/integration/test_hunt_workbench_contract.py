@@ -66,8 +66,10 @@ def test_schema_validate_takes_the_keywords_validate_takes():
     data, spec = StarGraph(), StarGraph()
     validate(data, shapes, specification_graph=spec, shapes_graph_iri="http://e/sg")
     schema = StarShaclProcessor(shapes)
-    schema.validate(data, specification_graph=spec)
-    schema.validate(data, shapes_graph_iri="http://e/sg")
+    schema.specification_graph = spec
+    schema.validate(data)
+    schema.shapes_graph_iri = "http://e/sg"
+    schema.validate(data)
 
 
 def test_a_none_data_graph_is_a_type_error_naming_data_graph():

@@ -137,14 +137,15 @@ def _check_infer(entry: ManifestEntry, new_graph, known_failures) -> None:
     shapes_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
     if next(entry.graph.objects(entry.iri, MF.result), None) == SHT.Failure:  # rule processing must fail (an unknown rule type, a bad rule)
         with pytest.raises((ShapeError, ExecutionError)):  # a rules graph that is wrong, or a rule that fails while running
-            StarShaclProcessor(shacl_graph=shapes_graph).apply_rules(data_graph=data_graph, meta_shacl=False)
+            StarShaclProcessor(shacl_graph=shapes_graph, meta_shacl=False).apply_rules(data_graph=data_graph)
         return
     expected = _expected_triples(entry)
 
     before = set(data_graph.triples((None, None, None)))
 
     validator = StarShaclProcessor(shacl_graph=shapes_graph)
-    result = validator.apply_rules(data_graph=data_graph, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.apply_rules(data_graph=data_graph)
 
     after = set(result.inferred_graph.triples((None, None, None)))
     added = after - before

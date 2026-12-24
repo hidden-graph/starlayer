@@ -148,11 +148,11 @@ def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
     # already on the report - derive_conforms_to() shouldn't need them
     # repeated.
     validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
+    validator.data_graph_iri = "http://example.org/graphs/data1"
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_valid_data(),
-        meta_shacl=False,
-        data_graph_iri="http://example.org/graphs/data1",
-        shapes_graph_resource="http://example.org/graphs/shapes1",
     )
     assert result.conforms is True
 

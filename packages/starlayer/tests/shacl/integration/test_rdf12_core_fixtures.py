@@ -54,7 +54,7 @@ def test_rdf12_fixture_triple_term_node_kind_component_evaluation() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_triple_term_node_kind.ttl"), format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is False
     values = {o for _, _, o in result.report_graph.triples((None, SH.value, None))}
@@ -105,7 +105,7 @@ def test_rdf12_fixture_structural_component_behaviors(
     shapes = StarGraph()
     shapes.parse(data=load_shape(shape_file), format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is expected_conforms
     if not expected_conforms:
@@ -132,7 +132,8 @@ def test_rdf12_min_max_count_with_triple_term_values() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -153,7 +154,8 @@ def test_rdf12_max_count_violates_with_too_many_triple_term_values() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
     assert result.conforms is False
     assert any(
         o == SH.MaxCountConstraintComponent
@@ -180,7 +182,8 @@ def test_rdf12_not_wrapping_has_value_with_triple_term_value() -> None:
     )
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
     # The one value present DOES match the forbidden triple-term value, so
     # sh:not must flag it.
     assert result.conforms is False

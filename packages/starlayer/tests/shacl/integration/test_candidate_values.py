@@ -152,5 +152,8 @@ def test_the_method_form_matches_the_function_and_uses_the_constructor_default()
     on = StarShaclProcessor(shacl_graph=shapes, subclass_of_in_shapes_graph=True)
     assert on.candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data, subclass_of_in_shapes_graph=True)
     assert EX.Rex in on.candidate_values(EX.PetShape, data_graph=data).values
-    assert EX.Rex not in on.candidate_values(EX.PetShape, subclass_of_in_shapes_graph=False, data_graph=data).values
-    assert on.candidate_values(EX.PetShape, only_valid=True, focus=EX.Ann, data_graph=data).values == (EX.Happy, EX.Rex)
+    on.subclass_of_in_shapes_graph = False
+    assert EX.Rex not in on.candidate_values(EX.PetShape, data_graph=data).values
+    on.subclass_of_in_shapes_graph = True
+    on.only_valid = True
+    assert on.candidate_values(EX.PetShape, focus=EX.Ann, data_graph=data).values == (EX.Happy, EX.Rex)

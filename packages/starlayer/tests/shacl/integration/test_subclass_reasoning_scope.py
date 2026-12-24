@@ -48,9 +48,9 @@ def _data_zoo_holds_lion() -> StarGraph:
 
 def test_root_class_ignores_shapes_graph_subclass_assertion_by_default() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_data_zoo_holds_lion(),
-        meta_shacl=False,
     )
 
     assert result.conforms is False
@@ -60,7 +60,8 @@ def test_root_class_honors_data_graph_subclass_assertion() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
     data = _data_zoo_holds_lion()
     data.add((EX.Lion, RDFS.subClassOf, EX.Animal))
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -103,9 +104,9 @@ def _data_alice_has_tiger() -> StarGraph:
 
 def test_list_valued_class_ignores_shapes_graph_subclass_assertion_by_default() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
+    validator.meta_shacl = False
     result = validator.validate(
         data_graph=_data_alice_has_tiger(),
-        meta_shacl=False,
     )
 
     assert result.conforms is False
@@ -115,6 +116,7 @@ def test_list_valued_class_honors_data_graph_subclass_assertion() -> None:
     validator = StarShaclProcessor(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
     data = _data_alice_has_tiger()
     data.add((EX.Tiger, RDFS.subClassOf, EX.Cat))
-    result = validator.validate(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.validate(data_graph=data)
 
     assert result.conforms is True

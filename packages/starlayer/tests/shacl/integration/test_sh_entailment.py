@@ -54,14 +54,14 @@ def _data() -> StarGraph:
 
 class TestValidateRespectsShEntailment:
     def test_without_sh_entailment_alice_is_not_targeted(self) -> None:
-        result = StarShaclProcessor(shacl_graph=_shapes()).validate(data_graph=_data(), meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=_shapes(), meta_shacl=False).validate(data_graph=_data())
         assert result.conforms is True
 
     def test_with_sh_entailment_alice_becomes_a_target_and_violates(self) -> None:
         shapes = _shapes()
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.RDFS))
 
-        result = StarShaclProcessor(shacl_graph=shapes).validate(data_graph=_data(), meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
 
         assert result.conforms is False
         assert "ex:alice" in result.report_text or "alice" in result.report_text
@@ -78,7 +78,7 @@ class TestValidateRespectsShEntailment:
         data = _data()
         before = set(data)
 
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, meta_shacl=False)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
         assert set(data) == before
         assert (EX.alice, RDF.type, EX.Employee) not in data
@@ -88,7 +88,7 @@ class TestValidateRespectsShEntailment:
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.D))
 
         with pytest.raises(ExecutionError, match="Unsupported entailment regime") as info:
-            StarShaclProcessor(shacl_graph=shapes).validate(data_graph=_data(), meta_shacl=False)
+            StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
         assert (info.value.kind, info.value.context) == ("unsupported", "entailment regime")
 
 
@@ -124,7 +124,7 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
         )
         data = _data()
 
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
 
         assert (EX.alice, RDF.type, EX.Employee) not in result.inferred_graph
         assert any(result.inferred_graph.triples((EX.alice, EX.flagged, None)))
@@ -163,11 +163,11 @@ class TestGlobalRuleOutputIsChecked:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data, meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
 
         assert (EX.bob, RDF.type, EX.HasFriend) in result.inferred_graph
-        assert StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, rules=True, meta_shacl=False).conforms is False
-        assert StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data, rules=False, meta_shacl=False).conforms is True
+        assert StarShaclProcessor(shacl_graph=shapes, meta_shacl=False, rules=True).validate(data_graph=data).conforms is False
+        assert StarShaclProcessor(shacl_graph=shapes, meta_shacl=False, rules=False).validate(data_graph=data).conforms is True
 
 
 class TestTargetNodesRespectsEntailment:

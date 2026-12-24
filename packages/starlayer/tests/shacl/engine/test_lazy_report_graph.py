@@ -115,7 +115,7 @@ def test_the_public_build_options(writes, monkeypatch) -> None:
     assert len(writes) == 1 and texts == []
     public_validate(graph(DATA), graph(SHAPES), build="text")
     assert len(writes) == 2 and len(texts) == 1
-    StarShaclProcessor(shacl_graph=graph(SHAPES)).validate(graph(DATA), build="graph")
+    StarShaclProcessor(shacl_graph=graph(SHAPES), build="graph").validate(graph(DATA))
     assert len(writes) == 3
     with pytest.raises(ValueError, match="build must be"):
         public_validate(graph(DATA), graph(SHAPES), build="x")

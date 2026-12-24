@@ -31,7 +31,8 @@ def test_rule_iteration_reaches_fixed_point() -> None:
     # The draft's rule iteration runs the rules to a fixpoint: a -> d needs a
     # second round (a-b-c, b-c-d first give a-c and b-d, then a-d).
     data_iterative = _build_reach_graph()
-    _ = validator.validate(data_graph=data_iterative, mode="rules")
+    validator.mode = "rules"
+    _ = validator.validate(data_graph=data_iterative)
 
     assert (EX.a, EX.reach, EX.d) in data_iterative
 
@@ -53,9 +54,12 @@ def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
     shapes.parse(data=load_shape("rules_reach_witness_triple_term.ttl"), format="turtle")
 
     validator = StarShaclProcessor(shacl_graph=shapes)
-    result = validator.apply_rules(data_graph=data, meta_shacl=False)
+    validator.meta_shacl = False
+    result = validator.apply_rules(data_graph=data)
 
-    assert validator.validate(data_graph=data, rules=True, meta_shacl=False).conforms is True  # rules, then validation
+    validator.meta_shacl = False
+    validator.rules = True
+    assert validator.validate(data_graph=data).conforms is True  # rules, then validation
 
     # Full transitive closure of a 4-node cycle is all 16 ordered pairs
     # (including self-loops), each reified exactly once - no duplicates.
@@ -81,8 +85,10 @@ def test_rule_iteration_converges_on_non_cyclic_multi_branch_diamond() -> None:
     shapes = _build_reach_shapes()
 
     validator = StarShaclProcessor(shacl_graph=shapes)
+    validator.meta_shacl = False
+    validator.mode = "rules"
     _ = validator.validate(
-        data_graph=data, mode="rules", meta_shacl=False
+        data_graph=data
     )
 
     a_reaches = {o for _, _, o in data.triples((EX.a, EX.reach, None))}

@@ -140,7 +140,7 @@ def test_caller_can_inject_a_replacement_for_a_dangling_named_shape_reference() 
 
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Adult ; ex:age 19 .", format="turtle")
-    result = StarShaclProcessor(shacl_graph=extracted).validate(data_graph=data, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=extracted, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False  # 19 < 21, the injected replacement constraint, not the original 18
 
 
@@ -153,7 +153,7 @@ def test_extracted_module_validates_independently() -> None:
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=extracted).validate(data_graph=data, meta_shacl=False)
+    result = StarShaclProcessor(shacl_graph=extracted, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False  # missing ex:name, caught by the extracted CompanyShape
 
 
@@ -318,7 +318,9 @@ class TestValidateShapesGraph:
 
         # ex:acme has no ex:name - fails CompanyShape's own sh:minCount 1,
         # but ModuleA's PersonShape (a different module) never applies
-        result = schema.validate(data_graph=acme, meta_shacl=False, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        schema.meta_shacl = False
+        result = schema.validate(data_graph=acme)
         assert result.conforms is False
 
     def test_conforms_when_the_module_alone_is_satisfied(self) -> None:
@@ -329,7 +331,9 @@ class TestValidateShapesGraph:
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
         )
 
-        result = schema.validate(data_graph=acme, meta_shacl=False, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        schema.meta_shacl = False
+        result = schema.validate(data_graph=acme)
         assert result.conforms is True
 
     def test_falls_back_to_tag_only_for_an_iri_not_typed_sh_shapesgraph(self) -> None:
@@ -342,7 +346,9 @@ class TestValidateShapesGraph:
         not a guess."""
         schema = StarShaclProcessor(shacl_graph=_two_module_graph())
         data = StarGraph()
-        result = schema.validate(data_graph=data, meta_shacl=False, shapes_graph_resource=EX.NotRegistered)
+        schema.shapes_graph_resource = EX.NotRegistered
+        schema.meta_shacl = False
+        result = schema.validate(data_graph=data)
         assert result.conforms is True
         assert (None, SH.usedShapesGraph, EX.NotRegistered) in result.report_graph
 
@@ -355,7 +361,9 @@ class TestValidateShapesGraph:
         schema = StarShaclProcessor()
         data = StarGraph()
         with pytest.raises(ValueError, match="shapes_graph_resource="):
-            schema.validate(data_graph=data, meta_shacl=False, shapes_graph_resource=EX.ModuleB)
+            schema.shapes_graph_resource = EX.ModuleB
+            schema.meta_shacl = False
+            schema.validate(data_graph=data)
 
     def test_does_not_mutate_or_replace_the_bound_shacl_graph(self) -> None:
         original = _two_module_graph()
@@ -364,7 +372,9 @@ class TestValidateShapesGraph:
 
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
-        schema.validate(data_graph=data, meta_shacl=False, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        schema.meta_shacl = False
+        schema.validate(data_graph=data)
 
         assert len(schema.shacl_graph) == len(before)
         assert set(original) == before
@@ -380,7 +390,9 @@ class TestValidateShapesGraph:
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
         )
 
-        result = schema.validate(data_graph=acme, meta_shacl=False, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        schema.meta_shacl = False
+        result = schema.validate(data_graph=acme)
         used = list(result.report_graph.triples((None, SH.usedShapesGraph, None)))
         assert len(used) == 1
         assert used[0][2] == EX.ModuleB
@@ -401,7 +413,8 @@ class TestShapesGraphOnOtherMethods:
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
 
-        nodes = schema.target_nodes(data_graph=data, shape=EX.CompanyShape, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        nodes = schema.target_nodes(data_graph=data, shape=EX.CompanyShape)
         assert nodes == (EX.acme,)
 
     def test_evaluate_scoped_to_one_module(self) -> None:
@@ -411,7 +424,8 @@ class TestShapesGraphOnOtherMethods:
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
         )
 
-        result = schema.evaluate(data_graph=data, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        result = schema.evaluate(data_graph=data)
         assert (EX.acme, EX.name, None) in result or any(True for _ in result.triples((EX.acme, EX.name, None)))
 
     def test_extract_subgraph_scoped_to_one_module(self) -> None:
@@ -439,7 +453,8 @@ class TestShapesGraphOnOtherMethods:
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
         )
 
-        result = schema.apply_rules(data_graph=data, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        result = schema.apply_rules(data_graph=data)
         assert len(result.inferred_graph) == 0  # module B holds no rules
 
         ruled = StarGraph()
@@ -458,12 +473,13 @@ class TestShapesGraphOnOtherMethods:
             """,
             format="turtle",
         )
-        only_b = StarShaclProcessor(shacl_graph=ruled).apply_rules(data_graph=data, shapes_graph_resource=EX.ModuleB)
+        only_b = StarShaclProcessor(shacl_graph=ruled, shapes_graph_resource=EX.ModuleB).apply_rules(data_graph=data)
         assert {t[1] for t in only_b.inferred_graph} == {EX.fromB}
 
     def test_close_shape_scoped_to_one_module(self) -> None:
         schema = StarShaclProcessor(shacl_graph=_two_module_graph())
-        closed = schema.close_shape(EX.CompanyShape, shapes_graph_resource=EX.ModuleB)
+        schema.shapes_graph_resource = EX.ModuleB
+        closed = schema.close_shape(EX.CompanyShape)
         assert (EX.CompanyShape, SH.closed, None) in closed or any(
             True for _ in closed.triples((EX.CompanyShape, SH.closed, None))
         )
@@ -477,8 +493,10 @@ class TestShapesGraphOnOtherMethods:
         missing_name = StarGraph()
         missing_name.parse(data="@prefix ex: <http://example.org/> . ex:other a ex:Company .", format="turtle")
 
+        schema.shapes_graph_resource = EX.ModuleB
+        schema.meta_shacl = False
         results = schema.validate_each(
-            dataset_of([conforming, missing_name]), meta_shacl=False, shapes_graph_resource=EX.ModuleB
+            dataset_of([conforming, missing_name])
         )
         assert results[name_of(0)].conforms is True
         assert results[name_of(1)].conforms is False

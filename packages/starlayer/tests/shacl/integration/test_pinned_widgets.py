@@ -104,7 +104,8 @@ def test_the_processor_method_passes_implemented_through(shapes):
     from starlayer.shacl import StarShaclProcessor
 
     processor = StarShaclProcessor(shapes, scoring_graph=above_w3c(_graph(SCORES)))
-    result = processor.select_widgets(node_shape=EX.S, role="editor", implemented=[SHUI.TextFieldEditor])
+    processor.implemented = [SHUI.TextFieldEditor]
+    result = processor.select_widgets(node_shape=EX.S, role="editor")
     assert without_value(result)[EX.Note] == SHUI.TextFieldEditor
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
     assert scored_by(_graph(SCORES), result.unimplemented) == (SHUI.TextFieldWithLangEditor,)

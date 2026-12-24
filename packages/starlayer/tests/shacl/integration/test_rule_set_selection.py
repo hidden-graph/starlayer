@@ -41,15 +41,15 @@ class TestGlobalRulesPath:
     def test_no_rule_set_runs_every_rule(self) -> None:
         shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_data_with_knows(), meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=_data_with_knows())
         assert (EX.alice, EX.markedByA, None) in result.inferred_graph
         assert (EX.alice, EX.markedByB, None) in result.inferred_graph
 
     def test_rule_set_restricts_to_its_own_members(self) -> None:
         shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
-            data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.RuleSetA
+        result = StarShaclProcessor(shacl_graph=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_rules(
+            data_graph=_data_with_knows()
         )
         assert (EX.alice, EX.markedByA, None) in result.inferred_graph
         assert (EX.alice, EX.markedByB, None) not in result.inferred_graph
@@ -57,8 +57,8 @@ class TestGlobalRulesPath:
     def test_different_rule_set_selects_different_rules(self) -> None:
         shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
-            data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.RuleSetB
+        result = StarShaclProcessor(shacl_graph=shapes, rule_set=EX.RuleSetB, meta_shacl=False).apply_rules(
+            data_graph=_data_with_knows()
         )
         assert (EX.alice, EX.markedByA, None) not in result.inferred_graph
         assert (EX.alice, EX.markedByB, None) in result.inferred_graph
@@ -86,8 +86,8 @@ class TestGlobalRulesPath:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
-            data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.RuleSetA
+        result = StarShaclProcessor(shacl_graph=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_rules(
+            data_graph=_data_with_knows()
         )
         assert (EX.alice, EX.markedByA, None) in result.inferred_graph
         assert (EX.alice, EX.markedByB, None) in result.inferred_graph
@@ -105,8 +105,8 @@ class TestGlobalRulesPath:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
-            data_graph=_data_with_knows(), meta_shacl=False, rule_set=EX.EmptyRuleSet
+        result = StarShaclProcessor(shacl_graph=shapes, rule_set=EX.EmptyRuleSet, meta_shacl=False).apply_rules(
+            data_graph=_data_with_knows()
         )
         assert (EX.alice, EX.markedByA, None) not in result.inferred_graph
 
@@ -136,15 +136,15 @@ class TestShapeAttachedRulesPath:
     def test_no_rule_set_runs_every_shape_attached_rule(self) -> None:
         shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=self._data_person(), meta_shacl=False)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=self._data_person())
         assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
         assert (EX.alice, EX.taggedByB, None) in result.inferred_graph
 
     def test_rule_set_restricts_shape_attached_rules_too(self) -> None:
         shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
-            data_graph=self._data_person(), meta_shacl=False, rule_set=EX.RuleSetA
+        result = StarShaclProcessor(shacl_graph=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_rules(
+            data_graph=self._data_person()
         )
         assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
         assert (EX.alice, EX.taggedByB, None) not in result.inferred_graph
@@ -153,11 +153,8 @@ class TestShapeAttachedRulesPath:
         # Rule-set selection and sh:sourceRule provenance must compose: one must not silently override the other.
         shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
-        result = StarShaclProcessor(shacl_graph=shapes).apply_rules(
+        result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, rule_set=EX.RuleSetA, meta_shacl=False).apply_rules(
             data_graph=self._data_person(),
-            meta_shacl=False,
-            rule_set=EX.RuleSetA,
-            include_source_rule_provenance=True,
         )
         assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
         assert (EX.alice, EX.taggedByB, None) not in result.inferred_graph
@@ -174,7 +171,7 @@ class TestUndeclaredRuleSet:
     def _apply(self, rule_set):
         shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES + "ex:Empty a sh:RuleSet .", format="turtle")
-        return StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_data_with_knows(), meta_shacl=False, rule_set=rule_set)
+        return StarShaclProcessor(shacl_graph=shapes, rule_set=rule_set, meta_shacl=False).apply_rules(data_graph=_data_with_knows())
 
     def test_an_iri_that_is_no_declared_rule_set_is_refused(self) -> None:
         with pytest.raises(ShapeError, match="no sh:RuleSet with this IRI") as caught:

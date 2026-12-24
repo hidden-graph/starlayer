@@ -127,7 +127,7 @@ def test_max_triples_caps_the_public_apply_rules_and_none_removes_the_cap() -> N
     with raises_kind("limit", match="more than 5 triples inferred: raise max_triples= or pass None"):
         apply_rules(data, linear_shapes(), max_triples=5)
     with raises_kind("limit", match="more than 5 triples inferred"):
-        StarShaclProcessor(linear_shapes()).apply_rules(data, max_triples=5)
+        StarShaclProcessor(linear_shapes(), max_triples=5).apply_rules(data)
     assert len(apply_rules(data, linear_shapes(), max_triples=None).inferred_graph) > 5
     assert len(apply_rules(data, linear_shapes(), max_triples=1000).inferred_graph) > 5
 
@@ -137,12 +137,15 @@ def test_max_triples_processor_default_and_call_override() -> None:
     p = StarShaclProcessor(linear_shapes(), max_triples=5)
     with raises_kind("limit", match="more than 5 triples"):
         p.apply_rules(data)
-    assert len(p.apply_rules(data, max_triples=1000).inferred_graph) > 5  # the call beats the constructor
-    assert len(p.apply_rules(data, max_triples=None).inferred_graph) > 5
+    p.max_triples = 1000
+    assert len(p.apply_rules(data).inferred_graph) > 5  # the call beats the constructor
+    p.max_triples = None
+    assert len(p.apply_rules(data).inferred_graph) > 5
     unlimited = StarShaclProcessor(linear_shapes(), max_triples=None)  # None at construction is a real value: no cap
     assert len(unlimited.apply_rules(data).inferred_graph) > 5
     with raises_kind("limit", match="more than 5 triples"):
-        unlimited.apply_rules(data, max_triples=5)
+        unlimited.max_triples = 5
+        unlimited.apply_rules(data)
 
 
 @pytest.mark.parametrize("value", ["5", 1.5, True])
@@ -152,7 +155,7 @@ def test_max_triples_rejects_a_non_int(value: object) -> None:
     with pytest.raises(TypeError, match="max_triples"):
         StarShaclProcessor(linear_shapes(), max_triples=value)  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="max_triples"):
-        StarShaclProcessor(linear_shapes()).apply_rules(linear_chain(2), max_triples=value)
+        StarShaclProcessor(linear_shapes(), max_triples=value).apply_rules(linear_chain(2))
 
 
 def test_max_triples_rejects_a_negative_value() -> None:
@@ -166,7 +169,7 @@ def test_max_triples_is_not_a_validate_option() -> None:
     with pytest.raises(TypeError, match="max_triples"):
         validate(g(DATA), g(SHAPES), max_triples=5)
     with pytest.raises(TypeError, match="max_triples"):
-        StarShaclProcessor(g(SHAPES)).validate(g(DATA), max_triples=5)
+        StarShaclProcessor(g(SHAPES)).validate(g(DATA), max_triples=5)  # a call takes no option; max_triples is the processor's, for apply_rules()
 
 
 @pytest.mark.parametrize("bad", ["3", 2.5, True, None])
@@ -174,8 +177,6 @@ def test_max_iterations_must_be_an_int(bad) -> None:
     data = linear_chain(2)
     with pytest.raises(TypeError, match="max_iterations must be an int, not"):
         apply_rules(data, linear_shapes(), max_iterations=bad)  # None on a call is not "unlimited"
-    with pytest.raises(TypeError, match="max_iterations must be an int, not"):
-        StarShaclProcessor(linear_shapes()).apply_rules(data, max_iterations=bad)
     if bad is not None:
         with pytest.raises(TypeError, match="max_iterations must be an int, not"):
             StarShaclProcessor(linear_shapes(), max_iterations=bad)
