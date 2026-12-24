@@ -171,7 +171,7 @@ def evaluate(
     entailment: Any | None = None,
     focus_nodes: Any | None = None,
     properties: Any | None = None,
-    rules_entailment: bool = False,
+    rules: bool = False,
     validate: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -190,7 +190,7 @@ def evaluate(
             settings), or a regime IRI or an iterable of them. Applied together with the shapes graph's own ``sh:entailment`` before evaluating.
         focus_nodes: Restrict evaluation to these focus nodes (``None``: every node the shapes target).
         properties: Restrict evaluation to property shapes with one of these ``sh:path`` IRIs (``None``: all).
-        rules_entailment: Also run the rules the shapes graph names in ``sh:entailment`` first.
+        rules: Also run the rules the shapes graph names in ``sh:entailment`` first.
         validate: Make the evaluation conformance-gated, like ``extract_subgraph()``: the values for a focus node are computed only
             when the node conforms to the shape that targets it, checked as ``validate()`` does (computed ``sh:values`` values
             included; a deactivated shape is skipped). A node that does not conform contributes nothing; a node several shapes
@@ -211,7 +211,7 @@ def evaluate(
         entailment=entailment,
         focus_nodes=focus_nodes,
         properties=properties,
-        rules_entailment=rules_entailment,
+        rules=rules,
         validate=validate,
         imports_loader=imports_loader,
         follow_imports=follow_imports,
@@ -547,12 +547,12 @@ _OPTION_DEFAULTS: dict[str, Any] = {
     "data_graph_iri": None, "shapes_graph_iri": None, "shapes_graph_resource": None, "specification_graph": None,
     "include_used_configuration": False, "build": None,
     "include_source_rule_provenance": False, "rule_set": None, "max_iterations": None, "max_triples": _UNSET,
-    "rules_entailment": False, "include_targets": True,
+    "include_targets": True,
     "per": "node", "suggestions": False, "only_valid": False, "languages": None, "read_only_graphs": None, "label_preference": None,
     "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "placement": None, "write_graph": None,
 }
 _FLAGS = frozenset({"rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
-                    "include_used_configuration", "include_source_rule_provenance", "rules_entailment", "include_targets", "suggestions", "only_valid"})
+                    "include_used_configuration", "include_source_rule_provenance", "include_targets", "suggestions", "only_valid"})
 #: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_rules()`` does
 _VALIDATE_OVERRIDES = ("rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
 _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_extra", "max_iterations", "max_triples")
@@ -653,7 +653,7 @@ class StarShaclProcessor:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.
-    - ``evaluate()``: ``rules_entailment``. ``extract_subgraph()``: ``include_targets``.
+    - ``extract_subgraph()``: ``include_targets``. ``rules`` is also what ``evaluate()`` reads: ``True`` runs the rules the shapes graph names in ``sh:entailment`` before it evaluates (``None`` and ``False`` do not).
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
       ``per`` (``"node"`` or ``"shape"``, how ``select_widgets()`` answers), ``suggestions``, ``only_valid``, ``languages``, ``read_only_graphs``,
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates``, ``placement`` and ``write_graph``.
@@ -688,7 +688,6 @@ class StarShaclProcessor:
         rule_set: Any | None = None,
         max_iterations: int | None = None,
         max_triples: int | None = _UNSET,  # type: ignore[assignment]
-        rules_entailment: bool = False,
         include_targets: bool = True,
         per: str = "node",
         suggestions: bool = False,
@@ -750,7 +749,7 @@ class StarShaclProcessor:
             data_graph_iri=data_graph_iri, shapes_graph_iri=shapes_graph_iri, shapes_graph_resource=shapes_graph_resource,
             specification_graph=specification_graph, include_used_configuration=include_used_configuration, build=build,
             include_source_rule_provenance=include_source_rule_provenance, rule_set=rule_set, max_iterations=max_iterations, max_triples=max_triples,
-            rules_entailment=rules_entailment, include_targets=include_targets, per=per, suggestions=suggestions, only_valid=only_valid,
+            include_targets=include_targets, per=per, suggestions=suggestions, only_valid=only_valid,
             languages=languages, read_only_graphs=read_only_graphs, label_preference=label_preference, default_order=default_order,
             default_namespace=default_namespace, time_zone=time_zone, max_candidates=max_candidates, placement=placement, write_graph=write_graph,
         )
@@ -1120,7 +1119,7 @@ class StarShaclProcessor:
     def evaluate(self, data_graph: Any, *, focus_nodes: Any | None = None, properties: Any | None = None, validate: bool = False) -> Any:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``; see :func:`evaluate`.
         ``focus_nodes`` and ``properties`` say which nodes and properties; ``validate`` gates the values on validation. The processor's ``entailment``,
-        ``rules_entailment`` and ``shapes_graph_resource`` are used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data,
+        ``rules`` (``True``: run the ``sh:entailment`` rules first) and ``shapes_graph_resource`` are used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data,
         the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a ``sh:values``
         expression can reach into the ontology."""
         return _adapter.evaluate(
@@ -1129,7 +1128,7 @@ class StarShaclProcessor:
             entailment=self._entailment,
             focus_nodes=focus_nodes,
             properties=properties,
-            rules_entailment=self._options["rules_entailment"],
+            rules=self._options["rules"] is True,
             validate=validate,
             imports_loader=self._imports_loader,
             follow_imports=self._follow_imports,

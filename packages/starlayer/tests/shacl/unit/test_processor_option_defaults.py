@@ -237,7 +237,7 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
         lambda: p.validate(g(DATA), meta_shacl=True),
         lambda: p.apply_rules(g(DATA), max_iterations=3),
         lambda: p.apply_rules(g(DATA), rule_set=None),
-        lambda: p.evaluate(g(DATA), rules_entailment=True),
+        lambda: p.evaluate(g(DATA), rules=True),
         lambda: p.extract_subgraph(g(DATA), include_targets=False),
         lambda: p.select_widgets(role="editor", per="shape"),
         lambda: p.build_form(shape, languages=["en"]),

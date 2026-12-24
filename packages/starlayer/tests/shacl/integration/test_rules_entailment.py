@@ -111,7 +111,7 @@ def test_apply_rules_on_such_a_shapes_graph_does_not_run_the_rules_twice_over() 
 
 
 class TestEvaluateWithRulesEntailment:
-    """GitHub issue #177: ``evaluate(rules_entailment=True)`` runs the rules ``sh:entailment`` names first; off by default."""
+    """GitHub issue #177: ``evaluate(rules=True)`` runs the rules ``sh:entailment`` names first; off by default."""
 
     @staticmethod
     def _evaluate(**kwargs):
@@ -136,7 +136,7 @@ class TestEvaluateWithRulesEntailment:
         assert not list(self._evaluate().triples((EX.n, EX.name, None)))
 
     def test_with_the_flag_a_target_that_depends_on_an_inferred_triple_is_seen(self) -> None:
-        result = self._evaluate(rules_entailment=True)
+        result = self._evaluate(rules=True)
 
         assert [text(o) for o in result.objects(EX.n, EX.name)] == ["Nina"]
 
@@ -157,5 +157,14 @@ class TestEvaluateWithRulesEntailment:
         schema = StarShaclProcessor(shacl_graph=shapes)
 
         assert not list(schema.evaluate(data).triples((EX.n, EX.name, None)))
-        schema.rules_entailment = True
+        schema.rules = True
         assert list(schema.evaluate(data).triples((EX.n, EX.name, None)))
+
+
+def test_the_old_name_rules_entailment_is_gone() -> None:
+    from starlayer.shacl import StarShaclProcessor, evaluate
+
+    with pytest.raises(TypeError, match="rules_entailment"):
+        evaluate(StarGraph(), StarGraph(), rules_entailment=True)
+    with pytest.raises(TypeError, match="rules_entailment"):
+        StarShaclProcessor(rules_entailment=True)

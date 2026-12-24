@@ -160,10 +160,10 @@ def test_evaluate_leaves_both_graphs_alone() -> None:
 def test_evaluate_rules_entailment_matches_the_old_function() -> None:
     data = 'ex:n ex:name "Nina" .'
     for flag in (False, True):
-        old = old_evaluate(g(data), g(RULES_SHAPES), rules_entailment=flag)
-        new = new_evaluate(g(data), g(RULES_SHAPES), rules_entailment=flag)
+        old = old_evaluate(g(data), g(RULES_SHAPES), rules=flag)
+        new = new_evaluate(g(data), g(RULES_SHAPES), rules=flag)
         assert set(new) == set(old)
-    assert set(new_evaluate(g(data), g(RULES_SHAPES), rules_entailment=True))
+    assert set(new_evaluate(g(data), g(RULES_SHAPES), rules=True))
     assert not set(new_evaluate(g(data), g(RULES_SHAPES)))
 
 

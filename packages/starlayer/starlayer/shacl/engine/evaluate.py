@@ -45,7 +45,7 @@ def evaluate(
     entailment: Any = None,
     focus_nodes: Iterable[Any] | None = None,
     properties: Iterable[Any] | None = None,
-    rules_entailment: bool = False,
+    rules: bool = False,
     validate: bool = False,
     plan: Plan | None = None,
     imports_loader: StarLoader | None = None,
@@ -69,7 +69,7 @@ def evaluate(
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(data_graph, shapes, entailment=settings)
-    if rules_entailment:
+    if rules:
         from starlayer.shacl.engine.rules import apply_rules, entailment_selection
 
         active, sets = entailment_selection(shapes)
