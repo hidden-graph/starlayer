@@ -89,7 +89,7 @@ def _query_raises(monkeypatch, exc):
     def fail(self, *_a, **_k):
         raise exc
 
-    monkeypatch.setattr(StarGraph, "query", fail)
+    monkeypatch.setattr(StarGraph, "_query_with", fail)
 
 
 @pytest.mark.parametrize("exc", [ExecutionError("evaluation failed", kind="query"), FormatError("bad", kind="sparql"), NotImplementedError("no")])

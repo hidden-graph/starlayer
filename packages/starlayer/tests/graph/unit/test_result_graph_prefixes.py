@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from starlayer.graph import StarGraph
+from starlayer.sparql import StarQuery
 
 EX = "http://example.org/"
 
@@ -25,7 +26,7 @@ def test_describe_result_serializes_with_the_prefixes_of_the_queried_graph():
 
 def test_initns_and_prefix_lines_of_the_query_are_carried_too():
     g = graph()
-    assert g.query("CONSTRUCT { ?s ex:q ?o } WHERE { ?s ex:p ?o }", initNs={"z": "http://z.example/"}).graph.prefixes == {"ex": EX, "z": "http://z.example/"}
+    assert g.query(StarQuery("CONSTRUCT { ?s ex:q ?o } WHERE { ?s ex:p ?o }", prefixes={"z": "http://z.example/"}, data_graph=g)).graph.prefixes == {"ex": EX, "z": "http://z.example/"}
     result = g.query("PREFIX q: <http://q.example/> CONSTRUCT { ?s q:q ?o } WHERE { ?s ex:p ?o }")
     assert result.graph.prefixes == {"ex": EX, "q": "http://q.example/"}
 

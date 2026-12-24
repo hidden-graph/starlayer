@@ -16,6 +16,7 @@ from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShaclProcessor
 from starlayer.sparql import StarRuleSet
 from tests.support.entailment import entail
+from starlayer.sparql import StarQuery
 
 P = "@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
 EX = "http://example.org/"
@@ -296,7 +297,7 @@ def importing(*iris: str, **kw) -> StarGraph:
 
 def test_data_graph_follows_imports_transitively(library):
     g = importing("http://example.org/lib/top", follow_imports=True, imports_loader=as_test_loader(library))
-    assert g.query("ASK { ex:a ex:p ex:b . ex:Employee rdfs:subClassOf ex:Person }", prefixes=PFX).askAnswer
+    assert g.query(StarQuery("ASK { ex:a ex:p ex:b . ex:Employee rdfs:subClassOf ex:Person }", prefixes=PFX)).askAnswer
     assert FACT not in set(g)  # the graph holds only what was added to it
 
 
@@ -304,7 +305,7 @@ def test_entailment_reads_the_ontology_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:x a ex:Employee .", format="turtle")
     entailment = StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("http://example.org/lib/top"), imports_loader=as_test_loader(library))
-    assert entail(data, entailment).query("ASK { ex:x a ex:Person }", prefixes=PFX).askAnswer
+    assert entail(data, entailment).query(StarQuery("ASK { ex:x a ex:Person }", prefixes=PFX)).askAnswer
 
 
 def test_processor_reads_the_shapes_graph_imports(library):
@@ -337,7 +338,7 @@ def test_imports_over_the_web_with_a_closure(web):
     web.routes["/top"] = (200, "text/turtle", P + f"<{web.base}/top> a owl:Ontology ; owl:imports <{web.base}/deep> .", {})
     web.routes["/deep"] = (200, "application/rdf+xml", RDFXML.format(iri=web.base + "/deep"), {})
     g = importing(web.base + "/top", follow_imports=True, imports_loader=StarLoader())
-    assert g.query("ASK { ex:a ex:p ex:b }", prefixes=PFX).askAnswer
+    assert g.query(StarQuery("ASK { ex:a ex:p ex:b }", prefixes=PFX)).askAnswer
     assert sorted(p for p, _ in web.hits) == ["/deep", "/top"]  # each document once
 
 

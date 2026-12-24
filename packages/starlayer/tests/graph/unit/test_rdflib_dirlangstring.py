@@ -19,6 +19,7 @@ from starlayer.graph.rdflib_model.dirlangstring import (
     encode_dirlang_datatype,
     encode_dirlangstring,
 )
+from starlayer.sparql import StarQuery
 
 EX = "http://example.org/"
 XSD_BOOL = "http://www.w3.org/2001/XMLSchema#boolean"
@@ -164,8 +165,7 @@ class TestOxGraphIntegration:
         d = dls('Hello', 'en', 'ltr')
         g.add((ex('a'), ex('greets'), d))
         r = g.query(
-            'SELECT ?s WHERE { ?s <http://example.org/greets> ?t }',
-            initBindings={'t': d},
+            StarQuery('SELECT ?s WHERE { ?s <http://example.org/greets> ?t }', initBindings={'t': d}),
         )
         assert {row['s'] for row in r} == {ex('a')}
 

@@ -215,15 +215,15 @@ class TestErrorNamesTheParameter:
 class TestRdflibStyleCallsKeepInitNs:
     def test_graph_query_and_update_take_initNs(self):
         g = _bare()
-        g.update(UPDATE, initNs={"ex": EX})
-        assert len(list(g.query(SELECT, initNs={"ex": EX}))) == 1
-        assert len(list(g.query(SELECT, prefixes={"ex": EX}))) == 1  # prefixes= is the same call under the Star objects' name
+        g.update(StarQuery(UPDATE, prefixes={"ex": EX}))
+        assert len(list(g.query(StarQuery(SELECT, prefixes={"ex": EX})))) == 1
+        assert len(list(g.query(StarQuery(SELECT, prefixes={"ex": EX})))) == 1  # prefixes= is the same call under the Star objects' name
 
     def test_relevant_subgraph_takes_initNs(self):
         g = _bare()
-        g.update(UPDATE, initNs={"ex": EX})
+        g.update(StarQuery(UPDATE, prefixes={"ex": EX}))
         assert len(relevant_subgraph(g, SELECT, initNs={"ex": EX})) == 1
-        assert len(g.relevant_subgraph(SELECT, initNs={"ex": EX})) == 1
+        assert len(g.relevant_subgraph(StarQuery(SELECT, prefixes={"ex": EX}))) == 1
 
 
 def _text(make, declared: str = "") -> str:

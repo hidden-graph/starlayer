@@ -205,9 +205,7 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
     def test_the_rdflib_style_calls_of_the_graph_do_not_write(self):
         g = _graph()
         g.query(f"PREFIX ex: <{EX}> " + SELECT)
-        g.query(SELECT, initNs={"ex": EX})
         g.update(f"PREFIX ex: <{EX}> " + UPDATE)
-        g.update(UPDATE, initNs={"ex": EX})
         assert g.prefixes == {}
 
     def test_the_result_still_abbreviates_with_the_queries_prefixes_last(self):

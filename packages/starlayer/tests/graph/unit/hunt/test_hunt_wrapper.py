@@ -5,6 +5,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarDataset, StarGraph
+from starlayer.sparql import StarQuery
 
 N = ox.NamedNode
 EX = "http://ex/"
@@ -65,7 +66,7 @@ def test_init_bindings_blank_node_unprojected_variable():
     g = StarGraph()
     bn = ox.BlankNode("q")
     g.add((A, P, bn))
-    rows = g.query("SELECT ?s WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn}).bindings
+    rows = g.query(StarQuery("SELECT ?s WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn})).bindings
     assert rows == [{"s": A}]
 
 
@@ -73,7 +74,7 @@ def test_init_bindings_triple_term_unprojected_variable():
     g = StarGraph()
     tt = ox.Triple(A, P, B)
     g.add((A, N(EX + "t"), tt))
-    rows = g.query("SELECT ?s WHERE { ?s <http://ex/t> ?x }", initBindings={"x": tt}).bindings
+    rows = g.query(StarQuery("SELECT ?s WHERE { ?s <http://ex/t> ?x }", initBindings={"x": tt})).bindings
     assert rows == [{"s": A}]
 
 

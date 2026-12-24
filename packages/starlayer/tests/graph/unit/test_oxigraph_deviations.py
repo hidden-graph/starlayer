@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarDataset, StarGraph
+from starlayer.sparql import StarQuery
 
 P = "PREFIX : <urn:> "
 
@@ -93,5 +94,5 @@ def test_copy_and_add_of_an_absent_graph_are_allowed_to_succeed():
 def test_extension_function_call_accepts_distinct():
     g = StarGraph()
     # SPARQL 1.2 grammar [77]: ArgList ::= NIL | '(' 'DISTINCT'? Expression ( ',' Expression )* ')'
-    (row,) = list(g.query("SELECT (<urn:fn:f>(DISTINCT 1) AS ?x) {}", custom_functions={"urn:fn:f": lambda term: term}))
+    (row,) = list(g.query(StarQuery("SELECT (<urn:fn:f>(DISTINCT 1) AS ?x) {}", custom_functions={"urn:fn:f": lambda term: term})))
     assert row["x"].value == "1"

@@ -19,6 +19,7 @@ from codekg import (
 )
 from starlayer.graph import StarDataset
 from tests.support.terms import RDF, BlankNode, NamedNode, lit
+from starlayer.sparql import StarQuery
 
 # ---------------------------------------------------------------------------
 # the comparison helper (no KG needed)
@@ -86,7 +87,7 @@ def test_an_agent_can_read_a_query_from_the_graph_and_run_it(kg):
     """The documented flow: find the query's text in the graph, bind its parameter, run it."""
     find = f"SELECT ?t WHERE {{ ?q a <{CODEKG_NS}NamedQuery> ; <{CODEKG_NS}queryText> ?t . FILTER(STRENDS(STR(?q), '#find-symbol')) }}"
     text = next(iter(kg.query(find)))[0].value
-    rows = list(kg.query(text, initBindings={"text": lit("to_basic")}))
+    rows = list(kg.query(StarQuery(text, initBindings={"text": lit("to_basic")})))
     assert any("interop.to_basic" in row[0].value for row in rows)
 
 
@@ -98,7 +99,7 @@ def test_every_query_in_the_graph_gives_the_answer_the_query_tool_gives(kg):
         required = {p.name: p.example for p in described.parameters if p.required}
         optional = {p.name: p.example for p in described.parameters if not p.required}
         for given in ([required] + ([{**required, **optional}] if optional else [])):
-            from_graph = [tuple(row) for row in kg.query(texts[described.name], initBindings={k: lit(v) for k, v in given.items()})]
+            from_graph = [tuple(row) for row in kg.query(StarQuery(texts[described.name], initBindings={k: lit(v) for k, v in given.items()}))]
             from_tool = queries.run_query(described.name, limit=500, **given)
             assert len(from_graph) == from_tool.total, f"{described.name} with {sorted(given)}: {len(from_graph)} rows from the graph's text, {from_tool.total} from the tool"
             assert len(from_graph) > 0, f"{described.name} returned nothing for its own examples"

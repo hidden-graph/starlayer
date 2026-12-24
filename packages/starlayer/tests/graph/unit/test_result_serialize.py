@@ -8,6 +8,7 @@ import json
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
+from starlayer.sparql import StarQuery
 
 DATA = '<urn:a> <urn:p> "x"@en--rtl, "y"@fr, 5, <<( <urn:s> <urn:p> <urn:o> )>>, _:b, "q\\"u,o\\nte" .'
 SELECT = "SELECT ?s ?o ?u WHERE { ?s <urn:p> ?o OPTIONAL { ?s <urn:zz> ?u } }"
@@ -61,7 +62,7 @@ def test_a_directional_literal_and_a_triple_term_survive_the_json(g):
 
 
 def test_a_pre_bound_query_whose_extra_column_is_hidden_serializes_without_it(g):
-    result = g.query("SELECT ?o WHERE { ?s <urn:p> ?o }", initBindings={"s": ox.NamedNode("urn:a"), "extra": ox.BlankNode("k")})
+    result = g.query(StarQuery("SELECT ?o WHERE { ?s <urn:p> ?o }", initBindings={"s": ox.NamedNode("urn:a"), "extra": ox.BlankNode("k")}))
     assert json.loads(result.serialize())["head"]["vars"] == ["o"]
 
 

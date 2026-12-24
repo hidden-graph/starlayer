@@ -8,6 +8,7 @@ The shared dataset matches the one defined at the top of that document.
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
+from starlayer.sparql import StarQuery
 
 # StarGraph stores and returns pyoxigraph terms; the expected values below are written the same way.
 URIRef = ox.NamedNode
@@ -564,18 +565,14 @@ class TestQ16:
     def test_registered_triple_term_binding_matches(self, g):
         tt = TripleTerm(URIRef(EX + 'bob'), URIRef(EX + 'knows'), URIRef(EX + 'carol'))
         r = g.query(
-            'SELECT ?s WHERE { ?s :says ?tt }',
-            initNs={'': EX},
-            initBindings={'tt': tt},
+            StarQuery('SELECT ?s WHERE { ?s :says ?tt }', prefixes={'': EX}, initBindings={'tt': tt}),
         )
         assert _uris(list(r), 0) == {URIRef(EX + 'alice')}
 
     def test_unregistered_triple_term_binding_yields_no_rows(self, g):
         tt = TripleTerm(URIRef(EX + 'nobody'), URIRef(EX + 'knows'), URIRef(EX + 'noone'))
         r = g.query(
-            'SELECT ?s WHERE { ?s :says ?tt }',
-            initNs={'': EX},
-            initBindings={'tt': tt},
+            StarQuery('SELECT ?s WHERE { ?s :says ?tt }', prefixes={'': EX}, initBindings={'tt': tt}),
         )
         assert list(list(r)) == []
 

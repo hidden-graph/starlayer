@@ -9,6 +9,7 @@ import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import StarDataset, StarGraph, interop
 from starlayer.graph.pretty import pretty_trig
+from starlayer.sparql import StarQuery
 
 N = ox.NamedNode
 EX = "http://ex/"
@@ -84,10 +85,10 @@ def test_init_bindings_blank_node_keeps_projected_columns_and_hides_the_added_on
     bn = ox.BlankNode("q")
     g.add((A, P, bn))
     g.add((B, P, ox.BlankNode("other")))
-    res = g.query("SELECT DISTINCT ?s WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn})
+    res = g.query(StarQuery("SELECT DISTINCT ?s WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn}))
     assert [v.value for v in res.vars] == ["s"]
     assert res.bindings == [{"s": A}]
-    assert g.query("ASK { ?s <http://ex/p> ?x }", initBindings={"x": bn}).askAnswer is True
+    assert g.query(StarQuery("ASK { ?s <http://ex/p> ?x }", initBindings={"x": bn})).askAnswer is True
 
 
 def test_init_bindings_blank_node_with_aggregate_is_refused_clearly():
@@ -95,14 +96,14 @@ def test_init_bindings_blank_node_with_aggregate_is_refused_clearly():
     bn = ox.BlankNode("q")
     g.add((A, P, bn))
     with pytest.raises(NotImplementedError):
-        g.query("SELECT (COUNT(*) AS ?c) WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn})
+        g.query(StarQuery("SELECT (COUNT(*) AS ?c) WHERE { ?s <http://ex/p> ?x }", initBindings={"x": bn}))
 
 
 def test_init_bindings_triple_term_with_a_blank_node():
     g = StarGraph()
     tt = ox.Triple(A, P, ox.BlankNode("z"))
     g.add((A, N(EX + "t"), tt))
-    assert g.query("SELECT ?s WHERE { ?s <http://ex/t> ?x }", initBindings={"x": tt}).bindings == [{"s": A}]
+    assert g.query(StarQuery("SELECT ?s WHERE { ?s <http://ex/t> ?x }", initBindings={"x": tt})).bindings == [{"s": A}]
 
 
 # ---- Result.type -------------------------------------------------------------------------------------------------------------

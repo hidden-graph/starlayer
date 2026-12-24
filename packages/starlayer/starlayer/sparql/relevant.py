@@ -74,7 +74,7 @@ def relevant_subgraph(
     quads, as a new ``StarDataset`` with the same ``default_union``.
 
     Every derivation is kept and nothing is chosen between them (see the module docstring). ``initNs`` (prefix to namespace)
-    declares prefixes the query text does not, as ``StarGraph.query(initNs=...)`` does.
+    declares prefixes the query text does not, as the ``prefixes`` of a ``StarQuery`` do.
 
     Raises ``FormatError`` (kind ``"sparql"``) for text that is not a query, and ``ValueError`` for an update, and ``ExecutionError`` (kind ``"unsupported"``) for a ``DESCRIBE`` or
     a ``SERVICE`` (valid queries the function cannot answer: a ``SERVICE`` depends on a remote graph, so it cannot be reproduced from a
@@ -92,7 +92,7 @@ def relevant_subgraph(
         return out_dataset
 
     def run(text: str) -> Iterable[Any]:
-        return graph.query(text, initBindings=bindings)
+        return graph._query_with(text, initBindings=bindings)
 
     triples, _exact = relevant_triples(graph, query, bindings, run)
     out = StarGraph()
@@ -108,7 +108,7 @@ def relevant_quads(dataset: Any, query: str, initBindings: Mapping[str, Any]) ->
     matched in, and a pattern outside any ``GRAPH`` block the default graph, or every graph that holds the triple when the dataset
     is ``default_union`` (or the ``FROM`` graphs). A triple held in several graphs that the query reads as one is kept in all of them.
     """
-    return relevant_triples(dataset, query, initBindings, lambda text: dataset.query(text, initBindings=initBindings))  # type: ignore[return-value]
+    return relevant_triples(dataset, query, initBindings, lambda text: dataset._query_with(text, initBindings=initBindings))  # type: ignore[return-value]
 
 
 def _is_dataset(target: Any) -> bool:

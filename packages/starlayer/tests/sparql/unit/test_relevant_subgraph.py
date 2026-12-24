@@ -22,6 +22,7 @@ from starlayer.sparql.relevant import (
     relevant_subgraph,
     relevant_triples,
 )
+from starlayer.sparql import StarQuery
 
 PROLOGUE = "PREFIX : <http://e/> "
 
@@ -33,7 +34,7 @@ def _graph(ttl: str) -> StarGraph:
 
 
 def _answer(graph: StarGraph, query: str, bindings: dict | None = None):
-    result = graph.query(query, initBindings=bindings or {})
+    result = graph.query(StarQuery(query, initBindings=bindings or {}))
     if isinstance(result, bool):
         return result
     if hasattr(result, "boolean") and result.boolean is not None:
@@ -178,8 +179,8 @@ def test_the_graph_method_uses_the_graphs_prefixes_and_init_ns_overrides_them() 
     graph = DATA.copy()
     graph.prefixes.update({"e": "http://e/"})
     assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }")) == 2
-    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", initNs={"e": "http://e/"})) == 2
-    assert len(graph.relevant_subgraph("SELECT ?o WHERE { e:a e:p ?o }", initNs={"e": "http://elsewhere/"})) == 0
+    assert len(graph.relevant_subgraph(StarQuery("SELECT ?o WHERE { e:a e:p ?o }", prefixes={"e": "http://e/"}))) == 2
+    assert len(graph.relevant_subgraph(StarQuery("SELECT ?o WHERE { e:a e:p ?o }", prefixes={"e": "http://elsewhere/"}))) == 0
     import starlayer.sparql
 
     assert not hasattr(starlayer.sparql, "relevant_subgraph")  # a method of the graph, not a public function

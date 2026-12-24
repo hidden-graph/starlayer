@@ -272,7 +272,7 @@ class TestQueryShapes:
 
     def test_initbindings_and_initns(self):
         g = self._g()
-        rows = entail(g, ENTAILMENT.RDFS).query("SELECT ?x WHERE { ?x a ex:D }", initNs={"ex": EX}, initBindings={"x": N(EX + "b")})
+        rows = entail(g, ENTAILMENT.RDFS).query(StarQuery("SELECT ?x WHERE { ?x a ex:D }", prefixes={"ex": EX}, initBindings={"x": N(EX + "b")}))
         assert _col(rows) == [EX + "b"]
 
     def test_a_pattern_not_widened_is_sent_as_written(self):

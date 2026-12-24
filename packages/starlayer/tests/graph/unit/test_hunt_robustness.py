@@ -10,6 +10,7 @@ import pytest
 from starlayer import StarDataset
 from starlayer.graph import StarGraph
 from starlayer.shacl import derive_shape
+from starlayer.sparql import StarQuery
 
 
 def test_cbd_of_a_long_rdf_list_does_not_recurse():
@@ -25,7 +26,7 @@ def test_init_bindings_with_exists_in_the_select_list():
     g = StarGraph()
     g.parse(data="<http://a> <http://p> <http://x> . <http://b> <http://p> <http://y> .", format="turtle")
     q = "SELECT (EXISTS { ?z <http://p> ?w } AS ?e) ?y WHERE { ?s <http://p> ?y }"
-    rows = list(g.query(q, initBindings={"s": ox.NamedNode("http://a")}))
+    rows = list(g.query(StarQuery(q, initBindings={"s": ox.NamedNode("http://a")})))
     assert len(rows) == 1
 
 
@@ -33,7 +34,7 @@ def test_init_bindings_with_a_prefix_named_construct():
     g = StarGraph()
     g.parse(data="<http://a> <http://p> <http://x> . <http://b> <http://p> <http://y> .", format="turtle")
     q = "PREFIX construct: <http://> SELECT ?o WHERE { ?s construct:p ?o }"
-    rows = list(g.query(q, initBindings={"s": ox.NamedNode("http://a")}))
+    rows = list(g.query(StarQuery(q, initBindings={"s": ox.NamedNode("http://a")})))
     assert len(rows) == 1
 
 

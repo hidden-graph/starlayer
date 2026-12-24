@@ -16,6 +16,7 @@ from starlayer.graph import (
     reification,
 )
 from tests.support.entailment import entail
+from starlayer.sparql import StarQuery
 
 N = ox.NamedNode
 EX = "http://example.org/"
@@ -430,23 +431,23 @@ def test_construct_and_describe(g):
 
 def test_init_ns_overrides_graph_prefixes_and_init_bindings(g):
     g.bind("ex", "http://wrong/")
-    r = g.query("SELECT ?o WHERE { ex:a ex:q ?o }", initNs={"ex": EX})
+    r = g.query(StarQuery("SELECT ?o WHERE { ex:a ex:q ?o }", prefixes={"ex": EX}))
     assert [row["o"] for row in r] == [C]
-    r = g.query("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": B})
+    r = g.query(StarQuery("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": B}))
     assert [row["o"] for row in r] == [C]
-    r = g.query("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={ox.Variable("s"): B})
+    r = g.query(StarQuery("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={ox.Variable("s"): B}))
     assert [row["o"] for row in r] == [C]
 
 
 def test_init_bindings_of_unprojected_variable_uses_values_fallback(g):
-    r = g.query("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": A})
+    r = g.query(StarQuery("SELECT ?o WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": A}))
     assert len(r) == 2
-    r = g.query("SELECT (COUNT(*) AS ?n) WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": A})
+    r = g.query(StarQuery("SELECT (COUNT(*) AS ?n) WHERE { ?s <http://example.org/p> ?o }", initBindings={"s": A}))
     assert next(iter(r))["n"].value == "2"
 
 
 def test_base_in_query(g):
-    assert g.query("ASK { <a> <p> <b> }", base=EX).askAnswer is True
+    assert g.query(StarQuery("ASK { <a> <p> <b> }", base=EX)).askAnswer is True
 
 
 def test_query_graph_view_sees_its_graph_as_default_dataset_sees_the_union():
@@ -464,7 +465,7 @@ def test_query_rejects_unbuilt_features(g):
     with pytest.raises(ExecutionError) as info:
         entail(g, "rdfs").query("ASK {}")
     assert info.value.kind == "unsupported"
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(TypeError, match="SPARQL text or a StarQuery"):
         g.query(object())
 
 
@@ -489,7 +490,7 @@ def test_update_operations():
     ds.bind("ex", EX)
     ds.update("INSERT DATA { ex:a ex:p ex:b }")
     assert (A, P, B) in ds
-    ds.update("INSERT DATA { zz:a zz:p zz:b }", initNs={"zz": "http://zz/"})
+    ds.update(StarQuery("INSERT DATA { zz:a zz:p zz:b }", prefixes={"zz": "http://zz/"}))
     assert (N("http://zz/a"), N("http://zz/p"), N("http://zz/b")) in ds
 
 

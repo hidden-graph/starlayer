@@ -622,7 +622,7 @@ class TestUpdateText:
 
     def test_update_init_bindings_per_call_replaces_the_bound_value(self):
         g = self._two()
-        StarQuery(self.DELETE, initBindings={"s": EX.a}).update(g, initBindings={"s": EX.b})
+        StarQuery(self.DELETE, initBindings={"s": EX.a}).copy(initBindings={"s": EX.b}).update(g)
         assert set(g) == {(EX.a, EX.p, EX.x)}
 
     def test_update_init_bindings_by_assignment_and_copy(self):

@@ -13,6 +13,7 @@ from starlayer.errors import ExecutionError, FormatError, StarLayerError
 from starlayer.graph import StarGraph
 from starlayer.sparql import check, sparql_to_tree, tree_to_sparql, validate_sparql_tree
 from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
+from starlayer.sparql import StarQuery
 
 DEEP = "SELECT * WHERE " + "{ " * 20000 + "?s ?p ?o" + " }" * 20000
 DEEP_UPDATE = "DELETE { ?s ?p ?o } WHERE " + "{ " * 20000 + "?s ?p ?o" + " }" * 20000
@@ -116,7 +117,7 @@ def test_an_oxigraph_runtime_failure_through_update_is_an_execution_error_of_kin
 def test_the_projection_fallback_for_init_bindings_still_works():
     graph = StarGraph()
     graph.update("INSERT DATA { <urn:a> <urn:p> <urn:b> . <urn:c> <urn:p> <urn:d> }")
-    rows = list(graph.query("SELECT ?o WHERE { ?s <urn:p> ?o }", initBindings={"s": ox.NamedNode("urn:a")}))
+    rows = list(graph.query(StarQuery("SELECT ?o WHERE { ?s <urn:p> ?o }", initBindings={"s": ox.NamedNode("urn:a")})))
     assert len(rows) == 1
 
 

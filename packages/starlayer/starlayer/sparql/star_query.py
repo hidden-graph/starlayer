@@ -1,7 +1,7 @@
-"""``StarQuery`` - binds a SPARQL request (syntax-checked once) plus every per-call
-option ``StarGraph.query()`` or ``StarGraph.update()`` otherwise takes, so the same text can be
-run against several different graphs without re-passing the same
-``entailment=``/``prefixes=``/etc. arguments every time. Query text is run with ``query()``, update text with ``update()``.
+"""``StarQuery`` - binds a SPARQL request (syntax-checked once) plus every setting of its run (``prefixes``, ``base``, ``initBindings``,
+``entailment``, ``custom_functions``, ``custom_aggregate_functions``), so the same text can be run against several different graphs. A graph's
+``query()`` / ``update()`` take exactly SPARQL text or a ``StarQuery``. Query text is run with ``query()``, update text with ``update()``; a run
+takes only the graph, and other settings are an assigned property or a ``copy(...)``.
 
 Mirrors ``starlayer.shacl.StarShaclProcessor``'s own "bind the thing to
 interpret, plus cross-cutting config, once at construction" shape -
@@ -36,7 +36,6 @@ from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
 from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_found, write_used
 
-_NOT_GIVEN: Any = object()  # ``initBindings`` of a call: omitted means the bound one (``None`` is a real value)
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
 _READ_ONLY = ("text", "base", "is_update", "found_prefixes")
@@ -320,10 +319,10 @@ class StarQuery:
             return self.entailment.to_dict()
         return sorted(resolve(self.entailment).regimes)
 
-    def query(self, data_graph: Any = None, *, initBindings: Any = _NOT_GIVEN) -> Any:
+    def query(self, data_graph: Any = None) -> Any:
         """Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.
 
-        Every setting is the object's own (``prefixes``, ``base``, ``entailment``, ``custom_functions``, ``custom_aggregate_functions``, ``data_graph``):
+        Every setting is the object's own (``prefixes``, ``base``, ``initBindings``, ``entailment``, ``custom_functions``, ``custom_aggregate_functions``):
         to run with others, assign the property or make a ``copy(...)`` with the change. Naming one here is a ``TypeError``.
 
         Args:
@@ -331,8 +330,6 @@ class StarQuery:
                 being kept; omit it to use the graph bound at construction.
                 A ``StarGraph``, a dataset or a bare store. A
                 ``TypeError`` is raised when there is neither.
-            initBindings: The initial bindings for this call only, replacing the bound ones.
-
         Returns:
             Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
             DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then the object's ``prefixes``). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
@@ -346,8 +343,6 @@ class StarQuery:
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        if initBindings is not _NOT_GIVEN:
-            kwargs["initBindings"] = initBindings
 
         if data_graph is None:
             data_graph = self.data_graph
@@ -364,8 +359,10 @@ class StarQuery:
         entailment = resolve(kwargs["entailment"])
         arguments = (self._text, self._prefixes_for(kwargs["prefixes"]), kwargs["initBindings"], kwargs.get("base", self._base))
         functions = (kwargs["custom_functions"], kwargs["custom_aggregate_functions"])
-        if held_entailment(data_graph) is not None:  # the graph is only ever read as what it makes of itself: this entailment works over that (a query's never replaces it)
+        if held_entailment(data_graph) is not None and (entailment.regimes or entailment.ont_graph is not None):  # the graph is only ever read as what it makes of itself: this entailment works over that (a query's never replaces it)
             result = entailment.view(data_graph)._run_query(*arguments, resolve(None), *functions)
+        elif held_entailment(data_graph) is not None:  # this query adds nothing: the graph is read as it reads itself
+            result = data_graph._query_with(arguments[0], arguments[1], arguments[2], arguments[3], custom_functions=functions[0], custom_aggregate_functions=functions[1])
         else:  # the graph holds none: this query's own is the one applied
             result = data_graph._run_query(*arguments, entailment, *functions)
         if hasattr(result, "_set_query_prefixes"):  # the fallback layer of the result: what the query was run with (its text's PREFIX lines, then this call's set), not with what was found in the graph or the defaults
@@ -394,14 +391,14 @@ class StarQuery:
             base=kwargs["base"],
         )
 
-    def update(self, data_graph: Any = None, *, initBindings: Any = _NOT_GIVEN) -> None:
+    def update(self, data_graph: Any = None) -> None:
         """Run the bound SPARQL Update text on ``data_graph``, changing it. Query text raises ``ExecutionError`` (kind
         ``"unsupported"``) naming :meth:`query`.
 
         Args:
             data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
                 ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
-            initBindings: The initial bindings for this call only, replacing the bound ones. Every other setting is the object's own (``TypeError`` when named).
+
         """
         if not self._is_update:
             raise _wrong_method("update", "query")
@@ -412,8 +409,6 @@ class StarQuery:
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        if initBindings is not _NOT_GIVEN:
-            kwargs["initBindings"] = initBindings
         if data_graph is None:
             data_graph = self.data_graph
         if data_graph is None:
@@ -423,7 +418,7 @@ class StarQuery:
         data_graph = as_oxigraph(data_graph)
         own = kwargs.pop("prefixes")
         kwargs["initNs"] = self._prefixes_for(own)  # the rdflib-style name the graph's update() takes
-        data_graph.update(self._text, **kwargs)
+        data_graph._update_with(self._text, **kwargs)
         write_used(data_graph, self._text_used, self._text_prefixes, own)  # only now the run succeeded
 
 

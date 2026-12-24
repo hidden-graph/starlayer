@@ -13,7 +13,7 @@ def test_a_decorated_method_has_help_from_its_docstring_and_the_decorator():
     assert isinstance(h, Help) and h.name == "query"
     assert h.summary.startswith("Run SPARQL") and h.summary.endswith("as it is.")
     assert h.see == "03.01" and "g.query(" in h.example
-    assert "(text" in h.signature and "self" not in h.signature
+    assert "(query" in h.signature and "self" not in h.signature
 
 
 def test_help_is_reached_from_an_instance_too():

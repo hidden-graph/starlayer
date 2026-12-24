@@ -156,7 +156,7 @@ def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: di
     from starlayer.graph import StarGraph
 
     try:
-        StarGraph(prefixes=dict(prefixes or {})).query(text, base=base, **functions)
+        StarGraph(prefixes=dict(prefixes or {}))._query_with(text, base=base, **functions)
     except FormatError as error:
         if error.context == "VERSION":
             return None  # reported as a version problem

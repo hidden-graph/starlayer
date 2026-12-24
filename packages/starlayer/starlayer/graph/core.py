@@ -223,12 +223,6 @@ def _parse_with_default_prefixes(kw: dict[str, Any], fmt: ox.RdfFormat, base: st
 
 
 
-def _one_prefix_argument(init_ns: Mapping[str, str] | None, prefixes: Mapping[str, str] | None) -> Mapping[str, str] | None:
-    """The prefixes of an rdflib-style ``query()`` / ``update()`` call: ``initNs`` or its Star-object name ``prefixes``, not both."""
-    if init_ns is not None and prefixes is not None:
-        raise TypeError("give prefixes or initNs, not both: prefixes is initNs under the name StarQuery uses")
-    return prefixes if prefixes is not None else init_ns
-
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -1084,50 +1078,47 @@ class _Base:
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
     @documented(group="Query and infer", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
-    def query(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-              base: str | None = None, *, custom_functions: Mapping[Any, Any] | None = None,
-              custom_aggregate_functions: Mapping[Any, Any] | None = None, prefixes: Mapping[str, str] | None = None) -> Result:
-        """Run SPARQL ``text`` on Oxigraph as it is. ``prefixes`` is ``initNs`` under the name the Star objects use (a dict or a ``StarPrefixSet``);
-        give one of the two, both is a ``TypeError``. A prefix the text uses is taken from its own ``PREFIX`` line, then from ``initNs``, then, for one
-        that neither declares, from this graph's prefixes and then from ``DEFAULT_PREFIX_SET``; a prefix none has raises ``FormatError``. ``initBindings``
-        pre-binds variables (``substitutions``, with the ``VALUES`` fallback). A ``StarGraph`` queries its own graph as the default
-        graph; a dataset the default graph, or the union of all graphs when ``default_union``.
+    def query(self, query: Any) -> Result:
+        """Run SPARQL ``query`` on Oxigraph as it is. ``query`` is the query text or a ``StarQuery``, and nothing else is taken (a second argument or any keyword is a
+        ``TypeError``). Text is the same as ``StarQuery(text)`` with its defaults: a prefix the text uses is taken from its own ``PREFIX`` line, then from this
+        graph's prefixes and then from ``DEFAULT_PREFIX_SET``, and a prefix none has raises ``FormatError``. A ``StarQuery`` is run on this graph exactly as
+        ``query.query(graph)`` runs it (its ``prefixes``, ``base``, ``initBindings``, ``custom_functions``, ``custom_aggregate_functions`` and ``entailment``; the
+        graph called is the target and the query's own ``data_graph`` does not win), so a query with other bindings is ``g.query(q.copy(initBindings=...))``.
+        A StarGraph queries its own graph as the default graph; a dataset the default graph, or the union of all graphs when ``default_union``.
 
         The call reads the graph as it reads itself: its imports (when it follows them) and what the entailment it holds makes of it (``entailment``,
         a ``StarEntailment`` or the shorthand for one; every other setting, ``ont_graph``, ``engine``, ``timeout``, ``cache``, ``imports_loader`` and
         ``follow_imports``, is the object's). A call takes no ``entailment`` (a ``TypeError``): to query another transformation of the same data, make a view
-        with ``stored()`` and set its ``entailment``. The object's own docstring says what each setting does and which combinations it refuses.
+        with ``stored()`` and set its ``entailment``. A ``StarQuery`` whose own ``entailment`` is set applies it when this graph holds none, and over what the
+        graph's holds when it does.
 
         ``ENTAILMENT.RDF`` / ``ENTAILMENT.RDFS`` alone: the query is rewritten (see ``sparql/sqe/entailment.py``), the data is not touched or
-        copied. Any other regime, a set of regimes, an ``ont_graph``, imports to read, or a query the rewrite cannot answer exactly (a
-        property path, under RDF one that can reach ``rdf:type``; under RDFS a triple term inside a pattern; ``SELECT *`` / ``DESCRIBE *`` with
-        no variable; a ``SERVICE`` body is never widened) run on the closed read-only copy the object keeps (``StarEntailment.view``; this
-        graph is never modified). A name that is not one of the four regimes (D-Entailment included) raises ``ExecutionError`` of kind
-        ``"unsupported"``, and a value that is neither text nor an IRI a ``TypeError``. A set of regimes is accepted here, as by SHACL,
-        since the object takes one (it was a ``TypeError`` before ``StarEntailment``).
+        copied. Any other regime, a set of regimes, an ``ont_graph``, imports to read, or a query the rewrite cannot answer exactly run on the closed read-only
+        copy the object keeps (``StarEntailment.view``; this graph is never modified). See ``StarEntailment`` for what each setting does and refuses; an OWL
+        regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``.
 
-        The query reads this graph as it reads itself: with this graph's own ``follow_imports`` true, the triples of its ``owl:imports`` closure
-        too (the graph keeps a resolved copy, built on first use with this graph's ``imports_loader``; a plain query with no regime reads it as
-        well; see ``follow_imports``), and with it false none, with or without a regime, and no loader is needed. The object cannot change this.
-        The ``owl:imports`` of the object's ``ont_graph`` are followed when the object's ``follow_imports`` is true (the default), with the object's
-        ``imports_loader``. An import that is not a subject of the graph, a built-in ontology or loaded raises ``ExecutionError`` kind ``"import"``,
-        ``error.unresolved`` lists the IRIs.
+        Returns:
+            The ``Result`` of the query."""
+        if isinstance(query, str):
+            return self._query_with(query)
+        return self._star_query(query, "query").query(self)
 
-        The triples of the object's ``ont_graph`` (and of the ontologies its ``owl:imports`` load) are in the query's data: the query reads this
-        graph, the ontology and what the regime entails, as if the ontology had been merged into this graph before the regime was applied,
-        so a pattern can join data with an annotation kept in the ontology (so does every other action, validation included). This graph is
-        not changed. ``infer()`` is different: its result is the closure of the data and leaves the ontology and the imports out. With no
-        regime, no ``ont_graph`` and no followed import, nothing is resolved and the query is the plain one.
+    @staticmethod
+    def _star_query(given: Any, method: str) -> Any:
+        """``given`` as a ``StarQuery``; ``TypeError`` for anything else (a graph's own SPARQL methods take text or a ``StarQuery``)."""
+        from starlayer.sparql.star_query import StarQuery
 
-        An OWL regime that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"`` (the message holds the
-        reasoner's texts), also when the kept copy is used; RDF and RDFS never find an inconsistency.
+        if not isinstance(given, StarQuery):
+            raise TypeError(f"{method}() takes SPARQL text or a StarQuery, not {type(given).__name__}")
+        return given
 
-        ``custom_functions`` maps a function IRI (a ``NamedNode`` or its text) to a Python callable that takes pyoxigraph terms and
-        returns a term or ``None``; the query can then call ``<iri>(?x)``. ``custom_aggregate_functions`` maps an IRI to a factory of
-        objects with ``accumulate(term)`` and ``finish()``. Both are Oxigraph's, passed through for this call only."""
+    def _query_with(self, text: str, initNs: Mapping[str, str] | None = None, initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
+                    base: str | None = None, *, custom_functions: Mapping[Any, Any] | None = None,
+                    custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Result:
+        """The body of ``query()``: text with the per-call parameters (``initNs``, ``initBindings``, ``base``, ``custom_functions``,
+        ``custom_aggregate_functions``) that a ``StarQuery`` carries, run with this graph's own entailment."""
         from starlayer.graph.entailment import star_entailment
 
-        initNs = _one_prefix_argument(initNs, prefixes)
         return self._run_query(text, initNs, initBindings, base, star_entailment.resolve(self._entailment), custom_functions, custom_aggregate_functions)
 
     def _run_query(self, text: Any, initNs: Any, initBindings: Any, base: Any, settings: Any,  # noqa: N803
@@ -1155,7 +1146,7 @@ class _Base:
             copy_needed = True
         target = settings._view_over(self) if copy_needed else self  # this graph's own call: the entailment it holds is this call's, or replaced by it  # the view is this graph itself when nothing is added (a following graph with nothing to load)
         if target is not self:
-            result = target.query(text, initNs=initNs, initBindings=initBindings, base=base,
+            result = target._query_with(text, initNs=initNs, initBindings=initBindings, base=base,
                                   custom_functions=custom_functions, custom_aggregate_functions=custom_aggregate_functions)
             return result._set_query_prefixes(self._query_prefix_layer(text, base, shown)) if isinstance(result, Result) else result
         result = self._with_text_prefixes(text, initNs, base, False, lambda ns: run.query(
@@ -1223,25 +1214,34 @@ class _Base:
             return call({**explicit, **found.to_dict()})
 
     @documented(group="Find and extract", see="03.03")
-    def relevant_subgraph(
-        self, query: str, initBindings: Mapping[Any, Any] | None = None, initNs: Mapping[str, str] | None = None  # noqa: N803
-    ) -> Any:
-        """The triples of this graph that the answer of ``query`` depends on, as a new graph (for a dataset the quads, as a new
-        dataset); the query's prefixes are resolved as for ``query()`` (see ``starlayer.sparql.relevant``)."""
+    def relevant_subgraph(self, query: Any) -> Any:
+        """The triples of this graph that the answer of ``query`` depends on, as a new graph (for a dataset the quads, as a new dataset). ``query`` is the
+        query text or a ``StarQuery`` and nothing else is taken (a second argument or any keyword is a ``TypeError``): the query's prefixes are resolved as
+        for ``query()`` (see ``starlayer.sparql.relevant``), and a ``StarQuery`` brings its ``prefixes`` and ``initBindings``."""
+        if isinstance(query, str):
+            return self._relevant_with(query)
+        given = self._star_query(query, "relevant_subgraph")
+        return self._relevant_with(given.text, given.initBindings, given._prefixes_for(given.prefixes))
+
+    def _relevant_with(self, query: str, initBindings: Mapping[Any, Any] | None = None, initNs: Mapping[str, str] | None = None) -> Any:  # noqa: N803
+        """The body of ``relevant_subgraph()`` with the parameters a ``StarQuery`` carries."""
         from starlayer.sparql.relevant import relevant_subgraph
 
         explicit = explicit_map(initNs)
         return relevant_subgraph(self, query, initBindings, {**explicit, **self._text_prefixes(query, None, explicit).to_dict()})
 
     @documented(group="Query and infer")
-    def check_query(
-        self,
-        text: str,
-        *,
-        custom_functions: Mapping[Any, Any] | None = None,
-        custom_aggregate_functions: Mapping[Any, Any] | None = None,
-    ) -> Any:
-        """``starlayer.sparql.check_query`` for text that will run against this graph or dataset, so its prefixes count as declared."""
+    def check_query(self, query: Any) -> Any:
+        """``starlayer.sparql.check_query`` for the query text that will run against this graph or dataset, so its prefixes count as declared; ``query`` is
+        the text or a ``StarQuery`` and nothing else is taken (a second argument or any keyword is a ``TypeError``). A ``StarQuery`` is checked as its own
+        ``check()`` checks it (its prefixes, ``base`` and functions; the graph's prefixes are not added)."""
+        if isinstance(query, str):
+            return self._check_with(query)
+        return self._star_query(query, "check_query").check()
+
+    def _check_with(self, text: str, *, custom_functions: Mapping[Any, Any] | None = None,
+                    custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Any:
+        """The body of ``check_query()`` for text, with the functions a ``StarQuery`` carries."""
         from starlayer.sparql.check import check_query
 
         return check_query(
@@ -1252,17 +1252,23 @@ class _Base:
         )
 
     @documented(group="Query and infer", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
-    def update(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
-               initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
-               custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None,
-               prefixes: Mapping[str, str] | None = None) -> None:
-        """Run SPARQL Update ``text`` (``custom_functions``, ``custom_aggregate_functions`` and ``prefixes`` as for ``query()``). ``initBindings`` (variable name
-        or ``Variable`` -> term, as for ``query()``) pre-binds variables as a one-row ``VALUES`` joined into the ``WHERE`` of every operation that has one
-        (Oxigraph's update has no such option, so the text is rewritten, ``execution/update_bindings.py``); a blank node value raises ``NotImplementedError``. On a ``StarGraph`` the update stays within
-        its graph: what it leaves unqualified is aimed at the graph (``INSERT DATA`` triples, ``WITH`` / ``USING``, ``CLEAR ALL``) and an update that names another graph
-        raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union`` dataset the ``WHERE`` of an ``INSERT`` /
-        ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see ``run.union_update_text`` for how, and its limits)."""
-        initNs = _one_prefix_argument(initNs, prefixes)
+    def update(self, update: Any) -> None:
+        """Run SPARQL Update on this graph: ``update`` is the update text or a ``StarQuery`` of update text, and nothing else is taken (a second argument or
+        any keyword is a ``TypeError``). A ``StarQuery`` is run as ``update.update(graph)`` runs it, with its ``prefixes``, ``base``, ``initBindings`` and
+        functions. ``initBindings`` pre-binds variables as a one-row ``VALUES`` joined into the ``WHERE`` of every operation that has one (Oxigraph's update has
+        no such option, so the text is rewritten, ``execution/update_bindings.py``); a blank node value raises ``NotImplementedError``. On a ``StarGraph`` the
+        update stays within its graph: what it leaves unqualified is aimed at the graph (``INSERT DATA`` triples, ``WITH`` / ``USING``, ``CLEAR ALL``) and an
+        update that names another graph raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union``
+        dataset the ``WHERE`` of an ``INSERT`` / ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see
+        ``run.union_update_text`` for how, and its limits)."""
+        if isinstance(update, str):
+            return self._update_with(update)
+        return self._star_query(update, "update").update(self)
+
+    def _update_with(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
+                     initBindings: Mapping[Any, Any] | None = None,  # noqa: N803
+                     custom_functions: Mapping[Any, Any] | None = None, custom_aggregate_functions: Mapping[Any, Any] | None = None) -> None:
+        """The body of ``update()`` with the parameters a ``StarQuery`` carries."""
         try:
             self._with_text_prefixes(text, initNs, base, True, lambda ns: run.update(
                 self.store, text, prefixes=None, init_ns=ns, base=base, union=self._union,

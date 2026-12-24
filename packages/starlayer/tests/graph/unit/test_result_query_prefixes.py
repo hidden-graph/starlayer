@@ -8,6 +8,7 @@ import json
 import pytest
 from starlayer.graph import DEFAULT_PREFIX_SET, StarGraph
 from starlayer.graph.qnames import JsonTerms, writing_prefixes
+from starlayer.sparql import StarQuery
 
 PEOPLE = "http://example.org/people/"
 OTHER = "http://other.example/"
@@ -43,10 +44,10 @@ class TestTheQueryLayer:
         assert column(people().query(SELECT)) == [f"<{PEOPLE}bob>"]
 
     def test_initns_abbreviates(self):
-        assert column(people().query(SELECT, initNs={"p": PEOPLE})) == ["p:bob"]
+        assert column(people().query(StarQuery(SELECT, prefixes={"p": PEOPLE}))) == ["p:bob"]
 
     def test_the_text_and_initns_are_both_in_the_layer(self):
-        result = people().query(f"PREFIX p: <{PEOPLE}> SELECT ?s ?o WHERE {{ ?s ?p ?o }}", initNs={"q": OTHER})
+        result = people().query(StarQuery(f"PREFIX p: <{PEOPLE}> SELECT ?s ?o WHERE {{ ?s ?p ?o }}", prefixes={"q": OTHER}))
         assert result.to_table().splitlines()[2] == "p:bob  q:al"
 
     def test_csv_and_json_use_it_and_a_row_too(self):
@@ -124,7 +125,7 @@ class TestOrderAndConflicts:
         assert column(g.query(f"PREFIX p: <{PEOPLE}> {SELECT}")) == ["long:ob"]
 
     def test_text_prefix_beats_initns_for_one_name(self):
-        result = people().query(f"PREFIX p: <{PEOPLE}> {SELECT}", initNs={"p": OTHER})
+        result = people().query(StarQuery(f"PREFIX p: <{PEOPLE}> {SELECT}", prefixes={"p": OTHER}))
         assert column(result) == ["p:bob"]
 
     def test_no_query_prefixes_and_no_defaults_is_the_graphs_alone(self):
@@ -168,7 +169,7 @@ class TestTheWriterHelper:
 class TestTheSnapshot:
     def test_the_result_keeps_the_prefixes_it_ran_with(self):
         initns = {"p": PEOPLE}
-        result = people().query(SELECT, initNs=initns)
+        result = people().query(StarQuery(SELECT, prefixes=initns))
         initns["p"] = OTHER
         initns["q"] = PEOPLE
         assert column(result) == ["p:bob"]
@@ -189,7 +190,7 @@ class TestConstructGraph:
 
     def test_initns_is_carried_and_the_graphs_name_wins_a_conflict(self):
         g = people({"p": OTHER, "keep": "http://keep.example/"})
-        result = g.query(self.CONSTRUCT, initNs={"p": PEOPLE, "q": "http://q.example/"})
+        result = g.query(StarQuery(self.CONSTRUCT, prefixes={"p": PEOPLE, "q": "http://q.example/"}))
         assert result.graph.prefixes == {"p": OTHER, "keep": "http://keep.example/", "q": "http://q.example/"}
         assert "p:al" in result.graph.serialize()
         assert g.prefixes == {"p": OTHER, "keep": "http://keep.example/"}

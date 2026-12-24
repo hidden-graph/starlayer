@@ -8,6 +8,7 @@ import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import StarDataset, StarGraph  # noqa: F401
 from starlayer.shacl import derive_shape
+from starlayer.sparql import StarQuery
 
 N = ox.NamedNode
 
@@ -110,20 +111,20 @@ def _bgraph():
 
 @pytest.mark.parametrize("var", ["count", "min", "max", "sum", "sample"])
 def test_blank_binding_variable_named_like_aggregate(var):
-    rows = list(_bgraph().query(f"SELECT ?{var} WHERE {{ ?x <http://ex/p> ?{var} }}", initBindings={"x": B}))
+    rows = list(_bgraph().query(StarQuery(f"SELECT ?{var} WHERE {{ ?x <http://ex/p> ?{var} }}", initBindings={"x": B})))
     assert len(rows) == 1
 
 
 def test_blank_binding_prefix_named_select():
     q = "PREFIX select: <http://ex/> SELECT ?v WHERE { ?x select:p ?v }"
-    assert len(list(_bgraph().query(q, initBindings={"x": B}))) == 1
+    assert len(list(_bgraph().query(StarQuery(q, initBindings={"x": B})))) == 1
 
 
 def test_blank_binding_select_star_unmentioned_variable():
     g = StarGraph()
     g.add((ex("a"), ex("p"), ex("b")))
     q = "SELECT * WHERE { ?s ?p ?o }"
-    assert len(list(g.query(q, initBindings={"unused": ox.BlankNode("x")}))) == 1
+    assert len(list(g.query(StarQuery(q, initBindings={"unused": ox.BlankNode("x")})))) == 1
 
 
 # ---- Result.type of DESCRIBE with a '#' in a PREFIX IRI ----------------------------------------------------------------

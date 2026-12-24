@@ -8,6 +8,7 @@ import pytest
 
 from starlayer import StarDataset, StarGraph, StarPrefixSet
 from starlayer.errors import ExecutionError, FormatError
+from starlayer.sparql import StarQuery
 from starlayer.graph import DEFAULT_PREFIX_SET, Namespace
 
 EX = "http://example.org/"
@@ -404,7 +405,7 @@ def test_reads_through_the_view_work_and_follow_the_set_live():
     mine["live"] = EX + "live/"
     assert view["live"] == EX + "live/" and view.header() == mine.header() and "a:x" in g.serialize(format="turtle")
     assert isinstance(view.copy(), StarPrefixSet) and not view.copy().readonly and view.merged({"z": EX}).get("z") == EX
-    assert StarGraph().query("SELECT * WHERE {}", initNs=view) is not None  # a view is a Mapping, so it works as initNs
+    assert StarGraph().query(StarQuery("SELECT * WHERE {}", prefixes=view)) is not None  # a view is a Mapping, so it works as initNs
 
 
 def test_readonly_is_false_on_a_set_and_true_on_the_view():
@@ -545,7 +546,7 @@ def test_pickle_writes_plain_bindings_and_an_unpickled_object_is_internal():
 def test_a_prefix_set_works_as_init_ns_and_a_dict_is_still_accepted_when_the_graph_is_made():
     g = StarGraph()
     g.add((A, P, B))
-    assert len(list(g.query("SELECT ?s WHERE { ?s ex:p ex:b }", initNs=StarPrefixSet({"ex": EX})))) == 1
+    assert len(list(g.query(StarQuery("SELECT ?s WHERE { ?s ex:p ex:b }", prefixes=StarPrefixSet({"ex": EX}))))) == 1
     assert isinstance(StarGraph(prefixes={"a": EX}).prefixes, StarPrefixSet)
     assert isinstance(StarDataset(prefixes={"a": EX}).prefixes, StarPrefixSet)
 
