@@ -215,7 +215,7 @@ def test_infer_and_apply_rules_read_the_copy_but_never_return_imported_triples()
     delta = set(entail(g, ENTAILMENT.RDFS).infer(mode="delta").triples((None, None, None)))
     assert (n("ghost"), RDF_TYPE, n("Marker")) not in delta
     rules = StarRuleSet("RULE { ?x <http://example.org/seen> ?x } WHERE { ?x a <http://example.org/Marker> }")
-    out = set(g.apply_rules(rules, mode="full").triples((None, None, None)))
+    out = set((g + rules.apply_rules(data_graph=g)).triples((None, None, None)))
     assert (n("ghost"), n("seen"), n("ghost")) in out and (n("ghost"), RDF_TYPE, n("Marker")) not in out
 
 

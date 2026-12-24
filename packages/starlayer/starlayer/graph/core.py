@@ -325,14 +325,6 @@ class _Base:
         from starlayer.graph.entailment import infer as m
         return m.infer(self, self._entailment, mode=mode)
 
-    @documented(group="Query and infer", see="02.06")
-    def apply_rules(self, rules: Any, *, mode: str = "full") -> Any:
-        """Runs a ``StarRuleSet`` on this graph: ``"delta"`` returns a new graph of the derived triples alone, ``"full"`` (the default)
-        one of this graph's triples and the derived ones. The rules run on what this graph's held ``entailment`` makes of it (see ``entailment``), with the rule set's own ``entailment`` applied over that. The regime closure is
-        taken once, before the rules, and is in no result; neither are the imports of a graph that follows them (the rules read them). A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
-        from starlayer.graph.entailment import infer as m
-        return m.apply_rules(self, rules, mode=mode)
-
     @documented(group="Imports")
     def owl_imports(self) -> tuple[Any, ...]:
         """The objects of this graph's own ``owl:imports`` triples, without resolving any."""

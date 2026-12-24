@@ -284,17 +284,3 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full") -> Any:
     result = _new_result(g)
     result.extend(list(g.triples()) + list(delta) if mode == "full" else delta)
     return result
-
-
-def apply_rules(g: Any, rules: Any, *, mode: str = "full") -> Any:
-    """What ``rules.apply_rules(data_graph=g)`` derives, returned as ``infer()`` returns a closure (``mode`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; the rules run on what ``g``'s held entailment makes of ``g``."""
-    from starlayer.sparql import StarRuleSet
-
-    if not isinstance(rules, StarRuleSet):
-        raise TypeError(f"apply_rules() takes a StarRuleSet, not {type(rules).__name__}.")
-    if mode not in VALID_INFER_RETURN_MODES:
-        raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
-    derived = list(rules.apply_rules(data_graph=g).triples())
-    result = _new_result(g)
-    result.extend(list(g.triples()) + derived if mode == "full" else derived)
-    return result
