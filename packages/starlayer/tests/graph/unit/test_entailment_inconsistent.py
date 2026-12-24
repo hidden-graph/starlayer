@@ -73,11 +73,11 @@ class TestOwlRl:
         with raises_kind("inconsistent"):
             list(StarQuery(_Q, entailment=RL).query(_g()))
 
-    def test_in_place_infer_leaves_the_graph_unchanged(self):
+    def test_a_delta_infer_raises_and_the_graph_is_unchanged(self):
         g = _g()
         before = len(g)
         with raises_kind("inconsistent"):
-            entail(g, RL).infer(mode="in-place")
+            g.extend(entail(g, RL).infer(mode="delta"))
         assert len(g) == before
 
     def test_a_consistent_graph_works(self):

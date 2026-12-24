@@ -75,7 +75,7 @@ def test_infer_uses_the_native_closure_in_every_mode_and_for_rdf_plus_rdfs(monke
     combined = entail(g, [ENTAILMENT.RDF, ENTAILMENT.RDFS]).infer(mode="delta")
     assert set(delta.triples()) <= set(combined.triples())
     n = len(g)
-    entail(g, ENTAILMENT.RDFS).infer(mode="in-place")
+    g.extend(entail(g, ENTAILMENT.RDFS).infer(mode="delta"))
     assert len(g) == n + len(delta)
 
 
@@ -101,11 +101,10 @@ def test_infer_with_no_entailment_names_no_regime_in_every_mode():
     full = g.infer()
     assert full is not g and set(full.triples()) == before
     assert len(g.infer(mode="delta")) == 0
-    assert g.infer(mode="in-place") is g and set(g.triples()) == before
-    target = StarGraph()
-    assert g.infer(mode="delta", target_graph=target) is target and len(target) == 0
-    with pytest.raises(ValueError, match="in-place"):
-        g.infer(mode="in-place", target_graph=StarGraph())
+    assert set(g.triples()) == before
+    for refused in ({"mode": "in-place"}, {"mode": "bogus"}):
+        with pytest.raises(ValueError, match="mode must be one of"):
+            g.infer(**refused)
     with pytest.raises(TypeError, match="target_graph"):
-        g.infer(target_graph=object())
+        g.infer(target_graph=StarGraph())
     assert len(entail(g, ENTAILMENT.RDFS).infer(mode="delta")) > 0  # a named regime still entails

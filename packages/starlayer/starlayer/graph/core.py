@@ -314,24 +314,24 @@ class _Base:
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
     @documented(group="Query and infer", see="02.06", example=_examples.INFER)
-    def infer(self, *, mode: str = "full", target_graph: Any = None) -> Any:
-        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure of what this graph's ``entailment`` entails, as a new graph, or
-        added to this one with ``mode="in-place"``. The entailment is the graph's own property and a call takes none (a regime or ``entailment=`` is a
-        ``TypeError``): to see another transformation of the same data, make a view with ``stored()`` and set its ``entailment``. A graph that holds no
-        entailment entails nothing ("full" returns a new graph equal to this one, "delta" an empty graph, "in-place" this graph unchanged). With
+    def infer(self, *, mode: str = "full") -> Any:
+        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure of what this graph's ``entailment`` entails, as a new graph (``mode="full"``,
+        the default: this graph's triples and the entailed ones) or only the entailed triples that are not in this graph (``mode="delta"``); any other
+        mode is a ``ValueError``. There is no in-place mode: ``g.extend(g.infer(mode="delta"))`` adds them. The entailment is the graph's own property and a
+        call takes none (a regime or ``entailment=`` is a ``TypeError``): to see another transformation of the same data, make a view with ``stored()`` and set its
+        ``entailment``. A graph that holds no entailment entails nothing ("full" returns a new graph equal to this one, "delta" an empty graph). With
         ``follow_imports`` true the closure is computed over the graph and its resolved imports, and the result still holds only this graph's triples and
         what is entailed that is not in the base (no imported triple, no ontology triple); with it false no import of this graph is read."""
         from starlayer.graph.entailment import infer as m
-        return m.infer(self, self._entailment, mode=mode, target_graph=target_graph)
+        return m.infer(self, self._entailment, mode=mode)
 
     @documented(group="Query and infer", see="02.06")
-    def apply_rules(self, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
+    def apply_rules(self, rules: Any, *, mode: str = "full") -> Any:
         """Runs a ``StarRuleSet`` on this graph: ``"delta"`` returns a new graph of the derived triples alone, ``"full"`` (the default)
-        one of this graph's triples and the derived ones, ``"in-place"`` adds them to this graph and returns it; ``target_graph`` is meaningless
-        with ``"in-place"``. The rules run on what this graph's held ``entailment`` makes of it (see ``entailment``), with the rule set's own ``entailment`` applied over that. The regime closure is
+        one of this graph's triples and the derived ones. The rules run on what this graph's held ``entailment`` makes of it (see ``entailment``), with the rule set's own ``entailment`` applied over that. The regime closure is
         taken once, before the rules, and is in no result; neither are the imports of a graph that follows them (the rules read them). A ``rules`` that is not a ``StarRuleSet`` is a ``TypeError``."""
         from starlayer.graph.entailment import infer as m
-        return m.apply_rules(self, rules, mode=mode, target_graph=target_graph)
+        return m.apply_rules(self, rules, mode=mode)
 
     @documented(group="Imports")
     def owl_imports(self) -> tuple[Any, ...]:

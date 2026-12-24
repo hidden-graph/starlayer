@@ -25,7 +25,7 @@ from starlayer.graph.entailment import (
 )
 from starlayer.graph.entailment.rdfs_closure import rdfs_delta
 
-VALID_INFER_RETURN_MODES = frozenset({"full", "delta", "in-place"})
+VALID_INFER_RETURN_MODES = frozenset({"full", "delta"})
 #: where owlrl's error nodes live, and the one ``OWL-Direct`` adds in its place when it reports an inconsistency
 ERR_NS = "http://www.daml.org/2002/03/agents/agent-ont#"
 _ERR_MESSAGE = ox.NamedNode(ERR_NS + "ErrorMessage")
@@ -230,15 +230,14 @@ def _new_result(g: Any) -> Any:
     return result
 
 
-def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: Any = None) -> Any:
+def infer(g: Any, entailment: Any = None, *, mode: str = "full") -> Any:
     """Materialize an RDFS / RDF / OWL-RL / OWL-DL entailment closure. See ``StarGraph.infer`` for the contract.
 
-    ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples,
-    "in-place" adds the new triples to ``g`` and returns it. ``entailment=None`` (the default) names no regime, so
-    nothing is entailed: "full" returns a new graph equal to ``g``, "delta" an empty graph, "in-place" returns ``g`` unchanged (no import
-    is read). ``entailment`` is otherwise a ``StarEntailment`` or the shorthand for one with no other
-    setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them (``star_entailment.resolve``). ``target_graph`` must be an
-    ``StarGraph`` / ``StarDataset``.
+    ``mode`` "full" returns a new graph with the originals plus the entailed triples, "delta" one with only the new triples (there is no
+    in-place mode: ``g.extend(infer(g, e, mode="delta"))`` adds them). ``entailment=None`` (the default) names no regime, so
+    nothing is entailed: "full" returns a new graph equal to ``g``, "delta" an empty graph (no import is read). ``entailment`` is otherwise a
+    ``StarEntailment`` or the shorthand for one with no other setting, a regime IRI (``NamedNode`` or ``str``) or an iterable of them
+    (``star_entailment.resolve``).
 
     Every other setting is the object's. The base graph is ``g`` as it reads itself: with ``g.follow_imports`` true, ``g`` plus the triples its
     ``owl:imports`` closure loads (loaded with ``g``'s own ``imports_loader``; every import must be resolved or the call raises ``ExecutionError``
@@ -259,17 +258,10 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
     if entailment is None:
-        if target_graph is not None and mode == "in-place":
-            raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
-        if mode == "in-place":
-            return g
-        if target_graph is None:
-            target_graph = _new_result(g)
-        elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
-            raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
+        result = _new_result(g)
         if mode == "full":
-            target_graph.extend(list(g.triples()))
-        return target_graph
+            result.extend(list(g.triples()))
+        return result
     from starlayer.graph.entailment import star_entailment
 
     settings = star_entailment.resolve(entailment)
@@ -287,41 +279,22 @@ def infer(g: Any, entailment: Any = None, *, mode: str = "full", target_graph: A
 
     base, ont_imported = base_and_ontology(g, ont_graph, settings.imports_loader, settings.follow_imports)  # every import, before any reasoning
     reasoned = _reasoned(base, ont_graph, ont_imported)
-    if mode == "in-place":
-        if target_graph is not None:
-            raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
-        delta = _delta_for(reasoned, regimes, engine, timeout)
-        _check_delta(delta, regimes, engine)
-        g.extend(delta)
-        return g
-    if target_graph is None:
-        target_graph = _new_result(g)
-    elif not hasattr(target_graph, "extend") or not hasattr(target_graph, "store"):
-        raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     delta = _delta_for(reasoned, regimes, engine, timeout)
     _check_delta(delta, regimes, engine)
-    target_graph.extend(list(g.triples()) + list(delta) if mode == "full" else delta)
-    return target_graph
+    result = _new_result(g)
+    result.extend(list(g.triples()) + list(delta) if mode == "full" else delta)
+    return result
 
 
-def apply_rules(g: Any, rules: Any, *, mode: str = "full", target_graph: Any = None) -> Any:
-    """What ``rules.apply_rules(data_graph=g)`` derives, returned as ``infer()`` returns a closure
-    (``mode`` and ``target_graph`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; the rules run on what ``g``'s held entailment makes of ``g``."""
+def apply_rules(g: Any, rules: Any, *, mode: str = "full") -> Any:
+    """What ``rules.apply_rules(data_graph=g)`` derives, returned as ``infer()`` returns a closure (``mode`` as there). The rule set's own ``entailment`` is what it ran on and is in no result; the rules run on what ``g``'s held entailment makes of ``g``."""
     from starlayer.sparql import StarRuleSet
 
     if not isinstance(rules, StarRuleSet):
         raise TypeError(f"apply_rules() takes a StarRuleSet, not {type(rules).__name__}.")
     if mode not in VALID_INFER_RETURN_MODES:
         raise ValueError(f"mode must be one of {sorted(VALID_INFER_RETURN_MODES)}, got {mode!r}")
-    if mode == "in-place" and target_graph is not None:
-        raise ValueError("target_graph is meaningless with mode='in-place' - it mutates self directly.")
-    if target_graph is not None and not (hasattr(target_graph, "extend") and hasattr(target_graph, "store")):
-        raise TypeError(f"infer() target_graph must be a StarGraph or StarDataset, not {type(target_graph).__name__}.")
     derived = list(rules.apply_rules(data_graph=g).triples())
-    if mode == "in-place":
-        g.extend(derived)
-        return g
-    if target_graph is None:
-        target_graph = _new_result(g)
-    target_graph.extend(list(g.triples()) + derived if mode == "full" else derived)
-    return target_graph
+    result = _new_result(g)
+    result.extend(list(g.triples()) + derived if mode == "full" else derived)
+    return result

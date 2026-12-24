@@ -117,6 +117,20 @@ def test_a_graph_and_a_dataset_refuse_an_entailment_on_infer_and_query(make):
 
 
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_infer_has_two_modes_and_no_target_graph(make):
+    g = make(entailment=RDFS)
+    g.add((n("Dog"), SUB, n("Animal")))
+    g.add((n("rex"), TYPE, n("Dog")))
+    assert len(g.infer()) > len(g) and len(g.infer(mode="delta")) > 0
+    with pytest.raises(ValueError, match="mode must be one of"):
+        g.infer(mode="in-place")
+    with pytest.raises(TypeError, match="target_graph"):
+        g.infer(target_graph=make())
+    g.extend(g.infer(mode="delta"))  # the in-place form
+    assert (n("rex"), TYPE, n("Animal")) in set(g.triples())
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_two_stored_views_with_different_entailments_give_two_closures_and_follow_the_store(make):
     g = make()
     g.add((n("Dog"), SUB, n("Animal")))
@@ -136,16 +150,18 @@ def test_two_stored_views_with_different_entailments_give_two_closures_and_follo
 def test_infer_with_no_held_entailment_is_no_regime():
     g = animals()
     assert len(g.infer()) == len(g) and len(g.infer(mode="delta")) == 0
-    assert g.infer(mode="in-place") is g
+    with pytest.raises(ValueError, match="mode must be one of"):
+        g.infer(mode="in-place")
 
 
-def test_infer_held_entailment_dataset_and_in_place():
+def test_infer_held_entailment_dataset_and_delta_extend():
     d = StarDataset(entailment=RDFS)
     d.add((n("Dog"), SUB, n("Animal")))
     d.add((n("rex"), TYPE, n("Dog")))
     assert has_rex_animal(d.infer())
     g = animals(entailment=RDFS)
-    assert g.infer(mode="in-place") is g and has_rex_animal(g)
+    g.extend(g.infer(mode="delta"))
+    assert has_rex_animal(g)
 
 
 # --- nothing else reads it ----------------------------------------------------------------------------------------
@@ -297,18 +313,17 @@ def test_rules_modes_without_a_regime():
     assert set(g.apply_rules(r, mode="delta").triples()) == {MANAGER}
     full = g.apply_rules(r)
     assert set(full.triples()) == before | {MANAGER} and full is not g and set(g.triples()) == before
-    assert g.apply_rules(r, mode="in-place") is g and set(g.triples()) == before | {MANAGER}
+    g.extend(g.apply_rules(r, mode="delta"))
+    assert set(g.triples()) == before | {MANAGER}
 
 
 def test_rules_target_graph_and_its_checks():
     g = staff_graph()
     r = StarRuleSet(LEADS)
-    t = StarGraph()
-    assert g.apply_rules(r, mode="delta", target_graph=t) is t and set(t.triples()) == {MANAGER}
-    with pytest.raises(ValueError):
-        g.apply_rules(r, mode="in-place", target_graph=StarGraph())
     with pytest.raises(TypeError):
-        g.apply_rules(r, target_graph=object())
+        g.apply_rules(r, target_graph=StarGraph())
+    with pytest.raises(ValueError):
+        g.apply_rules(r, mode="in-place")
     with pytest.raises(ValueError):
         g.apply_rules(r, mode="sideways")
 
@@ -320,7 +335,8 @@ def test_rules_with_a_bound_regime_do_not_return_the_closure():
     assert set(g.apply_rules(r, mode="delta").triples()) == {IS_STAFF}
     assert set(g.apply_rules(r).triples()) == set(g.triples()) | {IS_STAFF}  # none of the RDFS closure
     before = set(g.triples())
-    assert g.apply_rules(r, mode="in-place") is g and set(g.triples()) == before | {IS_STAFF}
+    g.extend(g.apply_rules(r, mode="delta"))
+    assert set(g.triples()) == before | {IS_STAFF}
 
 
 def test_rules_closure_is_applied_once_before_the_rules():
@@ -342,7 +358,8 @@ def test_rules_on_a_dataset():
     d.add((n("bob"), n("leads"), n("team1")))
     out = d.apply_rules(StarRuleSet(LEADS), mode="delta")
     assert MANAGER in set(out.triples())
-    assert d.apply_rules(StarRuleSet(LEADS), mode="in-place") is d and MANAGER in set(d.triples())
+    d.extend(d.apply_rules(StarRuleSet(LEADS), mode="delta"))
+    assert MANAGER in set(d.triples())
 
 
 def test_apply_rules_type_error():

@@ -70,7 +70,7 @@ def test_hermit_full_keeps_blank_nodes_and_triple_terms():  # bugs 1, 5, 6, 9
 def test_hermit_in_place_does_not_clone_blank_nodes():  # bug 5
     g = _g(":A a owl:Class . :q a owl:ObjectProperty . :x a :A ; :q _:n . _:n a :A .")
     n0 = len(_bnodes(g))
-    entail(g, StarEntailment(DIRECT, engine="hermit")).infer(mode="in-place")
+    g.extend(entail(g, StarEntailment(DIRECT, engine="hermit")).infer(mode="delta"))
     assert len(_bnodes(g)) == n0
     assert len(list(g.triples((_N("x"), _N("q"), None)))) == 1
 
@@ -82,7 +82,7 @@ def test_hermit_in_place_adds_no_triple_term_fragment():  # bug 6
     g.add((_N("x"), ox.NamedNode(RDF + "type"), _N("A")))
     g.add((_N("r"), ox.NamedNode(RDF + "reifies"), ox.Triple(_N("x"), _N("q"), _N("y"))))
     n = len(g)
-    entail(g, StarEntailment(DIRECT, engine="hermit")).infer(mode="in-place")
+    g.extend(entail(g, StarEntailment(DIRECT, engine="hermit")).infer(mode="delta"))
     assert not [t for t in g.triples() if "canon-tt" in t[1].value]
     assert len(_bnodes(g)) == 0
     assert len(g) >= n

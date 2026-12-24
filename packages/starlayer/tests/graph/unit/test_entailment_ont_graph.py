@@ -48,8 +48,8 @@ def test_infer_delta_and_in_place_modes_take_the_ontology_graph_too():
     delta = entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY))).infer(mode="delta")
     assert has(delta, *ALICE_EMPLOYEE) and not holds_ontology(delta)
     view = entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=graph(ONTOLOGY)))
-    same = view.infer(mode="in-place")
-    assert same is view and has(data, *ALICE_EMPLOYEE) and not holds_ontology(data)
+    data.extend(view.infer(mode="delta"))
+    assert has(data, *ALICE_EMPLOYEE) and not holds_ontology(data)
 
 
 def test_infer_takes_an_iterable_of_triples_as_the_ontology():

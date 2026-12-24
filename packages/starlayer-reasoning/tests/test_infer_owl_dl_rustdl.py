@@ -200,8 +200,7 @@ class TestOwlDlRustdlModes:
             ex:alice a ex:Manager .
         """, format="turtle")
         view = entail(g, StarEntailment(ENTAILMENT["OWL-Direct"], engine="rustdl"))
-        result = view.infer(mode="in-place")
-        assert result is view
+        g.extend(view.infer(mode="delta"))
         assert (EX.alice, RDF.type, EX.Employee) in g
 
 

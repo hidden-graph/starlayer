@@ -168,8 +168,7 @@ class TestOwlDlModes:
             ex:alice a ex:Manager .
         """, format="turtle")
         view = entail(g, ENTAILMENT['OWL-Direct'])
-        result = view.infer(mode="in-place")
-        assert result is view
+        g.extend(view.infer(mode="delta"))
         assert (EX.alice, RDF.type, EX.Employee) in g
 
 

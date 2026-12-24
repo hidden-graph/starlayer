@@ -87,21 +87,9 @@ class TestInferRdfs:
         assert closed is not g
         assert isinstance(closed, StarGraph)
 
-    def test_target_graph_receives_entailed_triples_without_being_cleared(self) -> None:
-        g = _rdfs_graph()
-        target = StarGraph()
-        target.bind("ex", EX)
-        target.add((EX.someone, EX.marker, EX.value))
-
-        result = entail(g, ENTAILMENT.RDFS).infer(target_graph=target)
-
-        assert result is target
-        assert (EX.someone, EX.marker, EX.value) in result
-        assert (EX.fido, RDF.type, EX.Animal) in result
-
-    def test_target_graph_must_be_a_starlayergraph(self) -> None:
-        with pytest.raises(TypeError, match="StarGraph"):
-            entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(target_graph=Graph())
+    def test_target_graph_is_gone(self) -> None:
+        with pytest.raises(TypeError, match="target_graph"):
+            entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(target_graph=StarGraph())
 
     def test_unsupported_entailment_raises(self) -> None:
         with pytest.raises(ExecutionError, match="bogus") as info:
@@ -185,10 +173,8 @@ class TestInferRdf:
         g.bind("ex", EX)
         g.add((EX.alice, EX.knows, EX.bob))
 
-        view = entail(g, ENTAILMENT.RDF)
-        result = view.infer(mode="in-place")
+        g.extend(entail(g, ENTAILMENT.RDF).infer(mode="delta"))
 
-        assert result is view
         assert (EX.knows, RDF.type, RDF.Property) in g
 
 
@@ -245,16 +231,9 @@ class TestInferDelta:
 
         assert set(closure) == {tuple(foreign_to_engine(term) for term in t) for t in original_decomposed} | set(delta)
 
-    def test_target_graph_receives_only_delta_without_being_cleared(self) -> None:
-        g = _rdfs_graph()
-        target = StarGraph()
-        target.bind("ex", EX)
-        target.add((EX.someone, EX.marker, EX.value))
+    def test_delta_has_only_the_entailed_triples(self) -> None:
+        result = entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(mode="delta")
 
-        result = entail(g, ENTAILMENT.RDFS).infer(mode="delta", target_graph=target)
-
-        assert result is target
-        assert (EX.someone, EX.marker, EX.value) in result
         assert (EX.fido, RDF.type, EX.Animal) in result
         assert (EX.Dog, RDFS.subClassOf, EX.Animal) not in result
 
@@ -496,18 +475,14 @@ class TestInferInPlace:
         g = _rdfs_graph()
         before = len(g)
 
-        view = entail(g, ENTAILMENT.RDFS)
-        result = view.infer(mode="in-place")
+        g.extend(entail(g, ENTAILMENT.RDFS).infer(mode="delta"))
 
-        assert result is view
         assert len(g) > before
         assert (EX.fido, RDF.type, EX.Animal) in g
 
-    def test_target_graph_with_in_place_raises(self) -> None:
-        g = _rdfs_graph()
-        target = StarGraph()
-        with pytest.raises(ValueError, match="target_graph"):
-            entail(g, ENTAILMENT.RDFS).infer(mode="in-place", target_graph=target)
+    def test_the_in_place_mode_is_gone(self) -> None:
+        with pytest.raises(ValueError, match="mode must be one of"):
+            entail(_rdfs_graph(), ENTAILMENT.RDFS).infer(mode="in-place")
 
 
     def test_triple_term_bearing_self_preserves_the_real_triple_term(self) -> None:
@@ -515,10 +490,8 @@ class TestInferInPlace:
         tt = ox.Triple(EX.alice, EX.knows, EX.bob)
         g.add((EX.claim, REIFIES, tt))
 
-        view = entail(g, ENTAILMENT.RDFS)
-        result = view.infer(mode="in-place")
+        g.extend(entail(g, ENTAILMENT.RDFS).infer(mode="delta"))
 
-        assert result is view
         assert (EX.claim, REIFIES, tt) in g
         assert (EX.fido, RDF.type, EX.Animal) in g
 
@@ -528,10 +501,10 @@ class TestInferInPlace:
         original = set(g_delta_source)
         delta = entail(g_delta_source, ENTAILMENT.RDFS).infer(mode="delta")
 
-        entail(g_in_place, ENTAILMENT.RDFS).infer(mode="in-place")
+        g_in_place.extend(entail(g_in_place, ENTAILMENT.RDFS).infer(mode="delta"))
 
         assert set(g_in_place) == original | set(delta)
 
     def test_unsupported_entailment_still_raises(self) -> None:
         with pytest.raises(ExecutionError, match="bogus"):
-            entail(_rdfs_graph(), "bogus").infer(mode="in-place")
+            entail(_rdfs_graph(), "bogus").infer(mode="delta")
