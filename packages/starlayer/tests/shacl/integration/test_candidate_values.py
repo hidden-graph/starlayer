@@ -148,9 +148,9 @@ def test_an_rdflib_graph_is_refused():
 def test_the_method_form_matches_the_function_and_uses_the_constructor_default():
     shapes = g(SHAPES + "ex:Dog rdfs:subClassOf ex:Animal .")
     data = g(DATA.replace("ex:Dog rdfs:subClassOf ex:Animal .", ""))
-    assert StarShaclProcessor(shacl_graph=shapes, data_graph=data).candidate_values(EX.PetShape) == candidate_values(shapes, EX.PetShape, data)
-    on = StarShaclProcessor(shacl_graph=shapes, data_graph=data, subclass_of_in_shapes_graph=True)
-    assert on.candidate_values(EX.PetShape) == candidate_values(shapes, EX.PetShape, data, subclass_of_in_shapes_graph=True)
-    assert EX.Rex in on.candidate_values(EX.PetShape).values
-    assert EX.Rex not in on.candidate_values(EX.PetShape, subclass_of_in_shapes_graph=False).values
-    assert on.candidate_values(EX.PetShape, only_valid=True, focus=EX.Ann).values == (EX.Happy, EX.Rex)
+    assert StarShaclProcessor(shacl_graph=shapes).candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data)
+    on = StarShaclProcessor(shacl_graph=shapes, subclass_of_in_shapes_graph=True)
+    assert on.candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data, subclass_of_in_shapes_graph=True)
+    assert EX.Rex in on.candidate_values(EX.PetShape, data_graph=data).values
+    assert EX.Rex not in on.candidate_values(EX.PetShape, subclass_of_in_shapes_graph=False, data_graph=data).values
+    assert on.candidate_values(EX.PetShape, only_valid=True, focus=EX.Ann, data_graph=data).values == (EX.Happy, EX.Rex)

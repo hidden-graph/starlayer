@@ -44,7 +44,7 @@ def test_a_str_and_a_star_query_give_the_same_answers(make):
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_a_star_query_brings_its_own_settings_and_the_graph_called_is_the_target(make):
     g, other = _g(make), make()
-    sq = StarQuery(f"SELECT ?o WHERE {{ ?s <{EX}p> ?o }}", initBindings={"s": ox.NamedNode(EX + "a")}, data_graph=other)
+    sq = StarQuery(f"SELECT ?o WHERE {{ ?s <{EX}p> ?o }}", initBindings={"s": ox.NamedNode(EX + "a")})
     assert _values(g.query(sq)) == [EX + "b"]  # the graph called, not the query's own data_graph
     assert _values(g.query(sq.copy(initBindings={"s": ox.NamedNode(EX + "c")}))) == [EX + "d"]
     assert _values(sq.copy(initBindings={"s": ox.NamedNode(EX + "c")}).query(g)) == [EX + "d"]

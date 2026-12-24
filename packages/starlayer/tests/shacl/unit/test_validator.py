@@ -496,33 +496,36 @@ class TestBoundDataGraphAndEntailment:
         return g
 
     def test_validate_uses_bound_data_graph_when_omitted(self) -> None:
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
-        assert schema.validate().conforms is True
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
+        assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
 
     def test_target_nodes_uses_bound_data_graph_when_omitted(self) -> None:
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
-        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
+        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape, data_graph=dataset_of([self._data(name_present=True)]))) == (EX.alice,)
 
     def test_per_call_data_graph_overrides_the_bound_default(self) -> None:
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
         assert schema.validate(self._data(name_present=False)).conforms is False
         # the bound default is untouched - a later call with no argument
         # still uses it, not whatever was last passed explicitly.
-        assert schema.validate().conforms is True
+        assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
 
     def test_multiple_methods_share_one_bound_data_graph(self) -> None:
         """The motivating use case: construct once, call several
         different processing methods, none of them repeating data_graph."""
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
-        assert schema.validate().conforms is True
-        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
-        assert schema.evaluate() is not None
-        assert len(schema.apply_rules().inferred_graph) == 0  # these shapes hold no rules
-
-    def test_no_data_graph_anywhere_raises_a_clear_error(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes())
-        with pytest.raises(ValueError, match="No data_graph given"):
+        assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
+        assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape, data_graph=dataset_of([self._data(name_present=True)]))) == (EX.alice,)
+        assert schema.evaluate(dataset_of([self._data(name_present=True)])) is not None
+        assert len(schema.apply_rules(dataset_of([self._data(name_present=True)])).inferred_graph) == 0  # these shapes hold no rules
+
+    def test_a_processor_holds_no_data_graph_and_validate_needs_one(self) -> None:
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
+        with pytest.raises(TypeError, match="data_graph"):
             schema.validate()
+        with pytest.raises(TypeError, match="data_graph"):
+            StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
+        assert not hasattr(schema, "data_graph")
 
     def test_entailment_bound_at_construction_feeds_validate(self) -> None:
         from starlayer.graph.entailment import ENTAILMENT
@@ -537,24 +540,24 @@ class TestBoundDataGraphAndEntailment:
             """,
             format="turtle",
         )
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=data, entailment=ENTAILMENT.RDFS)
+        schema = StarShaclProcessor(shacl_graph=self._shapes(), entailment=ENTAILMENT.RDFS)
         # ex:alice only becomes a target of PersonShape via RDFS domain
         # entailment, and then fails it (no ex:name) - without entailment
         # bound at construction, this would trivially conform instead.
-        assert schema.validate().conforms is False
+        assert schema.validate(data).conforms is False
 
     def test_entailment_passed_per_call_is_accepted_by_validate_target_nodes_and_evaluate(self) -> None:
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=self._data(name_present=True))
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
         schema.entailment = None
-        assert schema.validate().conforms is True
+        assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
         schema.entailment = None
-        assert tuple(schema.target_nodes(shape=EX.PersonShape)) == (EX.alice,)
+        assert tuple(schema.target_nodes(shape=EX.PersonShape, data_graph=dataset_of([self._data(name_present=True)]))) == (EX.alice,)
         schema.entailment = None
-        schema.evaluate()  # accepted (it was a TypeError before)
+        schema.evaluate(dataset_of([self._data(name_present=True)]))  # accepted (it was a TypeError before)
 
     def test_validate_each_falls_back_to_bound_data_graph(self) -> None:
-        schema = StarShaclProcessor(shacl_graph=self._shapes(), data_graph=dataset_of([self._data(name_present=True)]))
-        results = schema.validate_each()
+        schema = StarShaclProcessor(shacl_graph=self._shapes())
+        results = schema.validate_each(dataset_of([self._data(name_present=True)]))
         assert results[name_of(0)].conforms is True
 
 

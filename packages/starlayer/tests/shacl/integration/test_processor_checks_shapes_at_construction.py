@@ -276,4 +276,4 @@ def test_a_processor_with_no_shapes_graph_is_fine() -> None:
     assert processor.shacl_graph is None
     processor.shacl_graph = g(VALID)
     assert processor.validate(g(DATA)).conforms
-    StarShaclProcessor(data_graph=g(DATA), meta_shacl=True)
+    StarShaclProcessor(meta_shacl=True)

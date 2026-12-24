@@ -601,10 +601,15 @@ def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
             if "graph" in parameters:
                 offenders.append(f"{name}.{member_name}")
     assert not offenders, offenders
+    from starlayer.shacl import StarShaclProcessor
+
     rules_text = "RULE { ?x <urn:p> ?y } WHERE { ?x <urn:q> ?y }"
-    for bound in (StarQuery("ASK { ?s ?p ?o }", data_graph=StarGraph()), StarRuleSet(rules_text, data_graph=StarGraph())):
-        assert not hasattr(bound, "graph") and bound.data_graph is not None
-        assert "graph" not in bound.to_dict() and "data_graph" in bound.to_dict()
+    for bound in (StarQuery("ASK { ?s ?p ?o }"), StarRuleSet(rules_text)):
+        assert not hasattr(bound, "graph") and not hasattr(bound, "data_graph")  # no star object binds a graph (2026-12-24)
+        assert "graph" not in bound.to_dict() and "data_graph" not in bound.to_dict()
+    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", data_graph=StarGraph()), lambda: StarRuleSet(rules_text, data_graph=StarGraph()), lambda: StarShaclProcessor(data_graph=StarGraph())):
+        with pytest.raises(TypeError, match="data_graph"):
+            call()
     for call in (lambda: StarQuery("ASK { ?s ?p ?o }", graph=StarGraph()), lambda: StarRuleSet(rules_text, graph=StarGraph())):
         with pytest.raises(TypeError, match="graph"):
             call()

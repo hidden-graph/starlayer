@@ -127,16 +127,6 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
         _run(obj, g)
         assert g.prefixes == {}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
-    def test_a_prefix_found_in_the_graph_is_not_passed_to_another_graph_that_lacks_it_only_through_the_defaults(self, make):
-        """What the object found in its creation graph is in its own set (written at creation), so it is the object's own and goes to another graph; what
-        it found only in the defaults does not."""
-        first = _graph({"ex": EX})
-        obj = make(_text(make), data_graph=first)
-        assert obj.prefixes == {"ex": EX}
-        second = _graph()
-        _run(obj, second)
-        assert second.prefixes == {"ex": EX}
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_a_shared_graph_set_is_not_changed_and_there_is_no_error(self, make):
@@ -186,14 +176,14 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
 
     def test_the_graph_given_at_creation_is_written_too(self):
         g = _graph()
-        q = StarQuery(_text(StarQuery, f"PREFIX ex: <{EX}> "), data_graph=g)
+        q = StarQuery(_text(StarQuery, f"PREFIX ex: <{EX}> "))
         assert g.prefixes == {}  # making the object writes nothing to the graph
-        q.query()
+        q.query(g)
         assert g.prefixes == {"ex": EX}
 
     def test_a_graph_given_at_the_call_is_written_not_the_bound_one(self):
         bound, called = _graph(), _graph()
-        StarQuery(_text(StarQuery, f"PREFIX ex: <{EX}> "), data_graph=bound).query(called)
+        StarQuery(_text(StarQuery, f"PREFIX ex: <{EX}> ")).query(called)
         assert called.prefixes == {"ex": EX} and bound.prefixes == {}
 
     def test_a_dataset_is_written_like_a_graph(self):
@@ -242,21 +232,19 @@ class TestARuleSetRunWritesTheUsedPrefixes:
         StarRuleSet(f"PREFIX ex: <{EX}> PREFIX un: <{OTHER}> " + RULES).materialize(g)
         assert g.prefixes == {"ex": EX}
 
-    def test_plan_writes_to_the_graph_given_or_bound(self):
-        given, bound = _graph(), _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES, data_graph=bound)
+    def test_plan_writes_to_the_graph_given(self):
+        given = _graph()
+        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         rules.plan(given)
-        assert given.prefixes == {"ex": EX} and bound.prefixes == {}
-        rules.plan()
-        assert bound.prefixes == {"ex": EX}
+        assert given.prefixes == {"ex": EX}
         free = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         free.plan()  # no graph: nothing to write to
 
     def test_a_graph_given_at_creation_is_written_by_infer(self):
         g = _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES, data_graph=g)
+        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         assert g.prefixes == {}
-        rules.apply_rules()
+        rules.apply_rules(g)
         assert g.prefixes == {"ex": EX}
 
     def test_an_infer_that_fails_changes_nothing(self):

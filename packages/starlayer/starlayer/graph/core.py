@@ -1184,7 +1184,7 @@ class _Base:
         from starlayer.sparql.parse_sparql import parse_sparql, parse_sparql_update
         from starlayer.sparql.prefix_resolution import resolve_prefixes
 
-        return resolve_prefixes(parse_sparql_update if update else parse_sparql, text, base, init_ns, graph=self)
+        return resolve_prefixes(parse_sparql_update if update else parse_sparql, text, base, init_ns, graph=self, parameter="prefixes")
 
     def _with_text_prefixes(self, text: Any, init_ns: Mapping[Any, Any] | None, base: str | None, update: bool, call: Callable[[Any], Any]) -> Any:
         """``call(prefixes)`` with the explicit ``init_ns``; when the engine refuses the text, the prefixes it uses that ``init_ns`` lacks are found in
@@ -1229,7 +1229,7 @@ class _Base:
         ``check()`` checks it (its prefixes, ``base`` and functions; the graph's prefixes are not added)."""
         if isinstance(query, str):
             return self._check_with(query)
-        return self._star_query(query, "check_query").check()
+        return self._star_query(query, "check_query").check(self)
 
     def _check_with(self, text: str, *, custom_functions: Mapping[Any, Any] | None = None,
                     custom_aggregate_functions: Mapping[Any, Any] | None = None) -> Any:

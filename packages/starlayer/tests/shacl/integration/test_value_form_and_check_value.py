@@ -359,12 +359,12 @@ def test_an_rdflib_graph_or_term_is_refused_by_check_value():
 
 def test_the_methods_match_the_functions_and_use_the_bound_graphs():
     shapes, data = g(SHAPES + f"ex:Q sh:path ex:q ; sh:node ex:L . {LIST_SHAPE}"), g(DATA)
-    processor = StarShaclProcessor(shacl_graph=shapes, data_graph=data)
-    from_method, from_function = processor.check_value(EX.PetShape, EX.Ann, EX.Tom), check_value(shapes, EX.PetShape, EX.Ann, EX.Tom, data)
+    processor = StarShaclProcessor(shacl_graph=shapes)
+    from_method, from_function = processor.check_value(EX.PetShape, EX.Ann, EX.Tom, data_graph=data), check_value(shapes, EX.PetShape, EX.Ann, EX.Tom, data)
     assert from_method.conforms is from_function.conforms is False
     # the result nodes are blank nodes of each call's own report; everything else is the same
     assert [(r.identity(), r.messages) for r in from_method.results] == [(r.identity(), r.messages) for r in from_function.results]
-    assert processor.check_value(EX.PetShape, EX.Ann, EX.Rex).conforms
+    assert processor.check_value(EX.PetShape, EX.Ann, EX.Rex, data_graph=data).conforms
     other = g(DATA.replace("ex:allergicTo ex:Tom", "ex:allergicTo ex:Rex"))
     assert not processor.check_value(EX.PetShape, EX.Ann, EX.Rex, data_graph=other).conforms
     assert processor.value_form(EX.Q) == value_form(shapes, EX.Q) == "list"
@@ -375,10 +375,10 @@ def test_the_method_applies_the_processors_severity_floor():
     shapes = "ex:AgeShape sh:path ex:age ; sh:datatype xsd:integer ; sh:severity sh:Warning ."
     data = "ex:Ann ex:age 4 ."
     value = literal("old", XSD.string)
-    strict = StarShaclProcessor(shacl_graph=g(shapes), data_graph=g(data))
-    lenient = StarShaclProcessor(shacl_graph=g(shapes), data_graph=g(data), allow_warnings=True)
-    assert not strict.check_value(EX.AgeShape, EX.Ann, value).conforms
-    found = lenient.check_value(EX.AgeShape, EX.Ann, value)
+    strict = StarShaclProcessor(shacl_graph=g(shapes))
+    lenient = StarShaclProcessor(shacl_graph=g(shapes), allow_warnings=True)
+    assert not strict.check_value(EX.AgeShape, EX.Ann, value, data_graph=g(data)).conforms
+    found = lenient.check_value(EX.AgeShape, EX.Ann, value, data_graph=g(data))
     assert found.conforms and [r.severity_name for r in found.results] == ["Warning"]
 
 

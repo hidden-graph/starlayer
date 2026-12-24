@@ -94,11 +94,11 @@ def test_a_data_graph_used_as_its_own_shapes_graph_follows_the_processors_follow
     with pytest.raises(ExecutionError):
         validate(data, follow_imports=True)  # followed by default, and no loader
     assert validate(data, imports_loader=as_test_loader(lambda iri: g(_IMPORTED_SHAPE))).conforms is False
-    processor = StarShaclProcessor(data_graph=data, follow_imports=False)
-    assert processor.validate().conforms is True
+    processor = StarShaclProcessor(follow_imports=False)
+    assert processor.validate(data).conforms is True
     processor.follow_imports = True
     processor.imports_loader = as_test_loader(lambda iri: g(_IMPORTED_SHAPE))
-    assert processor.validate().conforms is False
+    assert processor.validate(data).conforms is False
 
 
 def test_a_data_graph_used_as_its_own_shapes_graph_is_independent_of_the_data_graphs_own_import_settings():

@@ -258,10 +258,10 @@ def test_a_query_and_a_rule_set_resolve_undeclared_prefixes_from_the_defaults_wi
     from starlayer.sparql import StarQuery, StarRuleSet
 
     g = StarGraph().parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="nt")
-    q = StarQuery("SELECT ?s WHERE { ?s ex:p ex:b }", data_graph=g)
-    assert q.found_prefixes == {"ex": EX} and [r.s for r in q.query()] == [A]
+    q = StarQuery("SELECT ?s WHERE { ?s ex:p ex:b }")
+    assert q.found_prefixes == {"ex": EX} and [r.s for r in q.query(g)] == [A]
     assert dict(g.prefixes) == {}
-    rules = StarRuleSet("RULE { ?x ex:q ex:b } WHERE { ?x ex:p ex:b }", data_graph=g)
+    rules = StarRuleSet("RULE { ?x ex:q ex:b } WHERE { ?x ex:p ex:b }")
     assert rules.found_prefixes == {"ex": EX} and dict(g.prefixes) == {}
 
 

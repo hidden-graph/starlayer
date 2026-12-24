@@ -51,10 +51,13 @@ def test_base_argument_is_the_initial_base():
     assert StarRuleSet(text, base="http://c/").rules[0].head[0].predicate.value == "http://c/q"
 
 
-def test_undeclared_prefix_is_a_format_error_when_the_rule_set_is_made():
+def test_undeclared_prefix_is_a_format_error_when_the_rule_set_is_run():
+    from starlayer.graph import StarGraph
+
+    rules = StarRuleSet("RULE { ?x u:q ?y } WHERE { ?x u:p ?y }")  # nothing is looked up until a graph is given
     with pytest.raises(FormatError) as info:
-        StarRuleSet("RULE { ?x u:q ?y } WHERE { ?x u:p ?y }")
-    assert info.value.kind == "srl" and "undeclared prefix" in str(info.value)
+        rules.apply_rules(StarGraph(prefixes={}))
+    assert "undeclared prefix" in str(info.value)
 
 
 @pytest.mark.parametrize("make", [Graph, StarGraph])

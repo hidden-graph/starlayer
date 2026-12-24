@@ -493,7 +493,7 @@ def test_a_field_is_found_by_its_term_its_text_or_its_key():
 def test_the_method_matches_the_function_and_uses_the_bound_graphs():
     shapes, data = g(SHAPES), g(DATA)
     expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
-    method = StarShaclProcessor(shacl_graph=shapes, data_graph=data).build_form(EX.PersonShape)
+    method = StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=data)
     assert [expected.load_data(EX.alice).to_dict(), expected.to_dict()] == [method.load_data(EX.alice).to_dict(), method.to_dict()]
     viewer = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data, role="viewer")
     viewer_method = StarShaclProcessor(shacl_graph=shapes).build_form(EX.PersonShape, data_graph=data, role="viewer")

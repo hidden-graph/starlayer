@@ -17,10 +17,10 @@ the same way; SPARQL allows extension functions named by an IRI, so the syntax c
 ``<urn:fn:shout>(?n)`` and the functions are only looked up when the query runs.
 
 Oxigraph runs the text, so construction only checks the syntax and the prefixes (with StarLayer's own parser). A prefix the text uses
-without declaring is looked up when the object is created, in ``prefixes``, the bound graph and the default prefixes, and what is found is
-kept on the object (``found_prefixes``); one nothing has is an error then. ``prefixes`` is a ``StarPrefixSet`` as a graph's is: the object's own
+without declaring is looked up in ``prefixes`` and the default prefixes when the object is created (what is found is kept on the object, ``found_prefixes``),
+and, for one neither has, in the prefixes of the graph the query runs on when it runs (the object holds no graph); one nobody has is a ``FormatError`` then. ``prefixes`` is a ``StarPrefixSet`` as a graph's is: the object's own
 (internal, with the text's ``PREFIX`` lines added to it) when it is made from a dict, pairs or nothing, or the caller's set (shared, read-only here)
-when it is given one. A prefix found in the prefixes of ``data_graph`` is also written into an internal set (never a shared one, never from the defaults). The RDF / RDFS entailment regimes rewrite the text on each run,
+when it is given one. The RDF / RDFS entailment regimes rewrite the text on each run,
 inside ``StarGraph.query()``.
 """
 
@@ -34,10 +34,10 @@ from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
-from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_found, write_used
+from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_used
 
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
-SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions", "data_graph")
+SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions")
 _READ_ONLY = ("text", "base", "is_update", "found_prefixes")
 #: the parameters update text cannot take: an update has no entailment
 _NOT_FOR_UPDATE = ("entailment",)
@@ -66,10 +66,6 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
         from starlayer.graph.entailment.star_entailment import resolve
 
         resolve(value)
-    elif name == "data_graph":
-        from starlayer.graph.inputs import as_oxigraph
-
-        as_oxigraph(value, "data_graph")
     elif name == "prefixes":
         held_prefixes(value, {})
     else:
@@ -103,7 +99,6 @@ class StarQuery:
         entailment: Any | None = None,
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
-        data_graph: Any | None = None,
         _resolved: Mapping[str, str] | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
@@ -120,8 +115,8 @@ class StarQuery:
                 A ``StarPrefixSet`` is held as it is (shared): ``prefixes`` is then a read-only view of it that sees every change made to it,
                 every edit through the object raises ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix the
                 text uses is taken from the text's own ``PREFIX`` line first, then from here, then, for one that neither declares, from
-                ``data_graph`` and then from ``DEFAULT_PREFIX_SET``. Those it finds there are copied onto the object now (``found_prefixes``), so they do not change
-                when the graph or the defaults do, and those found in ``data_graph`` are also written into an internal set (as the text's ``PREFIX`` lines are; a shared set is not changed, the defaults are never written); a prefix none of them has raises ``FormatError`` ("undeclared prefix") here.
+                ``DEFAULT_PREFIX_SET`` (copied onto the object now, ``found_prefixes``) and, when the query runs, from the prefixes of the graph it runs on; a prefix none
+                of them has raises ``FormatError`` ("undeclared prefix") when the query runs.
             initBindings: Initial variable bindings, bound once; for update text they join into the ``WHERE`` of each operation
                 (see ``StarGraph.update()``).
             entailment: What to apply on every :meth:`query` call (a call takes no other): a ``StarEntailment`` or the shorthand
@@ -138,14 +133,6 @@ class StarQuery:
                 ``StarGraph.query()``. When given, the construction-time
                 syntax check is skipped, because StarLayer's parser does not
                 yet know a custom aggregate and rejects its GROUP BY use.
-            data_graph: A graph or dataset to run against when :meth:`query` is
-                given none. Held by reference, never copied, so one query
-                run again and again sees whatever the graph holds at each
-                run, including after triples are added or removed. Its prefixes supply, when the object is created, those the text uses and nothing
-                else declares, and are written into an internal ``prefixes`` set; assigning ``data_graph`` later supplies no prefixes. In the other
-                direction, a run on a graph with an INTERNAL prefix set adds to it each prefix the text uses that the object resolved from itself (the text's
-                own ``PREFIX`` line, else the ``prefixes`` of the run) and the graph does not bind (a name it binds, to the same namespace or another, is left as it is;
-                a prefix only declared and not used, one found in the graph or the defaults, and a shared set are never written), after the run succeeded.
         """
         object.__setattr__(self, "_text", text)
         object.__setattr__(self, "_base", base)
@@ -158,7 +145,6 @@ class StarQuery:
             entailment=entailment,
             custom_functions=custom_functions,
             custom_aggregate_functions=custom_aggregate_functions,
-            data_graph=data_graph,
         )
         refused = [name for name in _NOT_FOR_UPDATE if self._is_update and given[name] is not None]
         if refused:
@@ -187,13 +173,12 @@ class StarQuery:
 
         # the prefixes held are not looked up; a shared set is read as it is now
         graph_found: dict[str, str] = {}
-        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=data_graph, parameter="prefixes", graph_found=graph_found)
+        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=None, parameter="prefixes", graph_found=graph_found, defer_missing=True)
         object.__setattr__(self, "_resolved", resolved)
         object.__setattr__(self, "_text_prefixes", declared)
         object.__setattr__(self, "_text_used", tuple(used))
         for name, value in given.items():
             object.__setattr__(self, name, value)
-        write_found(self._prefixes, graph_found)  # only now: assigning prefixes or data_graph later writes nothing
 
     @property
     def prefixes(self) -> StarPrefixSet:
@@ -202,7 +187,7 @@ class StarQuery:
         text are added to it when the object is made and when it is assigned (a name the set binds already is kept, not replaced). Given a
         ``StarPrefixSet``, the object holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
         it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. A run resolves a prefix in the
-        text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the object was made. ``copy()`` holds a shared set as it is and copies an internal one."""
+        text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one."""
         return self._prefixes
 
     @prefixes.setter
@@ -262,7 +247,7 @@ class StarQuery:
     @property
     def found_prefixes(self) -> StarPrefixSet:
         """The prefixes looked up when the object was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
-        found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
+        found in the default prefixes (the graph a run reads is asked when it runs and is not recorded here). The ``prefixes`` given are not in it. A copy: changing it changes nothing."""
         return self._resolved.copy()
 
     def standard_query(self) -> str:
@@ -306,7 +291,6 @@ class StarQuery:
             "entailment": self._entailment_shown(),
             "custom_functions": functions(self.custom_functions),
             "custom_aggregate_functions": functions(self.custom_aggregate_functions),
-            "data_graph": graph_size(self.data_graph),
         }
 
     def _entailment_shown(self) -> Any:
@@ -319,17 +303,14 @@ class StarQuery:
             return self.entailment.to_dict()
         return sorted(resolve(self.entailment).regimes)
 
-    def query(self, data_graph: Any = None) -> Any:
+    def query(self, data_graph: Any) -> Any:
         """Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.
 
         Every setting is the object's own (``prefixes``, ``base``, ``initBindings``, ``entailment``, ``custom_functions``, ``custom_aggregate_functions``):
         to run with others, assign the property or make a ``copy(...)`` with the change. Naming one here is a ``TypeError``.
 
         Args:
-            data_graph: The graph to query for this call only, the bound graph
-                being kept; omit it to use the graph bound at construction.
-                A ``StarGraph``, a dataset or a bare store. A
-                ``TypeError`` is raised when there is neither.
+            data_graph: The graph to query (required): a ``StarGraph``, a dataset or a bare store. The object holds no graph.
         Returns:
             Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
             DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then the object's ``prefixes``). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
@@ -344,10 +325,6 @@ class StarQuery:
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
 
-        if data_graph is None:
-            data_graph = self.data_graph
-        if data_graph is None:
-            raise TypeError("StarQuery.query() needs a graph: pass one, or bind data_graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
         data_graph = as_oxigraph(data_graph)
@@ -370,10 +347,11 @@ class StarQuery:
         write_used(data_graph, self._text_used, self._text_prefixes, kwargs["prefixes"])  # only now the run succeeded
         return result
 
-    def check(self) -> Any:
+    def check(self, data_graph: Any = None) -> Any:
         """``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
 
-        The prefixes that count as declared are the ones the object was created with (``found_prefixes``).
+        The prefixes that count as declared are the ones the object was created with (``found_prefixes``) and, when ``data_graph`` is given (data for its prefixes, not
+        a setting), those the graph binds. Nothing is run on it.
         """
         kwargs: dict[str, Any] = dict(
             prefixes=self.prefixes,
@@ -383,21 +361,21 @@ class StarQuery:
         )
         from starlayer.sparql.check import check_query
 
+        graph_prefixes = {} if data_graph is None else explicit_map(getattr(data_graph, "prefixes", None))
         return check_query(
             self._text,
-            self._prefixes_for(kwargs["prefixes"]),
+            {**graph_prefixes, **self._prefixes_for(kwargs["prefixes"])},
             custom_functions=kwargs["custom_functions"],
             custom_aggregate_functions=kwargs["custom_aggregate_functions"],
             base=kwargs["base"],
         )
 
-    def update(self, data_graph: Any = None) -> None:
+    def update(self, data_graph: Any) -> None:
         """Run the bound SPARQL Update text on ``data_graph``, changing it. Query text raises ``ExecutionError`` (kind
         ``"unsupported"``) naming :meth:`query`.
 
         Args:
-            data_graph: The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A
-                ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither.
+            data_graph: The graph to change (required): a ``StarGraph``, a dataset or a bare store.
 
         """
         if not self._is_update:
@@ -409,10 +387,6 @@ class StarQuery:
             custom_functions=self.custom_functions,
             custom_aggregate_functions=self.custom_aggregate_functions,
         )
-        if data_graph is None:
-            data_graph = self.data_graph
-        if data_graph is None:
-            raise TypeError("StarQuery.update() needs a graph: pass one, or bind data_graph= at construction")
         from starlayer.graph.inputs import as_oxigraph
 
         data_graph = as_oxigraph(data_graph)

@@ -590,7 +590,7 @@ _SETTINGS_OPTIONS = (
 @has_help(groups=("Validate and infer", "Build forms and widgets", "Find and extract", "Imports", "Settings", "As data"), default_groups={"refresh_imports": "Imports"})
 @showable
 class StarShaclProcessor:
-    """A shapes graph (and optionally an ontology graph, a default data graph, a scoring graph and an entailment regime), bound once,
+    """A shapes graph (and optionally a scoring graph and an entailment regime), bound once,
     to validate, run rules against, or evaluate node expressions over any number of data graphs.
 
     Construct one per shapes set (``person_processor = StarShaclProcessor(person_shapes)``), then call ``validate`` / ``apply_rules`` /
@@ -647,7 +647,6 @@ class StarShaclProcessor:
         self,
         shacl_graph: Any | None = None,
         *,
-        data_graph: Any | None = None,
         scoring_graph: Any | None = None,
         implemented: Iterable[Any] | None = EVERY_WIDGET,
         entailment: Any | None = None,
@@ -700,7 +699,6 @@ class StarShaclProcessor:
         """
         self._sources: dict[str, Any] = {
             "shacl_graph": shacl_graph,
-            "data_graph": data_graph,
             "scoring_graph": scoring_graph,
         }
         for bound_name in self._sources:  # fail at construction, not at first use, for a graph that cannot be bound
@@ -872,17 +870,6 @@ class StarShaclProcessor:
 
     @property
     @documented(group="Settings")
-    def data_graph(self) -> Any | None:
-        """The default data graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
-        return self._bound("data_graph")
-
-    @data_graph.setter
-    def data_graph(self, value: Any | None) -> None:
-        """Rebind the default data graph; conversion, and any failure, is deferred to the next read."""
-        self._sources["data_graph"] = value
-
-    @property
-    @documented(group="Settings")
     def scoring_graph(self) -> Any | None:
         """The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
         return self._bound("scoring_graph")
@@ -891,15 +878,6 @@ class StarShaclProcessor:
     def scoring_graph(self, value: Any | None) -> None:
         """Rebind the scoring graph; conversion, and any failure, is deferred to the next read."""
         self._sources["scoring_graph"] = value
-
-    def _resolve_data_graph(self, data_graph: Any | None) -> Any:
-        resolved = data_graph if data_graph is not None else self.data_graph
-        if resolved is None:
-            raise ValueError(
-                "No data_graph given, and this processor has no default data_graph bound at construction "
-                "(StarShaclProcessor(data_graph=...))."
-            )
-        return resolved
 
     def _resolve_shacl_graph(self, shapes_graph_resource: Any | None) -> Any | None:
         """The bound shapes graph, or the module of it named by ``shapes_graph_resource`` (a ``sh:ShapesGraph`` node)."""
@@ -922,17 +900,17 @@ class StarShaclProcessor:
     def target_nodes(
         self,
         *,
-        data_graph: Any | None = None,
+        data_graph: Any,
         shape: Any,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
     ) -> tuple[Any, ...]:
-        """The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
+        """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them.
         ``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``). The entailment and the shapes graph's imports settings are the processor's; the shapes graph's ``sh:entailment`` applies in addition."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         return _adapter.target_nodes(
-            data_graph=self._resolve_data_graph(data_graph),
+            data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             shape=shape,
             entailment=self._entailment,
@@ -946,16 +924,16 @@ class StarShaclProcessor:
         self,
         *,
         node: Any,
-        data_graph: Any | None = None,
+        data_graph: Any,
         shapes_graph_resource: Any | None = None,
         subclass_of_in_shapes_graph: bool | None = None,
     ) -> tuple[Any, ...]:
-        """The shapes of the bound shapes graph that target ``node`` in ``data_graph`` (default: the bound one); see :func:`target_shapes`. The
+        """The shapes of the bound shapes graph that target ``node`` in ``data_graph``; see :func:`target_shapes`. The
         options default to the constructor's values, as for :meth:`target_nodes` (``imports_loader`` and ``follow_imports`` included)."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         return _adapter.target_shapes(
-            data_graph=self._resolve_data_graph(data_graph),
+            data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(shapes_graph_resource),
             node=node,
             entailment=self._entailment,
@@ -969,19 +947,19 @@ class StarShaclProcessor:
         self,
         property_shape: Any,
         *,
-        data_graph: Any | None = None,
+        data_graph: Any,
         focus: Any | None = None,
         only_valid: bool = False,
         subclass_of_in_shapes_graph: bool | None = None,
     ) -> Candidates:
-        """What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph`` (default: the bound one);
+        """What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph``;
         see :func:`candidate_values`. ``subclass_of_in_shapes_graph`` defaults to the constructor's value, and ``only_valid`` applies the
         constructor's ``allow_warnings`` / ``allow_infos``."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         defaults = self._option_defaults(_VALIDATION_DEFAULTS)
         return _adapter.candidate_values(
-            data_graph=self._resolve_data_graph(data_graph),
+            data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(None),
             property_shape=property_shape,
             focus=focus,
@@ -1002,17 +980,17 @@ class StarShaclProcessor:
         focus: Any,
         value: Any,
         *,
-        data_graph: Any | None = None,
+        data_graph: Any,
         subclass_of_in_shapes_graph: bool | None = None,
     ) -> ValueCheck:
         """Whether ``value`` would be accepted for the field of ``property_shape`` of the bound shapes graph, for ``focus`` in
-        ``data_graph`` (default: the bound one); see :func:`check_value`. The constructor's ``allow_warnings`` / ``allow_infos`` and
+        ``data_graph``; see :func:`check_value`. The constructor's ``allow_warnings`` / ``allow_infos`` and
         ``subclass_of_in_shapes_graph`` apply."""
         if subclass_of_in_shapes_graph is None:
             subclass_of_in_shapes_graph = bool(self.subclass_of_in_shapes_graph)
         defaults = self._option_defaults(_VALIDATION_DEFAULTS)
         return _adapter.check_value(
-            data_graph=self._resolve_data_graph(data_graph),
+            data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(None),
             property_shape=property_shape,
             focus=focus,
@@ -1044,7 +1022,7 @@ class StarShaclProcessor:
         max_candidates: int = 10000,
         write_graph: Any | None = None,
     ) -> StarForm:
-        """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
+        """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (optional) for
         ``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
         constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
         the processor's ``entailment`` is used (the shapes graph's ``sh:entailment`` applies in addition), and the closure of the data graph is computed here, once, and read as ``inferred_graph`` is
@@ -1054,8 +1032,6 @@ class StarShaclProcessor:
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         defaults = self._option_defaults(_VALIDATION_DEFAULTS)
-        if data_graph is None:
-            data_graph = self.data_graph
         return _adapter.build_form(
             node_shape=node_shape,
             shapes_graph=self._resolve_shacl_graph(None),
@@ -1085,7 +1061,7 @@ class StarShaclProcessor:
     @documented(group="Validate and infer", see="05.01", example=_examples.VALIDATE)
     def validate(
         self,
-        data_graph: Any | None = None,
+        data_graph: Any,
         *,
         mode: str | ValidationMode | None = None,
         meta_shapes_extra: Iterable[Any] = _UNSET,
@@ -1097,14 +1073,13 @@ class StarShaclProcessor:
         build: str | None = None,
         **kwargs: Any,
     ) -> ValidationReport:
-        """Validates ``data_graph`` (default: the bound data graph) against the bound shapes graph; see :func:`validate`.
+        """Validates ``data_graph`` against the bound shapes graph; see :func:`validate`.
 
         The processor's ``entailment``, ``imports_loader`` and ``follow_imports`` are used; naming one here is a ``TypeError``. The shapes graph's ``sh:entailment``
         applies in addition. ``shapes_graph_resource`` validates against a named ``sh:ShapesGraph`` module of the bound shapes graph.
         ``meta_shapes_extra`` defaults to the constructor's value (``<not set>``: ``()`` when none was bound); any value given here replaces it."""
         self._refuse_settings("validate", kwargs)
         entailment = self._entailment
-        data_graph = self._resolve_data_graph(data_graph)
         bound = self._option_defaults(_SHAPES_GRAPH_DEFAULTS)
         if meta_shapes_extra is _UNSET:
             meta_shapes_extra = bound.get("meta_shapes_extra", ())
@@ -1126,26 +1101,24 @@ class StarShaclProcessor:
         )
 
     @documented(group="Validate and infer", see="05.01")
-    def validate_each(self, dataset: Any | None = None, **kwargs: Any) -> dict[Any, ValidationReport]:
-        """Validates each graph of ``dataset`` (default: the bound data graph, which must then be a dataset) with :meth:`validate`; the
+    def validate_each(self, dataset: Any, **kwargs: Any) -> dict[Any, ValidationReport]:
+        """Validates each graph of ``dataset`` (a dataset) with :meth:`validate`; the
         shapes are parsed once for the whole batch. ``dataset`` and the result's keys are as for the module function
         :func:`validate_each`. The keywords of :meth:`validate`, ``entailment`` included, apply to every graph."""
         self._refuse_settings("validate_each", kwargs)
-        if dataset is None:
-            dataset = self.data_graph
         with _adapter.shared_plans():
             return {key: self.validate(data_graph, **kwargs) for key, data_graph in _each_items(dataset)}
 
     @documented(group="Validate and infer", see="05.08")
     def apply_rules(
         self,
-        data_graph: Any | None = None,
+        data_graph: Any,
         include_source_rule_provenance: bool = False,
         rule_set: Any | None = None,
         shapes_graph_resource: Any | None = None,
         **kwargs: Any,
     ) -> RulesResult:
-        """Runs the rules of the bound shapes graph over ``data_graph`` (default: the bound one); see :func:`apply_rules`.
+        """Runs the rules of the bound shapes graph over ``data_graph``; see :func:`apply_rules`.
         ``shapes_graph_resource`` selects a named ``sh:ShapesGraph`` module of the bound shapes graph. The constructor's options
         that rule execution uses are the defaults of the keywords of the same name here; ``allow_warnings`` and ``allow_infos``
         stay defaults of ``validate()`` only. the processor's ``entailment`` is the one the rules match over; the
@@ -1154,7 +1127,6 @@ class StarShaclProcessor:
         are merged by hand); the result holds only triples not in that base."""
         self._refuse_settings("apply_rules", kwargs)
         entailment = self._entailment
-        data_graph = self._resolve_data_graph(data_graph)
         return apply_rules(
             data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
@@ -1169,7 +1141,7 @@ class StarShaclProcessor:
     @documented(group="Validate and infer", see="05.13")
     def evaluate(
         self,
-        data_graph: Any | None = None,
+        data_graph: Any,
         *,
         shapes_graph_resource: Any | None = None,
         focus_nodes: Any | None = None,
@@ -1178,10 +1150,9 @@ class StarShaclProcessor:
         validate: bool = False,
     ) -> Any:
         """Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
-        (default: the bound one); see :func:`evaluate`. The processor's ``entailment`` is used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data, the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a
+       ; see :func:`evaluate`. The processor's ``entailment`` is used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data, the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a
         ``sh:values`` expression can reach into the ontology. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken."""
         entailment = self._entailment
-        data_graph = self._resolve_data_graph(data_graph)
         return _adapter.evaluate(
             data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
@@ -1214,7 +1185,7 @@ class StarShaclProcessor:
         ``property_shape``, using the bound shapes graph.
 
         Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bound shapes graph, the bound
-        ``scoring_graph``, the bound ``implemented`` and (when a ``focus_node`` or ``value_node`` is given) the bound ``data_graph``. Each
+        ``scoring_graph`` and the bound ``implemented``, and the ``data_graph`` you give (required when a ``focus_node`` or ``value_node`` is given). Each
         can be overridden per call.
 
         Args:
@@ -1225,7 +1196,7 @@ class StarShaclProcessor:
                 are found in ``data_graph``, and a matcher's ``shui:dataGraphShape`` is checked against each value.
             value_node: With a ``property_shape``, one value to answer for (it need not be in the data). Not with ``focus_node``.
             role: ``"editor"`` or ``"viewer"``.
-            data_graph: The graph holding ``focus_node`` or ``value_node``; the bound one when one of them is given and this is not.
+            data_graph: The graph holding ``focus_node`` or ``value_node``; required when one of them is given.
             scoring_graph: Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (a layer added to the W3C widget scores; default: the bound
                 one, and with none bound ``shacl_ui_baseline``).
             shapes_graph_resource: A named ``sh:ShapesGraph`` module of the bound shapes graph.
@@ -1254,8 +1225,8 @@ class StarShaclProcessor:
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("select_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if focus_node is not None or value_node is not None:
-            data_graph = self._resolve_data_graph(data_graph)
+        if (focus_node is not None or value_node is not None) and data_graph is None:
+            raise ValueError("select_widgets() needs a data_graph when a focus_node or a value_node is given.")
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         return select_widgets(
@@ -1278,19 +1249,19 @@ class StarShaclProcessor:
     @documented(group="Find and extract", see="05.11")
     def extract_subgraph(
         self,
-        data_graph: Any | None = None,
+        data_graph: Any,
         *,
         shape: Any | None = None,
         focus_node: Any | None = None,
         shapes_graph_resource: Any | None = None,
         include_targets: bool = True,
     ) -> Any:
-        """The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
+        """The subgraph of ``data_graph`` that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
         processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. The processor's ``entailment``, ``imports_loader`` and ``follow_imports`` are used."""
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
         return extract_subgraph(
-            self._resolve_data_graph(data_graph),
+            data_graph,
             self._resolve_shacl_graph(shapes_graph_resource),
             shape=shape,
             focus_node=focus_node,
@@ -1318,7 +1289,7 @@ class StarShaclProcessor:
         """How :meth:`select_widgets` reaches its answer for one field, a ``property_shape`` or a ``path`` of a ``node_shape`` (every property shape with that
         path): the widgets that matched, in the order selection tries them, and what happened to each, using the bound shapes graph; see
         :func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless
-        one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
+        one is given, and the ``data_graph``, required when a ``value_node`` is given.
 
         Raises:
             ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
@@ -1328,8 +1299,8 @@ class StarShaclProcessor:
         shapes_graph = self._resolve_shacl_graph(shapes_graph_resource)
         if shapes_graph is None:
             raise ValueError("explain_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
-        if value_node is not None:
-            data_graph = self._resolve_data_graph(data_graph)
+        if value_node is not None and data_graph is None:
+            raise ValueError("explain_widgets() needs a data_graph when a value_node is given.")
         if scoring_graph is None:
             scoring_graph = self.scoring_graph
         return explain_widgets(

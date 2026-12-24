@@ -114,5 +114,5 @@ def test_the_method_form_equals_the_function() -> None:
 
 
 def test_the_method_form_reads_a_bound_dataset_by_default() -> None:
-    processor = StarShaclProcessor(_shapes(), data_graph=_dataset(True), meta_shacl=False)
-    assert set(processor.validate_each()) == {GOOD, BAD}
+    processor = StarShaclProcessor(_shapes(), meta_shacl=False)
+    assert set(processor.validate_each(_dataset(True))) == {GOOD, BAD}

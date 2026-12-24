@@ -23,8 +23,8 @@ _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 _PLACEHOLDER_NAMESPACE = "urn:starlayer:undeclared-prefix:"
 
 def _looked_in(parameter: str) -> str:
-    """The ways to declare a prefix, naming the parameter of the caller (``prefixes`` or ``initNs``)."""
-    return f"declare it with PREFIX in the text, pass it as {parameter}, or bind it on the graph the object is created on or in DEFAULT_PREFIX_SET"
+    """The ways to declare a prefix, naming the parameter of the caller (``prefixes``)."""
+    return f"declare it with PREFIX in the text, pass it as {parameter}, or bind it on the graph it runs on or in DEFAULT_PREFIX_SET"
 
 
 def explicit_map(prefixes: Mapping[Any, Any] | None) -> dict[str, str]:
@@ -105,12 +105,13 @@ def scanned_used_prefixes(text: str) -> dict[str, None]:
 
 def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping[Any, Any] | None = None, *, carried: Mapping[str, str] | None = None,
                      graph: Any = None, parameter: str = "initNs",
-                     graph_found: dict[str, str] | None = None) -> StarPrefixSet:
+                     graph_found: dict[str, str] | None = None, defer_missing: bool = False) -> StarPrefixSet:
     """The prefixes ``text`` uses that its own ``PREFIX`` lines and ``explicit`` do not resolve, each with the namespace found for it: in ``carried``
     (what an object being copied already resolved), else in the prefixes of ``graph``, else in the default prefixes. A prefix none of them has
     raises ``FormatError`` naming the ways to declare it, with ``parameter`` as the name of the argument that declares prefixes in the caller (``"prefixes"`` for ``StarQuery`` and ``StarRuleSet``, ``"initNs"`` for the rdflib-style graph calls): the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
     the used prefixes are read from the tokens (``scanned_undeclared_prefixes``), for text the parser cannot be run on. When ``graph_found`` is given
-    it is filled with the part of the result that came from the prefixes of ``graph`` (not from ``carried`` or the defaults)."""
+    it is filled with the part of the result that came from the prefixes of ``graph`` (not from ``carried`` or the defaults). With ``defer_missing`` a prefix
+    none of them has is left out of the result and raises nothing, for an object made with no graph: the graph of each run is then asked (``StarQuery``)."""
     known = explicit_map(explicit)
     if parser is None:
         undeclared = scanned_undeclared_prefixes(text, known)
@@ -128,7 +129,7 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
                 break
         else:
             missing.append(name)
-    if missing:
+    if missing and not defer_missing:
         if parser is None:
             raise FormatError(f"undeclared prefix '{missing[0]}': {_looked_in(parameter)}", kind="sparql", context="prefixed name")
         try:

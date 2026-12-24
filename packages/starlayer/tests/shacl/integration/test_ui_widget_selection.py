@@ -375,11 +375,11 @@ def test_schema_method_uses_the_bound_shapes_graph() -> None:
         [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 9.0 .
     """)
     schema = StarShaclProcessor(shapes)
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=scoring)) == {
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=scoring, data_graph=_graph(""))) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: SHUI.DatePickerEditor,
     }
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph())) == {
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph(), data_graph=_graph(""))) == {
         EX.NameProp: SHUI.TextFieldEditor,
         EX.BirthDateProp: None,
     }
@@ -390,8 +390,8 @@ def test_schema_method_falls_back_to_the_bound_data_graph_for_a_focus_node() -> 
 
     data = _graph(_PERSON_DATA)
     shapes = _graph(_PERSON_SHAPES_TWO_PROPS)
-    with_data = StarShaclProcessor(shapes, data_graph=data)
-    assert without_value(with_data.select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor"))[EX.NameProp] == SHUI.TextFieldEditor
+    with_data = StarShaclProcessor(shapes)
+    assert without_value(with_data.select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor", data_graph=data))[EX.NameProp] == SHUI.TextFieldEditor
     with pytest.raises(ValueError):
         StarShaclProcessor(shapes).select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor")
     with pytest.raises(ValueError):
@@ -412,15 +412,15 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
     """)
     schema = StarShaclProcessor(shapes, scoring_graph=bound)
     # bound catalog used when the call gives none
-    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor"))[EX.BirthDateProp] == SHUI.DatePickerEditor
+    assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph("")))[EX.BirthDateProp] == SHUI.DatePickerEditor
     # a per-call catalog overrides it
     assert without_value(schema.select_widgets(
         node_shape=EX.PersonShape, role="editor", scoring_graph=other
-    ))[EX.BirthDateProp] == SHUI.TextAreaEditor
+    , data_graph=_graph("")))[EX.BirthDateProp] == SHUI.TextAreaEditor
     # an empty graph is no extra layer: the bound catalog is not used for this call (and the W3C scores have no rule for this property)
     assert without_value(schema.select_widgets(
         node_shape=EX.PersonShape, role="editor", scoring_graph=StarGraph()
-    ))[EX.BirthDateProp] is None
+    , data_graph=_graph("")))[EX.BirthDateProp] is None
 
 
 def test_schema_data_graph_can_be_overridden_per_call() -> None:
@@ -441,9 +441,9 @@ def test_schema_data_graph_can_be_overridden_per_call() -> None:
     """)
     short = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Al" .')
     long = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Alexander the Great" .')
-    schema = StarShaclProcessor(shapes, data_graph=short, scoring_graph=above_w3c(catalog))
+    schema = StarShaclProcessor(shapes, scoring_graph=above_w3c(catalog))
     call = dict(node_shape=EX.PersonShape, focus_node=EX.p, role="editor")
-    short_field = schema.select_widgets(**call)[EX.NameProp]
+    short_field = schema.select_widgets(**call, data_graph=_graph(""))[EX.NameProp]
     assert (short_field.default_widget, short_field.value_dependence, short_field.value_widgets) == (SHUI.TextFieldEditor, "same", {})  # "Al" gets the default
     long_field = schema.select_widgets(**call, data_graph=long)[EX.NameProp]
     assert long_field.value_dependence == "differs"
@@ -711,16 +711,16 @@ def test_a_processor_reads_the_values_under_its_entailment_regime() -> None:
         '@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . '
         'ex:a rdfs:label "L" . rdfs:label rdfs:subPropertyOf ex:label .'
     )
-    plain = StarShaclProcessor(shapes, data_graph=data, scoring_graph=shapes)
-    entailed = StarShaclProcessor(shapes, data_graph=data, scoring_graph=shapes, entailment=ENTAILMENT.RDFS)
+    plain = StarShaclProcessor(shapes, scoring_graph=shapes)
+    entailed = StarShaclProcessor(shapes, scoring_graph=shapes, entailment=ENTAILMENT.RDFS)
     call = dict(node_shape=EX.S, focus_node=EX.a, role="editor")
-    assert not plain.select_widgets(**call)[_key(EX.label)].value_widgets  # no ex:label value without entailment
-    assert [v.value for v in entailed.select_widgets(**call)[_key(EX.label)].value_widgets] == ["L"]
+    assert not plain.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets  # no ex:label value without entailment
+    assert [v.value for v in entailed.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets] == ["L"]
     # a call's entailment replaces the constructor's
     plain.entailment = ENTAILMENT.RDFS
-    assert [v.value for v in plain.select_widgets(**call)[_key(EX.label)].value_widgets] == ["L"]
+    assert [v.value for v in plain.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets] == ["L"]
     entailed.entailment = None
-    assert not entailed.select_widgets(**call)[_key(EX.label)].value_widgets
+    assert not entailed.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets
 
 
 def test_paths_that_are_equal_are_one_field_whatever_their_blank_nodes_are() -> None:

@@ -131,12 +131,12 @@ def _plain(text):
 def test_processor_sees_removed_constraint():
     sg = _plain("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:P . ex:P sh:path ex:p ; sh:datatype xsd:string .")
     dg = _plain("ex:a a ex:C ; ex:p 1 .")
-    schema = StarShaclProcessor(sg, data_graph=dg)
-    assert schema.validate().conforms is False
+    schema = StarShaclProcessor(sg)
+    assert schema.validate(dg).conforms is False
     sg.remove((EX.P, SH.datatype, None))
-    assert schema.validate().conforms is True
+    assert schema.validate(dg).conforms is True
     sg.add((EX.P, SH.datatype, XSD.string))
-    assert schema.validate().conforms is False
+    assert schema.validate(dg).conforms is False
 
 
 def test_extract_subgraph_with_unknown_shape_is_a_value_error():

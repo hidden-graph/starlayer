@@ -32,7 +32,7 @@ UPDATE = "INSERT DATA { ex:a foaf:name 'a' } ; DELETE DATA { ex:a dflt:p 1 }"
 def _query_object(text, restore=None):
     DEFAULT_PREFIX_SET.set_prefixes({"dflt": OTHER})
     data = StarGraph(prefixes={"foaf": FOAF})
-    return StarQuery(text, prefixes={"ex": EX}, data_graph=data), data
+    return StarQuery(text, prefixes={"ex": EX, "foaf": FOAF}), data
 
 
 @pytest.mark.parametrize("text", [QUERY, UPDATE])
@@ -85,7 +85,7 @@ RULES = "RULE ex:r { ?s ex:q ?o } WHERE { ?s ex:p ?o . ?o foaf:name ?n . ?n dflt
 def _ruleset_object(restore=None):
     DEFAULT_PREFIX_SET.set_prefixes({"dflt": OTHER})
     data = StarGraph(prefixes={"foaf": FOAF})
-    return StarRuleSet(RULES, prefixes={"ex": EX}, data_graph=data), data
+    return StarRuleSet(RULES, prefixes={"ex": EX, "foaf": FOAF}), data
 
 
 def test_standard_ruleset_stands_alone_and_reads_as_the_same_rules(restore_defaults):

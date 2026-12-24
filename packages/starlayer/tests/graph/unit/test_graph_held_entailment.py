@@ -203,7 +203,7 @@ def test_dataset_query_reads_the_held_entailment():
 
 def test_star_query_rule_set_and_processor_read_the_held_entailment():
     g = animals(entailment=RDFS)
-    assert {r.x.value for r in StarQuery(Q, data_graph=g).query()} == {EX + "rex"}
+    assert {r.x.value for r in StarQuery(Q).query(g)} == {EX + "rex"}
     text = f"RULE {{ ?x <{EX}seen> true }} WHERE {{ ?x a <{EX}Animal> }}"
     assert len(StarRuleSet(text).apply_rules(data_graph=g)) == 1
     assert len(StarRuleSet(text, entailment=RDFS).apply_rules(data_graph=g)) == 1
@@ -224,7 +224,7 @@ def test_star_query_rule_set_and_processor_read_the_held_entailment():
 def test_the_held_copy_is_built_once_and_shared_by_every_caller(builds):
     g = animals(entailment=RL)
     g.query(Q)
-    StarQuery(Q, data_graph=g).query()
+    StarQuery(Q).query(g)
     g.query(Q)
     assert builds == [1]
     g.add((n("tom"), TYPE, n("Dog")))  # a write makes it stale: made again, once

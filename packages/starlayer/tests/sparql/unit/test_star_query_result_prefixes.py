@@ -95,13 +95,6 @@ def test_a_graph_or_default_name_beats_a_query_name_of_the_same_name():
     assert column(query.query(people())) == [f"<{PEOPLE}bob>"]
 
 
-def test_found_prefixes_are_not_the_query_layer():
-    # the text uses ``g:`` without declaring it: it is looked up in the creation graph, and written as that graph's prefix, so a second graph's own
-    # name for the namespace is not displaced by it when the query runs on the second graph
-    first = people({"g": PEOPLE})
-    query = StarQuery("SELECT ?s WHERE { ?s g:knows ?o }", data_graph=first)
-    assert query.found_prefixes == {"g": PEOPLE}
-    assert column(query.query(people({"h": PEOPLE, "g": OTHER}))) == ["h:bob"]
 
 
 def test_prefix_map_names_the_query_prefixes_used():

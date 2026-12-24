@@ -104,7 +104,7 @@ def test_a_processor_and_an_endpoint_write_their_settings_and_never_the_credenti
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:C .")
     processor = StarShaclProcessor(shapes, entailment=ENTAILMENT.RDFS, allow_warnings=True, max_triples=None)
     whole = agrees(processor)
-    assert whole["graphs"]["shacl_graph"] == 2 and whole["graphs"]["data_graph"] is None
+    assert whole["graphs"]["shacl_graph"] == 2 and "data_graph" not in whole["graphs"]
     assert whole["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/RDFS"] and whole["implemented"] == "every widget"
     assert whole["allow_warnings"] is True and whole["allow_infos"] is None and whole["max_triples"] == "no cap"
 
@@ -193,6 +193,6 @@ def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
     assert whole["follow_imports"] is True and whole["imports_loader"] is None  # the processor's own: the shapes graph's imports
     assert whole["entailment"]["regimes"] == [] and all(whole[name] is None for name in ("meta_shacl", "meta_shapes_extra"))
     assert not {"engine", "timeout", "cache", "ont_graph"} & set(whole)  # the object's settings are nested under entailment
-    assert whole["graphs"] == {"shacl_graph": None, "data_graph": None, "scoring_graph": None}
+    assert whole["graphs"] == {"shacl_graph": None, "scoring_graph": None}
     loaded = agrees(StarShaclProcessor(entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
     assert loaded["entailment"]["imports_loader"] == "FakeLoader" and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None

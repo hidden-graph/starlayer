@@ -188,7 +188,7 @@ def test_per_shape_takes_no_node(shapes, data) -> None:
 
 def test_the_schema_method_passes_per_through(shapes, data) -> None:
     catalog = _graph(CATALOGS["a data condition on a score"])
-    schema = StarShaclProcessor(shacl_graph=shapes, data_graph=data, scoring_graph=above_w3c(catalog))
+    schema = StarShaclProcessor(shacl_graph=shapes, scoring_graph=above_w3c(catalog))
     choices = schema.select_widgets(node_shape=EX.S, role="editor", per="shape")
     assert choices[EX.Note].resolve(EX.a, data) == SHUI.TextAreaEditor
     assert choices[EX.Note].resolve(EX.b, data) == SHUI.TextFieldEditor

@@ -54,14 +54,13 @@ class TestCheck:
         result = StarRuleSet(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
         assert _kinds(result) == [("srl", "error")]
 
-    def test_an_undeclared_prefix_is_refused_when_the_rule_set_is_made_not_when_it_is_checked(self):
-        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
-            StarRuleSet(UNDECLARED)
-        with pytest.raises(FormatError, match="undeclared prefix 'ex'"):
-            StarRuleSet(UNDECLARED, prefixes={"other": EX})
+    def test_an_undeclared_prefix_is_a_check_problem_until_a_graph_declares_it(self):
+        rules = StarRuleSet(UNDECLARED)  # made with no graph: nothing is refused yet
+        assert [p.kind for p in rules.check().problems] == ["prefix"]
+        assert [p.kind for p in StarRuleSet(UNDECLARED, prefixes={"other": EX}).check().problems] == ["prefix"]
+        assert rules.check(_graph()).problems == ()  # a graph given to check() declares it
 
-    def test_the_prefixes_of_the_graph_or_of_init_ns_declare_it_when_the_rule_set_is_made(self):
-        assert StarRuleSet(UNDECLARED, data_graph=_graph()).check().problems == ()  # the graph it is made on counts
+    def test_the_prefixes_of_the_rule_set_declare_it(self):
         assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()
         assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()  # a call's prefixes adds to the rule set's own prefixes
 
@@ -86,11 +85,11 @@ RELATIVE = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
 
 class TestOverrides:
     def test_no_call_takes_an_override(self):
-        rules = StarRuleSet(ANC, data_graph=_graph())
+        rules = StarRuleSet(ANC)
         for call in (
-            lambda **o: rules.apply_rules(**o),
-            lambda **o: rules.query("?x ex:anc ?y", **o),
-            lambda **o: rules.materialize(**o),
+            lambda **o: rules.apply_rules(_graph(), **o),
+            lambda **o: rules.query("?x ex:anc ?y", _graph(), **o),
+            lambda **o: rules.materialize(_graph(), **o),
             lambda **o: rules.plan(**o),
             lambda **o: rules.check(**o),
         ):
@@ -126,10 +125,6 @@ class TestOverrides:
         rules.prefixes = {"zz": EX}
         assert len(list(rules.query("?x zz:anc ?y", bare))) == 1
 
-    def test_a_graph_given_at_creation_supplies_the_prefixes_plan_and_every_run_use(self):
-        assert StarRuleSet(UNDECLARED, data_graph=_graph()).plan().strata
-        with pytest.raises(FormatError):
-            StarRuleSet(UNDECLARED).plan(_graph())  # a graph given to a run supplies data only
 
     def test_plan_entailment_resolves_imports(self):
         rules = StarRuleSet(WITH_IMPORT)
@@ -165,9 +160,9 @@ class TestHelp:
 
 class TestToDict:
     def test_the_keys_are_those_of_star_query_that_a_rule_set_has(self):
-        shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS, data_graph=_graph()).to_dict()
-        assert list(shown) == ["text", "base", "prefixes", "entailment", "data_graph", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
-        assert shown["text"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX} and shown["data_graph"] == {"type": "StarGraph", "triples": 1}
+        shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS).to_dict()
+        assert list(shown) == ["text", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
+        assert shown["text"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX}
         assert [k for k in shown if k not in ("follow_imports", "imports_loader")] == [k for k in StarQuery("ASK { ?s ?p ?o }").to_dict() if k in shown]
         assert json.loads(StarRuleSet(ANC).to_json()) == StarRuleSet(ANC).to_dict()
 

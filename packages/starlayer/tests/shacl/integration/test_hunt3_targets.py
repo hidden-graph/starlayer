@@ -60,7 +60,7 @@ def test_target_nodes_equals_the_focus_nodes_validate_reports_on(name: str) -> N
     expected = _validated_focus_nodes(g(DATA), shapes)
     assert expected, "the fixture must target something, or the comparison proves nothing"
     assert set(target_nodes(data_graph=g(DATA), shacl_graph=shapes, shape=shape)) == expected
-    assert set(StarShaclProcessor(shapes, data_graph=g(DATA)).target_nodes(shape=shape)) == expected
+    assert set(StarShaclProcessor(shapes).target_nodes(shape=shape, data_graph=g(DATA))) == expected
 
 
 def test_expression_target_is_not_the_blank_node_itself() -> None:

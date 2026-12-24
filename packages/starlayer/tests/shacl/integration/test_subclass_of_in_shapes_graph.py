@@ -189,12 +189,12 @@ def test_target_nodes() -> None:
     kwargs = dict(data_graph=data, shacl_graph=shapes, shape=EX.S)
     assert target_nodes(**kwargs) == ()
     assert target_nodes(**kwargs, subclass_of_in_shapes_graph=True) == (EX.rex,)
-    p = StarShaclProcessor(shapes, data_graph=data)
-    assert p.target_nodes(shape=EX.S) == ()
-    assert p.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=True) == (EX.rex,)
-    on = StarShaclProcessor(shapes, data_graph=data, subclass_of_in_shapes_graph=True)
-    assert on.target_nodes(shape=EX.S) == (EX.rex,)  # the constructor value is the default
-    assert on.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=False) == ()
+    p = StarShaclProcessor(shapes)
+    assert p.target_nodes(shape=EX.S, data_graph=data) == ()
+    assert p.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=True, data_graph=data) == (EX.rex,)
+    on = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True)
+    assert on.target_nodes(shape=EX.S, data_graph=data) == (EX.rex,)  # the constructor value is the default
+    assert on.target_nodes(shape=EX.S, subclass_of_in_shapes_graph=False, data_graph=data) == ()
 
 
 def test_implicit_class_target_nodes() -> None:
