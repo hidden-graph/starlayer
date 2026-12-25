@@ -630,7 +630,7 @@ def test_apply_rules_is_gone_under_the_old_name_everywhere():
         assert not hasattr(owner, "apply_rules"), owner
     assert hasattr(StarRuleSet, "apply_srl_rules") and hasattr(shacl.StarShacl, "apply_shacl_rules") and hasattr(shacl, "apply_shacl_rules")
     for graph in (StarGraph, StarDataset):
-        assert not hasattr(graph, "apply_rules")
+        assert not hasattr(graph, "apply_rules") and not hasattr(graph, "evaluate")  # evaluate is not a basic method
     with pytest.raises(ImportError):
         from starlayer.shacl import apply_rules  # noqa: F401
 
@@ -639,7 +639,7 @@ def test_a_graph_has_the_four_new_graph_first_methods_and_the_old_graph_apply_ru
     from starlayer.graph import StarDataset, StarGraph
 
     for graph in (StarGraph, StarDataset):
-        for name in ("query", "update", "apply_srl_rules", "apply_shacl_rules", "validate", "evaluate"):
+        for name in ("query", "update", "apply_srl_rules", "apply_shacl_rules", "validate"):
             assert graph.__dict__.get(name) is not None or hasattr(graph, name), (graph, name)
             assert getattr(graph, name).help().group == "Run a configuration", (graph, name)
         assert not hasattr(graph, "apply_rules")

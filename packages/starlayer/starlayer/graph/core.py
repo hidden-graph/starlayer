@@ -401,15 +401,6 @@ class _Base:
             _lo.record(self, "validate", shapes)
         return _lo.hand_over(self._processor(shapes, "validate").validate, self)
 
-    @documented(group="Run a configuration", see="05.13")
-    def evaluate(self, shapes: Any, *, focus_nodes: Any | None = None, properties: Any | None = None, validate: bool = False) -> Any:
-        """Evaluate the ``sh:values`` / ``sh:defaultValue`` virtual properties of the shapes over this graph: ``shapes`` is a ``StarShacl`` or a shapes
-        graph (the same as ``StarShacl(shapes)`` with its defaults). ``focus_nodes``, ``properties`` and ``validate`` are the subject arguments of the call
-        and are the same as those of ``processor.evaluate(graph, ...)``, which this hands over to; nothing else is taken."""
-        if _lo.enabled():
-            _lo.record(self, "evaluate", shapes)
-        return _lo.hand_over(self._processor(shapes, "evaluate").evaluate, self, focus_nodes=focus_nodes, properties=properties, validate=validate)
-
     @staticmethod
     def _processor(given: Any, method: str) -> Any:
         """``given`` as a ``StarShacl``: itself, or one made from a shapes graph with its defaults; ``TypeError`` for anything else."""

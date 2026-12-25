@@ -1,5 +1,5 @@
-"""The six basic methods are symmetrical: a graph takes a configuration and a configuration takes the graph, and the two give the same answer
-(``g.query(q)`` / ``q.query(g)``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``, ``evaluate``). Tested on a graph that holds an
+"""The five basic methods are symmetrical: a graph takes a configuration and a configuration takes the graph, and the two give the same answer
+(``g.query(q)`` / ``q.query(g)``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``); ``evaluate`` is not one (the graph has none). Tested on a graph that holds an
 entailment and on one that holds none, for a graph and a dataset."""
 
 from __future__ import annotations
@@ -76,14 +76,14 @@ def test_validate_both_ways(target):
     assert target().validate(shapes(SHAPES)).conforms is False
 
 
-def test_evaluate_both_ways(target):
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_evaluate_is_not_a_basic_method_and_a_graph_has_none(make):
+    g = graph(make)
+    assert not hasattr(make, "evaluate")
+    with pytest.raises(AttributeError):
+        g.evaluate(StarShacl(shapes(VALUES)))
     processor = StarShacl(shapes(VALUES))
-    first, second = target().evaluate(processor), processor.evaluate(target())
-    assert triples(first) == triples(second) and len(first) > 0
-    assert triples(target().evaluate(shapes(VALUES))) == triples(first)
-    focus = ox.NamedNode(EX + "rex")
-    assert triples(target().evaluate(processor, focus_nodes=[focus], validate=True)) == triples(processor.evaluate(target(), focus_nodes=[focus], validate=True))
-    assert triples(target().evaluate(processor, properties=[ox.NamedNode(EX + "flag")])) == triples(processor.evaluate(target(), properties=[ox.NamedNode(EX + "flag")]))
+    assert len(processor.evaluate(g)) > 0  # the configuration's own evaluate stays
 
 
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
@@ -96,8 +96,6 @@ def test_a_graph_first_method_takes_one_argument_and_the_right_kind(make):
         lambda: g.apply_shacl_rules(processor, mode="x"),
         lambda: g.validate(processor, allow_warnings=True),
         lambda: g.validate(processor, {}),
-        lambda: g.evaluate(processor, rules=True),
-        lambda: g.evaluate(processor, {}),
     ):
         with pytest.raises(TypeError):
             call()
@@ -105,7 +103,6 @@ def test_a_graph_first_method_takes_one_argument_and_the_right_kind(make):
         (lambda: g.apply_srl_rules(42), "SRL text or a StarRuleSet"),
         (lambda: g.apply_shacl_rules(42), "StarShacl or a shapes graph"),
         (lambda: g.validate(42), "StarShacl or a shapes graph"),
-        (lambda: g.evaluate(42), "StarShacl or a shapes graph"),
     ):
         with pytest.raises(TypeError, match=text):
             call()

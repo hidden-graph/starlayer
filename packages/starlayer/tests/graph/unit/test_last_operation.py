@@ -82,7 +82,6 @@ def test_every_basic_method_records_on_the_caller_both_ways(recording, make):
         (lambda: g.apply_srl_rules(rules), lambda: rules.apply_srl_rules(other), rules, "apply_srl_rules"),
         (lambda: g.apply_shacl_rules(processor), lambda: processor.apply_shacl_rules(other), processor, "apply_shacl_rules"),
         (lambda: g.validate(processor), lambda: processor.validate(other), processor, "validate"),
-        (lambda: g.evaluate(processor), lambda: processor.evaluate(other), processor, "evaluate"),
     ):
         g.last_operation = other.last_operation = None
         object.__setattr__(config, "last_operation", None)

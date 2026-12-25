@@ -1130,8 +1130,6 @@ class StarShacl:
         ``rules`` (``True``: run the ``sh:entailment`` rules first) and ``shapes_graph_resource`` are used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data,
         the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a ``sh:values``
         expression can reach into the ontology."""
-        if _lo.enabled():
-            _lo.record(self, "evaluate", data_graph)
         return _adapter.evaluate(
             data_graph,
             self._resolve_shacl_graph(),

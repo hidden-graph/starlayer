@@ -1,7 +1,7 @@
 """``last_operation``: what the last basic method did, recorded for debugging (decided 2026-12-24).
 
-Set ``starlayer.RECORD_LAST_OPERATION = True`` and each basic method (``query``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``,
-``evaluate``) and ``infer`` of a graph or dataset or of a configuration (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
+Set ``starlayer.RECORD_LAST_OPERATION = True`` and each basic method (``query``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``)
+and ``infer`` of a graph or dataset or of a configuration (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
 object, as ``obj.last_operation``: ``g.query(sq)`` records on ``g`` and ``sq.query(g)`` on ``sq``. A later call replaces it. With the switch off
 (the default) ``last_operation`` is ``None`` and a call costs one read of the flag. The record holds references and builds its description only when
 ``to_dict()`` or ``to_json()`` is asked; it is attached to no result, and nothing is locked, so under threads it is the last call that finished writing it.
