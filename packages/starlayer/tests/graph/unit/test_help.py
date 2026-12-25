@@ -92,7 +92,7 @@ def test_one_group_can_be_asked_for():
 
 def test_the_graph_groups_are_the_shared_vocabulary_in_order():
     assert StarGraph.help().group_order == GROUP_ORDER == (
-        "Read", "Find and extract", "Change", "Parse and write", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
+        "Read", "Find and extract", "Change", "Parse and write", "Run a configuration", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
     shown = [name for name in StarGraph.help().text.splitlines() if name.startswith("  ") and not name.startswith("   ")]
     assert [n.strip() for n in shown if n.strip() in GROUP_ORDER] == [g for g in GROUP_ORDER if g in {m.group for m in StarGraph.help().members}]
 

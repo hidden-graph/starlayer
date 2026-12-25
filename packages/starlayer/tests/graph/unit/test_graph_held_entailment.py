@@ -350,7 +350,7 @@ def test_rules_on_a_dataset():
 def test_a_graph_has_no_apply_rules(make):
     g = make()
     with pytest.raises(AttributeError):
-        g.apply_srl_rules(StarRuleSet(LEADS))
+        g.apply_rules(StarRuleSet(LEADS))  # the old name
     assert not hasattr(make, "apply_rules")
 
 

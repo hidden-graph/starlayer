@@ -313,6 +313,56 @@ class _Base:
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
+    # ---- the graph-first forms of the basic methods: the graph is the subject and a configuration the argument. The configuration's own method
+    # ---- is the implementation and takes the graph, so the two always give the same answer (no recursion: they hand over, never back).
+    @documented(group="Run a configuration", see="04.01")
+    def apply_srl_rules(self, rules: Any) -> Any:
+        """Run SRL rules on this graph: ``rules`` is a ``StarRuleSet`` or SRL text (the same as ``StarRuleSet(text)`` with its defaults), and nothing else is
+        taken (a second argument or any keyword is a ``TypeError``). It is ``rules.apply_srl_rules(graph)`` and returns what that returns: a graph holding
+        only the triples the rules derive. The rule set's own entailment and settings apply, over what this graph makes of itself (its imports, then its held
+        ``entailment``)."""
+        if isinstance(rules, str):
+            from starlayer.sparql import StarRuleSet
+
+            rules = StarRuleSet(rules)
+        else:
+            from starlayer.sparql import StarRuleSet
+
+            if not isinstance(rules, StarRuleSet):
+                raise TypeError(f"apply_srl_rules() takes SRL text or a StarRuleSet, not {type(rules).__name__}")
+        return rules.apply_srl_rules(self)
+
+    @documented(group="Run a configuration", see="05.08")
+    def apply_shacl_rules(self, shapes: Any) -> Any:
+        """Run SHACL rules on this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its
+        defaults), and nothing else is taken. It is ``processor.apply_shacl_rules(graph)`` and returns what that returns: a ``RulesResult`` holding only the
+        triples the rules produced."""
+        return self._processor(shapes, "apply_shacl_rules").apply_shacl_rules(self)
+
+    @documented(group="Run a configuration", see="05.01")
+    def validate(self, shapes: Any) -> Any:
+        """Validate this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its defaults), and
+        nothing else is taken. It is ``processor.validate(graph)`` and returns what that returns: a ``ValidationReport``."""
+        return self._processor(shapes, "validate").validate(self)
+
+    @documented(group="Run a configuration", see="05.13")
+    def evaluate(self, shapes: Any, *, focus_nodes: Any | None = None, properties: Any | None = None, validate: bool = False) -> Any:
+        """Evaluate the ``sh:values`` / ``sh:defaultValue`` virtual properties of the shapes over this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes
+        graph (the same as ``StarShaclProcessor(shapes)`` with its defaults). ``focus_nodes``, ``properties`` and ``validate`` are the subject arguments of the call
+        and are the same as those of ``processor.evaluate(graph, ...)``, which this hands over to; nothing else is taken."""
+        return self._processor(shapes, "evaluate").evaluate(self, focus_nodes=focus_nodes, properties=properties, validate=validate)
+
+    @staticmethod
+    def _processor(given: Any, method: str) -> Any:
+        """``given`` as a ``StarShaclProcessor``: itself, or one made from a shapes graph with its defaults; ``TypeError`` for anything else."""
+        from starlayer.shacl import StarShaclProcessor
+
+        if isinstance(given, StarShaclProcessor):
+            return given
+        if isinstance(given, _Base):
+            return StarShaclProcessor(given)
+        raise TypeError(f"{method}() takes a StarShaclProcessor or a shapes graph, not {type(given).__name__}")
+
     @documented(group="Query and infer", see="02.06", example=_examples.INFER)
     def infer(self, *, mode: str = "full") -> Any:
         """``starlayer.graph.entailment.infer.infer`` on this graph: the closure of what this graph's ``entailment`` entails, as a new graph (``mode="full"``,
@@ -1069,7 +1119,7 @@ class _Base:
         return sorted(out.items())
 
     # ---- SPARQL -------------------------------------------------------------------------------------------------
-    @documented(group="Query and infer", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
+    @documented(group="Run a configuration", see="03.01", example='g.query("SELECT ?s WHERE { ?s a <http://example.org/Person> }")')
     def query(self, query: Any) -> Result:
         """Run SPARQL ``query`` on Oxigraph as it is. ``query`` is the query text or a ``StarQuery``, and nothing else is taken (a second argument or any keyword is a
         ``TypeError``). Text is the same as ``StarQuery(text)`` with its defaults: a prefix the text uses is taken from its own ``PREFIX`` line, then from this
@@ -1243,7 +1293,7 @@ class _Base:
             custom_aggregate_functions=custom_aggregate_functions,
         )
 
-    @documented(group="Query and infer", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
+    @documented(group="Run a configuration", see="03.01", example='g.update("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }")')
     def update(self, update: Any) -> None:
         """Run SPARQL Update on this graph: ``update`` is the update text or a ``StarQuery`` of update text, and nothing else is taken (a second argument or
         any keyword is a ``TypeError``). A ``StarQuery`` is run as ``update.update(graph)`` runs it, with its ``prefixes``, ``base``, ``initBindings`` and

@@ -16,7 +16,7 @@ OTHER = "Other"
 #: the order a class shows its groups in: what most callers want first
 #: and the vocabulary every class takes its group names from, by what the caller wants to do: a class uses only the ones it needs, in this order,
 #: and may add a few of its own (named by a verb phrase) to the ``groups`` of its ``@has_help``
-GROUP_ORDER = ("Read", "Find and extract", "Change", "Parse and write", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
+GROUP_ORDER = ("Read", "Find and extract", "Change", "Parse and write", "Run a configuration", "Query and infer", "Prefixes", "Imports", "Settings", "As data")
 
 
 @dataclass(frozen=True)
