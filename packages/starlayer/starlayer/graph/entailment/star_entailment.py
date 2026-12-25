@@ -98,7 +98,7 @@ class StarEntailment(Showable):
     ``target_nodes``, ``target_shapes``, ``extract_subgraph``, ``select_widgets``). The actions run on the data, the ontology and what the regime
     entails, as if the ontology had been merged into the data graph by hand before the regime was applied: a constraint can be satisfied by a
     triple only the ontology holds, and an ontology node can be validated or targeted. (SHACL Core 6.2 expects the data graph to include the
-    ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_rules()`` leave the
+    ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_srl_rules()`` leave the
     ontology out of what they return, since they return only triples that are not in the base. A change to the ontology graph discards the
     copy at the next call: a kept copy is reused while the store's write count and the ontology's are unchanged, and made again otherwise (``clear()`` drops the copies at once).
 
@@ -113,7 +113,7 @@ class StarEntailment(Showable):
 
     A graph that follows its imports keeps its own resolved copy (``graph/followed.py``); the kept copy of this object is built on top of
     it, so the base of every action is the data, the data graph's imports (when it follows them), the ontology and what the regime entails.
-    ``infer()`` and ``apply_rules()`` results leave all of them out.
+    ``infer()`` and ``apply_srl_rules()`` results leave all of them out.
 
     ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
     read-only object whose copies live in the original's cache under their own key."""

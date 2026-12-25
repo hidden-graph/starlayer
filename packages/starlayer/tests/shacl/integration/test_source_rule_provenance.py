@@ -76,7 +76,7 @@ def test_source_rule_provenance_off_by_default_adds_nothing() -> None:
     shapes = _two_rule_shapes()
     data = _two_rule_data()
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
     assert (EX.Alice, EX.isAdult, lit(True)) in result.inferred_graph
     assert (EX.Alice, EX.hasName, lit(True)) in result.inferred_graph
@@ -88,7 +88,7 @@ def test_source_rule_provenance_attributes_each_triple_to_its_own_rule() -> None
     shapes = _two_rule_shapes()
     data = _two_rule_data()
 
-    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_rules(
+    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_shacl_rules(
         data_graph=data,
     )
 
@@ -127,7 +127,7 @@ def test_source_rule_provenance_covers_global_sparql_rules_too() -> None:
         format="turtle",
     )
 
-    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_rules(
+    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_shacl_rules(
         data_graph=data,
     )
 
@@ -178,7 +178,7 @@ def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
         format="turtle",
     )
 
-    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_rules(
+    result = StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_shacl_rules(
         data_graph=data,
     )
 
@@ -207,7 +207,7 @@ def _run(shapes_ttl: str, data_ttl: str):
     shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <http://example.org/> .\n" + shapes_ttl, format="turtle")
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\n" + data_ttl, format="turtle")
-    return StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_rules(data_graph=data)
+    return StarShaclProcessor(shacl_graph=shapes, include_source_rule_provenance=True, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
 
 def test_one_reifier_for_a_rule_covers_every_triple_it_added_in_that_pass() -> None:

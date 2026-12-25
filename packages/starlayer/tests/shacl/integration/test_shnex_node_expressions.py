@@ -379,7 +379,7 @@ def test_shnex_pathvalues_with_triple_rule_carries_rdf12_triple_term() -> None:
         """,
         format="turtle",
     )
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
     derived = list(result.inferred_graph.triples((EX.alice, EX.derivedClaim, None)))
     assert len(derived) == 1
 

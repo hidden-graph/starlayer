@@ -43,7 +43,7 @@ def test_ruleset_parse_and_infer_on_a_graph_without_literals_do_not_warn():
             rs = StarRuleSet("PREFIX ex: <http://e/> RULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
             g = StarGraph()
             g.parse(data="@prefix ex: <http://e/> . ex:a ex:parent ex:b .", format="turtle")
-            rs.apply_rules(g)
+            rs.apply_srl_rules(g)
         fid = [x for x in w if "Fidelity" in x.category.__name__]
         assert not fid, str(fid[0].message)[:200]
         """
@@ -77,7 +77,7 @@ def test_a_none_data_graph_is_a_type_error_naming_data_graph():
 
     import pytest
     from starlayer import StarGraph
-    from starlayer.shacl import apply_rules, validate
+    from starlayer.shacl import apply_shacl_rules, validate
 
     warnings.simplefilter("ignore")
     shapes = StarGraph()
@@ -88,7 +88,7 @@ def test_a_none_data_graph_is_a_type_error_naming_data_graph():
     with pytest.raises(TypeError, match="data_graph"):
         validate(None, shapes)
     with pytest.raises(TypeError, match="data_graph"):
-        apply_rules(None, shapes)
+        apply_shacl_rules(None, shapes)
 
 
 def test_check_query_prepare_sends_no_service_request():

@@ -392,7 +392,7 @@ class _Base:
         imports-resolved copy of itself (its triples plus the transitive closure, each imported document's blank nodes standardized apart),
         built on first use with this graph's own ``imports_loader`` and read by every action: ``query()`` (with or without a regime), SPARQL and
         SHACL rules, ``evaluate``, ``build_form``, ``validate``, ``validate_each``, ``target_nodes``, ``target_shapes``, ``extract_subgraph``,
-        ``select_widgets`` and the base graph of ``infer()`` / ``apply_rules()``, which never return imported triples. ``len()``, iteration and
+        ``select_widgets`` and the base graph of ``infer()`` / ``apply_srl_rules()``, which never return imported triples. ``len()``, iteration and
         ``serialize()`` show only the triples added to this graph. Nothing outside the graph can switch this on or off (not a
         ``StarEntailment``). A write to the store makes the copy stale and the next use merges it again from the kept documents; a document is
         fetched again only when the closure names an IRI that was not kept, or after ``refresh_imports()``. Built-in ontologies need no

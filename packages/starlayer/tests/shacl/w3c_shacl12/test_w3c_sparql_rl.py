@@ -113,19 +113,19 @@ def test_sparql_rl(entry) -> None:
             else:
                 if validate_sparql_tree(_ruleset_to_tree(ruleset)[0]).conforms:
                     with pytest.raises(FormatError, match="undeclared prefix"):
-                        ruleset.apply_rules(StarGraph())
+                        ruleset.apply_srl_rules(StarGraph())
         elif kind == "RulesPositiveWellFormednessTest":
             StarRuleSet(text)
         elif kind == "RulesNegativeWellFormednessTest":
             with pytest.raises(FormatError):  # the text loads; running it is where §4.2 is required
-                StarRuleSet(text).apply_rules(_graph(None))
+                StarRuleSet(text).apply_srl_rules(_graph(None))
         elif kind == "RulesPositiveStratificationTest":
             StarRuleSet(text).plan()
         elif kind == "RulesNegativeStratificationTest":
             with pytest.raises(ExecutionError, match="stratification"):
                 StarRuleSet(text).plan()
         elif kind == "RulesEvalTest":
-            inferred = StarRuleSet(text).apply_rules(_graph(data))
+            inferred = StarRuleSet(text).apply_srl_rules(_graph(data))
             assert isomorphic(inferred, _graph(result)), "the inferred triples differ from the expected graph"
         else:  # pragma: no cover - a new test type upstream
             pytest.fail(f"unknown SPARQL-RL test type {kind}")

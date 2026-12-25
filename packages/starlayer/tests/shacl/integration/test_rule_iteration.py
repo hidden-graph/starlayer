@@ -55,7 +55,7 @@ def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.meta_shacl = False
     validator.rules = True

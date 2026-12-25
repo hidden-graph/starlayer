@@ -39,7 +39,7 @@ def _with_timeout(seconds, fn):
 
 def test_head_blank_node_inside_a_triple_term_makes_the_rule_run_once():
     rules = StarRuleSet(PREFIX + "RULE { :a :p <<( :a :q [] )>> } WHERE { :a :q ?y }")
-    inferred = _with_timeout(60, lambda: rules.apply_rules(_graph(":a :q :b .")))
+    inferred = _with_timeout(60, lambda: rules.apply_srl_rules(_graph(":a :q :b .")))
     assert len(inferred) == 1
 
 
@@ -51,11 +51,11 @@ def test_head_blank_node_inside_a_triple_term_makes_the_rule_run_once():
     ],
 )
 def test_head_instance_that_is_not_a_valid_triple_is_skipped(rule):
-    assert len(StarRuleSet(PREFIX + rule).apply_rules(_graph(":b :n 1 ."))) == 0
+    assert len(StarRuleSet(PREFIX + rule).apply_srl_rules(_graph(":b :n 1 ."))) == 0
 
 
 def test_valid_head_instances_are_still_inferred():
-    inferred = StarRuleSet(PREFIX + "RULE { ?x :m ?v } WHERE { ?x :n ?v }").apply_rules(_graph(":b :n 1 ."))
+    inferred = StarRuleSet(PREFIX + "RULE { ?x :m ?v } WHERE { ?x :n ?v }").apply_srl_rules(_graph(":b :n 1 ."))
     assert set(inferred) == {(NamedNode(E + "b"), NamedNode(E + "m"), lit(1))}
 
 
@@ -76,4 +76,4 @@ def test_schema_validates_the_base_graph_plus_the_inferred_triples():
         format="turtle",
     )
     rules = StarRuleSet(PREFIX + "RULE { ?x :q 1 } WHERE { ?x :p ?y }")
-    assert rules.apply_rules(_graph(":a :p 1 ."), shapes=shapes).validation.conforms is True
+    assert rules.apply_srl_rules(_graph(":a :p 1 ."), shapes=shapes).validation.conforms is True

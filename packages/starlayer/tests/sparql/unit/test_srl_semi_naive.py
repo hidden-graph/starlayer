@@ -71,7 +71,7 @@ def _graph(seed: int, nodes: int = 7, edges: int = 12) -> StarGraph:
 
 
 def _inferred(ruleset, graph) -> set:
-    return {tuple(t) for t in ruleset.apply_rules(graph)}
+    return {tuple(t) for t in ruleset.apply_srl_rules(graph)}
 
 
 @pytest.mark.parametrize("name", RULE_SETS)
@@ -199,7 +199,7 @@ def test_the_delta_graph_is_gone_afterwards():
 
     srl_eval._run_to_fixpoint = spy
     try:
-        ruleset.apply_rules(graph)
+        ruleset.apply_srl_rules(graph)
     finally:
         srl_eval._run_to_fixpoint = real
     scratch = (srl_eval._DELTA_GRAPH, srl_eval._CANDIDATE_GRAPH)
@@ -216,7 +216,7 @@ def test_a_long_chain_is_not_cubic():
     g = StarGraph()
     g.extend((ox.NamedNode(f"{EX}n{i}"), ox.NamedNode(EX + "edge"), ox.NamedNode(f"{EX}n{i + 1}")) for i in range(120))
     start = time.perf_counter()
-    inferred = ruleset.apply_rules(g)
+    inferred = ruleset.apply_srl_rules(g)
     assert len(inferred) == 120 * 121 // 2  # every reach pair
     assert time.perf_counter() - start < 10
 
@@ -279,7 +279,7 @@ def test_a_long_closure_is_computed_by_the_store_in_one_update():
 
     srl_eval._Evaluation.commit = spy
     try:
-        inferred = ruleset.apply_rules(g)
+        inferred = ruleset.apply_srl_rules(g)
     finally:
         srl_eval._Evaluation.commit = real
     assert len(inferred) == 300 * 301 // 2

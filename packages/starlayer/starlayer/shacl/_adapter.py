@@ -1,4 +1,4 @@
-"""The public SHACL entry points (``validate``, ``apply_rules``, ``evaluate``, ``extract_subgraph``, ...) on the native engine
+"""The public SHACL entry points (``validate``, ``apply_shacl_rules``, ``evaluate``, ``extract_subgraph``, ...) on the native engine
 (``starlayer.shacl.engine``): graph normalisation, option translation and result shaping.
 
 An option the engine has no use for is a ``TypeError`` (an unknown keyword), as is a misspelt one. The engine follows the SHACL 1.2
@@ -146,7 +146,7 @@ _INTERNAL_LIMITS = frozenset({"max_validation_depth"})
 def _reject_internal_limits(options: Any) -> None:
     refused = sorted(set(options) & _INTERNAL_LIMITS)
     if refused:
-        raise TypeError(f"{', '.join(refused)} is not an option of the public validate(), validate_each() and apply_rules(): it is an internal engine limit")
+        raise TypeError(f"{', '.join(refused)} is not an option of the public validate(), validate_each() and apply_shacl_rules(): it is an internal engine limit")
 
 
 def check_max_triples(value: Any) -> None:
@@ -385,7 +385,7 @@ def validate_bounded(
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# apply_rules
+# apply_shacl_rules
 
 
 def _preflight_configuration(meta_shacl: Any, imports_loader: StarLoader | None, meta_shapes_extra: Any) -> dict[str, Any]:
@@ -410,7 +410,7 @@ def _rule_set_iris(rule_set: Any) -> list[Any] | None:
     return [ox.NamedNode(m) if type(m) is str else to_engine(m) for m in members]  # a plain string is an IRI
 
 
-# The keywords ``apply_rules()`` takes besides its named parameters: what rule execution still uses. ``rules`` / ``advanced`` /
+# The keywords ``apply_shacl_rules()`` takes besides its named parameters: what rule execution still uses. ``rules`` / ``advanced`` /
 # ``debug`` / ``inplace`` are not among them (the rules always run, on an overlay, and nothing is validated or written back).
 RULES_OPTIONS = frozenset(
     {
@@ -425,7 +425,7 @@ RULES_OPTIONS = frozenset(
     }
 )
 
-# Keywords of ``validate()`` that ``apply_rules()`` refuses with a message that says so (the closed-set ``TypeError`` otherwise).
+# Keywords of ``validate()`` that ``apply_shacl_rules()`` refuses with a message that says so (the closed-set ``TypeError`` otherwise).
 _VALIDATE_ONLY = (
     VALIDATE_OPTIONS
     | {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "specification_graph", "include_used_configuration", "build"}
@@ -433,26 +433,26 @@ _VALIDATE_ONLY = (
 
 
 def reject_options_for_rules(options: dict[str, Any]) -> None:
-    """``TypeError`` for a keyword ``apply_rules()`` does not take: one that only ``validate()`` uses says so (the rules are not
+    """``TypeError`` for a keyword ``apply_shacl_rules()`` does not take: one that only ``validate()`` uses says so (the rules are not
     followed by a validation any more), any other is an unknown option."""
     _reject_internal_limits(options)
     refused = sorted(set(options) & _VALIDATE_ONLY)
     if refused:
         raise TypeError(
-            f"apply_rules() does not take {', '.join(refused)}: it only runs the rules and validates nothing, so "
+            f"apply_shacl_rules() does not take {', '.join(refused)}: it only runs the rules and validates nothing, so "
             "the option belongs to validate() (validate(data, shapes, rules=True) runs the rules and then validates, or validate "
             "the data together with result.inferred_graph against the shapes you choose)"
         )
     unknown = sorted(set(options) - RULES_OPTIONS)
     if unknown:
         raise TypeError(
-            f"unknown option(s) {', '.join(unknown)}; the options of apply_rules() are {', '.join(sorted(RULES_OPTIONS))} "
+            f"unknown option(s) {', '.join(unknown)}; the options of apply_shacl_rules() are {', '.join(sorted(RULES_OPTIONS))} "
             "(entailment is an entailment regime IRI such as ENTAILMENT.RDFS, or a StarEntailment: the ontology graph, engine, timeout, cache and "
             "the ontology's imports settings are its; the shapes graph's imports are imports_loader= and follow_imports=)"
         )
 
 
-def apply_rules(
+def apply_shacl_rules(
     *,
     data_graph: Any,
     shacl_graph: Any,
@@ -460,7 +460,7 @@ def apply_rules(
     rule_set: Any,
     options: dict[str, Any],
 ) -> Any:
-    """``apply_rules()`` on the engine: a ``RulesResult``."""
+    """``apply_shacl_rules()`` on the engine: a ``RulesResult``."""
     from starlayer.shacl.engine.graphs import new_graph
     from starlayer.shacl.results import RulesResult
 
@@ -491,7 +491,7 @@ def apply_rules(
 
 def rules_with_all_sources(*, data_graph: Any, shacl_graph: Any, options: dict[str, Any]) -> Any:
     """The engine's ``RuleResult`` of the rules of ``shacl_graph`` over ``data_graph``, its ``source_rules`` holding EVERY rule whose output
-    contains each inferred triple (``apply_rules()`` records only the rule that added it). Internal: ``shape_types.explain_types``."""
+    contains each inferred triple (``apply_shacl_rules()`` records only the rule that added it). Internal: ``shape_types.explain_types``."""
     result, _data = _run_rules(
         data_graph=data_graph, shacl_graph=shacl_graph, include_source_rule_provenance=False, all_source_rules=True, rule_set=None, options=options
     )

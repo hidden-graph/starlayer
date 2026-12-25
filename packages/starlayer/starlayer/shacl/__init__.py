@@ -71,7 +71,7 @@ from starlayer.shacl.ui.widget_selection import (
 )
 from starlayer.shacl.validator import (
     StarShaclProcessor,
-    apply_rules,
+    apply_shacl_rules,
     build_form,
     candidate_values,
     check_value,
@@ -100,7 +100,7 @@ def __getattr__(name: str):
 
 
 # Everything an application needs is importable from here: apps do not reach into submodules (a need to is a missing
-# public component). Processing modes: validate / validate_each / apply_rules / evaluate / extract_subgraph, with the
+# public component). Processing modes: validate / validate_each / apply_shacl_rules / evaluate / extract_subgraph, with the
 # result classes (ValidationReport / RulesResult), StarShaclProcessor and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
 # introspection: infer_types, explain_types, shapes_graph_members, path_values, is_inverse.
 # Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
@@ -116,7 +116,7 @@ __all__ = [
     "StarShaclProcessor",
     "validate",
     "validate_each",
-    "apply_rules",
+    "apply_shacl_rules",
     "evaluate",
     "extract_subgraph",
     "close_shape",

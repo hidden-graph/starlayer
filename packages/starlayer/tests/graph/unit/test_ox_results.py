@@ -93,11 +93,11 @@ def test_schema_validate_and_validate_each():
 
 @pytest.mark.parametrize("cls", [StarGraph, StarDataset])
 def test_apply_rules_inferred_and_report_graphs(cls):
-    from starlayer.shacl import StarShaclProcessor, apply_rules
+    from starlayer.shacl import StarShaclProcessor, apply_shacl_rules
 
     for result in (
-        StarShaclProcessor(shacl_graph=_ox(RULES)).apply_rules(data_graph=_ox(DATA, cls)),
-        apply_rules(_ox(DATA, cls), shacl_graph=_ox(RULES)),
+        StarShaclProcessor(shacl_graph=_ox(RULES)).apply_shacl_rules(data_graph=_ox(DATA, cls)),
+        apply_shacl_rules(_ox(DATA, cls), shacl_graph=_ox(RULES)),
     ):
         assert_ox(result.inferred_graph)
         kind = ox.NamedNode("http://example.org/kind")
@@ -226,9 +226,9 @@ def test_srl_infer_with_schema_returns_ox_parts():
     from starlayer.sparql.srl import StarRuleSet
 
     rules = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:kind ex:Human } WHERE { ?x a ex:Person }")
-    inferred = rules.apply_rules(_ox(DATA))
+    inferred = rules.apply_srl_rules(_ox(DATA))
     assert_ox(inferred)
-    result = rules.apply_rules(_ox(DATA), shapes=_ox(SHAPES))
+    result = rules.apply_srl_rules(_ox(DATA), shapes=_ox(SHAPES))
     assert isinstance(result, RulesResult)
     assert_ox(result.inferred_graph)
     assert_ox(result.validation.report_graph)

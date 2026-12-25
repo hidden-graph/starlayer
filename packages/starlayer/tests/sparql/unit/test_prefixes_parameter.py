@@ -31,7 +31,7 @@ class TestConstructorKeyword:
         text = SELECT if make is StarQuery else RULES
         obj = make(text, prefixes={"ex": EX})
         assert obj.prefixes == {"ex": EX}
-        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_rules(_data()))) == 1
+        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_srl_rules(_data()))) == 1
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_a_shared_prefix_set_is_held_by_reference(self, make):
@@ -95,7 +95,7 @@ class TestPerCallOverrides:
         bare = _bare()
         bare.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="turtle")
         rules.prefixes = {"ex": EX}
-        assert len(rules.apply_rules(bare)) == 1
+        assert len(rules.apply_srl_rules(bare)) == 1
         rules.prefixes = {"ex": EX}
         assert rules.plan().strata
         rules.prefixes = {"ex": EX}
@@ -104,7 +104,7 @@ class TestPerCallOverrides:
         assert len(list(rules.query("?x ex:q ?y", bare))) == 1
         rules.prefixes = {"ex": EX}
         assert not rules.check().problems
-        for call in (rules.apply_rules, rules.materialize, rules.query):
+        for call in (rules.apply_srl_rules, rules.materialize, rules.query):
             args = ("?x ex:q ?y", bare) if call == rules.query else (bare,)
             with pytest.raises(TypeError, match="initNs"):
                 call(*args, initNs={"ex": EX})
@@ -183,7 +183,7 @@ class TestErrorNamesTheParameter:
 
     def test_star_rule_set_names_prefixes(self):
         with pytest.raises(FormatError, match="pass it as prefixes"):
-            StarRuleSet(RULES).apply_rules(_bare())
+            StarRuleSet(RULES).apply_srl_rules(_bare())
 
     def test_the_graph_calls_with_text_name_prefixes(self):
         g = _bare()
@@ -195,7 +195,7 @@ class TestErrorNamesTheParameter:
             g.relevant_subgraph(SELECT)
 
     def test_a_rule_set_takes_a_prefix_from_the_graph_it_runs_on_and_from_none_else(self):
-        assert len(StarRuleSet(RULES).apply_rules(_data())) == 1
+        assert len(StarRuleSet(RULES).apply_srl_rules(_data())) == 1
         rules = StarRuleSet(RULES)
         assert dict(rules.found_prefixes) == {}  # nothing is looked up before a graph is given
 
@@ -317,7 +317,7 @@ class TestPrefixLinesOfTheText:
     def test_a_binding_of_the_same_name_is_kept_and_the_run_reads_the_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER, "keep": OTHER})
         assert obj.prefixes == {"ex": OTHER, "keep": OTHER}  # rule (2): a contradiction changes nothing
-        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_rules(_data()))) == 1  # the text's own line is still read first
+        assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_srl_rules(_data()))) == 1  # the text's own line is still read first
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_the_same_binding_changes_nothing_and_a_new_name_is_added(self, make):

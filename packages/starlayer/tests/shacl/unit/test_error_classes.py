@@ -12,7 +12,7 @@ from starlayer.shacl import (
     ExecutionError,
     ShapeError,
     StarShaclProcessor,
-    apply_rules,
+    apply_shacl_rules,
     validate,
 )
 from tests.support.errors import raises_kind
@@ -115,14 +115,14 @@ def test_shapes_nested_past_the_limit_are_of_kind_nesting():
 def test_a_malformed_rule_is_a_shape_error_not_an_execution_error(rule):
     shapes = g(f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule {rule} .")
     with pytest.raises(ShapeError) as exc:
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
     assert not isinstance(exc.value, ExecutionError)
 
 
 def test_an_expression_failure_inside_a_rule_keeps_its_kind_and_names_the_rule_as_context():
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:sum ( 1 'a' ) ] ; sh:predicate ex:q ; sh:object 1 ] .")
     with raises_kind("expression") as exc:
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
     assert not isinstance(exc.value, ValueError)
     assert exc.value.context and exc.value.context.startswith("sh:rule")
 
@@ -133,7 +133,7 @@ def test_the_same_expression_failure_has_the_same_kind_direct_and_inside_a_rule(
         validate(g("ex:a ex:p 1 ."), direct, meta_shacl=False)
     rule = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:sum ( 1 'a' ) ] ; sh:predicate ex:q ; sh:object 1 ] .")
     with raises_kind("expression") as b:
-        apply_rules(g("ex:a ex:p 1 ."), rule)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), rule)
     assert type(a.value) is type(b.value) and a.value.kind == b.value.kind
     assert a.value.context is None and b.value.context
 
@@ -141,7 +141,7 @@ def test_the_same_expression_failure_has_the_same_kind_direct_and_inside_a_rule(
 def test_a_nesting_failure_inside_a_rule_keeps_kind_nesting():
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject _:e ; sh:predicate ex:q ; sh:object 1 ] . _:e shnex:exists _:e .")
     with raises_kind("limit"):
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
 
 
 def test_an_execution_error_raised_inside_a_sparql_rule_is_not_relabelled(monkeypatch):
@@ -153,7 +153,7 @@ def test_an_execution_error_raised_inside_a_sparql_rule_is_not_relabelled(monkey
     monkeypatch.setattr(rules, "check_query", boom)
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/q> 1 } WHERE { }' ] .")
     with raises_kind("limit") as exc:
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
     assert exc.value.context and "SPARQL rule failed" in str(exc.value)
 
 
@@ -166,7 +166,7 @@ def test_a_shape_error_inside_a_rule_keeps_its_class(monkeypatch):
     monkeypatch.setattr(rules, "check_query", boom)
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/q> 1 } WHERE { }' ] .")
     with pytest.raises(ShapeError) as exc:
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
     assert exc.value.kind == "meta" and exc.value.context
 
 
@@ -187,7 +187,7 @@ def test_a_sh_values_expression_that_fails_in_a_rule_raises_like_validate():
         "sh:object [ shnex:var 'focusNode' ] ; sh:expectedPredicate ex:d ] ."
     )
     with raises_kind("expression") as exc:
-        apply_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
     assert exc.value.context
 
 
@@ -302,7 +302,7 @@ def test_an_unresolvable_import_is_an_execution_error_and_a_non_iri_import_a_com
 def test_a_malformed_rule_is_a_compile_shape_error():
     shapes = "ex:R a sh:SPARQLRule ; sh:construct 'not a query' ."
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile"):
-        apply_rules(g("ex:a ex:p 1 ."), g(shapes))
+        apply_shacl_rules(g("ex:a ex:p 1 ."), g(shapes))
 
 
 def test_exceeding_max_iterations_and_max_triples_are_of_kind_limit():
@@ -316,7 +316,7 @@ def test_exceeding_max_iterations_and_max_triples_are_of_kind_limit():
         "sh:construct 'CONSTRUCT { ?s <http://example.org/next> [ a <http://example.org/N> ] } WHERE { $this a <http://example.org/N> . BIND($this AS ?s) }' ] ."
     )
     with raises_kind("limit", match="fixpoint"):
-        apply_rules(g("ex:a a ex:N ."), chain, max_iterations=3)
+        apply_shacl_rules(g("ex:a a ex:N ."), chain, max_iterations=3)
 
 
 # ---- the clauses that mean "no value" catch only kind "expression" -------------------------------------------------------------------
@@ -501,7 +501,7 @@ def test_a_sh_condition_check_that_fails_keeps_its_kind_and_names_the_rule():
         "sh:rule [ a sh:TripleRule ; sh:condition ex:N ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 1 ] ."
     )
     with raises_kind("recursion", match="sh:condition check failed"):
-        apply_rules(g("ex:a ex:next ex:a ."), shapes)
+        apply_shacl_rules(g("ex:a ex:next ex:a ."), shapes)
 
 
 

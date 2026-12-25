@@ -43,7 +43,7 @@ def test_a_hand_built_rule_set_with_something_that_is_not_a_body_element_is_a_fo
 
     parsed = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     bad = parsed._copy(rules=[dataclasses.replace(parsed.rules[0], body=[object()])])
-    for call in (lambda: srl._ruleset_to_tree(bad), lambda: srl.ruleset_to_text(bad), lambda: bad.plan(), lambda: bad.apply_rules(StarGraph()),
+    for call in (lambda: srl._ruleset_to_tree(bad), lambda: srl.ruleset_to_text(bad), lambda: bad.plan(), lambda: bad.apply_srl_rules(StarGraph()),
                  lambda: srl_eval._eval_rule_elements(bad.rules[0].body, [{}], StarGraph(), StarGraph())):
         with pytest.raises(FormatError) as caught:
             call()
@@ -88,7 +88,7 @@ def test_an_import_that_is_not_a_rule_set_is_a_format_error_of_kind_srl():
 def test_an_import_left_unresolved_when_the_rules_run_is_an_execution_error_of_kind_import():
     rs = StarRuleSet(P + f"IMPORTS <{LIB}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y }}")
     with pytest.raises(ExecutionError) as caught:
-        rs.apply_rules(StarGraph())
+        rs.apply_srl_rules(StarGraph())
     assert caught.value.kind == "import" and LIB in caught.value.context and LIB in str(caught.value)
     assert [i.value for i in caught.value.unresolved] == [LIB]
 
@@ -96,7 +96,7 @@ def test_an_import_left_unresolved_when_the_rules_run_is_an_execution_error_of_k
 def test_a_rule_set_that_cannot_be_ordered_is_an_execution_error_of_kind_rule():
     rs = StarRuleSet(CYCLE)
     with pytest.raises(ExecutionError) as caught:
-        rs.apply_rules(StarGraph())
+        rs.apply_srl_rules(StarGraph())
     assert caught.value.kind == "rule" and caught.value.context == "stratification"
     with pytest.raises(ExecutionError) as plan:
         rs.plan()
@@ -111,18 +111,18 @@ def test_validate_sparql_tree_reports_the_unorderable_rule_set_instead_of_raisin
 def test_a_rule_that_breaks_the_well_formedness_conditions_is_a_format_error_of_kind_srl_when_run():
     rs = StarRuleSet(P + "RULE { ?x :p ?unbound } WHERE { ?x :q ?y }")
     with pytest.raises(FormatError) as caught:
-        rs.apply_rules(StarGraph())
+        rs.apply_srl_rules(StarGraph())
     assert caught.value.kind == "srl"
 
 
 def test_a_data_block_with_a_literal_subject_is_a_format_error_of_kind_srl_when_run():
     rs = StarRuleSet(P + 'DATA { "a" :p :b }')
     with pytest.raises(FormatError) as caught:
-        rs.apply_rules(StarGraph())
+        rs.apply_srl_rules(StarGraph())
     assert caught.value.kind == "srl" and caught.value.context == "DATA"
 
 
 def test_a_bad_argument_is_a_plain_type_error():
     rs = StarRuleSet(P + "RULE { ?x :p ?y } WHERE { ?x :q ?y }")
     with pytest.raises(TypeError):
-        rs.apply_rules("not a graph")
+        rs.apply_srl_rules("not a graph")

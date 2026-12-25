@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
+from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, target_nodes, validate
 from tests.support.terms import NamedNode, Namespace
 
 pytestmark = pytest.mark.shacl
@@ -120,7 +120,7 @@ ex:none a ex:T .
 
 
 def _derived(cond: str) -> set:
-    result = apply_rules(g(COND_DATA), g(COND_SHAPES.replace("COND", cond)))
+    result = apply_shacl_rules(g(COND_DATA), g(COND_SHAPES.replace("COND", cond)))
     return {s for s, p, _ in result.inferred_graph if p == EX.derived}
 
 

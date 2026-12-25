@@ -9,7 +9,7 @@ import warnings
 import pytest
 from starlayer import StarGraph
 from starlayer.errors import ShapeError
-from starlayer.shacl import apply_rules, validate
+from starlayer.shacl import apply_shacl_rules, validate
 
 PRE = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <urn:ex:> .\n"
 
@@ -60,7 +60,7 @@ def test_sparql_rule_construct_rejects_service_and_minus(clause):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             with pytest.raises(Exception) as ei:
-                apply_rules(data, rule)
+                apply_shacl_rules(data, rule)
         assert type(ei.value).__name__ in ("ShapeError", "ExecutionError")
         assert not hits
     finally:
@@ -76,8 +76,8 @@ def test_global_sparql_rule_may_use_minus_but_not_service():
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        out = apply_rules(data, rule("MINUS { ?x <urn:ex:q> ?v }"))
+        out = apply_shacl_rules(data, rule("MINUS { ?x <urn:ex:q> ?v }"))
         assert len(out.inferred_graph) == 1  # only ex:a: ex:b is removed by the MINUS
         with pytest.raises(Exception) as ei:
-            apply_rules(data, rule("SERVICE <http://127.0.0.1:9/sparql> { ?x ?y ?z }"))
+            apply_shacl_rules(data, rule("SERVICE <http://127.0.0.1:9/sparql> { ?x ?y ?z }"))
     assert type(ei.value).__name__ in ("ShapeError", "ExecutionError")

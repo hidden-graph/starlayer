@@ -97,7 +97,7 @@ def test_schema_methods_take_oxigraph_graphs(kind):
     assert schema.validate(kind(DATA)).conforms is False
     schema.rules = True
     assert schema.validate(kind(DATA)).conforms is False
-    assert len(schema.apply_rules(kind(DATA)).inferred_graph) == 0  # no rules in these shapes
+    assert len(schema.apply_shacl_rules(kind(DATA)).inferred_graph) == 0  # no rules in these shapes
     assert schema.evaluate(kind(DATA)) is not None
 
 
@@ -109,7 +109,7 @@ def test_schema_bound_oxigraph_graphs():
 
 
 def test_apply_rules_takes_oxigraph_graphs(kind):
-    from starlayer.shacl import apply_rules
+    from starlayer.shacl import apply_shacl_rules
 
     rules = """
     @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -117,7 +117,7 @@ def test_apply_rules_takes_oxigraph_graphs(kind):
     ex:R a sh:NodeShape ; sh:targetClass ex:Person ;
         sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:kind ; sh:object ex:Human ] .
     """
-    result = apply_rules(kind(DATA), shacl_graph=_ox(StarGraph, rules))
+    result = apply_shacl_rules(kind(DATA), shacl_graph=_ox(StarGraph, rules))
     assert len(result.inferred_graph) >= 2
 
 
@@ -276,7 +276,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
     from tests.support.terms import NamedNode
 
     ruleset = srl.StarRuleSet(RULES)
-    inferred = ruleset.apply_rules(_ox(cls, BASE))
+    inferred = ruleset.apply_srl_rules(_ox(cls, BASE))
     assert isinstance(inferred, StarGraph)
     assert set(inferred) == {
         (ox.NamedNode(EX + "a"), ox.NamedNode(EX + "q"), ox.NamedNode(EX + "b")),
@@ -302,7 +302,7 @@ def test_srl_infer_with_a_schema_on_oxigraph():
     from starlayer.sparql import srl
 
     schema = _ox(StarGraph, SHAPES)
-    result = srl.StarRuleSet(RULES).apply_rules(_ox(StarGraph, BASE), shapes=schema)
+    result = srl.StarRuleSet(RULES).apply_srl_rules(_ox(StarGraph, BASE), shapes=schema)
     assert isinstance(result.inferred_graph, StarGraph)
     assert result.validation.conforms is True
 

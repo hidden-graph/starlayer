@@ -264,7 +264,7 @@ def _triple_term_has_variable(term: Any) -> bool:
     """True if ``term`` is a triple term (at any depth) that contains a variable or a blank node.
 
     A blank node inside a head triple term is a fresh node per solution, exactly like one in a head triple, so a rule
-    holding one is run-once too; without it the rule produced a new triple every pass and ``apply_rules()`` never ended
+    holding one is run-once too; without it the rule produced a new triple every pass and ``apply_srl_rules()`` never ended
     (GitHub issue #96).
     """
     if not isinstance(term, TripleTermNode):
@@ -485,7 +485,7 @@ def _namespaces(*sources: Any) -> dict[str, str]:
 
 
 @has_help(groups=("Read", "Query and infer", "Imports", "Settings", "As data"),
-          default_groups={"text": "Read", "standard_ruleset": "Read", "apply_rules": "Query and infer", "materialize": "Query and infer", "plan": "Query and infer",
+          default_groups={"text": "Read", "standard_ruleset": "Read", "apply_srl_rules": "Query and infer", "materialize": "Query and infer", "plan": "Query and infer",
                           "query": "Query and infer", "check": "Query and infer", "is_resolved": "Imports", "refresh_imports": "Imports", "found_prefixes": "Settings",
                           "copy": "Settings"})
 @showable
@@ -493,7 +493,7 @@ def _namespaces(*sources: Any) -> dict[str, str]:
 class StarRuleSet:
     """§4.1 "Rule set" - ``rules`` + ``data`` blocks + ``imports`` (IRIs of
     other rule sets to inline, §4.5 "Processing Imports"), made from SRL text and bound with the ``entailment`` object that
-    :meth:`apply_rules`, :meth:`query`, :meth:`materialize` and :meth:`plan` otherwise take on every call. A "resolved rule
+    :meth:`apply_srl_rules`, :meth:`query`, :meth:`materialize` and :meth:`plan` otherwise take on every call. A "resolved rule
     set" (§4.5) is one whose ``imports`` list is empty because every import
     has already been recursively inlined - not modeled as a separate type
     here, just a ``StarRuleSet`` with ``imports == []``.
@@ -509,7 +509,7 @@ class StarRuleSet:
     **``IMPORTS`` belong to the rule set (#226).** ``follow_imports`` (``True`` by default) and ``imports_loader`` are the rule set's own, separate from
     the entailment object's (which serves the ontology graph) and from the data graph's. With ``follow_imports=True`` the rule set's ``IMPORTS`` are
     resolved by ``imports_loader`` or the run raises ``ExecutionError`` kind ``"import"`` ("no imports_loader was given" with none); with
-    ``follow_imports=False`` the ``IMPORTS`` statements are ignored and the rules written in the document run alone. :meth:`apply_rules`, :meth:`query`,
+    ``follow_imports=False`` the ``IMPORTS`` statements are ignored and the rules written in the document run alone. :meth:`apply_srl_rules`, :meth:`query`,
     :meth:`materialize`, :meth:`plan` and :meth:`check` use them as they are; to run with others, assign the property or make a ``copy(...)`` with the change.
 
     Attributes:
@@ -550,7 +550,7 @@ class StarRuleSet:
         Any text the grammar accepts gives a rule set, so a rule set with a problem can still be loaded and fixed. Nothing else
         is checked here: not the §4.2 well-formedness conditions (an unbound head, filter or assignment variable, a ``SET(...)``
         reusing a bound variable), not the ``sqe:`` shapes, not that the rules can be ordered. :meth:`check`
-        reports all three, and :func:`~starlayer.sparql.validate_sparql_tree` does for the rule set's tree; running (``apply_rules()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2
+        reports all three, and :func:`~starlayer.sparql.validate_sparql_tree` does for the rule set's tree; running (``apply_srl_rules()``, ``query()``, ``materialize()``) a rule set that breaks a §4.2
         condition raises a ``FormatError`` (kind ``"srl"``), and one that cannot be ordered an ``ExecutionError`` (kind ``"rule"``),
         so it never evaluates to a wrong answer.
 
@@ -573,7 +573,7 @@ class StarRuleSet:
                 ``ExecutionError`` kind ``"shared"``, and the text's lines are not added to it. A prefix is taken from the text's own ``PREFIX`` line first,
                 then from here, then, for one that neither declares, from the default prefixes and from the graph a call is given.
             entailment: A ``starlayer.graph.StarEntailment``, or a regime IRI or an iterable of them (the shared default object of that regime set),
-                applied to the graph before each run, as for :meth:`apply_rules`. The object also holds the ontology graph, the OWL-Direct ``engine`` and
+                applied to the graph before each run, as for :meth:`apply_srl_rules`. The object also holds the ontology graph, the OWL-Direct ``engine`` and
                 ``timeout`` and the ``imports_loader`` / ``follow_imports`` of the ONTOLOGY's ``owl:imports`` (never the ``IMPORTS`` of
                 the rules). A rule set and a processor given the same object share the entailed copy it keeps.
             imports_loader: The loader of this rule set's ``IMPORTS``: called with the IRI as a ``NamedNode`` (and ``kind="rules"`` when it declares ``kind``),
@@ -867,14 +867,14 @@ class StarRuleSet:
 
         Useful for seeing why a rule fires in a later stratum than another,
         which matters with negation, and for checking that a rule set
-        stratifies before running it. ``IMPORTS`` are resolved first or the call raises, as for :meth:`apply_rules`.
+        stratifies before running it. ``IMPORTS`` are resolved first or the call raises, as for :meth:`apply_srl_rules`.
 
         Args:
             data_graph: A graph whose prefixes declare what the text does not (data for its prefixes, not a setting); optional. Nothing is run on it.
             **overrides: none: every setting (``prefixes``, ``base``, ``entailment``, ``imports_loader``, ``follow_imports``) is the rule set's own, so any keyword raises ``TypeError``; set the property or use ``copy()``.
                 The ``entailment`` object is not read (nothing is run, so no regime applies). ``imports_loader`` resolves ``IMPORTS`` first, as for
-                :meth:`apply_rules`, and the plan then covers the imported rules too; ``follow_imports=False`` plans the rules of the document alone.
-                ``prefixes`` and ``base`` are as for :meth:`apply_rules`.
+                :meth:`apply_srl_rules`, and the plan then covers the imported rules too; ``follow_imports=False`` plans the rules of the document alone.
+                ``prefixes`` and ``base`` are as for :meth:`apply_srl_rules`.
 
         Returns:
             The :class:`RulePlan`.
@@ -964,7 +964,7 @@ class StarRuleSet:
                 return rules, srl_eval.flatten_dataset(resolved)
         return rules, settings.view(srl_eval.flatten_dataset(resolved))
 
-    def apply_rules(
+    def apply_srl_rules(
         self,
         data_graph: Any,
         *,
@@ -979,7 +979,7 @@ class StarRuleSet:
         top-level import here would be circular.
 
         ``shapes`` is per-call only: it is not bound with the other options, because a bound shapes graph
-        would make a plain ``apply_rules()`` return a validated result without the call asking for one. ``entailment``
+        would make a plain ``apply_srl_rules()`` return a validated result without the call asking for one. ``entailment``
         is the rule set's own. See
         ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
 
@@ -1019,13 +1019,13 @@ class StarRuleSet:
             a ``starlayer.shacl.results.CheckedInferenceResult`` instead: a
             ``RulesResult`` (``inferred_graph``) that also has ``validation``,
             the report of the base data together with the inferred triples
-            against ``shapes`` (``apply_rules()`` itself validates nothing).
+            against ``shapes`` (``apply_srl_rules()`` itself validates nothing).
         """
         from . import srl_eval
 
-        settings, init_ns, base = self._call_options("apply_rules", overrides)
+        settings, init_ns, base = self._call_options("apply_srl_rules", overrides)
         if self._deferred:
-            return self._ready(data_graph).apply_rules(data_graph, shapes=shapes)
+            return self._ready(data_graph).apply_srl_rules(data_graph, shapes=shapes)
         original_graph = data_graph
         loader, follow = self.imports_loader, self.follow_imports
         rules, base_graph = self._for_run(base)._prepare(original_graph, settings, loader, follow)
@@ -1094,13 +1094,13 @@ class StarRuleSet:
         """Runs this rule set on ``data_graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
         Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
-        (``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``apply_rules()``. It does
+        (``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``apply_srl_rules()``. It does
         not follow changes to ``data_graph`` or to ``ont_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules
-        again, on the same closed view of the graph that ``apply_rules()`` uses.
+        again, on the same closed view of the graph that ``apply_srl_rules()`` uses.
 
         Args:
             data_graph: The graph to run the rule set against (required).
-            **overrides: none, as for :meth:`apply_rules`; any keyword raises ``TypeError``.
+            **overrides: none, as for :meth:`apply_srl_rules`; any keyword raises ``TypeError``.
         """
         from . import srl_eval
 
@@ -1124,7 +1124,7 @@ class StarRuleSet:
         data_graph: Any,
         **overrides: Any,
     ) -> Any:
-        """Runs :meth:`apply_rules` then returns every match of
+        """Runs :meth:`apply_srl_rules` then returns every match of
         ``goal`` against ``graph`` union the inferred triples
         (§4.1's ``Query``).
 
@@ -1133,7 +1133,7 @@ class StarRuleSet:
                 of ``graph`` and the inferred triples. A prefix is taken from the rule set's own ``PREFIX`` lines first, then ``prefixes``, then the graph's, as for the rules. (A ``TriplePattern``
                 is accepted too.)
             data_graph: The graph to run the rule set against (required).
-            **overrides: none, as for :meth:`apply_rules`; any keyword raises ``TypeError``. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
+            **overrides: none, as for :meth:`apply_srl_rules`; any keyword raises ``TypeError``. There is no ``schema=`` here - this method returns rows, not a graph, so there is nothing to validate.
 
         Returns:
             The same kind of ``Result`` as ``StarGraph.query()``. A goal with variables gives a SELECT result: one row per

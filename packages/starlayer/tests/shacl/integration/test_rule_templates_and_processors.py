@@ -29,7 +29,7 @@ def _graph(turtle: str) -> StarGraph:
 
 
 def _apply(shapes: str, data: str, **kwargs):
-    return StarShaclProcessor(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_rules(data_graph=_graph(data))
+    return StarShaclProcessor(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
 
 
 SYMMETRIC = """
@@ -141,7 +141,7 @@ class TestTemplates:
         shapes = _graph(SYMMETRIC + "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule ex:R . ex:R a ex:SymmetricPropertyRule ; ex:property ex:knows .")
         before = set(shapes)
 
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=_graph("ex:a ex:knows ex:b ."))
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=_graph("ex:a ex:knows ex:b ."))
 
         assert set(shapes) == before
 

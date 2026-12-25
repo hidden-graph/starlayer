@@ -319,7 +319,7 @@ def test_rule_set_reads_its_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:a ex:p ex:b .", format="turtle")
     rules = StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n", imports_loader=as_test_loader(library))
-    assert (node(EX + "a"), node(EX + "q"), node(EX + "b")) in {tuple(t) for t in rules.apply_rules(data)}
+    assert (node(EX + "a"), node(EX + "q"), node(EX + "b")) in {tuple(t) for t in rules.apply_srl_rules(data)}
 
 
 def test_a_missing_import_is_an_import_error_and_a_refusal_carries_its_cause(library, tmp_path):
@@ -348,7 +348,7 @@ def test_the_loader_is_never_implicit():
         g.query("ASK { ?s ?p ?o }")
     assert e.value.kind == "import"
     with pytest.raises(ExecutionError):
-        StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n").apply_rules(StarGraph())
+        StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n").apply_srl_rules(StarGraph())
     with pytest.raises(ExecutionError):
         StarShaclProcessor(importing("http://example.org/lib/shapes")).validate(StarGraph())
     assert StarEntailment().imports_loader is None and StarGraph().imports_loader is None

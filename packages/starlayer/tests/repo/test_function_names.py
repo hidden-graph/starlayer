@@ -250,7 +250,7 @@ def _entailment_taking_callables():
     from starlayer.graph import StarGraph
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    callables = [StarRuleSet, StarRuleSet.apply_rules, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
+    callables = [StarRuleSet, StarRuleSet.apply_srl_rules, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
     callables += [shacl.StarShaclProcessor] + [getattr(shacl.StarShaclProcessor, name) for name in dir(shacl.StarShaclProcessor) if not name.startswith("_")]
     callables += [getattr(shacl, name) for name in getattr(shacl, "__all__", ()) if callable(getattr(shacl, name))]
     return [c for c in callables if callable(c)]
@@ -343,7 +343,7 @@ def _accepted_names(func):
     parameters = inspect.signature(func).parameters
     names = set(parameters)
     if any(p.kind is p.VAR_KEYWORD for p in parameters.values()):
-        rules = getattr(func, "__name__", "") == "apply_rules"
+        rules = getattr(func, "__name__", "") == "apply_shacl_rules"
         names |= set(_adapter.RULES_OPTIONS if rules else _adapter.VALIDATE_OPTIONS)
         if not rules:
             names |= set(inspect.signature(validator.validate).parameters)
@@ -360,7 +360,7 @@ def _applying_signatures():
 
     graph_side = [infer_module.infer, StarQuery]
     processor = shacl.StarShaclProcessor
-    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
+    names = ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
     return [*graph_side, processor, *functions, StarRuleSet]
 
@@ -371,14 +371,14 @@ def _shapes_import_calls():
     import starlayer.shacl as shacl
     from starlayer.sparql import StarRuleSet
 
-    names = ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
+    names = ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     return [shacl.StarShaclProcessor, *[getattr(shacl, name) for name in names], StarRuleSet]
 
 
 #: the methods of the objects: the transformation settings are the object's own (2026-12-22), so none takes ``entailment=``, ``imports_loader=`` or ``follow_imports=``
 METHODS_WITHOUT_SETTINGS = [
-    *[("StarShaclProcessor", name) for name in ("validate", "validate_each", "apply_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")],
-    *[("StarRuleSet", name) for name in ("apply_rules", "query", "materialize", "plan", "check")],
+    *[("StarShaclProcessor", name) for name in ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")],
+    *[("StarRuleSet", name) for name in ("apply_srl_rules", "query", "materialize", "plan", "check")],
     ("StarQuery", "query"),
     ("StarGraph", "query"),
     ("StarGraph", "infer"),
@@ -457,7 +457,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
     from starlayer.graph import StarDataset, StarGraph
     from starlayer.shacl import (
         StarShaclProcessor,
-        apply_rules,
+        apply_shacl_rules,
         evaluate,
         extract_subgraph,
         target_nodes,
@@ -482,7 +482,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             validate_each(ds, shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            apply_rules(data, shapes, **kw)
+            apply_shacl_rules(data, shapes, **kw)
         with pytest.raises(TypeError, match=name):
             evaluate(data, shapes, **kw)
         with pytest.raises(TypeError, match=name):
@@ -494,7 +494,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             processor.validate(data, **kw)
         with pytest.raises(TypeError, match=name):
-            processor.apply_rules(data, **kw)
+            processor.apply_shacl_rules(data, **kw)
         with pytest.raises(TypeError, match=name):
             processor.evaluate(data, **kw)
         with pytest.raises(TypeError, match=name):
@@ -504,7 +504,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             StarRuleSet(RULES, **kw)
         with pytest.raises(TypeError, match=name):
-            rules.apply_rules(data, **kw)
+            rules.apply_srl_rules(data, **kw)
         with pytest.raises(TypeError, match=name):
             rules.query("?s ?p ?o", data, **kw)
         with pytest.raises(TypeError, match=name):
@@ -526,13 +526,13 @@ def test_the_settings_of_an_object_are_refused_per_call_with_a_type_error():
             *([] if name in ("prefixes", "base", "custom_functions", "custom_aggregate_functions") else [
             lambda: processor.validate(data, **kw),
             lambda: processor.validate_each(StarDataset(), **kw),
-            lambda: processor.apply_rules(data, **kw),
+            lambda: processor.apply_shacl_rules(data, **kw),
             lambda: processor.evaluate(data, **kw),
             lambda: processor.target_nodes(data_graph=data, shape=None, **kw),
             lambda: processor.target_shapes(node=None, data_graph=data, **kw),
             lambda: processor.extract_subgraph(data, **kw),
             lambda: processor.close_shape(None, **kw)]),
-            lambda: rules.apply_rules(data, **kw),
+            lambda: rules.apply_srl_rules(data, **kw),
             lambda: rules.query("?s ?p ?o", data, **kw),
             lambda: rules.materialize(data, **kw),
             lambda: rules.plan(**kw),
@@ -621,3 +621,17 @@ def test_star_query_runs_a_query_with_query_and_an_update_with_update_and_has_no
 
     assert not hasattr(StarQuery, "run")
     assert callable(StarQuery.query) and callable(StarQuery.update)
+
+
+def test_apply_rules_is_gone_under_the_old_name_everywhere():
+    import starlayer.shacl as shacl
+    from starlayer.graph import StarDataset, StarGraph
+    from starlayer.sparql import StarRuleSet
+
+    for owner in (StarRuleSet, shacl.StarShaclProcessor, shacl):
+        assert not hasattr(owner, "apply_rules"), owner
+    assert hasattr(StarRuleSet, "apply_srl_rules") and hasattr(shacl.StarShaclProcessor, "apply_shacl_rules") and hasattr(shacl, "apply_shacl_rules")
+    for graph in (StarGraph, StarDataset):
+        assert not hasattr(graph, "apply_rules")
+    with pytest.raises(ImportError):
+        from starlayer.shacl import apply_rules  # noqa: F401

@@ -126,15 +126,15 @@ def test_apply_rules_uses_the_processors_entailment():
         "ex:PersonShape sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:seen ; sh:object ex:yes ] ."
     )
     proc = StarShaclProcessor(g(SHAPES + rule), entailment=RDFS)
-    assert not any(True for _ in proc.apply_rules(g(DATA)).inferred_graph.triples((A, None, None)))  # a is no Person under RDFS
+    assert not any(True for _ in proc.apply_shacl_rules(g(DATA)).inferred_graph.triples((A, None, None)))  # a is no Person under RDFS
     proc.entailment = OWL
-    over = proc.apply_rules(g(DATA))
+    over = proc.apply_shacl_rules(g(DATA))
     assert any(True for _ in over.inferred_graph.triples((A, ox.NamedNode(EX + "seen"), None)))
     proc.entailment = OWL
     proc.rules = True
     assert focus(proc.validate(g(DATA))) == {A, REX}  # rules, then validation, same regime
     proc.entailment = None
-    again = proc.apply_rules(g(DATA))
+    again = proc.apply_shacl_rules(g(DATA))
     assert len(again.inferred_graph) == 0
     proc.entailment = None
     proc.rules = True

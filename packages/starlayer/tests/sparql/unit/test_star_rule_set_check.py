@@ -87,7 +87,7 @@ class TestOverrides:
     def test_no_call_takes_an_override(self):
         rules = StarRuleSet(ANC)
         for call in (
-            lambda **o: rules.apply_rules(_graph(), **o),
+            lambda **o: rules.apply_srl_rules(_graph(), **o),
             lambda **o: rules.query("?x ex:anc ?y", _graph(), **o),
             lambda **o: rules.materialize(_graph(), **o),
             lambda **o: rules.plan(**o),
@@ -107,17 +107,17 @@ class TestOverrides:
 
     def test_a_copy_with_another_base_resolves_the_relative_iris_with_it(self):
         rules = StarRuleSet(RELATIVE, base=EX + "one/")
-        assert {t[1].value for t in rules.apply_rules(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
+        assert {t[1].value for t in rules.apply_srl_rules(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
         # the data is in another namespace: the relative IRIs of the rules are resolved with the copy's base
         two = _graph(EX + "two/", predicate="q", bind=False)
-        assert {t[1].value for t in rules.copy(base=EX + "two/").apply_rules(two)} == {EX + "two/p"}
-        assert rules.base == EX + "one/" and len(rules.apply_rules(two)) == 0
+        assert {t[1].value for t in rules.copy(base=EX + "two/").apply_srl_rules(two)} == {EX + "two/p"}
+        assert rules.base == EX + "one/" and len(rules.apply_srl_rules(two)) == 0
 
     def test_the_prefixes_of_the_rule_set_resolve_the_prefixes_of_a_goal(self):
         rules = StarRuleSet(ANC)
         bare = _graph(bind=False)
         rules.prefixes = {"zz": EX}
-        assert len(rules.apply_rules(bare)) == 1
+        assert len(rules.apply_srl_rules(bare)) == 1
         rules.prefixes = {"zz": EX}
         assert rules.plan().strata
         rules.prefixes = {"zz": EX}
@@ -133,7 +133,7 @@ class TestOverrides:
         rules.imports_loader = as_test_loader(lambda iri: ANC)
         assert len([r for s in rules.plan().strata for r in s.general]) == 2
 
-    def test_shapes_stays_on_apply_rules_only(self):
+    def test_shapes_stays_on_apply_srl_rules_only(self):
         rules = StarRuleSet(ANC)
         with pytest.raises(TypeError, match="shapes"):
             rules.query("?x ex:anc ?y", _graph(), shapes=StarGraph())
@@ -144,7 +144,7 @@ class TestHelp:
         h = StarRuleSet.help()
         names = {m.name.rsplit(".", 1)[-1] for m in h.members}
         assert h.name == "StarRuleSet" and h.summary
-        assert {"check", "apply_rules", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
+        assert {"check", "apply_srl_rules", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
         assert "normal_text" not in names
         assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
         assert h.to_dict()["name"] == "StarRuleSet" and "StarRuleSet" in h.text

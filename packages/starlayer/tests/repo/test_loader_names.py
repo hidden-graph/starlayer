@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph import imports as graph_imports_module
-from starlayer.shacl import StarShaclProcessor, apply_rules, validate, validate_each
+from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, validate, validate_each
 from starlayer.sparql import srl
 from tests.support.loaders import as_test_loader
 
@@ -47,7 +47,7 @@ def test_the_old_loader_keyword_is_left_nowhere_in_the_package_the_tests_or_the_
         graph_imports_module.can_resolve_import,
         validate,
         validate_each,
-        apply_rules,
+        apply_shacl_rules,
         srl.resolve_imports,
     ],
 )

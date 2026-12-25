@@ -124,7 +124,7 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
         )
         data = _data()
 
-        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
         assert (EX.alice, RDF.type, EX.Employee) not in result.inferred_graph
         assert any(result.inferred_graph.triples((EX.alice, EX.flagged, None)))
@@ -163,7 +163,7 @@ class TestGlobalRuleOutputIsChecked:
             format="turtle",
         )
 
-        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
         assert (EX.bob, RDF.type, EX.HasFriend) in result.inferred_graph
         assert StarShaclProcessor(shacl_graph=shapes, meta_shacl=False, rules=True).validate(data_graph=data).conforms is False

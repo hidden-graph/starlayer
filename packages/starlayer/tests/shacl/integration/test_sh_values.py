@@ -317,4 +317,4 @@ def test_property_rule_sh_values_remains_a_separate_unimplemented_mechanism() ->
     data.add((EX.alice, EX.dummy, EX.dummy))
 
     with pytest.raises(ShapeError):
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)

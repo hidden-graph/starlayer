@@ -226,7 +226,7 @@ def test_construct_rule_mints_new_triple_term_reification() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     validator.meta_shacl = False

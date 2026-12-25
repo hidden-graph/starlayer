@@ -97,9 +97,9 @@ nl:04.01-4d30d29d a slkg:NotebookExample ;
     slkg:cellId "4d30d29d" ;
     slkg:cellHash "a27b1d0ddc97de9b" ;
     slkg:reviewedOn "2026-12-20"^^xsd:date ;
-    rdfs:comment "Runs a rule set over a graph with apply_rules() and prints the new triples it returns." ;
+    rdfs:comment "Runs a rule set over a graph with apply_srl_rules() and prints the new triples it returns." ;
     slkg:demonstratesIdentifier
-        "starlayer.sparql._srl_ast.StarRuleSet.apply_rules" .
+        "starlayer.sparql._srl_ast.StarRuleSet.apply_srl_rules" .
 
 nl:04.02-d9a10023 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;
@@ -125,9 +125,9 @@ nl:05.08-442768db a slkg:NotebookExample ;
     slkg:cellId "442768db" ;
     slkg:cellHash "524840dbb4230e7d" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Runs sh:rule rules with apply_rules() and materializes the inferred triples." ;
+    rdfs:comment "Runs sh:rule rules with apply_shacl_rules() and materializes the inferred triples." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.apply_rules" .
+        "starlayer.shacl.validator.StarShaclProcessor.apply_shacl_rules" .
 
 nl:05.09-n13-editors a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.09-shacl-ui.ipynb" ;

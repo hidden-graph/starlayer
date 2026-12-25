@@ -14,7 +14,7 @@ from starlayer.shacl import (
     RulesResult,
     StarShaclProcessor,
     ValidationReport,
-    apply_rules,
+    apply_shacl_rules,
     evaluate,
     extract_subgraph,
     validate,
@@ -70,7 +70,7 @@ class TestResultTypes:
         assert rules.inferred_graph is graph and result.conforms is True
 
     def test_apply_rules_returns_a_rules_result(self):
-        result = apply_rules(g(BAD + RULES), g(RULES))
+        result = apply_shacl_rules(g(BAD + RULES), g(RULES))
         assert isinstance(result, RulesResult)
         assert not hasattr(result, "validation")
         assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in result.inferred_graph
@@ -79,7 +79,7 @@ class TestResultTypes:
     def test_apply_rules_does_not_mutate_the_data_graph(self):
         data = g(BAD)
         before = set(data)
-        apply_rules(data, g(RULES))
+        apply_shacl_rules(data, g(RULES))
         assert set(data) == before
 
     def test_apply_rules_rule_set_argument(self):
@@ -91,7 +91,7 @@ class TestResultTypes:
             "ex:r2 a sh:SPARQLRule ; sh:prefixes ex: ; "
             "sh:construct 'CONSTRUCT { ex:a ex:p2 ex:v } WHERE { }' ."
         )
-        result = apply_rules(g(BAD), shapes, rule_set=URIRef(EX + "Set"))
+        result = apply_shacl_rules(g(BAD), shapes, rule_set=URIRef(EX + "Set"))
         predicates = {p for _, p, _ in result.inferred_graph}
         assert predicates == {URIRef(EX + "p1")}
 

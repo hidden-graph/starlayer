@@ -11,7 +11,7 @@ The same conditions are also SHACL shapes in ``starontology/sqe/sqe_shapes.ttl``
 rest, one per ``kind`` below), and ``validate_sparql_tree`` reports those: each result's focus node is the offending element, which
 this function cannot give (it names a rule). Both are kept on purpose. A SPARQL constraint costs about 0.5 to 5 ms per element
 (a 40-rule set took about 0.5 s to check; this function takes under a millisecond), which is too much to pay on every
-``apply_rules()``. ``tests/sparql/unit/test_srl_wellformedness_agreement.py`` proves the two agree (every §4.2 negative case of the
+``apply_srl_rules()``. ``tests/sparql/unit/test_srl_wellformedness_agreement.py`` proves the two agree (every §4.2 negative case of the
 conformance suite and a seeded set of random rule sets); change one and the other.
 
 Implements the spec's own formalism directly and verbatim (not an
@@ -216,7 +216,7 @@ def _check_triple_term_positions(
 
 def _check_variable_names(rule: srl_ast._Rule, issues: list[_SRLWellFormednessIssue]) -> None:
     """The grammar allows U+10000 to U+EFFFF in a variable name (PN_CHARS_BASE), but the engine the rules run on does not
-    accept such a name in its SPARQL text, so a rule using one is refused here rather than failing at ``apply_rules()``."""
+    accept such a name in its SPARQL text, so a rule using one is refused here rather than failing at ``apply_srl_rules()``."""
     names: set[Variable] = set()
 
     def _element(e) -> None:

@@ -19,7 +19,7 @@ from starlayer.graph.entailment import star_entailment
 from starlayer.graph.execution import union
 from starlayer.shacl import (
     StarShaclProcessor,
-    apply_rules,
+    apply_shacl_rules,
     evaluate,
     target_nodes,
     validate,
@@ -326,8 +326,8 @@ def test_rules_do_not_write_into_the_cached_copy(closures):
     validate(d, s, entailment=ENTAILMENT.RDFS)  # make the entry
     (entry,) = entries(d).values()
     before = len(entry.copy)
-    first = apply_rules(d, s, entailment=ENTAILMENT.RDFS)
-    second = apply_rules(d, s, entailment=ENTAILMENT.RDFS)
+    first = apply_shacl_rules(d, s, entailment=ENTAILMENT.RDFS)
+    second = apply_shacl_rules(d, s, entailment=ENTAILMENT.RDFS)
     assert len(first.inferred_graph) == len(second.inferred_graph) > 0  # the second sees no leakage of the first
     assert len(entry.copy) == before
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))

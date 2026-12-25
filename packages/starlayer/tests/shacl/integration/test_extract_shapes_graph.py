@@ -454,7 +454,7 @@ class TestShapesGraphOnOtherMethods:
         )
 
         schema.shapes_graph_resource = EX.ModuleB
-        result = schema.apply_rules(data_graph=data)
+        result = schema.apply_shacl_rules(data_graph=data)
         assert len(result.inferred_graph) == 0  # module B holds no rules
 
         ruled = StarGraph()
@@ -473,7 +473,7 @@ class TestShapesGraphOnOtherMethods:
             """,
             format="turtle",
         )
-        only_b = StarShaclProcessor(shacl_graph=ruled, shapes_graph_resource=EX.ModuleB).apply_rules(data_graph=data)
+        only_b = StarShaclProcessor(shacl_graph=ruled, shapes_graph_resource=EX.ModuleB).apply_shacl_rules(data_graph=data)
         assert {t[1] for t in only_b.inferred_graph} == {EX.fromB}
 
     def test_close_shape_scoped_to_one_module(self) -> None:

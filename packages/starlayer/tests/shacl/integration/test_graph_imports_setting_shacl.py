@@ -255,12 +255,12 @@ def _build_form(shapes, **kw):
 
 
 def _function_calls() -> dict:
-    from starlayer.shacl import apply_rules, validate_each
+    from starlayer.shacl import apply_shacl_rules, validate_each
 
     return {
         "validate": lambda shapes, **kw: validate(data(), shapes, **kw),
         "validate_each": lambda shapes, **kw: validate_each(_dataset(), shapes, **kw),
-        "apply_rules": lambda shapes, **kw: apply_rules(data(), shapes, **kw),
+        "apply_rules": lambda shapes, **kw: apply_shacl_rules(data(), shapes, **kw),
         "evaluate": lambda shapes, **kw: evaluate(data(), shapes, **kw),
         "target_nodes": lambda shapes, **kw: target_nodes(data_graph=data(), shacl_graph=shapes, shape=EX.S, **kw),
         "target_shapes": lambda shapes, **kw: target_shapes(data_graph=data(), shacl_graph=shapes, node=EX.alice, **kw),
@@ -275,7 +275,7 @@ FUNCTION_CALLS = _function_calls()
 PROCESSOR_CALLS = {
     "validate": lambda p, **kw: p.validate(data(), **kw),
     "validate_each": lambda p, **kw: p.validate_each(_dataset(), **kw),
-    "apply_rules": lambda p, **kw: p.apply_rules(data(), **kw),
+    "apply_rules": lambda p, **kw: p.apply_shacl_rules(data(), **kw),
     "evaluate": lambda p, **kw: p.evaluate(data(), **kw),
     "target_nodes": lambda p, **kw: p.target_nodes(data_graph=data(), shape=EX.S, **kw),
     "target_shapes": lambda p, **kw: p.target_shapes(data_graph=data(), node=EX.alice, **kw),

@@ -81,8 +81,8 @@ def test_a_rule_set_resolves_once_and_refresh_imports_reads_its_imports_again():
     assert len(calls) == 1 and len(rules.rules) == 2 and rules.is_resolved
     data = StarGraph()
     data.parse(data=f"<{EX}x> <{EX}b> <{EX}y> .", format="turtle")
-    rules.apply_rules(data)
-    rules.apply_rules(data)
+    rules.apply_srl_rules(data)
+    rules.apply_srl_rules(data)
     assert len(calls) == 1  # runs never call the loader again
     assert rules.refresh_imports() is rules  # the same object, with the imports read again
     assert len(calls) == 2 and len(rules.rules) == 2 and rules.is_resolved

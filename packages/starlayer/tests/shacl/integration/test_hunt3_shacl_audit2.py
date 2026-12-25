@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import ShapeError, apply_rules, validate
+from starlayer.shacl import ShapeError, apply_shacl_rules, validate
 from tests.support.terms import NamedNode, Namespace
 
 pytestmark = pytest.mark.shacl
@@ -68,7 +68,7 @@ RULE_SHAPES = (
 
 
 def test_source_rule_provenance_keeps_a_triple_term_object():
-    result = apply_rules(
+    result = apply_shacl_rules(
         g("ex:x a ex:C ; ex:b <<( ex:s ex:p ex:o )>> ."), g(RULE_SHAPES), include_source_rule_provenance=True
     )
     objects = [o for _, _, o in result.inferred_graph]
@@ -87,7 +87,7 @@ RS_SHAPES = (
 
 @pytest.mark.parametrize("rule_set", ["http://ex/RS1", NamedNode("http://ex/RS1"), ["http://ex/RS1"]])
 def test_rule_set_accepts_a_plain_str_iri(rule_set):
-    result = apply_rules(g("ex:x a ex:C ."), g(RS_SHAPES), rule_set=rule_set)
+    result = apply_shacl_rules(g("ex:x a ex:C ."), g(RS_SHAPES), rule_set=rule_set)
     assert (EX.x, EX.a) in {(s, p) for s, p, _ in result.inferred_graph}
 
 
@@ -101,7 +101,7 @@ def test_rule_set_accepts_a_plain_str_iri(rule_set):
 )
 def test_ont_graph_triples_are_not_copied_into_inferred_graph(shapes):
     ont = g("ex:E rdfs:subClassOf ex:D .")
-    result = apply_rules(g("ex:a a ex:E ."), g(shapes), entailment=StarEntailment(ont_graph=ont))
+    result = apply_shacl_rules(g("ex:a a ex:E ."), g(shapes), entailment=StarEntailment(ont_graph=ont))
     assert not list(result.inferred_graph.triples((EX.E, None, None)))
 
 
@@ -115,18 +115,18 @@ ex:S a sh:NodeShape ; sh:targetClass ex:C ;
 
 
 def test_condition_class_shape_also_checks_its_shacl_superclasses():
-    result = apply_rules(g("ex:a a ex:C ; ex:k ex:b ."), g(COND_SHAPES))
+    result = apply_shacl_rules(g("ex:a a ex:C ; ex:k ex:b ."), g(COND_SHAPES))
     assert not list(result.inferred_graph.triples((EX.a, EX.cond, None)))
 
 
 def test_condition_class_shape_fires_when_superclasses_conform():
-    result = apply_rules(g("ex:a a ex:C ; ex:k ex:b ; ex:zzz ex:c ."), g(COND_SHAPES))
+    result = apply_shacl_rules(g("ex:a a ex:C ; ex:k ex:b ; ex:zzz ex:c ."), g(COND_SHAPES))
     assert list(result.inferred_graph.triples((EX.a, EX.cond, None)))
 
 
 def test_condition_ignores_a_deactivated_superclass_shape():
     shapes = COND_SHAPES.replace("ex:Sup a sh:NodeShape, rdfs:Class ;", "ex:Sup a sh:NodeShape, rdfs:Class ; sh:deactivated true ;")
-    result = apply_rules(g("ex:a a ex:C ; ex:k ex:b ."), g(shapes))
+    result = apply_shacl_rules(g("ex:a a ex:C ; ex:k ex:b ."), g(shapes))
     assert list(result.inferred_graph.triples((EX.a, EX.cond, None)))
 
 
@@ -144,7 +144,7 @@ def test_non_numeric_order_is_a_rule_error(order):
         f"sh:order {order} ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:cond ; sh:object 1 ] ."
     )
     with pytest.raises(ShapeError):
-        apply_rules(g("ex:a a ex:C ."), g(shapes))
+        apply_shacl_rules(g("ex:a a ex:C ."), g(shapes))
 
 
 def test_numeric_order_still_works():
@@ -152,4 +152,4 @@ def test_numeric_order_still_works():
         "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:TripleRule ; "
         "sh:order 2.5 ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:cond ; sh:object 1 ] ."
     )
-    assert list(apply_rules(g("ex:a a ex:C ."), g(shapes)).inferred_graph)
+    assert list(apply_shacl_rules(g("ex:a a ex:C ."), g(shapes)).inferred_graph)

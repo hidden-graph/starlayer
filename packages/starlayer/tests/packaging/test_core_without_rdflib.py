@@ -38,7 +38,7 @@ def test_imports():
         import starlayer, starlayer.graph, starlayer.shacl, starlayer.sparql, starlayer.starontology
         from starlayer import StarGraph, StarDataset, StarShaclProcessor, StarQuery
         from starlayer.graph import ENTAILMENT, isomorphic, interop, setops, rdfc_native
-        from starlayer.shacl import validate, apply_rules, evaluate, extract_subgraph
+        from starlayer.shacl import validate, apply_shacl_rules, evaluate, extract_subgraph
         import starlayer.shacl.profiling.conformance
     """)
 
@@ -87,7 +87,7 @@ def test_query_and_update():
 def test_shacl_validate_and_rules():
     out = ok("""
         from starlayer.graph import StarGraph
-        from starlayer.shacl import validate, apply_rules, StarShaclProcessor
+        from starlayer.shacl import validate, apply_shacl_rules, StarShaclProcessor
         shapes = StarGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
@@ -97,7 +97,7 @@ def test_shacl_validate_and_rules():
         data = StarGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
         result = validate(data, shapes)
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
-        rules = apply_rules(data, shapes)
+        rules = apply_shacl_rules(data, shapes)
         assert len(rules.inferred_graph) >= 1
         schema = StarShaclProcessor(shacl_graph=shapes)
         assert not schema.validate(data).conforms
@@ -364,7 +364,7 @@ def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     rules = srl.StarRuleSet(RULES)  # parses
     g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :b :parent :c . :a :age 20 . :c :banned 1 . :c :age 5 }')
-    inferred = rules.apply_rules(g)
+    inferred = rules.apply_srl_rules(g)
     assert type(inferred).__name__ == "StarGraph"
     rows = {tuple(t.value if hasattr(t, "value") else str(t) for t in triple) for triple in inferred}
     anc = "http://e/anc"
@@ -404,7 +404,7 @@ def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     rules = srl.StarRuleSet(RULES)
     g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :a :age 20 }')
-    rules.apply_rules(g); rules.query(rules.rules[0].head[0], g)
+    rules.apply_srl_rules(g); rules.query(rules.rules[0].head[0], g)
     tree, root = srl._ruleset_to_tree(rules); validate_sparql_tree(tree); srl._tree_to_ruleset(tree, root)
     from starlayer.shacl.meta_shapes import sparql_query_problems
     shapes = StarGraph()
@@ -428,7 +428,7 @@ def test_srl_on_a_graph_that_is_not_a_starlayer_graph_is_a_type_error():
         class Foreign:  # not an Oxigraph graph
             def __iter__(self):
                 return iter(())
-        srl.StarRuleSet("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").apply_rules(Foreign())
+        srl.StarRuleSet("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").apply_srl_rules(Foreign())
     """)
     assert result.returncode != 0
     assert "must be a StarGraph" in result.stderr

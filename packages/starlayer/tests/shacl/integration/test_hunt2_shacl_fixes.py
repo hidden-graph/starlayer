@@ -26,7 +26,7 @@ def _graph(ttl):
 
 
 def _infer(shapes, data):
-    result = shacl.apply_rules(_graph(data), _graph(shapes), meta_shacl=False)
+    result = shacl.apply_shacl_rules(_graph(data), _graph(shapes), meta_shacl=False)
     return set(result.inferred_graph)
 
 
@@ -86,7 +86,7 @@ def test_rule_set_accepts_an_iterable_of_rule_sets():
         ([EX("RS1"), EX("RS2")], {EX("q1"), EX("q2")}),
         ((EX("RS2"),), {EX("q2")}),
     ]:
-        result = shacl.apply_rules(_graph("ex:a ex:z 0 ."), shapes_graph, rule_set=rule_set, meta_shacl=False)
+        result = shacl.apply_shacl_rules(_graph("ex:a ex:z 0 ."), shapes_graph, rule_set=rule_set, meta_shacl=False)
         assert {p for _s, p, _o in result.inferred_graph} == predicates
 
 

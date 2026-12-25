@@ -463,7 +463,7 @@ def test_apply_rules_evaluates_shnex_filter_shape_in_a_rule() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     derived = {o for _, _, o in result.inferred_graph.triples((EX.alice, EX.derivedAdultFriends, None))}
     assert derived == {EX.bob}
@@ -523,7 +523,7 @@ class TestBoundDataGraphAndEntailment:
         assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
         assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape, data_graph=dataset_of([self._data(name_present=True)]))) == (EX.alice,)
         assert schema.evaluate(dataset_of([self._data(name_present=True)])) is not None
-        assert len(schema.apply_rules(dataset_of([self._data(name_present=True)])).inferred_graph) == 0  # these shapes hold no rules
+        assert len(schema.apply_shacl_rules(dataset_of([self._data(name_present=True)])).inferred_graph) == 0  # these shapes hold no rules
 
     def test_a_processor_holds_no_data_graph_and_validate_needs_one(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._shapes())
@@ -583,10 +583,10 @@ class TestInputsAndHelpers:
         return g
 
     def test_apply_rules_rejects_a_data_graph_that_is_not_a_starlayer_graph(self) -> None:
-        from starlayer.shacl import apply_rules
+        from starlayer.shacl import apply_shacl_rules
 
         with pytest.raises(TypeError, match=r"data_graph must be a StarGraph"):
-            apply_rules(((EX.s, EX.p, EX.o),))
+            apply_shacl_rules(((EX.s, EX.p, EX.o),))
 
     def test_the_schema_accepts_entailment_per_call_and_refuses_an_unknown_keyword(self) -> None:
         schema = StarShaclProcessor(shacl_graph=self._graph(self.SHAPES))
@@ -623,7 +623,7 @@ class TestInputsAndHelpers:
         assert (EX.alice, EX.seen, lit(True)) in data
 
     def test_apply_rules_stops_a_runaway_rule_at_max_iterations(self) -> None:
-        from starlayer.shacl import apply_rules
+        from starlayer.shacl import apply_shacl_rules
         from tests.support.errors import raises_kind
 
         shapes = self._graph(
@@ -634,4 +634,4 @@ class TestInputsAndHelpers:
         )
         data = self._graph("@prefix ex: <http://example.org/> . ex:a ex:next ex:b . ex:b ex:next ex:c . ex:c ex:next ex:d .")
         with raises_kind("limit", match="fixpoint"):
-            apply_rules(data, shapes, max_iterations=1)
+            apply_shacl_rules(data, shapes, max_iterations=1)

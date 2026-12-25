@@ -16,7 +16,7 @@ from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     StarShaclProcessor,
-    apply_rules,
+    apply_shacl_rules,
     evaluate,
     target_nodes,
     validate,
@@ -192,4 +192,4 @@ def test_evaluate_target_nodes_and_apply_rules_accept_the_combination():
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "q"}
     nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "OwnerShape"), entailment=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "p1"}
-    assert apply_rules(d, s, entailment=inference) is not None
+    assert apply_shacl_rules(d, s, entailment=inference) is not None

@@ -447,10 +447,10 @@ def test_the_imports_of_the_ontology_graph_are_resolved_or_raise() -> None:
 
 def test_apply_rules_and_validate_each_resolve_or_raise_too() -> None:
     from starlayer.graph import StarDataset
-    from starlayer.shacl import apply_rules
+    from starlayer.shacl import apply_shacl_rules
 
     with pytest.raises(ExecutionError) as caught:
-        apply_rules(_data(), _myapp_shapes())
+        apply_shacl_rules(_data(), _myapp_shapes())
     assert caught.value.kind == "import"
     dataset = StarDataset()
     dataset.add_graph(NamedNode("http://example.org/g1")).extend(list(_data().triples()))

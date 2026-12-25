@@ -65,6 +65,6 @@ def test_evaluation_compares_values_not_lexical_forms():
     rs = StarRuleSet(
         PRE + "RULE { ?s :neg true } WHERE { ?s :v ?n FILTER(?n < 0 && ?n = -0.5) }\nDATA { :a :v -.5 . :b :v .5 }",
     )
-    out = rs.apply_rules(Graph())
+    out = rs.apply_srl_rules(Graph())
     assert (ox.NamedNode("http://e/a"), ox.NamedNode("http://e/neg"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in out
     assert (ox.NamedNode("http://e/b"), ox.NamedNode("http://e/neg"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) not in out

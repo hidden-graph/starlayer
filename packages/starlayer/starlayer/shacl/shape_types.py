@@ -68,7 +68,7 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
     """``(result, data, combined, source_rules, rules)``: the new types, the shapes graph read as data, that graph with the vocabulary (its domains and
     ranges as ``infer_types`` uses them) and, with ``explain``, every ``(triple, rule node, ...)`` a rule produced (else ``()``)."""
     from starlayer import starontology
-    from starlayer.shacl.validator import apply_rules
+    from starlayer.shacl.validator import apply_shacl_rules
 
     data = _copy(engine_view(shapes_graph, "shapes graph"))
 
@@ -103,7 +103,7 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
         ruled = list(found.inferred)
         sources = found.source_rules
     else:
-        ruled = list(apply_rules(working, shacl_graph=rules, follow_imports=False).inferred_graph.triples((None, None, None)))
+        ruled = list(apply_shacl_rules(working, shacl_graph=rules, follow_imports=False).inferred_graph.triples((None, None, None)))
 
     result = new_graph(data)
     for triples in (entailed.triples((None, None, None)), ruled):

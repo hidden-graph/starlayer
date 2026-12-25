@@ -1,4 +1,4 @@
-"""Result types returned by ``validate()`` and ``apply_rules()``."""
+"""Result types returned by ``validate()`` and ``apply_shacl_rules()``."""
 
 from __future__ import annotations
 
@@ -213,7 +213,7 @@ class ValidationReport:
 @has_help
 @dataclass(frozen=True)
 class RulesResult:
-    """Result of ``apply_rules()``: what the rules produced, and nothing else (nothing is validated).
+    """Result of ``apply_shacl_rules()``: what the rules produced, and nothing else (nothing is validated).
 
     The rules run on an overlay over the caller's data, which is neither copied nor changed.
 
@@ -229,7 +229,7 @@ class RulesResult:
 @showable
 @dataclass(frozen=True)
 class CheckedInferenceResult(RulesResult):
-    """A ``RulesResult`` that also carries a validation: what an SRL ``StarRuleSet.apply_rules(schema=...)`` returns. ``apply_rules()`` never
+    """A ``RulesResult`` that also carries a validation: what an SRL ``StarRuleSet.apply_srl_rules(schema=...)`` returns. ``apply_shacl_rules()`` never
     returns one, because it validates nothing; SRL's ``shapes=`` keyword validates the base data together with the inferred triples
     against the shapes it was given, and ``validation`` is that report."""
 

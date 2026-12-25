@@ -937,7 +937,7 @@ class TestNodeExpressionWellFormedness:
 
         processor = StarShaclProcessor(shacl_graph=shapes)
         processor.meta_shacl = True
-        result = processor.apply_rules(data_graph=data)
+        result = processor.apply_shacl_rules(data_graph=data)
         processor.rules = True
         processor.meta_shacl = True
         assert processor.validate(data_graph=data).conforms is True

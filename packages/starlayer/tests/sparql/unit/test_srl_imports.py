@@ -56,7 +56,7 @@ ROOT = (
 
 def test_a_rule_set_with_imports_is_still_rejected_without_a_loader():
     with pytest.raises(ExecutionError, match="IMPORTS"):
-        StarRuleSet(ROOT).apply_rules(_graph())
+        StarRuleSet(ROOT).apply_srl_rules(_graph())
 
 
 def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
@@ -67,7 +67,7 @@ def test_imported_rules_are_merged_and_the_result_has_no_imports_left():
 
 
 def test_infer_with_a_loader_uses_the_imported_rules():
-    inferred = StarRuleSet(ROOT, imports_loader=as_test_loader(_Loader(DOCS))).apply_rules(_graph())
+    inferred = StarRuleSet(ROOT, imports_loader=as_test_loader(_Loader(DOCS))).apply_srl_rules(_graph())
     assert {tuple(t) for t in inferred} == {
         (_u("a"), _u("exposedTo"), _u("v1")),
         (_u("b"), _u("exposedTo"), _u("v1")),
@@ -153,7 +153,7 @@ def test_an_import_that_fails_well_formedness_loads_and_running_the_rules_is_an_
     loader = _Loader({BASE_LIB: P + "RULE { ?x ex:r ?unbound } WHERE { ?x ex:p ?y }"})
     resolved = resolve_imports(StarRuleSet(P + f"IMPORTS <{BASE_LIB}>"), as_test_loader(loader))
     with pytest.raises(FormatError, match="unbound_head_variable"):
-        resolved.apply_rules(Graph())
+        resolved.apply_srl_rules(Graph())
 
 
 def test_data_is_merged_and_blank_nodes_in_different_documents_stay_distinct():
@@ -201,7 +201,7 @@ class TestParseDoesNotCheckTheOrder:
         from starlayer.errors import ExecutionError
 
         with pytest.raises(ExecutionError, match="stratification"):
-            StarRuleSet(self.P + self.SELF_NOT).apply_rules(Graph())
+            StarRuleSet(self.P + self.SELF_NOT).apply_srl_rules(Graph())
 
     def test_a_rule_set_with_imports_loads_without_a_warning(self, recwarn):
         ruleset = StarRuleSet("IMPORTS <http://example.org/lib>\n" + self.P + self.SELF_NOT)
@@ -238,7 +238,7 @@ class TestParseWithAnImportsLoader:
         base = Graph()
         base.parse(data="@prefix ex: <http://example.org/> . ex:a ex:h ex:b .", format="turtle")
         ruleset = StarRuleSet(self.TEXT, imports_loader=as_test_loader(lambda iri: self.LIB))
-        assert len(ruleset.apply_rules(base)) == 2
+        assert len(ruleset.apply_srl_rules(base)) == 2
 
     def test_the_combined_rule_set_loads_and_running_it_is_checked(self):
         from starlayer.errors import ExecutionError
@@ -247,7 +247,7 @@ class TestParseWithAnImportsLoader:
         ruleset = StarRuleSet(self.TEXT, imports_loader=as_test_loader(lambda iri: library))
         assert ruleset.is_resolved
         with pytest.raises(ExecutionError, match="stratification"):
-            ruleset.apply_rules(Graph())
+            ruleset.apply_srl_rules(Graph())
 
     def test_the_loader_is_not_called_when_there_are_no_imports(self):
         def loader(iri):
@@ -298,7 +298,7 @@ class TestTheImportRule:
         loader = _Loader({})
         root = StarRuleSet(ROOT, imports_loader=as_test_loader(loader), follow_imports=False)
         assert not root.is_resolved and loader.calls == []  # the IMPORTS stay as written and nothing was asked
-        assert len(root.apply_rules(_graph())) == 0 and loader.calls == []
+        assert len(root.apply_srl_rules(_graph())) == 0 and loader.calls == []
 
     def test_parse_ruleset_with_a_loader_that_returns_none_raises_and_with_follow_imports_false_does_not(self):
         with pytest.raises(ExecutionError) as caught:
@@ -309,7 +309,7 @@ class TestTheImportRule:
     def test_infer_query_materialize_and_plan_run_the_documents_own_rules_with_follow_imports_false(self):
         root = StarRuleSet(ROOT)
         root.follow_imports = False
-        inferred = root.apply_rules(_graph())
+        inferred = root.apply_srl_rules(_graph())
         assert len(inferred) == 0  # ex:status needs ex:exposedTo, which only the imports derive
         root.follow_imports = False
         assert len(root.query("?x ex:status ex:critical", _graph())) == 0
@@ -318,7 +318,7 @@ class TestTheImportRule:
         root.follow_imports = False
         assert len(root.plan().strata) >= 1
         bound = StarRuleSet(ROOT, follow_imports=False)  # or bound on the object
-        assert len(bound.apply_rules(_graph())) == 0 and len(bound.query("?x ex:status ex:critical", _graph())) == 0
+        assert len(bound.apply_srl_rules(_graph())) == 0 and len(bound.query("?x ex:status ex:critical", _graph())) == 0
         assert bound.materialize(_graph()).inferred is not None and len(bound.plan().strata) >= 1
 
     def test_plan_without_a_loader_raises_like_infer(self):
@@ -328,14 +328,14 @@ class TestTheImportRule:
 
     def test_infer_without_a_loader_names_the_iris_on_the_error(self):
         with pytest.raises(ExecutionError) as caught:
-            StarRuleSet(ROOT).apply_rules(_graph())
+            StarRuleSet(ROOT).apply_srl_rules(_graph())
         assert caught.value.unresolved == (ox.NamedNode(EXPOSURE_LIB),)
 
     def test_the_error_survives_pickle(self):
         import pickle
 
         with pytest.raises(ExecutionError) as caught:
-            StarRuleSet(ROOT).apply_rules(_graph())
+            StarRuleSet(ROOT).apply_srl_rules(_graph())
         again = pickle.loads(pickle.dumps(caught.value))
         assert again.unresolved == caught.value.unresolved and again.kind == "import"
 

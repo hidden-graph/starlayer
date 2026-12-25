@@ -1,4 +1,4 @@
-"""The public SHACL API: ``validate``, ``validate_each``, ``apply_rules``, ``evaluate`` and ``StarShaclProcessor``.
+"""The public SHACL API: ``validate``, ``validate_each``, ``apply_shacl_rules``, ``evaluate`` and ``StarShaclProcessor``.
 
 Each call normalises its graphs and hands them to the native SHACL 1.2 engine (``starlayer.shacl.engine``) through
 ``starlayer.shacl._adapter``. ``StarShaclProcessor`` binds a shapes graph (and optionally an ontology, a data graph, a scoring
@@ -219,7 +219,7 @@ def evaluate(
 
 
 @documented(see="05.08")
-def apply_rules(
+def apply_shacl_rules(
     data_graph: Any,
     shacl_graph: Any | None = None,
     include_source_rule_provenance: bool = False,
@@ -257,7 +257,7 @@ def apply_rules(
     Returns:
         A ``RulesResult``: ``inferred_graph`` holds only the triples the rules produced (and the ``sh:sourceRule`` reifiers).
     """
-    return _adapter.apply_rules(
+    return _adapter.apply_shacl_rules(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
         include_source_rule_provenance=include_source_rule_provenance,
@@ -533,9 +533,9 @@ _UNSET: Any = _Unset()
 # What a StarShaclProcessor can bind at construction, as defaults of the calls that use them (stored as same-named attributes;
 # ``None`` = not set). Three groups, by where they apply:
 # - validation options (``validate()`` and the other calls that check or target against the shapes): keys of the call's ``**kwargs``;
-# - the named parameter of ``validate()`` and ``apply_rules()`` that says how the shapes graph is read;
-# - the limit of rule execution (``apply_rules()`` only).
-# ``apply_rules()`` takes the ``_RULES_DEFAULTS`` among them: the options that only describe a validation stay out.
+# - the named parameter of ``validate()`` and ``apply_shacl_rules()`` that says how the shapes graph is read;
+# - the limit of rule execution (``apply_shacl_rules()`` only).
+# ``apply_shacl_rules()`` takes the ``_RULES_DEFAULTS`` among them: the options that only describe a validation stay out.
 # Precedence, lowest first: built-in default, constructor, ``mode=`` preset, keyword on the call.
 # The regimes, the ontology graph, the reasoner's engine and timeout and the imports settings are not among them: they are
 # the settings of the one ``StarEntailment`` the processor holds (``entailment``), which is the processor's alone: a call cannot replace it.
@@ -553,7 +553,7 @@ _OPTION_DEFAULTS: dict[str, Any] = {
 }
 _FLAGS = frozenset({"rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
                     "include_used_configuration", "include_source_rule_provenance", "include_targets", "suggestions", "only_valid"})
-#: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_rules()`` does
+#: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_shacl_rules()`` does
 _VALIDATE_OVERRIDES = ("rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
 _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_extra", "max_iterations", "max_triples")
 
@@ -611,7 +611,7 @@ class StarShaclProcessor:
     """A shapes graph (and optionally a scoring graph and an entailment regime), bound once, to validate, run rules against, or evaluate node
     expressions over any number of data graphs.
 
-    Construct one per shapes set (``person_processor = StarShaclProcessor(person_shapes)``), then call ``validate`` / ``apply_rules`` /
+    Construct one per shapes set (``person_processor = StarShaclProcessor(person_shapes)``), then call ``validate`` / ``apply_shacl_rules`` /
     ``evaluate`` with the data graph you are checking. The processor holds no data graph: every call that reads data takes it as an argument.
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
@@ -638,7 +638,7 @@ class StarShaclProcessor:
     shapes (every ``ShapeError`` that reading them can raise, constraint parameters included) and, with ``meta_shacl=True``, runs the
     meta-SHACL check (``ShapeError`` of kind ``"meta"``); ``validate()`` reuses the compiled plan and the check's result. See ``__init__`` for what
     is still found only at evaluation time, for ``owl:imports``, and for a shapes graph that changes afterwards. A processor with no
-    shapes graph is not checked. This applies to every use of the processor; the module-level ``validate()`` and ``apply_rules()`` check per call.
+    shapes graph is not checked. This applies to every use of the processor; the module-level ``validate()`` and ``apply_shacl_rules()`` check per call.
 
     The options (each ``None`` means not set, the built-in default applies; the defaults of the others are in the signature of ``__init__``):
 
@@ -649,7 +649,7 @@ class StarShaclProcessor:
       other calls that read the shapes), ``specification_graph``, ``include_used_configuration`` and ``build``.
       ``subclass_of_in_shapes_graph=True`` (built-in: ``False``) is the SHACL 1.2 Core parameter of that name: ``rdfs:subClassOf`` triples for
       ``sh:class``, ``sh:targetClass``, implicit class targets and ``sh:rootClass`` are read from the shapes graph as well as the data graph.
-    - rules, ``apply_rules()``: ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
+    - rules, ``apply_shacl_rules()``: ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.
@@ -1096,15 +1096,15 @@ class StarShaclProcessor:
             return {key: self.validate(data_graph) for key, data_graph in _each_items(dataset)}
 
     @documented(group="Validate and infer", see="05.08")
-    def apply_rules(self, data_graph: Any) -> RulesResult:
-        """Runs the rules of the bound shapes graph over ``data_graph``; see :func:`apply_rules`. The processor's ``include_source_rule_provenance``,
+    def apply_shacl_rules(self, data_graph: Any) -> RulesResult:
+        """Runs the rules of the bound shapes graph over ``data_graph``; see :func:`apply_shacl_rules`. The processor's ``include_source_rule_provenance``,
         ``rule_set``, ``shapes_graph_resource``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``max_iterations`` and ``max_triples``
         are used (``allow_warnings`` and the other options that only describe a validation do not apply), and its ``entailment`` is the one the rules match
         over; the shapes graph's ``sh:entailment`` applies too. The rules run on the data, the object's ``ont_graph`` (with what its imports load) and, when
         the data graph's own ``follow_imports`` is true, its resolved imports, and select their targets from that merged graph (an ontology node can become a
         focus node, as when the graphs are merged by hand); the result holds only triples not in that base."""
         o = self._options
-        return apply_rules(
+        return apply_shacl_rules(
             data_graph,
             self._resolve_shacl_graph(),
             include_source_rule_provenance=o["include_source_rule_provenance"],

@@ -12,7 +12,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
-from starlayer.shacl import StarShaclProcessor, apply_rules, validate
+from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, validate
 from starlayer.shacl.engine.report import _OPTION
 from starlayer.shacl.validator import ENTAILMENT_SLOPT_NAMES, SLOPT_NAMES
 from starlayer.sparql import StarRuleSet
@@ -63,11 +63,11 @@ def test_a_processor_a_rule_set_and_query_given_one_object_share_one_copy(builds
     d = data()
     assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
-    assert len(StarRuleSet(SEEN, entailment=mine).apply_rules(d)) == 2  # the rule set found the copy the processor kept
+    assert len(StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)) == 2  # the rule set found the copy the processor kept
     assert len(list(entail(d, mine).query("SELECT ?x WHERE { ?x a <http://example.org/Person> }"))) == 2
     assert len(builds) == 1
     other = StarEntailment(OWL_RL)  # equal settings, another object: its own copy
-    StarRuleSet(SEEN, entailment=other).apply_rules(d)
+    StarRuleSet(SEEN, entailment=other).apply_srl_rules(d)
     assert len(builds) == 2
 
 
@@ -75,7 +75,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
     pytest.importorskip("owlrl")
     mine = StarEntailment(OWL_RL)
     d = data()
-    StarRuleSet(SEEN, entailment=mine).apply_rules(d)
+    StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)
     assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
 
@@ -83,7 +83,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
 def test_the_bare_regime_is_the_shared_default_for_the_processor_the_rule_set_and_query(builds):
     d = data()
     assert violations(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(d)) == 2
-    assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).apply_rules(d)) == 2
+    assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).apply_srl_rules(d)) == 2
     assert len(builds) == 1
 
 
@@ -147,7 +147,7 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     assert violations(validate(d, declared, entailment=mine)) == 2
     assert violations(StarShaclProcessor(declared, entailment=mine).validate(d)) == 2
     assert mine.to_dict() == before and mine.regimes == frozenset()
-    result = apply_rules(d, declared, entailment=mine)
+    result = apply_shacl_rules(d, declared, entailment=mine)
     assert result.inferred_graph is not None and mine.regimes == frozenset()
     # validate(), the processor and apply_rules() on the same object and shapes graph found the one copy the override made
     assert len(builds) == 1
@@ -256,7 +256,7 @@ def subjects_of(graph) -> set:
 
 
 def shacl_rules(ent, shapes=FEATURE_RULE, data_graph=None):
-    return StarShaclProcessor(shacl_graph=g2(shapes), entailment=ent).apply_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
+    return StarShaclProcessor(shacl_graph=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
 
 
 def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():
@@ -310,7 +310,7 @@ def _base_asks(graph, ent):
 
     query = entail(graph, ent).query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}").askAnswer
     rules = StarRuleSet(f"RULE {{ ?x <{EX}hasFeature> ?f }} WHERE {{ ?x a ?c . ?c <{EX}hasFeature> ?f }}", entailment=ent)
-    sparql_rule = HAIR in triples_of(rules.apply_rules(data_graph=graph))
+    sparql_rule = HAIR in triples_of(rules.apply_srl_rules(data_graph=graph))
     shacl_rule = HAIR in triples_of(shacl_rules(ent, data_graph=graph))
     evaluated = FEATURE in triples_of(evaluate(graph, g2(FEATURE_VALUES), entailment=ent))
     return query, sparql_rule, shacl_rule, evaluated

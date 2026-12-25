@@ -317,7 +317,7 @@ def test_a_triple_rule_still_may_not_have_two_subjects() -> None:
 
 
 def test_a_triple_rule_with_no_subject_runs_with_the_focus_node_as_subject() -> None:
-    from starlayer.shacl import apply_rules
+    from starlayer.shacl import apply_shacl_rules
 
     shapes = parse(
         "@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . "
@@ -325,7 +325,7 @@ def test_a_triple_rule_with_no_subject_runs_with_the_focus_node_as_subject() -> 
     )
     from starlayer.graph import StarGraph
 
-    result = apply_rules(StarGraph.from_rdflib(Graph()), shapes)
+    result = apply_shacl_rules(StarGraph.from_rdflib(Graph()), shapes)
     assert (NamedNode("http://example.org/a"), NamedNode("http://example.org/self"), NamedNode("http://example.org/a")) in result.inferred_graph
 
 

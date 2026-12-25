@@ -122,7 +122,7 @@ class TestCustomListParameterFunction:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
         derived = list(rd(result.inferred_graph).triples((EX.alice, EX.greeting, None)))
         assert len(derived) == 1
         assert derived[0][2].value == "hello world"
@@ -214,7 +214,7 @@ class TestCustomNamedParameterFunction:
             """,
             format="turtle",
         )
-        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_rules(data_graph=data)
+        result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
         derived = list(rd(result.inferred_graph).triples((EX.alice, EX.same, None)))
         assert derived == [(EX.alice, EX.same, EX.alice)]
 

@@ -36,7 +36,7 @@ def _run(obj, graph, **overrides):
     """Run ``obj`` on ``graph`` the way its class runs."""
     if obj.__class__ is StarQuery:
         return obj.update(graph, **overrides) if obj.is_update else obj.query(graph, **overrides)
-    return obj.apply_rules(graph, **overrides)
+    return obj.apply_srl_rules(graph, **overrides)
 
 
 class TestTextLinesGoIntoTheSetByTheRule:
@@ -59,7 +59,7 @@ class TestTextLinesGoIntoTheSetByTheRule:
     def test_the_run_still_reads_the_texts_own_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
         g = _graph()
-        assert (len(list(obj.query(g))) if make is StarQuery else len(obj.apply_rules(g))) == 1
+        assert (len(list(obj.query(g))) if make is StarQuery else len(obj.apply_srl_rules(g))) == 1
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
     def test_assignment_and_copy_follow_the_same_rule(self, make):
@@ -244,14 +244,14 @@ class TestARuleSetRunWritesTheUsedPrefixes:
         g = _graph()
         rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         assert g.prefixes == {}
-        rules.apply_rules(g)
+        rules.apply_srl_rules(g)
         assert g.prefixes == {"ex": EX}
 
     def test_an_infer_that_fails_changes_nothing(self):
         g = _graph()
         rules = StarRuleSet(f"PREFIX ex: <{EX}> RULE {{ ?x ex:q ?y }} WHERE {{ ?x ex:p ?y }} RULE {{ ?x ex:p ?y }} WHERE {{ ?x ex:q ?y NOT {{ ?x ex:p ?y }} }}")
         with pytest.raises(Exception):
-            rules.apply_rules(g)
+            rules.apply_srl_rules(g)
         assert g.prefixes == {}
 
     def test_a_shared_graph_set_is_not_changed(self):
@@ -259,6 +259,6 @@ class TestARuleSetRunWritesTheUsedPrefixes:
         g = StarGraph(prefixes=shared)
         g.parse(data=TRIPLE, format="turtle")
         rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
-        rules.apply_rules(g)
+        rules.apply_srl_rules(g)
         rules.query(GOAL, g)
         assert shared == {"zz": OTHER}

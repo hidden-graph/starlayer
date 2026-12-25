@@ -139,7 +139,7 @@ def test_a_rule_sets_imports_are_resolved_before_the_regime_runs(monkeypatch):
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     with pytest.raises(ExecutionError):
         ruleset.entailment = ENTAILMENT.RDFS
-        ruleset.apply_rules(StarGraph())
+        ruleset.apply_srl_rules(StarGraph())
     assert calls == []
 
 
@@ -156,7 +156,7 @@ def test_follow_imports_false_skips_every_kind_each_by_its_owner():
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).infer()
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).query("ASK { ?s ?p ?o }")
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}", follow_imports=False, imports_loader=as_test_loader(loader))
-    ruleset.apply_rules(StarGraph())
+    ruleset.apply_srl_rules(StarGraph())
     assert loader.calls == []
 
 
@@ -284,15 +284,15 @@ def test_a_rule_sets_own_loader_is_used_and_a_copy_can_have_another():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
     ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", imports_loader=as_test_loader(lambda iri: seen.append("bound") or docs), follow_imports=False)
-    ruleset.apply_rules(StarGraph())  # follow_imports=False: the IMPORTS are ignored, nothing is asked
+    ruleset.apply_srl_rules(StarGraph())  # follow_imports=False: the IMPORTS are ignored, nothing is asked
     assert seen == []
-    ruleset.copy(imports_loader=as_test_loader(lambda iri: seen.append("copy") or docs), follow_imports=True).apply_rules(StarGraph())
+    ruleset.copy(imports_loader=as_test_loader(lambda iri: seen.append("copy") or docs), follow_imports=True).apply_srl_rules(StarGraph())
     assert seen == ["copy"]  # a copy with another loader: the loader is the rule set's own
     ruleset.follow_imports = True
-    ruleset.apply_rules(StarGraph())
+    ruleset.apply_srl_rules(StarGraph())
     assert seen == ["copy", "bound"]  # the original kept its loader
     ruleset.follow_imports = True
     seen.clear()
     ruleset.entailment = StarEntailment(imports_loader=as_test_loader(lambda iri: seen.append("entailment") or docs))
-    ruleset.apply_rules(StarGraph())
+    ruleset.apply_srl_rules(StarGraph())
     assert seen == ["bound"]  # the entailment object's loader never serves a rule set's IMPORTS

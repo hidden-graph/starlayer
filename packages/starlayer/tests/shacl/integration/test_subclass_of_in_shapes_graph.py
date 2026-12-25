@@ -8,7 +8,7 @@ import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes, validate
+from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, target_nodes, validate
 from tests.support.terms import Namespace
 
 EX = Namespace("http://example.org/")
@@ -217,12 +217,12 @@ RULE_SHAPES = (
 
 def test_apply_rules_honours_the_option_for_class_targets() -> None:
     shapes, data = g(RULE_SHAPES + SUBCLASS), g(TYPE)
-    assert len(apply_rules(data, shapes).inferred_graph) == 0
-    assert len(apply_rules(data, shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
+    assert len(apply_shacl_rules(data, shapes).inferred_graph) == 0
+    assert len(apply_shacl_rules(data, shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
     p = StarShaclProcessor(shapes, subclass_of_in_shapes_graph=True)
-    assert len(p.apply_rules(data).inferred_graph) == 1
+    assert len(p.apply_shacl_rules(data).inferred_graph) == 1
     p.subclass_of_in_shapes_graph = False
-    assert len(p.apply_rules(data).inferred_graph) == 0
+    assert len(p.apply_shacl_rules(data).inferred_graph) == 0
 
 
 def test_validate_with_rules_uses_the_option_after_the_rules() -> None:
@@ -239,4 +239,4 @@ def test_unknown_options_are_still_rejected() -> None:
     with pytest.raises(TypeError, match="rdfs_subclass_reasoning_includes_shapes_graph"):
         StarShaclProcessor(shapes, rdfs_subclass_reasoning_includes_shapes_graph=True)
     with pytest.raises(TypeError, match="unknown option"):
-        apply_rules(data, shapes, nonsense=True)
+        apply_shacl_rules(data, shapes, nonsense=True)

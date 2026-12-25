@@ -132,7 +132,7 @@ def test_a_data_graph_used_as_its_own_shapes_graph_is_independent_of_the_data_gr
 
 
 def test_apply_rules_meta_shacl_checks_sparql_text_like_validate():
-    from starlayer.shacl import ShapeError, apply_rules
+    from starlayer.shacl import ShapeError, apply_shacl_rules
 
     def shapes():
         return g(
@@ -146,7 +146,7 @@ def test_apply_rules_meta_shacl_checks_sparql_text_like_validate():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
         validate(d, shapes(), meta_shacl=True)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        apply_rules(d, shapes(), meta_shacl=True)
+        apply_shacl_rules(d, shapes(), meta_shacl=True)
 
 
 _RULE = (
@@ -156,11 +156,11 @@ _RULE = (
 
 
 def test_apply_rules_runs_rules_of_imported_shapes():
-    from starlayer.shacl import apply_rules, validate
+    from starlayer.shacl import apply_shacl_rules, validate
 
     main = g("<http://e/main> a owl:Ontology ; owl:imports <http://e/lib> .")
     d = g("ex:n a ex:C .")
-    r = apply_rules(d, main, imports_loader=as_test_loader(lambda iri: g(_RULE)))
+    r = apply_shacl_rules(d, main, imports_loader=as_test_loader(lambda iri: g(_RULE)))
     assert len(r.inferred_graph) == 1
     # the rules-then-validate path reads the imported rules too: the shape's minCount holds only because the rule ran
     assert validate(d, main, rules=True, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is True
@@ -189,7 +189,7 @@ def test_extract_shapes_graph_copies_shape_named_in_node_expression():
 
 
 def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
-    from starlayer.shacl import StarShaclProcessor, apply_rules, target_nodes
+    from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, target_nodes
 
     m = ox.NamedNode("http://e/M")
     s = ox.NamedNode("http://e/S")
@@ -204,7 +204,7 @@ def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
       sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 5 ; sh:condition ex:W ] .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
     ext = StarShaclProcessor(shapes).extract_shapes_graph(m, include_referenced=True)
-    assert len(apply_rules(data, ext).inferred_graph) == len(apply_rules(data, shapes).inferred_graph) == 1
+    assert len(apply_shacl_rules(data, ext).inferred_graph) == len(apply_shacl_rules(data, shapes).inferred_graph) == 1
 
 
 # --- modules keep the reifier annotation of a sh:property link

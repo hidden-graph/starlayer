@@ -102,7 +102,7 @@ def test_apply_rules_on_such_a_shapes_graph_does_not_run_the_rules_twice_over() 
     data = StarGraph()
     data.parse(data=PREFIXES + "ex:n ex:marker true .", format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data)
+    result = StarShaclProcessor(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
 
     assert (EX.n, EX.p, EX.a) in result.inferred_graph
     assert (EX.n, EX.q, EX.b) in result.inferred_graph

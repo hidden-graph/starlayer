@@ -29,7 +29,7 @@ private steps of those two, not an API):
 - ``StarRuleSet(text, *, base=None, prefixes=None, entailment=None, data_graph=None)`` - SRL text
   straight to a real ``StarRuleSet`` object, skipping RDF entirely in the result, with the ``entailment`` object of a run bound once
   (any text the grammar accepts gives a rule set; ``StarRuleSet.check()`` reports its problems). It is the only way into the
-  rule set from text and stays apart from ``sparql_to_tree`` (which reads SRL text as a tree) because ``StarRuleSet`` is independently useful - ``apply_rules()``/
+  rule set from text and stays apart from ``sparql_to_tree`` (which reads SRL text as a tree) because ``StarRuleSet`` is independently useful - ``apply_srl_rules()``/
   ``.query()`` run it directly, with no RDF involved at all. This is
   the one real asymmetry with Manchester: ``manch:``'s ``Document`` object
   never existed before its own syntax-tree-as-RDF module invented it purely
@@ -67,7 +67,7 @@ sibling files:
   still re-exported, but ``StarRuleSet.query()`` takes its goal as SPARQL text, so a caller does not need it) - the only way a caller would touch one is by walking
   ``StarRuleSet.rules``/``Rule.head``/``Rule.body``, an inspection/editing
   concern this API doesn't cover yet.
-- ``srl_eval.py`` (``StarRuleSet.apply_rules()``/``.query()``, implemented as thin
+- ``srl_eval.py`` (``StarRuleSet.apply_srl_rules()``/``.query()``, implemented as thin
   delegates to this module's private ``_srl_infer``/``_srl_query``) -
   *running* a ``StarRuleSet`` against a base graph is a separate concern from
   the tree pipeline above, not a missing or oddly-shaped seventh step:
@@ -80,7 +80,7 @@ sibling files:
 - ``srl_semantic_checks.py`` - the §4.2 well-formedness checks (an unbound head/filter/assignment variable, a ``SET(...)``
   reusing an already-bound variable) as a plain-Python function over the decoded rule set. Running a rule set calls it. The same
   conditions are SHACL shapes in ``sqe_shapes.ttl``, and ``validate_sparql_tree()`` reports those (a result per offending element); the
-  two are kept equal by a test, because a SPARQL constraint per element is too slow to run on every ``apply_rules()``.
+  two are kept equal by a test, because a SPARQL constraint per element is too slow to run on every ``apply_srl_rules()``.
 """
 
 from __future__ import annotations
@@ -694,7 +694,7 @@ def unresolved_imports_error(iris: tuple, why: str) -> ExecutionError:
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
         f"SRL: IMPORTS {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Pass imports_loader=... "
-        "(to StarRuleSet(), apply_rules(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
+        "(to StarRuleSet(), apply_srl_rules(), query(), plan() or materialize()) with a loader that returns each document's rule set, "
         "resolve them once with srl.resolve_imports(ruleset, imports_loader=...), or set follow_imports=False to run the rules of the document alone.",
         kind="import", context=f"IMPORTS {names}", unresolved=iris,
     )

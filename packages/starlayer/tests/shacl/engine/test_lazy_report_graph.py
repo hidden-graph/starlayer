@@ -7,7 +7,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
-from starlayer.shacl import StarShaclProcessor, apply_rules
+from starlayer.shacl import StarShaclProcessor, apply_shacl_rules
 from starlayer.shacl import validate as public_validate
 from starlayer.shacl.engine import api
 from starlayer.shacl.engine.api import validate as engine_validate
@@ -123,7 +123,7 @@ def test_the_public_build_options(writes, monkeypatch) -> None:
 
 def test_apply_rules_does_not_take_build() -> None:
     with pytest.raises(TypeError, match="validate"):
-        apply_rules(graph(DATA), graph(SHAPES), build="graph")
+        apply_shacl_rules(graph(DATA), graph(SHAPES), build="graph")
 
 
 def test_diagnostics_count_the_graph_and_write_it() -> None:

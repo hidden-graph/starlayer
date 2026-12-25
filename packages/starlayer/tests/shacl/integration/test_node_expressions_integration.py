@@ -84,7 +84,7 @@ def test_node_expression_path_carries_triple_term_value() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
@@ -103,7 +103,7 @@ def test_node_expression_union_carries_mixed_values() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
@@ -122,7 +122,7 @@ def test_node_expression_intersection_carries_triple_term_value() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
@@ -147,7 +147,7 @@ def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
@@ -164,7 +164,7 @@ def test_node_expression_shacl_function_carries_triple_term_value() -> None:
 
     validator = StarShaclProcessor(shacl_graph=shapes)
     validator.meta_shacl = False
-    result = validator.apply_rules(data_graph=data)
+    result = validator.apply_shacl_rules(data_graph=data)
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes

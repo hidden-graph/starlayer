@@ -44,7 +44,7 @@ def test_a_malformed_node_expression_names_where_it_sits():
 def test_a_failing_rule_names_the_shape_that_holds_it():
     shapes = _graph('ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:rule [ a sh:SPARQLRule ; sh:construct "CONSTRUCT {{{ " ] .')
     with pytest.raises(ShapeError) as exc:
-        StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=_graph(DATA))
+        StarShaclProcessor(shacl_graph=shapes).apply_shacl_rules(data_graph=_graph(DATA))
     assert str(exc.value).startswith("the sh:rule of http://example.org/S: SPARQL rule failed")
     assert "BlankNode" not in str(exc.value)
 

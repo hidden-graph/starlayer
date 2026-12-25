@@ -20,7 +20,7 @@ def _data():
 
 
 def _inferred(ruleset):
-    return sorted(o.value for _s, _p, o in ruleset.apply_rules(_data()))
+    return sorted(o.value for _s, _p, o in ruleset.apply_srl_rules(_data()))
 
 
 @pytest.mark.parametrize(
@@ -51,7 +51,7 @@ def test_assignment_expression_means_the_same_after_a_text_round_trip(expr, expe
 def test_arithmetic_keeps_its_parentheses():
     ruleset = StarRuleSet(f"{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := (?y - 1) * 2) }}")
     again = StarRuleSet(ruleset_to_text(ruleset))
-    assert [o.value for _s, _p, o in again.apply_rules(_data()) if o.value.isdigit()] == ["8"]
+    assert [o.value for _s, _p, o in again.apply_srl_rules(_data()) if o.value.isdigit()] == ["8"]
 
 
 def test_regex_flags_are_kept():
@@ -59,8 +59,8 @@ def test_regex_flags_are_kept():
     ruleset = StarRuleSet(text)
     rendered = ruleset_to_text(ruleset)
     assert '"i"' in rendered
-    assert sorted(map(str, StarRuleSet(rendered).apply_rules(_data()))) == sorted(map(str, ruleset.apply_rules(_data())))
-    assert len(StarRuleSet(rendered).apply_rules(_data())) == 1  # "ABC" matches only with the flag
+    assert sorted(map(str, StarRuleSet(rendered).apply_srl_rules(_data()))) == sorted(map(str, ruleset.apply_srl_rules(_data())))
+    assert len(StarRuleSet(rendered).apply_srl_rules(_data())) == 1  # "ABC" matches only with the flag
 
 
 @pytest.mark.parametrize("expr", ["-?y < 0", "CEIL(?y) > 1", 'STRLEN(STR(?y)) > 1', "isTRIPLE(?y)", "BNODE() = BNODE()"])

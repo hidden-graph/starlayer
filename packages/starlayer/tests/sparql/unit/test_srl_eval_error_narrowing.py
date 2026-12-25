@@ -43,7 +43,7 @@ def test_the_engine_refusing_to_join_a_literal_into_a_triple_term_still_falls_ba
         format="turtle",
     )
     rules = StarRuleSet(P + "RULE { ?w ex:found ?l } WHERE { ?a ex:p ?l . ?w ex:q <<( ?l ex:r ?o )>> }")
-    assert {tuple(t) for t in rules.apply_rules(g)} == {(NamedNode(EX + "w"), NamedNode(EX + "found"), NamedNode(EX + "z"))}
+    assert {tuple(t) for t in rules.apply_srl_rules(g)} == {(NamedNode(EX + "w"), NamedNode(EX + "found"), NamedNode(EX + "z"))}
 
 
 def _evaluation(store):

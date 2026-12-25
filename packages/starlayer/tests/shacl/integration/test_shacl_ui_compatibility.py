@@ -98,7 +98,7 @@ def test_shui_annotations_do_not_interfere_with_rule_application() -> None:
           ] .
     """, format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes).apply_rules(data_graph=data)
+    result = StarShaclProcessor(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
     assert StarShaclProcessor(shacl_graph=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
     derived = list(rd(result.inferred_graph).triples((EX.alice, EX.hasParent, None)))
     assert derived == [(EX.alice, EX.hasParent, EX.carol)]

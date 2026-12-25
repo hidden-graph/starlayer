@@ -94,12 +94,12 @@ def test_unset_imports_behaviour_is_unchanged() -> None:
 def test_constructor_follow_imports() -> None:
     p = importing(follow_imports=False)
     assert p.validate(g(DATA)).conforms
-    assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's follow_imports applies to the rules' shapes graph too
+    assert len(p.apply_shacl_rules(g(DATA)).inferred_graph) == 0  # the constructor's follow_imports applies to the rules' shapes graph too
     p.follow_imports = True  # assigned: read at the next call
     with pytest.raises(ExecutionError, match="owl:imports"):
         p.validate(g(DATA))
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA))
+        p.apply_shacl_rules(g(DATA))
     p.follow_imports = False
     assert p.validate(g(DATA)).conforms
     assert p.follow_imports is False
@@ -108,14 +108,14 @@ def test_constructor_follow_imports() -> None:
 def test_constructor_loader() -> None:
     p = importing(imports_loader=as_test_loader(loader))
     assert not p.validate(g(DATA)).conforms  # the imported shape applies
-    assert len(p.apply_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
+    assert len(p.apply_shacl_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
     p.entailment = StarEntailment()
     assert not p.validate(g(DATA)).conforms  # an entailment object neither replaces nor removes the processor's loader
     p.imports_loader = as_test_loader(lambda iri: None)  # another loader, which returns nothing: unresolved
     with pytest.raises(ExecutionError, match="owl:imports"):
         p.validate(g(DATA))
     with pytest.raises(ExecutionError, match="owl:imports"):
-        p.apply_rules(g(DATA))
+        p.apply_shacl_rules(g(DATA))
     p.follow_imports = False
     assert p.validate(g(DATA)).conforms
     other = importing(entailment=StarEntailment(imports_loader=as_test_loader(loader)))  # the entailment's loader is the ontology's: it never serves the shapes graph
@@ -169,14 +169,14 @@ def linear_shapes() -> StarGraph:
 def test_max_iterations_constructor_and_call() -> None:
     data = linear_chain(10)  # one hop per iteration
     assert linear_shapes() is not None
-    StarShaclProcessor(linear_shapes()).apply_rules(data)  # built-in 1000
+    StarShaclProcessor(linear_shapes()).apply_shacl_rules(data)  # built-in 1000
     p = StarShaclProcessor(linear_shapes(), max_iterations=3)
     with raises_kind("limit", match="fixpoint"):
-        p.apply_rules(data)
+        p.apply_shacl_rules(data)
     p.max_iterations = 50
-    p.apply_rules(data)  # the call beats the constructor
+    p.apply_shacl_rules(data)  # the call beats the constructor
     with raises_kind("limit", match="fixpoint"):
-        StarShaclProcessor(linear_shapes(), max_iterations=3).apply_rules(data)
+        StarShaclProcessor(linear_shapes(), max_iterations=3).apply_shacl_rules(data)
 
 
 
@@ -189,7 +189,7 @@ def test_unknown_names_are_still_type_errors() -> None:
         with pytest.raises(TypeError):
             StarShaclProcessor(g(PLAIN_SHAPES), **{name: True})  # type: ignore[arg-type]
         with pytest.raises(TypeError):
-            StarShaclProcessor(g(PLAIN_SHAPES)).apply_rules(g(DATA), **{name: True})
+            StarShaclProcessor(g(PLAIN_SHAPES)).apply_shacl_rules(g(DATA), **{name: True})
     with pytest.raises(TypeError):
         StarShaclProcessor(g(PLAIN_SHAPES)).validate(g(DATA), meta_shacls=True)
 
@@ -235,8 +235,8 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
     for call in (
         lambda: p.validate(g(DATA), allow_warnings=True),
         lambda: p.validate(g(DATA), meta_shacl=True),
-        lambda: p.apply_rules(g(DATA), max_iterations=3),
-        lambda: p.apply_rules(g(DATA), rule_set=None),
+        lambda: p.apply_shacl_rules(g(DATA), max_iterations=3),
+        lambda: p.apply_shacl_rules(g(DATA), rule_set=None),
         lambda: p.evaluate(g(DATA), rules=True),
         lambda: p.extract_subgraph(g(DATA), include_targets=False),
         lambda: p.select_widgets(role="editor", per="shape"),

@@ -36,7 +36,7 @@ def _base():
 
 
 def _inferred(rule_text):
-    return {tuple(from_engine(x) for x in t) for t in StarRuleSet(P + rule_text).apply_rules(_base())}
+    return {tuple(from_engine(x) for x in t) for t in StarRuleSet(P + rule_text).apply_srl_rules(_base())}
 
 
 def test_a_sequence_path_is_expanded_into_two_triple_patterns_joined_by_a_blank_node():

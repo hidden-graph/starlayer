@@ -380,7 +380,7 @@ class TestCache:
         rules = StarRuleSet(f"RULE {{ ?x <{EX}pet> true }} WHERE {{ ?x a <{EX}Animal> }}")
         for g in (a, b):
             rules.entailment = e
-            assert (n("rex"), n("pet"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(rules.apply_rules(data_graph=g).triples())
+            assert (n("rex"), n("pet"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(rules.apply_srl_rules(data_graph=g).triples())
         assert len(builds) == 2  # the rule set found both copies the object already held
 
     def test_at_most_max_entries_per_store_least_recently_used_first(self, builds, monkeypatch):
