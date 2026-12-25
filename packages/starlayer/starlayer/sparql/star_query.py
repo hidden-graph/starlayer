@@ -232,6 +232,23 @@ class StarQuery:
 
     __copy__ = copy
 
+    def __eq__(self, other: object) -> bool:
+        """Equal by value, as a ``StarRuleSet`` is: the same ``text``, ``base``, ``prefixes`` (as a mapping), ``initBindings``, ``entailment`` (equal objects) and
+        custom functions (the same functions). The object is unhashable, since it is mutable."""
+        if not isinstance(other, StarQuery):
+            return NotImplemented
+        return (
+            self._text == other._text
+            and self._base == other._base
+            and dict(self._prefixes) == dict(other._prefixes)
+            and (self.initBindings or {}) == (other.initBindings or {})
+            and self.entailment == other.entailment
+            and (self.custom_functions or {}) == (other.custom_functions or {})
+            and (self.custom_aggregate_functions or {}) == (other.custom_aggregate_functions or {})
+        )
+
+    __hash__ = None  # type: ignore[assignment]
+
     def __repr__(self) -> str:
         text = " ".join(self._text.split())
         shown = repr(text if len(text) <= 60 else text[:60] + "...")

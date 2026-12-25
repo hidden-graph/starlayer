@@ -25,7 +25,8 @@ from starlayer.graph.imports import (
     _unresolved_error,
     check_depth,
 )
-from starlayer.help import has_help
+from starlayer.graph.show import Showable
+from starlayer.help import documented, has_help
 
 _ACCEPT = ("text/turtle, application/rdf+xml;q=0.9, application/ld+json;q=0.9, application/n-triples, application/trig, "
            "application/n-quads, text/n3;q=0.5, text/plain;q=0.5, */*;q=0.1")
@@ -57,8 +58,8 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-@has_help
-class StarLoader:
+@has_help(groups=("Settings", "As data"), default_groups={"copy": "Settings", "to_dict": "As data", "to_json": "As data", "resolve": "Settings"})
+class StarLoader(Showable):
     """The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
@@ -125,6 +126,36 @@ class StarLoader:
         for name in self.formats.values():
             if not (formats_module.is_manchester(name) or _known(name)):
                 raise ValueError(f"unknown RDF format {name!r} in formats")
+
+    #: the settings, in the order ``to_dict()`` lists them
+    SETTINGS = ("allow", "timeout", "max_bytes", "max_depth", "base", "formats")
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        """The settings as plain values (a subclass such as ``starontology.local_loader`` reports its class under ``"type"``)."""
+        return {
+            "type": type(self).__name__,
+            "allow": None if self.allow is None else list(self.allow),
+            "timeout": self.timeout,
+            "max_bytes": self.max_bytes,
+            "max_depth": self.max_depth,
+            "base": {k: str(v) for k, v in self.base.items()},
+            "formats": dict(self.formats),
+        }
+
+    def copy(self, **changes: Any) -> StarLoader:
+        """A new loader with the same settings but ``changes`` applied (``allow``, ``timeout``, ``max_bytes``, ``max_depth``, ``base``, ``formats``); the
+        original is unchanged. A subclass keeps its class and what it adds. A name that is not a setting is a ``TypeError``, and a value is checked as the
+        constructor checks it."""
+        unknown = sorted(set(changes) - set(self.SETTINGS))
+        if unknown:
+            raise TypeError(f"StarLoader has no setting {unknown[0]!r}; the settings are {list(self.SETTINGS)!r}")
+        made = object.__new__(type(self))
+        made.__dict__.update(self.__dict__)
+        current = {"allow": self.allow, "timeout": self.timeout, "max_bytes": self.max_bytes, "max_depth": self.max_depth, "base": self.base, "formats": self.formats}
+        StarLoader.__init__(made, **{**current, **changes})
+        return made
+
+    __copy__ = copy
 
     def __repr__(self) -> str:
         return (f"StarLoader(allow={self.allow!r}, timeout={self.timeout!r}, max_bytes={self.max_bytes!r}, max_depth={self.max_depth!r}, "

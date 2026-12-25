@@ -26,6 +26,7 @@ from starlayer.sparql.prefix_resolution import explicit_map
 from starlayer.graph.execution import run, union
 from starlayer.graph.execution.result import Result
 from starlayer.graph.ox_store import OxStore
+from starlayer.graph.show import Showable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -232,6 +233,16 @@ class _NotGiven:
 _NOT_GIVEN: Any = _NotGiven()
 
 
+class _Description(Showable):
+    """A graph or dataset described (``_Base._describe``), for ``to_dict()`` and ``to_json()``: it is not shown as the graph, which ``show`` leaves out."""
+
+    def __init__(self, graph: Any) -> None:
+        self._graph = graph
+
+    def _show(self, terms: Any) -> dict[str, Any]:
+        return self._graph._describe(terms)
+
+
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -322,6 +333,36 @@ class _Base:
         return self.store
 
     # ---- StarLayer helpers (thin delegates; the code lives in graph/) -------------------------------------
+    # ---- describing the object (never its triples)
+    def _describe(self, terms: Any) -> dict[str, Any]:
+        """What ``to_dict()`` / ``to_json()`` write: the object described, not its content."""
+        loader = self._imports_loader
+        out: dict[str, Any] = {"type": type(self).__name__}
+        if isinstance(self, StarDataset):
+            out["default_union"] = self._union
+            out["quads"] = len(self)
+        else:
+            identifier = self._g
+            out["identifier"] = None if isinstance(identifier, ox.DefaultGraph) else terms(identifier)
+            out["triples"] = len(self)
+        out["follow_imports"] = self._follow_imports
+        out["imports_loader"] = None if loader is None else getattr(loader, "__qualname__", type(loader).__name__)
+        out["entailment"] = self.entailment._show(terms)
+        out["prefixes"] = self.prefixes.to_dict()
+        return out
+
+    @documented(group="As data")
+    def to_dict(self) -> dict[str, Any]:
+        """The object described as plain Python values, and never its triples: the identifier (a graph) or ``default_union`` (a dataset), the number of triples
+        or quads, ``follow_imports``, the imports loader by name, the entailment as ``StarEntailment.to_dict()`` writes it, and the prefixes."""
+        return _Description(self).to_dict()
+
+    @documented(group="As data")
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The description of ``to_dict()`` as JSON text (never the triples: ``serialize()`` writes those); ``iris``, ``prefix_map`` and ``typed`` are those of
+        the other ``to_json()`` methods."""
+        return _Description(self).to_json(indent, iris, prefix_map, typed)
+
     # ---- the graph-first forms of the basic methods: the graph is the subject and a configuration the argument. The configuration's own method
     # ---- is the implementation and takes the graph, so the two always give the same answer (no recursion: they hand over, never back).
     @documented(group="Run a configuration", see="04.01")
