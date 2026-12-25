@@ -23,7 +23,7 @@ implementation *can* do that this module provides:
    never fire against a plain validation report graph as produced, since that
    report has no ``sh:ValidationActivity`` linking it back to
    caller-meaningful graph IRIs unless the caller opts in.
-   ``StarShaclProcessor.validate()``'s own ``data_graph_iri=``/
+   ``StarShacl.validate()``'s own ``data_graph_iri=``/
    ``shapes_graph_resource=`` keyword arguments (see
    ``engine/report.py::annotate_provenance``) write that activity when
    supplied, and ``derive_conforms_to()`` reads the names off it, so a

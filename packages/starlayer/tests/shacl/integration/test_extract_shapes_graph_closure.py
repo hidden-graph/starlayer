@@ -5,7 +5,7 @@ import warnings
 import pytest
 from pyoxigraph import NamedNode
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor, validate
+from starlayer.shacl import ShapeError, StarShacl, validate
 from starlayer.shacl.engine.terms import NS as Namespace
 from starlayer.shacl.shapes_graphs import referenced_shapes
 
@@ -34,7 +34,7 @@ ex:Unrelated a sh:NodeShape ; sh:nodeKind sh:Literal .
 def _schema():
     g = StarGraph()
     g.parse(data=SHAPES, format="turtle")
-    return StarShaclProcessor(shacl_graph=g)
+    return StarShacl(shacl_graph=g)
 
 
 def _names(graph):

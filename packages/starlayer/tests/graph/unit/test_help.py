@@ -136,7 +136,7 @@ def test_a_class_that_uses_groups_puts_every_member_in_one_of_its_groups():
         assert len(domain) <= 3, (cls.__name__, domain)
         shared = [g for g in declared if g in GROUP_ORDER]
         assert shared == [g for g in GROUP_ORDER if g in shared], (cls.__name__, "shared groups out of order")
-    assert {"StarGraph", "StarDataset", "StarQuery", "StarRuleSet", "StarEntailment", "StarShaclProcessor", "StarPrefixSet", "StarForm"} <= set(checked)
+    assert {"StarGraph", "StarDataset", "StarQuery", "StarRuleSet", "StarEntailment", "StarShacl", "StarPrefixSet", "StarForm"} <= set(checked)
 
 
 def _exported_classes():
@@ -187,7 +187,7 @@ def test_the_index_lists_every_exported_class_and_function_by_area():
     index = starlayer.help_index()
     names = {m.name for m in index.members}
     assert set(_exported_classes()) <= names, "every exported class is in it"
-    assert {"StarGraph", "StarShaclProcessor", "validate", "check_query"} <= names
+    assert {"StarGraph", "StarShacl", "validate", "check_query"} <= names
     assert {m.group for m in index.members} == {"Graphs and datasets", "SHACL", "SPARQL"}
     assert "validate" in index.text and index.to_dict()["members"]
 

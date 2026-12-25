@@ -3,7 +3,7 @@
 ``resolve_imports(shapes_graph, imports_loader, follow_imports)`` returns the graph to validate against. The caller's graph is
 never modified: the result is the caller's graph itself when nothing is added (a ``StarGraph``), else a new ``StarGraph`` (a copy of the caller's triples plus the imported ones).
 
-The shapes graph's imports belong to the SHACL processor (#226, stage 2): ``follow_imports`` (``StarShaclProcessor.follow_imports``, ``True`` by
+The shapes graph's imports belong to the SHACL processor (#226, stage 2): ``follow_imports`` (``StarShacl.follow_imports``, ``True`` by
 default; SHACL asks a processor to follow them) and ``imports_loader`` (the processor's own, a separate setting from the ``StarEntailment``'s and from the
 data graph's). The shapes graph's own ``imports_loader`` is not read. ``resolve_inputs`` does this for the graphs of a run.
 
@@ -103,7 +103,7 @@ def resolve_inputs(
 
 
 class ShapesImports(NamedTuple):
-    """The imports setting of the SHACL processor for one run: ``follow`` (``StarShaclProcessor.follow_imports``) and its own ``loader``."""
+    """The imports setting of the SHACL processor for one run: ``follow`` (``StarShacl.follow_imports``) and its own ``loader``."""
 
     follow: bool = True
     loader: Loader | None = None

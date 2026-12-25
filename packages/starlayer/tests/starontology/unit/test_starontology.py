@@ -347,7 +347,7 @@ class TestPublishedFiles:
         not just that the two pieces exist independently. The full,
         unfiltered mapping graph works fine here - derive_conforms_to()'s
         own WHERE clause already filters by the exact shapes-graph IRI."""
-        from starlayer.shacl import StarShaclProcessor
+        from starlayer.shacl import StarShacl
         from starlayer.shacl.profiling import derive_conforms_to
         from tests.support.terms import DCTERMS, NamedNode
 
@@ -362,7 +362,7 @@ class TestPublishedFiles:
             format="turtle",
         )
         shapes = starontology.get_ontology_graph("skos_shacl")
-        result = StarShaclProcessor(shacl_graph=shapes).validate(
+        result = StarShacl(shacl_graph=shapes).validate(
             data_graph=data,
             meta_shacl=False,
             data_graph_iri="http://example.org/graphs/mydata",

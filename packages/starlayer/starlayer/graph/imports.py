@@ -12,7 +12,7 @@ is fetched at most once in one resolution and cycles end.
 
 **Who owns which imports (#226).** Four owners, each with its own ``follow_imports`` and its own loader, and no loader ever stands in for another: the
 DATA graph (``StarGraph(follow_imports=..., imports_loader=...)``, default ``False``, read through ``followed()``), the ONTOLOGY
-(``StarEntailment.follow_imports`` / ``imports_loader``, default ``True``), the SHAPES graph (``StarShaclProcessor``, default ``True``) and a rule
+(``StarEntailment.follow_imports`` / ``imports_loader``, default ``True``), the SHAPES graph (``StarShacl``, default ``True``) and a rule
 set's ``IMPORTS`` (``StarRuleSet``, default ``True``). Skipping imports is ``follow_imports=False`` of the owner (there is no separate ignore flag).
 
 **On the graph.** The explicit accessor ``graph.resolved_imports()`` (``graph_imports`` for any graph object) returns the triples a graph's
@@ -204,7 +204,7 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
         f"owl:imports {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Give the object that owns them an imports_loader "
-        f"(the graph's, the StarShaclProcessor's or the StarEntailment's; or pass {loader_name}= to this call), a loader that returns a graph "
+        f"(the graph's, the StarShacl's or the StarEntailment's; or pass {loader_name}= to this call), a loader that returns a graph "
         "that has each of them as a subject, or set follow_imports=False on the object that owns them to skip them.",
         kind="import", context=f"owl:imports {names}", unresolved=iris,
     )
@@ -297,7 +297,7 @@ def _cache_of(version: Any) -> ImportsCache:
 
 def clear_cached_imports(g: Any) -> None:
     """Drop the resolved imports AND the fetched documents kept for the store of ``g`` (the next consumer asks the loader for every import again). This is
-    the reload behind ``StarEntailment.refresh_imports()`` and ``StarShaclProcessor.refresh_imports()``."""
+    the reload behind ``StarEntailment.refresh_imports()`` and ``StarShacl.refresh_imports()``."""
     version = getattr(g, "_version", None)
     if version is not None and version.imports is not None:
         version.imports.clear()

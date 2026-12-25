@@ -70,7 +70,7 @@ from starlayer.shacl.ui.widget_selection import (
     select_widgets,
 )
 from starlayer.shacl.validator import (
-    StarShaclProcessor,
+    StarShacl,
     apply_shacl_rules,
     build_form,
     candidate_values,
@@ -86,22 +86,22 @@ from starlayer.shacl.value_check import ValueCheck
 
 
 def __getattr__(name: str):
-    """``StarShaclSchema``, the old name of ``StarShaclProcessor``: the same class, with a DeprecationWarning."""
+    """``StarShaclSchema``, the old name of ``StarShacl``: the same class, with a DeprecationWarning."""
     if name == "StarShaclSchema":
         import warnings
 
         warnings.warn(
-            "StarShaclSchema is renamed StarShaclProcessor; the old name will be removed",
+            "StarShaclSchema is renamed StarShacl; the old name will be removed",
             DeprecationWarning,
             stacklevel=2,
         )
-        return StarShaclProcessor
+        return StarShacl
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # Everything an application needs is importable from here: apps do not reach into submodules (a need to is a missing
 # public component). Processing modes: validate / validate_each / apply_shacl_rules / evaluate / extract_subgraph, with the
-# result classes (ValidationReport / RulesResult), StarShaclProcessor and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
+# result classes (ValidationReport / RulesResult), StarShacl and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
 # introspection: infer_types, explain_types, shapes_graph_members, path_values, is_inverse.
 # Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
@@ -113,7 +113,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "SH",
-    "StarShaclProcessor",
+    "StarShacl",
     "validate",
     "validate_each",
     "apply_shacl_rules",

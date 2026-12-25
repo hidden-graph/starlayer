@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from starlayer import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import RDF, Namespace, lit
 
 EX = Namespace("http://example.org/")
@@ -33,7 +33,7 @@ def test_datatype_annotation_severity_overrides_shape_default() -> None:
     data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # focus node itself is the target; no extra data needed
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is False
     severities = {o for _, _, o in result.report_graph.triples((None, SH.resultSeverity, None))}
@@ -55,7 +55,7 @@ def test_datatype_annotation_deactivated_skips_that_constraint() -> None:
     data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -81,7 +81,7 @@ def test_property_reference_annotation_deactivated_skips_only_that_reference() -
     data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))  # no ex:requiredProp at all
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is True
 
@@ -105,7 +105,7 @@ def test_property_reference_without_annotation_still_conforms_normally() -> None
     data = StarGraph()
     data.add((EX.alice, EX.dummy, EX.alice))
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.MinCountConstraintComponent in {
@@ -210,7 +210,7 @@ def _run(shapes: str, data: str = BASE_DATA, extra_data: str = "") -> Any:
     sg.parse(data=shapes, format="turtle")
     dg = StarGraph()
     dg.parse(data=data + "\n" + extra_data, format="turtle")
-    return StarShaclProcessor(shacl_graph=sg, meta_shacl=False).validate(data_graph=dg)
+    return StarShacl(shacl_graph=sg, meta_shacl=False).validate(data_graph=dg)
 
 
 def _text(term: Any) -> str:
@@ -378,7 +378,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "vendor" / "shacl12-test-suite"
 def _fixture_result(name: str) -> Any:
     graph = StarGraph()
     graph.parse(FIXTURES / f"{name}.ttl", format="turtle")
-    return StarShaclProcessor(shacl_graph=graph, meta_shacl=False).validate(data_graph=graph)
+    return StarShacl(shacl_graph=graph, meta_shacl=False).validate(data_graph=graph)
 
 
 def test_w3c_severity_003() -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.loaders import FakeLoader
 from tests.support.entailment import entail
 
@@ -40,7 +40,7 @@ def test_a_shapes_graph_keeps_its_imports_across_writes_until_refresh_imports():
     shapes.parse(data=f"<{EX}main> a <{OWL}Ontology> ; <{OWL}imports> <{EX}common> . <{EX}S> a <http://www.w3.org/ns/shacl#NodeShape> ; <http://www.w3.org/ns/shacl#targetClass> <{EX}P> .", format="turtle")
     data = StarGraph()
     data.parse(data=f"<{EX}a> a <{EX}P> .", format="turtle")
-    processor = StarShaclProcessor(shacl_graph=shapes, imports_loader=loader)
+    processor = StarShacl(shacl_graph=shapes, imports_loader=loader)
     assert calls == ["common"]
     shapes.add(TRIPLE)
     processor.validate(data_graph=data)

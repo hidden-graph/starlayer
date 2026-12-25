@@ -1,6 +1,6 @@
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from tests.support.terms import Namespace
 
 from ._rdflib_view import rd
@@ -32,7 +32,7 @@ def test_member_shape_conforms_when_all_members_match() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -49,7 +49,7 @@ def test_member_shape_violates_when_a_member_does_not_conform() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -70,7 +70,7 @@ def test_list_length_and_uniqueness_conform() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -90,7 +90,7 @@ def test_list_length_and_uniqueness_all_violate_independently() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -118,7 +118,7 @@ def test_non_list_value_violates_each_active_sub_constraint() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -155,4 +155,4 @@ def test_unique_members_string_literal_false_is_rejected_not_silently_enabled() 
     )
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)

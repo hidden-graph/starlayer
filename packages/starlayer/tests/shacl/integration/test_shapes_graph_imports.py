@@ -4,7 +4,7 @@ from starlayer.errors import ExecutionError
 from starlayer.graph import StarGraph
 from starlayer.graph import StarGraph as Graph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import NamedNode, Namespace, lit
 
 EX = Namespace("http://example.org/")
@@ -113,7 +113,7 @@ def test_transitive_import_closure_with_version_iri_redirect_enforces_imported_c
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_myapp_shapes())
+    validator = StarShacl(shacl_graph=_myapp_shapes())
     validator.imports_loader = as_test_loader(_loader)
     validator.meta_shacl = False
     result = validator.validate(
@@ -138,7 +138,7 @@ def test_without_loader_or_follow_imports_false_raises() -> None:
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=_myapp_shapes())
+    validator = StarShacl(shacl_graph=_myapp_shapes())
 
     with pytest.raises(ExecutionError, match="owl:imports") as caught:
         validator.meta_shacl = False
@@ -158,7 +158,7 @@ def test_follow_imports_false_restores_the_old_silent_pass_through() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=_myapp_shapes())
+    validator = StarShacl(shacl_graph=_myapp_shapes())
     validator.follow_imports = False
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
@@ -202,7 +202,7 @@ def test_pre_resolved_imports_are_satisfied_without_a_loader() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=pre_resolved)
+    validator = StarShacl(shacl_graph=pre_resolved)
     validator.meta_shacl = False
     assert validator.validate(data_graph=data).conforms is False  # the merged CompanyShape catches Acme
     validator.follow_imports = False
@@ -231,11 +231,11 @@ def test_unresolvable_import_raises_even_with_a_loader() -> None:
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
     with pytest.raises(ExecutionError) as caught:  # a loader that returns None: not satisfied (the processor says so when it is built)
-        StarShaclProcessor(shacl_graph=shapes, imports_loader=as_test_loader(lambda iri: None))
+        StarShacl(shacl_graph=shapes, imports_loader=as_test_loader(lambda iri: None))
     assert caught.value.kind == "import"
     assert [i.value for i in caught.value.unresolved] == ["http://example.com/shapes/does-not-exist"]
     # follow_imports=False: nothing is loaded or checked, Bob is still missing ex:name per the local shape
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.follow_imports = False
     validator.meta_shacl = False
     assert validator.validate(data_graph=data).conforms is False
@@ -272,7 +272,7 @@ def test_self_importing_graph_does_not_infinite_loop() -> None:
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person ; ex:name \"Bob\" .", format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.imports_loader = as_test_loader(loader)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
@@ -341,7 +341,7 @@ def test_multi_hop_import_chain_without_any_version_iri_redirect() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.imports_loader = as_test_loader(loader)
     validator.meta_shacl = False
     result = validator.validate(
@@ -392,7 +392,7 @@ def test_imports_already_co_located_in_shacl_graph_need_no_loader_and_do_not_rai
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     # No imports_loader, no follow_imports=False - must not raise, since
     # ModuleB's own content is already right here in shapes.
     validator.meta_shacl = False
@@ -418,7 +418,7 @@ def test_a_loader_that_raises_is_wrapped_with_the_original_as_cause() -> None:
         raise OSError("no such file")
 
     with pytest.raises(ExecutionError, match="no such file") as caught:
-        StarShaclProcessor(shacl_graph=_myapp_shapes(), imports_loader=as_test_loader(broken), meta_shacl=False).validate(data_graph=_data())
+        StarShacl(shacl_graph=_myapp_shapes(), imports_loader=as_test_loader(broken), meta_shacl=False).validate(data_graph=_data())
     assert caught.value.kind == "import" and isinstance(caught.value.__cause__, OSError)
     assert caught.value.unresolved == (COMPANY_V2,)
 
@@ -428,9 +428,9 @@ def test_the_application_reads_unresolved_imports_and_validates_again_with_a_loa
 
     shapes = _myapp_shapes()
     with pytest.raises(ExecutionError) as caught:
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
+        StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
     assert caught.value.unresolved == unresolved_imports(shapes) == (COMPANY_V2,)
-    assert StarShaclProcessor(shacl_graph=shapes, imports_loader=as_test_loader(_loader), meta_shacl=False).validate(data_graph=_data()).conforms
+    assert StarShacl(shacl_graph=shapes, imports_loader=as_test_loader(_loader), meta_shacl=False).validate(data_graph=_data()).conforms
 
 
 def test_the_imports_of_the_ontology_graph_are_resolved_or_raise() -> None:
@@ -455,5 +455,5 @@ def test_apply_rules_and_validate_each_resolve_or_raise_too() -> None:
     dataset = StarDataset()
     dataset.add_graph(NamedNode("http://example.org/g1")).extend(list(_data().triples()))
     with pytest.raises(ExecutionError):
-        StarShaclProcessor(shacl_graph=_myapp_shapes()).validate_each(dataset)
+        StarShacl(shacl_graph=_myapp_shapes()).validate_each(dataset)
 

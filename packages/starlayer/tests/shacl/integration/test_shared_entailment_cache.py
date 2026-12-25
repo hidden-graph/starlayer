@@ -18,7 +18,7 @@ from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.execution import union
 from starlayer.shacl import (
-    StarShaclProcessor,
+    StarShacl,
     apply_shacl_rules,
     evaluate,
     target_nodes,
@@ -219,7 +219,7 @@ def test_the_report_graph_does_not_invalidate(closures):
 # ---- regime overrides, the processor ----------------------------------------------------------------------------------------
 def test_alternating_regimes_compute_each_closure_once(closures):
     d = data()
-    p = StarShaclProcessor(shapes(), entailment=ENTAILMENT.RDFS)
+    p = StarShacl(shapes(), entailment=ENTAILMENT.RDFS)
     for _ in range(3):
         assert violations(p.validate(d)) == 2
         p.entailment = OWL_RL
@@ -263,9 +263,9 @@ def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closure
 
 def test_recompute_is_a_type_error_on_the_processor_and_the_functions():
     with pytest.raises(TypeError):
-        StarShaclProcessor(shapes(), recompute="auto")
+        StarShacl(shapes(), recompute="auto")
     with pytest.raises(TypeError):
-        StarShaclProcessor(shapes()).validate(data(), recompute="auto")
+        StarShacl(shapes()).validate(data(), recompute="auto")
     with pytest.raises(TypeError):
         validate(data(), shapes(), recompute="auto")
 
@@ -353,7 +353,7 @@ def test_engine_and_timeout_are_ignored_for_other_regimes():
         assert validate(d, s, entailment=StarEntailment(regime, engine="rustdl")).conforms == expected
         assert validate(d, s, entailment=StarEntailment(regime, timeout=5)).conforms == expected
     expected = validate(d, s, entailment=OWL_RL).conforms
-    assert StarShaclProcessor(s, entailment=StarEntailment(OWL_RL, timeout=5)).validate(d).conforms == expected
+    assert StarShacl(s, entailment=StarEntailment(OWL_RL, timeout=5)).validate(d).conforms == expected
 
 
 def test_an_unknown_engine_is_a_value_error_for_owl_direct():

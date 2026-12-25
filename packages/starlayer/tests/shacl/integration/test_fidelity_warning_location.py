@@ -10,7 +10,7 @@ pytest.importorskip("pyoxigraph")
 
 from starlayer.graph import StarDataset, StarGraph  # noqa: E402
 from starlayer.shacl import (  # noqa: E402
-    StarShaclProcessor,
+    StarShacl,
     validate,
     validate_each,
 )
@@ -61,9 +61,9 @@ ENTRY_POINTS = {
     "module validate": lambda: validate(_graph(DATA), _graph(SHAPES)),
     "module validate_each": lambda: validate_each(_dataset(DATA), _graph(SHAPES)),
     "module validate with rules": lambda: validate(_graph(DATA), _graph(SHAPES), rules=True),
-    "processor validate": lambda: StarShaclProcessor(_graph(SHAPES)).validate(_graph(DATA)),
-    "processor validate_each": lambda: StarShaclProcessor(_graph(SHAPES)).validate_each(_dataset(DATA)),
-    "processor validate with rules": lambda: StarShaclProcessor(_graph(SHAPES), rules=True).validate(_graph(DATA)),
+    "processor validate": lambda: StarShacl(_graph(SHAPES)).validate(_graph(DATA)),
+    "processor validate_each": lambda: StarShacl(_graph(SHAPES)).validate_each(_dataset(DATA)),
+    "processor validate with rules": lambda: StarShacl(_graph(SHAPES), rules=True).validate(_graph(DATA)),
     "engine api.validate": lambda: api.validate(_engine_graph(DATA), _engine_graph(SHAPES)),
 }
 

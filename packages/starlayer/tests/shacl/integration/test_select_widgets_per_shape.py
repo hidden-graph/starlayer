@@ -5,7 +5,7 @@ the shape. With ``per="shape"`` those are done once; ``choice.resolve(node, data
 a node's data. The answer must not change, so each is checked against ``select_widget`` for the same node."""
 
 import pytest
-from starlayer import StarShaclProcessor, starontology
+from starlayer import StarShacl, starontology
 from starlayer.graph import StarGraph
 from starlayer.shacl.engine.terms import NS
 from starlayer.shacl.ui import widget_selection as uws
@@ -188,7 +188,7 @@ def test_per_shape_takes_no_node(shapes, data) -> None:
 
 def test_the_schema_method_passes_per_through(shapes, data) -> None:
     catalog = _graph(CATALOGS["a data condition on a score"])
-    schema = StarShaclProcessor(shacl_graph=shapes, scoring_graph=above_w3c(catalog))
+    schema = StarShacl(shacl_graph=shapes, scoring_graph=above_w3c(catalog))
     schema.per = "shape"
     choices = schema.select_widgets(node_shape=EX.S, role="editor")
     assert choices[EX.Note].resolve(EX.a, data) == SHUI.TextAreaEditor

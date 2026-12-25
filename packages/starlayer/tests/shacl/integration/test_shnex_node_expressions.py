@@ -1,7 +1,7 @@
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.errors import raises_kind
 from tests.support.terms import Namespace, lit
 
@@ -63,7 +63,7 @@ def _expression_conforms(expression_ttl: str, target: str = "ex:alice") -> bool:
     # profile has advanced=False, under which sh:expression is silently
     # never invoked at all, making conforms=True vacuously regardless of the
     # expression's actual content).
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     return result.conforms
 
 
@@ -92,7 +92,7 @@ def _boolean_expr_conforms(expression_ttl: str, target: str = "ex:alice", fmt: s
         """,
         format=fmt,
     )
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     return result.conforms
 
 
@@ -286,7 +286,7 @@ def test_instancesof_matches_transitive_subclass_instances() -> None:
         format="turtle",
     )
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -314,7 +314,7 @@ def test_instancesof_does_not_match_unrelated_class_instances() -> None:
         format="turtle",
     )
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
 
 
@@ -379,7 +379,7 @@ def test_shnex_pathvalues_with_triple_rule_carries_rdf12_triple_term() -> None:
         """,
         format="turtle",
     )
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
     derived = list(result.inferred_graph.triples((EX.alice, EX.derivedClaim, None)))
     assert len(derived) == 1
 
@@ -416,7 +416,7 @@ def test_sparql_istriple_over_real_data_triple_term() -> None:
         """,
         format="turtle",
     )
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -433,7 +433,7 @@ def test_sparql_subject_over_real_data_triple_term() -> None:
         """,
         format="turtle",
     )
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True
 
 

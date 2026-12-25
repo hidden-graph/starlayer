@@ -3,7 +3,7 @@ constraints forbid is ill-formed; StarLayer raises ShapeError kind "compile" whe
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor, validate
+from starlayer.shacl import ShapeError, StarShacl, validate
 
 PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
@@ -39,7 +39,7 @@ CASES = [
 def test_ill_formed_parameter_value_is_a_compile_error(parameter, given, word) -> None:
     g = shapes(parameter, given)
     with pytest.raises(ShapeError) as raised:
-        StarShaclProcessor(shacl_graph=g)
+        StarShacl(shacl_graph=g)
     message = str(raised.value)
     assert raised.value.kind == "compile"
     assert "example.org/C" in message and "example.org/p" in message and word in message
@@ -55,13 +55,13 @@ def test_module_function_raises_per_call() -> None:
 def test_well_formed_values_still_validate() -> None:
     data = graph("ex:a ex:score 80 .")
     g = shapes("sh:datatype xsd:integer", "ex:p 1", optional_second=True)  # ex:other is optional and missing (two values of ex:p would be ill-formed, issue 174)
-    assert StarShaclProcessor(shacl_graph=g, meta_shacl=False).validate(data_graph=data).conforms is True
+    assert StarShacl(shacl_graph=g, meta_shacl=False).validate(data_graph=data).conforms is True
     assert validate(data, g).conforms is True
 
 
 def test_node_expression_value_is_not_refused_at_compile() -> None:
     g = shapes("sh:datatype xsd:integer", "ex:p [ shnex:pathValues ex:score ]")
-    StarShaclProcessor(shacl_graph=g)  # (a computed value is checked when it is computed)
+    StarShacl(shacl_graph=g)  # (a computed value is checked when it is computed)
 
 
 def test_shape_that_does_not_use_the_component_is_not_checked() -> None:
@@ -71,4 +71,4 @@ def test_shape_that_does_not_use_the_component_is_not_checked() -> None:
     ex:C a sh:ConstraintComponent ; sh:parameter [ sh:path ex:p ; sh:datatype xsd:integer ] ;
       sh:validator [ a sh:SPARQLAskValidator ; sh:ask "ASK { }" ] .
     ex:S a sh:NodeShape ; sh:targetSubjectsOf ex:score ; sh:property [ sh:path ex:score ; sh:minCount "1"^^xsd:integer ] .""")
-    StarShaclProcessor(shacl_graph=g)
+    StarShacl(shacl_graph=g)

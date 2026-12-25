@@ -3,7 +3,7 @@ parameter of a component that declares more than one parameter (optional ones co
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor, validate
+from starlayer.shacl import ShapeError, StarShacl, validate
 
 P = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 DATA = P + "ex:a a ex:Person ; ex:age 10 ."
@@ -39,7 +39,7 @@ def test_one_parameter_all_values_ok() -> None:
 def test_several_values_with_several_parameters_is_ill_formed(extra, given) -> None:
     g = shapes(extra, given)
     with pytest.raises(ShapeError) as raised:
-        StarShaclProcessor(shacl_graph=g)
+        StarShacl(shacl_graph=g)
     assert raised.value.kind == "compile"
     assert "example.org/C" in str(raised.value) and ("example.org/min" in str(raised.value) or "example.org/other" in str(raised.value))
     with pytest.raises(ShapeError):

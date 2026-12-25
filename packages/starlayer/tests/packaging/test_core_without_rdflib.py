@@ -36,7 +36,7 @@ def ok(code: str) -> str:
 def test_imports():
     ok("""
         import starlayer, starlayer.graph, starlayer.shacl, starlayer.sparql, starlayer.starontology
-        from starlayer import StarGraph, StarDataset, StarShaclProcessor, StarQuery
+        from starlayer import StarGraph, StarDataset, StarShacl, StarQuery
         from starlayer.graph import ENTAILMENT, isomorphic, interop, setops, rdfc_native
         from starlayer.shacl import validate, apply_shacl_rules, evaluate, extract_subgraph
         import starlayer.shacl.profiling.conformance
@@ -87,7 +87,7 @@ def test_query_and_update():
 def test_shacl_validate_and_rules():
     out = ok("""
         from starlayer.graph import StarGraph
-        from starlayer.shacl import validate, apply_shacl_rules, StarShaclProcessor
+        from starlayer.shacl import validate, apply_shacl_rules, StarShacl
         shapes = StarGraph(); shapes.parse(format="turtle", data='''
             @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix : <http://e/> .
             :S a sh:NodeShape ; sh:targetClass :C ;
@@ -99,7 +99,7 @@ def test_shacl_validate_and_rules():
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
         rules = apply_shacl_rules(data, shapes)
         assert len(rules.inferred_graph) >= 1
-        schema = StarShaclProcessor(shacl_graph=shapes)
+        schema = StarShacl(shacl_graph=shapes)
         assert not schema.validate(data).conforms
         print("done")
     """)

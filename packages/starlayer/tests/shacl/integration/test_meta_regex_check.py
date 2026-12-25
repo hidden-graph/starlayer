@@ -7,7 +7,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from starlayer.shacl.meta_shapes import meta_validate
 
 SH = "http://www.w3.org/ns/shacl#"
@@ -37,7 +37,7 @@ def _one(pattern: str, flags: str | None = None) -> Graph:
 
 def _engine_rejects(shapes: Graph) -> bool:
     try:
-        StarShaclProcessor(shacl_graph=shapes)
+        StarShacl(shacl_graph=shapes)
     except ShapeError:
         return True
     return False
@@ -135,4 +135,4 @@ def test_a_pattern_in_a_nested_shape_is_found(body):
 
 def test_meta_shacl_on_a_processor_raises_meta_shacl_error():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="invalid sh:pattern '\\('"):
-        StarShaclProcessor(shacl_graph=_one("("), meta_shacl=True)
+        StarShacl(shacl_graph=_one("("), meta_shacl=True)

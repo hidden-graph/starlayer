@@ -1,10 +1,10 @@
-"""``StarShaclProcessor(allow_warnings=, allow_infos=)``: constructor defaults of the conformance options, overridden per call."""
+"""``StarShacl(allow_warnings=, allow_infos=)``: constructor defaults of the conformance options, overridden per call."""
 
 from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 DATA = PFX + "ex:a a ex:T ."
@@ -23,11 +23,11 @@ def g(ttl: str) -> StarGraph:
     return graph
 
 
-def proc(severity: str, **kw) -> StarShaclProcessor:
-    return StarShaclProcessor(g(shapes(severity)), **kw)
+def proc(severity: str, **kw) -> StarShacl:
+    return StarShacl(g(shapes(severity)), **kw)
 
 
-def conforms(p: StarShaclProcessor, **kw) -> bool:
+def conforms(p: StarShacl, **kw) -> bool:
     """``p`` (or a copy of it with the options ``kw``) validates the data: a call takes no option, the processor holds it."""
     return (p.copy(**kw) if kw else p).validate(g(DATA)).conforms
 
@@ -81,7 +81,7 @@ def test_mode_preset_does_not_reset_it(mode: str) -> None:
 
 def test_unknown_constructor_keyword_is_a_type_error() -> None:
     with pytest.raises(TypeError):
-        StarShaclProcessor(g(shapes("sh:Warning")), allow_warning=True)  # type: ignore[call-arg]
+        StarShacl(g(shapes("sh:Warning")), allow_warning=True)  # type: ignore[call-arg]
     with pytest.raises(TypeError):
         proc("sh:Warning", allow_warnings=True).validate(g(DATA), allow_warning=True)
 

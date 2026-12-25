@@ -9,7 +9,7 @@ in any of three ways, and all three are honored:
 - ``<graph> owl:imports <other>`` where ``<other>`` is itself a ``sh:ShapesGraph`` in the same graph: the other module's members
   count too, transitively (2.6). Only modules already in the graph are followed; nothing is fetched.
 
-``StarShaclProcessor.extract_shapes_graph()`` is built on these. Terms are pyoxigraph terms.
+``StarShacl.extract_shapes_graph()`` is built on these. Terms are pyoxigraph terms.
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | N
     """A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
     an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the
-    same name of ``StarShaclProcessor`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
+    same name of ``StarShacl`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
     (``None``: true), with ``imports_loader`` (no other loader stands in for it), so the copy holds the imported shapes too; an import that is not
     resolved raises ``ExecutionError`` kind ``"import"``, and with ``follow_imports=False`` none is read and nothing is raised. A shapes graph is read as it
     is, so no regime applies and there is no ``entailment`` argument."""
@@ -116,7 +116,7 @@ def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | N
 def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
     """The ``sh:ShapesGraph`` named ``shapes_graph_iri`` as a standalone graph (its members, with their blank-node closures and the declared
     prefixes), or ``None`` when ``shapes_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the
-    members reference, so it can be validated on its own. The method of the same name of ``StarShaclProcessor`` does this on its bound shapes
+    members reference, so it can be validated on its own. The method of the same name of ``StarShacl`` does this on its bound shapes
     graph."""
     from starlayer.shacl import _adapter
     from starlayer.shacl.normalization import normalize_to_starlayer_graph

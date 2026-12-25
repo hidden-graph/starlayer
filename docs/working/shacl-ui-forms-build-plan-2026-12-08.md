@@ -8,7 +8,7 @@ Nothing here is built unless a row says `done`. No commits and no pushes until y
 
 - `shacl/form.py` (806 lines): `Form`, `FormField`, `FormValue`, `FormGroup`, `FormAlert`; `build_form()` returns a blank `Form`; `Form.populate_form(focus_node, ...)` returns a populated `Form`. Labels, languages, groups, alerts and candidates for `sh:in` and `sh:class` are done (stage 1 of 2026-12-05). `ui/labels.py`, `ui/field_info.py`, `ui/widget_selection.py` are the supporting code.
 - Not built: `shui:hidden`, `shui:readOnly`, `shui:readOnlyGraph`, nested forms, multi widgets, property roles beyond the label role, `shui:searchQuery`, `search()`, `save()`, `refresh()`, `to_json()` as a method, `load_data()`, suggested values with labels.
-- Exists and is reused: `check_value`, `candidate_values(only_valid=True)`, `extract_subgraph`, `InferredView` (adds inferred triples over a graph view, tested, about 6% of a validate-with-inference run), `StarShaclProcessor` with `imports_loader`, `inference`, `recompute`.
+- Exists and is reused: `check_value`, `candidate_values(only_valid=True)`, `extract_subgraph`, `InferredView` (adds inferred triples over a graph view, tested, about 6% of a validate-with-inference run), `StarShacl` with `imports_loader`, `inference`, `recompute`.
 - Outside this repo: `graph-workbench/_starlayer.py` still calls `form_model`. List it for you; do not edit it.
 
 ## 2. What was designed (the scope)

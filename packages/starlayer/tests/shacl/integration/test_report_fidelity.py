@@ -1,6 +1,6 @@
 import pyoxigraph as ox
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import Namespace
 
 from ._shape_loader import load_shape
@@ -14,7 +14,7 @@ def test_report_decodes_triple_term_value_node() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("report_says_nodekind_literal.ttl"), format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     result = validator.validate(data_graph=data)
 
     assert result.conforms is False
@@ -30,7 +30,7 @@ def test_report_preserves_path_and_constraint_component() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("report_says_in.ttl"), format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     result = validator.validate(data_graph=data)
 
     assert result.conforms is False
@@ -71,7 +71,7 @@ def test_report_text_humanizes_triple_term_value_node() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -87,7 +87,7 @@ def test_report_decodes_result_node_for_nodekind_constraint() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("report_says_nodekind_blanknode.ttl"), format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     result = validator.validate(data_graph=data)
 
     assert result.conforms is False

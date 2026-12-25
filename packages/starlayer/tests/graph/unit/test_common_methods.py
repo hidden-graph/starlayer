@@ -62,6 +62,6 @@ def test_a_query_is_equal_by_value_and_unhashable():
 
 
 def test_a_processor_has_no_equality():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
-    assert StarShaclProcessor() != StarShaclProcessor() and StarShaclProcessor.__hash__ is not None
+    assert StarShacl() != StarShacl() and StarShacl.__hash__ is not None

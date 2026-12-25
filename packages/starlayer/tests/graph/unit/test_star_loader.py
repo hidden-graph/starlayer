@@ -13,7 +13,7 @@ import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLoader, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from starlayer.sparql import StarRuleSet
 from tests.support.entailment import entail
 from starlayer.sparql import StarQuery
@@ -311,7 +311,7 @@ def test_entailment_reads_the_ontology_imports(library):
 def test_processor_reads_the_shapes_graph_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:x a ex:Person .", format="turtle")
-    processor = StarShaclProcessor(importing("http://example.org/lib/shapes"), imports_loader=as_test_loader(library))
+    processor = StarShacl(importing("http://example.org/lib/shapes"), imports_loader=as_test_loader(library))
     assert not processor.validate(data).conforms
 
 
@@ -350,7 +350,7 @@ def test_the_loader_is_never_implicit():
     with pytest.raises(ExecutionError):
         StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n").apply_srl_rules(StarGraph())
     with pytest.raises(ExecutionError):
-        StarShaclProcessor(importing("http://example.org/lib/shapes")).validate(StarGraph())
+        StarShacl(importing("http://example.org/lib/shapes")).validate(StarGraph())
     assert StarEntailment().imports_loader is None and StarGraph().imports_loader is None
 
 
@@ -429,7 +429,7 @@ def test_only_a_star_loader_is_an_imports_loader(tmp_path):
     with pytest.raises(TypeError, match="StarLoader"):
         StarEntailment(imports_loader=lambda iri: None)
     with pytest.raises(TypeError, match="StarLoader"):
-        StarShaclProcessor(imports_loader=lambda iri: None)
+        StarShacl(imports_loader=lambda iri: None)
     with pytest.raises(TypeError, match="StarLoader"):
         StarRuleSet("RULE { ?x ?p ?y } WHERE { ?x ?p ?y }", imports_loader=lambda iri: None)
 
@@ -453,8 +453,8 @@ def test_the_ontology_and_the_shapes_graph_stop_at_max_depth(tmp_path):
     shapes = StarGraph()
     shapes.parse(data=P + "ex:s owl:imports <http://example.org/lib/c1> .", format="turtle")
     with pytest.raises(ExecutionError, match="max_depth=2"):
-        StarShaclProcessor(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=2))
-    assert StarShaclProcessor(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=4)).validate(data_graph=data).conforms
+        StarShacl(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=2))
+    assert StarShacl(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=4)).validate(data_graph=data).conforms
 
 
 def test_rule_set_imports_stop_at_max_depth(tmp_path):

@@ -1,7 +1,7 @@
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import StarShaclProcessor, profiling
+from starlayer.shacl import StarShacl, profiling
 from tests.support.terms import RDF, RDFS, NamedNode, Namespace, lit
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -147,7 +147,7 @@ def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
     # shapes_graph_resource=, so sh:usedDataGraph/sh:usedShapesGraph are
     # already on the report - derive_conforms_to() shouldn't need them
     # repeated.
-    validator = StarShaclProcessor(shacl_graph=_shapes())
+    validator = StarShacl(shacl_graph=_shapes())
     validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
     validator.data_graph_iri = "http://example.org/graphs/data1"
     validator.meta_shacl = False

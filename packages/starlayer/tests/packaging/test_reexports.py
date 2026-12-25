@@ -11,7 +11,7 @@ import starlayer.sparql
 
 _SOURCE_BY_NAME = {
     "RECORD_LAST_OPERATION": starlayer,
-    "StarShaclProcessor": starlayer.shacl,
+    "StarShacl": starlayer.shacl,
     "StarQuery": starlayer.sparql,
     "help_index": starlayer.help,
 }
@@ -63,7 +63,7 @@ def test_all_matches_actual_module_exports() -> None:
 
 
 def test_graph_and_validator_work_together_through_the_single_import() -> None:
-    from starlayer import StarGraph, StarShaclProcessor
+    from starlayer import StarGraph, StarShacl
     from tests.support.terms import Namespace
 
     ex = Namespace("http://example.org/")
@@ -80,5 +80,5 @@ def test_graph_and_validator_work_together_through_the_single_import() -> None:
         format="turtle",
     )
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True

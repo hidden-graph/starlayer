@@ -1,11 +1,11 @@
 """The examples ``help()`` shows (``@documented(example=...)``). Each runs as it stands, on its own: ``tests/graph/unit/test_help.py`` runs them."""
 
 _SHAPES = '''from pyoxigraph import NamedNode
-from starlayer import StarGraph, StarShaclProcessor
+from starlayer import StarGraph, StarShacl
 
 shapes = StarGraph()
 shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .", format="turtle")
-processor = StarShaclProcessor(shapes)
+processor = StarShacl(shapes)
 '''
 
 VALIDATE = _SHAPES + '''data = StarGraph()

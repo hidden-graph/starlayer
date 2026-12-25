@@ -1,5 +1,5 @@
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import RDFS, Namespace
 
 EX = Namespace("http://example.org/")
@@ -47,7 +47,7 @@ def _data_zoo_holds_lion() -> StarGraph:
 
 
 def test_root_class_ignores_shapes_graph_subclass_assertion_by_default() -> None:
-    validator = StarShaclProcessor(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
+    validator = StarShacl(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
     validator.meta_shacl = False
     result = validator.validate(
         data_graph=_data_zoo_holds_lion(),
@@ -57,7 +57,7 @@ def test_root_class_ignores_shapes_graph_subclass_assertion_by_default() -> None
 
 
 def test_root_class_honors_data_graph_subclass_assertion() -> None:
-    validator = StarShaclProcessor(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
+    validator = StarShacl(shacl_graph=_shapes_with_root_class_and_shapes_graph_subclass_assertion())
     data = _data_zoo_holds_lion()
     data.add((EX.Lion, RDFS.subClassOf, EX.Animal))
     validator.meta_shacl = False
@@ -103,7 +103,7 @@ def _data_alice_has_tiger() -> StarGraph:
 
 
 def test_list_valued_class_ignores_shapes_graph_subclass_assertion_by_default() -> None:
-    validator = StarShaclProcessor(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
+    validator = StarShacl(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
     validator.meta_shacl = False
     result = validator.validate(
         data_graph=_data_alice_has_tiger(),
@@ -113,7 +113,7 @@ def test_list_valued_class_ignores_shapes_graph_subclass_assertion_by_default() 
 
 
 def test_list_valued_class_honors_data_graph_subclass_assertion() -> None:
-    validator = StarShaclProcessor(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
+    validator = StarShacl(shacl_graph=_shapes_with_list_valued_class_and_shapes_graph_subclass_assertion())
     data = _data_alice_has_tiger()
     data.add((EX.Tiger, RDFS.subClassOf, EX.Cat))
     validator.meta_shacl = False

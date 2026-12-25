@@ -8,7 +8,7 @@ the first thing stage 1 of section (g) confirms with a test.
 
 **What is wrong today.** The regime option is `entailment=` everywhere, but nothing else is shared.
 - `recompute`, `engine`, `timeout`, `ont_graph`, `imports_loader`, `ignore_imports` exist on `query()`, `StarQuery`, `validate()` and
-  `StarShaclProcessor`. `infer()` has no `recompute` and does not use the kept copy. `StarRuleSet` has `entailment`, `imports_loader`,
+  `StarShacl`. `infer()` has no `recompute` and does not use the kept copy. `StarRuleSet` has `entailment`, `imports_loader`,
   `ignore_imports` only, and applies the regime by calling `graph.infer(entailment=..., mode="full")` on every call: a full copy of
   the graph, a full closure, no cache, no engine, no timeout, no `ont_graph`.
 - The loader contract differs: a graph's `imports_loader(iri: NamedNode) -> graph | None`; SRL's `imports_loader(iri: str) -> str | StarRuleSet | None`.
@@ -28,7 +28,7 @@ the first thing stage 1 of section (g) confirms with a test.
 3. Imports: one loader signature `imports_loader(iri: NamedNode, *, kind: str)`: the loader receives the IRI and the importing context
    as `kind` in `{"graph", "rules"}`; it returns a graph for `"graph"` and rule-set text (or a `StarRuleSet`) for `"rules"`. One error (`ExecutionError`
    kind `"import"`, `.unresolved`); `ignore_imports=True` skips every kind; a call resolves everything first and fails before any
-   reasoning or evaluation if anything is unresolved. The loader is bound on the graph (as today), on `StarShaclProcessor`, `StarRuleSet`, `StarQuery`,
+   reasoning or evaluation if anything is unresolved. The loader is bound on the graph (as today), on `StarShacl`, `StarRuleSet`, `StarQuery`,
    and may be overridden per call; the call's value wins, then the object's, then the data graph's.
 4. Standard "entailment options": `entailment`, `ont_graph`, `engine`, `timeout`, `refresh`, `imports_loader`, `ignore_imports`. Every
    class that applies a regime takes all seven; those that cannot use one (rewrite fast path: `refresh`) accept and ignore it with no error.
@@ -49,8 +49,8 @@ R recompute, L imports_loader, I ignore_imports.
 | `entailed_store_view` (`entailment/cache.py`) | regimes (set), G, T, O, R | key = (view key, regime set, engine if Direct, ontology identity); build via `build_entailed_copy`; inconsistency texts kept in the entry | the cache itself | `_report_inconsistent` private flag: SHACL keeps OWL-RL error nodes as data |
 | SHACL `entailed_view`/`resolve_data_view` (`shacl/engine/entailment.py`) | E (set, plus `sh:entailment` of the shapes), O, G, T, R | normalises regimes, `_check_run_options` (duplicates query's checks), `entailed_store_view(..., _report_inconsistent=not Direct)` | yes, shared with query | RDF/RDFS are a copy here, never the rewrite; imports are resolved earlier (below) and handed in as `ont_graph` triples |
 | `validate`/`validate_each`/`apply_rules`/`evaluate`/`target_nodes` (`shacl/validator.py`, `_adapter.py`, `engine/api.py`) | E O G T R L I, plus many validate-only options | `resolve_inputs` (imports) then `resolve_data_view` | yes | `_adapter.VALIDATE_OPTIONS` is a closed set that repeats the names; `engine/api.py` has its own `_owl_direct_options` |
-| `StarShaclProcessor` (`validator.py` ~584) | E O G T R L I bound; per-call override; `_entailment_options` | forwards to the functions above | yes | call-level `entailment=` REPLACES the bound one (not merged); `imports_loader=None` on a call drops the bound loader |
-| `StarShaclProcessor.select_widgets` (`validator.py` 1240) | E (and the bound O, G, T, R) | `resolve_data_view` only when `focus_node`/`value_node` is given; then `ui.widget_selection.select_widgets` | yes | takes the processor's imports only through `widget_selection` (`resolve_imports` on shapes and scoring graph, `with_data_imports` for the data) |
+| `StarShacl` (`validator.py` ~584) | E O G T R L I bound; per-call override; `_entailment_options` | forwards to the functions above | yes | call-level `entailment=` REPLACES the bound one (not merged); `imports_loader=None` on a call drops the bound loader |
+| `StarShacl.select_widgets` (`validator.py` 1240) | E (and the bound O, G, T, R) | `resolve_data_view` only when `focus_node`/`value_node` is given; then `ui.widget_selection.select_widgets` | yes | takes the processor's imports only through `widget_selection` (`resolve_imports` on shapes and scoring graph, `with_data_imports` for the data) |
 | `StarForm` (`shacl/form.py`) / `search.py` / `save.py` | none of its own | takes data and `inferred_graph` as given | no | inference is the caller's: no regime option exists; correct as it is (see section h) |
 | `derive_shape` (`shacl/derive.py`) | L, I | `with_data_imports` (check only) | no | calls `validate(..., ignore_imports=True)` internally |
 | `shape_types` (`shacl/shape_types.py` 75, 84) | internal | `combined.infer(RDFS, mode="delta", ignore_imports=True)` and `apply_rules(..., ignore_imports=True)` | no | internal use: skips every kind, which the new contract must keep working |
@@ -152,7 +152,7 @@ from `clear_entailment_cache()` (it pops only its own key; the clear method drop
 **Option C: boolean pair `refresh` and `keep`** (`keep=False` = today's `"always"` without the "drop what was kept" side effect). Most expressive, two flags to
 document and three combinations meaningful (`refresh=False, keep=False` is contradictory and would have to raise). Not recommended.
 
-**Bound-graph usage.** With B, a bound graph asked many questions (a `StarQuery`, a `StarShaclProcessor`, a `StarRuleSet(graph=...)`) pays one build and then reads;
+**Bound-graph usage.** With B, a bound graph asked many questions (a `StarQuery`, a `StarShacl`, a `StarRuleSet(graph=...)`) pays one build and then reads;
 a write to the graph invalidates (default). An editing workbench that writes between reads should either accept the rebuild (RDFS/OWL-RL: milliseconds
 to a second) or set `refresh=False` plus an explicit `clear_entailment_cache()` at moments it chooses (OWL-Direct). Memory: document in one place that a kept copy is a whole-store
 copy, at most four per store; the 4-entry bound stays, and I recommend it become a module constant users can read, not a parameter.
@@ -184,7 +184,7 @@ user said all-or-nothing and one loader, and two parameters need two `ignore_*`)
 cases (SRL's string is dropped; `iri.value` is the text). Backward compatibility is not kept (no aliases): a one-argument loader fails with
 `TypeError` at the first call and the error is wrapped into the import error with `__cause__`, whose message says "the loader must accept kind=".
 
-**Binding.** The loader and flag are properties of: `StarGraph`/`StarDataset` (as today), `StarShaclProcessor`, `StarRuleSet`, `StarQuery`. Precedence, highest first: the call's
+**Binding.** The loader and flag are properties of: `StarGraph`/`StarDataset` (as today), `StarShacl`, `StarRuleSet`, `StarQuery`. Precedence, highest first: the call's
 keyword; the object's binding (processor/rule set/query); the graph's own setting (per graph read: data, shapes, ontology each use their own). The `_BOUND` sentinel pattern of
 `StarRuleSet` and the "`imports_loader=None` on a call drops the bound loader" rule of the processor are unified on the sentinel: omitted = bound value, `None` = no loader.
 
@@ -205,7 +205,7 @@ def loader(iri, *, kind):
 
 g = StarGraph(imports_loader=loader)                     # data imports (kind="graph")
 g.query(q, entailment=RDFS)                                    # data + ontology imports resolved first
-StarShaclProcessor(shacl_graph=shapes, ont_graph=ont, imports_loader=loader).validate(data)   # shapes + ontology + data imports
+StarShacl(shacl_graph=shapes, ont_graph=ont, imports_loader=loader).validate(data)   # shapes + ontology + data imports
 StarRuleSet(text, imports_loader=loader).infer(g, entailment=RDFS)   # IMPORTS (rules) AND g's owl:imports (graph), one pass
 rs.infer(g, ignore_imports=True)                               # skips both: no loader called, nothing checked
 ```
@@ -216,7 +216,7 @@ SHACL rule sets travel inside the shapes graph (`sh:includesRuleSet` and `sh:ent
 
 ## (f) Breaking changes (no aliases)
 
-1. `recompute=` removed from `query`, `StarQuery`, `validate`, `validate_each`, `apply_rules`, `evaluate`, `target_nodes`, `StarShaclProcessor` (constructor and calls),
+1. `recompute=` removed from `query`, `StarQuery`, `validate`, `validate_each`, `apply_rules`, `evaluate`, `target_nodes`, `StarShacl` (constructor and calls),
    `entailed_store_view`, `entailed_view`, `resolve_data_view`, `_adapter.VALIDATE_OPTIONS`, `StarQuery.to_json`. Replaced by `refresh: bool = True`. `"always"` has no
    replacement keyword (use `clear_entailment_cache()`). `cache.RECOMPUTE` deleted.
 2. `imports_loader` signature gains the keyword `kind`; every existing loader in guides, tests and `starontology.local_loader` changes. SRL loaders receive a `NamedNode` instead of `str`.

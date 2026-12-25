@@ -6,7 +6,7 @@ Nothing here is built yet unless a row says `done`. The decisions behind it are 
 
 ## 1. The model agreed so far
 
-- **`StarShaclProcessor`** holds the shared graphs and options: shapes graph (at least), data graph, scoring graph, `implemented`, and the inference regime (so a value is `inferred` when only the processor's entailed view has it; no per-form `inferred_graph`).
+- **`StarShacl`** holds the shared graphs and options: shapes graph (at least), data graph, scoring graph, `implemented`, and the inference regime (so a value is `inferred` when only the processor's entailed view has it; no per-form `inferred_graph`).
 - **`StarForm`** is created from a processor and a node shape: `processor.form(node_shape, **overrides)`. Overrides are only what differs between forms (`role`, `languages`, `widgets`, `placement`, candidate options); the data graph is not overridable. It is the blank form: fields, groups, labels, alerts, a default widget selection, and which paths are data dependent. It relies on the shapes graph not changing; `refresh()` rebuilds it.
 - **`Form`** is a `StarForm` populated for one focus node: values, each with its widget and label, errors, candidates. Widget selection runs only on data-dependent paths.
 - **`select_widgets()` and `explain_widgets()` stay public** (the widgets guide, non-form uses); `per="shape"` and `WidgetChoice` become `StarForm`'s tools.

@@ -15,7 +15,7 @@ from starlayer.graph import ENTAILMENT, StarGraph
 from starlayer.graph.entailment import infer as infer_module
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
-    StarShaclProcessor,
+    StarShacl,
     apply_shacl_rules,
     evaluate,
     target_nodes,
@@ -106,7 +106,7 @@ def test_each_single_regime_finds_only_its_own_target():
 def test_declared_owl_direct_plus_processor_rdfs():
     declared = shapes(f" ex:Decl sh:entailment <{DIRECT.value}> .")
     assert focus(validate(data(), declared, entailment=RDFS)) == {EX + "p1", EX + "q"}
-    assert focus(StarShaclProcessor(declared, entailment=RDFS).validate(data())) == {EX + "p1", EX + "q"}
+    assert focus(StarShacl(declared, entailment=RDFS).validate(data())) == {EX + "p1", EX + "q"}
 
 
 # (2) sets by entailment=

@@ -1,4 +1,4 @@
-"""``StarShaclProcessor`` constructor defaults for the options that describe the shapes graph or are safety limits:
+"""``StarShacl`` constructor defaults for the options that describe the shapes graph or are safety limits:
 ``meta_shacl``, ``meta_shapes_extra``, ``follow_imports``, ``imports_loader``, ``max_iterations``, ``max_triples``. Precedence, lowest first: built-in default, constructor, ``mode=`` preset, call keyword."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 from starlayer.errors import ExecutionError, reraise_unless
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from tests.shacl.integration._shape_loader import load_shape
 from tests.support.datasets import dataset_of
 from tests.support.errors import raises_kind
@@ -36,7 +36,7 @@ PLAIN_SHAPES = "ex:S a sh:NodeShape ; sh:targetClass ex:T ."
 LABEL_RULE = "[] a sh:NodeShape ; sh:targetClass sh:NodeShape ; sh:property [ sh:path rdfs:label ; sh:minCount 1 ] ."
 
 
-def meta_fails(p: StarShaclProcessor, **kw) -> bool:
+def meta_fails(p: StarShacl, **kw) -> bool:
     try:
         (p.copy(**kw) if kw else p).validate(g(DATA))
     except ShapeError as error:
@@ -77,8 +77,8 @@ def loader(iri):
     return g(IMPORTED_SHAPES) if str(iri.value) == IMPORTED else None
 
 
-def importing(**kw) -> StarShaclProcessor:
-    return StarShaclProcessor(g(IMPORTING), **kw)
+def importing(**kw) -> StarShacl:
+    return StarShacl(g(IMPORTING), **kw)
 
 
 def test_unset_imports_behaviour_is_unchanged() -> None:
@@ -169,14 +169,14 @@ def linear_shapes() -> StarGraph:
 def test_max_iterations_constructor_and_call() -> None:
     data = linear_chain(10)  # one hop per iteration
     assert linear_shapes() is not None
-    StarShaclProcessor(linear_shapes()).apply_shacl_rules(data)  # built-in 1000
-    p = StarShaclProcessor(linear_shapes(), max_iterations=3)
+    StarShacl(linear_shapes()).apply_shacl_rules(data)  # built-in 1000
+    p = StarShacl(linear_shapes(), max_iterations=3)
     with raises_kind("limit", match="fixpoint"):
         p.apply_shacl_rules(data)
     p.max_iterations = 50
     p.apply_shacl_rules(data)  # the call beats the constructor
     with raises_kind("limit", match="fixpoint"):
-        StarShaclProcessor(linear_shapes(), max_iterations=3).apply_shacl_rules(data)
+        StarShacl(linear_shapes(), max_iterations=3).apply_shacl_rules(data)
 
 
 
@@ -187,20 +187,20 @@ def test_max_iterations_constructor_and_call() -> None:
 def test_unknown_names_are_still_type_errors() -> None:
     for name in ("meta_shacls", "max_iteration", "ignore_import"):
         with pytest.raises(TypeError):
-            StarShaclProcessor(g(PLAIN_SHAPES), **{name: True})  # type: ignore[arg-type]
+            StarShacl(g(PLAIN_SHAPES), **{name: True})  # type: ignore[arg-type]
         with pytest.raises(TypeError):
-            StarShaclProcessor(g(PLAIN_SHAPES)).apply_shacl_rules(g(DATA), **{name: True})
+            StarShacl(g(PLAIN_SHAPES)).apply_shacl_rules(g(DATA), **{name: True})
     with pytest.raises(TypeError):
-        StarShaclProcessor(g(PLAIN_SHAPES)).validate(g(DATA), meta_shacls=True)
+        StarShacl(g(PLAIN_SHAPES)).validate(g(DATA), meta_shacls=True)
 
 
 
 
 def test_signature_stays_readable() -> None:
-    params = inspect.signature(StarShaclProcessor.validate).parameters
+    params = inspect.signature(StarShacl.validate).parameters
     assert not {"entailment", "ont_graph", "engine", "timeout", "cache", "imports_loader", "follow_imports"} & set(params)  # the settings are the processor's own
-    assert "max_validation_depth" not in inspect.signature(StarShaclProcessor).parameters
-    assert "max_triples" in inspect.signature(StarShaclProcessor).parameters
+    assert "max_validation_depth" not in inspect.signature(StarShacl).parameters
+    assert "max_triples" in inspect.signature(StarShacl).parameters
 
 
 # --- the options are the processor's own (2026-12-24) ----------------------------------------------------------------------
@@ -208,10 +208,10 @@ def test_signature_stays_readable() -> None:
 
 def test_meta_shacl_is_checked_at_construction_and_at_assignment() -> None:
     extra = [g(LABEL_RULE)]
-    assert not meta_fails(StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=extra))  # off by default: the extra is not applied
+    assert not meta_fails(StarShacl(g(PLAIN_SHAPES), meta_shapes_extra=extra))  # off by default: the extra is not applied
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        StarShaclProcessor(g(PLAIN_SHAPES), meta_shacl=True, meta_shapes_extra=extra)
-    p = StarShaclProcessor(g(PLAIN_SHAPES), meta_shapes_extra=extra)
+        StarShacl(g(PLAIN_SHAPES), meta_shacl=True, meta_shapes_extra=extra)
+    p = StarShacl(g(PLAIN_SHAPES), meta_shapes_extra=extra)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
         p.meta_shacl = True  # checked as the constructor checks it
     assert p.meta_shacl is None  # and the processor is as it was
@@ -222,15 +222,15 @@ def test_meta_shacl_is_checked_at_construction_and_at_assignment() -> None:
 
 @pytest.mark.parametrize("mode", ["validation", "rules", "debug"])
 def test_a_mode_is_an_option_and_an_unknown_one_is_refused(mode: str) -> None:
-    p = StarShaclProcessor(g(PLAIN_SHAPES), mode=mode, meta_shacl=True)
+    p = StarShacl(g(PLAIN_SHAPES), mode=mode, meta_shacl=True)
     assert p.mode == mode and p.meta_shacl is True
     assert p.validate(g(DATA)) is not None
     with pytest.raises(ValueError):
-        StarShaclProcessor(g(PLAIN_SHAPES), mode="no-such-mode")
+        StarShacl(g(PLAIN_SHAPES), mode="no-such-mode")
 
 
 def test_a_call_takes_no_option_and_copy_changes_one() -> None:
-    p = StarShaclProcessor(g(PLAIN_SHAPES), max_iterations=3)
+    p = StarShacl(g(PLAIN_SHAPES), max_iterations=3)
     shape = ox.NamedNode("http://example.org/S")
     for call in (
         lambda: p.validate(g(DATA), allow_warnings=True),
@@ -254,13 +254,13 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
         with pytest.raises((TypeError, ValueError)):
             setattr(p, name, value)  # the checks of the constructor run on assignment
         with pytest.raises((TypeError, ValueError)):
-            StarShaclProcessor(g(PLAIN_SHAPES), **{name: value})
+            StarShacl(g(PLAIN_SHAPES), **{name: value})
 
 
 def test_every_option_shows_in_to_dict_and_repr() -> None:
     from starlayer.shacl.validator import _OPTION_DEFAULTS
 
-    p = StarShaclProcessor(g(PLAIN_SHAPES), allow_warnings=True, per="shape")
+    p = StarShacl(g(PLAIN_SHAPES), allow_warnings=True, per="shape")
     shown = p.to_dict()
     assert set(_OPTION_DEFAULTS) <= set(shown) and shown["allow_warnings"] is True and shown["per"] == "shape"
     assert "allow_warnings" in repr(p) and "per" in repr(p)

@@ -3115,7 +3115,7 @@ ql:upstream-workarounds a slkg:NamedQuery ;
     ], [
         a slkg:QueryParameter ;
         rdfs:comment "dotted identifier of a function to ask about" ;
-        slkg:paramExample "starlayer.shacl.validator.StarShaclProcessor.validate" ;
+        slkg:paramExample "starlayer.shacl.validator.StarShacl.validate" ;
         slkg:paramName "symbol" ;
         slkg:paramRequired false
     ] ;

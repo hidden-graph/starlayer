@@ -210,7 +210,7 @@ def _meta_preflight(shapes: Any, meta_shapes_extra: Any) -> None:
 
 
 class CheckedShapes:
-    """What a ``StarShaclProcessor`` found out about its shapes graph at construction: the compiled ``Plan`` and the meta-SHACL
+    """What a ``StarShacl`` found out about its shapes graph at construction: the compiled ``Plan`` and the meta-SHACL
     results, so ``validate()`` does not read or check the same shapes again.
 
     Both are tied to a fingerprint of the shapes graph's triples (``graph.entailment.cache.content_fingerprint``: a count and a hash of the set),
@@ -323,7 +323,7 @@ def validate(
     if shapes_graph_resource is not None and shapes is None:
         raise ValueError(
             "shapes_graph_resource= needs a bound shapes graph to check against - "
-            "construct with StarShaclProcessor(shacl_graph=...). (If you only "
+            "construct with StarShacl(shacl_graph=...). (If you only "
             "want to record where the shapes came from, pass shapes_graph_iri=.)"
         )
     _check_imports(data, shapes, settings, shapes_imports_kwargs(engine_kwargs))
@@ -702,7 +702,7 @@ def build_form(**options: Any) -> Any:
 
 
 def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool) -> Any:
-    """``StarShaclProcessor.extract_shapes_graph`` on the engine."""
+    """``StarShacl.extract_shapes_graph`` on the engine."""
     from starlayer.shacl.engine.shapes_graphs import (
         extract_shapes_graph as engine_extract,
     )
@@ -711,7 +711,7 @@ def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_re
 
 
 def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
-    """``StarShaclProcessor.close_shape`` on the engine: the shapes graph's imports settings only (no regime applies to a shapes graph read as it is)."""
+    """``StarShacl.close_shape`` on the engine: the shapes graph's imports settings only (no regime applies to a shapes graph read as it is)."""
     from starlayer.shacl.engine.shapes_graphs import close_shape as engine_close
 
     return engine_close(shapes_graph, shape, imports_loader=imports_loader, follow_imports=follow_imports)

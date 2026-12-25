@@ -1,4 +1,4 @@
-"""``StarShaclSchema`` is the deprecated alias of ``StarShaclProcessor``."""
+"""``StarShaclSchema`` is the deprecated alias of ``StarShacl``."""
 
 import importlib
 
@@ -6,11 +6,11 @@ import pytest
 import starlayer
 import starlayer.shacl
 import starlayer.shacl.validator
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 
 pytestmark = pytest.mark.shacl
 
-MESSAGE = "StarShaclSchema is renamed StarShaclProcessor"
+MESSAGE = "StarShaclSchema is renamed StarShacl"
 MODULES = ["starlayer", "starlayer.shacl", "starlayer.shacl.validator"]
 
 
@@ -19,22 +19,22 @@ def test_alias_warns_and_is_the_same_class(module_name):
     module = importlib.import_module(module_name)
     with pytest.warns(DeprecationWarning, match=MESSAGE) as record:
         alias = module.StarShaclSchema
-    assert alias is StarShaclProcessor
+    assert alias is StarShacl
     assert record[0].filename == __file__
 
 
 def test_from_import_warns():
     with pytest.warns(DeprecationWarning, match=MESSAGE):
         from starlayer.shacl import StarShaclSchema
-    assert issubclass(StarShaclSchema, StarShaclProcessor)
-    assert isinstance(StarShaclProcessor(), StarShaclSchema)
+    assert issubclass(StarShaclSchema, StarShacl)
+    assert isinstance(StarShacl(), StarShaclSchema)
 
 
 def test_alias_is_not_in_all_but_the_new_name_is():
     assert "StarShaclSchema" not in starlayer.shacl.__all__
-    assert "StarShaclProcessor" in starlayer.shacl.__all__
+    assert "StarShacl" in starlayer.shacl.__all__
     assert "StarShaclSchema" not in starlayer.__all__
-    assert "StarShaclProcessor" in starlayer.__all__
+    assert "StarShacl" in starlayer.__all__
 
 
 def test_unknown_attribute_still_raises():
@@ -58,5 +58,5 @@ def test_validate_through_the_new_name():
     )
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:a a ex:P . ex:b a ex:P ; ex:name 'b' .", format="turtle")
-    result = StarShaclProcessor(shacl_graph=shapes).validate(data)
+    result = StarShacl(shacl_graph=shapes).validate(data)
     assert result.conforms is False

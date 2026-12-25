@@ -1,4 +1,4 @@
-"""The ``entailment`` of a ``StarShaclProcessor`` is the processor's own: a call takes none (``TypeError``), assigning ``processor.entailment`` REPLACES
+"""The ``entailment`` of a ``StarShacl`` is the processor's own: a call takes none (``TypeError``), assigning ``processor.entailment`` REPLACES
 the regime(s) (not merged), ``None`` or an empty iterable means no regime of its own, and the shapes graph's ``sh:entailment`` still applies. The kept
 entailed view is keyed by the set of regimes, so alternating regimes on the same data computes each closure once."""
 
@@ -9,7 +9,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import infer as infer_module
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.datasets import dataset_of
 
 PFX = (
@@ -53,13 +53,13 @@ def validate_focus(proc, entailment=_KEEP, **kw) -> set:
 
 
 def test_the_constructor_regime_is_the_default():
-    assert validate_focus(StarShaclProcessor(g(SHAPES), entailment=RDFS)) == {REX}
-    assert validate_focus(StarShaclProcessor(g(SHAPES), entailment=OWL)) == {A, REX}
-    assert validate_focus(StarShaclProcessor(g(SHAPES))) == set()
+    assert validate_focus(StarShacl(g(SHAPES), entailment=RDFS)) == {REX}
+    assert validate_focus(StarShacl(g(SHAPES), entailment=OWL)) == {A, REX}
+    assert validate_focus(StarShacl(g(SHAPES))) == set()
 
 
 def test_a_call_cannot_bring_an_entailment_and_none_assigned_beats_the_constructor_regime():
-    proc = StarShaclProcessor(g(SHAPES), entailment=RDFS)
+    proc = StarShacl(g(SHAPES), entailment=RDFS)
     with pytest.raises(TypeError, match="entailment"):
         proc.validate(g(DATA), entailment=None)
     assert validate_focus(proc) == {REX} and proc.entailment.regimes == StarEntailment(RDFS).regimes  # the refused call changed nothing
@@ -67,7 +67,7 @@ def test_a_call_cannot_bring_an_entailment_and_none_assigned_beats_the_construct
 
 
 def test_an_assigned_regime_replaces_the_constructor_regime():
-    proc = StarShaclProcessor(g(SHAPES), entailment=RDFS)
+    proc = StarShacl(g(SHAPES), entailment=RDFS)
     assert validate_focus(proc, entailment=OWL) == {A, REX}
     assert validate_focus(proc, entailment=[OWL]) == {A, REX}
     assert validate_focus(proc, entailment=[RDFS, OWL]) == {A, REX}
@@ -75,31 +75,31 @@ def test_an_assigned_regime_replaces_the_constructor_regime():
 
 def test_replaced_not_merged():
     # constructor OWL would give {A, REX}; the call's RDFS replaces it, so the OWL-only focus node a is gone
-    proc = StarShaclProcessor(g(SHAPES), entailment=OWL)
+    proc = StarShacl(g(SHAPES), entailment=OWL)
     assert validate_focus(proc, entailment=RDFS) == {REX}
 
 
 def test_an_empty_iterable_means_none():
-    proc = StarShaclProcessor(g(SHAPES), entailment=OWL)
+    proc = StarShacl(g(SHAPES), entailment=OWL)
     assert validate_focus(proc, entailment=[]) == set()
     assert validate_focus(proc, entailment=()) == set()
 
 
 def test_a_regime_assigned_to_a_processor_without_one():
-    proc = StarShaclProcessor(g(SHAPES))
+    proc = StarShacl(g(SHAPES))
     assert validate_focus(proc, entailment=RDFS) == {REX}
     assert proc.entailment.regimes == StarEntailment(RDFS).regimes
 
 
 def test_the_shapes_graphs_own_sh_entailment_still_applies_with_entailment_none():
     shapes = SHAPES + " ex:PersonShape sh:entailment <http://www.w3.org/ns/entailment/RDFS> ."
-    proc = StarShaclProcessor(g(shapes), entailment=OWL)
+    proc = StarShacl(g(shapes), entailment=OWL)
     assert validate_focus(proc, entailment=None) == {REX}  # RDFS from the shapes graph, nothing from the call or the constructor
     assert validate_focus(proc, entailment=OWL) == {A, REX}  # the shapes' RDFS and the call's OWL
 
 
 def test_validate_each_uses_the_processors_entailment():
-    proc = StarShaclProcessor(g(SHAPES), entailment=RDFS)
+    proc = StarShacl(g(SHAPES), entailment=RDFS)
     proc.entailment = OWL
     out = proc.validate_each(dataset_of([g(DATA), g(DATA)]))
     assert [focus(r) for r in out.values()] == [{A, REX}, {A, REX}]
@@ -109,13 +109,13 @@ def test_validate_each_uses_the_processors_entailment():
 
 
 def test_target_nodes_uses_the_processors_entailment():
-    proc = StarShaclProcessor(g(SHAPES), entailment=RDFS)
+    proc = StarShacl(g(SHAPES), entailment=RDFS)
     shape = ox.NamedNode(EX + "PersonShape")
     data = g(DATA)
     assert set(proc.target_nodes(data_graph=data, shape=shape)) == {REX}
     proc.entailment = OWL
     assert set(proc.target_nodes(data_graph=data, shape=shape)) == {A, REX}
-    assert set(StarShaclProcessor(g(SHAPES)).target_nodes(data_graph=data, shape=shape)) == set()
+    assert set(StarShacl(g(SHAPES)).target_nodes(data_graph=data, shape=shape)) == set()
     with pytest.raises(TypeError, match="entailment"):
         proc.target_nodes(data_graph=data, shape=shape, entailment=None)
 
@@ -125,7 +125,7 @@ def test_apply_rules_uses_the_processors_entailment():
         "@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> . "
         "ex:PersonShape sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:seen ; sh:object ex:yes ] ."
     )
-    proc = StarShaclProcessor(g(SHAPES + rule), entailment=RDFS)
+    proc = StarShacl(g(SHAPES + rule), entailment=RDFS)
     assert not any(True for _ in proc.apply_shacl_rules(g(DATA)).inferred_graph.triples((A, None, None)))  # a is no Person under RDFS
     proc.entailment = OWL
     over = proc.apply_shacl_rules(g(DATA))
@@ -142,7 +142,7 @@ def test_apply_rules_uses_the_processors_entailment():
 
 
 def test_an_unknown_keyword_is_still_a_type_error():
-    proc = StarShaclProcessor(g(SHAPES))
+    proc = StarShacl(g(SHAPES))
     with pytest.raises(TypeError):
         proc.validate(g(DATA), inferrence=RDFS)
     with pytest.raises(TypeError):
@@ -151,10 +151,10 @@ def test_an_unknown_keyword_is_still_a_type_error():
 
 def test_an_unsupported_regime_on_a_call_is_refused():
     with pytest.raises(ExecutionError, match="Unsupported entailment regime") as info:
-        StarShaclProcessor(g(SHAPES), entailment="rdfs").validate(g(DATA))
+        StarShacl(g(SHAPES), entailment="rdfs").validate(g(DATA))
     assert info.value.kind == "unsupported" and info.value.context == "entailment regime"
     with pytest.raises(TypeError):
-        StarShaclProcessor(g(SHAPES), entailment=5).validate(g(DATA))
+        StarShacl(g(SHAPES), entailment=5).validate(g(DATA))
 
 
 def test_alternating_regimes_compute_each_closure_once(monkeypatch):
@@ -166,7 +166,7 @@ def test_alternating_regimes_compute_each_closure_once(monkeypatch):
         return real(graph, regimes, *args, **kwargs)
 
     monkeypatch.setattr(infer_module, "_delta_for", counting)
-    proc = StarShaclProcessor(g(SHAPES))
+    proc = StarShacl(g(SHAPES))
     data = g(DATA)
     results = []
     for r in (RDFS, OWL, RDFS, OWL, RDFS):
@@ -195,47 +195,47 @@ def evaluate_flagged(proc, entailment=_KEEP, **kw) -> set:
 
 
 def test_evaluate_uses_the_constructor_regime():
-    assert evaluate_flagged(StarShaclProcessor(g(VALUES_SHAPES), entailment=RDFS)) == {REX}
-    assert evaluate_flagged(StarShaclProcessor(g(VALUES_SHAPES), entailment=OWL)) == {A, REX}
-    assert evaluate_flagged(StarShaclProcessor(g(VALUES_SHAPES))) == set()  # no regime: nobody is a Person
+    assert evaluate_flagged(StarShacl(g(VALUES_SHAPES), entailment=RDFS)) == {REX}
+    assert evaluate_flagged(StarShacl(g(VALUES_SHAPES), entailment=OWL)) == {A, REX}
+    assert evaluate_flagged(StarShacl(g(VALUES_SHAPES))) == set()  # no regime: nobody is a Person
 
 
 def test_evaluate_an_assigned_regime_replaces_the_constructor_regime():
-    proc = StarShaclProcessor(g(VALUES_SHAPES), entailment=RDFS)
+    proc = StarShacl(g(VALUES_SHAPES), entailment=RDFS)
     assert evaluate_flagged(proc, entailment=OWL) == {A, REX}
     assert evaluate_flagged(proc, entailment=[OWL]) == {A, REX}
     # replaced, not merged: the constructor's OWL would flag a too, the assigned RDFS does not
-    assert evaluate_flagged(StarShaclProcessor(g(VALUES_SHAPES), entailment=OWL), entailment=RDFS) == {REX}
+    assert evaluate_flagged(StarShacl(g(VALUES_SHAPES), entailment=OWL), entailment=RDFS) == {REX}
     with pytest.raises(TypeError, match="entailment"):
         proc.evaluate(g(DATA), entailment=RDFS)
 
 
 def test_evaluate_none_and_empty_mean_no_regime():
-    proc = StarShaclProcessor(g(VALUES_SHAPES), entailment=OWL)
+    proc = StarShacl(g(VALUES_SHAPES), entailment=OWL)
     assert evaluate_flagged(proc, entailment=None) == set()
     assert evaluate_flagged(proc, entailment=[]) == set()
 
 
 def test_evaluate_a_regime_assigned_to_a_processor_without_one():
-    proc = StarShaclProcessor(g(VALUES_SHAPES))
+    proc = StarShacl(g(VALUES_SHAPES))
     assert evaluate_flagged(proc) == set()
     assert evaluate_flagged(proc, entailment=RDFS) == {REX}
 
 
 def test_evaluate_shapes_sh_entailment_still_applies_with_entailment_none():
-    proc = StarShaclProcessor(g(VALUES_SHAPES + " ex:PersonShape sh:entailment <http://www.w3.org/ns/entailment/RDFS> ."), entailment=OWL)
+    proc = StarShacl(g(VALUES_SHAPES + " ex:PersonShape sh:entailment <http://www.w3.org/ns/entailment/RDFS> ."), entailment=OWL)
     assert evaluate_flagged(proc, entailment=None) == {REX}
     assert evaluate_flagged(proc, entailment=OWL) == {A, REX}
 
 
 def test_evaluate_with_validate_gating_follows_the_regime():
-    proc = StarShaclProcessor(g(VALUES_SHAPES), entailment=RDFS)
+    proc = StarShacl(g(VALUES_SHAPES), entailment=RDFS)
     assert evaluate_flagged(proc, entailment=OWL, validate=True) == {A, REX}
     assert evaluate_flagged(proc, entailment=None, validate=True) == set()
 
 
 def test_evaluate_never_mutates_the_callers_data_graph():
-    proc = StarShaclProcessor(g(VALUES_SHAPES), entailment=RDFS)
+    proc = StarShacl(g(VALUES_SHAPES), entailment=RDFS)
     data = g(DATA)
     before = set(data.triples((None, None, None)))
     for regime in (RDFS, OWL, None):
@@ -253,7 +253,7 @@ def test_evaluate_alternating_regimes_compute_each_closure_once(monkeypatch):
         return real(graph, regimes, *args, **kwargs)
 
     monkeypatch.setattr(infer_module, "_delta_for", counting)
-    proc = StarShaclProcessor(g(VALUES_SHAPES))
+    proc = StarShacl(g(VALUES_SHAPES))
     data = g(DATA)
     results = []
     for r in (RDFS, OWL, RDFS, OWL):
@@ -264,6 +264,6 @@ def test_evaluate_alternating_regimes_compute_each_closure_once(monkeypatch):
 
 
 def test_evaluate_still_refuses_the_validation_only_options():
-    proc = StarShaclProcessor(g(VALUES_SHAPES))
+    proc = StarShacl(g(VALUES_SHAPES))
     with pytest.raises(TypeError):
         proc.evaluate(g(DATA), allow_warnings=True)

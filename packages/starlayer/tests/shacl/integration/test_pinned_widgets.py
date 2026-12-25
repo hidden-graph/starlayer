@@ -101,9 +101,9 @@ def test_the_trace_agrees_with_the_choice(shapes):
 
 
 def test_the_processor_method_passes_implemented_through(shapes):
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
-    processor = StarShaclProcessor(shapes, scoring_graph=above_w3c(_graph(SCORES)))
+    processor = StarShacl(shapes, scoring_graph=above_w3c(_graph(SCORES)))
     processor.implemented = [SHUI.TextFieldEditor]
     result = processor.select_widgets(node_shape=EX.S, role="editor")
     assert without_value(result)[EX.Note] == SHUI.TextFieldEditor

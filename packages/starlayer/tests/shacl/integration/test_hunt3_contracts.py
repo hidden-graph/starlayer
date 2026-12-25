@@ -3,7 +3,7 @@
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor, extract_subgraph
+from starlayer.shacl import StarShacl, extract_subgraph
 from tests.support.terms import NamedNode, Namespace
 
 from ._widgets import without_value
@@ -18,7 +18,7 @@ ex:a a ex:T ; ex:name "n" ."""
 def _schema():
     graph = StarGraph()
     graph.parse(data=SHAPES, format="turtle")
-    return graph, StarShaclProcessor(shacl_graph=graph)
+    return graph, StarShacl(shacl_graph=graph)
 
 
 def test_select_widgets_rejects_an_invalid_role():

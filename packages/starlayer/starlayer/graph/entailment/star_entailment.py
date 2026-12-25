@@ -108,7 +108,7 @@ class StarEntailment(Showable):
     ``follow_imports`` and ``imports_loader`` are not read. They never affect the DATA graph: its imports are followed
     when the data graph's own ``follow_imports`` is true (read with the graph's own ``imports_loader``), and not at all otherwise, with or
     without a regime (#226; this reverses the reasoner-only loading of #224 and #225). Nor do they affect a shapes graph or a rule set's ``IMPORTS``:
-    those are the ``follow_imports`` and ``imports_loader`` of ``StarShaclProcessor`` and ``StarRuleSet`` (and of the calls that take them), and this
+    those are the ``follow_imports`` and ``imports_loader`` of ``StarShacl`` and ``StarRuleSet`` (and of the calls that take them), and this
     object's loader is never asked for them.
 
     A graph that follows its imports keeps its own resolved copy (``graph/followed.py``); the kept copy of this object is built on top of

@@ -6,7 +6,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarDataset, StarGraph
-from starlayer.shacl import StarShaclProcessor, validate, validate_each
+from starlayer.shacl import StarShacl, validate, validate_each
 
 PREFIXES = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
 GOOD, BAD = ox.NamedNode("http://g/good"), ox.NamedNode("http://g/bad")
@@ -80,7 +80,7 @@ def test_validate_each_refuses_what_is_not_a_dataset(name: str) -> None:
         validate_each(argument, _shapes(), meta_shacl=False)
     assert "StarDataset" in str(caught.value) and "validate(graph, shacl_graph)" in str(caught.value)
     with pytest.raises(TypeError, match="dataset"):
-        StarShaclProcessor(_shapes()).validate_each(argument)
+        StarShacl(_shapes()).validate_each(argument)
 
 
 def test_validate_each_refuses_an_rdflib_graph_naming_the_conversion() -> None:
@@ -107,12 +107,12 @@ def test_validate_each_keys_a_default_graph_with_triples_by_none() -> None:
 def test_the_method_form_equals_the_function() -> None:
     dataset = _dataset(True)
     function = validate_each(dataset, _shapes(), meta_shacl=False)
-    method = StarShaclProcessor(_shapes(), meta_shacl=False).validate_each(dataset)
+    method = StarShacl(_shapes(), meta_shacl=False).validate_each(dataset)
     assert list(method) == list(function)
     assert {k: r.conforms for k, r in method.items()} == {k: r.conforms for k, r in function.items()}
     assert {k: r.report_text for k, r in method.items()} == {k: r.report_text for k, r in function.items()}
 
 
 def test_the_method_form_reads_a_bound_dataset_by_default() -> None:
-    processor = StarShaclProcessor(_shapes(), meta_shacl=False)
+    processor = StarShacl(_shapes(), meta_shacl=False)
     assert set(processor.validate_each(_dataset(True))) == {GOOD, BAD}

@@ -3,9 +3,9 @@
 ``query()`` / ``update()`` take exactly SPARQL text or a ``StarQuery``. Query text is run with ``query()``, update text with ``update()``; a run
 takes only the graph, and other settings are an assigned property or a ``copy(...)``.
 
-Mirrors ``starlayer.shacl.StarShaclProcessor``'s own "bind the thing to
+Mirrors ``starlayer.shacl.StarShacl``'s own "bind the thing to
 interpret, plus cross-cutting config, once at construction" shape -
-``StarShaclProcessor`` binds a shapes graph; this binds a query instead.
+``StarShacl`` binds a shapes graph; this binds a query instead.
 Deliberately does not validate a ``CONSTRUCT`` query's own result graph
 against a SHACL shape - considered and rejected as out of scope for this
 class.

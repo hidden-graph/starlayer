@@ -386,7 +386,7 @@ class _Base:
 
     @documented(group="Run a configuration", see="05.08")
     def apply_shacl_rules(self, shapes: Any) -> Any:
-        """Run SHACL rules on this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its
+        """Run SHACL rules on this graph: ``shapes`` is a ``StarShacl`` or a shapes graph (the same as ``StarShacl(shapes)`` with its
         defaults), and nothing else is taken. It is ``processor.apply_shacl_rules(graph)`` and returns what that returns: a ``RulesResult`` holding only the
         triples the rules produced."""
         if _lo.enabled():
@@ -395,7 +395,7 @@ class _Base:
 
     @documented(group="Run a configuration", see="05.01")
     def validate(self, shapes: Any) -> Any:
-        """Validate this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its defaults), and
+        """Validate this graph: ``shapes`` is a ``StarShacl`` or a shapes graph (the same as ``StarShacl(shapes)`` with its defaults), and
         nothing else is taken. It is ``processor.validate(graph)`` and returns what that returns: a ``ValidationReport``."""
         if _lo.enabled():
             _lo.record(self, "validate", shapes)
@@ -403,8 +403,8 @@ class _Base:
 
     @documented(group="Run a configuration", see="05.13")
     def evaluate(self, shapes: Any, *, focus_nodes: Any | None = None, properties: Any | None = None, validate: bool = False) -> Any:
-        """Evaluate the ``sh:values`` / ``sh:defaultValue`` virtual properties of the shapes over this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes
-        graph (the same as ``StarShaclProcessor(shapes)`` with its defaults). ``focus_nodes``, ``properties`` and ``validate`` are the subject arguments of the call
+        """Evaluate the ``sh:values`` / ``sh:defaultValue`` virtual properties of the shapes over this graph: ``shapes`` is a ``StarShacl`` or a shapes
+        graph (the same as ``StarShacl(shapes)`` with its defaults). ``focus_nodes``, ``properties`` and ``validate`` are the subject arguments of the call
         and are the same as those of ``processor.evaluate(graph, ...)``, which this hands over to; nothing else is taken."""
         if _lo.enabled():
             _lo.record(self, "evaluate", shapes)
@@ -412,14 +412,14 @@ class _Base:
 
     @staticmethod
     def _processor(given: Any, method: str) -> Any:
-        """``given`` as a ``StarShaclProcessor``: itself, or one made from a shapes graph with its defaults; ``TypeError`` for anything else."""
-        from starlayer.shacl import StarShaclProcessor
+        """``given`` as a ``StarShacl``: itself, or one made from a shapes graph with its defaults; ``TypeError`` for anything else."""
+        from starlayer.shacl import StarShacl
 
-        if isinstance(given, StarShaclProcessor):
+        if isinstance(given, StarShacl):
             return given
         if isinstance(given, _Base):
-            return StarShaclProcessor(given)
-        raise TypeError(f"{method}() takes a StarShaclProcessor or a shapes graph, not {type(given).__name__}")
+            return StarShacl(given)
+        raise TypeError(f"{method}() takes a StarShacl or a shapes graph, not {type(given).__name__}")
 
     @documented(group="Query and infer", see="02.06", example=_examples.INFER)
     def infer(self, entailment: Any = _NOT_GIVEN, *, mode: str = "full") -> Any:
@@ -533,7 +533,7 @@ class _Base:
         reads (the union, or the default graph with ``default_union=False``) and the imports, which sit in its default graph; the copy of one
         named graph (``ds.graph(g)``) holds that graph's triples and the imports declared in that graph only. A graph made by
         ``dataset.graph()`` starts with the dataset's setting. Carried like ``imports_loader`` (a copy, a ``+`` result, a view of a dataset,
-        ``empty_like()``) and kept by pickling. A shapes graph or a rule set has its own setting (``StarShaclProcessor.follow_imports``,
+        ``empty_like()``) and kept by pickling. A shapes graph or a rule set has its own setting (``StarShacl.follow_imports``,
         ``StarRuleSet.follow_imports``): this one governs the graph as DATA."""
         return self._follow_imports
 

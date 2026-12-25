@@ -8,7 +8,7 @@ import pytest
 from starlayer import starontology
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from starlayer.shacl.meta_shapes import meta_validate
 from tests.support.terms import Namespace
 
@@ -29,7 +29,7 @@ def _graph(ttl: str) -> Graph:
 
 def _validate(shapes_ttl: str, data_ttl: str = _PEOPLE, **kwargs):
     kwargs.setdefault("meta_shacl", True)
-    return StarShaclProcessor(shacl_graph=_graph(shapes_ttl), **kwargs).validate(data_graph=_graph(data_ttl))
+    return StarShacl(shacl_graph=_graph(shapes_ttl), **kwargs).validate(data_graph=_graph(data_ttl))
 
 
 def _failures(result) -> dict[str, str]:

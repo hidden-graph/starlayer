@@ -150,10 +150,10 @@ def test_per_shape_resolve_gives_none_when_nothing_implemented_matches():
 
 
 def test_a_processor_binds_implemented_and_a_call_overrides_it() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
-    bound = StarShaclProcessor(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)), implemented=[TEXT_FIELD, TEXT_AREA])
-    unbound = StarShaclProcessor(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)))
+    bound = StarShacl(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)), implemented=[TEXT_FIELD, TEXT_AREA])
+    unbound = StarShacl(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)))
     ask = {"node_shape": EX.S, "role": "editor"}
     prop = {"node_shape": EX.S, "property_shape": EX.Note, "role": "editor"}
 
@@ -175,7 +175,7 @@ def test_a_processor_binds_implemented_and_a_call_overrides_it() -> None:
     with pytest.raises(TypeError, match="implemented"):
         one(bound, implemented=[TEXT_FIELD])  # a call takes none
     assert one(bound) == TEXT_AREA  # the processor is unchanged
-    assert one(StarShaclProcessor(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)), implemented=None)) is None
+    assert one(StarShacl(_g(SHAPES), scoring_graph=above_w3c(_g(SCORES)), implemented=None)) is None
 
 
 def test_none_and_an_empty_list_both_mean_nothing_is_implemented() -> None:

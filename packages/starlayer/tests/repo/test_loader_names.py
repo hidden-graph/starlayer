@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph import imports as graph_imports_module
-from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, validate, validate_each
+from starlayer.shacl import StarShacl, apply_shacl_rules, validate, validate_each
 from starlayer.sparql import srl
 from tests.support.loaders import as_test_loader
 

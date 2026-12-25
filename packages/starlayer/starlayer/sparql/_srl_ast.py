@@ -998,11 +998,11 @@ class StarRuleSet:
 
         Args:
             data_graph: The graph to run the rule set against (required; the rule set holds none).
-            shapes: A ``starlayer.shacl.StarShaclProcessor`` instance, or a
+            shapes: A ``starlayer.shacl.StarShacl`` instance, or a
                 bare SHACL shapes graph, to validate the inferred result
                 against. A bare shapes graph is wrapped in a throwaway
-                ``StarShaclProcessor(shacl_graph=shapes)`` first; an already-
-                constructed ``StarShaclProcessor`` is used as-is, so its own
+                ``StarShacl(shacl_graph=shapes)`` first; an already-
+                constructed ``StarShacl`` is used as-is, so its own
                 bound ``entailment`` object is honored too.
                 ``None`` (default) skips validation entirely.
             **overrides: none: every setting (``prefixes``, ``base``, ``entailment``, ``imports_loader``, ``follow_imports``) is the rule set's own, so any keyword raises ``TypeError``; set the property or use ``copy()``.
@@ -1042,10 +1042,10 @@ class StarRuleSet:
         if shapes is None:
             return self._with_own_prefixes(self._with_prefixes_of(inferred, original_graph))
 
-        from starlayer.shacl import StarShaclProcessor
+        from starlayer.shacl import StarShacl
         from starlayer.shacl.results import CheckedInferenceResult
 
-        processor = shapes if isinstance(shapes, StarShaclProcessor) else StarShaclProcessor(shacl_graph=shapes)
+        processor = shapes if isinstance(shapes, StarShacl) else StarShacl(shacl_graph=shapes)
         # the evaluation graph (base plus inferred): validating the inferred
         # triples alone reported violations for constraints the base graph satisfies (GitHub issue #96)
         # (a StarGraph with no prefixes of its own, so the report does not carry an old graph's 29 default prefixes)

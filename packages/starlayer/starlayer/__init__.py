@@ -2,7 +2,7 @@
 
 **Deliberately minimal top-level surface.** This top level exists only to pick which subpackage you want:
 `StarGraph`/`StarDataset` from `starlayer.graph` (Oxigraph-backed graphs and datasets over pyoxigraph terms),
-`StarShaclProcessor` from `starlayer.shacl`, `StarQuery` from `starlayer.sparql`. Every name here is the exact same object as its
+`StarShacl` from `starlayer.shacl`, `StarQuery` from `starlayer.sparql`. Every name here is the exact same object as its
 source subpackage's own export; nothing is redefined, wrapped, or copied.
 
 For anything not re-exported here, import from the owning subpackage directly (e.g. ``starlayer.graph.TripleTerm``,
@@ -15,21 +15,21 @@ RECORD_LAST_OPERATION = False
 from .graph import StarDataset, StarGraph, StarPrefixSet
 from .help import has_help as _has_help
 from .help import help_index
-from .shacl import StarShaclProcessor
+from .shacl import StarShacl
 from .sparql import StarQuery
 
 
 def __getattr__(name: str):
-    """``StarShaclSchema``, the old name of ``StarShaclProcessor``: the same class, with a DeprecationWarning."""
+    """``StarShaclSchema``, the old name of ``StarShacl``: the same class, with a DeprecationWarning."""
     if name == "StarShaclSchema":
         import warnings
 
         warnings.warn(
-            "StarShaclSchema is renamed StarShaclProcessor; the old name will be removed",
+            "StarShaclSchema is renamed StarShacl; the old name will be removed",
             DeprecationWarning,
             stacklevel=2,
         )
-        return StarShaclProcessor
+        return StarShacl
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -46,5 +46,5 @@ __all__ = [
     "StarPrefixSet",
     "help_index",
     "StarQuery",
-    "StarShaclProcessor",
+    "StarShacl",
 ]

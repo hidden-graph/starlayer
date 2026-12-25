@@ -63,7 +63,7 @@ class StarLoader(Showable):
     """The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
-    (a graph, a ``StarEntailment``, a ``StarShaclProcessor`` or a ``StarRuleSet``); following imports with no loader is the usual
+    (a graph, a ``StarEntailment``, a ``StarShacl`` or a ``StarRuleSet``); following imports with no loader is the usual
     ``ExecutionError`` kind ``"import"``. The loader keeps no state besides its settings (no cache, no connections), is safe to share between
     threads and returns a fresh ``StarGraph`` for every call; the resolver fetches each document once.
 

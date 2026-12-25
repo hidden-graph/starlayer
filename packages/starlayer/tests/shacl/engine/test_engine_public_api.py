@@ -12,7 +12,7 @@ from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
     RulesResult,
-    StarShaclProcessor,
+    StarShacl,
     ValidationReport,
     apply_shacl_rules,
     evaluate,
@@ -104,7 +104,7 @@ class TestResultTypes:
         assert (URIRef(EX + "a"), URIRef(EX + "p"), None) in sub
 
     def test_schema_close_shape_and_extract_shapes_graph_run_natively(self):
-        schema = StarShaclProcessor(
+        schema = StarShacl(
             g("ex:M a sh:ShapesGraph ; rdfs:member ex:S . " + SHAPES)
         )
         assert schema.extract_shapes_graph(URIRef(EX + "M")) is not None

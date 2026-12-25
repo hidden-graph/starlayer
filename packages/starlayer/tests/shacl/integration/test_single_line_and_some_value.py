@@ -1,6 +1,6 @@
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from tests.support.terms import Namespace
 
 from ._rdflib_view import rd
@@ -30,7 +30,7 @@ def test_single_line_conforms_and_allows_explicit_multiline_opt_out() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -51,7 +51,7 @@ def test_single_line_violates_when_value_contains_line_break() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -88,7 +88,7 @@ def test_single_line_string_literal_false_is_rejected_not_silently_enabled() -> 
     )
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="xsd:boolean literal"):
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
 
 
 def test_some_value_conforms_when_one_value_matches() -> None:
@@ -105,7 +105,7 @@ def test_some_value_conforms_when_one_value_matches() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -125,7 +125,7 @@ def test_some_value_violates_when_no_value_matches() -> None:
         format="turtle",
     )
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 

@@ -96,13 +96,13 @@ def test_a_form_its_data_and_a_search_are_whole_in_to_dict_and_abbreviated_in_to
 
 def test_a_processor_and_an_endpoint_write_their_settings_and_never_the_credentials():
     from starlayer.graph import ENTAILMENT, Endpoint
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     endpoint = Endpoint("http://h/q", "http://h/u", auth=("user", "secret"), headers={"X-Key": "token"}, timeout=5)
     assert agrees(endpoint) == {"query_url": "http://h/q", "update_url": "http://h/u", "timeout": 5, "method": "POST", "headers": "omitted"}
     assert "secret" not in endpoint.to_json() and "token" not in endpoint.to_json() and "Authorization" not in endpoint.to_json()
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:C .")
-    processor = StarShaclProcessor(shapes, entailment=ENTAILMENT.RDFS, allow_warnings=True, max_triples=None)
+    processor = StarShacl(shapes, entailment=ENTAILMENT.RDFS, allow_warnings=True, max_triples=None)
     whole = agrees(processor)
     assert whole["graphs"]["shacl_graph"] == 2 and "data_graph" not in whole["graphs"]
     assert whole["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/RDFS"] and whole["implemented"] == "every widget"
@@ -182,17 +182,17 @@ def test_a_result_writes_the_cells_of_its_table_as_csv():
 
 
 def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
     from starlayer.shacl.validator import SLOPT_NAMES
 
     def loader(iri):
         return None
 
-    whole = agrees(StarShaclProcessor())
+    whole = agrees(StarShacl())
     assert set(SLOPT_NAMES) <= set(whole) and whole["entailment"]["imports_loader"] is None and whole["implemented"] == "every widget"
     assert whole["follow_imports"] is True and whole["imports_loader"] is None  # the processor's own: the shapes graph's imports
     assert whole["entailment"]["regimes"] == [] and all(whole[name] is None for name in ("meta_shacl", "meta_shapes_extra"))
     assert not {"engine", "timeout", "cache", "ont_graph"} & set(whole)  # the object's settings are nested under entailment
     assert whole["graphs"] == {"shacl_graph": None, "scoring_graph": None}
-    loaded = agrees(StarShaclProcessor(entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
+    loaded = agrees(StarShacl(entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
     assert loaded["entailment"]["imports_loader"] == "FakeLoader" and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None

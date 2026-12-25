@@ -24,7 +24,7 @@ from build_meta_shapes import (
 )
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from starlayer.shacl.meta_shapes import (
     load_meta_shapes_graph,
     meta_validate,
@@ -46,7 +46,7 @@ def _validate(data_ttl: str, shapes_ttl: str, **kwargs):
     kwargs.setdefault("meta_shacl", True)
     # a bad shapes graph is refused when the processor is built, so the options the meta check reads are bound there too
     follow_imports = kwargs.pop("follow_imports", True)
-    processor = StarShaclProcessor(shacl_graph=shapes, follow_imports=follow_imports, **kwargs)  # every option is the processor's
+    processor = StarShacl(shacl_graph=shapes, follow_imports=follow_imports, **kwargs)  # every option is the processor's
     return processor.validate(data_graph=data)
 
 
@@ -605,7 +605,7 @@ def test_meta_shacl_false_still_skips_preflight_entirely() -> None:
 # ---------------------------------------------------------------------------
 # meta_shapes_extra extensibility hook - the "let other users/editors add
 # their own rules" requirement, exercised end-to-end through the public
-# StarShaclProcessor.validate() API, not just at the graph-assembly level.
+# StarShacl.validate() API, not just at the graph-assembly level.
 # ---------------------------------------------------------------------------
 
 
@@ -935,7 +935,7 @@ class TestNodeExpressionWellFormedness:
         shapes = StarGraph()
         shapes.parse(data=_FUNCTION_CALL_SHAPES, format="turtle")
 
-        processor = StarShaclProcessor(shacl_graph=shapes)
+        processor = StarShacl(shacl_graph=shapes)
         processor.meta_shacl = True
         result = processor.apply_shacl_rules(data_graph=data)
         processor.rules = True
@@ -976,7 +976,7 @@ class TestConditionWellFormedness:
     def test_untyped_condition_passes_meta_validate_standalone(self) -> None:
         """meta_validate() called standalone (not through the full
         validate() pipeline) doesn't see the auto-typing injection that
-        starlayer.shacl.validator.StarShaclProcessor._ensure_native_component_shapes_typed()
+        starlayer.shacl.validator.StarShacl._ensure_native_component_shapes_typed()
         applies before meta-validation runs as part of a real validate()/
         apply_rules() call - so, exactly like sh:someValue/sh:memberShape/
         sh:reifierShape already do, an untyped reference here still
@@ -1309,7 +1309,7 @@ class TestSparqlQueryTextValidation:
     this check existed. This class exercises sparql_query_problems
     directly (decoupled from meta_validate's own structural requirements,
     which it doesn't care about) plus one full
-    end-to-end pass through StarShaclProcessor.validate(meta_shacl=True)."""
+    end-to-end pass through StarShacl.validate(meta_shacl=True)."""
 
     def test_malformed_select_text_is_a_problem(self) -> None:
         shapes = Graph()
@@ -1359,7 +1359,7 @@ class TestSparqlQueryTextValidation:
         # Structurally valid ASK-based custom sh:ConstraintComponent (same
         # shape as test_custom_constraint_components.py's
         # test_ask_based_custom_component_flags_violations), so this
-        # exercises the real StarShaclProcessor.validate(meta_shacl=True)
+        # exercises the real StarShacl.validate(meta_shacl=True)
         # pipeline end to end, not just sparql_query_problems in
         # isolation - confirming it's actually wired in.
         data = Graph()
@@ -1381,7 +1381,7 @@ class TestSparqlQueryTextValidation:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="sh:ask"):
-            StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+            StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
 
 
 class TestSparqlQueryStructureValidation:
@@ -1497,13 +1497,13 @@ class TestSparqlQueryStructureValidation:
         return shapes
 
     def test_end_to_end_validate_raises_when_meta_shacl_is_requested(self) -> None:
-        # Confirms this runs for real through StarShaclProcessor.validate()'s
+        # Confirms this runs for real through StarShacl.validate()'s
         # meta_shacl=True path, not just the bare function in isolation.
         data = Graph()
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="sh:select"):
-            StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+            StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
 
     def test_meta_shacl_is_off_by_default(self) -> None:
         # The preflight is a development-time check on the shapes graph, so a
@@ -1512,7 +1512,7 @@ class TestSparqlQueryStructureValidation:
         data = Graph()
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data)  # must not raise
+        StarShacl(shacl_graph=shapes).validate(data_graph=data)  # must not raise
 
     def test_disabled_via_meta_shacl_false(self) -> None:
         # meta_shacl=False must still skip this check entirely, the same
@@ -1521,7 +1521,7 @@ class TestSparqlQueryStructureValidation:
         data = Graph()
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)
-        StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(
+        StarShacl(shacl_graph=shapes, meta_shacl=False).validate(
             data_graph=data
         )  # must not raise
 
@@ -2185,7 +2185,7 @@ def _engine_refuses(body: str) -> bool:
     shapes.parse(data=_ENGINE_PREFIXES + body, format="turtle")
     data.parse(data=_ENGINE_DATA, format="turtle")
     try:
-        StarShaclProcessor(shacl_graph=shapes).validate(data_graph=data)
+        StarShacl(shacl_graph=shapes).validate(data_graph=data)
     except ShapeError:
         return True
     return False

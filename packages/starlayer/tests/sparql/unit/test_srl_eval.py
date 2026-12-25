@@ -340,7 +340,7 @@ class TestInferAndQueryEntailmentParameter:
 
 class TestInferSchemaParameter:
     """``shapes=`` validates the inferred result against a SHACL shape -
-    either a bare shapes graph or an already-constructed StarShaclProcessor
+    either a bare shapes graph or an already-constructed StarShacl
     (("allow both") - returns the inferred graph unchanged when omitted."""
 
     def _base_and_ruleset(self):
@@ -383,10 +383,10 @@ class TestInferSchemaParameter:
         assert len(result.inferred_graph) == 1
 
     def test_schema_as_starshaclschema_instance_is_used_as_is(self):
-        from starlayer.shacl import StarShaclProcessor
+        from starlayer.shacl import StarShacl
 
         base, ruleset = self._base_and_ruleset()
-        schema_obj = StarShaclProcessor(shacl_graph=self._shapes())
+        schema_obj = StarShacl(shacl_graph=self._shapes())
         result = ruleset.apply_srl_rules(base, shapes=schema_obj)
         assert result.validation.conforms is True
 

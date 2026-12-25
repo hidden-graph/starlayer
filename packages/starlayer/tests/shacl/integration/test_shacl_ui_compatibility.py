@@ -1,5 +1,5 @@
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import Namespace
 
 from ._rdflib_view import rd
@@ -56,7 +56,7 @@ def test_shui_annotations_do_not_interfere_with_validation() -> None:
     shapes = StarGraph()
     shapes.parse(data=_shapes_with_shui_annotations(), format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert "ex:bob" in result.report_text
     assert "ex:alice" not in result.report_text.split("Focus Node:")[-1]
@@ -72,7 +72,7 @@ def test_shui_annotations_do_not_break_meta_shacl_preflight() -> None:
     shapes = StarGraph()
     shapes.parse(data=_shapes_with_shui_annotations(), format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -98,8 +98,8 @@ def test_shui_annotations_do_not_interfere_with_rule_application() -> None:
           ] .
     """, format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
-    assert StarShaclProcessor(shacl_graph=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
+    result = StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
+    assert StarShacl(shacl_graph=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
     derived = list(rd(result.inferred_graph).triples((EX.alice, EX.hasParent, None)))
     assert derived == [(EX.alice, EX.hasParent, EX.carol)]
 
@@ -120,5 +120,5 @@ def test_shui_annotations_do_not_interfere_with_rdf12_triple_term_data() -> None
           sh:property [ sh:path ex:claims ; sh:minCount 1 ; shui:viewer shui:DetailsViewer ] .
     """, format="turtle")
 
-    result = StarShaclProcessor(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+    result = StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
     assert result.conforms is True

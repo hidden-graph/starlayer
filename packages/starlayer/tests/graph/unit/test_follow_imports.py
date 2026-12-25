@@ -14,7 +14,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer.shacl import (
-    StarShaclProcessor,
+    StarShacl,
     build_form,
     evaluate,
     extract_subgraph,
@@ -202,7 +202,7 @@ def test_sparql_rules_and_shacl_rules_read_the_imports():
         out = StarRuleSet(rule, entailment=entailment).apply_srl_rules(data_graph=following())
         assert (n("ghost"), n("seen"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(out.triples((None, None, None)))
         assert not set(StarRuleSet(rule, entailment=entailment).apply_srl_rules(data_graph=turtle("ex:myCat a ex:Mammal .")).triples((None, None, None)))
-    inferred = StarShaclProcessor(shacl_graph=turtle(SHAPES)).apply_shacl_rules(data_graph=following()).inferred_graph
+    inferred = StarShacl(shacl_graph=turtle(SHAPES)).apply_shacl_rules(data_graph=following()).inferred_graph
     assert n("ghost") in {t[0] for t in inferred.triples((None, None, None))}
 
 

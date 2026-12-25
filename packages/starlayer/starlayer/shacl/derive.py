@@ -344,7 +344,7 @@ def _class_predicates(data: Any, instances: Iterable[Any], ignored: set[Any]) ->
 
 
 def _close_shape(result: Any, shape_node: Any, ignored: set[Any], mint: _Minter) -> None:
-    """Set ``sh:closed true`` and ``sh:ignoredProperties`` directly. Not ``StarShaclProcessor.close_shape()``: its value is walking
+    """Set ``sh:closed true`` and ``sh:ignoredProperties`` directly. Not ``StarShacl.close_shape()``: its value is walking
     ``sh:node`` / logical nesting, and derived output never has any, so there is nothing for that walk to find."""
     _clear_list_valued(result, shape_node, SH.ignoredProperties)
     result.remove((shape_node, SH.closed, None))

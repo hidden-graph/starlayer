@@ -87,14 +87,14 @@ _SELF_SHAPED = "ex:a ex:p 1 . <http://e/onto> a owl:Ontology ; owl:imports <http
 
 
 def test_a_data_graph_used_as_its_own_shapes_graph_follows_the_processors_follow_imports():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     data = g(_SELF_SHAPED)
     assert validate(data, follow_imports=False).conforms is True  # not followed: nothing read, nothing raised, no imported shape
     with pytest.raises(ExecutionError):
         validate(data, follow_imports=True)  # followed by default, and no loader
     assert validate(data, imports_loader=as_test_loader(lambda iri: g(_IMPORTED_SHAPE))).conforms is False
-    processor = StarShaclProcessor(follow_imports=False)
+    processor = StarShacl(follow_imports=False)
     assert processor.validate(data).conforms is True
     processor.follow_imports = True
     processor.imports_loader = as_test_loader(lambda iri: g(_IMPORTED_SHAPE))
@@ -176,7 +176,7 @@ def _focus_nodes(report):
 
 
 def test_extract_shapes_graph_copies_shape_named_in_node_expression():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S .
       ex:S a sh:NodeShape ; sh:targetClass ex:P ;
@@ -184,26 +184,26 @@ def test_extract_shapes_graph_copies_shape_named_in_node_expression():
         sh:property [ sh:path ex:age ; sh:minInclusive 18 ] .
       ex:Legacy a sh:NodeShape ; sh:property [ sh:path ex:legacy ; sh:hasValue true ] .""")
     data = g("ex:alice a ex:P ; ex:age 12 ; ex:legacy true . ex:dave a ex:P ; ex:age 12 ; ex:legacy false .")
-    ext = StarShaclProcessor(shapes).extract_shapes_graph(ox.NamedNode("http://e/M"), include_referenced=True)
+    ext = StarShacl(shapes).extract_shapes_graph(ox.NamedNode("http://e/M"), include_referenced=True)
     assert _focus_nodes(validate(data, shapes)) == _focus_nodes(validate(data, ext)) == ["<http://e/dave>"]
 
 
 def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
-    from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, target_nodes
+    from starlayer.shacl import StarShacl, apply_shacl_rules, target_nodes
 
     m = ox.NamedNode("http://e/M")
     s = ox.NamedNode("http://e/S")
     data = g("ex:a ex:p 1 . ex:c ex:r 1 .")
     shapes = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S . ex:S a sh:NodeShape ; sh:targetWhere ex:W ; sh:nodeKind sh:Literal .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
-    ext = StarShaclProcessor(shapes).extract_shapes_graph(m, include_referenced=True)
+    ext = StarShacl(shapes).extract_shapes_graph(m, include_referenced=True)
     assert set(target_nodes(data_graph=data, shacl_graph=ext, shape=s)) == set(
         target_nodes(data_graph=data, shacl_graph=shapes, shape=s)
     )
     shapes = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S . ex:S a sh:NodeShape ; sh:targetNode ex:a, ex:c ;
       sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 5 ; sh:condition ex:W ] .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
-    ext = StarShaclProcessor(shapes).extract_shapes_graph(m, include_referenced=True)
+    ext = StarShacl(shapes).extract_shapes_graph(m, include_referenced=True)
     assert len(apply_shacl_rules(data, ext).inferred_graph) == len(apply_shacl_rules(data, shapes).inferred_graph) == 1
 
 
@@ -211,7 +211,7 @@ def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
 
 
 def test_module_keeps_deactivation_annotation_on_property_link():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     sg = g("""ex:M a sh:ShapesGraph ; rdfs:member ex:S .
       ex:S a sh:NodeShape ; sh:targetNode ex:n ;
@@ -220,7 +220,7 @@ def test_module_keeps_deactivation_annotation_on_property_link():
     m = ox.NamedNode("http://e/M")
     assert validate(d, sg).conforms is True
     assert validate(d, sg, shapes_graph_resource=m).conforms is True
-    ext = StarShaclProcessor(sg).extract_shapes_graph(m)
+    ext = StarShacl(sg).extract_shapes_graph(m)
     assert validate(d, ext).conforms is True
 
 
@@ -238,7 +238,7 @@ def test_evaluate_ignores_property_shape_whose_link_is_deactivated():
 
 
 def test_close_shape_lets_parent_paths_through_a_shape_reused_as_node_and_or_member():
-    from starlayer.shacl import StarShaclProcessor, extract_subgraph
+    from starlayer.shacl import StarShacl, extract_subgraph
 
     shapes = g("""ex:Leaf a sh:NodeShape .
       ex:Root a sh:NodeShape ; sh:targetNode ex:n0 ;
@@ -248,7 +248,7 @@ def test_close_shape_lets_parent_paths_through_a_shape_reused_as_node_and_or_mem
     root, n0 = ox.NamedNode("http://e/Root"), ox.NamedNode("http://e/n0")
     assert validate(data, shapes).conforms
     fragment = extract_subgraph(data, shapes, shape=root, focus_node=n0)
-    closed = StarShaclProcessor(shapes).close_shape(root)
+    closed = StarShacl(shapes).close_shape(root)
     assert validate(fragment, closed).conforms
 
 
@@ -279,13 +279,13 @@ def test_used_configuration_records_the_entailment_regime():
 
 
 def test_close_shape_returns_a_closed_copy_of_the_whole_shapes_graph():
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     s = g("ex:A a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] . ex:Other a sh:NodeShape ; sh:nodeKind sh:IRI .")
-    closed = StarShaclProcessor(s).close_shape(ox.NamedNode("http://e/A"))
+    closed = StarShacl(s).close_shape(ox.NamedNode("http://e/A"))
     assert list(closed.triples((ox.NamedNode("http://e/Other"), None, None)))  # the documented behaviour: a copy, not a reduction
     assert list(closed.triples((ox.NamedNode("http://e/A"), ox.NamedNode("http://www.w3.org/ns/shacl#closed"), None)))
-    assert "reduced" not in (StarShaclProcessor.close_shape.__doc__ or "")
+    assert "reduced" not in (StarShacl.close_shape.__doc__ or "")
 
 
 def test_widget_only_a_matcher_mentions_still_gets_the_default_score():

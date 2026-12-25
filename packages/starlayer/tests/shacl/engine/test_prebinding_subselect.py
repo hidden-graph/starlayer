@@ -6,7 +6,7 @@ same query written with one more pair of braces already did."""
 
 from starlayer.graph import StarGraph
 from starlayer.graph.execution.sparql_text import inject_init_bindings
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from starlayer.shacl.engine.oxigraph_view import inject_everywhere
 
 DATA = "@prefix ex: <http://example.org/> . ex:a ex:p ex:b, ex:c . ex:d ex:p ex:e ."
@@ -23,7 +23,7 @@ def _counts(where: str) -> list[tuple[str, int]]:
           sh:rule [ a sh:SPARQLRule ; sh:construct "PREFIX ex: <http://example.org/> CONSTRUCT {{ $this ex:n ?n }} WHERE {where}" ] .""",
         format="turtle",
     )
-    result = StarShaclProcessor(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
+    result = StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
     return sorted((s.value.rsplit("/", 1)[-1], int(o.value)) for s, _p, o in result.inferred_graph)
 
 

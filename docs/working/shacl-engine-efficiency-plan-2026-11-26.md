@@ -234,7 +234,7 @@ Not yet run: the whole `packages/starlayer/tests/shacl` tree (6,455 tests, inclu
 Change (user's design: results still go through the graph; a caller that knows it needs the graph asks for it; otherwise it is written on first read):
 - `report.build_report` is split into `collect_report` (the triples, with the closures of the nodes they name and the messages, and the prefixes of the two graphs, all taken in the call) and `write_report` (the graph). `build_report` is both.
 - `engine.api.Outcome.report_graph` and the public `ValidationReport.report_graph` / `.diagnostics` are properties that write the graph on first read and keep it; `ValidationReport(report_graph=<graph or function>, diagnostics=<value or function>)`. The adapter's `sh:conformanceDisallows` edit runs when the graph is written (`Outcome.after_report_graph`).
-- New parameter `build=None | "graph" | "text"` on `validate()` (public, `StarShaclProcessor.validate`, `_adapter.validate`, `engine.api.validate`); `apply_rules` refuses it. `"graph"` writes the graph in the call, `"text"` the graph and the text.
+- New parameter `build=None | "graph" | "text"` on `validate()` (public, `StarShacl.validate`, `_adapter.validate`, `engine.api.validate`); `apply_rules` refuses it. `"graph"` writes the graph in the call, `"text"` the graph and the text.
 - Callers that always read the graph ask for it: `validate_bounded` (the SQE, SRL and Manchester checks), the two reading calls in `derive.py`, and the engine's meta check (real engine).
 
 Per result, every node fails, 30,000 results (`viol_bench.py`, best of 3):

@@ -2,7 +2,7 @@
 
 extract exactly the subgraph of *real, stored* triples that shape's
 constraints covered for that node. A plain, standalone function (not a
-``StarShaclProcessor`` method) - conceptually "``StarGraph.cbd()``, but
+``StarShacl`` method) - conceptually "``StarGraph.cbd()``, but
 the reachability rule is a SHACL shape's own constraints instead of
 blank-node adjacency."
 

@@ -23,7 +23,7 @@ class ValidationMode:
 
 
 # A preset names only what it changes from the built-in defaults (``inplace`` off, ``meta_shacl`` off ...): a preset beats a
-# StarShaclProcessor's constructor options, so a restated default would silently undo one.
+# StarShacl's constructor options, so a restated default would silently undo one.
 _MODE_OPTIONS: dict[str, dict[str, Any]] = {
     "validation": {},
     "rules": {

@@ -12,7 +12,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.imports import ImportProblems, graph_imports
-from starlayer.shacl import StarShaclProcessor, validate
+from starlayer.shacl import StarShacl, validate
 from starlayer.sparql import srl
 from starlayer.sparql.srl import StarRuleSet
 from starlayer.sparql.star_query import StarQuery
@@ -152,7 +152,7 @@ def test_follow_imports_false_skips_every_kind_each_by_its_owner():
     ont = importing("ont", n("ont-import"))
     skip_ontology = StarEntailment(ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))
     assert validate(data, shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).conforms
-    assert StarShaclProcessor(shacl_graph=shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).validate(data).conforms
+    assert StarShacl(shacl_graph=shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).validate(data).conforms
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).infer()
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).query("ASK { ?s ?p ?o }")
     ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}", follow_imports=False, imports_loader=as_test_loader(loader))
@@ -267,16 +267,16 @@ def test_a_processor_loader_serves_the_shapes_and_a_call_beats_the_processor_and
     entailment_loader = _loaders()[0]
     shapes = importing("shapes", n("schema"), imports_loader=as_test_loader(graph))  # the shapes graph's own loader is not read
     data = StarGraph()
-    StarShaclProcessor(shacl_graph=shapes, imports_loader=as_test_loader(bound), entailment=StarEntailment(imports_loader=as_test_loader(entailment_loader))).validate(data)
+    StarShacl(shacl_graph=shapes, imports_loader=as_test_loader(bound), entailment=StarEntailment(imports_loader=as_test_loader(entailment_loader))).validate(data)
     assert bound.calls == [n("schema")] and graph.calls == [] and entailment_loader.calls == []
     shapes2 = importing("shapes", n("schema"), imports_loader=as_test_loader(graph))
-    processor = StarShaclProcessor(shacl_graph=shapes2, imports_loader=as_test_loader(bound))
+    processor = StarShacl(shacl_graph=shapes2, imports_loader=as_test_loader(bound))
     before = len(bound.calls)
     processor.imports_loader = as_test_loader(call)
     processor.validate(data)
     assert call.calls == [n("schema")] and graph.calls == [] and len(bound.calls) == before  # the call's loader, for that call only
     with pytest.raises(ExecutionError):  # neither the entailment's nor the data graph's loader serves the shapes graph
-        StarShaclProcessor(shacl_graph=importing("shapes", n("schema")), entailment=StarEntailment(imports_loader=as_test_loader(entailment_loader))).validate(StarGraph(imports_loader=as_test_loader(entailment_loader)))
+        StarShacl(shacl_graph=importing("shapes", n("schema")), entailment=StarEntailment(imports_loader=as_test_loader(entailment_loader))).validate(StarGraph(imports_loader=as_test_loader(entailment_loader)))
     assert entailment_loader.calls == []
 
 

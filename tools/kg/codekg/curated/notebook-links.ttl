@@ -14,7 +14,7 @@ nl:01.01-b8032fd8 a slkg:NotebookExample ;
     slkg:cellId "b8032fd8" ;
     slkg:cellHash "0471c8d3b5b4f901" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "The first cell a reader runs: imports StarGraph, StarQuery and StarShaclProcessor and sets up the namespace used to build graphs." ;
+    rdfs:comment "The first cell a reader runs: imports StarGraph, StarQuery and StarShacl and sets up the namespace used to build graphs." ;
     slkg:demonstratesIdentifier
         "starlayer.graph.core.StarGraph" .
 
@@ -115,10 +115,10 @@ nl:05.02-22edd3bd a slkg:NotebookExample ;
     slkg:cellId "22edd3bd" ;
     slkg:cellHash "062a059bdea8a5be" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Builds a StarShaclProcessor from a shapes graph and validates data with validate(), including a failing case." ;
+    rdfs:comment "Builds a StarShacl from a shapes graph and validates data with validate(), including a failing case." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor",
-        "starlayer.shacl.validator.StarShaclProcessor.validate" .
+        "starlayer.shacl.validator.StarShacl",
+        "starlayer.shacl.validator.StarShacl.validate" .
 
 nl:05.08-442768db a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.08-shacl-inference-rules.ipynb" ;
@@ -127,16 +127,16 @@ nl:05.08-442768db a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Runs sh:rule rules with apply_shacl_rules() and materializes the inferred triples." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.apply_shacl_rules" .
+        "starlayer.shacl.validator.StarShacl.apply_shacl_rules" .
 
 nl:05.09-n13-editors a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.09-shacl-ui.ipynb" ;
     slkg:cellId "s4374438" ;
     slkg:cellHash "17d62ea20d044718" ;
     slkg:reviewedOn "2026-12-02"^^xsd:date ;
-    rdfs:comment "Calls select_widgets() as a method of a StarShaclProcessor for a node shape and a focus node, and prints the result, a dictionary with one field for each path, which prints itself in full." ;
+    rdfs:comment "Calls select_widgets() as a method of a StarShacl for a node shape and a focus node, and prints the result, a dictionary with one field for each path, which prints itself in full." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.select_widgets" .
+        "starlayer.shacl.validator.StarShacl.select_widgets" .
 
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
@@ -153,7 +153,7 @@ nl:05.10-c2a7c429 a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Uses extract_shapes_graph() to pull the shapes of one named sh:ShapesGraph out of a larger shapes graph." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.extract_shapes_graph" .
+        "starlayer.shacl.validator.StarShacl.extract_shapes_graph" .
 
 nl:05.11-98caadf5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb" ;
@@ -171,7 +171,7 @@ nl:05.11-80d50838 a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Uses close_shape() to turn a production shape into a closed one, so an extraction can be checked as exactly right." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.close_shape" .
+        "starlayer.shacl.validator.StarShacl.close_shape" .
 
 nl:06.02-e00d4c27 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb" ;
@@ -215,7 +215,7 @@ nl:06.01-da3100e0 a slkg:NotebookExample ;
     slkg:cellId "da3100e0" ;
     slkg:cellHash "02c9d5dd195c440a" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Loads the bundled SKOS shapes graph and validates a SKOS concept scheme against it with a StarShaclProcessor." ;
+    rdfs:comment "Loads the bundled SKOS shapes graph and validates a SKOS concept scheme against it with a StarShacl." ;
     slkg:demonstratesIdentifier
         "starlayer.starontology.__init__.get_ontology_graph" .
 
@@ -260,9 +260,9 @@ nl:05.13-88a5feb0 a slkg:NotebookExample ;
     slkg:cellId "88a5feb0" ;
     slkg:cellHash "0a15483a393f12e2" ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
-    rdfs:comment "Evaluates sh:values with StarShaclProcessor.evaluate(), producing a display-only graph and leaving the data graph unchanged." ;
+    rdfs:comment "Evaluates sh:values with StarShacl.evaluate(), producing a display-only graph and leaving the data graph unchanged." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.evaluate" .
+        "starlayer.shacl.validator.StarShacl.evaluate" .
 
 nl:07.02-252791c5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/07.02-where-the-data-lives.ipynb" ;
@@ -378,9 +378,9 @@ nl:05.09-98809341 a slkg:NotebookExample ;
     slkg:cellId "sd904534" ;
     slkg:cellHash "668710901ec45593" ;
     slkg:reviewedOn "2026-12-09"^^xsd:date ;
-    rdfs:comment "Traces how selection reached the widget for each field of a node shape by calling explain_widgets() on a StarShaclProcessor with a node shape and a path: the widgets that matched, in order, with their scores and what happened to each." ;
+    rdfs:comment "Traces how selection reached the widget for each field of a node shape by calling explain_widgets() on a StarShacl with a node shape and a path: the widgets that matched, in order, with their scores and what happened to each." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.explain_widgets" .
+        "starlayer.shacl.validator.StarShacl.explain_widgets" .
 
 nl:05.10-352c1708 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
@@ -417,7 +417,7 @@ nl:05.01-a9353f25 a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Validates a dataset as a union with validate(), and each of its graphs on its own with the processor's validate_each()." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.validate_each" .
+        "starlayer.shacl.validator.StarShacl.validate_each" .
 
 nl:05.01-f41bd5ea a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
@@ -426,7 +426,7 @@ nl:05.01-f41bd5ea a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Shows ShapeError of kind compile for a misplaced sh:path and of kind meta from meta_shacl=True." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor",
+        "starlayer.shacl.validator.StarShacl",
         "starlayer.errors.ShapeError" .
 
 nl:05.01-8c133de1 a slkg:NotebookExample ;
@@ -436,7 +436,7 @@ nl:05.01-8c133de1 a slkg:NotebookExample ;
     slkg:reviewedOn "2026-12-16"^^xsd:date ;
     rdfs:comment "Lists a shape's target nodes with and without an entailment regime, and validates with the regime bound on the processor, replaced for one call with entailment=, and set with sh:entailment in the shapes." ;
     slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShaclProcessor.target_nodes" .
+        "starlayer.shacl.validator.StarShacl.target_nodes" .
 
 nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
@@ -620,7 +620,7 @@ nl:01.01-n101c01 a slkg:NotebookExample ;
     slkg:cellId "n101c01" ;
     slkg:cellHash "658c478803ae2020" ;
     slkg:reviewedOn "2026-12-17"^^xsd:date ;
-    rdfs:comment "Binds a data graph to a StarQuery when it is made, and to a StarShaclProcessor afterwards, so query() and validate() need no data graph." ;
+    rdfs:comment "Binds a data graph to a StarQuery when it is made, and to a StarShacl afterwards, so query() and validate() need no data graph." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql.star_query.StarQuery.query",
-        "starlayer.shacl.validator.StarShaclProcessor.validate" .
+        "starlayer.shacl.validator.StarShacl.validate" .

@@ -1,6 +1,6 @@
 import pyoxigraph as ox
 from starlayer.graph import StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from starlayer.shacl.engine.terms import to_engine
 from tests.support.terms import Namespace
 
@@ -26,7 +26,7 @@ def _build_reach_shapes() -> StarGraph:
 def test_rule_iteration_reaches_fixed_point() -> None:
     shapes = _build_reach_shapes()
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
 
     # The draft's rule iteration runs the rules to a fixpoint: a -> d needs a
     # second round (a-b-c, b-c-d first give a-c and b-d, then a-d).
@@ -53,7 +53,7 @@ def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reach_witness_triple_term.ttl"), format="turtle")
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -84,7 +84,7 @@ def test_rule_iteration_converges_on_non_cyclic_multi_branch_diamond() -> None:
 
     shapes = _build_reach_shapes()
 
-    validator = StarShaclProcessor(shacl_graph=shapes)
+    validator = StarShacl(shacl_graph=shapes)
     validator.meta_shacl = False
     validator.mode = "rules"
     _ = validator.validate(

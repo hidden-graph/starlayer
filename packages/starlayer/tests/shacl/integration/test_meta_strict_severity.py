@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import reraise_unless
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import ShapeError, StarShaclProcessor, meta_validate, validate
+from starlayer.shacl import ShapeError, StarShacl, meta_validate, validate
 
 SH_RESULT_SEVERITY = "http://www.w3.org/ns/shacl#resultSeverity"
 PRE = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "
@@ -37,7 +37,7 @@ def meta_answer(name: str) -> bool:
 
 def processor_answer(name: str, **options) -> bool:
     try:
-        StarShaclProcessor(shacl_graph=shapes(name), meta_shacl=True, follow_imports=False, **options)
+        StarShacl(shacl_graph=shapes(name), meta_shacl=True, follow_imports=False, **options)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return False

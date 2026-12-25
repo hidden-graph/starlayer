@@ -9,7 +9,7 @@ import pyoxigraph as ox
 import pytest
 import starlayer
 from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from starlayer.sparql import StarQuery, StarRuleSet
 
 EX = "http://example.org/"
@@ -74,7 +74,7 @@ def test_a_configuration_call_records_on_the_configuration_only(recording):
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_every_basic_method_records_on_the_caller_both_ways(recording, make):
     g, other = _graph(make), _graph(make)
-    rules, processor = StarRuleSet(SRL), StarShaclProcessor(_shapes())
+    rules, processor = StarRuleSet(SRL), StarShacl(_shapes())
     sq, up = StarQuery("ASK { ?s ?p ?o }"), StarQuery(f"INSERT DATA {{ <{EX}n> <{EX}p> <{EX}m> }}")
     for graph_call, config_call, config, name in (
         (lambda: g.query(sq), lambda: sq.query(other), sq, "query"),

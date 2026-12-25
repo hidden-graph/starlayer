@@ -9,7 +9,7 @@ triples of a layer are removed when the layer ends. Each test below fails with p
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShaclProcessor
+from starlayer.shacl import ShapeError, StarShacl
 from starlayer.shacl.engine.terms import RDF as OXRDF
 from starlayer.shacl.engine.terms import text, to_engine
 from tests.support.terms import NamedNode, Namespace, lit
@@ -34,7 +34,7 @@ def _graph(turtle: str) -> StarGraph:
 
 
 def _apply(shapes: str, data: str = "ex:n ex:marker true .", **kwargs):
-    return StarShaclProcessor(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
+    return StarShacl(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
 
 
 def _two_rules(order_a: str, order_b: str, run_once: str) -> str:

@@ -367,14 +367,14 @@ def test_equal_scores_are_ordered_by_widget_iri() -> None:
 
 
 def test_schema_method_uses_the_bound_shapes_graph() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = _graph(_PERSON_SHAPES_TWO_PROPS)
     scoring = _graph("""
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
         [] a shui:WidgetScore ; shui:widget shui:DatePickerEditor ; shui:score 9.0 .
     """)
-    schema = StarShaclProcessor(shapes)
+    schema = StarShacl(shapes)
     schema.scoring_graph = scoring
     assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph(""))) == {
         EX.NameProp: SHUI.TextFieldEditor,
@@ -388,20 +388,20 @@ def test_schema_method_uses_the_bound_shapes_graph() -> None:
 
 
 def test_schema_method_falls_back_to_the_bound_data_graph_for_a_focus_node() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     data = _graph(_PERSON_DATA)
     shapes = _graph(_PERSON_SHAPES_TWO_PROPS)
-    with_data = StarShaclProcessor(shapes)
+    with_data = StarShacl(shapes)
     assert without_value(with_data.select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor", data_graph=data))[EX.NameProp] == SHUI.TextFieldEditor
     with pytest.raises(ValueError):
-        StarShaclProcessor(shapes).select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor")
+        StarShacl(shapes).select_widgets(node_shape=EX.PersonShape, focus_node=EX.alice, role="editor")
     with pytest.raises(ValueError):
-        StarShaclProcessor().select_widgets(node_shape=EX.PersonShape, role="editor")
+        StarShacl().select_widgets(node_shape=EX.PersonShape, role="editor")
 
 
 def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = _graph(_PERSON_SHAPES_TWO_PROPS)
     bound = _graph("""
@@ -412,7 +412,7 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
         [] a shui:WidgetScore ; shui:widget shui:TextAreaEditor ; shui:score 9.0 .
     """)
-    schema = StarShaclProcessor(shapes, scoring_graph=bound)
+    schema = StarShacl(shapes, scoring_graph=bound)
     # bound catalog used when the call gives none
     assert without_value(schema.select_widgets(node_shape=EX.PersonShape, role="editor", data_graph=_graph("")))[EX.BirthDateProp] == SHUI.DatePickerEditor
     # a per-call catalog overrides it
@@ -426,7 +426,7 @@ def test_schema_scoring_graph_can_be_bound_and_overridden_per_call() -> None:
 
 
 def test_schema_data_graph_can_be_overridden_per_call() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = _graph("""
         @prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -443,7 +443,7 @@ def test_schema_data_graph_can_be_overridden_per_call() -> None:
     """)
     short = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Al" .')
     long = _graph('@prefix ex: <http://example.org/> . ex:p ex:name "Alexander the Great" .')
-    schema = StarShaclProcessor(shapes, scoring_graph=above_w3c(catalog))
+    schema = StarShacl(shapes, scoring_graph=above_w3c(catalog))
     call = dict(node_shape=EX.PersonShape, focus_node=EX.p, role="editor")
     short_field = schema.select_widgets(**call, data_graph=_graph(""))[EX.NameProp]
     assert (short_field.default_widget, short_field.value_dependence, short_field.value_widgets) == (SHUI.TextFieldEditor, "same", {})  # "Al" gets the default
@@ -706,15 +706,15 @@ def test_a_default_value_counts_as_a_value_of_the_field() -> None:
 
 def test_a_processor_reads_the_values_under_its_entailment_regime() -> None:
     from starlayer.graph.entailment import ENTAILMENT
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = _graph(_VALUES_SHAPES.replace("sh:defaultValue \"Nobody\"", "").replace("ex:Name sh:path ex:name ;", "ex:Name sh:path ex:label ;"))
     data = _graph(
         '@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . '
         'ex:a rdfs:label "L" . rdfs:label rdfs:subPropertyOf ex:label .'
     )
-    plain = StarShaclProcessor(shapes, scoring_graph=shapes)
-    entailed = StarShaclProcessor(shapes, scoring_graph=shapes, entailment=ENTAILMENT.RDFS)
+    plain = StarShacl(shapes, scoring_graph=shapes)
+    entailed = StarShacl(shapes, scoring_graph=shapes, entailment=ENTAILMENT.RDFS)
     call = dict(node_shape=EX.S, focus_node=EX.a, role="editor")
     assert not plain.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets  # no ex:label value without entailment
     assert [v.value for v in entailed.select_widgets(**call, data_graph=data)[_key(EX.label)].value_widgets] == ["L"]
@@ -831,7 +831,7 @@ def test_widget_for_says_whether_the_value_was_listed() -> None:
 
 
 def test_explain_widgets_names_a_field_like_select_widgets_does() -> None:
-    from starlayer.shacl import StarShaclProcessor
+    from starlayer.shacl import StarShacl
 
     shapes = _graph(_SAME_PATH_SHAPES)
     call = dict(node_shape=EX.PersonShape, shapes_graph=shapes, scoring_graph=_graph(_SAME_PATH_CATALOG), role="editor")
@@ -844,7 +844,7 @@ def test_explain_widgets_names_a_field_like_select_widgets_does() -> None:
         explain_widgets(property_shape=EX.MailA, path="ex:nick", **call)
     with pytest.raises(ValueError, match="give a node_shape and a path or property_shape"):
         explain_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor")
-    processor = StarShaclProcessor(shapes, scoring_graph=above_w3c(_graph(_SAME_PATH_CATALOG)))
+    processor = StarShacl(shapes, scoring_graph=above_w3c(_graph(_SAME_PATH_CATALOG)))
     bound = processor.explain_widgets(node_shape=EX.PersonShape, property_shape=EX.MailA, role="editor")  # its own copy of the scoring graph: compare what it says
     rows = lambda trace: [(c.widget, c.score, c.outcome, c.property_shape) for c in trace.candidates]  # noqa: E731
     assert rows(bound) == rows(by_path) and bound.selected == by_path.selected

@@ -12,7 +12,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.entailment import cache
-from starlayer.shacl import StarShaclProcessor, apply_shacl_rules, validate
+from starlayer.shacl import StarShacl, apply_shacl_rules, validate
 from starlayer.shacl.engine.report import _OPTION
 from starlayer.shacl.validator import ENTAILMENT_SLOPT_NAMES, SLOPT_NAMES
 from starlayer.sparql import StarRuleSet
@@ -61,7 +61,7 @@ def test_a_processor_a_rule_set_and_query_given_one_object_share_one_copy(builds
     pytest.importorskip("owlrl")
     mine = StarEntailment(OWL_RL)
     d = data()
-    assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
+    assert violations(StarShacl(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
     assert len(StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)) == 2  # the rule set found the copy the processor kept
     assert len(list(entail(d, mine).query("SELECT ?x WHERE { ?x a <http://example.org/Person> }"))) == 2
@@ -76,20 +76,20 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
     mine = StarEntailment(OWL_RL)
     d = data()
     StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)
-    assert violations(StarShaclProcessor(g(SHAPES), entailment=mine).validate(d)) == 2
+    assert violations(StarShacl(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
 
 
 def test_the_bare_regime_is_the_shared_default_for_the_processor_the_rule_set_and_query(builds):
     d = data()
-    assert violations(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(d)) == 2
+    assert violations(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(d)) == 2
     assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).apply_srl_rules(d)) == 2
     assert len(builds) == 1
 
 
 def test_a_changed_setting_of_the_shared_object_reaches_the_processor_that_holds_it(builds):
     mine = StarEntailment(ENTAILMENT.RDFS)
-    p = StarShaclProcessor(g(SHAPES), entailment=mine)
+    p = StarShacl(g(SHAPES), entailment=mine)
     d = data()
     assert violations(p.validate(d)) == 2
     mine.regimes = None  # the processor keeps a reference, so it sees the change (and the copies were dropped)
@@ -103,7 +103,7 @@ def test_a_changed_setting_of_the_shared_object_reaches_the_processor_that_holds
 def test_an_assigned_object_replaces_the_processors_as_a_whole(builds):
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
     shapes = g("ex:SA a sh:NodeShape ; sh:targetClass ex:Agent ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    p = StarShaclProcessor(shapes, entailment=StarEntailment(OWL_RL, ont_graph=ont))
+    p = StarShacl(shapes, entailment=StarEntailment(OWL_RL, ont_graph=ont))
     d = data()
     pytest.importorskip("owlrl")
     assert violations(p.validate(d)) == 2  # agents through the processor's ontology graph
@@ -125,13 +125,13 @@ def test_the_shapes_imports_settings_belong_to_the_processor_and_a_call_object_n
         seen.append(iri.value)
         return g(f"<{EX}mod> a <http://www.w3.org/2002/07/owl#Ontology> .")
 
-    p = StarShaclProcessor(shapes, imports_loader=as_test_loader(loader))
+    p = StarShacl(shapes, imports_loader=as_test_loader(loader))
     assert p.validate(data()).conforms is not None and seen == [EX + "mod"]
     p.entailment = StarEntailment(ENTAILMENT.RDFS)
     assert p.validate(data()).conforms is not None  # the call's object does not touch the processor's loader
     p.follow_imports = False
     assert p.validate(data()).conforms is not None
-    ontology_only = StarShaclProcessor(shapes, entailment=StarEntailment(imports_loader=as_test_loader(loader)))
+    ontology_only = StarShacl(shapes, entailment=StarEntailment(imports_loader=as_test_loader(loader)))
     with pytest.raises(Exception, match="owl:imports"):
         ontology_only.validate(data())  # the entailment's loader is the ontology's, so the shapes graph's import is unresolved
 
@@ -145,7 +145,7 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     before = dict(mine.to_dict())
     d = data()
     assert violations(validate(d, declared, entailment=mine)) == 2
-    assert violations(StarShaclProcessor(declared, entailment=mine).validate(d)) == 2
+    assert violations(StarShacl(declared, entailment=mine).validate(d)) == 2
     assert mine.to_dict() == before and mine.regimes == frozenset()
     result = apply_shacl_rules(d, declared, entailment=mine)
     assert result.inferred_graph is not None and mine.regimes == frozenset()
@@ -167,13 +167,13 @@ def _recorded(report) -> dict:
 def test_include_used_configuration_records_the_objects_fields_under_the_same_names():
     loader = lambda iri: None  # noqa: E731
     mine = StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=as_test_loader(loader))
-    recorded = _recorded(StarShaclProcessor(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False, include_used_configuration=True).validate(data()))
+    recorded = _recorded(StarShacl(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False, include_used_configuration=True).validate(data()))
     assert ox.NamedNode(ENTAILMENT.RDFS.value) in recorded["entailment"]
     assert recorded["followImports"][0].value == "false" and "shapesGraphLoader" in recorded  # the processor's: the shapes graph's imports
     assert not {"engine", "timeout"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
     # a bare regime records the same fields as the object that stands for it
-    bare = _recorded(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS, include_used_configuration=True).validate(data()))
-    default = _recorded(StarShaclProcessor(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS), include_used_configuration=True).validate(data()))
+    bare = _recorded(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS, include_used_configuration=True).validate(data()))
+    default = _recorded(StarShacl(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS), include_used_configuration=True).validate(data()))
     assert bare == default
 
 
@@ -190,7 +190,7 @@ def test_the_owl_direct_fields_are_recorded_from_the_object():
 def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_views():
     loader = lambda iri: None  # noqa: E731
     mine = StarEntailment(ENTAILMENT.RDFS, ont_graph=g("ex:A a ex:B ."), imports_loader=as_test_loader(loader), timeout=None, follow_imports=True)
-    processor = StarShaclProcessor(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()], imports_loader=as_test_loader(loader))
+    processor = StarShacl(g(SHAPES), entailment=mine, meta_shacl=True, subclass_of_in_shapes_graph=True, meta_shapes_extra=[StarGraph()], imports_loader=as_test_loader(loader))
     shown = json.loads(processor.to_json())
     assert shown["entailment"]["regimes"] == [ENTAILMENT.RDFS.value] and shown["entailment"]["ont_graph"] == {"type": "StarGraph", "triples": 1}
     assert shown["entailment"]["follow_imports"] is True and shown["entailment"]["imports_loader"] == "FakeLoader"
@@ -199,16 +199,16 @@ def test_the_processor_to_dict_nests_the_object_and_the_slopt_names_cover_both_v
     assert set(SLOPT_NAMES) <= set(shown)
     assert {"engine", "timeout", "imports_loader", "follow_imports"} <= set(shown["entailment"])
     assert set(ENTAILMENT_SLOPT_NAMES) <= {"entailment", *shown["entailment"]}
-    bare = json.loads(StarShaclProcessor(g(SHAPES), entailment=ENTAILMENT.RDFS).to_json())
+    bare = json.loads(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS).to_json())
     assert set(bare["entailment"]) == set(shown["entailment"])  # a bare regime shows the same shape
-    assert json.loads(StarShaclProcessor(g(SHAPES)).to_json())["entailment"]["regimes"] == []
+    assert json.loads(StarShacl(g(SHAPES)).to_json())["entailment"]["regimes"] == []
 
 
 # ---- the processor's entailment attribute -----------------------------------------------------------------------------------------
 
 
 def test_the_entailment_attribute_is_the_object_and_can_be_assigned():
-    p = StarShaclProcessor(g(SHAPES))
+    p = StarShacl(g(SHAPES))
     assert p.entailment.regimes == frozenset()
     p.entailment = ENTAILMENT.RDFS
     assert p.entailment.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
@@ -256,7 +256,7 @@ def subjects_of(graph) -> set:
 
 
 def shacl_rules(ent, shapes=FEATURE_RULE, data_graph=None):
-    return StarShaclProcessor(shacl_graph=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
+    return StarShacl(shacl_graph=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
 
 
 def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():

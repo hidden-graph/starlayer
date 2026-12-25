@@ -313,7 +313,7 @@ Heading rewrites: 9
 - [H3] cell n40-matcher-intro: `### 3.2 Letting the data decide` -> `### 05.07.3.2 Letting the data decide`
 - [H3] cell n41-unimplemented-md: `### 3.3 Widgets your application does not implement` -> `### 05.07.3.3 Widgets your application does not implement`
 - [H3] cell 8b57a7bb: `### 3.4 Why a widget was chosen` -> `### 05.07.3.4 Why a widget was chosen`
-- [H2] cell n45-schema-intro: `## 4. Working with StarShaclProcessor` -> `## 05.07.4 Working with StarShaclProcessor`
+- [H2] cell n45-schema-intro: `## 4. Working with StarShacl` -> `## 05.07.4 Working with StarShacl`
 
 Link and file-name rewrites: 0
 
@@ -687,7 +687,7 @@ Cells that change in the primary guides: 149. Cells that change in referrer guid
 
 ### `docs/design/future_enhancements.md`: 3 edits, 2 flags
 - [file-name] line 30: `- **Notebooks never show how to fetch one of `starontology`'s own bundled registry files directly by URL, bypassing `...` -> `- **Notebooks never show how to fetch one of `starontology`'s own bundled registry files directly by URL, bypassing `...`
-- [file-name] line 37: `- **Build a dedicated user guide for `validate()`/`StarShaclProcessor` validation itself** (2026-10-09) - none of the...` -> `- **Build a dedicated user guide for `validate()`/`StarShaclProcessor` validation itself** (2026-10-09) - none of the...`
+- [file-name] line 37: `- **Build a dedicated user guide for `validate()`/`StarShacl` validation itself** (2026-10-09) - none of the...` -> `- **Build a dedicated user guide for `validate()`/`StarShacl` validation itself** (2026-10-09) - none of the...`
 - [file-name] line 306: `4. **Refresh the widget appendix in `docs/guides/05d-shacl-ui.ipynb`.** The appendix is a deliberately *static* markd...` -> `4. **Refresh the widget appendix in `docs/guides/05.07-shacl-ui.ipynb`.** The appendix is a deliberately *static* mar...`
 - FLAG [letter-id] line 255: - *`data` renamed to the spec's `evaldata`, with the spec's polarity.* In the AST, the parser, evaluation, the `srl:` vocabulary (`srl:ruleEvaldata`/`srl:neg...
 - FLAG [letter-id] line 15: - **DONE 2026-10-17: the shape-authoring UI vocabulary (`stsh:` presentation shapes) was archived, not deleted.** Moved to the repo-root `docs/working/archiv...

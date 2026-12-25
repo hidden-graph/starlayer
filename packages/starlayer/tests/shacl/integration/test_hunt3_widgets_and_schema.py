@@ -1,10 +1,10 @@
 """Hunt 3 (GitHub issues #130 and #131): widget conditions decide on the node asked about, not on the whole graph;
-a malformed score or an ``owl:imports`` in the catalog does not stop the selection; ``StarShaclProcessor`` sees edits
+a malformed score or an ``owl:imports`` in the catalog does not stop the selection; ``StarShacl`` sees edits
 made to the graphs it was given."""
 
 from starlayer.graph import StarGraph
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from tests.support.terms import RDF, XSD, Namespace
 
 from ._widgets import select_widget, select_widgets, without_value
@@ -131,7 +131,7 @@ def _plain(text):
 def test_processor_sees_removed_constraint():
     sg = _plain("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:P . ex:P sh:path ex:p ; sh:datatype xsd:string .")
     dg = _plain("ex:a a ex:C ; ex:p 1 .")
-    schema = StarShaclProcessor(sg)
+    schema = StarShacl(sg)
     assert schema.validate(dg).conforms is False
     sg.remove((EX.P, SH.datatype, None))
     assert schema.validate(dg).conforms is True

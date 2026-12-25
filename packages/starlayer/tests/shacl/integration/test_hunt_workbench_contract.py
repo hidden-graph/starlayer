@@ -54,7 +54,7 @@ def test_ruleset_parse_and_infer_on_a_graph_without_literals_do_not_warn():
 def test_schema_validate_takes_the_keywords_validate_takes():
     import warnings
 
-    from starlayer import StarGraph, StarShaclProcessor
+    from starlayer import StarGraph, StarShacl
     from starlayer.shacl import validate
 
     warnings.simplefilter("ignore")
@@ -65,7 +65,7 @@ def test_schema_validate_takes_the_keywords_validate_takes():
     )
     data, spec = StarGraph(), StarGraph()
     validate(data, shapes, specification_graph=spec, shapes_graph_iri="http://e/sg")
-    schema = StarShaclProcessor(shapes)
+    schema = StarShacl(shapes)
     schema.specification_graph = spec
     schema.validate(data)
     schema.shapes_graph_iri = "http://e/sg"

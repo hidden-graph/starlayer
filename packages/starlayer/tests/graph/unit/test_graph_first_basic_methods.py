@@ -7,7 +7,7 @@ from __future__ import annotations
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarDataset, StarGraph
-from starlayer.shacl import StarShaclProcessor
+from starlayer.shacl import StarShacl
 from starlayer.sparql import StarQuery, StarRuleSet
 
 EX = "http://example.org/"
@@ -63,21 +63,21 @@ def test_apply_srl_rules_both_ways(target):
 
 
 def test_apply_shacl_rules_both_ways(target):
-    processor = StarShaclProcessor(shapes(RULE_SHAPES))
+    processor = StarShacl(shapes(RULE_SHAPES))
     first, second = target().apply_shacl_rules(processor), processor.apply_shacl_rules(target())
     assert triples(first.inferred_graph) == triples(second.inferred_graph) and len(first.inferred_graph) > 0
-    assert triples(target().apply_shacl_rules(shapes(RULE_SHAPES)).inferred_graph) == triples(first.inferred_graph)  # a shapes graph is StarShaclProcessor(shapes)
+    assert triples(target().apply_shacl_rules(shapes(RULE_SHAPES)).inferred_graph) == triples(first.inferred_graph)  # a shapes graph is StarShacl(shapes)
 
 
 def test_validate_both_ways(target):
-    processor = StarShaclProcessor(shapes(SHAPES))
+    processor = StarShacl(shapes(SHAPES))
     first, second = target().validate(processor), processor.validate(target())
     assert first.conforms == second.conforms is False and len(list(first.report_graph.triples())) == len(list(second.report_graph.triples()))
     assert target().validate(shapes(SHAPES)).conforms is False
 
 
 def test_evaluate_both_ways(target):
-    processor = StarShaclProcessor(shapes(VALUES))
+    processor = StarShacl(shapes(VALUES))
     first, second = target().evaluate(processor), processor.evaluate(target())
     assert triples(first) == triples(second) and len(first) > 0
     assert triples(target().evaluate(shapes(VALUES))) == triples(first)
@@ -89,7 +89,7 @@ def test_evaluate_both_ways(target):
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_a_graph_first_method_takes_one_argument_and_the_right_kind(make):
     g = graph(make)
-    processor = StarShaclProcessor(shapes(SHAPES))
+    processor = StarShacl(shapes(SHAPES))
     for call in (
         lambda: g.apply_srl_rules(SRL, None),
         lambda: g.apply_srl_rules(SRL, entailment=None),
@@ -103,9 +103,9 @@ def test_a_graph_first_method_takes_one_argument_and_the_right_kind(make):
             call()
     for call, text in (
         (lambda: g.apply_srl_rules(42), "SRL text or a StarRuleSet"),
-        (lambda: g.apply_shacl_rules(42), "StarShaclProcessor or a shapes graph"),
-        (lambda: g.validate(42), "StarShaclProcessor or a shapes graph"),
-        (lambda: g.evaluate(42), "StarShaclProcessor or a shapes graph"),
+        (lambda: g.apply_shacl_rules(42), "StarShacl or a shapes graph"),
+        (lambda: g.validate(42), "StarShacl or a shapes graph"),
+        (lambda: g.evaluate(42), "StarShacl or a shapes graph"),
     ):
         with pytest.raises(TypeError, match=text):
             call()

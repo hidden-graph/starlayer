@@ -1,7 +1,7 @@
-"""The public SHACL API: ``validate``, ``validate_each``, ``apply_shacl_rules``, ``evaluate`` and ``StarShaclProcessor``.
+"""The public SHACL API: ``validate``, ``validate_each``, ``apply_shacl_rules``, ``evaluate`` and ``StarShacl``.
 
 Each call normalises its graphs and hands them to the native SHACL 1.2 engine (``starlayer.shacl.engine``) through
-``starlayer.shacl._adapter``. ``StarShaclProcessor`` binds a shapes graph (and optionally an ontology, a data graph, a scoring
+``starlayer.shacl._adapter``. ``StarShacl`` binds a shapes graph (and optionally an ontology, a data graph, a scoring
 graph and an entailment regime) once and offers the same operations as methods.
 """
 
@@ -72,7 +72,7 @@ def validate(
             text's provenance lines come from the graph). Ask for what you know you will read; the graph and the text are the same either
             way. What the report holds is collected in this call whichever is asked for, so a graph written later never reads the shapes
             or the data graph again.
-        **kwargs: Option overrides (a ``StarShaclProcessor``'s ``allow_warnings`` / ``allow_infos`` can also be bound at construction and
+        **kwargs: Option overrides (a ``StarShacl``'s ``allow_warnings`` / ``allow_infos`` can also be bound at construction and
             are overridden by the same keyword here): ``entailment``, ``inplace``, ``meta_shacl``, ``rules`` (None: run rules when the shapes
             declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``,
             ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's
@@ -252,7 +252,7 @@ def apply_shacl_rules(
             an inferred triple costs about 1.3-1.9 KB, so a million is about 1.3 GB; ``None`` removes the cap; a non-int or negative value is refused).
             An option that only describes a validation (``allow_warnings``, ``allow_infos``, ``abort_on_first``,
             ``include_used_configuration``, ``rules``, ...) is a ``TypeError`` naming ``validate()``.
-            On a ``StarShaclProcessor`` the constructor's values of the options above are the defaults, and a keyword here
+            On a ``StarShacl`` the constructor's values of the options above are the defaults, and a keyword here
             overrides them; its validation defaults are not applied.
 
     Returns:
@@ -531,7 +531,7 @@ class _Unset:
 # A call that says ``None`` must be able to beat a constructor value.
 _UNSET: Any = _Unset()
 
-# What a StarShaclProcessor can bind at construction, as defaults of the calls that use them (stored as same-named attributes;
+# What a StarShacl can bind at construction, as defaults of the calls that use them (stored as same-named attributes;
 # ``None`` = not set). Three groups, by where they apply:
 # - validation options (``validate()`` and the other calls that check or target against the shapes): keys of the call's ``**kwargs``;
 # - the named parameter of ``validate()`` and ``apply_shacl_rules()`` that says how the shapes graph is read;
@@ -608,11 +608,11 @@ ENTAILMENT_SLOPT_NAMES = {
 
 @has_help(groups=("Validate and infer", "Build forms and widgets", "Find and extract", "Imports", "Settings", "As data"), default_groups={"refresh_imports": "Imports", "copy": "Settings"})
 @showable
-class StarShaclProcessor:
+class StarShacl:
     """A shapes graph (and optionally a scoring graph and an entailment regime), bound once, to validate, run rules against, or evaluate node
     expressions over any number of data graphs.
 
-    Construct one per shapes set (``person_processor = StarShaclProcessor(person_shapes)``), then call ``validate`` / ``apply_shacl_rules`` /
+    Construct one per shapes set (``person_processor = StarShacl(person_shapes)``), then call ``validate`` / ``apply_shacl_rules`` /
     ``evaluate`` with the data graph you are checking. The processor holds no data graph: every call that reads data takes it as an argument.
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
@@ -772,14 +772,14 @@ class StarShaclProcessor:
     def implemented(self, value: Any) -> None:
         self._implemented = value if value is EVERY_WIDGET or value is None else tuple(value)
 
-    def copy(self, **changes: Any) -> StarShaclProcessor:
+    def copy(self, **changes: Any) -> StarShacl:
         """A new processor with the same shapes graph, scoring graph, entailment, imports settings and options, and ``changes`` applied. The graphs and the
         entailment object are shared by reference, as they are held by reference anyway; the other settings are copied. A name that is not a setting is a
         ``TypeError``. The new processor reads and checks its shapes as a processor does when it is made."""
         names = ("shacl_graph", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", *_OPTION_DEFAULTS)
         unknown = sorted(set(changes) - set(names))
         if unknown:
-            raise TypeError(f"StarShaclProcessor has no setting {unknown[0]!r}; the settings are {list(names)!r}")
+            raise TypeError(f"StarShacl has no setting {unknown[0]!r}; the settings are {list(names)!r}")
         values: dict[str, Any] = {
             "shacl_graph": self._sources["shacl_graph"],
             "scoring_graph": self._sources["scoring_graph"],
@@ -791,7 +791,7 @@ class StarShaclProcessor:
         }
         values.update(changes)
         shapes = values.pop("shacl_graph")
-        return StarShaclProcessor(shapes, **values)
+        return StarShacl(shapes, **values)
 
     __copy__ = copy
 
@@ -826,7 +826,7 @@ class StarShaclProcessor:
         shown += ["scoring_graph"] if self._sources["scoring_graph"] is not None else []
         if self._entailment.regimes or self._entailment.ont_graph is not None:
             shown.append("entailment")
-        return f"StarShaclProcessor({', '.join([*shown, *changed])})"
+        return f"StarShacl({', '.join([*shown, *changed])})"
 
     @property
     @documented(group="Settings")
@@ -869,7 +869,7 @@ class StarShaclProcessor:
         self._follow_imports = value
         self._checked = _adapter.CheckedShapes()
 
-    def refresh_imports(self) -> StarShaclProcessor:
+    def refresh_imports(self) -> StarShacl:
         """Load the imports of the shapes graph again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
         loader only for an import that is new. Call this when you know the imported documents themselves have changed. Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
@@ -960,7 +960,7 @@ class StarShaclProcessor:
         if self.shacl_graph is None:
             raise ValueError(
                 "shapes_graph_resource= needs a bound shapes graph to extract from - construct with "
-                "StarShaclProcessor(shacl_graph=...)."
+                "StarShacl(shacl_graph=...)."
             )
         extracted = self.extract_shapes_graph(shapes_graph_resource)
         if extracted is None:
@@ -1282,7 +1282,7 @@ class StarShaclProcessor:
         shacl_graph_input = self._resolve_shacl_graph()
         if shacl_graph_input is None:
             raise ValueError(
-                "close_shape() needs a bound shapes graph - construct with StarShaclProcessor(shacl_graph=...)."
+                "close_shape() needs a bound shapes graph - construct with StarShacl(shacl_graph=...)."
             )
         return _adapter.close_shape(shacl_graph_input, shape, imports_loader=self._imports_loader, follow_imports=self._follow_imports)
 
@@ -1296,7 +1296,7 @@ class StarShaclProcessor:
         dangling."""
         if self.shacl_graph is None:
             raise ValueError(
-                "extract_shapes_graph() needs a bound shapes graph - construct with StarShaclProcessor(shacl_graph=...)."
+                "extract_shapes_graph() needs a bound shapes graph - construct with StarShacl(shacl_graph=...)."
             )
         return _adapter.extract_shapes_graph(self.shacl_graph, shapes_graph_iri, include_referenced=include_referenced)
 
@@ -1304,10 +1304,10 @@ class StarShaclProcessor:
 def _install_option_properties() -> None:
     """One property per option: the getter reads it, the setter runs ``_check_option`` (the check the constructor runs), a value is read at the next call."""
     for name in _OPTION_DEFAULTS:
-        def getter(self: StarShaclProcessor, _name: str = name) -> Any:
+        def getter(self: StarShacl, _name: str = name) -> Any:
             return self._options[_name]
 
-        def setter(self: StarShaclProcessor, value: Any, _name: str = name) -> None:
+        def setter(self: StarShacl, value: Any, _name: str = name) -> None:
             before = self._options[_name]
             self._options[_name] = _check_option(_name, value)
             if _name in ("meta_shacl", "meta_shapes_extra") and getattr(self, "_built", False) and self.shacl_graph is not None and self._options[_name] != before:
@@ -1319,21 +1319,21 @@ def _install_option_properties() -> None:
 
         getter.__name__ = name
         getter.__doc__ = f"The ``{name}`` option of this processor (see the class docstring); assign to change it, a value is read at the next call."
-        setattr(StarShaclProcessor, name, property(documented(group="Settings")(getter), setter, doc=getter.__doc__))
+        setattr(StarShacl, name, property(documented(group="Settings")(getter), setter, doc=getter.__doc__))
 
 
 _install_option_properties()
 
 
 def __getattr__(name: str) -> Any:
-    """``StarShaclSchema``, the old name of ``StarShaclProcessor``: the same class, with a DeprecationWarning."""
+    """``StarShaclSchema``, the old name of ``StarShacl``: the same class, with a DeprecationWarning."""
     if name == "StarShaclSchema":
         import warnings
 
         warnings.warn(
-            "StarShaclSchema is renamed StarShaclProcessor; the old name will be removed",
+            "StarShaclSchema is renamed StarShacl; the old name will be removed",
             DeprecationWarning,
             stacklevel=2,
         )
-        return StarShaclProcessor
+        return StarShacl
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
