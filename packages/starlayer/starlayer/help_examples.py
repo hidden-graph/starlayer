@@ -25,8 +25,7 @@ from starlayer.graph import ENTAILMENT
 
 g = StarGraph()
 g.parse(data="@prefix ex: <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:A rdfs:subClassOf ex:B . ex:x a ex:A .", format="turtle")
-g.entailment = ENTAILMENT.RDFS   # the graph's own entailment is the one infer() applies
-closure = g.infer()   # a new graph: g plus what RDFS entails, such as ex:x a ex:B
+closure = g.infer(ENTAILMENT.RDFS)   # a new graph: g plus what RDFS entails, such as ex:x a ex:B
 '''
 
 DATASET_GRAPH = '''from starlayer import StarDataset

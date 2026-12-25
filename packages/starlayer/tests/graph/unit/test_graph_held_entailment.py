@@ -91,25 +91,20 @@ def test_assignment_is_checked_like_construction(make):
 # --- infer() ------------------------------------------------------------------------------------------------------
 
 
-def test_infer_uses_the_held_entailment_and_takes_none_of_its_own():
+def test_infer_uses_the_held_entailment_when_none_is_given():
     g = animals(entailment=RDFS)
     assert has_rex_animal(g.infer())
-    for call in (lambda: g.infer(RDFS), lambda: g.infer(entailment=RDFS), lambda: g.infer(entailment=None)):
-        with pytest.raises(TypeError):
-            call()
     g.entailment = None  # to entail nothing, hold nothing
     assert len(g.infer()) == len(g) and len(g.infer(mode="delta")) == 0
     g.entailment = ENTAILMENT.RDF
     assert not has_rex_animal(g.infer())
+    with pytest.raises(TypeError):
+        g.infer(RDFS, RDFS)  # one entailment, nothing else positional
 
 
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_a_graph_and_a_dataset_refuse_an_entailment_on_infer_and_query(make):
     g = make(entailment=RDFS)
-    with pytest.raises(TypeError):
-        g.infer(ENTAILMENT.RDFS)
-    with pytest.raises(TypeError, match="entailment"):
-        g.infer(entailment=ENTAILMENT.RDFS)
     with pytest.raises(TypeError, match="entailment"):
         g.query(Q, entailment=ENTAILMENT.RDFS)
     with pytest.raises(TypeError, match="entailment"):
@@ -379,3 +374,29 @@ def test_a_result_holds_no_entailment():
     assert {r.x.value for r in closed.query(Q)} == {EX + "rex"}
     delta = g.infer(mode="delta")
     assert delta.entailment.regimes == frozenset()
+
+
+# --- infer(E) chains ----------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("make", [StarGraph, StarDataset])
+def test_infer_given_an_entailment_chains_over_what_the_graph_makes_of_itself(make):
+    plain = make()
+    held = make(entailment=RDFS)
+    for g in (plain, held):
+        g.add((n("Dog"), SUB, n("Animal")))
+        g.add((n("rex"), TYPE, n("Dog")))
+    rex_animal = (n("rex"), TYPE, n("Animal"))
+    # a graph that holds none: the common case, E runs over the graph
+    assert rex_animal in set(plain.infer(RDFS).triples()) and rex_animal in set(plain.infer(RDFS, mode="delta").triples())
+    assert rex_animal in set(plain.infer(entailment=StarEntailment(RDFS)).triples())  # the object, or the shorthand
+    assert len(plain.infer(None)) == len(plain) and len(plain.infer(None, mode="delta")) == 0  # None is a real value: no regime
+    # a graph that holds RDFS: the held entailment is in the base and in no result; E adds beyond it
+    assert set(held.infer(RDFS, mode="delta").triples()) == set()
+    assert set(held.infer(RDFS).triples()) == set(held.triples()) and rex_animal not in set(held.infer(RDFS).triples())  # its OWN triples
+    both = held.infer(ENTAILMENT["OWL-RDF-Based"], mode="delta")  # beyond RDFS: nothing the held entailment already made is repeated
+    assert rex_animal not in set(both.triples())
+    # the graph alone, with no imports and no held entailment
+    assert set(held.stored().infer(RDFS, mode="delta").triples()) == set(plain.infer(RDFS, mode="delta").triples())
+    with pytest.raises(ValueError, match="mode must be one of"):
+        held.infer(RDFS, mode="in-place")

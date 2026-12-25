@@ -381,9 +381,7 @@ METHODS_WITHOUT_SETTINGS = [
     *[("StarRuleSet", name) for name in ("apply_srl_rules", "query", "materialize", "plan", "check")],
     ("StarQuery", "query"),
     ("StarGraph", "query"),
-    ("StarGraph", "infer"),
     ("StarDataset", "query"),
-    ("StarDataset", "infer"),
 ]
 
 

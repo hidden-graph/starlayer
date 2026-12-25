@@ -223,6 +223,15 @@ def _parse_with_default_prefixes(kw: dict[str, Any], fmt: ox.RdfFormat, base: st
 
 
 
+#: ``infer()``'s ``entailment`` when it is not given (``None`` is a real value there: no regime)
+class _NotGiven:
+    def __repr__(self) -> str:
+        return "<this graph's entailment>"
+
+
+_NOT_GIVEN: Any = _NotGiven()
+
+
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
@@ -364,16 +373,36 @@ class _Base:
         raise TypeError(f"{method}() takes a StarShaclProcessor or a shapes graph, not {type(given).__name__}")
 
     @documented(group="Query and infer", see="02.06", example=_examples.INFER)
-    def infer(self, *, mode: str = "full") -> Any:
-        """``starlayer.graph.entailment.infer.infer`` on this graph: the closure of what this graph's ``entailment`` entails, as a new graph (``mode="full"``,
-        the default: this graph's triples and the entailed ones) or only the entailed triples that are not in this graph (``mode="delta"``); any other
-        mode is a ``ValueError``. There is no in-place mode: ``g.extend(g.infer(mode="delta"))`` adds them. The entailment is the graph's own property and a
-        call takes none (a regime or ``entailment=`` is a ``TypeError``): to see another transformation of the same data, make a view with ``stored()`` and set its
-        ``entailment``. A graph that holds no entailment entails nothing ("full" returns a new graph equal to this one, "delta" an empty graph). With
-        ``follow_imports`` true the closure is computed over the graph and its resolved imports, and the result still holds only this graph's triples and
-        what is entailed that is not in the base (no imported triple, no ontology triple); with it false no import of this graph is read."""
+    def infer(self, entailment: Any = _NOT_GIVEN, *, mode: str = "full") -> Any:
+        """``starlayer.graph.entailment.infer.infer`` on this graph: what an entailment entails, as a new graph (``mode="full"``, the default: this graph's own
+        triples and the entailed ones) or only the entailed triples that are not in the base (``mode="delta"``); any other mode is a ``ValueError``. There
+        is no in-place mode: ``g.extend(g.infer(mode="delta"))`` adds them.
+
+        Not given an ``entailment``, the call uses this graph's own (``entailment``: what it holds, over the graph and its imports); a graph that holds none
+        entails nothing ("full" returns a new graph equal to this one, "delta" an empty graph). Given one (a ``StarEntailment``, or the shorthand: a regime
+        or an iterable of regimes), the call CHAINS as every object that targets the graph does: the entailment runs over what the graph makes of itself (its
+        imports when it follows them, then its held entailment), and the result holds only what the given one adds beyond that base. The held entailment's
+        triples, the imports and the ontology are in the base and in no result. ``g.infer(ENTAILMENT.RDFS)`` is the common case on a graph that holds
+        none; ``g.stored().infer(E)`` runs ``E`` alone (no imports, no held entailment). With ``follow_imports`` true the base includes the graph's resolved
+        imports, with it false no import of this graph is read."""
         from starlayer.graph.entailment import infer as m
-        return m.infer(self, self._entailment, mode=mode)
+
+        if entailment is _NOT_GIVEN:
+            return m.infer(self, self._entailment, mode=mode)
+        from starlayer.graph.entailment import star_entailment
+
+        settings = None if entailment is None else star_entailment.resolve(entailment)  # None: no regime, nothing is entailed
+        held = star_entailment.held_entailment(self)
+        if held is None:
+            return m.infer(self, settings, mode=mode)
+        if mode not in m.VALID_INFER_RETURN_MODES:
+            raise ValueError(f"mode must be one of {sorted(m.VALID_INFER_RETURN_MODES)}, got {mode!r}")
+        delta = m.infer(held.view(self), settings, mode="delta")  # what the graph makes of itself is the base, and the given entailment adds to it
+        if mode == "delta":
+            return delta
+        result = m._new_result(self)
+        result.extend(list(self.triples()) + list(delta))
+        return result
 
     @documented(group="Imports")
     def owl_imports(self) -> tuple[Any, ...]:
@@ -423,8 +452,8 @@ class _Base:
         ``StarQuery``, ``StarRuleSet``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
         ontology and what the regimes entail, and keeps that copy. The entailment of another object that targets the graph (a ``StarQuery``,
         a rule set, the SHACL processor) works over that result (the graph's, then the caller's) and can neither replace nor drop it. The graph's own
-        methods (``query()``, ``infer()``) use it and take no ``entailment`` of their own: the entailment is this property. To see another
-        transformation of the same data, make a view with ``stored()`` (the same store, with no imports, loader or entailment) and set its ``entailment``
+        methods use it: ``query()`` takes no ``entailment`` (the entailment is this property), and ``infer()`` uses it when it is given none and chains a given one over it
+        (see ``infer()``). To see another transformation of the same data, make a view with ``stored()`` (the same store, with no imports, loader or entailment) and set its ``entailment``
         (and ``follow_imports`` / ``imports_loader`` if imports are wanted); two such views compare two regimes. A copy, a ``+``
         result and a view of a dataset carry it (the same object); pickling does not, as it does not carry ``imports_loader``, because
         the object may hold a loader or an ontology graph that cannot be pickled."""
