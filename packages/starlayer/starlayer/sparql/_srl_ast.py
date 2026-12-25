@@ -26,6 +26,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer import last_operation as _lo
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.show import showable
 from starlayer.help import has_help
@@ -517,6 +518,9 @@ class StarRuleSet:
         data: The rule set's DATA blocks.
         imports: IRIs of other rule sets to inline.
     """
+
+    #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
+    last_operation: Any = None
 
     rules: list[_Rule]
     data: list[_Data]
@@ -1024,8 +1028,10 @@ class StarRuleSet:
         from . import srl_eval
 
         settings, init_ns, base = self._call_options("apply_srl_rules", overrides)
+        if _lo.enabled():
+            _lo.record(self, "apply_srl_rules", data_graph)
         if self._deferred:
-            return self._ready(data_graph).apply_srl_rules(data_graph, shapes=shapes)
+            return _lo.hand_over(self._ready(data_graph).apply_srl_rules, data_graph, shapes=shapes)
         original_graph = data_graph
         loader, follow = self.imports_loader, self.follow_imports
         rules, base_graph = self._for_run(base)._prepare(original_graph, settings, loader, follow)

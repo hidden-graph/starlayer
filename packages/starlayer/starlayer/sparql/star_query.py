@@ -34,6 +34,7 @@ from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
 from starlayer.help import has_help
 from starlayer.graph.show import plain, showable
+from starlayer import last_operation as _lo
 from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_used
 
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
@@ -88,6 +89,9 @@ class StarQuery:
     checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
     misspelt attribute does not pass silently.
     """
+
+    #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
+    last_operation: Any = None
 
     def __init__(
         self,
@@ -332,6 +336,8 @@ class StarQuery:
             Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or
             DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then the object's ``prefixes``). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
         """
+        if _lo.enabled():
+            _lo.record(self, "query", data_graph)
         if self._is_update:
             raise _wrong_method("query", "update")
         kwargs: dict[str, Any] = dict(
@@ -395,6 +401,8 @@ class StarQuery:
             data_graph: The graph to change (required): a ``StarGraph``, a dataset or a bare store.
 
         """
+        if _lo.enabled():
+            _lo.record(self, "update", data_graph)
         if not self._is_update:
             raise _wrong_method("update", "query")
         kwargs: dict[str, Any] = dict(

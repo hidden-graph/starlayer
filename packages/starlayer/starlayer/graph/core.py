@@ -27,6 +27,7 @@ from starlayer.graph.execution import run, union
 from starlayer.graph.execution.result import Result
 from starlayer.graph.ox_store import OxStore
 from starlayer.graph.show import Showable
+from starlayer import last_operation as _lo
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -246,6 +247,8 @@ class _Description(Showable):
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
 
+    #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise); see ``starlayer.last_operation``
+    last_operation: Any = None
     #: the engine's term model is pyoxigraph's (the SHACL engine reads these)
     engine_terms = True
     preserves_lexical_forms = False
@@ -371,36 +374,41 @@ class _Base:
         taken (a second argument or any keyword is a ``TypeError``). It is ``rules.apply_srl_rules(graph)`` and returns what that returns: a graph holding
         only the triples the rules derive. The rule set's own entailment and settings apply, over what this graph makes of itself (its imports, then its held
         ``entailment``)."""
+        from starlayer.sparql import StarRuleSet
+
+        if _lo.enabled():
+            _lo.record(self, "apply_srl_rules", rules)
         if isinstance(rules, str):
-            from starlayer.sparql import StarRuleSet
-
             rules = StarRuleSet(rules)
-        else:
-            from starlayer.sparql import StarRuleSet
-
-            if not isinstance(rules, StarRuleSet):
-                raise TypeError(f"apply_srl_rules() takes SRL text or a StarRuleSet, not {type(rules).__name__}")
-        return rules.apply_srl_rules(self)
+        elif not isinstance(rules, StarRuleSet):
+            raise TypeError(f"apply_srl_rules() takes SRL text or a StarRuleSet, not {type(rules).__name__}")
+        return _lo.hand_over(rules.apply_srl_rules, self)
 
     @documented(group="Run a configuration", see="05.08")
     def apply_shacl_rules(self, shapes: Any) -> Any:
         """Run SHACL rules on this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its
         defaults), and nothing else is taken. It is ``processor.apply_shacl_rules(graph)`` and returns what that returns: a ``RulesResult`` holding only the
         triples the rules produced."""
-        return self._processor(shapes, "apply_shacl_rules").apply_shacl_rules(self)
+        if _lo.enabled():
+            _lo.record(self, "apply_shacl_rules", shapes)
+        return _lo.hand_over(self._processor(shapes, "apply_shacl_rules").apply_shacl_rules, self)
 
     @documented(group="Run a configuration", see="05.01")
     def validate(self, shapes: Any) -> Any:
         """Validate this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes graph (the same as ``StarShaclProcessor(shapes)`` with its defaults), and
         nothing else is taken. It is ``processor.validate(graph)`` and returns what that returns: a ``ValidationReport``."""
-        return self._processor(shapes, "validate").validate(self)
+        if _lo.enabled():
+            _lo.record(self, "validate", shapes)
+        return _lo.hand_over(self._processor(shapes, "validate").validate, self)
 
     @documented(group="Run a configuration", see="05.13")
     def evaluate(self, shapes: Any, *, focus_nodes: Any | None = None, properties: Any | None = None, validate: bool = False) -> Any:
         """Evaluate the ``sh:values`` / ``sh:defaultValue`` virtual properties of the shapes over this graph: ``shapes`` is a ``StarShaclProcessor`` or a shapes
         graph (the same as ``StarShaclProcessor(shapes)`` with its defaults). ``focus_nodes``, ``properties`` and ``validate`` are the subject arguments of the call
         and are the same as those of ``processor.evaluate(graph, ...)``, which this hands over to; nothing else is taken."""
-        return self._processor(shapes, "evaluate").evaluate(self, focus_nodes=focus_nodes, properties=properties, validate=validate)
+        if _lo.enabled():
+            _lo.record(self, "evaluate", shapes)
+        return _lo.hand_over(self._processor(shapes, "evaluate").evaluate, self, focus_nodes=focus_nodes, properties=properties, validate=validate)
 
     @staticmethod
     def _processor(given: Any, method: str) -> Any:
@@ -428,6 +436,10 @@ class _Base:
         imports, with it false no import of this graph is read."""
         from starlayer.graph.entailment import infer as m
 
+        if _lo.enabled():
+            from starlayer.graph.entailment import star_entailment as _se
+
+            _lo.record(self, "infer", None if entailment is _NOT_GIVEN or entailment is None else _se.resolve(entailment))
         if entailment is _NOT_GIVEN:
             return m.infer(self, self._entailment, mode=mode)
         from starlayer.graph.entailment import star_entailment
@@ -1211,9 +1223,11 @@ class _Base:
 
         Returns:
             The ``Result`` of the query."""
+        if _lo.enabled():
+            _lo.record(self, "query", query)
         if isinstance(query, str):
             return self._query_with(query)
-        return self._star_query(query, "query").query(self)
+        return _lo.hand_over(self._star_query(query, "query").query, self)
 
     @staticmethod
     def _star_query(given: Any, method: str) -> Any:
@@ -1373,9 +1387,11 @@ class _Base:
         update that names another graph raises ``ValueError`` (``execution/update_scope.py``). On a dataset it acts on the whole store. On a ``default_union``
         dataset the ``WHERE`` of an ``INSERT`` / ``DELETE`` operation reads the union of all graphs, as ``query()`` does (done by adding ``USING`` clauses; see
         ``run.union_update_text`` for how, and its limits)."""
+        if _lo.enabled():
+            _lo.record(self, "update", update)
         if isinstance(update, str):
             return self._update_with(update)
-        return self._star_query(update, "update").update(self)
+        return _lo.hand_over(self._star_query(update, "update").update, self)
 
     def _update_with(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803
                      initBindings: Mapping[Any, Any] | None = None,  # noqa: N803

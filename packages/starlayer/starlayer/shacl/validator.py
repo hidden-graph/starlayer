@@ -16,6 +16,7 @@ from typing import Any
 
 import pyoxigraph as ox
 
+from starlayer import last_operation as _lo
 from starlayer.errors import ExecutionError, reraise_unless
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.entailment.star_entailment import StarEntailment
@@ -659,6 +660,9 @@ class StarShaclProcessor:
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates``, ``placement`` and ``write_graph``.
     """
 
+    #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
+    last_operation: Any = None
+
     def __init__(
         self,
         shacl_graph: Any | None = None,
@@ -1071,6 +1075,8 @@ class StarShaclProcessor:
         ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource``,
         ``specification_graph``, ``include_used_configuration``, ``build``), and so are the ``entailment`` and the shapes graph's imports settings; the shapes
         graph's ``sh:entailment`` applies in addition. A keyword here is a ``TypeError``: assign the property or make a ``copy()``."""
+        if _lo.enabled():
+            _lo.record(self, "validate", data_graph)
         o = self._options
         return _adapter.validate(
             data_graph=data_graph,
@@ -1103,6 +1109,8 @@ class StarShaclProcessor:
         over; the shapes graph's ``sh:entailment`` applies too. The rules run on the data, the object's ``ont_graph`` (with what its imports load) and, when
         the data graph's own ``follow_imports`` is true, its resolved imports, and select their targets from that merged graph (an ontology node can become a
         focus node, as when the graphs are merged by hand); the result holds only triples not in that base."""
+        if _lo.enabled():
+            _lo.record(self, "apply_shacl_rules", data_graph)
         o = self._options
         return apply_shacl_rules(
             data_graph,
@@ -1122,6 +1130,8 @@ class StarShaclProcessor:
         ``rules`` (``True``: run the ``sh:entailment`` rules first) and ``shapes_graph_resource`` are used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data,
         the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a ``sh:values``
         expression can reach into the ontology."""
+        if _lo.enabled():
+            _lo.record(self, "evaluate", data_graph)
         return _adapter.evaluate(
             data_graph,
             self._resolve_shacl_graph(),
