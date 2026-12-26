@@ -976,8 +976,8 @@ class StarRuleSet:
             **overrides: none: every setting (``prefixes``, ``base``, ``entailment``, ``imports_loader``, ``follow_imports``) is the rule set's own, so any keyword raises ``TypeError``; set the property or use ``copy()``.
 
         Returns:
-            A :class:`~starlayer.sparql.QueryCheck`: ``form`` is ``"RULES"``, ``ok`` is false when there is an error, and each
-            :class:`~starlayer.sparql.QueryProblem` has a ``kind`` of ``"imports"``, ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation
+            A :class:`~starlayer.sparql.Check`: ``form`` is ``"RULES"``, ``ok`` is false when there is an error, and each
+            :class:`~starlayer.sparql.Problem` has a ``kind`` of ``"imports"``, ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation
             order) or ``"shape"`` (any other finding of the ``sqe:`` shapes).
         """
         from .check import _check_rules

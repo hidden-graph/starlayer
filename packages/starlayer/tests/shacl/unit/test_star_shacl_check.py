@@ -1,4 +1,4 @@
-"""``StarShacl.check()``: says whether the shapes graph holds together without validating any data, and returns the problems as a ``QueryCheck``."""
+"""``StarShacl.check()``: says whether the shapes graph holds together without validating any data, and returns the problems as a ``Check``."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import pytest
 from starlayer.errors import ExecutionError, ShapeError
 from starlayer.graph import StarGraph
 from starlayer.shacl import StarShacl
-from starlayer.sparql import QueryCheck
+from starlayer.sparql import Check
 from tests.support.loaders import FakeLoader
 
 P = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "
@@ -32,7 +32,7 @@ def raises_for_shapes(shapes, **options):
 
 def test_a_good_shapes_graph_is_ok():
     result = StarShacl(graph(GOOD)).check()
-    assert isinstance(result, QueryCheck) and result.form == "SHAPES" and result.ok and result.problems == ()
+    assert isinstance(result, Check) and result.form == "SHAPES" and result.ok and result.problems == ()
 
 
 def test_a_processor_without_shapes_is_ok_and_has_no_form():

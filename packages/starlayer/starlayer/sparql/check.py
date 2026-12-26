@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
 
 
-__all__ = ["QueryCheck", "QueryProblem", "check_query"]
+__all__ = ["Check", "Problem", "check_query"]
 
 _FORMS = {
     "SelectQuery": "SELECT",
@@ -36,13 +36,14 @@ _SHACL_RESULT_MESSAGE = "http://www.w3.org/ns/shacl#resultMessage"
 @has_help
 @showable
 @dataclass(frozen=True)
-class QueryProblem:
-    """One finding about a query text.
+class Problem:
+    """One finding of a check: about a query text, a rule set or a shapes graph.
 
     ``kind`` is ``"syntax"`` (outside the grammar), ``"prefix"`` (a prefix the text does not declare: a warning when no ``prefixes`` were given, else an error), ``"version"`` (a ``VERSION``
     directive the text contradicts, or an unknown one), ``"engine"`` (Oxigraph rejected it) or ``"shape"``
     (a finding of the ``sqe:`` shapes, such as a variable that is never bound). A rule set (``StarRuleSet.check()``) adds ``"srl"`` (a §4.2
-    well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning).
+    well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning). A shapes graph (``StarShacl.check()``) has ``"imports"`` (an ``owl:imports`` that is not resolved, an error), ``"meta"`` (a result of the
+    meta-SHACL check) and ``"compile"`` (a malformed or unsupported shape).
     ``severity`` is ``"error"`` or ``"warning"``: a warning is legal text that is probably a mistake. ``line`` and ``column`` (1-based) are known for syntax and prefix findings.
     """
 
@@ -56,20 +57,21 @@ class QueryProblem:
 @has_help
 @showable
 @dataclass(frozen=True)
-class QueryCheck:
-    """What ``check_query`` found: the query ``form`` (``None`` when the text does not parse) and every ``problems`` entry. For a rule set
-    (``StarRuleSet.check()``) the ``form`` is ``"RULES"``."""
+class Check:
+    """What a check found: the ``form`` and every ``problems`` entry, and ``ok`` when none is an error. ``StarQuery.check()`` and ``check_query`` give the form of the query
+    text (``"SELECT"``, ``"ASK"``, ``"CONSTRUCT"``, ``"DESCRIBE"`` or ``"UPDATE"``; ``None`` when the text does not parse), ``StarRuleSet.check()`` gives ``"RULES"`` and
+    ``StarShacl.check()`` gives ``"SHAPES"`` (``None`` when the processor has no shapes graph)."""
 
     form: str | None
-    problems: tuple[QueryProblem, ...] = ()
+    problems: tuple[Problem, ...] = ()
 
     @property
-    def errors(self) -> tuple[QueryProblem, ...]:
+    def errors(self) -> tuple[Problem, ...]:
         """The problems that make the text wrong."""
         return tuple(p for p in self.problems if p.severity == "error")
 
     @property
-    def warnings(self) -> tuple[QueryProblem, ...]:
+    def warnings(self) -> tuple[Problem, ...]:
         """The problems that leave the text legal."""
         return tuple(p for p in self.problems if p.severity == "warning")
 
@@ -82,7 +84,7 @@ class QueryCheck:
 _UNDECLARED_PREFIX = re.compile(r"undeclared prefix '([^']*)'")
 
 
-def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None) -> tuple[Any, QueryProblem | None]:
+def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None) -> tuple[Any, Problem | None]:
     """The AST of a query, else of an update, else the problem the better-matching grammar found."""
     from starlayer.sparql.parse_sparql import (
         parse_sparql,
@@ -93,7 +95,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None)
         return parse_sparql(text, base, dict(prefixes) or None), None
     except ExecutionError as error:  # nested too deeply to parse: a problem of the text, at its start
         reraise_unless(error, "limit")
-        return None, QueryProblem("syntax", "error", str(error), 1, 1)
+        return None, Problem("syntax", "error", str(error), 1, 1)
     except FormatError as query_error:
         # the update parser takes no prefixes, so they go in front as PREFIX lines
         head = prefix_header(prefixes)
@@ -101,7 +103,7 @@ def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None)
             return parse_sparql_update(head + text, base), None
         except ExecutionError as error:
             reraise_unless(error, "limit")
-            return None, QueryProblem("syntax", "error", str(error), 1, 1)
+            return None, Problem("syntax", "error", str(error), 1, 1)
         except FormatError as update_error:
             # the text is meant as whichever grammar read further before failing: a query typo is far in, a non-query fails at the start
             if update_error.pos - len(head) > query_error.pos:
@@ -109,17 +111,17 @@ def _parse_once(text: str, prefixes: Mapping[str, str], base: str | None = None)
             else:
                 error, line = query_error, query_error.line
             kind = "prefix" if error.why.startswith("undeclared prefix") else "syntax"
-            return None, QueryProblem(kind, "error", error.why, line, error.col)
+            return None, Problem(kind, "error", error.why, line, error.col)
 
 
-def _parse(text: str, prefixes: Mapping[str, str] | None, base: str | None = None) -> tuple[Any, list[QueryProblem], QueryProblem | None]:
+def _parse(text: str, prefixes: Mapping[str, str] | None, base: str | None = None) -> tuple[Any, list[Problem], Problem | None]:
     """The AST, the undeclared prefixes found on the way as warnings, and the error that stopped the parse, if any.
 
     Without ``prefixes`` the graph the text will run against may declare them, so an undeclared prefix is a warning: it gets a
     placeholder namespace and the parse goes on, so the rest of the text is still checked.
     """
     declared = dict(prefixes or {})
-    found: list[QueryProblem] = []
+    found: list[Problem] = []
     while True:
         ast, error = _parse_once(text, declared, base)
         if error is None:
@@ -127,7 +129,7 @@ def _parse(text: str, prefixes: Mapping[str, str] | None, base: str | None = Non
         match = _UNDECLARED_PREFIX.match(error.message)
         if match is None or prefixes is not None or match[1] in declared:
             return None, found, error
-        found.append(QueryProblem("prefix", "warning", error.message, error.line, error.column))
+        found.append(Problem("prefix", "warning", error.message, error.line, error.column))
         declared[match[1]] = f"urn:starlayer:undeclared-prefix:{match[1]}/"
 
 
@@ -140,18 +142,18 @@ def _has_service(x: Any) -> bool:
     return False
 
 
-def _version_problem(text: str) -> QueryProblem | None:
+def _version_problem(text: str) -> Problem | None:
     """The error ``query()`` would raise for the ``VERSION`` directive of ``text``."""
     from starlayer.graph.execution.sparql_text import check_native_version_conformance
 
     try:
         check_native_version_conformance(text)
     except FormatError as error:
-        return QueryProblem("version", "error", " ".join(str(error).split()))
+        return Problem("version", "error", " ".join(str(error).split()))
     return None
 
 
-def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: dict[str, Any], base: str | None = None) -> QueryProblem | None:
+def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: dict[str, Any], base: str | None = None) -> Problem | None:
     """What Oxigraph says about a query run on an empty graph. Oxigraph has no prepare-only call."""
     from starlayer.graph import StarGraph
 
@@ -160,16 +162,16 @@ def _engine_problem(text: str, prefixes: Mapping[str, str] | None, functions: di
     except FormatError as error:
         if error.context == "VERSION":
             return None  # reported as a version problem
-        return QueryProblem("engine", "error", " ".join(str(error).split()))
+        return Problem("engine", "error", " ".join(str(error).split()))
     except ExecutionError as error:  # the engine's RuntimeError, wrapped at the boundary; any other kind is not a problem of the query
         reraise_unless(error, "query")
-        return QueryProblem("engine", "error", " ".join(str(error).split()))
+        return Problem("engine", "error", " ".join(str(error).split()))
     except (ValueError, NotImplementedError) as error:  # a bad argument or a refusal of the wrapper
-        return QueryProblem("engine", "error", " ".join(str(error).split()))
+        return Problem("engine", "error", " ".join(str(error).split()))
     return None
 
 
-def _shape_problems(ast: Any) -> list[QueryProblem]:
+def _shape_problems(ast: Any) -> list[Problem]:
     """The findings of the ``sqe:`` shapes on the query tree, as warnings."""
     import warnings
 
@@ -187,7 +189,7 @@ def _shape_problems(ast: Any) -> list[QueryProblem]:
     if report.conforms:
         return []
     messages = {row.message.value for row in report.report_graph.query(f"SELECT ?message WHERE {{ ?result <{_SHACL_RESULT_MESSAGE}> ?message }}")}
-    return [QueryProblem("shape", "warning", message) for message in sorted(messages)]
+    return [Problem("shape", "warning", message) for message in sorted(messages)]
 
 
 @documented(see="03.03")
@@ -198,7 +200,7 @@ def check_query(
     custom_functions: Mapping[Any, Any] | None = None,
     custom_aggregate_functions: Mapping[Any, Any] | None = None,
     base: str | None = None,
-) -> QueryCheck:
+) -> Check:
     """Check ``text`` as a SPARQL 1.2 query or update: the grammar, its ``VERSION`` directive, the ``sqe:`` shapes and, for a query,
     Oxigraph, which has the last word on what it accepts.
 
@@ -210,7 +212,7 @@ def check_query(
     """
     ast, problems, error = _parse(text, prefixes, base)
     if error is not None:
-        return QueryCheck(None, (*problems, error))
+        return Check(None, (*problems, error))
     form = _FORMS.get(ast.kind)
     undeclared = bool(problems)
     version = _version_problem(text)
@@ -222,10 +224,10 @@ def check_query(
         if engine is not None:
             problems.append(engine)
     problems.extend(_shape_problems(ast))
-    return QueryCheck(form, tuple(problems))
+    return Check(form, tuple(problems))
 
 
-def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[QueryProblem]:
+def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[Problem]:
     """The results of a ``validate_sparql_tree`` report that nothing else of ``_check_rules`` has already said: the §4.2 shapes are the
     ``srl`` problems and the ordering finding is the ``plan`` one (``skip_messages``), and ``IMPORTS`` are the ``imports`` ones."""
     from starlayer.shacl.engine.terms import SH
@@ -242,11 +244,11 @@ def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[QueryProb
         if getattr(shape, "value", None) in _WELL_FORMEDNESS_SHAPES or shape == _UNRESOLVED_IMPORTS_SHAPE or message in skip_messages:
             continue
         severity = "warning" if (result, SH.resultSeverity, SH.Warning) in graph else "error"
-        found.append(QueryProblem("shape", severity, message))
+        found.append(Problem("shape", severity, message))
     return sorted(found, key=lambda problem: problem.message)
 
 
-def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: StarLoader | None = None, follow_imports: bool = True) -> QueryCheck:
+def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: StarLoader | None = None, follow_imports: bool = True) -> Check:
     """``StarRuleSet.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
     declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``imports_loader`` the rule set's (or
     the call's) loader that resolves the ``IMPORTS`` when ``follow_imports`` is true. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""
@@ -259,7 +261,7 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
 
     text = rules.source
     declared = {name: str(namespace) for name, namespace in (prefixes or {}).items()}
-    problems: list[QueryProblem] = []
+    problems: list[Problem] = []
     while True:
         try:
             parsed = parse_srl(text, base, dict(declared))
@@ -268,8 +270,8 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
             match = _UNDECLARED_PREFIX.match(error.why)
             kind = "prefix" if match else "syntax"
             if match is None or prefixes is not None or match[1] in declared:
-                return QueryCheck(None, (*problems, QueryProblem(kind, "error", error.why, error.line, error.col)))
-            problems.append(QueryProblem("prefix", "warning", error.why, error.line, error.col))
+                return Check(None, (*problems, Problem(kind, "error", error.why, error.line, error.col)))
+            problems.append(Problem("prefix", "warning", error.why, error.line, error.col))
             declared[match[1]] = f"{_PLACEHOLDER_NAMESPACE}{match[1]}/"
     if parsed.imports and not follow_imports:
         parsed = parsed._copy(imports=[])
@@ -280,12 +282,12 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
         except (ExecutionError, FormatError) as error:  # a loader that raises, or text that is no rule set
             if isinstance(error, ExecutionError):
                 reraise_unless(error, "import")
-            problems.append(QueryProblem("imports", "warning", " ".join(str(error).split())))
+            problems.append(Problem("imports", "warning", " ".join(str(error).split())))
             parsed = parsed._copy(imports=[])
         why = "no imports_loader was given" if imports_loader is None else "the imports_loader returned no rule set for it"
-        problems.extend(QueryProblem("imports", "warning", f"IMPORTS <{iri.value}> is not resolved: {why}") for iri in gathered.unresolved)
+        problems.extend(Problem("imports", "warning", f"IMPORTS <{iri.value}> is not resolved: {why}") for iri in gathered.unresolved)
     problems.extend(
-        QueryProblem("srl", "error", srl_semantic_checks._describe(issue)) for issue in srl_semantic_checks._check_ruleset(parsed)
+        Problem("srl", "error", srl_semantic_checks._describe(issue)) for issue in srl_semantic_checks._check_ruleset(parsed)
     )
     ordering = frozenset()
     try:
@@ -294,7 +296,7 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
         reraise_unless(error, "rule")
         message = " ".join(str(error).split())
         ordering = frozenset({message})
-        problems.append(QueryProblem("plan", "error", message))
+        problems.append(Problem("plan", "error", message))
     import warnings
 
     from starlayer.shacl.engine.terms import StarLayerFidelityWarning
@@ -304,4 +306,4 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
         warnings.simplefilter("ignore", StarLayerFidelityWarning)  # as in _shape_problems: a literal's stored form is not the rule set's problem
         report = validate_sparql_tree(tree)
     problems.extend(_shape_results(report, ordering))
-    return QueryCheck("RULES", tuple(problems))
+    return Check("RULES", tuple(problems))

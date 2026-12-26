@@ -10,7 +10,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import ENTAILMENT, StarGraph
-from starlayer.sparql import QueryCheck, StarQuery, StarRuleSet, srl
+from starlayer.sparql import Check, StarQuery, StarRuleSet, srl
 from starlayer.sparql.sqe.vocab import SQE
 
 EX = "http://example.org/"
@@ -29,14 +29,14 @@ def _graph(namespace: str = EX, *, predicate: str = "parent", bind: bool = True)
     return g
 
 
-def _kinds(check: QueryCheck) -> list[tuple[str, str]]:
+def _kinds(check: Check) -> list[tuple[str, str]]:
     return [(p.kind, p.severity) for p in check.problems]
 
 
 class TestCheck:
     def test_a_valid_rule_set_has_no_problem(self):
         result = StarRuleSet(ANC).check()
-        assert isinstance(result, QueryCheck) and result.form == "RULES" and result.ok and result.problems == ()
+        assert isinstance(result, Check) and result.form == "RULES" and result.ok and result.problems == ()
 
     def test_an_unbound_head_variable_is_an_error_and_the_rule_set_still_loads(self):
         rules = StarRuleSet(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }")

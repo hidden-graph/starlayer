@@ -1,6 +1,6 @@
 """SPARQL 1.2 query checking, query-as-RDF trees, SPARQL Rules and relevant-subgraph extraction.
 
-The public names (`check_query`, `QueryCheck`, `QueryProblem`, `StarQuery`, `StarRuleSet`, and the syntax-tree functions `sparql_to_tree`,
+The public names (`check_query`, `Check`, `Problem`, `StarQuery`, `StarRuleSet`, and the syntax-tree functions `sparql_to_tree`,
 `tree_to_sparql` and `validate_sparql_tree`, which cover SPARQL queries, SPARQL Update and SRL rule sets) load lazily from their submodules.
 `srl`, `srl_eval` and `sqe` are reached as submodules (`from starlayer.sparql import srl`), not flattened here.
 """
@@ -12,8 +12,8 @@ from typing import Any
 
 _LAZY = {
     "check_query": "check",
-    "QueryCheck": "check",
-    "QueryProblem": "check",
+    "Check": "check",
+    "Problem": "check",
     "StarQuery": "star_query",
     "StarRuleSet": "_srl_ast",
     "sparql_to_tree": "syntax_tree",
@@ -42,8 +42,8 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "check_query",
-    "QueryCheck",
-    "QueryProblem",
+    "Check",
+    "Problem",
     "StarQuery",
     "StarRuleSet",
     "sparql_to_tree",
