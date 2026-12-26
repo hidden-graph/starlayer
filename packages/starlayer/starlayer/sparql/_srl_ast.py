@@ -500,7 +500,7 @@ class StarRuleSet:
     here, just a ``StarRuleSet`` with ``imports == []``.
 
     The text is fixed, as for ``StarQuery``: :attr:`text` and :attr:`base` are read-only, and a different text is a new object, made by
-    :meth:`copy`. ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
+    :meth:`copy`. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (an ontology graph or a loader that is not a plain ``StarLoader`` is given back as a keyword). ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
     ``AttributeError``, so a misspelt attribute does not pass silently.
 
     The ``entailment`` object, the graph and the imports settings are held beside the syntax tree and take no part in equality or in the RDF encoding of the tree
@@ -809,14 +809,50 @@ class StarRuleSet:
         ``prefixes``, the ``entailment`` object as bound (always its own description: regimes, ontology graph, engine, timeout and the ontology's imports settings),
         and the rule set's own imports settings (``follow_imports``, ``imports_loader``). The rules, imports and DATA blocks are read from ``rules``, ``imports`` and ``data``, not shown."""
 
+        from starlayer.graph.star_loader import StarLoader
+
+        loader = self.imports_loader
         return {
             "text": self.text,
             "base": self._base,
             "prefixes": self._prefixes.to_dict(),
             "entailment": self._entailment._show(terms),
             "follow_imports": self.follow_imports,
-            "imports_loader": None if self.imports_loader is None else getattr(self.imports_loader, "__qualname__", type(self.imports_loader).__name__),
+            "imports_loader": loader.to_dict() if type(loader) is StarLoader else None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
         }
+
+    @classmethod
+    def from_dict(cls, data: Any, **objects: Any) -> StarRuleSet:
+        """The rule set ``to_dict()`` described. An ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an ``imports_loader`` that is not a
+        plain ``StarLoader`` are shown only by description or name: pass them as the keywords ``entailment=`` and ``imports_loader=`` when the dict says they were set, else
+        ``FormatError`` kind ``"settings"`` names the setting. An unknown key is the same error; a value of the wrong type is the constructor's error."""
+        from starlayer.graph import from_data
+        from starlayer.graph.entailment.star_entailment import StarEntailment
+        from starlayer.graph.star_loader import StarLoader
+
+        data = from_data.mapping(cls, data)
+        from_data.keys(cls, data, ("text", *cls.SETTINGS))
+        from_data.keywords(cls, objects)
+        if "text" not in data:
+            raise from_data.error(cls, "the dict has no 'text'", "text")
+        values: dict[str, Any] = {name: data[name] for name in ("base", "prefixes", "follow_imports") if name in data}
+        if data.get("entailment") is not None and "entailment" not in objects:
+            values["entailment"] = StarEntailment._read(data["entailment"], {}, "entailment")
+        loader = data.get("imports_loader")
+        if isinstance(loader, Mapping) and "imports_loader" not in objects:
+            if loader.get("type", "StarLoader") != "StarLoader":
+                raise from_data.needs_object(cls, "imports_loader", f"a {loader['type']}")
+            values["imports_loader"] = StarLoader.from_dict(loader)
+        elif loader is not None and "imports_loader" not in objects:
+            raise from_data.needs_object(cls, "imports_loader", f"a loader named {loader}")
+        return cls(data["text"], **{**values, **objects})
+
+    @classmethod
+    def from_json(cls, text: str, **objects: Any) -> StarRuleSet:
+        """The rule set ``to_json()`` wrote (see :meth:`from_dict`)."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text), **objects)
 
     def _ready(self, data_graph: Any) -> StarRuleSet:
         """This rule set with the prefixes the text uses and neither it, ``prefixes`` nor the defaults gave looked up in the prefixes of ``data_graph`` (the

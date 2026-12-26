@@ -16,6 +16,7 @@ from starlayer.help import has_help
 import threading
 import weakref
 from collections import OrderedDict
+from collections.abc import Mapping
 from typing import Any
 
 from starlayer.graph.entailment import (
@@ -80,7 +81,7 @@ def _check_value(name: str, value: Any) -> Any:
           default_groups={"adds_to": "Read", "view": "Read", "clear": "Change", "copy": "Change", "with_extra_regimes": "Change", "refresh_imports": "Change"})
 class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them. ``SETTINGS`` names the settings
-    (the constructor arguments, which are also what ``copy()`` accepts).
+    (the constructor arguments, which are also what ``copy()`` accepts). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (``ont_graph`` is given back as a keyword).
 
     Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
     exception, since a kept copy does not depend on it. Equality compares the six settings (a graph or a loader by identity), never the
@@ -330,15 +331,52 @@ class StarEntailment(Showable):
         else:
             kind = type(graph).__name__
             ont = {"type": kind, "quads" if "Dataset" in kind else "triples": len(graph)} if hasattr(graph, "__len__") else {"type": kind}
+        from starlayer.graph.star_loader import StarLoader
+
         loader = v["imports_loader"]
         return {
             "regimes": sorted(self.regimes),
             "ont_graph": ont,
             "engine": v["engine"],
             "timeout": v["timeout"],
-            "imports_loader": None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
+            "imports_loader": loader.to_dict() if type(loader) is StarLoader else None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
             "follow_imports": v["follow_imports"],
         }
+
+    @classmethod
+    def from_dict(cls, data: Any, **objects: Any) -> StarEntailment:
+        """The object ``to_dict()`` described. ``ont_graph`` (a graph) and an ``imports_loader`` that is not a plain ``StarLoader`` are shown only as a description or a name: pass
+        them as the keywords ``ont_graph=`` and ``imports_loader=`` when the dict says they were set, else ``FormatError`` kind ``"settings"`` names the setting. An unknown key is
+        the same error; a value of the wrong type is the constructor's error."""
+        return cls._read(data, objects, None)
+
+    @classmethod
+    def from_json(cls, text: str, **objects: Any) -> StarEntailment:
+        """The object ``to_json()`` wrote (see :meth:`from_dict`)."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text), **objects)
+
+    @classmethod
+    def _read(cls, data: Any, objects: Mapping[str, Any], keyword: str | None) -> StarEntailment:
+        """``from_dict``; ``keyword`` is the name of the keyword that stands for the WHOLE object when this one is nested in another object's dict (``None``: its own settings)."""
+        from starlayer.graph import from_data
+        from starlayer.graph.star_loader import StarLoader
+
+        data = from_data.mapping(cls, data)
+        from_data.keys(cls, data, cls.SETTINGS)
+        from_data.keywords(cls, objects)
+        values = {name: data[name] for name in cls.SETTINGS if name in data and name not in ("ont_graph", "imports_loader")}
+        if data.get("ont_graph") is not None and "ont_graph" not in objects:
+            raise from_data.needs_object(cls, "ont_graph", "a graph", keyword)
+        loader = data.get("imports_loader")
+        if isinstance(loader, Mapping):
+            if loader.get("type", "StarLoader") != "StarLoader":
+                raise from_data.needs_object(cls, "imports_loader", f"a {loader['type']}", keyword)
+            values["imports_loader"] = StarLoader.from_dict(loader)
+        elif loader is not None and "imports_loader" not in objects:
+            raise from_data.needs_object(cls, "imports_loader", f"a loader named {loader}", keyword)
+        return cls(**{**values, **objects})
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, StarEntailment):

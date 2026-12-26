@@ -131,7 +131,7 @@ def has_help(cls: type | None = None, *, groups: tuple[str, ...] = (), default_g
 
 
 #: ``to_dict`` and the like read the same on every class, so they need no ``group=``
-DEFAULT_GROUPS = {"to_dict": "As data", "to_json": "As data", "to_table": "As data", "to_csv": "As data"}
+DEFAULT_GROUPS = {"to_dict": "As data", "to_json": "As data", "from_dict": "As data", "from_json": "As data", "to_table": "As data", "to_csv": "As data"}
 
 
 def class_help(cls: type, group: str | None = None) -> Help:

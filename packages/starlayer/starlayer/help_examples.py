@@ -12,6 +12,14 @@ CHECK = _SHAPES + '''result = processor.check()   # the shapes graph holds toget
 print(result.ok, result.form, result.problems)
 '''
 
+FROM_DICT = '''from starlayer import StarQuery
+
+query = StarQuery("SELECT * WHERE { ?s ?p ?o }", entailment="http://www.w3.org/ns/entailment/RDFS")
+saved = query.to_json()           # a setting that is plain data is written; a function or a graph is only named
+again = StarQuery.from_json(saved)
+print(again == query)
+'''
+
 VALIDATE = _SHAPES + '''data = StarGraph()
 data.parse(data="@prefix ex: <http://e/> . ex:a a ex:P .", format="turtle")
 processor.validate(data).conforms   # False: ex:a has no ex:name

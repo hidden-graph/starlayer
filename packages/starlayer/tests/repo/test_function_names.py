@@ -655,3 +655,15 @@ def test_the_old_class_name_star_shacl_processor_is_gone():
         assert not hasattr(owner, "StarShaclProcessor")
     with pytest.raises(ImportError):
         from starlayer.shacl import StarShaclProcessor  # noqa: F401
+
+
+def test_the_configuration_objects_read_what_they_write_and_graphs_do_not():
+    """``from_dict`` / ``from_json`` (maintainer decision 2026-12-26): on the six objects whose settings can be written, not on a graph or a dataset."""
+    from starlayer.graph import StarDataset, StarEntailment, StarLoader, StarPrefixSet
+    from starlayer.shacl import StarShacl
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    for cls in (StarEntailment, StarPrefixSet, StarLoader, StarQuery, StarRuleSet, StarShacl):
+        assert callable(cls.from_dict) and callable(cls.from_json), cls
+    for cls in (StarGraph, StarDataset):
+        assert not hasattr(cls, "from_dict") and not hasattr(cls, "from_json"), cls

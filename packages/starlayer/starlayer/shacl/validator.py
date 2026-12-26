@@ -11,7 +11,7 @@ from starlayer import help_examples as _examples
 from starlayer.help import documented, has_help
 
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 import pyoxigraph as ox
@@ -626,7 +626,8 @@ class StarShacl:
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
 
-    ``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts.
+    ``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()``
+    wrote; the shapes graph, the scoring graph and any other setting that is not plain data are given back as keywords named as the setting (``StarShacl.from_dict(d, shacl_graph=shapes)``).
 
     ``check()`` says whether the shapes graph holds together (its imports resolve, the meta-SHACL check passes when ``meta_shacl`` is set, the shapes compile) and returns the
     problems as a ``QueryCheck``, as ``StarQuery.check()`` does for a query, without validating any data.
@@ -840,6 +841,10 @@ class StarShacl:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment object
         (always its own description: regimes, ontology graph, engine, timeout, the ontology's imports settings), the shapes graph's imports settings
         (``follow_imports``, ``imports_loader``), the widgets the application implements, and each option as set (None: not set). The graphs themselves are shown with ``serialize()``."""
+        from starlayer.graph.from_data import settings_terms
+        from starlayer.graph.star_loader import StarLoader
+
+        terms = settings_terms(terms)  # whole IRIs in to_json too, so from_json reads what it writes
         graphs = {name: None if self._sources[name] is None else len(self._bound(name)) for name in self._sources}
         loader = self._imports_loader
         out: dict[str, Any] = {
@@ -847,7 +852,7 @@ class StarShacl:
             "entailment": self.entailment._show(terms),
             "implemented": "every widget" if self.implemented is EVERY_WIDGET else plain(self.implemented, terms),
             "follow_imports": self._follow_imports,
-            "imports_loader": None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
+            "imports_loader": loader.to_dict() if type(loader) is StarLoader else None if loader is None else getattr(loader, "__qualname__", type(loader).__name__),
         }
         for name in _OPTION_DEFAULTS:
             value = self._options[name]
@@ -860,6 +865,66 @@ class StarShacl:
             else:
                 out[name] = plain(value, terms)
         return out
+
+    #: the options a dict can hold: plain data, read as given (IRIs as IRIs)
+    _IRI_OPTIONS = ("data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "rule_set", "read_only_graphs", "label_preference")
+    #: the options that are objects: ``to_dict()`` shows a size or a name, and ``from_dict`` needs the object as a keyword when it was set
+    _OBJECT_OPTIONS = ("meta_shapes_extra", "specification_graph", "write_graph", "placement")
+
+    @classmethod
+    def from_dict(cls, data: Any, **objects: Any) -> StarShacl:
+        """The processor ``to_dict()`` described. The shapes graph and the scoring graph (``to_dict()`` shows their sizes), ``meta_shapes_extra``, ``specification_graph``,
+        ``write_graph`` and ``placement`` (shown by size or name), an ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an
+        ``imports_loader`` that is not a plain ``StarLoader`` are not plain data: when the dict says one was set, pass it as the keyword named as the setting
+        (``shacl_graph=shapes``), else ``FormatError`` kind ``"settings"`` names it. An unknown key is the same error; a value of the wrong type is the constructor's
+        error. The processor reads and checks its shapes as a constructor does."""
+        from starlayer.graph import from_data
+        from starlayer.graph.entailment.star_entailment import StarEntailment
+        from starlayer.graph.star_loader import StarLoader
+
+        data = from_data.mapping(cls, data)
+        from_data.keys(cls, data, ("graphs", "entailment", "implemented", "follow_imports", "imports_loader", *_OPTION_DEFAULTS))
+        from_data.keywords(cls, objects)
+        values: dict[str, Any] = {}
+        graphs = data.get("graphs") or {}
+        for name in ("shacl_graph", "scoring_graph"):
+            if graphs.get(name) is not None and name not in objects:
+                raise from_data.needs_object(cls, name, f"a graph of {graphs[name]} triples")
+        if data.get("entailment") is not None and "entailment" not in objects:
+            values["entailment"] = StarEntailment._read(data["entailment"], {}, "entailment")
+        if "implemented" in data and data["implemented"] != "every widget":
+            values["implemented"] = from_data.iris(data["implemented"])
+        if "follow_imports" in data:
+            values["follow_imports"] = data["follow_imports"]
+        loader = data.get("imports_loader")
+        if isinstance(loader, Mapping) and "imports_loader" not in objects:
+            if loader.get("type", "StarLoader") != "StarLoader":
+                raise from_data.needs_object(cls, "imports_loader", f"a {loader['type']}")
+            values["imports_loader"] = StarLoader.from_dict(loader)
+        elif loader is not None and "imports_loader" not in objects:
+            raise from_data.needs_object(cls, "imports_loader", f"a loader named {loader}")
+        for name in _OPTION_DEFAULTS:
+            if name not in data or data[name] is None:
+                continue
+            value = data[name]
+            if name in cls._OBJECT_OPTIONS:
+                if name not in objects and not (name == "meta_shapes_extra" and value == 0):
+                    raise from_data.needs_object(cls, name, f"{value} shown by size or name")
+                continue
+            if name == "max_triples":
+                value = None if value == "no cap" else value
+            elif name in cls._IRI_OPTIONS:
+                value = from_data.iris(value)
+            values[name] = value
+        shapes = objects.pop("shacl_graph", None)
+        return cls(shapes, **{**values, **objects})
+
+    @classmethod
+    def from_json(cls, text: str, **objects: Any) -> StarShacl:
+        """The processor ``to_json()`` wrote (see :meth:`from_dict`)."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text), **objects)
 
     def __repr__(self) -> str:
         changed = [name for name, value in self._options.items() if value is not _OPTION_DEFAULTS[name] and value != _OPTION_DEFAULTS[name]]

@@ -65,7 +65,7 @@ def prefix_header(prefixes: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None
           default_groups={"get": "Read", "items": "Read", "keys": "Read", "values": "Read", "setdefault": "Change"})
 class StarPrefixSet(MutableMapping):
     """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names. ``SETTINGS`` names its one setting, ``"prefixes"``,
-    the constructor argument (the bindings themselves: read them as the mapping)."""
+    the constructor argument (the bindings themselves: read them as the mapping). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote."""
 
     #: the names of this object's settings (the constructor arguments that are settings)
     SETTINGS = ("prefixes",)
@@ -286,6 +286,20 @@ class StarPrefixSet(MutableMapping):
     def to_json(self, indent: int | None = 2) -> str:
         """The bindings as JSON text."""
         return json.dumps(self._map, indent=indent, ensure_ascii=False)
+
+    @classmethod
+    def from_dict(cls, data: Any) -> StarPrefixSet:
+        """The set ``to_dict()`` described: ``{prefix: namespace}``. A value of the wrong type is the constructor's ``TypeError``."""
+        from starlayer.graph import from_data
+
+        return cls(dict(from_data.mapping(cls, data)))
+
+    @classmethod
+    def from_json(cls, text: str) -> StarPrefixSet:
+        """The set ``to_json()`` wrote. Text that is not JSON is ``FormatError`` kind ``"settings"``."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text))
 
     @documented(group="As data")
     def to_table(self) -> str:

@@ -62,7 +62,7 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
 class StarLoader(Showable):
     """The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
-    ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts).
+    ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote.
     Two loaders are equal when they are of the same class and have the same settings (unhashable, since the settings can be assigned).
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
@@ -159,6 +159,26 @@ class StarLoader(Showable):
         return made
 
     __copy__ = copy
+
+    @classmethod
+    def from_dict(cls, data: Any) -> StarLoader:
+        """The loader ``to_dict()`` described. A dict whose ``type`` is another class (a subclass shows its own name) is ``FormatError`` kind ``"settings"``: build the subclass
+        yourself, a dict cannot say what it adds. Unknown keys are the same error; a value of the wrong type is the constructor's error."""
+        from starlayer.graph import from_data
+
+        data = from_data.mapping(cls, data)
+        from_data.keys(cls, data, ("type", *cls.SETTINGS))
+        kind = data.get("type", cls.__name__)
+        if kind != cls.__name__:
+            raise from_data.error(cls, f"the dict describes a {kind}, which a dict cannot rebuild; make it with its own constructor", "type")
+        return cls(**{name: data[name] for name in cls.SETTINGS if name in data})
+
+    @classmethod
+    def from_json(cls, text: str) -> StarLoader:
+        """The loader ``to_json()`` wrote (see :meth:`from_dict`)."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text))
 
     def __eq__(self, other: object) -> bool:
         """Equal by value: the same class and the same settings (``allow``, ``timeout``, ``max_bytes``, ``max_depth``, ``base``, ``formats`` and any attribute a subclass

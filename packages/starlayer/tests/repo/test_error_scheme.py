@@ -177,7 +177,7 @@ def test_only_kind_is_removed_and_not_importable():
 
 
 def test_the_format_kinds_and_the_required_valid_kind():
-    assert tuple(FormatError.KINDS) == ("sparql", "srl", "rdf", "manchester", "owl")
+    assert tuple(FormatError.KINDS) == ("sparql", "srl", "rdf", "manchester", "owl", "settings")
     with pytest.raises(TypeError):
         FormatError("no kind")  # type: ignore[call-arg]
     with pytest.raises(ValueError, match="unknown FormatError kind"):

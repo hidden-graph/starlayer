@@ -210,6 +210,7 @@ class FormatError(StarLayerError):
         "rdf": "Malformed RDF document, term text (IRI, language tag, lexical form), list or prefixed name",
         "manchester": "Malformed Manchester Syntax text, manch: tree or SWRL Rule: frame",
         "owl": "Invalid OWL in RDF, or a malformed owl:imports declaration",
+        "settings": "A settings dict or JSON text that from_dict() or from_json() cannot read: not JSON, an unknown key, or a setting that only an object can supply",
     }
 
     def __init__(self, message: str | None = None, *, kind: str, context: str | None = None, why: str | None = None,

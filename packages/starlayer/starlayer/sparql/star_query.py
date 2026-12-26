@@ -32,7 +32,8 @@ from typing import Any
 
 from starlayer.errors import FormatError
 from starlayer.graph.prefixes import StarPrefixSet
-from starlayer.help import has_help
+from starlayer import help_examples as _examples
+from starlayer.help import documented, has_help
 from starlayer.graph.show import plain, showable
 from starlayer import last_operation as _lo
 from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, resolve_prefixes, scanned_used_prefixes, write_used
@@ -85,7 +86,7 @@ class StarQuery:
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
 
     The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`text`, :attr:`base` and :attr:`is_update`
-    are read-only, and a different text is a new object, made by :meth:`copy`. ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are
+    are read-only, and a different text is a new object, made by :meth:`copy`. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (a function is only named there, so it is given back as a keyword). ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are
     checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
     misspelt attribute does not pass silently.
     """
@@ -249,10 +250,17 @@ class StarQuery:
             and self._base == other._base
             and dict(self._prefixes) == dict(other._prefixes)
             and (self.initBindings or {}) == (other.initBindings or {})
-            and self.entailment == other.entailment
+            and self._same_entailment(other)
             and (self.custom_functions or {}) == (other.custom_functions or {})
             and (self.custom_aggregate_functions or {}) == (other.custom_aggregate_functions or {})
         )
+
+    def _same_entailment(self, other: StarQuery) -> bool:
+        """Whether the two hold the same entailment, a shorthand (a regime or a list of them) counting as the object it stands for."""
+        from starlayer.graph.entailment.star_entailment import resolve
+
+        a, b = self.entailment, other.entailment
+        return a is b or (a is not None and b is not None and resolve(a) == resolve(b))
 
     __hash__ = None  # type: ignore[assignment]
 
@@ -294,6 +302,10 @@ class StarQuery:
         """The query text and every option as bound, for reading and logging (``to_dict()`` / ``to_json()``): an unset option is
         ``None`` so the defaults are visible, a function is shown by its name and a bound graph by its size, never its content."""
 
+        from starlayer.graph.from_data import settings_terms
+
+        terms = settings_terms(terms)  # whole IRIs and typed literals in to_json too, so from_json reads what it writes
+
         def functions(bound: Any) -> Any:
             if bound is None:
                 return None
@@ -316,6 +328,40 @@ class StarQuery:
             "custom_functions": functions(self.custom_functions),
             "custom_aggregate_functions": functions(self.custom_aggregate_functions),
         }
+
+    @classmethod
+    @documented(group="As data", example=_examples.FROM_DICT)
+    def from_dict(cls, data: Any, **objects: Any) -> StarQuery:
+        """The query ``to_dict()`` described. ``custom_functions`` and ``custom_aggregate_functions`` are shown only by name, and an ``entailment`` that holds an ``ont_graph`` or a
+        loader that is not a plain ``StarLoader`` only by description: pass them as keywords named as the settings (``custom_functions=``, ``entailment=``) when the dict says they
+        were set, else ``FormatError`` kind ``"settings"`` names the setting. An unknown key is the same error; a value of the wrong type is the constructor's error."""
+        from starlayer.graph import from_data
+        from starlayer.graph.entailment.star_entailment import StarEntailment
+
+        data = from_data.mapping(cls, data)
+        from_data.keys(cls, data, ("text", *cls.SETTINGS))
+        from_data.keywords(cls, objects)
+        if "text" not in data:
+            raise from_data.error(cls, "the dict has no 'text'", "text")
+        values: dict[str, Any] = {"base": data.get("base"), "prefixes": data.get("prefixes")}
+        if data.get("initBindings") is not None:
+            values["initBindings"] = {name: from_data.term(value) for name, value in data["initBindings"].items()}
+        shown = data.get("entailment")
+        if isinstance(shown, Mapping):
+            values["entailment"] = objects.get("entailment") or StarEntailment._read(shown, {}, "entailment")
+        elif shown is not None:
+            values["entailment"] = shown
+        for name in ("custom_functions", "custom_aggregate_functions"):
+            if data.get(name) is not None and name not in objects:
+                raise from_data.needs_object(cls, name, "functions, shown by name", name)
+        return cls(data["text"], **{**values, **objects})
+
+    @classmethod
+    def from_json(cls, text: str, **objects: Any) -> StarQuery:
+        """The query ``to_json()`` wrote (see :meth:`from_dict`)."""
+        from starlayer.graph import from_data
+
+        return cls.from_dict(from_data.parse_json(cls, text), **objects)
 
     def _entailment_shown(self) -> Any:
         """A bound ``StarEntailment`` as its own ``to_dict()`` (nested, so its settings are visible), a shorthand as the sorted regime IRIs."""

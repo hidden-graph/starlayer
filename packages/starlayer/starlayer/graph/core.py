@@ -247,7 +247,9 @@ class _Description(Showable):
 class _Base:
     """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``.
 
-    ``SETTINGS`` names the settings, the properties that can be assigned: ``imports_loader``, ``follow_imports``, ``entailment`` and ``prefixes``."""
+    ``SETTINGS`` names the settings, the properties that can be assigned: ``imports_loader``, ``follow_imports``, ``entailment`` and ``prefixes``.
+
+    ``to_dict()`` / ``to_json()`` DESCRIBE the object and never write its triples, so a graph or dataset has no ``from_dict()`` / ``from_json()`` (``serialize()`` and ``parse()`` move the triples)."""
 
     #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
     SETTINGS = ("imports_loader", "follow_imports", "entailment", "prefixes")
