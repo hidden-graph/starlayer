@@ -8,6 +8,10 @@ shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http
 processor = StarShacl(shapes)
 '''
 
+CHECK = _SHAPES + '''result = processor.check()   # the shapes graph holds together: imports resolve, the shapes compile; no data is validated
+print(result.ok, result.form, result.problems)
+'''
+
 VALIDATE = _SHAPES + '''data = StarGraph()
 data.parse(data="@prefix ex: <http://e/> . ex:a a ex:P .", format="turtle")
 processor.validate(data).conforms   # False: ex:a has no ex:name

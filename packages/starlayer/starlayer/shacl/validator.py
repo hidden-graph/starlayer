@@ -17,7 +17,7 @@ from typing import Any
 import pyoxigraph as ox
 
 from starlayer import last_operation as _lo
-from starlayer.errors import ExecutionError, reraise_unless
+from starlayer.errors import ExecutionError, ShapeError, reraise_unless
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.graph.show import plain, showable
@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
+    from starlayer.sparql.check import QueryCheck
 
 
 
@@ -627,6 +628,9 @@ class StarShacl:
 
     ``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts.
 
+    ``check()`` says whether the shapes graph holds together (its imports resolve, the meta-SHACL check passes when ``meta_shacl`` is set, the shapes compile) and returns the
+    problems as a ``QueryCheck``, as ``StarQuery.check()`` does for a query, without validating any data.
+
     Two processors are equal when they hold the same shapes graph object and equal settings (unhashable).
 
     A processor pickles by its settings (the shapes graph and every option, rebuilt through the constructor on load); a callable that Python cannot pickle, such as a
@@ -940,6 +944,46 @@ class StarShacl:
             checked.check_meta(shapes, self.meta_shapes_extra or ())
         checked.compile(shapes, resolved)
         self._checked = checked
+
+    @documented(group="Validate and infer", example=_examples.CHECK)
+    def check(self, data_graph: Any = None) -> QueryCheck:
+        """Says whether the shapes graph holds together, without validating any data, as ``StarQuery.check()`` does for a query: it reads the shapes graph, resolves its
+        ``owl:imports`` (as ``follow_imports`` and ``imports_loader`` say), runs the meta-SHACL check when ``meta_shacl`` is set and compiles the shapes, and RETURNS what
+        it finds instead of raising ``ShapeError`` or ``ExecutionError``. A processor already refused a malformed shapes graph at construction, so this finds what
+        happened since (the shapes graph edited in place, an import that cannot be loaded) and what construction leaves for the first ``validate()`` (an
+        unresolved ``owl:imports`` with no loader).
+
+        ``data_graph`` is optional and is never validated; it is accepted as in ``StarQuery.check()`` and ``StarRuleSet.check()`` and used for nothing here, since the messages
+        name IRIs in full.
+
+        Returns:
+            A ``QueryCheck`` (the result class of the other two checks; ``form`` is ``"SHAPES"``, or ``None`` when no shapes graph is bound). Each ``QueryProblem`` has a
+            ``kind``: ``"imports"`` (an ``owl:imports`` that is not resolved; an error, as ``validate()`` raises it), ``"meta"`` (one problem for each result of the meta-SHACL
+            check, found with ``meta_shacl``) or ``"compile"`` (a malformed or unsupported shape, path, constraint parameter, query or rule). The severity is ``"error"``.
+            ``ok`` is true exactly when constructing a processor on these shapes and calling ``validate()`` would not raise for the shapes graph.
+        """
+        from starlayer.shacl.engine.imports import resolve_imports
+        from starlayer.sparql.check import QueryCheck, QueryProblem
+
+        shapes = self.shacl_graph
+        if shapes is None:
+            return QueryCheck(None, ())
+
+        try:
+            resolved = resolve_imports(shapes, self._imports_loader, self._follow_imports)
+        except ExecutionError as error:
+            reraise_unless(error, "import")
+            return QueryCheck("SHAPES", (QueryProblem("imports", "error", str(error)),))
+        checked = _adapter.CheckedShapes()
+        try:
+            if self.meta_shacl:
+                checked.check_meta(shapes, self.meta_shapes_extra or ())
+            checked.compile(shapes, resolved)
+        except ShapeError as error:
+            if error.kind == "meta" and error.problems:
+                return QueryCheck("SHAPES", tuple(QueryProblem("meta", "error", line) for line in error.problems))
+            return QueryCheck("SHAPES", (QueryProblem(error.kind, "error", str(error)),))
+        return QueryCheck("SHAPES", ())
 
     def _set_options(self, names: Iterable[str]) -> dict[str, Any]:
         """The options among ``names`` that are set (``max_triples`` is set when it is not unset, ``None`` meaning no cap)."""

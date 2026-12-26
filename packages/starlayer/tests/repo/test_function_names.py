@@ -377,7 +377,7 @@ def _shapes_import_calls():
 
 #: the methods of the objects: the transformation settings are the object's own (2026-12-22), so none takes ``entailment=``, ``imports_loader=`` or ``follow_imports=``
 METHODS_WITHOUT_SETTINGS = [
-    *[("StarShacl", name) for name in ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form")],
+    *[("StarShacl", name) for name in ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form", "check")],
     *[("StarRuleSet", name) for name in ("apply_srl_rules", "query", "materialize", "plan", "check")],
     ("StarQuery", "query"),
     ("StarGraph", "query"),
@@ -529,7 +529,8 @@ def test_the_settings_of_an_object_are_refused_per_call_with_a_type_error():
             lambda: processor.target_nodes(data_graph=data, shape=None, **kw),
             lambda: processor.target_shapes(node=None, data_graph=data, **kw),
             lambda: processor.extract_subgraph(data, **kw),
-            lambda: processor.close_shape(None, **kw)]),
+            lambda: processor.close_shape(None, **kw),
+            lambda: processor.check(**kw)]),
             lambda: rules.apply_srl_rules(data, **kw),
             lambda: rules.query("?s ?p ?o", data, **kw),
             lambda: rules.materialize(data, **kw),
