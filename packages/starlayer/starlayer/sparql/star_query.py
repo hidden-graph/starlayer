@@ -104,6 +104,7 @@ class StarQuery:
         custom_functions: Mapping[Any, Any] | None = None,
         custom_aggregate_functions: Mapping[Any, Any] | None = None,
         _resolved: Mapping[str, str] | None = None,
+        _form: str | None = None,
     ) -> None:
         """Parse and prepare ``text`` once; bind every other
         ``StarGraph.query()`` option alongside it.
@@ -142,7 +143,7 @@ class StarQuery:
         object.__setattr__(self, "_base", base)
         from .parse_sparql import parse_sparql, parse_sparql_update, sparql_form
 
-        object.__setattr__(self, "_is_update", sparql_form(text, base, {}) == "update")
+        object.__setattr__(self, "_is_update", (_form or sparql_form(text, base, {})) == "update")  # ``_form``: a graph's update() says the text is an update, so text with nothing after its prologue is an update with no operation
         given = dict(
             prefixes=prefixes,
             initBindings=initBindings,

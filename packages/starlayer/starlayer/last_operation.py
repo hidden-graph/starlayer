@@ -1,7 +1,7 @@
 """``last_operation``: what the last basic method did, recorded for debugging (decided 2026-12-24).
 
 Set ``starlayer.RECORD_LAST_OPERATION = True`` and each basic method (``query``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``)
-and ``infer`` of a graph or dataset or of a configuration (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
+and ``infer`` of a graph object or a processor object (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
 object, as ``obj.last_operation``: ``g.query(sq)`` records on ``g`` and ``sq.query(g)`` on ``sq``. A later call replaces it. With the switch off
 (the default) ``last_operation`` is ``None`` and a call costs one read of the flag. The record holds references and builds its description only when
 ``to_dict()`` or ``to_json()`` is asked; it is attached to no result, and nothing is locked, so under threads it is the last call that finished writing it.
@@ -43,32 +43,14 @@ def record(caller: Any, method: str, target: Any) -> None:
     object.__setattr__(caller, "last_operation", LastOperation(caller, method, target))
 
 
+_PROCESSOR_OF = {"query": "StarQuery", "update": "StarQuery", "apply_srl_rules": "StarRuleSet", "apply_shacl_rules": "StarShacl", "validate": "StarShacl"}
+
+
 def _describe(obj: Any) -> Any:
     if obj is None:
         return None
-    if isinstance(obj, str):
-        return {"type": "text", "text": obj}
     to_dict = getattr(obj, "to_dict", None)
     return to_dict() if callable(to_dict) else {"type": type(obj).__name__}
-
-
-def _settings(obj: Any) -> dict[str, Any] | None:
-    """The entailment and imports settings an object brings to a call: a graph's held ones, a configuration's own."""
-    if obj is None or isinstance(obj, str):
-        return None
-    from starlayer.graph.entailment import star_entailment
-
-    out: dict[str, Any] = {}
-    if isinstance(obj, star_entailment.StarEntailment):
-        return {"entailment": obj.to_dict()}
-    entailment = getattr(obj, "entailment", None)
-    out["entailment"] = star_entailment.resolve(entailment).to_dict() if not callable(entailment) else None
-    follow = getattr(obj, "follow_imports", None)
-    if follow is not None:
-        out["follow_imports"] = follow
-    loader = getattr(obj, "imports_loader", None)
-    out["imports_loader"] = None if loader is None else getattr(loader, "__qualname__", type(loader).__name__)
-    return out
 
 
 class LastOperation:
@@ -82,15 +64,25 @@ class LastOperation:
         self._target = target
 
     def to_dict(self) -> dict[str, Any]:
-        """``method``, the calling ``object`` as its own ``to_dict()`` describes it, the ``target`` (the graph's description when a configuration called, the
-        configuration's ``to_dict()`` when a graph called, text as ``{"type": "text", ...}``) and the ``settings`` in effect: the entailment and imports settings of
-        the caller and of the target (a graph's held ones, a configuration's own)."""
-        return {
-            "method": self.method,
-            "object": _describe(self._caller),
-            "target": _describe(self._target),
-            "settings": {"object": _settings(self._caller), "target": _settings(self._target)},
-        }
+        """Three keys, the same whichever side was called. ``method`` is the processor object's method (``"StarQuery.query"``; ``"StarGraph.infer"`` for
+        ``infer``). ``settings`` is that processor object as its own ``to_dict()`` describes it (its source and every setting; for text, ``{"source": text}`` with the
+        defaults; for ``infer``, the entailment it applied). ``target`` is the graph as its own description gives it (its size, its imports settings and the
+        entailment it holds). Each carries its own entailment and imports settings, so nothing is said twice."""
+        from starlayer.graph.entailment import star_entailment
+
+        caller, other = self._caller, self._target
+        graph_first = hasattr(caller, "stored")  # a graph object was called: the other side is the processor object, its source or an entailment
+        graph, processor = (caller, other) if graph_first else (other, caller)
+        if self.method == "infer":
+            name = f"{type(caller).__name__}.infer"
+            settings: Any = {"entailment": _describe(other if other is not None else star_entailment.resolve(getattr(caller, "entailment", None)))}
+        elif isinstance(processor, str):
+            name = f"{_PROCESSOR_OF[self.method]}.{self.method}"
+            settings = {"source": processor}
+        else:
+            name = f"{type(processor).__name__}.{self.method}"
+            settings = _describe(processor)
+        return {"method": name, "settings": settings, "target": _describe(graph)}
 
     def to_json(self, indent: int | None = 2) -> str:
         """``to_dict()`` as JSON text."""

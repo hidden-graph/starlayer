@@ -56,19 +56,20 @@ def test_a_graph_call_records_on_the_graph_only(recording):
     g.query(sq)
     assert g.last_operation.method == "query" and sq.last_operation is None
     shown = g.last_operation.to_dict()
-    assert shown["object"]["type"] == "StarGraph" and shown["target"]["text"] == sq.text
-    assert shown["settings"]["object"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]  # the graph's held entailment
-    assert shown["settings"]["target"]["entailment"]["regimes"] == []  # and the configuration's own
+    assert shown["method"] == "StarQuery.query" and shown["settings"]["text"] == sq.text  # the processor object's method and settings
+    assert shown["target"]["type"] == "StarGraph" and shown["target"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]  # the graph and what it holds
+    assert set(shown) == {"method", "settings", "target"}
 
 
-def test_a_configuration_call_records_on_the_configuration_only(recording):
+def test_a_processor_call_records_on_the_processor_only_and_has_the_same_shape(recording):
     g = _graph(entailment=ENTAILMENT.RDFS)
     sq = StarQuery("ASK { ?s ?p ?o }", entailment=ENTAILMENT.RDFS)
     sq.query(g)
     assert sq.last_operation.method == "query" and g.last_operation is None
     shown = sq.last_operation.to_dict()
-    assert shown["object"]["text"] == sq.text and shown["target"]["type"] == "StarGraph" and shown["target"]["triples"] == len(g)
-    assert shown["settings"]["object"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]
+    assert shown["method"] == "StarQuery.query" and shown["settings"]["text"] == sq.text
+    assert shown["settings"]["entailment"] == [ENTAILMENT.RDFS.value]  # a StarQuery shows a regime shorthand as the list of regimes
+    assert shown["target"]["type"] == "StarGraph" and shown["target"]["triples"] == len(g)
 
 
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
@@ -87,23 +88,25 @@ def test_every_basic_method_records_on_the_caller_both_ways(recording, make):
         object.__setattr__(config, "last_operation", None)
         graph_call()
         assert g.last_operation.method == name and config.last_operation is None, name
-        assert g.last_operation.to_dict()["target"] == config.to_dict(), name
+        assert g.last_operation.to_dict()["settings"] == config.to_dict(), name
         g.last_operation = None
         config_call()
         assert config.last_operation.method == name and g.last_operation is None and other.last_operation is None, name
         assert config.last_operation.to_dict()["target"]["type"] == make.__name__, name
+        assert config.last_operation.to_dict()["method"] == f"{type(config).__name__}.{name}", name
 
 
 def test_text_and_infer_are_recorded(recording):
     g = _graph()
     g.query("ASK { ?s ?p ?o }")
-    assert g.last_operation.to_dict()["target"] == {"type": "text", "text": "ASK { ?s ?p ?o }"}
+    assert g.last_operation.to_dict()["settings"] == {"source": "ASK { ?s ?p ?o }"} and g.last_operation.to_dict()["method"] == "StarQuery.query"
     g.apply_srl_rules(SRL)
-    assert g.last_operation.method == "apply_srl_rules"
+    assert g.last_operation.method == "apply_srl_rules" and g.last_operation.to_dict()["method"] == "StarRuleSet.apply_srl_rules"
     g.infer(ENTAILMENT.RDFS)
-    assert g.last_operation.method == "infer" and g.last_operation.to_dict()["target"]["regimes"] == [ENTAILMENT.RDFS.value]
+    shown = g.last_operation.to_dict()
+    assert g.last_operation.method == "infer" and shown["method"] == "StarGraph.infer" and shown["settings"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]
     g.infer()
-    assert g.last_operation.to_dict()["target"] is None
+    assert g.last_operation.to_dict()["settings"]["entailment"]["regimes"] == []  # the graph holds none
 
 
 def test_a_chained_call_names_both_sides(recording):
@@ -111,15 +114,15 @@ def test_a_chained_call_names_both_sides(recording):
     g = _graph(entailment=held)
     g.infer(ENTAILMENT["OWL-RDF-Based"], mode="delta")
     shown = g.last_operation.to_dict()
-    assert shown["settings"]["object"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]  # the held one in the base
-    assert shown["settings"]["target"]["entailment"]["regimes"] == [ENTAILMENT["OWL-RDF-Based"].value]  # and the one chained over it
+    assert shown["target"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]  # the held one is part of the target
+    assert shown["settings"]["entailment"]["regimes"] == [ENTAILMENT["OWL-RDF-Based"].value]  # and the one chained over it is the call's
 
 
 def test_to_json_works_and_a_later_call_replaces_the_record(recording):
     g = _graph()
     g.query("ASK { ?s ?p ?o }")
     first = g.last_operation
-    assert json.loads(first.to_json())["method"] == "query"
+    assert json.loads(first.to_json())["method"] == "StarQuery.query"
     g.update(f"INSERT DATA {{ <{EX}n> <{EX}p> <{EX}m> }}")
     assert g.last_operation is not first and g.last_operation.method == "update"
     starlayer.RECORD_LAST_OPERATION = False

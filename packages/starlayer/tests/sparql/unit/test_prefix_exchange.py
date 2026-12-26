@@ -192,11 +192,14 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
         StarQuery(_text(StarQuery, f"PREFIX ex: <{EX}> ")).query(d)
         assert d.prefixes == {"ex": EX}
 
-    def test_the_rdflib_style_calls_of_the_graph_do_not_write(self):
+    def test_the_text_calls_of_the_graph_write_as_a_starquery_does(self):
         g = _graph()
         g.query(f"PREFIX ex: <{EX}> " + SELECT)
         g.update(f"PREFIX ex: <{EX}> " + UPDATE)
-        assert g.prefixes == {}
+        h = _graph()
+        StarQuery(f"PREFIX ex: <{EX}> " + SELECT).query(h)
+        StarQuery(f"PREFIX ex: <{EX}> " + UPDATE).update(h)
+        assert g.prefixes == h.prefixes  # text is StarQuery(text): one path, one effect
 
     def test_the_result_still_abbreviates_with_the_queries_prefixes_last(self):
         g = _graph()

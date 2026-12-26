@@ -1216,15 +1216,16 @@ class _Base:
             The ``Result`` of the query."""
         if _lo.enabled():
             _lo.record(self, "query", query)
-        if isinstance(query, str):
-            return self._query_with(query)
         return _lo.hand_over(self._star_query(query, "query").query, self)
 
     @staticmethod
     def _star_query(given: Any, method: str) -> Any:
-        """``given`` as a ``StarQuery``; ``TypeError`` for anything else (a graph's own SPARQL methods take text or a ``StarQuery``)."""
+        """``given`` as a ``StarQuery``: text is ``StarQuery(text)`` with its defaults, so text and an object take one path and give the same errors and the same
+        effects; ``TypeError`` for anything else (a graph's own SPARQL methods take text or a ``StarQuery``)."""
         from starlayer.sparql.star_query import StarQuery
 
+        if isinstance(given, str):
+            return StarQuery(given, _form="update" if method == "update" else None)
         if not isinstance(given, StarQuery):
             raise TypeError(f"{method}() takes SPARQL text or a StarQuery, not {type(given).__name__}")
         return given
@@ -1380,8 +1381,6 @@ class _Base:
         ``run.union_update_text`` for how, and its limits)."""
         if _lo.enabled():
             _lo.record(self, "update", update)
-        if isinstance(update, str):
-            return self._update_with(update)
         return _lo.hand_over(self._star_query(update, "update").update, self)
 
     def _update_with(self, text: str, initNs: Mapping[str, str] | None = None, base: str | None = None, *,  # noqa: N803

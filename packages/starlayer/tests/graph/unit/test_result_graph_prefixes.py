@@ -36,8 +36,8 @@ def test_the_result_graph_is_a_new_graph_and_does_not_change_the_queried_one():
     result = g.query("PREFIX q: <http://q.example/> CONSTRUCT { ?s q:q ?o } WHERE { ?s ex:p ?o }")
     assert result.graph is result.graph
     assert result.graph is not g
-    assert g.prefixes == {"ex": EX}
-    assert len(g) == 1
+    assert len(g) == 1  # the triples are untouched
+    assert g.prefixes == {"ex": EX, "q": "http://q.example/"}  # text is StarQuery(text): the prefix the text declared and used is added to the graph's own set (the exchange rule)
 
 
 def test_a_table_and_a_csv_write_a_language_tag_unless_skipped():

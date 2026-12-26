@@ -78,10 +78,18 @@ def test_a_query_that_breaks_the_sqe_shapes_loads_and_validate_sparql_tree_repor
 
 # --- the Oxigraph boundary ---------------------------------------------------------------------------------------------
 
-def test_an_oxigraph_syntax_rejection_through_query_is_a_format_error():
-    # the text must get past the wrapper's own checks, so the failure is Oxigraph's
+def test_a_syntax_error_through_query_is_the_parsers_format_error_with_a_position():
     with pytest.raises(FormatError) as caught:
         StarGraph().query("SELEC * WHERE { ?s ?p ?o }")
+    error = caught.value
+    assert error.kind == "sparql" and error.line == 1 and error.col is not None  # text is StarQuery(text): our parser reads it first
+
+
+def test_an_oxigraph_syntax_rejection_through_the_run_is_a_format_error():
+    from starlayer.graph.execution import run
+
+    with pytest.raises(FormatError) as caught:
+        run.query(ox.Store(), "SELEC * WHERE { ?s ?p ?o }", prefixes=None)
     error = caught.value
     assert error.kind == "sparql" and error.context == "Oxigraph query" and "error at" in str(error)
     assert isinstance(error.__cause__, SyntaxError)
