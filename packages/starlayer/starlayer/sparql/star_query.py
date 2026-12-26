@@ -85,13 +85,15 @@ class StarQuery:
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
 
     The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`text`, :attr:`base` and :attr:`is_update`
-    are read-only, and a different text is a new object, made by :meth:`copy`. The parameters in ``SETTABLE`` can be assigned and are
+    are read-only, and a different text is a new object, made by :meth:`copy`. ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are
     checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
     misspelt attribute does not pass silently.
     """
 
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
     last_operation: Any = None
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
+    SETTINGS = ("base", *SETTABLE)
 
     def __init__(
         self,
@@ -223,7 +225,7 @@ class StarQuery:
         bound graph and the entailment object are shared by reference, as they are held by reference anyway. Text of the other form is
         allowed (query to update and back), but a parameter the new text cannot take, an ``entailment`` carried to update
         text, raises the constructor's ``TypeError`` and is not dropped silently: pass ``None`` for it in ``changes``."""
-        names = ("base", *SETTABLE)
+        names = self.SETTINGS
         unknown = sorted(set(changes) - set(names))
         if unknown:
             raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")

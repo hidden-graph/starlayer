@@ -62,6 +62,7 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
 class StarLoader(Showable):
     """The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
+    ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts).
     Two loaders are equal when they are of the same class and have the same settings (unhashable, since the settings can be assigned).
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
@@ -129,7 +130,7 @@ class StarLoader(Showable):
             if not (formats_module.is_manchester(name) or _known(name)):
                 raise ValueError(f"unknown RDF format {name!r} in formats")
 
-    #: the settings, in the order ``to_dict()`` lists them
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
     SETTINGS = ("allow", "timeout", "max_bytes", "max_depth", "base", "formats")
 
     def _show(self, terms: Any) -> dict[str, Any]:

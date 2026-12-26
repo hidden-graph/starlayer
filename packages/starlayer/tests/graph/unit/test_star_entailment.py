@@ -74,7 +74,7 @@ class TestConstruction:
         import copy
         import pickle
 
-        from starlayer.graph.entailment.star_entailment import SETTINGS
+        SETTINGS = StarEntailment.SETTINGS
 
         assert SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
         e = StarEntailment(RDFS, follow_imports=False)
@@ -658,7 +658,7 @@ class TestRegimesSetting:
             _ = e.entailment
         with pytest.raises(AttributeError):
             e.entailment = RDFS
-        assert "entailment" not in star_entailment.SETTINGS and star_entailment.SETTINGS[0] == "regimes"
+        assert "entailment" not in StarEntailment.SETTINGS and StarEntailment.SETTINGS[0] == "regimes"
 
     def test_assignment_discards_the_kept_copies_and_a_bad_regime_still_raises(self):
         g = graph()

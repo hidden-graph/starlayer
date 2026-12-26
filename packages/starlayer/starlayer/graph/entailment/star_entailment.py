@@ -32,8 +32,6 @@ if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
 
 
-#: the names of the settings, in the order ``to_dict()`` lists them
-SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
 _ENGINES = ("hermit", "rustdl")
 
 
@@ -78,10 +76,11 @@ def _check_value(name: str, value: Any) -> Any:
     return value
 
 
-@has_help(groups=("Read", "Change", "As data"),
+@has_help(groups=("Read", "Change", "Settings", "As data"),
           default_groups={"adds_to": "Read", "view": "Read", "clear": "Change", "copy": "Change", "with_extra_regimes": "Change", "refresh_imports": "Change"})
 class StarEntailment(Showable):
-    """The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
+    """The regimes to apply, the settings that shape the closure, and the entailed copies made under them. ``SETTINGS`` names the settings
+    (the constructor arguments, which are also what ``copy()`` accepts).
 
     Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
     exception, since a kept copy does not depend on it. Equality compares the six settings (a graph or a loader by identity), never the
@@ -118,6 +117,9 @@ class StarEntailment(Showable):
     ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
     read-only object whose copies live in the original's cache under their own key."""
 
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
+    SETTINGS = ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
+
     __hash__ = None  # type: ignore[assignment]
 
     def __init__(
@@ -143,13 +145,13 @@ class StarEntailment(Showable):
         object.__setattr__(self, "_kept", None if owner is not None else weakref.WeakKeyDictionary())
 
     def __getattr__(self, name: str) -> Any:
-        if name in SETTINGS:
+        if name in StarEntailment.SETTINGS:
             return self._values[name]
         raise AttributeError(name)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name not in SETTINGS:
-            raise AttributeError(f"StarEntailment has no setting {name!r}; the settings are {list(SETTINGS)!r}")
+        if name not in StarEntailment.SETTINGS:
+            raise AttributeError(f"StarEntailment has no setting {name!r}; the settings are {list(StarEntailment.SETTINGS)!r}")
         if self._frozen is not None:
             raise TypeError(self._frozen)
         value = _check_value(name, value)
@@ -283,9 +285,9 @@ class StarEntailment(Showable):
 
     def copy(self, **changes: Any) -> StarEntailment:
         """A new, writable object with the same settings but ``changes`` applied and no copies of its own (it never shares them)."""
-        unknown = sorted(set(changes) - set(SETTINGS))
+        unknown = sorted(set(changes) - set(StarEntailment.SETTINGS))
         if unknown:
-            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
+            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(StarEntailment.SETTINGS)!r}")
         return StarEntailment(**{**self._values, **changes})
 
     __copy__ = copy
@@ -303,9 +305,9 @@ class StarEntailment(Showable):
         """The read-only snapshot ``with_extra_regimes`` makes, with ``changes`` (setting names) applied as well: what a run needs when the
         engine has to read a setting in another form (an ontology graph as a union view, imports settings resolved against the data graph)
         without touching the user's object. Its copies live in the root object's cache."""
-        unknown = sorted(set(changes) - set(SETTINGS))
+        unknown = sorted(set(changes) - set(StarEntailment.SETTINGS))
         if unknown:
-            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(SETTINGS)!r}")
+            raise TypeError(f"StarEntailment has no setting {unknown[0]!r}; the settings are {list(StarEntailment.SETTINGS)!r}")
         values = {**self._values, **changes}
         if extra:
             values["regimes"] = values["regimes"] | _regimes_of(extra)
@@ -405,4 +407,4 @@ def clear_in(graph: Any) -> None:
             entailment.clear(graph)
 
 
-__all__ = ["SETTINGS", "StarEntailment", "clear_in", "resolve"]
+__all__ = ["StarEntailment", "clear_in", "resolve"]

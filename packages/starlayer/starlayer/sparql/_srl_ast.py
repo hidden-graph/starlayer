@@ -500,7 +500,7 @@ class StarRuleSet:
     here, just a ``StarRuleSet`` with ``imports == []``.
 
     The text is fixed, as for ``StarQuery``: :attr:`text` and :attr:`base` are read-only, and a different text is a new object, made by
-    :meth:`copy`. The parameters in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
+    :meth:`copy`. ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
     ``AttributeError``, so a misspelt attribute does not pass silently.
 
     The ``entailment`` object, the graph and the imports settings are held beside the syntax tree and take no part in equality or in the RDF encoding of the tree
@@ -521,6 +521,8 @@ class StarRuleSet:
 
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
     last_operation: Any = None
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
+    SETTINGS = ("base", *SETTABLE)
 
     rules: list[_Rule]
     data: list[_Data]
@@ -714,7 +716,7 @@ class StarRuleSet:
         which an object never takes by assignment. ``base``, ``prefixes``, ``entailment``, ``imports_loader`` and ``follow_imports`` can be replaced by name. The ``prefixes``
         mapping is copied shallowly; the entailment object is shared by reference, as it is held by reference anyway.
         The prefixes found for the old text are carried over, so a copy resolves them as the original did; its imports are read again."""
-        names = ("base", *SETTABLE)
+        names = self.SETTINGS
         unknown = sorted(set(changes) - set(names))
         if unknown:
             raise TypeError(f"StarRuleSet has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")

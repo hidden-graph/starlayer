@@ -625,6 +625,8 @@ class StarShacl:
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
 
+    ``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts.
+
     Two processors are equal when they hold the same shapes graph object and equal settings (unhashable).
 
     A processor pickles by its settings (the shapes graph and every option, rebuilt through the constructor on load); a callable that Python cannot pickle, such as a
@@ -675,6 +677,8 @@ class StarShacl:
 
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
     last_operation: Any = None
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
+    SETTINGS = ("shacl_graph", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", *_OPTION_DEFAULTS)
 
     def __init__(
         self,
@@ -789,7 +793,7 @@ class StarShacl:
         """A new processor with the same shapes graph, scoring graph, entailment, imports settings and options, and ``changes`` applied. The graphs and the
         entailment object are shared by reference, as they are held by reference anyway; the other settings are copied. A name that is not a setting is a
         ``TypeError``. The new processor reads and checks its shapes as a processor does when it is made."""
-        names = ("shacl_graph", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", *_OPTION_DEFAULTS)
+        names = self.SETTINGS
         unknown = sorted(set(changes) - set(names))
         if unknown:
             raise TypeError(f"StarShacl has no setting {unknown[0]!r}; the settings are {list(names)!r}")

@@ -148,6 +148,9 @@ def class_help(cls: type, group: str | None = None) -> Help:
         elif isinstance(member, property):
             text, more = _split(member.fget.__doc__ if member.fget else None)
             members.append(Help(f"{cls.__name__}.{name}", text or "(no description yet)", "", more, group=getattr(member.fget, "_help_extra", {}).get("group") or defaults.get(name) or "Settings"))
+    names = getattr(cls, "SETTINGS", None)
+    if isinstance(names, tuple):  # the names of the settings, as a class attribute
+        members.append(Help(f"{cls.__name__}.SETTINGS", "The names of this object's settings: " + ", ".join(names) + ".", group="Settings"))
     for kind, meaning in (getattr(cls, "KINDS", None) or {}).items():  # an error class: one line for each kind
         members.append(Help(f"{cls.__name__}.{kind}", _split(str(meaning))[0] or "(no description yet)", group="Kinds"))
     if group is not None:

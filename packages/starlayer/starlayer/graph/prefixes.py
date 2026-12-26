@@ -61,11 +61,14 @@ def prefix_header(prefixes: Mapping[Any, Any] | Iterable[tuple[Any, Any]] | None
     return "".join(f"PREFIX {p}: <{n}>{separator}" for p, n in pairs)
 
 
-@has_help(groups=("Read", "Change", "Shorten and expand", "As data"),
+@has_help(groups=("Read", "Change", "Shorten and expand", "Settings", "As data"),
           default_groups={"get": "Read", "items": "Read", "keys": "Read", "values": "Read", "setdefault": "Change"})
 class StarPrefixSet(MutableMapping):
-    """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names."""
+    """A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names. ``SETTINGS`` names its one setting, ``"prefixes"``,
+    the constructor argument (the bindings themselves: read them as the mapping)."""
 
+    #: the names of this object's settings (the constructor arguments that are settings)
+    SETTINGS = ("prefixes",)
     __slots__ = ("_map",)
 
     def __init__(self, prefixes: Mapping[str, Any] | Iterable[tuple[str, Any]] | None = None) -> None:

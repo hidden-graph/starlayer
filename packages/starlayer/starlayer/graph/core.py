@@ -245,7 +245,12 @@ class _Description(Showable):
 
 
 class _Base:
-    """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``."""
+    """What a single graph (``StarGraph``) and the dataset share. Subclasses define ``_pattern_graph`` and ``_union``.
+
+    ``SETTINGS`` names the settings, the properties that can be assigned: ``imports_loader``, ``follow_imports``, ``entailment`` and ``prefixes``."""
+
+    #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
+    SETTINGS = ("imports_loader", "follow_imports", "entailment", "prefixes")
 
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise); see ``starlayer.last_operation``
     last_operation: Any = None
@@ -1597,7 +1602,7 @@ def _rdflib_bridge(what: str) -> Any:
 
 class StarGraph(_Base):
     """One graph of a store: the default graph (``identifier=None``) or the named graph ``identifier`` (a ``NamedNode``,
-    ``BlankNode``, or an IRI string)."""
+    ``BlankNode``, or an IRI string). ``SETTINGS`` names its settings: ``imports_loader``, ``follow_imports``, ``entailment`` and ``prefixes``."""
 
     def __init__(self, store: Any = None, path: Any = None, identifier: Any = None, *, prefixes: StarPrefixSet | Mapping[str, str] | None = None,
                  backend: str | None = None, endpoint: Any = None, max_age: float | None = None, pull: bool = True,
@@ -1745,7 +1750,7 @@ class StarGraph(_Base):
 
 class StarDataset(_Base):
     """The whole store: the default graph and every named graph. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
-    union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``)."""
+    union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``). ``SETTINGS`` names its settings, as for ``StarGraph``."""
 
     _flat_format = ox.RdfFormat.TRIG
     _default_format = "trig"  # a dataset writes its graphs unless asked for a triple format
