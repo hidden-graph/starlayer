@@ -89,7 +89,7 @@ def test_a_processor_round_trips_with_its_options_and_validates_the_same_data_th
     assert again.abort_on_first is True and again.include_targets is False and again.per == "shape" and again.follow_imports is False
     assert again.max_triples is None and again.implemented is None and again.entailment.regimes == processor.entailment.regimes
     assert again.imports_loader.to_dict() == processor.imports_loader.to_dict()
-    assert len(again.shacl_graph) == len(shapes)
+    assert len(again.source) == len(shapes)
     assert again.validate(data).conforms is processor.validate(data).conforms is False
     assert again.validate(data).to_json() == processor.validate(data).to_json()
 
@@ -103,7 +103,7 @@ def test_a_processor_keeps_the_unset_and_every_widget_markers():
 
 
 def test_a_processor_without_shapes_round_trips():
-    assert roundtrip(StarShacl()).shacl_graph is None
+    assert roundtrip(StarShacl()).source is None
 
 
 def test_a_processor_that_holds_a_lambda_is_unpicklable():

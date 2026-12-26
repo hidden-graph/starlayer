@@ -21,20 +21,20 @@ DATA = "ex:alice a ex:Person ."
 
 
 def test_the_import_of_the_shacl_vocabulary_is_satisfied_without_a_loader():
-    result = StarShacl(shacl_graph=_graph(SHAPES)).validate(data_graph=_graph(DATA))
+    result = StarShacl(source=_graph(SHAPES)).validate(data_graph=_graph(DATA))
     assert result.conforms is False  # alice has no name: the shape ran, and no error about the import was raised
 
 
 def test_the_loader_is_not_asked_for_the_shacl_vocabulary():
     asked = []
-    StarShacl(shacl_graph=_graph(SHAPES), imports_loader=as_test_loader(lambda iri: asked.append(iri.value))).validate(data_graph=_graph(DATA))
+    StarShacl(source=_graph(SHAPES), imports_loader=as_test_loader(lambda iri: asked.append(iri.value))).validate(data_graph=_graph(DATA))
     assert asked == []
 
 
 def test_another_import_that_nothing_supplies_still_raises():
     shapes = _graph("ex:Shapes a owl:Ontology ; owl:imports sh:, <http://example.org/other> . ex:S a sh:NodeShape .")
     with pytest.raises(ExecutionError, match="http://example.org/other") as e:
-        StarShacl(shacl_graph=shapes).validate(data_graph=_graph(DATA))
+        StarShacl(source=shapes).validate(data_graph=_graph(DATA))
     assert e.value.kind == "import"
     assert [i.value for i in e.value.unresolved] == ["http://example.org/other"]  # the built-in sh: is not named
 
@@ -79,7 +79,7 @@ def test_the_built_in_set_is_the_registry_with_no_hand_kept_list():
 
 @pytest.mark.parametrize("iri", BUILT_IN)
 def test_a_built_in_import_needs_no_loader(iri):
-    result = StarShacl(shacl_graph=_importing(iri)).validate(data_graph=_graph(DATA))
+    result = StarShacl(source=_importing(iri)).validate(data_graph=_graph(DATA))
     assert result.conforms is False  # the shape ran, no import error
 
 
@@ -87,7 +87,7 @@ def test_a_built_in_import_needs_no_loader(iri):
 def test_a_loader_is_not_asked_for_a_built_in_import(iri):
     asked = []
     shapes = _importing(iri)
-    result = StarShacl(shacl_graph=shapes, imports_loader=as_test_loader(lambda i: asked.append(i.value))).validate(data_graph=_graph(DATA))
+    result = StarShacl(source=shapes, imports_loader=as_test_loader(lambda i: asked.append(i.value))).validate(data_graph=_graph(DATA))
     assert asked == []
     assert result.conforms is False
     assert len(shapes) == len(_importing(iri))  # nothing merged into the caller's graph
@@ -96,10 +96,10 @@ def test_a_loader_is_not_asked_for_a_built_in_import(iri):
 def test_an_unregistered_import_raises_at_the_first_validate():
     iri = "http://example.org/not-registered"
     with pytest.raises(ExecutionError, match=r"owl:imports <http://example.org/not-registered> is not resolved") as e:
-        StarShacl(shacl_graph=_importing(iri)).validate(data_graph=_graph(DATA))
+        StarShacl(source=_importing(iri)).validate(data_graph=_graph(DATA))
     assert "follow_imports=False" in str(e.value)
 
 
 def test_follow_imports_false_is_unchanged():
-    result = StarShacl(shacl_graph=_importing("http://example.org/not-registered"), follow_imports=False).validate(data_graph=_graph(DATA))
+    result = StarShacl(source=_importing("http://example.org/not-registered"), follow_imports=False).validate(data_graph=_graph(DATA))
     assert result.conforms is False

@@ -67,7 +67,7 @@ class TestGate:
 
     def test_method_matches_function(self) -> None:
         data, shapes = _g(DATA), _g(SHAPES)
-        by_method = StarShacl(shacl_graph=shapes).evaluate(data_graph=data, validate=True)
+        by_method = StarShacl(source=shapes).evaluate(data_graph=data, validate=True)
         assert set(by_method) == set(evaluate(data, shapes, validate=True))
 
     def test_focus_nodes_and_properties_still_restrict(self) -> None:

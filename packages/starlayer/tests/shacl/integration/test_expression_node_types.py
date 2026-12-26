@@ -61,7 +61,7 @@ def test_every_node_under_sh_values_has_a_shape_that_targets_it_once_typed() -> 
         typed.add(triple)
     for triple in infer_types(graph):
         typed.add(triple)
-    schema = StarShacl(shacl_graph=starontology.get_ontology_graph("shacl_shacl"))
+    schema = StarShacl(source=starontology.get_ontology_graph("shacl_shacl"))
     covered = set()
     for shape in (EX_SHACL("NodeExpressionShape"), EX_SHACL("ExpressionArgumentListShape")):
         covered.update(schema.target_nodes(shape=shape, data_graph=typed))

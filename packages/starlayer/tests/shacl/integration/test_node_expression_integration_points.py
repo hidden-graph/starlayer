@@ -75,7 +75,7 @@ class TestTargetNodeExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False
         assert "ex:acme" in result.report_text or str(EX.acme) in result.report_text
 
@@ -103,7 +103,7 @@ class TestTargetNodeExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False
 
     def test_empty_result_removes_target_entirely(self) -> None:
@@ -122,7 +122,7 @@ class TestTargetNodeExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is True
 
     def test_targetwhere_still_works_unaffected(self) -> None:
@@ -154,7 +154,7 @@ class TestTargetNodeExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         # ex:bob is targeted (an adult) and has no ex:votedFor -> violation.
         # ex:alice is also an adult and does have ex:votedFor -> no violation.
         assert result.conforms is False
@@ -174,7 +174,7 @@ class TestExpressionScope:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is True
 
     def test_focusnode_is_the_real_focus_not_the_value(self) -> None:
@@ -189,7 +189,7 @@ class TestExpressionScope:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is True
 
     def test_focusnode_still_wrong_would_fail_this(self) -> None:
@@ -207,7 +207,7 @@ class TestExpressionScope:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False
 
     def test_spec_iban_worked_example(self) -> None:
@@ -238,7 +238,7 @@ class TestExpressionScope:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False
         assert result.report_text.count("Focus Node:") == 1
         assert "InvalidGermanAccount" in result.report_text
@@ -274,7 +274,7 @@ class TestDeactivatedExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         # ex:alice (legacy) is excluded despite being 12 - no violation for her.
         # ex:dave (not legacy) is still checked and correctly violates.
         assert result.conforms is False
@@ -305,7 +305,7 @@ class TestDeactivatedExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is False  # shape active - "x" is too short
 
     def test_global_condition_deactivates_every_target_uniformly(self) -> None:
@@ -338,7 +338,7 @@ class TestDeactivatedExpression:
             """,
             format="turtle",
         )
-        result_off = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=flag_off)
+        result_off = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=flag_off)
         assert result_off.conforms is True
 
         flag_on = StarGraph()
@@ -351,7 +351,7 @@ class TestDeactivatedExpression:
             """,
             format="turtle",
         )
-        result_on = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=flag_on)
+        result_on = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=flag_on)
         assert result_on.conforms is False
         assert result_on.report_text.count("Focus Node:") == 2
 
@@ -376,5 +376,5 @@ class TestDeactivatedExpression:
             """,
             format="turtle",
         )
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
         assert result.conforms is True

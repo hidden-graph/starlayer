@@ -162,9 +162,9 @@ def test_a_rule_set_clear_cache_reads_its_imports_again_and_keeps_its_settings()
 
     rules = StarRuleSet("IMPORTS <http://e/lib>", imports_loader=FakeLoader(load))
     assert [i for i, _ in asked] == [LIB] or len(asked) == 1
-    before = (rules.to_dict(), rules.text)
+    before = (rules.to_dict(), rules.source)
     assert rules.clear_cache() is rules
-    assert len(asked) == 2 and (rules.to_dict(), rules.text) == before
+    assert len(asked) == 2 and (rules.to_dict(), rules.source) == before
 
 
 def test_a_rule_set_without_imports_is_cleared_without_a_loader():

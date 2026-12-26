@@ -33,7 +33,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def _validator(shacl_graph) -> StarShacl:
-    return StarShacl(shacl_graph=shacl_graph)
+    return StarShacl(source=shacl_graph)
 
 
 def _violation_components(result) -> list:

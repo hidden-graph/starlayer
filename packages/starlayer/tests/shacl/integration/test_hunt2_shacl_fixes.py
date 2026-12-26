@@ -32,7 +32,7 @@ def _infer(shapes, data):
 
 def test_close_shape_works_on_a_shape_without_a_class():
     shapes = _graph("ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
-    closed = StarShacl(shacl_graph=shapes).close_shape(EX("S"))
+    closed = StarShacl(source=shapes).close_shape(EX("S"))
     assert (EX("S"), NamedNode("http://www.w3.org/ns/shacl#closed"), None) in closed
 
 

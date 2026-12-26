@@ -275,13 +275,13 @@ class TestPrefixResolution:
             StarQuery("INSERT DATA { <http://e/a> <http://e/p> <http://e/b> }", entailment="rdfs")  # the form check
 
 class TestToDictAndToJson:
-    KEYS = {"text", "base", "prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions"}
+    KEYS = {"source", "base", "prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions"}
 
     def test_every_option_appears_and_unset_ones_are_null(self):
         shown = StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()
         assert set(shown) == self.KEYS
-        assert shown["text"] == "SELECT * WHERE { ?s ?p ?o }"
-        assert {k: v for k, v in shown.items() if k != "text"} == {**dict.fromkeys(self.KEYS - {"text"}), "prefixes": {}}  # the set is always there
+        assert shown["source"] == "SELECT * WHERE { ?s ?p ?o }"
+        assert {k: v for k, v in shown.items() if k != "source"} == {**dict.fromkeys(self.KEYS - {"source"}), "prefixes": {}}  # the set is always there
 
     def test_functions_entailment_namespaces_and_a_bound_graph(self):
         import json
@@ -545,7 +545,7 @@ class TestUpdateText:
         q = StarQuery(self.INSERT)
         shown = q.to_dict()
         assert set(shown) == TestToDictAndToJson.KEYS
-        assert shown["text"] == self.INSERT and "data_graph" not in shown
+        assert shown["source"] == self.INSERT and "data_graph" not in shown
         assert json.loads(q.to_json()) == shown
 
 
@@ -555,17 +555,17 @@ class TestReadableAndChecked:
 
     def test_text_and_base_read_as_given(self):
         q = StarQuery(self.SELECT, base="http://example.org/")
-        assert q.text == self.SELECT and q.base == "http://example.org/"
+        assert q.source == self.SELECT and q.base == "http://example.org/"
         assert StarQuery(self.SELECT).base is None
 
     def test_read_only_names_raise_attribute_error(self):
         import pytest
 
         q = StarQuery(self.SELECT)
-        for name, value in (("text", "SELECT * WHERE {}"), ("base", "http://x/"), ("is_update", True)):
+        for name, value in (("source", "SELECT * WHERE {}"), ("base", "http://x/"), ("is_update", True)):
             with pytest.raises(AttributeError, match="read-only"):
                 setattr(q, name, value)
-        assert q.text == self.SELECT and q.is_update is False
+        assert q.source == self.SELECT and q.is_update is False
 
     def test_unknown_name_assignment_raises(self):
         import pytest
@@ -647,7 +647,7 @@ class TestCopy:
         e = StarEntailment(ENTAILMENT.RDFS)
         q = StarQuery(self.SELECT, base="http://example.org/", prefixes={"ex": EX}, initBindings={"o": EX.Acme}, entailment=e)
         c = q.copy()
-        assert c is not q and c.text == q.text and c.base == q.base
+        assert c is not q and c.source == q.source and c.base == q.base
         assert c.to_dict() == q.to_dict()
         assert c.entailment is e
 
@@ -665,8 +665,8 @@ class TestCopy:
 
         q = StarQuery(self.SELECT, prefixes={"ex": EX})
         c = q.copy("SELECT ?x WHERE { ?x ex:p ?y }")
-        assert c.text != q.text and q.text == self.SELECT and c.prefixes == q.prefixes
-        assert c.copy(text="ASK { ?s ?p ?o }").text == "ASK { ?s ?p ?o }"
+        assert c.source != q.source and q.source == self.SELECT and c.prefixes == q.prefixes
+        assert c.copy(source="ASK { ?s ?p ?o }").source == "ASK { ?s ?p ?o }"
         with pytest.raises(FormatError):
             q.copy("SELECT WHERE {{{")
 

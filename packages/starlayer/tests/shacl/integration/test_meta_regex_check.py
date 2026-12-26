@@ -37,7 +37,7 @@ def _one(pattern: str, flags: str | None = None) -> Graph:
 
 def _engine_rejects(shapes: Graph) -> bool:
     try:
-        StarShacl(shacl_graph=shapes)
+        StarShacl(source=shapes)
     except ShapeError:
         return True
     return False
@@ -135,4 +135,4 @@ def test_a_pattern_in_a_nested_shape_is_found(body):
 
 def test_meta_shacl_on_a_processor_raises_meta_shacl_error():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="invalid sh:pattern '\\('"):
-        StarShacl(shacl_graph=_one("("), meta_shacl=True)
+        StarShacl(source=_one("("), meta_shacl=True)

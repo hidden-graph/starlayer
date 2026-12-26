@@ -295,7 +295,7 @@ class TestShow:
             "regimes": [], "ont_graph": None, "engine": "hermit", "timeout": None, "imports_loader": None,
             "follow_imports": True,
         }
-        assert list(shown) == ["text", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]
+        assert list(shown) == ["source", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]
         assert shown["follow_imports"] is True and shown["imports_loader"] is None
         query_only = {"initBindings", "custom_functions", "custom_aggregate_functions"}
         assert set(shown) - {"follow_imports", "imports_loader"} == set(StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()) - query_only
@@ -346,45 +346,45 @@ def _normalised(text: str, base: str | None = None) -> str:
 class TestText:
     def test_the_normalised_text_reads_back_as_an_equal_rule_set(self):
         rules = StarRuleSet(f"BASE <{EX}>\n" + P + "DATA { ex:a ex:parent ex:b . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y FILTER(?x != ?y) }")
-        again = StarRuleSet(_normalised(rules.text))
-        assert again == rules and again.data and _normalised(again.text) == _normalised(rules.text)
+        again = StarRuleSet(_normalised(rules.source))
+        assert again == rules and again.data and _normalised(again.source) == _normalised(rules.source)
 
     def test_a_triple_term_in_data_survives_the_round_trip(self):
         rules = StarRuleSet(P + "DATA { ex:a ex:says <<( ex:b ex:p 1 )>> . }\nRULE { ?x ex:anc ?y } WHERE { ?x ex:parent ?y }")
-        assert StarRuleSet(_normalised(rules.text)) == rules
+        assert StarRuleSet(_normalised(rules.source)) == rules
 
     def test_imports_survive_the_round_trip(self):
         rules = StarRuleSet(WITH_IMPORT)
-        again = StarRuleSet(_normalised(rules.text))
+        again = StarRuleSet(_normalised(rules.source))
         assert again == rules and again.imports == [ox.NamedNode(LIB)]
 
     def test_a_relative_iri_is_written_absolute(self):
         rules = StarRuleSet("RULE { ?x <p> ?y } WHERE { ?x <q> ?y }", base=EX)
-        assert StarRuleSet(_normalised(rules.text, EX)) == rules
+        assert StarRuleSet(_normalised(rules.source, EX)) == rules
 
     def test_a_rule_set_made_by_hand_has_text(self):
         made = StarRuleSet._of(StarRuleSet(ANC).rules, prefixes={"ex": EX})
-        assert StarRuleSet(made.text) == made and made.text.startswith("PREFIX ex:")
+        assert StarRuleSet(made.source) == made and made.source.startswith("PREFIX ex:")
 
     def test_a_rule_set_decoded_from_its_tree_has_the_rules_as_text(self):
         graph, root = srl._ruleset_to_tree(StarRuleSet(ANC))
         decoded = srl._tree_to_ruleset(graph, root)
-        assert decoded.to_dict()["text"] == decoded.text and StarRuleSet(decoded.text) == decoded
+        assert decoded.to_dict()["source"] == decoded.source and StarRuleSet(decoded.source) == decoded
 
     def test_text_is_the_text_as_given(self):
         given = f"# a comment\nBASE <{EX}>\n" + P + "RULE { ?x <anc> ?y } WHERE { ?x ex:parent ?y }"
         rules = StarRuleSet(given)
-        assert rules.text == given and _normalised(given) != given
+        assert rules.source == given and _normalised(given) != given
         assert StarRuleSet(_normalised(given)) == rules
-        assert rules.copy().text == given and rules.copy(ANC).text == ANC
-        assert rules.to_dict()["text"] == given
+        assert rules.copy().source == given and rules.copy(ANC).source == ANC
+        assert rules.to_dict()["source"] == given
 
     def test_text_and_base_are_read_only(self):
         rules = StarRuleSet(ANC, base=EX)
-        for name in ("text", "base"):
+        for name in ("source", "base"):
             with pytest.raises(AttributeError, match="copy"):
                 setattr(rules, name, "x")
-        assert rules.base == EX and "anc" in rules.text and rules.text == ANC
+        assert rules.base == EX and "anc" in rules.source and rules.source == ANC
 
     def test_copy_with_new_text_derives_what_the_new_text_says(self):
         rules = StarRuleSet(ANC)
@@ -446,7 +446,7 @@ class TestCopy:
         mine = StarEntailment(ENTAILMENT.RDFS)
         rules = StarRuleSet(ANC, base=EX, prefixes=ns, entailment=mine)
         same = rules.copy()
-        assert same == rules and same.text == rules.text == ANC
+        assert same == rules and same.source == rules.source == ANC
         assert (same.base, dict(same.prefixes), same.entailment) == (EX, ns, mine)
         changed = rules.copy(base="http://other/", prefixes={"o": "http://o/"}, entailment=None)
         assert (changed.base, dict(changed.prefixes), changed.entailment.regimes) == ("http://other/", {"o": "http://o/", "ex": EX}, frozenset())

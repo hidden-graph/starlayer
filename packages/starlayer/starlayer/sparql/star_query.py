@@ -40,7 +40,7 @@ from starlayer.sparql.prefix_resolution import explicit_map, held_prefixes, reso
 
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("prefixes", "initBindings", "entailment", "custom_functions", "custom_aggregate_functions")
-_READ_ONLY = ("text", "base", "is_update", "found_prefixes")
+_READ_ONLY = ("source", "base", "is_update", "found_prefixes")
 #: the parameters update text cannot take: an update has no entailment
 _NOT_FOR_UPDATE = ("entailment",)
 
@@ -75,7 +75,7 @@ def _check_setting(name: str, value: Any, is_update: bool) -> None:
 
 
 @has_help(groups=("Read", "Query and infer", "Settings", "As data"),
-          default_groups={"text": "Read", "is_update": "Read", "standard_query": "Read", "query": "Query and infer", "update": "Query and infer", "check": "Query and infer",
+          default_groups={"source": "Read", "is_update": "Read", "standard_query": "Read", "query": "Query and infer", "update": "Query and infer", "check": "Query and infer",
                           "found_prefixes": "Settings", "copy": "Settings"})
 @showable
 class StarQuery:
@@ -85,7 +85,7 @@ class StarQuery:
 
     ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
 
-    The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`text`, :attr:`base` and :attr:`is_update`
+    The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`source`, :attr:`base` and :attr:`is_update`
     are read-only, and a different text is a new object, made by :meth:`copy`. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (a function is only named there, so it is given back as a keyword). ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are
     checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
     misspelt attribute does not pass silently.
@@ -98,7 +98,7 @@ class StarQuery:
 
     def __init__(
         self,
-        text: str,
+        source: str,
         *,
         base: str | None = None,
         prefixes: StarPrefixSet | Mapping[str, Any] | None = None,
@@ -109,11 +109,11 @@ class StarQuery:
         _resolved: Mapping[str, str] | None = None,
         _form: str | None = None,
     ) -> None:
-        """Parse and prepare ``text`` once; bind every other
+        """Parse and prepare ``source`` once; bind every other
         ``StarGraph.query()`` option alongside it.
 
         Args:
-            text: The SPARQL query or update text (SPARQL 1.2, including RDF 1.2 triple-term/annotation syntax; an update may
+            source: The SPARQL query or update text (SPARQL 1.2, including RDF 1.2 triple-term/annotation syntax; an update may
                 hold several operations separated by ``;``).
             base: Optional base IRI, passed through to query preparation.
             prefixes: Namespace bindings for the query, bound once here rather than repeated on every :meth:`query` call (a per-call
@@ -142,11 +142,11 @@ class StarQuery:
                 syntax check is skipped, because StarLayer's parser does not
                 yet know a custom aggregate and rejects its GROUP BY use.
         """
-        object.__setattr__(self, "_text", text)
+        object.__setattr__(self, "_text", source)
         object.__setattr__(self, "_base", base)
         from .parse_sparql import parse_sparql, parse_sparql_update, sparql_form
 
-        object.__setattr__(self, "_is_update", (_form or sparql_form(text, base, {})) == "update")  # ``_form``: a graph's update() says the text is an update, so text with nothing after its prologue is an update with no operation
+        object.__setattr__(self, "_is_update", (_form or sparql_form(source, base, {})) == "update")  # ``_form``: a graph's update() says the text is an update, so text with nothing after its prologue is an update with no operation
         given = dict(
             prefixes=prefixes,
             initBindings=initBindings,
@@ -170,8 +170,8 @@ class StarQuery:
         if parser is None:
             from .parse_sparql import prologue_prefixes
 
-            declared.update(prologue_prefixes(text, base))
-            used.update(scanned_used_prefixes(text))
+            declared.update(prologue_prefixes(source, base))
+            used.update(scanned_used_prefixes(source))
             run = None
         else:
             def run(source: str, base_iri: str | None, known: dict[str, str]) -> Any:
@@ -181,7 +181,7 @@ class StarQuery:
 
         # the prefixes held are not looked up; a shared set is read as it is now
         graph_found: dict[str, str] = {}
-        resolved = resolve_prefixes(run, text, base, held_prefixes(prefixes, {}), carried=_resolved, graph=None, parameter="prefixes", graph_found=graph_found, defer_missing=True)
+        resolved = resolve_prefixes(run, source, base, held_prefixes(prefixes, {}), carried=_resolved, graph=None, parameter="prefixes", graph_found=graph_found, defer_missing=True)
         object.__setattr__(self, "_resolved", resolved)
         object.__setattr__(self, "_text_prefixes", declared)
         object.__setattr__(self, "_text_used", tuple(used))
@@ -211,7 +211,7 @@ class StarQuery:
         object.__setattr__(self, name, value)
 
     @property
-    def text(self) -> str:
+    def source(self) -> str:
         """The SPARQL text as given."""
         return self._text
 
@@ -220,8 +220,8 @@ class StarQuery:
         """The base IRI as given, or ``None``."""
         return self._base
 
-    def copy(self, text: str | None = None, **changes: Any) -> StarQuery:
-        """A new, separately checked ``StarQuery`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
+    def copy(self, source: str | None = None, **changes: Any) -> StarQuery:
+        """A new, separately checked ``StarQuery`` with the same parameters but ``source`` and ``changes`` applied: the way to a different text,
         which an object never takes by assignment. The mappings are copied shallowly, so the copy and the original do not share them; the
         bound graph and the entailment object are shared by reference, as they are held by reference anyway. Text of the other form is
         allowed (query to update and back), but a parameter the new text cannot take, an ``entailment`` carried to update
@@ -229,19 +229,19 @@ class StarQuery:
         names = self.SETTINGS
         unknown = sorted(set(changes) - set(names))
         if unknown:
-            raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")
+            raise TypeError(f"StarQuery has no parameter {unknown[0]!r}; the parameters are {['source', *names]!r}")
         values = {"base": self._base, **{name: getattr(self, name) for name in SETTABLE}, **changes}
         if "prefixes" not in changes and not self._prefixes.readonly:
             values["prefixes"] = self._prefixes.to_dict()  # the copy gets its own set; a shared one is held as it is
         for name in ("initBindings", "custom_functions", "custom_aggregate_functions"):
             if isinstance(values[name], Mapping):
                 values[name] = dict(values[name])
-        return StarQuery(self._text if text is None else text, **values, _resolved=self._resolved)
+        return StarQuery(self._text if source is None else source, **values, _resolved=self._resolved)
 
     __copy__ = copy
 
     def __eq__(self, other: object) -> bool:
-        """Equal by value, as a ``StarRuleSet`` is: the same ``text``, ``base``, ``prefixes`` (as a mapping), ``initBindings``, ``entailment`` (equal objects) and
+        """Equal by value, as a ``StarRuleSet`` is: the same ``source``, ``base``, ``prefixes`` (as a mapping), ``initBindings``, ``entailment`` (equal objects) and
         custom functions (the same functions). The object is unhashable, since it is mutable."""
         if not isinstance(other, StarQuery):
             return NotImplemented
@@ -320,7 +320,7 @@ class StarQuery:
             return {"type": kind, "quads" if "Dataset" in kind else "triples": len(bound)}
 
         return {
-            "text": self._text,
+            "source": self._text,
             "base": self._base,
             "prefixes": self._prefixes.to_dict(),
             "initBindings": None if self.initBindings is None else {str(k): plain(v, terms) for k, v in self.initBindings.items()},
@@ -339,10 +339,10 @@ class StarQuery:
         from starlayer.graph.entailment.star_entailment import StarEntailment
 
         data = from_data.mapping(cls, data)
-        from_data.keys(cls, data, ("text", *cls.SETTINGS))
+        from_data.keys(cls, data, ("source", *cls.SETTINGS))
         from_data.keywords(cls, objects)
-        if "text" not in data:
-            raise from_data.error(cls, "the dict has no 'text'", "text")
+        if "source" not in data:
+            raise from_data.error(cls, "the dict has no 'source'", "source")
         values: dict[str, Any] = {"base": data.get("base"), "prefixes": data.get("prefixes")}
         if data.get("initBindings") is not None:
             values["initBindings"] = {name: from_data.term(value) for name, value in data["initBindings"].items()}
@@ -354,7 +354,7 @@ class StarQuery:
         for name in ("custom_functions", "custom_aggregate_functions"):
             if data.get(name) is not None and name not in objects:
                 raise from_data.needs_object(cls, name, "functions, shown by name", name)
-        return cls(data["text"], **{**values, **objects})
+        return cls(data["source"], **{**values, **objects})
 
     @classmethod
     def from_json(cls, text: str, **objects: Any) -> StarQuery:

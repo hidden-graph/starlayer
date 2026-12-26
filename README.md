@@ -56,7 +56,7 @@ ex:PersonShape a sh:NodeShape ;
   sh:property [ sh:path ex:age ; sh:datatype xsd:integer ] .
 """, format="turtle")
 
-result = StarShacl(shacl_graph=shapes).validate(data_graph=data)
+result = StarShacl(source=shapes).validate(data_graph=data)
 print(result.conforms)             # False: "thirty" is not an integer
 ```
 

@@ -362,7 +362,7 @@ class TestPublishedFiles:
             format="turtle",
         )
         shapes = starontology.get_ontology_graph("skos_shacl")
-        result = StarShacl(shacl_graph=shapes).validate(
+        result = StarShacl(source=shapes).validate(
             data_graph=data,
             meta_shacl=False,
             data_graph_iri="http://example.org/graphs/mydata",

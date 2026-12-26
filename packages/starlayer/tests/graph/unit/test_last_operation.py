@@ -56,7 +56,7 @@ def test_a_graph_call_records_on_the_graph_only(recording):
     g.query(sq)
     assert g.last_operation.method == "query" and sq.last_operation is None
     shown = g.last_operation.to_dict()
-    assert shown["method"] == "StarQuery.query" and shown["settings"]["text"] == sq.text  # the processor object's method and settings
+    assert shown["method"] == "StarQuery.query" and shown["settings"]["source"] == sq.source  # the processor object's method and settings
     assert shown["target"]["type"] == "StarGraph" and shown["target"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]  # the graph and what it holds
     assert set(shown) == {"method", "settings", "target"}
 
@@ -67,7 +67,7 @@ def test_a_processor_call_records_on_the_processor_only_and_has_the_same_shape(r
     sq.query(g)
     assert sq.last_operation.method == "query" and g.last_operation is None
     shown = sq.last_operation.to_dict()
-    assert shown["method"] == "StarQuery.query" and shown["settings"]["text"] == sq.text
+    assert shown["method"] == "StarQuery.query" and shown["settings"]["source"] == sq.source
     assert shown["settings"]["entailment"] == [ENTAILMENT.RDFS.value]  # a StarQuery shows a regime shorthand as the list of regimes
     assert shown["target"]["type"] == "StarGraph" and shown["target"]["triples"] == len(g)
 

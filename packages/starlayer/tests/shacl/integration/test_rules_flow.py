@@ -21,7 +21,7 @@ def test_apply_rules_adds_inferred_triple() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rules_infer_target_class.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     result = validator.apply_shacl_rules(data_graph=data)
 
     # apply_rules() never mutates the caller's own data_graph - result.inferred_graph
@@ -42,7 +42,7 @@ def test_apply_rules_preserves_existing_triple_terms() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rules_infer_target_node.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     result = validator.apply_shacl_rules(data_graph=data)
 
     # The base triple-term triple is untouched in the caller's own graph,

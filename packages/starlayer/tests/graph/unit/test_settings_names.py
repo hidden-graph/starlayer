@@ -79,4 +79,4 @@ def test_the_private_duplicates_are_gone():
     assert not hasattr(se, "SETTINGS") and StarEntailment.SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
     assert StarQuery.SETTINGS[0] == "base" and StarRuleSet.SETTINGS[0] == "base"
     assert {"imports_loader", "follow_imports", "entailment", "prefixes"} == set(StarGraph.SETTINGS) == set(StarDataset.SETTINGS)
-    assert {"shacl_graph", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", "abort_on_first", "per"} <= set(StarShacl.SETTINGS)
+    assert {"source", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", "abort_on_first", "per"} <= set(StarShacl.SETTINGS)

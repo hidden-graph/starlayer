@@ -627,7 +627,7 @@ class StarShacl:
     ``starlayer.shacl.extract_subgraph()``.
 
     ``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()``
-    wrote; the shapes graph, the scoring graph and any other setting that is not plain data are given back as keywords named as the setting (``StarShacl.from_dict(d, shacl_graph=shapes)``).
+    wrote; the shapes graph, the scoring graph and any other setting that is not plain data are given back as keywords named as the setting (``StarShacl.from_dict(d, source=shapes)``).
 
     ``check()`` says whether the shapes graph holds together (its imports resolve, the meta-SHACL check passes when ``meta_shacl`` is set, the shapes compile) and returns the
     problems as a ``QueryCheck``, as ``StarQuery.check()`` does for a query, without validating any data.
@@ -655,7 +655,7 @@ class StarShacl:
     that run alone: it never changes the object. The entailed copy of the data is kept by the object per store and per set of regimes, so every
     class and call given the same object (``query()``, ``StarRuleSet``, another processor) shares it, and it stays until the data is written to.
 
-    **A bad shapes graph is refused when the processor is built.** With a ``shacl_graph``, the constructor reads and compiles the
+    **A bad shapes graph is refused when the processor is built.** With a ``source``, the constructor reads and compiles the
     shapes (every ``ShapeError`` that reading them can raise, constraint parameters included) and, with ``meta_shacl=True``, runs the
     meta-SHACL check (``ShapeError`` of kind ``"meta"``); ``validate()`` reuses the compiled plan and the check's result. See ``__init__`` for what
     is still found only at evaluation time, for ``owl:imports``, and for a shapes graph that changes afterwards. A processor with no
@@ -683,11 +683,11 @@ class StarShacl:
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
     last_operation: Any = None
     #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
-    SETTINGS = ("shacl_graph", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", *_OPTION_DEFAULTS)
+    SETTINGS = ("source", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", *_OPTION_DEFAULTS)
 
     def __init__(
         self,
-        shacl_graph: Any | None = None,
+        source: Any | None = None,
         *,
         scoring_graph: Any | None = None,
         implemented: Iterable[Any] | None = EVERY_WIDGET,
@@ -730,7 +730,7 @@ class StarShacl:
     ) -> None:
         """Bind the shapes graph, and the scoring graph, the entailment and every option, for the calls of this processor.
 
-        Every keyword after ``shacl_graph`` is a setting of the processor (see the class docstring for which call uses which). ``None`` means not set
+        Every keyword after ``source`` is a setting of the processor (see the class docstring for which call uses which). ``None`` means not set
         (the built-in default applies). ``entailment`` is a ``StarEntailment`` or the shorthand for one (a regime IRI or an iterable of them); the
         ontology graph, the ``OWL-Direct`` ``engine`` and ``timeout`` and the ontology's ``imports_loader`` / ``follow_imports`` are its settings, so
         two classes that should share one entailed copy are given the one object. A bad regime is refused here. ``imports_loader`` and
@@ -741,7 +741,7 @@ class StarShacl:
         Every graph is optional. A foreign graph is converted to an Oxigraph-backed one, and the conversion is run once here so
         that a graph that cannot be bound fails at construction.
 
-        **A bad shapes graph fails here, not at the first ``validate()``.** With a ``shacl_graph``, the shapes are read and
+        **A bad shapes graph fails here, not at the first ``validate()``.** With a ``source``, the shapes are read and
         compiled once at construction (the compiled plan is kept and ``validate()`` reuses it): every ``ShapeError`` from reading
         the shapes is raised by the constructor (a node shape with ``sh:path``, a ``sh:property`` value without ``sh:path``, a
         removed SHACL-AF construct, a malformed list, regex or flag, a constraint parameter of the wrong kind such as
@@ -751,12 +751,12 @@ class StarShacl:
         not raise here (a loader assigned later is used), the shapes are then read at the first ``validate()``.
         What is still found only when a focus node reaches it: node expressions (``sh:values``, ``sh:expression``, target
         expressions), the text of SPARQL queries, the validators of SPARQL-based components, and anything that depends on the
-        data. ``shacl_graph`` set later is checked at the assignment; a shapes graph the caller edits in place is read again
-        at the next ``validate()`` (so an error it introduces comes from there). A processor with no ``shacl_graph`` is not
+        data. ``source`` set later is checked at the assignment; a shapes graph the caller edits in place is read again
+        at the next ``validate()`` (so an error it introduces comes from there). A processor with no ``source`` is not
         checked.
         """
         self._sources: dict[str, Any] = {
-            "shacl_graph": shacl_graph,
+            "source": source,
             "scoring_graph": scoring_graph,
         }
         for bound_name in self._sources:  # fail at construction, not at first use, for a graph that cannot be bound
@@ -803,7 +803,7 @@ class StarShacl:
         if unknown:
             raise TypeError(f"StarShacl has no setting {unknown[0]!r}; the settings are {list(names)!r}")
         values: dict[str, Any] = {
-            "shacl_graph": self._sources["shacl_graph"],
+            "source": self._sources["source"],
             "scoring_graph": self._sources["scoring_graph"],
             "implemented": self._implemented,
             "entailment": self._entailment,
@@ -812,7 +812,7 @@ class StarShacl:
             **self._options,
         }
         values.update(changes)
-        shapes = values.pop("shacl_graph")
+        shapes = values.pop("source")
         return StarShacl(shapes, **values)
 
     __copy__ = copy
@@ -823,7 +823,7 @@ class StarShacl:
         pickled processor, which loads its own copy of the graphs, is not. Unhashable, since the settings can be assigned."""
         if not isinstance(other, StarShacl):
             return NotImplemented
-        return (self._sources["shacl_graph"] is other._sources["shacl_graph"] and self._sources["scoring_graph"] is other._sources["scoring_graph"]
+        return (self._sources["source"] is other._sources["source"] and self._sources["scoring_graph"] is other._sources["scoring_graph"]
                 and self._implemented == other._implemented and self._entailment == other._entailment and self._imports_loader == other._imports_loader
                 and self._follow_imports == other._follow_imports and self._options == other._options)
 
@@ -835,7 +835,7 @@ class StarShacl:
         or a locally defined loader subclass; a processor that holds one is unpicklable."""
         values = {"scoring_graph": self._sources["scoring_graph"], "implemented": self._implemented, "entailment": self._entailment,
                   "imports_loader": self._imports_loader, "follow_imports": self._follow_imports, **self._options}
-        return (_rebuild_shacl, (self._sources["shacl_graph"], values))
+        return (_rebuild_shacl, (self._sources["source"], values))
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment object
@@ -876,7 +876,7 @@ class StarShacl:
         """The processor ``to_dict()`` described. The shapes graph and the scoring graph (``to_dict()`` shows their sizes), ``meta_shapes_extra``, ``specification_graph``,
         ``write_graph`` and ``placement`` (shown by size or name), an ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an
         ``imports_loader`` that is not a plain ``StarLoader`` are not plain data: when the dict says one was set, pass it as the keyword named as the setting
-        (``shacl_graph=shapes``), else ``FormatError`` kind ``"settings"`` names it. An unknown key is the same error; a value of the wrong type is the constructor's
+        (``source=shapes``), else ``FormatError`` kind ``"settings"`` names it. An unknown key is the same error; a value of the wrong type is the constructor's
         error. The processor reads and checks its shapes as a constructor does."""
         from starlayer.graph import from_data
         from starlayer.graph.entailment.star_entailment import StarEntailment
@@ -887,7 +887,7 @@ class StarShacl:
         from_data.keywords(cls, objects)
         values: dict[str, Any] = {}
         graphs = data.get("graphs") or {}
-        for name in ("shacl_graph", "scoring_graph"):
+        for name in ("source", "scoring_graph"):
             if graphs.get(name) is not None and name not in objects:
                 raise from_data.needs_object(cls, name, f"a graph of {graphs[name]} triples")
         if data.get("entailment") is not None and "entailment" not in objects:
@@ -916,7 +916,7 @@ class StarShacl:
             elif name in cls._IRI_OPTIONS:
                 value = from_data.iris(value)
             values[name] = value
-        shapes = objects.pop("shacl_graph", None)
+        shapes = objects.pop("source", None)
         return cls(shapes, **{**values, **objects})
 
     @classmethod
@@ -928,7 +928,7 @@ class StarShacl:
 
     def __repr__(self) -> str:
         changed = [name for name, value in self._options.items() if value is not _OPTION_DEFAULTS[name] and value != _OPTION_DEFAULTS[name]]
-        shown = ["shacl_graph"] if self._sources["shacl_graph"] is not None else []
+        shown = ["source"] if self._sources["source"] is not None else []
         shown += ["scoring_graph"] if self._sources["scoring_graph"] is not None else []
         if self._entailment.regimes or self._entailment.ont_graph is not None:
             shown.append("entailment")
@@ -988,7 +988,7 @@ class StarShacl:
         with whatever else holds it: ``entailment.clear_cache()`` drops them. Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
 
-        clear_cached_imports(self.shacl_graph)
+        clear_cached_imports(self.source)
         self._checked = _adapter.CheckedShapes()  # the plan was compiled over the shapes as they were resolved
         return self
 
@@ -998,7 +998,7 @@ class StarShacl:
 
         The processor's ``imports_loader`` / ``follow_imports`` decide the imports. Unsatisfied ``owl:imports`` with no loader skip the check (a call may still
         bring a loader): the shapes are read at the first ``validate()``."""
-        shapes = self.shacl_graph
+        shapes = self.source
         self._checked = _adapter.CheckedShapes()
         if shapes is None:
             return
@@ -1038,7 +1038,7 @@ class StarShacl:
         from starlayer.shacl.engine.imports import resolve_imports
         from starlayer.sparql.check import QueryCheck, QueryProblem
 
-        shapes = self.shacl_graph
+        shapes = self.source
         if shapes is None:
             return QueryCheck(None, ())
 
@@ -1080,19 +1080,19 @@ class StarShacl:
 
     @property
     @documented(group="Settings")
-    def shacl_graph(self) -> Any | None:
+    def source(self) -> Any | None:
         """The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``)."""
-        return self._bound("shacl_graph")
+        return self._bound("source")
 
-    @shacl_graph.setter
-    def shacl_graph(self, value: Any | None) -> None:
+    @source.setter
+    def source(self, value: Any | None) -> None:
         """Rebind the shapes graph, checked as at construction; a graph that fails leaves the processor as it was."""
-        previous, previous_checked = self._sources["shacl_graph"], self._checked
-        self._sources["shacl_graph"] = value
+        previous, previous_checked = self._sources["source"], self._checked
+        self._sources["source"] = value
         try:
             self._check_shapes_graph()
         except Exception:
-            self._sources["shacl_graph"], self._checked = previous, previous_checked
+            self._sources["source"], self._checked = previous, previous_checked
             raise
 
     @property
@@ -1110,16 +1110,16 @@ class StarShacl:
         """The bound shapes graph, or the module of it named by the ``shapes_graph_resource`` option (a ``sh:ShapesGraph`` node)."""
         shapes_graph_resource = self._options["shapes_graph_resource"] if use_resource else None
         if shapes_graph_resource is None:
-            return self.shacl_graph
-        if self.shacl_graph is None:
+            return self.source
+        if self.source is None:
             raise ValueError(
                 "shapes_graph_resource= needs a bound shapes graph to extract from - construct with "
-                "StarShacl(shacl_graph=...)."
+                "StarShacl(source=...)."
             )
         extracted = self.extract_shapes_graph(shapes_graph_resource)
         if extracted is None:
             raise ValueError(
-                f"{shapes_graph_resource!r} is not typed `a sh:ShapesGraph` in this processor's own bound shacl_graph - "
+                f"{shapes_graph_resource!r} is not typed `a sh:ShapesGraph` in this processor's own bound source - "
                 "extract_shapes_graph() returned None."
             )
         return _drop_nonmember_property_shape_refs(extracted)
@@ -1234,7 +1234,7 @@ class StarShacl:
         o = self._options
         return _adapter.validate(
             data_graph=data_graph,
-            shacl_graph=self.shacl_graph,
+            shacl_graph=self.source,
             entailment=self._entailment,
             mode=o["mode"],
             options={**self._set_options(_VALIDATE_OVERRIDES), "imports_loader": self._imports_loader, "follow_imports": self._follow_imports},
@@ -1345,7 +1345,7 @@ class StarShacl:
 
         shapes_graph = self._resolve_shacl_graph()
         if shapes_graph is None:
-            raise ValueError("select_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
+            raise ValueError("select_widgets() needs a shapes graph, and this processor has no source bound.")
         if (focus_node is not None or value_node is not None) and data_graph is None:
             raise ValueError("select_widgets() needs a data_graph when a focus_node or a value_node is given.")
         return select_widgets(
@@ -1407,7 +1407,7 @@ class StarShacl:
 
         shapes_graph = self._resolve_shacl_graph()
         if shapes_graph is None:
-            raise ValueError("explain_widgets() needs a shapes graph, and this processor has no shacl_graph bound.")
+            raise ValueError("explain_widgets() needs a shapes graph, and this processor has no source bound.")
         if value_node is not None and data_graph is None:
             raise ValueError("explain_widgets() needs a data_graph when a value_node is given.")
         return explain_widgets(
@@ -1434,7 +1434,7 @@ class StarShacl:
         shacl_graph_input = self._resolve_shacl_graph()
         if shacl_graph_input is None:
             raise ValueError(
-                "close_shape() needs a bound shapes graph - construct with StarShacl(shacl_graph=...)."
+                "close_shape() needs a bound shapes graph - construct with StarShacl(source=...)."
             )
         return _adapter.close_shape(shacl_graph_input, shape, imports_loader=self._imports_loader, follow_imports=self._follow_imports)
 
@@ -1446,11 +1446,11 @@ class StarShacl:
         With ``include_referenced=True`` the extract also holds every shape the members reference, so it can be validated on its
         own; without it, the extract is exactly the module's members, and a ``sh:property`` link to a property shape left behind is
         dangling."""
-        if self.shacl_graph is None:
+        if self.source is None:
             raise ValueError(
-                "extract_shapes_graph() needs a bound shapes graph - construct with StarShacl(shacl_graph=...)."
+                "extract_shapes_graph() needs a bound shapes graph - construct with StarShacl(source=...)."
             )
-        return _adapter.extract_shapes_graph(self.shacl_graph, shapes_graph_iri, include_referenced=include_referenced)
+        return _adapter.extract_shapes_graph(self.source, shapes_graph_iri, include_referenced=include_referenced)
 
 
 def _install_option_properties() -> None:
@@ -1462,7 +1462,7 @@ def _install_option_properties() -> None:
         def setter(self: StarShacl, value: Any, _name: str = name) -> None:
             before = self._options[_name]
             self._options[_name] = _check_option(_name, value)
-            if _name in ("meta_shacl", "meta_shapes_extra") and getattr(self, "_built", False) and self.shacl_graph is not None and self._options[_name] != before:
+            if _name in ("meta_shacl", "meta_shapes_extra") and getattr(self, "_built", False) and self.source is not None and self._options[_name] != before:
                 try:
                     self._check_shapes_graph()  # the meta check and the compiled plan follow the setting
                 except Exception:

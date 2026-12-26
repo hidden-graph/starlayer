@@ -38,7 +38,7 @@ def test_global_rule_runs_once_against_whole_graph() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
     assert (EX.Caren, EX.friend, EX.Bob) in result.inferred_graph
     assert (EX.Debbie, EX.friend, EX.Caren) in result.inferred_graph
@@ -104,7 +104,7 @@ def test_global_rule_deactivated_produces_nothing() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
     assert (EX.Caren, EX.friend, EX.Bob) not in result.inferred_graph
 
@@ -145,7 +145,7 @@ def test_shape_attached_rule_still_works_alongside_a_global_one() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
     assert (EX.Bob, EX.reverseFriend, EX.Alice) in result.inferred_graph
 

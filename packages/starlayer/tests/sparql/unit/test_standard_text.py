@@ -73,9 +73,9 @@ def test_declared_but_unused_prefixes_are_left_out():
 
 def test_standard_query_changes_nothing(restore_defaults):
     query, data = _query_object(QUERY)
-    before = (dict(query.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), query.text, dict(query.prefixes))
+    before = (dict(query.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), query.source, dict(query.prefixes))
     query.standard_query()
-    after = (dict(query.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), query.text, dict(query.prefixes))
+    after = (dict(query.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), query.source, dict(query.prefixes))
     assert before == after
 
 
@@ -106,14 +106,14 @@ def test_standard_ruleset_is_idempotent(restore_defaults):
 
 def test_standard_ruleset_changes_nothing(restore_defaults):
     rules, data = _ruleset_object()
-    before = (dict(rules.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), rules.text)
+    before = (dict(rules.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), rules.source)
     rules.standard_ruleset()
-    assert before == (dict(rules.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), rules.text)
+    assert before == (dict(rules.prefixes), dict(data.prefixes), dict(DEFAULT_PREFIX_SET), len(data), rules.source)
 
 
 def test_standard_ruleset_leaves_out_prefixes_the_object_holds_but_the_text_never_names(restore_defaults):
     rules, _ = _ruleset_object()
-    copied = rules.copy(text=f"PREFIX ex: <{EX}> RULE ex:r {{ ?s ex:q ?o }} WHERE {{ ?s ex:p ?o }}")
+    copied = rules.copy(source=f"PREFIX ex: <{EX}> RULE ex:r {{ ?s ex:q ?o }} WHERE {{ ?s ex:p ?o }}")
     standard = copied.standard_ruleset()
     assert "foaf" not in standard and "dflt" not in standard
     assert StarRuleSet(standard).rules == copied.rules

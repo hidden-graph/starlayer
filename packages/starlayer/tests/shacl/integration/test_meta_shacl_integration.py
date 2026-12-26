@@ -35,7 +35,7 @@ def test_meta_shacl_rejects_ill_formed_shapes_graph() -> None:
     data, shapes = _ill_formed_case()
 
     with pytest.raises(Exception) as exc_info:  # a bad shapes graph is refused when the processor is built
-        StarShacl(shacl_graph=shapes, meta_shacl=True)
+        StarShacl(source=shapes, meta_shacl=True)
 
     message = str(exc_info.value)
     assert "metashacl" in message.lower() or "meta-shacl" in message.lower()
@@ -46,6 +46,6 @@ def test_meta_shacl_override_false_skips_preflight_but_still_errors_on_bad_shape
     data, shapes = _ill_formed_case()
 
     with pytest.raises(ShapeError) as exc_info:  # ... by the plan step when there is no preflight
-        StarShacl(shacl_graph=shapes)
+        StarShacl(source=shapes)
 
     assert exc_info.value.kind == "compile"

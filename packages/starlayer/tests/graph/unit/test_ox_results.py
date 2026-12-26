@@ -86,7 +86,7 @@ def test_validate_inplace_keeps_the_callers_graph():
 def test_schema_validate_and_validate_each():
     from starlayer.shacl import StarShacl
 
-    schema = StarShacl(shacl_graph=_ox(SHAPES))
+    schema = StarShacl(source=_ox(SHAPES))
     assert_ox(schema.validate(data_graph=_ox(DATA)).report_graph)
     assert all(isinstance(r.report_graph, StarGraph) for r in schema.validate_each(dataset_of([_ox(DATA)])).values())
 
@@ -96,7 +96,7 @@ def test_apply_rules_inferred_and_report_graphs(cls):
     from starlayer.shacl import StarShacl, apply_shacl_rules
 
     for result in (
-        StarShacl(shacl_graph=_ox(RULES)).apply_shacl_rules(data_graph=_ox(DATA, cls)),
+        StarShacl(source=_ox(RULES)).apply_shacl_rules(data_graph=_ox(DATA, cls)),
         apply_shacl_rules(_ox(DATA, cls), shacl_graph=_ox(RULES)),
     ):
         assert_ox(result.inferred_graph)
@@ -112,7 +112,7 @@ def test_evaluate_and_close_shape():
 
     shapes = _ox(SHAPES)
     assert_ox(evaluate(_ox(DATA), shapes))
-    schema = StarShacl(shacl_graph=shapes)
+    schema = StarShacl(source=shapes)
     assert_ox(schema.evaluate(_ox(DATA)))
     assert_ox(schema.close_shape(ox.NamedNode("http://example.org/PersonShape")))
     assert_ox(evaluate(_ox(DATA), _ox(SHAPES)), max_prefixes=40)

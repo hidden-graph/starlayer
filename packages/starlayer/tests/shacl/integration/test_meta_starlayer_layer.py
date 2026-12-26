@@ -117,7 +117,7 @@ def test_a_constraint_in_a_users_own_shapes_graph_can_call_them():
         SELECT $this ?problem WHERE { $this ex:re ?re . BIND(<https://github.com/hidden-graph/starlayer/ns/shacl#regexProblem>(?re) AS ?problem) FILTER(BOUND(?problem)) }""" ] .
         ''' + EX_PREFIX)
     data = graph('ex:a a ex:C ; ex:re "(" . ex:b a ex:C ; ex:re "a+" .')
-    result = StarShacl(shacl_graph=shapes).validate(data_graph=data)
+    result = StarShacl(source=shapes).validate(data_graph=data)
     assert not result.conforms
     focus = set(result.report_graph.objects(None, ox.NamedNode(SH + "focusNode")))
     assert focus == {ox.NamedNode("http://example.org/a")}
@@ -184,14 +184,14 @@ def test_rdf_rdfs_and_owl_are_not_known_without_a_declaration_and_the_engine_agr
         (line,) = query_problems(body)
         assert f"undeclared prefix '{prefix.split(':')[0]}'" in line
         with pytest.raises(ShapeError, match="undeclared prefix"):
-            StarShacl(shacl_graph=graph(body)).validate(data_graph=graph("ex:a a ex:C ."))
+            StarShacl(source=graph(body)).validate(data_graph=graph("ex:a a ex:C ."))
 
 
 def test_rdf_type_with_a_declaration_passes_the_check_and_runs():
     body = ('ex:P sh:declare [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] .\n'
             'ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:sparql [ sh:prefixes ex:P ; sh:select "SELECT $this WHERE { $this rdf:type ?o FILTER(false) }" ] .')
     assert query_problems(body) == []
-    assert StarShacl(shacl_graph=graph(body)).validate(data_graph=graph("ex:a a ex:C .")).conforms
+    assert StarShacl(source=graph(body)).validate(data_graph=graph("ex:a a ex:C .")).conforms
 
 
 # --- what the engine refuses in the queries it runs, and the number of arguments of an expression ----------------------------------
@@ -206,7 +206,7 @@ def engine_text(body: str) -> str | None:
     """What the engine raises (a ShapeError, or an ExecutionError for a rule) for the shapes graph, or None when it accepts it."""
     shapes = Graph().parse(data=HEAD + body, format="turtle")
     try:
-        StarShacl(shacl_graph=shapes, rules=True).validate(data_graph=graph(DATA))
+        StarShacl(source=shapes, rules=True).validate(data_graph=graph(DATA))
     except (ShapeError, ExecutionError) as error:
         return str(error)
     return None

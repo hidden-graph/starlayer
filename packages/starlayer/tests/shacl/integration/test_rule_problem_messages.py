@@ -169,7 +169,7 @@ def test_a_processor_with_meta_shacl_rejects_a_sparql_only_defect_at_creation():
     from starlayer.shacl import StarShacl
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match="sh:select value is not valid SPARQL"):
-        StarShacl(shacl_graph=shapes_of('ex:C sh:select "SELECT WHERE {{{" .'), meta_shacl=True)
+        StarShacl(source=shapes_of('ex:C sh:select "SELECT WHERE {{{" .'), meta_shacl=True)
 
 
 def test_validate_with_meta_shacl_reports_the_sparql_defects_with_the_other_problems():

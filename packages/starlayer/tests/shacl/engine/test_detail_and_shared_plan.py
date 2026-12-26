@@ -100,7 +100,7 @@ def test_module_validate_each_builds_one_plan(plan_builds) -> None:
 
 
 def test_schema_validate_each_builds_one_plan(plan_builds) -> None:
-    schema = StarShacl(shacl_graph=g(SHAPES))
+    schema = StarShacl(source=g(SHAPES))
     out = schema.validate_each(dataset_of(_batch()))
     assert [out[name_of(i)].conforms for i in range(3)] == [False, True, False]
     assert len(plan_builds) == 1

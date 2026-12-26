@@ -49,7 +49,7 @@ STRUCTURAL = {
 @pytest.mark.parametrize("name", sorted(STRUCTURAL))
 def test_structural_shape_errors_come_from_the_constructor(name: str) -> None:
     with pytest.raises(ShapeError):
-        StarShacl(shacl_graph=g(STRUCTURAL[name]))
+        StarShacl(source=g(STRUCTURAL[name]))
 
 
 # --- (b) constraint parameters, checked with no focus node anywhere -------------------------------------------------------
@@ -86,28 +86,28 @@ def test_constraint_parameter_errors_come_from_the_constructor(name: str) -> Non
     parameters, expected = BAD_PARAMETERS[name]
     shapes = g(f"ex:S a sh:NodeShape ; sh:targetClass ex:NoInstances ; {parameters} .")
     with pytest.raises(ShapeError, match=expected):
-        StarShacl(shacl_graph=shapes)
+        StarShacl(source=shapes)
 
 
 def test_a_bad_parameter_on_a_shape_reached_only_through_a_property_or_a_reference_is_found() -> None:
     nested = g('ex:S a sh:NodeShape ; sh:targetClass ex:Never ; sh:property [ sh:path ex:p ; sh:node ex:Other ] . ex:Other sh:minCount "a" .')
     with pytest.raises(ShapeError, match="minCount"):
-        StarShacl(shacl_graph=nested)
+        StarShacl(source=nested)
     property_level = g('ex:S a sh:NodeShape ; sh:targetClass ex:Never ; sh:property [ sh:path ex:p ; sh:maxCount "a" ] .')
     with pytest.raises(ShapeError, match="maxCount"):
-        StarShacl(shacl_graph=property_level)
+        StarShacl(source=property_level)
 
 
 def test_a_deactivated_shape_or_constraint_is_not_checked_as_validation_never_reaches_it() -> None:
     off = g('ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:deactivated true ; sh:minCount "a" .')
-    assert StarShacl(shacl_graph=off).validate(g(DATA)).conforms
+    assert StarShacl(source=off).validate(g(DATA)).conforms
     annotated = g(
         'ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:minCount "a" . '
         "<< ex:S sh:minCount \"a\" >> sh:deactivated true ."
     )
     # a reifier written with RDF 1.2 triple-term syntax is the deactivation form; if the parser form differs the shape is simply bad
     try:
-        StarShacl(shacl_graph=annotated)
+        StarShacl(source=annotated)
     except ShapeError:
         pytest.skip("reifier syntax not accepted by this parser build")
 
@@ -123,17 +123,17 @@ META_BAD = {
 @pytest.mark.parametrize("name", sorted(META_BAD))
 def test_meta_shacl_at_construction_raises_from_the_constructor(name: str) -> None:
     shapes = g(META_BAD[name])
-    StarShacl(shacl_graph=shapes)  # builds without the meta check
+    StarShacl(source=shapes)  # builds without the meta check
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        StarShacl(shacl_graph=shapes, meta_shacl=True)
+        StarShacl(source=shapes, meta_shacl=True)
 
 
 def test_meta_shacl_runs_before_the_compile_so_a_malformed_graph_gets_the_meta_report() -> None:
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:minCount 1 ] .")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        StarShacl(shacl_graph=shapes, meta_shacl=True)
+        StarShacl(source=shapes, meta_shacl=True)
     with pytest.raises(ShapeError):
-        StarShacl(shacl_graph=shapes)
+        StarShacl(source=shapes)
 
 
 # --- (d) validate() reuses what the constructor did ----------------------------------------------------------------------
@@ -146,7 +146,7 @@ def test_validate_reuses_the_compiled_plan(monkeypatch: pytest.MonkeyPatch) -> N
     built = []
     original_init = Plan.__post_init__
     monkeypatch.setattr(Plan, "__post_init__", lambda self: built.append(self) or original_init(self))
-    processor = StarShacl(shacl_graph=g(VALID))
+    processor = StarShacl(source=g(VALID))
     assert len(compiled) == 1 and len(built) == 1
     data = g(DATA)
     assert processor.validate(data).conforms
@@ -155,7 +155,7 @@ def test_validate_reuses_the_compiled_plan(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_validate_each_reuses_the_compiled_plan(monkeypatch: pytest.MonkeyPatch) -> None:
-    processor = StarShacl(shacl_graph=g(VALID))
+    processor = StarShacl(source=g(VALID))
     built = []
     original_init = Plan.__post_init__
     monkeypatch.setattr(Plan, "__post_init__", lambda self: built.append(self) or original_init(self))
@@ -168,7 +168,7 @@ def test_the_meta_check_runs_once_for_construction_and_later_calls(monkeypatch: 
     calls = []
     original = _adapter._meta_preflight
     monkeypatch.setattr(_adapter, "_meta_preflight", lambda *a, **k: calls.append(a) or original(*a, **k))
-    processor = StarShacl(shacl_graph=g(VALID), meta_shacl=True)
+    processor = StarShacl(source=g(VALID), meta_shacl=True)
     assert len(calls) == 1
     data = g(DATA)
     processor.validate(data)
@@ -182,8 +182,8 @@ def test_the_meta_check_runs_once_for_construction_and_later_calls(monkeypatch: 
 
 def test_a_shapes_graph_edited_after_construction_is_read_again_at_validate() -> None:
     shapes = g(VALID)
-    processor = StarShacl(shacl_graph=shapes)
-    with_meta = StarShacl(shacl_graph=shapes, meta_shacl=True)
+    processor = StarShacl(source=shapes)
+    with_meta = StarShacl(source=shapes, meta_shacl=True)
     data = g(DATA)
     assert processor.validate(data).conforms and with_meta.validate(data).conforms
     # the edit is seen (not the cached plan): a bad parameter now fails at the call
@@ -198,19 +198,19 @@ def test_a_shapes_graph_edited_after_construction_is_read_again_at_validate() ->
 
 
 def test_assigning_a_bad_shapes_graph_is_checked_and_leaves_the_processor_unchanged() -> None:
-    processor = StarShacl(shacl_graph=g(VALID))
+    processor = StarShacl(source=g(VALID))
     with pytest.raises(ShapeError):
-        processor.shacl_graph = g(STRUCTURAL["node shape with sh:path"])
+        processor.source = g(STRUCTURAL["node shape with sh:path"])
     assert processor.validate(g(DATA)).conforms  # still the first shapes graph
-    processor.shacl_graph = g(VALID)
-    processor.shacl_graph = None
+    processor.source = g(VALID)
+    processor.source = None
 
 
 # --- (e) per-call meta_shacl on a processor built without it ---------------------------------------------------------------
 
 
 def test_per_call_meta_shacl_runs_at_that_call_and_is_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
-    ok = StarShacl(shacl_graph=g(VALID))
+    ok = StarShacl(source=g(VALID))
     calls = []
     original = _adapter._meta_preflight
     monkeypatch.setattr(_adapter, "_meta_preflight", lambda *a, **k: calls.append(a) or original(*a, **k))
@@ -221,7 +221,7 @@ def test_per_call_meta_shacl_runs_at_that_call_and_is_remembered(monkeypatch: py
     ok.meta_shacl = True
     ok.validate(g(DATA))
     assert len(calls) == 1
-    bad = StarShacl(shacl_graph=g(META_BAD["two datatypes"]))
+    bad = StarShacl(source=g(META_BAD["two datatypes"]))
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
         bad.meta_shacl = True
         bad.validate(g(DATA))
@@ -238,7 +238,7 @@ IMPORTED_SHAPES = "<http://example.org/imported> a owl:Ontology . ex:T a sh:Node
 
 
 def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> None:
-    processor = StarShacl(shacl_graph=g(IMPORTING))
+    processor = StarShacl(source=g(IMPORTING))
     with pytest.raises(ExecutionError, match="owl:imports"):
         processor.validate(g(DATA))
     loaded = []
@@ -257,29 +257,29 @@ def test_unresolved_imports_do_not_raise_at_construction_but_at_validate() -> No
 def test_with_a_constructor_loader_the_resolved_graph_is_checked() -> None:
     broken_import = g("<http://example.org/imported> a owl:Ontology . ex:T a sh:NodeShape ; sh:path ex:p .")
     with pytest.raises(ShapeError):
-        StarShacl(shacl_graph=g(IMPORTING), imports_loader=as_test_loader(lambda iri: broken_import))
+        StarShacl(source=g(IMPORTING), imports_loader=as_test_loader(lambda iri: broken_import))
     with pytest.raises(ShapeError):  # a shape is bad whether or not the imports are ignored
-        StarShacl(shacl_graph=g(IMPORTING + " ex:U a sh:NodeShape ; sh:path ex:p ."), follow_imports=False)
-    ok = StarShacl(shacl_graph=g(IMPORTING), imports_loader=as_test_loader(lambda iri: g(IMPORTED_SHAPES)))
+        StarShacl(source=g(IMPORTING + " ex:U a sh:NodeShape ; sh:path ex:p ."), follow_imports=False)
+    ok = StarShacl(source=g(IMPORTING), imports_loader=as_test_loader(lambda iri: g(IMPORTED_SHAPES)))
     assert ok.validate(g(DATA)).conforms is not None
-    assert StarShacl(shacl_graph=g(IMPORTING), follow_imports=False).validate(g(DATA)).conforms
+    assert StarShacl(source=g(IMPORTING), follow_imports=False).validate(g(DATA)).conforms
 
 
 # --- (g) a valid graph behaves as before, (h) no shapes graph ------------------------------------------------------------
 
 
 def test_a_valid_shapes_graph_constructs_and_validates_as_before() -> None:
-    processor = StarShacl(shacl_graph=g(VALID), meta_shacl=True)
+    processor = StarShacl(source=g(VALID), meta_shacl=True)
     assert processor.validate(g(DATA)).conforms
     failing = g(PREFIXES + "ex:a a ex:C .")
     report = processor.validate(failing)
     assert not report.conforms
-    assert report.conforms == StarShacl(shacl_graph=g(VALID)).validate(failing).conforms
+    assert report.conforms == StarShacl(source=g(VALID)).validate(failing).conforms
 
 
 def test_a_processor_with_no_shapes_graph_is_fine() -> None:
     processor = StarShacl()
-    assert processor.shacl_graph is None
-    processor.shacl_graph = g(VALID)
+    assert processor.source is None
+    processor.source = g(VALID)
     assert processor.validate(g(DATA)).conforms
     StarShacl(meta_shacl=True)

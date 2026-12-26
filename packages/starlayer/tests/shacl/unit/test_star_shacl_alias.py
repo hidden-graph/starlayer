@@ -58,5 +58,5 @@ def test_validate_through_the_new_name():
     )
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:a a ex:P . ex:b a ex:P ; ex:name 'b' .", format="turtle")
-    result = StarShacl(shacl_graph=shapes).validate(data)
+    result = StarShacl(source=shapes).validate(data)
     assert result.conforms is False

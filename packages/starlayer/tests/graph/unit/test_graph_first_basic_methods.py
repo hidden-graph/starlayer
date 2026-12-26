@@ -45,7 +45,7 @@ def target(request):
 def test_query_both_ways(target):
     q = StarQuery(f"PREFIX ex: <{EX}> SELECT ?x WHERE {{ ?x a ex:Animal }} ORDER BY ?x")
     assert [r.x.value for r in target().query(q)] == [r.x.value for r in q.query(target())]
-    assert [r.x.value for r in target().query(q.text)] == [r.x.value for r in q.query(target())]  # text is StarQuery(text) with its defaults
+    assert [r.x.value for r in target().query(q.source)] == [r.x.value for r in q.query(target())]  # text is StarQuery(text) with its defaults
 
 
 def test_update_both_ways(target):

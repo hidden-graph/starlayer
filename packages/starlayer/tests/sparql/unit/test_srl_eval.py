@@ -386,7 +386,7 @@ class TestInferSchemaParameter:
         from starlayer.shacl import StarShacl
 
         base, ruleset = self._base_and_ruleset()
-        schema_obj = StarShacl(shacl_graph=self._shapes())
+        schema_obj = StarShacl(source=self._shapes())
         result = ruleset.apply_srl_rules(base, shapes=schema_obj)
         assert result.validation.conforms is True
 

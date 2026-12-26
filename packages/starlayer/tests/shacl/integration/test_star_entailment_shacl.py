@@ -256,7 +256,7 @@ def subjects_of(graph) -> set:
 
 
 def shacl_rules(ent, shapes=FEATURE_RULE, data_graph=None):
-    return StarShacl(shacl_graph=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
+    return StarShacl(source=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
 
 
 def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():

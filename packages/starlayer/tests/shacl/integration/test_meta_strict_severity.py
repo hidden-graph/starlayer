@@ -37,7 +37,7 @@ def meta_answer(name: str) -> bool:
 
 def processor_answer(name: str, **options) -> bool:
     try:
-        StarShacl(shacl_graph=shapes(name), meta_shacl=True, follow_imports=False, **options)
+        StarShacl(source=shapes(name), meta_shacl=True, follow_imports=False, **options)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return False

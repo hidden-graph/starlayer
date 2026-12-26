@@ -328,7 +328,7 @@ class TestPrefixLinesOfTheText:
     def test_copy_keeps_the_binding_and_a_new_text_adds_only_what_the_set_lacks(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
         assert obj.copy().prefixes == {"ex": OTHER}
-        other = obj.copy(text=_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "))
+        other = obj.copy(source=_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "))
         assert other.prefixes == {"ex": OTHER, "ez": EX}
 
     @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
@@ -357,7 +357,7 @@ class TestPrefixLinesOfTheText:
 
         rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
         made = StarRuleSet._of(rules.rules, prefixes={"ex": EX})
-        assert made.prefixes == {"ex": EX} and StarRuleSet(made.text) == made
+        assert made.prefixes == {"ex": EX} and StarRuleSet(made.source) == made
         graph, root = srl._ruleset_to_tree(rules)
         assert srl._tree_to_ruleset(graph, root).prefixes == {"ex": EX}  # the tree holds the declarations (2026-12-19)
 

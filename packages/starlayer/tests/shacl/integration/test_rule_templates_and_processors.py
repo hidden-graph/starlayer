@@ -29,7 +29,7 @@ def _graph(turtle: str) -> StarGraph:
 
 
 def _apply(shapes: str, data: str, **kwargs):
-    return StarShacl(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
+    return StarShacl(source=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
 
 
 SYMMETRIC = """
@@ -141,7 +141,7 @@ class TestTemplates:
         shapes = _graph(SYMMETRIC + "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule ex:R . ex:R a ex:SymmetricPropertyRule ; ex:property ex:knows .")
         before = set(shapes)
 
-        StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=_graph("ex:a ex:knows ex:b ."))
+        StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=_graph("ex:a ex:knows ex:b ."))
 
         assert set(shapes) == before
 
@@ -211,7 +211,7 @@ class TestRuleProcessor:
         shapes = self.RULE + " ex:Set a sh:RuleSet ; sh:hasRule ex:R ; sh:ruleProcessor ex:Engine . ex:G a sh:ShapesGraph ; sh:entailment ex:Set ."
 
         with raises_kind("unsupported", match="sh:ruleProcessor"):
-            StarShacl(shacl_graph=_graph(shapes)).validate(data_graph=_graph("ex:n ex:m true ."))
+            StarShacl(source=_graph(shapes)).validate(data_graph=_graph("ex:n ex:m true ."))
 
 
 def test_a_rule_processor_does_not_stop_the_shapes_from_being_checked_or_validated() -> None:
@@ -229,7 +229,7 @@ def test_a_rule_processor_does_not_stop_the_shapes_from_being_checked_or_validat
     )
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:x a ex:T .", format="turtle")
-    processor = StarShacl(shacl_graph=shapes)
+    processor = StarShacl(source=shapes)
     processor.rules = False
     processor.meta_shacl = True
     assert processor.validate(data_graph=data).conforms

@@ -67,7 +67,7 @@ class TestTextLinesGoIntoTheSetByTheRule:
         obj.prefixes = {"ez": THIRD}
         assert obj.prefixes == {"ez": THIRD, "ex": EX}
         assert obj.copy().prefixes == {"ez": THIRD, "ex": EX}
-        assert obj.copy(text=_text(make, f"PREFIX ex: <{OTHER}> PREFIX ey: <{EX}> ")).prefixes == {"ez": THIRD, "ex": EX, "ey": EX}
+        assert obj.copy(source=_text(make, f"PREFIX ex: <{OTHER}> PREFIX ey: <{EX}> ")).prefixes == {"ez": THIRD, "ex": EX, "ey": EX}
 
     def test_update_text_follows_it_too(self):
         q = StarQuery(f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> " + UPDATE, prefixes={"ex": OTHER})

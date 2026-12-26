@@ -54,14 +54,14 @@ def _data() -> StarGraph:
 
 class TestValidateRespectsShEntailment:
     def test_without_sh_entailment_alice_is_not_targeted(self) -> None:
-        result = StarShacl(shacl_graph=_shapes(), meta_shacl=False).validate(data_graph=_data())
+        result = StarShacl(source=_shapes(), meta_shacl=False).validate(data_graph=_data())
         assert result.conforms is True
 
     def test_with_sh_entailment_alice_becomes_a_target_and_violates(self) -> None:
         shapes = _shapes()
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.RDFS))
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
+        result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=_data())
 
         assert result.conforms is False
         assert "ex:alice" in result.report_text or "alice" in result.report_text
@@ -78,7 +78,7 @@ class TestValidateRespectsShEntailment:
         data = _data()
         before = set(data)
 
-        StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+        StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
 
         assert set(data) == before
         assert (EX.alice, RDF.type, EX.Employee) not in data
@@ -88,7 +88,7 @@ class TestValidateRespectsShEntailment:
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.D))
 
         with pytest.raises(ExecutionError, match="Unsupported entailment regime") as info:
-            StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=_data())
+            StarShacl(source=shapes, meta_shacl=False).validate(data_graph=_data())
         assert (info.value.kind, info.value.context) == ("unsupported", "entailment regime")
 
 
@@ -124,7 +124,7 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
         )
         data = _data()
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
         assert (EX.alice, RDF.type, EX.Employee) not in result.inferred_graph
         assert any(result.inferred_graph.triples((EX.alice, EX.flagged, None)))
@@ -163,11 +163,11 @@ class TestGlobalRuleOutputIsChecked:
             format="turtle",
         )
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
+        result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
         assert (EX.bob, RDF.type, EX.HasFriend) in result.inferred_graph
-        assert StarShacl(shacl_graph=shapes, meta_shacl=False, rules=True).validate(data_graph=data).conforms is False
-        assert StarShacl(shacl_graph=shapes, meta_shacl=False, rules=False).validate(data_graph=data).conforms is True
+        assert StarShacl(source=shapes, meta_shacl=False, rules=True).validate(data_graph=data).conforms is False
+        assert StarShacl(source=shapes, meta_shacl=False, rules=False).validate(data_graph=data).conforms is True
 
 
 class TestTargetNodesRespectsEntailment:
@@ -225,6 +225,6 @@ class TestTargetNodesRespectsEntailment:
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:worksAt ex:Acme .", format="turtle")
 
-        schema = StarShacl(shacl_graph=_shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+        schema = StarShacl(source=_shapes(), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         nodes = schema.target_nodes(data_graph=data, shape=EX.EmployeeShape)
         assert nodes == (to_engine(EX.alice),)

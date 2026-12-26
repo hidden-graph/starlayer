@@ -82,7 +82,7 @@ def test_node_expression_path_carries_triple_term_value() -> None:
     shapes = StarGraph()
     shapes.parse(data=PATH_SHAPE, format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -101,7 +101,7 @@ def test_node_expression_union_carries_mixed_values() -> None:
     shapes = StarGraph()
     shapes.parse(data=UNION_SHAPE, format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -120,7 +120,7 @@ def test_node_expression_intersection_carries_triple_term_value() -> None:
     shapes = StarGraph()
     shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -145,7 +145,7 @@ def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
     shapes = StarGraph()
     shapes.parse(data=INTERSECTION_SHAPE, format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -162,7 +162,7 @@ def test_node_expression_shacl_function_carries_triple_term_value() -> None:
     shapes = StarGraph()
     shapes.parse(data=FUNCTION_SHAPE, format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 

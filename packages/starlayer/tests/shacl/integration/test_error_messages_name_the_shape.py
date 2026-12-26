@@ -21,21 +21,21 @@ DATA = "ex:a a ex:T ."
 def test_a_constraint_value_names_the_property_shape_and_the_constraint():
     shapes = _graph('ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property [ sh:path ex:p ; sh:minCount "many" ] .')
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=shapes)
+        StarShacl(source=shapes)
     assert str(exc.value).startswith("the property shape of http://example.org/S for http://example.org/p: sh:minCount needs exactly one")
 
 
 def test_unparsable_sparql_names_the_shape_it_is_in():
     shapes = _graph('ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:sparql [ sh:select "SELECT WHERE {{{" ] .')
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=shapes).validate(data_graph=_graph(DATA))
+        StarShacl(source=shapes).validate(data_graph=_graph(DATA))
     assert str(exc.value).startswith("http://example.org/S: SPARQL query does not parse")
 
 
 def test_a_malformed_node_expression_names_where_it_sits():
     shapes = _graph('ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property [ sh:path ex:p ; sh:values [ shnex:noSuchOperator ex:x ] ] .')
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=shapes).validate(data_graph=_graph(DATA))
+        StarShacl(source=shapes).validate(data_graph=_graph(DATA))
     text = str(exc.value)
     assert text.startswith("the sh:values of the property shape of http://example.org/S for http://example.org/p: a node expression needs exactly one")
     assert "BlankNode" not in text
@@ -44,7 +44,7 @@ def test_a_malformed_node_expression_names_where_it_sits():
 def test_a_failing_rule_names_the_shape_that_holds_it():
     shapes = _graph('ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:rule [ a sh:SPARQLRule ; sh:construct "CONSTRUCT {{{ " ] .')
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=_graph(DATA))
+        StarShacl(source=shapes).apply_shacl_rules(data_graph=_graph(DATA))
     assert str(exc.value).startswith("the sh:rule of http://example.org/S: SPARQL rule failed")
     assert "BlankNode" not in str(exc.value)
 

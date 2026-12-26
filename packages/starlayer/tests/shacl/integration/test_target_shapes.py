@@ -73,7 +73,7 @@ def test_it_is_the_reverse_of_target_nodes(graphs, name):
 
 def test_the_method_uses_the_bound_graphs_and_settings(graphs):
     shapes, data = graphs
-    processor = StarShacl(shacl_graph=shapes)
+    processor = StarShacl(source=shapes)
     assert processor.target_shapes(node=EX.alice, data_graph=data) == target_shapes(data_graph=data, shacl_graph=shapes, node=EX.alice)
     other = _graph("ex:dave a ex:Person .")
     assert EX.PersonShape in processor.target_shapes(node=EX.dave, data_graph=other)
@@ -81,4 +81,4 @@ def test_the_method_uses_the_bound_graphs_and_settings(graphs):
 
 def test_the_method_needs_a_data_graph():
     with pytest.raises(TypeError, match="data_graph"):
-        StarShacl(shacl_graph=_graph(SHAPES)).target_shapes(node=EX.alice)
+        StarShacl(source=_graph(SHAPES)).target_shapes(node=EX.alice)

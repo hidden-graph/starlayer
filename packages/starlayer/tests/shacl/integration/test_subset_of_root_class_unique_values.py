@@ -28,7 +28,7 @@ def test_subset_of_conforms_when_value_is_among_comparison_path_values() -> None
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -48,7 +48,7 @@ def test_subset_of_violates_when_value_is_not_among_comparison_path_values() -> 
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -85,7 +85,7 @@ def test_subset_of_conforms_with_compound_sequence_path_comparison() -> None:
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -118,7 +118,7 @@ def test_subset_of_violates_with_compound_sequence_path_comparison() -> None:
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -143,7 +143,7 @@ def test_root_class_conforms_for_self_and_transitive_subclass() -> None:
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -168,7 +168,7 @@ def test_root_class_violates_for_unrelated_class() -> None:
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -195,7 +195,7 @@ def test_unique_values_for_flags_only_duplicates_among_target_nodes() -> None:
         format="turtle",
     )
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 

@@ -211,9 +211,9 @@ def test_star_query_rule_set_and_processor_read_the_held_entailment():
         ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .""",
         format="turtle",
     )
-    assert StarShacl(shacl_graph=shapes).validate(data_graph=sub).conforms  # ex:a ex:q is entailed by what the graph holds
-    assert StarShacl(shacl_graph=shapes, entailment=RDFS).validate(data_graph=sub).conforms
-    assert not StarShacl(shacl_graph=shapes).validate(data_graph=_plain(sub)).conforms
+    assert StarShacl(source=shapes).validate(data_graph=sub).conforms  # ex:a ex:q is entailed by what the graph holds
+    assert StarShacl(source=shapes, entailment=RDFS).validate(data_graph=sub).conforms
+    assert not StarShacl(source=shapes).validate(data_graph=_plain(sub)).conforms
 
 
 def test_the_held_copy_is_built_once_and_shared_by_every_caller(builds):

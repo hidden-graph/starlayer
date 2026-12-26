@@ -43,7 +43,7 @@ def test_metadata_only_predicates_do_not_interfere_with_validation() -> None:
     shapes = StarGraph()
     shapes.parse(data=_shapes_with_metadata_only_annotations(), format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert "ex:bob" in result.report_text
     assert "ex:alice" not in result.report_text.split("Focus Node:")[-1]
@@ -59,7 +59,7 @@ def test_metadata_only_predicates_do_not_break_meta_shacl_preflight() -> None:
     shapes = StarGraph()
     shapes.parse(data=_shapes_with_metadata_only_annotations(), format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=True).validate(data_graph=data)
     assert result.conforms is True
 
 
@@ -98,7 +98,7 @@ def test_conforms_to_shapes_graph_does_not_interfere_with_validation() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=True).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=True).validate(data_graph=data)
     assert result.conforms is False
     assert "ex:bob" in result.report_text
     assert "ex:alice" not in result.report_text.split("Focus Node:")[-1]
@@ -130,7 +130,7 @@ def test_metadata_only_predicates_do_not_interfere_with_rule_application() -> No
           ] .
     """, format="turtle")
 
-    result = StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
-    assert StarShacl(shacl_graph=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
+    result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
+    assert StarShacl(source=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
     derived = list(result.inferred_graph.triples((EX.alice, EX.hasParent, None)))
     assert [tuple(t for t in tr) for tr in derived] == [(EX.alice, EX.hasParent, EX.carol)]

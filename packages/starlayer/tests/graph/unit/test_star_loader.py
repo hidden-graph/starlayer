@@ -453,8 +453,8 @@ def test_the_ontology_and_the_shapes_graph_stop_at_max_depth(tmp_path):
     shapes = StarGraph()
     shapes.parse(data=P + "ex:s owl:imports <http://example.org/lib/c1> .", format="turtle")
     with pytest.raises(ExecutionError, match="max_depth=2"):
-        StarShacl(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=2))
-    assert StarShacl(shacl_graph=shapes, imports_loader=StarLoader(base=base, max_depth=4)).validate(data_graph=data).conforms
+        StarShacl(source=shapes, imports_loader=StarLoader(base=base, max_depth=2))
+    assert StarShacl(source=shapes, imports_loader=StarLoader(base=base, max_depth=4)).validate(data_graph=data).conforms
 
 
 def test_rule_set_imports_stop_at_max_depth(tmp_path):

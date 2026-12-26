@@ -20,7 +20,7 @@ def _g(ttl: str) -> Graph:
 
 def _focus(data: str, method: bool) -> set:
     d, s = _g(data), _g(SHAPES)
-    result = StarShacl(shacl_graph=s, meta_shacl=False).validate(data_graph=d) if method else validate(d, s, meta_shacl=False)
+    result = StarShacl(source=s, meta_shacl=False).validate(data_graph=d) if method else validate(d, s, meta_shacl=False)
     return set(result.report_graph.objects(None, SH.focusNode)), result.conforms
 
 
@@ -49,6 +49,6 @@ def test_iris_and_literals_are_both_candidates(method):
 
 def test_target_nodes_agrees_with_validate():
     d, s = _g("ex:a ex:q 5 ."), _g(SHAPES)
-    schema = StarShacl(shacl_graph=s)
+    schema = StarShacl(source=s)
     shape = next(s.subjects(SH.targetWhere, None))
     assert lit(5) in set(schema.target_nodes(data_graph=d, shape=shape))

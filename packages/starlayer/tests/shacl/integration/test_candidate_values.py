@@ -148,8 +148,8 @@ def test_an_rdflib_graph_is_refused():
 def test_the_method_form_matches_the_function_and_uses_the_constructor_default():
     shapes = g(SHAPES + "ex:Dog rdfs:subClassOf ex:Animal .")
     data = g(DATA.replace("ex:Dog rdfs:subClassOf ex:Animal .", ""))
-    assert StarShacl(shacl_graph=shapes).candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data)
-    on = StarShacl(shacl_graph=shapes, subclass_of_in_shapes_graph=True)
+    assert StarShacl(source=shapes).candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data)
+    on = StarShacl(source=shapes, subclass_of_in_shapes_graph=True)
     assert on.candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data, subclass_of_in_shapes_graph=True)
     assert EX.Rex in on.candidate_values(EX.PetShape, data_graph=data).values
     on.subclass_of_in_shapes_graph = False

@@ -35,7 +35,7 @@ class TestStarDatasetDefaultUnion:
         data = _dataset_with_named_graph(_PERSON_DATA)
         shapes = _dataset_with_named_graph(_PERSON_SHAPE)
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(
+        result = StarShacl(source=shapes, meta_shacl=False).validate(
             data_graph=data
         )
 
@@ -49,7 +49,7 @@ class TestStarDatasetDefaultUnion:
         shapes = StarDataset(default_union=True)
         shapes.graph(EX.g1).parse(data=_PERSON_SHAPE, format="turtle")
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(
+        result = StarShacl(source=shapes, meta_shacl=False).validate(
             data_graph=data
         )
 
@@ -73,7 +73,7 @@ class TestStarDatasetDefaultUnion:
             format="turtle",
         )
 
-        result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(
+        result = StarShacl(source=shapes, meta_shacl=False).validate(
             data_graph=data
         )
 
@@ -121,7 +121,7 @@ class TestOntGraphDatasetAutoUnion:
             format="turtle",
         )
 
-        result = StarShacl(shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont), meta_shacl=False).validate(
+        result = StarShacl(source=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont), meta_shacl=False).validate(
             data_graph=data,
         )
 

@@ -677,7 +677,7 @@ def get_resource_iri(name: str) -> Any:
     `prof:isProfileOf` subject), not merely some other identity for "the same" file:
 
     >>> shapes = starontology.get_ontology_graph("skos_shacl")
-    >>> result = StarShacl(shacl_graph=shapes).validate(
+    >>> result = StarShacl(source=shapes).validate(
     ...     data_graph=my_data,
     ...     data_graph_iri="http://example.org/graphs/mydata",
     ...     shapes_graph_resource=starontology.get_resource_iri("skos_shacl"),

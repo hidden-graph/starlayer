@@ -80,5 +80,5 @@ def test_graph_and_validator_work_together_through_the_single_import() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is True

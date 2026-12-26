@@ -453,7 +453,7 @@ _BOUND = object()
 
 #: the parameters that can be assigned after construction, each checked as the constructor checks it
 SETTABLE = ("prefixes", "entailment", "imports_loader", "follow_imports")
-_READ_ONLY = ("text", "base", "found_prefixes")
+_READ_ONLY = ("source", "base", "found_prefixes")
 
 
 def _check_setting(name: str, value: Any) -> None:
@@ -486,7 +486,7 @@ def _namespaces(*sources: Any) -> dict[str, str]:
 
 
 @has_help(groups=("Read", "Query and infer", "Imports", "Settings", "As data"),
-          default_groups={"text": "Read", "standard_ruleset": "Read", "apply_srl_rules": "Query and infer", "materialize": "Query and infer", "plan": "Query and infer",
+          default_groups={"source": "Read", "standard_ruleset": "Read", "apply_srl_rules": "Query and infer", "materialize": "Query and infer", "plan": "Query and infer",
                           "query": "Query and infer", "check": "Query and infer", "is_resolved": "Imports", "refresh_imports": "Imports", "found_prefixes": "Settings",
                           "copy": "Settings"})
 @showable
@@ -542,7 +542,7 @@ class StarRuleSet:
 
     def __init__(
         self,
-        text: str,
+        source: str,
         *,
         base: str | None = None,
         prefixes: StarPrefixSet | Mapping[str, Any] | None = None,
@@ -570,7 +570,7 @@ class StarRuleSet:
         and every run ignores them. The object stays bound as the default for the runs.
 
         Args:
-            text: The SRL rule-set text.
+            source: The SRL rule-set text.
             base: Base IRI for resolving relative IRIs, if any.
             prefixes: Namespace bindings for the text, held as a graph holds its prefixes (as for ``StarQuery``). A dict, pairs or ``None`` give the rule set a
                 ``StarPrefixSet`` of its own (internal, made from a copy, so the caller's dict is neither held nor changed), to which the text's own ``PREFIX``
@@ -603,10 +603,10 @@ class StarRuleSet:
         star_entailment.resolve(entailment)
         given = held_prefixes(prefixes, {})
         graph_found: dict[str, str] = {}
-        found = resolve_prefixes(parse_srl, text, base, given, carried=_resolved, graph=None, parameter="prefixes", graph_found=graph_found, defer_missing=True)
+        found = resolve_prefixes(parse_srl, source, base, given, carried=_resolved, graph=None, parameter="prefixes", graph_found=graph_found, defer_missing=True)
         # a prefix neither the text, ``prefixes``, ``_resolved`` nor the defaults give is looked up in the graph a run is given: the text is read with a
         # placeholder for it now, so every other error still raises here, and again (``_ready``) when the run's graph is known
-        parsed, deferred = parse_deferring_prefixes(lambda t, b, k: self._read(t, b, imports_loader, follow_imports, k), text, base, {**given.to_dict(), **found.to_dict()})
+        parsed, deferred = parse_deferring_prefixes(lambda t, b, k: self._read(t, b, imports_loader, follow_imports, k), source, base, {**given.to_dict(), **found.to_dict()})
         for name, value in (
             ("rules", parsed.rules),
             ("data", parsed.data),
@@ -616,7 +616,7 @@ class StarRuleSet:
             ("_prologue", parsed._prologue),
             ("_found", found),
             ("_base", base),
-            ("_given_text", text),
+            ("_given_text", source),
             ("_entailment", star_entailment.resolve(entailment)),
             ("_deferred", tuple(sorted(deferred))),
             ("imports_loader", imports_loader),
@@ -689,8 +689,8 @@ class StarRuleSet:
         return self._found.copy()
 
     @property
-    def text(self) -> str:
-        """The text exactly as it was given to the constructor or to ``copy(text=...)``, as ``StarQuery.text`` is. A rule set not made from text
+    def source(self) -> str:
+        """The text exactly as it was given to the constructor or to ``copy(source=...)``, as ``StarQuery.source`` is. A rule set not made from text
         (one built by ``StarRuleSet._of``, or decoded from an ``sqe:RuleSet`` tree) has none: the rules are written out from the parsed pieces
         instead, with this rule set's ``PREFIX`` declarations and prefixed names, no ``BASE`` (names are already absolute), no comments or layout,
         and the ``IMPORTS`` a loader already inlined as the rules they brought. That text reads back as an equal rule set."""
@@ -703,7 +703,7 @@ class StarRuleSet:
         written to any prefix set. Comments and layout are not kept; ``IMPORTS`` stay as the text writes them."""
         from .syntax_tree import _sparql_to_tree, tree_to_sparql
 
-        return tree_to_sparql(*_sparql_to_tree(self.text, None, None, self._base, self._in_force(), True))
+        return tree_to_sparql(*_sparql_to_tree(self.source, None, None, self._base, self._in_force(), True))
 
     def _generated_text(self) -> str:
         """The rules written out from the parsed pieces, for a rule set that was not made from text. The declarations it holds, and the prefixes looked up when it was created that its rules use, are written in it."""
@@ -711,21 +711,21 @@ class StarRuleSet:
 
         return srl.ruleset_to_text(self, self._in_force())
 
-    def copy(self, text: str | None = None, **changes: Any) -> StarRuleSet:
-        """A new, separately parsed ``StarRuleSet`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
+    def copy(self, source: str | None = None, **changes: Any) -> StarRuleSet:
+        """A new, separately parsed ``StarRuleSet`` with the same parameters but ``source`` and ``changes`` applied: the way to a different text,
         which an object never takes by assignment. ``base``, ``prefixes``, ``entailment``, ``imports_loader`` and ``follow_imports`` can be replaced by name. The ``prefixes``
         mapping is copied shallowly; the entailment object is shared by reference, as it is held by reference anyway.
         The prefixes found for the old text are carried over, so a copy resolves them as the original did; its imports are read again."""
         names = self.SETTINGS
         unknown = sorted(set(changes) - set(names))
         if unknown:
-            raise TypeError(f"StarRuleSet has no parameter {unknown[0]!r}; the parameters are {['text', *names]!r}")
+            raise TypeError(f"StarRuleSet has no parameter {unknown[0]!r}; the parameters are {['source', *names]!r}")
         values = {"base": self._base, **{name: getattr(self, name) for name in SETTABLE}, **changes}
         if "prefixes" not in changes and not self._prefixes.readonly:
             values["prefixes"] = self._prefixes.to_dict()  # the copy gets its own set; a shared one is held as it is
-        if text is None:
-            text = self.text
-        return StarRuleSet(text, **values, _resolved=self._in_force())
+        if source is None:
+            source = self.source
+        return StarRuleSet(source, **values, _resolved=self._in_force())
 
     __copy__ = copy
 
@@ -743,16 +743,16 @@ class StarRuleSet:
         rule sets have changed. The text is parsed again with this rule set's own ``imports_loader``, and the rules, ``DATA`` and ``imports`` of THIS object
         are replaced (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
         or has no loader, is left as it is. A ``Materialization`` that was already made keeps the rules it ran. Returns this object."""
-        if not self.follow_imports or self.imports_loader is None or not self.text:
+        if not self.follow_imports or self.imports_loader is None or not self.source:
             return self
-        parsed = self._read(self.text, self._base, self.imports_loader, self.follow_imports, self._in_force())
+        parsed = self._read(self.source, self._base, self.imports_loader, self.follow_imports, self._in_force())
         for name in ("rules", "data", "imports"):
             object.__setattr__(self, name, getattr(parsed, name))
         object.__setattr__(self, "_resolved_for", None)
         return self
 
     def __repr__(self) -> str:
-        text = " ".join(self.text.split())
+        text = " ".join(self.source.split())
         shown = repr(text if len(text) <= 60 else text[:60] + "...")
         count = f"{len(self.rules)} rule{'' if len(self.rules) == 1 else 's'}"
         names = ["base"] if self._base is not None else []
@@ -801,7 +801,7 @@ class StarRuleSet:
         last = getattr(self, "_resolved_for", None)
         if last is not None and last[0] == base:
             return last[1]
-        parsed = self._read(self.text, base, self.imports_loader, self.follow_imports, self._in_force())
+        parsed = self._read(self.source, base, self.imports_loader, self.follow_imports, self._in_force())
         resolved = self._copy(rules=parsed.rules, data=parsed.data, imports=parsed.imports, _resolved_for=None)
         object.__setattr__(self, "_resolved_for", (base, resolved))
         return resolved
@@ -822,7 +822,7 @@ class StarRuleSet:
 
         loader = self.imports_loader
         return {
-            "text": self.text,
+            "source": self.source,
             "base": self._base,
             "prefixes": self._prefixes.to_dict(),
             "entailment": self._entailment._show(terms),
@@ -840,10 +840,10 @@ class StarRuleSet:
         from starlayer.graph.star_loader import StarLoader
 
         data = from_data.mapping(cls, data)
-        from_data.keys(cls, data, ("text", *cls.SETTINGS))
+        from_data.keys(cls, data, ("source", *cls.SETTINGS))
         from_data.keywords(cls, objects)
-        if "text" not in data:
-            raise from_data.error(cls, "the dict has no 'text'", "text")
+        if "source" not in data:
+            raise from_data.error(cls, "the dict has no 'source'", "source")
         values: dict[str, Any] = {name: data[name] for name in ("base", "prefixes", "follow_imports") if name in data}
         if data.get("entailment") is not None and "entailment" not in objects:
             values["entailment"] = StarEntailment._read(data["entailment"], {}, "entailment")
@@ -854,7 +854,7 @@ class StarRuleSet:
             values["imports_loader"] = StarLoader.from_dict(loader)
         elif loader is not None and "imports_loader" not in objects:
             raise from_data.needs_object(cls, "imports_loader", f"a loader named {loader}")
-        return cls(data["text"], **{**values, **objects})
+        return cls(data["source"], **{**values, **objects})
 
     @classmethod
     def from_json(cls, text: str, **objects: Any) -> StarRuleSet:
@@ -872,13 +872,13 @@ class StarRuleSet:
         from .parse_srl import parse_srl
         from .prefix_resolution import resolve_prefixes
 
-        found = resolve_prefixes(parse_srl, self.text, self._base, self._in_force(), graph=data_graph, parameter="prefixes")
+        found = resolve_prefixes(parse_srl, self.source, self._base, self._in_force(), graph=data_graph, parameter="prefixes")
         key = tuple(sorted(found.to_dict().items()))
         last = getattr(self, "_ready_for", None)
         if last is not None and last[0] == key:
             return last[1]
         known = {**self._in_force(), **found.to_dict()}
-        parsed = self._read(self.text, self._base, self.imports_loader, self.follow_imports, known)
+        parsed = self._read(self.source, self._base, self.imports_loader, self.follow_imports, known)
         merged = self._found.copy()
         for name, namespace in found.to_dict().items():
             merged[name] = namespace
@@ -1048,7 +1048,7 @@ class StarRuleSet:
             shapes: A ``starlayer.shacl.StarShacl`` instance, or a
                 bare SHACL shapes graph, to validate the inferred result
                 against. A bare shapes graph is wrapped in a throwaway
-                ``StarShacl(shacl_graph=shapes)`` first; an already-
+                ``StarShacl(source=shapes)`` first; an already-
                 constructed ``StarShacl`` is used as-is, so its own
                 bound ``entailment`` object is honored too.
                 ``None`` (default) skips validation entirely.
@@ -1092,7 +1092,7 @@ class StarRuleSet:
         from starlayer.shacl import StarShacl
         from starlayer.shacl.results import CheckedInferenceResult
 
-        processor = shapes if isinstance(shapes, StarShacl) else StarShacl(shacl_graph=shapes)
+        processor = shapes if isinstance(shapes, StarShacl) else StarShacl(source=shapes)
         # the evaluation graph (base plus inferred): validating the inferred
         # triples alone reported violations for constraints the base graph satisfies (GitHub issue #96)
         # (a StarGraph with no prefixes of its own, so the report does not carry an old graph's 29 default prefixes)

@@ -15,7 +15,7 @@ def test_sparql_constraint_conforms_when_triple_term_present() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -29,7 +29,7 @@ def test_sparql_constraint_violates_when_triple_term_absent() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_says_triple_term.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -78,7 +78,7 @@ def test_sparql_constraint_own_severity_overrides_shape_severity() -> None:
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is False
     severities = {o for _, _, o in result.report_graph.triples((None, SH.resultSeverity, None))}
@@ -124,7 +124,7 @@ def test_sparql_constraint_resolves_prefix_via_its_sh_prefixes_declare() -> None
         format="turtle",
     )
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
 
     assert result.conforms is False
     assert SH.SPARQLConstraintComponent in {
@@ -151,7 +151,7 @@ def test_sparql_constraint_binds_value_per_property_value_node() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -172,7 +172,7 @@ def test_sparql_constraint_binds_value_conforms_when_all_predicates_match() -> N
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_value_predicate.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -191,7 +191,7 @@ def test_sparql_constraint_conforms_with_nested_multi_pattern_join() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -206,7 +206,7 @@ def test_sparql_constraint_violates_with_nested_multi_pattern_join() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rdf12_sparql_nested_join.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.validate(data_graph=data)
 
@@ -224,7 +224,7 @@ def test_construct_rule_mints_new_triple_term_reification() -> None:
     shapes = StarGraph()
     shapes.parse(data=load_shape("rules_reify_new_triple_term.ttl"), format="turtle")
 
-    validator = StarShacl(shacl_graph=shapes)
+    validator = StarShacl(source=shapes)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
@@ -269,7 +269,7 @@ def test_sparql_constraint_resolves_prefix_via_sh_declare_not_turtle_prefix() ->
           ] .
     """, format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert "ex:bob" in result.report_text
     assert "ex:alice" not in result.report_text.split("Focus Node:")[-1]
@@ -300,7 +300,7 @@ def test_sh_result_annotation_from_select_bound_var() -> None:
           ] .
     """, format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     annotated = list(result.report_graph.triples((None, EX.reportedScore, None)))
     assert len(annotated) == 1
@@ -328,7 +328,7 @@ def test_sh_result_annotation_fixed_value() -> None:
           ] .
     """, format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     annotated = list(result.report_graph.triples((None, EX.origin, None)))
     assert annotated == [(annotated[0][0], EX.origin, lit("score-check"))]
@@ -350,6 +350,6 @@ def test_no_result_annotation_is_a_pure_noop() -> None:
           ] .
     """, format="turtle")
 
-    result = StarShacl(shacl_graph=shapes, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False
     assert len(list(result.report_graph.triples((None, SH.resultSeverity, None)))) == 1

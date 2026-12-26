@@ -239,7 +239,7 @@ def test_extraction_raises_like_validate_for_a_failing_sh_expression():
 
 def test_an_unresolvable_import_is_an_execution_error_of_kind_import_at_the_first_validate():
     shapes = g("<http://example.org/shapes> owl:imports <http://example.org/other> . ex:S a sh:NodeShape ; sh:targetNode ex:a .")
-    processor = StarShacl(shacl_graph=shapes)  # nothing raised yet: a call may bring a loader
+    processor = StarShacl(source=shapes)  # nothing raised yet: a call may bring a loader
     with pytest.raises(ExecutionError, match="owl:imports") as exc:
         processor.meta_shacl = False
         processor.validate(data_graph=g("ex:a ex:p 1 ."))
@@ -256,14 +256,14 @@ def test_the_shape_error_hierarchy():
 
 def test_a_compile_failure_is_a_shape_error_of_kind_compile():
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=g(BAD_COUNT))
+        StarShacl(source=g(BAD_COUNT))
     assert type(exc.value) is ShapeError and exc.value.kind == "compile"
     assert exc.value.problems == () and exc.value.report_text == "" and exc.value.report_graph is None and exc.value.scope is None
 
 
 def test_the_meta_check_raises_a_shape_error_of_kind_meta_with_its_report():
     with pytest.raises(ShapeError) as exc:
-        StarShacl(shacl_graph=g(BAD_COUNT), meta_shacl=True)
+        StarShacl(source=g(BAD_COUNT), meta_shacl=True)
     error = exc.value
     assert type(error) is ShapeError and error.kind == "meta"
     assert error.problems and all(isinstance(line, str) for line in error.problems)
@@ -278,7 +278,7 @@ def test_except_shape_error_catches_both_kinds_and_reraise_unless_tells_them_apa
     kinds = []
     for kwargs in ({}, {"meta_shacl": True}):
         try:
-            StarShacl(shacl_graph=g(BAD_COUNT), **kwargs)
+            StarShacl(source=g(BAD_COUNT), **kwargs)
         except ShapeError as error:
             kinds.append(error.kind)
             with pytest.raises(ShapeError) as other:

@@ -40,7 +40,7 @@ def _two_module_graph() -> StarGraph:
 
 
 def test_extracts_only_the_named_modules_own_shape() -> None:
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     extracted = schema.extract_shapes_graph(EX.ModuleB)
 
     assert extracted is not None
@@ -51,7 +51,7 @@ def test_extracts_only_the_named_modules_own_shape() -> None:
 
 
 def test_extracted_module_includes_the_shapesgraph_and_member_triples() -> None:
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     extracted = schema.extract_shapes_graph(EX.ModuleB)
 
     assert (EX.ModuleB, RDFS.member, EX.CompanyShape) in extracted
@@ -59,7 +59,7 @@ def test_extracted_module_includes_the_shapesgraph_and_member_triples() -> None:
 
 
 def test_nested_blank_node_property_shape_is_included() -> None:
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     extracted = schema.extract_shapes_graph(EX.ModuleB)
 
     prop_nodes = list(extracted.objects(EX.CompanyShape, SH.property))
@@ -107,7 +107,7 @@ def test_named_nested_property_shape_is_left_dangling_by_design() -> None:
     shape and then inject their own replacement for whatever it points
     at, without a stale copy of the old definition silently riding
     along and conflicting with the injected one."""
-    schema = StarShacl(shacl_graph=_adult_shapes_graph())
+    schema = StarShacl(source=_adult_shapes_graph())
     extracted = schema.extract_shapes_graph(EX.AdultShapesGraph)
 
     assert (EX.AdultShape, SH.property, EX.AdultAgeShape) in extracted
@@ -118,7 +118,7 @@ def test_caller_can_inject_a_replacement_for_a_dangling_named_shape_reference() 
     """The actual motivating workflow: extract one shape, then inject a
     *different* definition for a named shape it references - the point
     of leaving that reference dangling rather than auto-closing it."""
-    schema = StarShacl(shacl_graph=_adult_shapes_graph())
+    schema = StarShacl(source=_adult_shapes_graph())
     extracted = schema.extract_shapes_graph(EX.AdultShapesGraph)
 
     # inject a stricter replacement AdultAgeShape (minInclusive 21, not 18) -
@@ -140,31 +140,31 @@ def test_caller_can_inject_a_replacement_for_a_dangling_named_shape_reference() 
 
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Adult ; ex:age 19 .", format="turtle")
-    result = StarShacl(shacl_graph=extracted, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=extracted, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False  # 19 < 21, the injected replacement constraint, not the original 18
 
 
 def test_extracted_module_validates_independently() -> None:
     """The extracted module is a genuine, standalone, usable shapes graph
     - not just a bag of triples that happens to look right."""
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     extracted = schema.extract_shapes_graph(EX.ModuleB)
 
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
 
-    result = StarShacl(shacl_graph=extracted, meta_shacl=False).validate(data_graph=data)
+    result = StarShacl(source=extracted, meta_shacl=False).validate(data_graph=data)
     assert result.conforms is False  # missing ex:name, caught by the extracted CompanyShape
 
 
 def test_returns_none_for_an_iri_not_typed_sh_shapesgraph() -> None:
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     # PersonShape exists, but isn't itself typed a sh:ShapesGraph.
     assert schema.extract_shapes_graph(EX.PersonShape) is None
 
 
 def test_returns_none_for_an_unknown_iri() -> None:
-    schema = StarShacl(shacl_graph=_two_module_graph())
+    schema = StarShacl(source=_two_module_graph())
     assert schema.extract_shapes_graph(EX.NotRegistered) is None
 
 
@@ -177,7 +177,7 @@ def test_raises_without_a_bound_shacl_graph() -> None:
 def test_does_not_mutate_the_original_shacl_graph() -> None:
     original = _two_module_graph()
     before = set(original)
-    StarShacl(shacl_graph=original).extract_shapes_graph(EX.ModuleB)
+    StarShacl(source=original).extract_shapes_graph(EX.ModuleB)
     assert set(original) == before
 
 
@@ -197,7 +197,7 @@ def test_owl_imports_to_a_module_absent_entirely_raises() -> None:
     g = _two_module_graph()
     g.add((EX.ModuleB, OWL.imports, EX.SomeOtherModule))
 
-    schema = StarShacl(shacl_graph=g)
+    schema = StarShacl(source=g)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="SomeOtherModule"):
         schema.extract_shapes_graph(EX.ModuleB)
 
@@ -214,7 +214,7 @@ def test_owl_imports_to_a_module_present_but_not_typed_shapesgraph_raises() -> N
     g.add((EX.SomeOtherModule, RDFS.member, EX.SomeShape))
     g.add((EX.SomeShape, RDF.type, SH.NodeShape))
 
-    schema = StarShacl(shacl_graph=g)
+    schema = StarShacl(source=g)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="SomeOtherModule"):
         schema.extract_shapes_graph(EX.ModuleB)
 
@@ -240,7 +240,7 @@ def test_rdfs_isdefinedby_inverse_direction_is_honored() -> None:
         format="turtle",
     )
 
-    schema = StarShacl(shacl_graph=g)
+    schema = StarShacl(source=g)
     extracted = schema.extract_shapes_graph(EX.ModuleC)
 
     assert extracted is not None
@@ -260,7 +260,7 @@ def test_owl_imports_transitively_pulls_in_another_locally_present_modules_membe
     g = _two_module_graph()
     g.add((EX.ModuleA, OWL.imports, EX.ModuleB))
 
-    schema = StarShacl(shacl_graph=g)
+    schema = StarShacl(source=g)
     extracted = schema.extract_shapes_graph(EX.ModuleA)
 
     assert (EX.ModuleA, OWL.imports, EX.ModuleB) in extracted
@@ -279,7 +279,7 @@ def test_owl_imports_cycle_does_not_hang() -> None:
     g.add((EX.ModuleA, OWL.imports, EX.ModuleB))
     g.add((EX.ModuleB, OWL.imports, EX.ModuleA))
 
-    schema = StarShacl(shacl_graph=g)
+    schema = StarShacl(source=g)
     extracted = schema.extract_shapes_graph(EX.ModuleA)
 
     assert (EX.PersonShape, SH.targetClass, EX.Person) in extracted
@@ -311,7 +311,7 @@ class TestValidateShapesGraph:
       (pyshacl trivially "conforms" against a None shapes graph)."""
 
     def test_validates_against_only_the_named_module(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
 
         acme = StarGraph()
         acme.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
@@ -324,7 +324,7 @@ class TestValidateShapesGraph:
         assert result.conforms is False
 
     def test_conforms_when_the_module_alone_is_satisfied(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
 
         acme = StarGraph()
         acme.parse(
@@ -344,7 +344,7 @@ class TestValidateShapesGraph:
         shapes_graph_iri= unification - a real shacl_graph being bound
         makes "this must be an external identity" a safe inference now,
         not a guess."""
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         data = StarGraph()
         schema.shapes_graph_resource = EX.NotRegistered
         schema.meta_shacl = False
@@ -367,7 +367,7 @@ class TestValidateShapesGraph:
 
     def test_does_not_mutate_or_replace_the_bound_shacl_graph(self) -> None:
         original = _two_module_graph()
-        schema = StarShacl(shacl_graph=original)
+        schema = StarShacl(source=original)
         before = set(original)
 
         data = StarGraph()
@@ -376,7 +376,7 @@ class TestValidateShapesGraph:
         schema.meta_shacl = False
         schema.validate(data_graph=data)
 
-        assert len(schema.shacl_graph) == len(before)
+        assert len(schema.source) == len(before)
         assert set(original) == before
 
     def test_module_selection_is_the_reports_own_identity(self) -> None:
@@ -384,7 +384,7 @@ class TestValidateShapesGraph:
         report's sh:usedShapesGraph identity - not a separate value that
         happens to default to it, since there's only one fact here to
         report in the first place."""
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         acme = StarGraph()
         acme.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
@@ -409,7 +409,7 @@ class TestShapesGraphOnOtherMethods:
     _resolve_shacl_graph()."""
 
     def test_target_nodes_scoped_to_one_module(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
 
@@ -418,7 +418,7 @@ class TestShapesGraphOnOtherMethods:
         assert nodes == (EX.acme,)
 
     def test_evaluate_scoped_to_one_module(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         data = StarGraph()
         data.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
@@ -435,7 +435,7 @@ class TestShapesGraphOnOtherMethods:
         pulls the module out, then the bare function is given it directly
         as shacl_graph=. Nothing is lost, it's just no longer a single
         convenience call."""
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         data = StarGraph()
         data.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
@@ -447,7 +447,7 @@ class TestShapesGraphOnOtherMethods:
         assert (EX.acme, EX.name, None) in extracted or any(True for _ in extracted.triples((EX.acme, EX.name, None)))
 
     def test_apply_rules_scoped_to_one_module(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         data = StarGraph()
         data.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
@@ -473,11 +473,11 @@ class TestShapesGraphOnOtherMethods:
             """,
             format="turtle",
         )
-        only_b = StarShacl(shacl_graph=ruled, shapes_graph_resource=EX.ModuleB).apply_shacl_rules(data_graph=data)
+        only_b = StarShacl(source=ruled, shapes_graph_resource=EX.ModuleB).apply_shacl_rules(data_graph=data)
         assert {t[1] for t in only_b.inferred_graph} == {EX.fromB}
 
     def test_close_shape_scoped_to_one_module(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         schema.shapes_graph_resource = EX.ModuleB
         closed = schema.close_shape(EX.CompanyShape)
         assert (EX.CompanyShape, SH.closed, None) in closed or any(
@@ -485,7 +485,7 @@ class TestShapesGraphOnOtherMethods:
         )
 
     def test_validate_each_forwards_shapes_graph_via_kwargs(self) -> None:
-        schema = StarShacl(shacl_graph=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph())
         conforming = StarGraph()
         conforming.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"

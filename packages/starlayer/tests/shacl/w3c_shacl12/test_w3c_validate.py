@@ -105,7 +105,7 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
     shapes_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
     expected = next(entry.graph.objects(entry.iri, MF.result))
 
-    validator = StarShacl(shacl_graph=shapes_graph)
+    validator = StarShacl(source=shapes_graph)
 
     # advanced=True enables pySHACL's SHACL-AF ("advanced features") mode -
     # sh:expression/sh:rule and friends are otherwise silently never invoked

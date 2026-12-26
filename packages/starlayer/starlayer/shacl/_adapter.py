@@ -323,7 +323,7 @@ def validate(
     if shapes_graph_resource is not None and shapes is None:
         raise ValueError(
             "shapes_graph_resource= needs a bound shapes graph to check against - "
-            "construct with StarShacl(shacl_graph=...). (If you only "
+            "construct with StarShacl(source=...). (If you only "
             "want to record where the shapes came from, pass shapes_graph_iri=.)"
         )
     _check_imports(data, shapes, settings, shapes_imports_kwargs(engine_kwargs))

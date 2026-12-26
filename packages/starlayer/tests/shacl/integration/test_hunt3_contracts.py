@@ -18,7 +18,7 @@ ex:a a ex:T ; ex:name "n" ."""
 def _schema():
     graph = StarGraph()
     graph.parse(data=SHAPES, format="turtle")
-    return graph, StarShacl(shacl_graph=graph)
+    return graph, StarShacl(source=graph)
 
 
 def test_select_widgets_rejects_an_invalid_role():

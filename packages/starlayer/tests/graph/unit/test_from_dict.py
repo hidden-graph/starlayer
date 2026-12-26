@@ -147,26 +147,26 @@ def test_a_processor_round_trips_by_its_description_and_its_shapes_graph():
     p = StarShacl(s, abort_on_first=True, entailment=RDFS, imports_loader=StarLoader(timeout=3), follow_imports=False, max_triples=None, languages=["en"], per="shape",
                   data_graph_iri=ox.NamedNode("http://e/d"), read_only_graphs=[ox.NamedNode("http://e/g")], implemented=[ox.NamedNode("http://e/w")],
                   label_preference=[ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#label")], rule_set=ox.NamedNode("http://e/rs"), max_candidates=7, suggestions=True)
-    for again in (StarShacl.from_dict(p.to_dict(), shacl_graph=s), StarShacl.from_json(p.to_json(), shacl_graph=s)):
-        assert again.to_dict() == p.to_dict() and again == p and again.shacl_graph is not None
+    for again in (StarShacl.from_dict(p.to_dict(), source=s), StarShacl.from_json(p.to_json(), source=s)):
+        assert again.to_dict() == p.to_dict() and again == p and again.source is not None
 
 
 def test_a_default_processor_and_one_with_no_shapes_round_trip():
     assert StarShacl.from_dict(StarShacl().to_dict()).to_dict() == StarShacl().to_dict()
     assert StarShacl.from_dict(StarShacl().to_dict()) == StarShacl()
     s = shapes()
-    assert StarShacl.from_json(StarShacl(s).to_json(), shacl_graph=s) == StarShacl(s)
+    assert StarShacl.from_json(StarShacl(s).to_json(), source=s) == StarShacl(s)
 
 
 def test_a_processor_with_graphs_needs_them_as_keywords():
     s, scores = shapes(), StarGraph()
     p = StarShacl(s, scoring_graph=scores)
-    with pytest.raises(FormatError, match="shacl_graph=") as caught:
+    with pytest.raises(FormatError, match="source=") as caught:
         StarShacl.from_dict(p.to_dict())
-    assert caught.value.kind == "settings" and caught.value.context == "shacl_graph"
+    assert caught.value.kind == "settings" and caught.value.context == "source"
     with pytest.raises(FormatError, match="scoring_graph="):
-        StarShacl.from_dict(p.to_dict(), shacl_graph=s)
-    assert StarShacl.from_dict(p.to_dict(), shacl_graph=s, scoring_graph=scores) == p
+        StarShacl.from_dict(p.to_dict(), source=s)
+    assert StarShacl.from_dict(p.to_dict(), source=s, scoring_graph=scores) == p
 
 
 def test_a_processor_with_object_options_needs_them_as_keywords():
@@ -232,7 +232,7 @@ def test_json_text_that_is_not_json_is_a_settings_format_error():
 
 def test_a_dict_with_no_text_is_a_settings_format_error():
     for cls in (StarQuery, StarRuleSet):
-        with pytest.raises(FormatError, match="text"):
+        with pytest.raises(FormatError, match="source"):
             cls.from_dict({})
 
 

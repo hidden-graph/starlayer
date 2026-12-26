@@ -32,7 +32,7 @@ def _validate(data_ttl: str, shapes_ttl: str, **kwargs):
     data.parse(data=data_ttl, format="turtle")
     shapes = Graph()
     shapes.parse(data=shapes_ttl, format="turtle")
-    return StarShacl(shacl_graph=shapes, **{"meta_shacl": False, **kwargs}).validate(data_graph=data)
+    return StarShacl(source=shapes, **{"meta_shacl": False, **kwargs}).validate(data_graph=data)
 
 
 def _validate_rdf12(data_ttl12: str, shapes_ttl: str, **kwargs):
@@ -45,7 +45,7 @@ def _validate_rdf12(data_ttl12: str, shapes_ttl: str, **kwargs):
     data.parse(data=data_ttl12, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=shapes_ttl, format="turtle")
-    return StarShacl(shacl_graph=shapes, **{"meta_shacl": False, **kwargs}).validate(data_graph=data)
+    return StarShacl(source=shapes, **{"meta_shacl": False, **kwargs}).validate(data_graph=data)
 
 
 # alice has a cat, not a duck: sh:someValue(ex:Duck) directly VIOLATES.

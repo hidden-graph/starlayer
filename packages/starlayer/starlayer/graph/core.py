@@ -1341,7 +1341,7 @@ class _Base:
         if isinstance(query, str):
             return self._relevant_with(query)
         given = self._star_query(query, "relevant_subgraph")
-        return self._relevant_with(given.text, given.initBindings, given._prefixes_for(given.prefixes))
+        return self._relevant_with(given.source, given.initBindings, given._prefixes_for(given.prefixes))
 
     def _relevant_with(self, query: str, initBindings: Mapping[Any, Any] | None = None, initNs: Mapping[str, str] | None = None) -> Any:  # noqa: N803
         """The body of ``relevant_subgraph()`` with the parameters a ``StarQuery`` carries."""

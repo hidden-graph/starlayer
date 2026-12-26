@@ -162,7 +162,7 @@ class TestModuleLevelValidateKeywords:
         assert validate(g(data), g(MODULES)).conforms is False
         assert validate(g(data), g(MODULES), shapes_graph_resource=EX.M1).conforms is True
         assert validate(g(data), g(MODULES), shapes_graph_resource=EX.M2).conforms is False
-        schema = StarShacl(shacl_graph=g(MODULES))
+        schema = StarShacl(source=g(MODULES))
         schema.shapes_graph_resource = EX.M1
         assert schema.validate(g(data)).conforms is True
 
@@ -176,7 +176,7 @@ class TestModuleLevelValidateKeywords:
 
     def test_unknown_keyword_raises_on_the_processor_method_too(self) -> None:
         with pytest.raises(TypeError, match="bogus_option"):
-            StarShacl(shacl_graph=g(MODULES)).validate(g("ex:a a ex:Dog ."), bogus_option=1)
+            StarShacl(source=g(MODULES)).validate(g("ex:a a ex:Dog ."), bogus_option=1)
 
     def test_known_pyshacl_keyword_is_accepted(self) -> None:
         assert validate(g("ex:a a ex:Dog ."), g(MODULES), shapes_graph_resource=EX.M1, abort_on_first=True).conforms
@@ -190,7 +190,7 @@ class TestModuleMemberWithNamedPropertyShapeOutsideTheModule:
     """
 
     def test_validation_of_the_module_does_not_crash(self) -> None:
-        schema = StarShacl(shacl_graph=g(self.SHAPES))
+        schema = StarShacl(source=g(self.SHAPES))
         schema.shapes_graph_resource = EX.M1
         assert schema.validate(g("ex:a a ex:Dog .")).conforms is True
         assert validate(g("ex:a a ex:Dog ."), g(self.SHAPES), shapes_graph_resource=EX.M1).conforms is True
@@ -200,7 +200,7 @@ class TestModuleMemberWithNamedPropertyShapeOutsideTheModule:
 
     def test_a_member_named_property_shape_is_still_checked(self) -> None:
         shapes = self.SHAPES + "ex:PS rdfs:isDefinedBy ex:M1 ."
-        schema = StarShacl(shacl_graph=g(shapes))
+        schema = StarShacl(source=g(shapes))
         schema.shapes_graph_resource = EX.M1
         assert schema.validate(g("ex:a a ex:Dog .")).conforms is False
 

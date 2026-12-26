@@ -39,7 +39,7 @@ def test_one_parameter_all_values_ok() -> None:
 def test_several_values_with_several_parameters_is_ill_formed(extra, given) -> None:
     g = shapes(extra, given)
     with pytest.raises(ShapeError) as raised:
-        StarShacl(shacl_graph=g)
+        StarShacl(source=g)
     assert raised.value.kind == "compile"
     assert "example.org/C" in str(raised.value) and ("example.org/min" in str(raised.value) or "example.org/other" in str(raised.value))
     with pytest.raises(ShapeError):

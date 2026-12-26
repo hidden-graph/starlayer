@@ -85,7 +85,7 @@ def test_edits_write_the_stored_data_and_never_an_entailed_triple():
 
 
 def test_the_processor_entailment_applies_to_forms_and_none_switches_it_off():
-    proc = StarShacl(shacl_graph=g(SHAPES), entailment=RDFS)
+    proc = StarShacl(source=g(SHAPES), entailment=RDFS)
     on = proc.build_form(EX.S, data_graph=g(DATA))
     on.load_data(EX.x)
     assert on.data.field(EX.special) is not None
@@ -97,7 +97,7 @@ def test_the_processor_entailment_applies_to_forms_and_none_switches_it_off():
     again = proc.build_form(EX.S, data_graph=g(DATA))
     again.load_data(EX.x)
     assert again.data.field(EX.special) is not None
-    bare = StarShacl(shacl_graph=g(SHAPES)).build_form(EX.S, data_graph=g(DATA))
+    bare = StarShacl(source=g(SHAPES)).build_form(EX.S, data_graph=g(DATA))
     bare.load_data(EX.x)
     assert bare.data.field(EX.special) is None
 

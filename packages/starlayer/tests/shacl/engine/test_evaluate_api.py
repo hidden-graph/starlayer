@@ -300,4 +300,4 @@ def test_diagnostics() -> None:
 
 def test_schema_evaluate_is_the_module_function() -> None:
     data, shapes = g(FRIENDS), g(CASES["count"][1])
-    assert set(StarShacl(shacl_graph=shapes).evaluate(data_graph=data)) == set(new_evaluate(data, shapes))
+    assert set(StarShacl(source=shapes).evaluate(data_graph=data)) == set(new_evaluate(data, shapes))

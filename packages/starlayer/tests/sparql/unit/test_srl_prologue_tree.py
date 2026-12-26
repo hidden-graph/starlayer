@@ -107,7 +107,7 @@ def test_a_namespace_manager_wins_a_name_the_rule_set_declares():
 def test_the_text_of_a_decoded_rule_set_parses_back_to_an_equal_one():
     first = StarRuleSet(TEXT)
     decoded = _tree_to_ruleset(*_ruleset_to_tree(first))
-    assert StarRuleSet(decoded.text) == first
+    assert StarRuleSet(decoded.source) == first
 
 
 def test_an_import_does_not_bring_its_declarations_into_the_importing_rule_set():

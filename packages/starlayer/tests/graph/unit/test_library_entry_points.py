@@ -93,7 +93,7 @@ def test_validate_inplace_writes_back_to_the_oxigraph_graph():
 def test_schema_methods_take_oxigraph_graphs(kind):
     from starlayer.shacl import StarShacl
 
-    schema = StarShacl(shacl_graph=_ox(StarGraph, SHAPES))
+    schema = StarShacl(source=_ox(StarGraph, SHAPES))
     assert schema.validate(kind(DATA)).conforms is False
     schema.rules = True
     assert schema.validate(kind(DATA)).conforms is False
@@ -104,7 +104,7 @@ def test_schema_methods_take_oxigraph_graphs(kind):
 def test_schema_bound_oxigraph_graphs():
     from starlayer.shacl import StarShacl
 
-    schema = StarShacl(shacl_graph=_ox(StarDataset, SHAPES))
+    schema = StarShacl(source=_ox(StarDataset, SHAPES))
     assert schema.validate(_ox(StarDataset, DATA)).conforms is False
 
 

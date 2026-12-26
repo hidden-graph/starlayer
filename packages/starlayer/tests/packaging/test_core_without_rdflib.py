@@ -99,7 +99,7 @@ def test_shacl_validate_and_rules():
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
         rules = apply_shacl_rules(data, shapes)
         assert len(rules.inferred_graph) >= 1
-        schema = StarShacl(shacl_graph=shapes)
+        schema = StarShacl(source=shapes)
         assert not schema.validate(data).conforms
         print("done")
     """)

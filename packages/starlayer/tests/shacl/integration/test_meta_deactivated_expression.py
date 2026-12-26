@@ -82,7 +82,7 @@ ex:x a ex:T . ex:y a ex:T ; ex:archived true .
 
 
 def _violations(shapes: str) -> set[str]:
-    processor = StarShacl(shacl_graph=_graph(shapes), meta_shacl=True)
+    processor = StarShacl(source=_graph(shapes), meta_shacl=True)
     report = processor.validate(data_graph=_graph(DATA))
     return {str(r.focus).strip('<>') for r in report.results}
 
@@ -103,6 +103,6 @@ def test_engine_evaluates_an_expression_on_a_rule_per_focus_node():
         "ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:rule ex:R . "
         "ex:R a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:seen ; sh:object ex:yes ; sh:deactivated " + EXPR + " ."
     )
-    result = StarShacl(shacl_graph=_graph(shapes), meta_shacl=False).apply_shacl_rules(data_graph=_graph(DATA))
+    result = StarShacl(source=_graph(shapes), meta_shacl=False).apply_shacl_rules(data_graph=_graph(DATA))
     inferred = {str(subject).strip("<>") for subject in result.inferred_graph.subjects()}
     assert inferred == {"http://example.org/x"}

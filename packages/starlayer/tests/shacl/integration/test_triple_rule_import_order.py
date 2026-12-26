@@ -22,7 +22,7 @@ SCRIPT = textwrap.dedent(
             'ex:RB a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:tb ; sh:object 1 .', format='turtle')
     d = StarGraph()
     d.parse(data=P + 'ex:a ex:z 0 .', format='turtle')
-    r = StarShacl(shacl_graph=s, meta_shacl=False, rule_set=NamedNode('http://ex/RuleSetA'), include_source_rule_provenance=True).apply_shacl_rules(data_graph=d)
+    r = StarShacl(source=s, meta_shacl=False, rule_set=NamedNode('http://ex/RuleSetA'), include_source_rule_provenance=True).apply_shacl_rules(data_graph=d)
     preds = sorted(iri_text(p).rsplit('/', 1)[-1] for _s, p, _o in r.inferred_graph)
     print(preds)
     """

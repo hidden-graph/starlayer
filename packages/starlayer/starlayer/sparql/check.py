@@ -257,7 +257,7 @@ def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | Non
     from .prefix_resolution import _PLACEHOLDER_NAMESPACE
     from .syntax_tree import validate_sparql_tree
 
-    text = rules.text
+    text = rules.source
     declared = {name: str(namespace) for name, namespace in (prefixes or {}).items()}
     problems: list[QueryProblem] = []
     while True:

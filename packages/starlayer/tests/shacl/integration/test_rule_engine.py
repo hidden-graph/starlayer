@@ -34,7 +34,7 @@ def _graph(turtle: str) -> StarGraph:
 
 
 def _apply(shapes: str, data: str = "ex:n ex:marker true .", **kwargs):
-    return StarShacl(shacl_graph=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
+    return StarShacl(source=_graph(shapes), **{"meta_shacl": False, **kwargs}).apply_shacl_rules(data_graph=_graph(data))
 
 
 def _two_rules(order_a: str, order_b: str, run_once: str) -> str:

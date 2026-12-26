@@ -23,7 +23,7 @@ def _counts(where: str) -> list[tuple[str, int]]:
           sh:rule [ a sh:SPARQLRule ; sh:construct "PREFIX ex: <http://example.org/> CONSTRUCT {{ $this ex:n ?n }} WHERE {where}" ] .""",
         format="turtle",
     )
-    result = StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
+    result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
     return sorted((s.value.rsplit("/", 1)[-1], int(o.value)) for s, _p, o in result.inferred_graph)
 
 

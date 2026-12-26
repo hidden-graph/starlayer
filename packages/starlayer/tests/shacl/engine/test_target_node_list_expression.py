@@ -16,7 +16,7 @@ def _targets(target: str) -> list[str]:
     data.parse(data=DATA, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode {target} .", format="turtle")
-    return sorted(data.qname(n) for n in StarShacl(shacl_graph=shapes).target_nodes(data_graph=data, shape=EX.S))
+    return sorted(data.qname(n) for n in StarShacl(source=shapes).target_nodes(data_graph=data, shape=EX.S))
 
 
 def test_a_list_expression_targets_its_members() -> None:
@@ -36,5 +36,5 @@ def test_validate_checks_the_members_of_a_list_expression() -> None:
     data.parse(data=DATA, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=PREFIXES + "ex:S a sh:NodeShape ; sh:targetNode ( ex:alice ex:bob ) ; sh:class ex:Company .", format="turtle")
-    report = StarShacl(shacl_graph=shapes).validate(data_graph=data)
+    report = StarShacl(source=shapes).validate(data_graph=data)
     assert not report.conforms and sorted(data.qname(r.focus) for r in report.results) == ["ex:alice", "ex:bob"]

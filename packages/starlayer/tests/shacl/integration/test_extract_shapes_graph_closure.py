@@ -34,7 +34,7 @@ ex:Unrelated a sh:NodeShape ; sh:nodeKind sh:Literal .
 def _schema():
     g = StarGraph()
     g.parse(data=SHAPES, format="turtle")
-    return StarShacl(shacl_graph=g)
+    return StarShacl(source=g)
 
 
 def _names(graph):

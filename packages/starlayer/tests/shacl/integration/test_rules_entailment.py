@@ -38,7 +38,7 @@ def _validate(*entailment: str):
     data = StarGraph()
     data.parse(data=PREFIXES + "ex:n ex:marker true .", format="turtle")
     before = set(data)
-    result = StarShacl(shacl_graph=shapes).validate(data_graph=data)
+    result = StarShacl(source=shapes).validate(data_graph=data)
     assert set(data) == before, "the base graph is not changed"
     return result
 
@@ -87,7 +87,7 @@ def test_rules_entailment_combines_with_an_entailment_regime() -> None:
     data = StarGraph()
     data.parse(data=PREFIXES + "ex:Dog rdfs:subClassOf ex:Animal . ex:rex a ex:Dog .", format="turtle")
 
-    assert StarShacl(shacl_graph=shapes).validate(data_graph=data).conforms
+    assert StarShacl(source=shapes).validate(data_graph=data).conforms
 
 
 def test_an_iri_that_is_neither_a_regime_nor_a_rule_set_is_still_refused() -> None:
@@ -102,12 +102,12 @@ def test_apply_rules_on_such_a_shapes_graph_does_not_run_the_rules_twice_over() 
     data = StarGraph()
     data.parse(data=PREFIXES + "ex:n ex:marker true .", format="turtle")
 
-    result = StarShacl(shacl_graph=shapes).apply_shacl_rules(data_graph=data)
+    result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
 
     assert (EX.n, EX.p, EX.a) in result.inferred_graph
     assert (EX.n, EX.q, EX.b) in result.inferred_graph
     assert len(result.inferred_graph) == 2  # each rule's triple once
-    assert StarShacl(shacl_graph=shapes).validate(data_graph=data).conforms  # rules, then validation, over the same shapes
+    assert StarShacl(source=shapes).validate(data_graph=data).conforms  # rules, then validation, over the same shapes
 
 
 class TestEvaluateWithRulesEntailment:
@@ -154,7 +154,7 @@ class TestEvaluateWithRulesEntailment:
         )
         data = StarGraph()
         data.parse(data=PREFIXES + 'ex:n ex:name "Nina" .', format="turtle")
-        schema = StarShacl(shacl_graph=shapes)
+        schema = StarShacl(source=shapes)
 
         assert not list(schema.evaluate(data).triples((EX.n, EX.name, None)))
         schema.rules = True

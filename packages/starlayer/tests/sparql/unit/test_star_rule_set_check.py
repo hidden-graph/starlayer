@@ -144,7 +144,7 @@ class TestHelp:
         h = StarRuleSet.help()
         names = {m.name.rsplit(".", 1)[-1] for m in h.members}
         assert h.name == "StarRuleSet" and h.summary
-        assert {"check", "apply_srl_rules", "query", "materialize", "plan", "copy", "to_dict", "text", "entailment"} <= names
+        assert {"check", "apply_srl_rules", "query", "materialize", "plan", "copy", "to_dict", "source", "entailment"} <= names
         assert "normal_text" not in names
         assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
         assert h.to_dict()["name"] == "StarRuleSet" and "StarRuleSet" in h.text
@@ -161,8 +161,8 @@ class TestHelp:
 class TestToDict:
     def test_the_keys_are_those_of_star_query_that_a_rule_set_has(self):
         shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS).to_dict()
-        assert list(shown) == ["text", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
-        assert shown["text"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX}
+        assert list(shown) == ["source", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
+        assert shown["source"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX}
         assert [k for k in shown if k not in ("follow_imports", "imports_loader")] == [k for k in StarQuery("ASK { ?s ?p ?o }").to_dict() if k in shown]
         assert json.loads(StarRuleSet(ANC).to_json()) == StarRuleSet(ANC).to_dict()
 
