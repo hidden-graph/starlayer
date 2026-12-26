@@ -625,6 +625,8 @@ class StarShacl:
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
 
+    Two processors are equal when they hold the same shapes graph object and equal settings (unhashable).
+
     A processor pickles by its settings (the shapes graph and every option, rebuilt through the constructor on load); a callable that Python cannot pickle, such as a
     lambda or local function in a setting, makes it unpicklable.
 
@@ -805,6 +807,18 @@ class StarShacl:
         return StarShacl(shapes, **values)
 
     __copy__ = copy
+
+    def __eq__(self, other: object) -> bool:
+        """Equal when it holds the SAME shapes graph and scoring graph objects (graphs compare by identity) and equal settings: every option, ``entailment`` (equal
+        objects), ``implemented``, ``imports_loader`` (equal loaders) and ``follow_imports``. ``copy()`` is equal to the original, which it shares the graphs with; a
+        pickled processor, which loads its own copy of the graphs, is not. Unhashable, since the settings can be assigned."""
+        if not isinstance(other, StarShacl):
+            return NotImplemented
+        return (self._sources["shacl_graph"] is other._sources["shacl_graph"] and self._sources["scoring_graph"] is other._sources["scoring_graph"]
+                and self._implemented == other._implemented and self._entailment == other._entailment and self._imports_loader == other._imports_loader
+                and self._follow_imports == other._follow_imports and self._options == other._options)
+
+    __hash__ = None  # type: ignore[assignment]
 
     def __reduce__(self) -> Any:
         """Pickled by its settings: the shapes graph, the scoring graph and every option, rebuilt through the constructor on load, so the compiled plan and the

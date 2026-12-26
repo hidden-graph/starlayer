@@ -345,7 +345,7 @@ class StarEntailment(Showable):
         return (
             a["regimes"] == b["regimes"]
             and a["ont_graph"] is b["ont_graph"]
-            and a["imports_loader"] is b["imports_loader"]
+            and a["imports_loader"] == b["imports_loader"]
             and all(a[n] == b[n] for n in ("engine", "timeout", "follow_imports"))
         )
 
