@@ -253,7 +253,7 @@ class ImportsCache:
     def __init__(self) -> None:
         self.entries: OrderedDict[tuple, tuple[Any, Any, frozenset]] = OrderedDict()
         #: the fetched documents per loader (by ``id``, the loader held with them): import IRI -> document. They are kept across writes to the graph, so
-        #: a write re-merges what was fetched and asks the loader only for an import that is new; ``clear()`` forgets them (``refresh_imports()``)
+        #: a write re-merges what was fetched and asks the loader only for an import that is new; the cache's ``clear()`` forgets them (``refresh_imports()``, ``clear_cache()``)
         self.documents: dict[int | None, tuple[Any, dict]] = {}
         self.lock = threading.RLock()
 

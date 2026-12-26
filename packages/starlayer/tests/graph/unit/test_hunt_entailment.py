@@ -198,7 +198,7 @@ def test_entailment_copy_keeps_empty_named_graphs():  # bug 16
     plain = sorted(str(r[0]) for r in d.query(q))
     assert sorted(str(r[0]) for r in entail(d, rl).query(q)) == plain
     assert sorted(str(r[0]) for r in entail(d, rl).query(q)) == plain  # the kept copy keeps them too
-    d.clear_entailment_cache()
+    d.clear_cache()
     assert sorted(str(r[0]) for r in entail(d, rl).query(q)) == plain
 
 

@@ -159,11 +159,11 @@ def test_an_ontology_graph_makes_the_closed_copy_and_a_bare_regime_keeps_the_rew
 
 
 
-def test_clear_drops_the_copy_that_holds_the_ontology_and_the_next_query_makes_it_again():
+def test_clear_cache_drops_the_copy_that_holds_the_ontology_and_the_next_query_makes_it_again():
     data = graph(DATA)
     settings = described()
     assert rows(entail(data, settings).query(JOIN)) == ONE_ROW
-    settings.clear()
+    settings.clear_cache()
     assert rows(entail(data, settings).query(JOIN)) == ONE_ROW
 
 

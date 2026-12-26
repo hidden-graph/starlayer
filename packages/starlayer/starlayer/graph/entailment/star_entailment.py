@@ -3,7 +3,7 @@
 The six plain keywords (``regimes``, ``ont_graph``, ``engine``, ``timeout``, ``imports_loader``, ``follow_imports``)
 travel together through every call that applies a regime, and the copy a regime makes is kept per store, so lifetime is decided by
 the store and not by the caller. One object that holds both makes the lifetime visible: whoever keeps the object keeps the copies, a
-graph that goes away frees its own, ``clear()`` frees the rest, and two callers that want to share a closure share the object.
+graph that goes away frees its own, ``clear_cache()`` frees the rest, and two callers that want to share a closure share the object.
 
 ``cache.py`` holds what the object builds its copies from (the build, the keys, the entry); every caller of ``query()``, ``infer()``,
 ``StarQuery``, SHACL and ``StarRuleSet`` takes the object, and the checks of its settings live here.
@@ -78,7 +78,7 @@ def _check_value(name: str, value: Any) -> Any:
 
 
 @has_help(groups=("Read", "Change", "Settings", "As data"),
-          default_groups={"adds_to": "Read", "view": "Read", "clear": "Change", "copy": "Change", "with_extra_regimes": "Change", "refresh_imports": "Change"})
+          default_groups={"adds_to": "Read", "view": "Read", "clear_cache": "Change", "copy": "Change", "with_extra_regimes": "Change", "refresh_imports": "Change"})
 class StarEntailment(Showable):
     """The regimes to apply, the settings that shape the closure, and the entailed copies made under them. ``SETTINGS`` names the settings
     (the constructor arguments, which are also what ``copy()`` accepts). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (``ont_graph`` is given back as a keyword).
@@ -100,7 +100,7 @@ class StarEntailment(Showable):
     triple only the ontology holds, and an ontology node can be validated or targeted. (SHACL Core 6.2 expects the data graph to include the
     ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_srl_rules()`` leave the
     ontology out of what they return, since they return only triples that are not in the base. A change to the ontology graph discards the
-    copy at the next call: a kept copy is reused while the store's write count and the ontology's are unchanged, and made again otherwise (``clear()`` drops the copies at once).
+    copy at the next call: a kept copy is reused while the store's write count and the ontology's are unchanged, and made again otherwise (``clear_cache()`` drops the copies at once).
 
     ``follow_imports`` (a bool, ``True`` by default) and ``imports_loader`` govern the ``owl:imports`` of the ``ont_graph`` ONLY: with
     ``True`` the closure of the ontology's imports is loaded by this object's ``imports_loader`` and merged with the ontology (every import must be
@@ -171,15 +171,18 @@ class StarEntailment(Showable):
         with root._lock:
             root._kept.clear()
 
-    def clear(self, data_graph: Any = None) -> StarEntailment:
-        """Discard the copies this object holds for ``data_graph``'s store, or for every store when none is given; the object stays usable. On an
-        object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object."""
+    def clear_cache(self, data_graph: Any = None) -> StarEntailment:
+        """Drop what this object keeps: the entailed copies it holds for ``data_graph``'s store only, or, when none is given, for every store and the fetched imports of its
+        ``ont_graph`` as well (as ``refresh_imports()`` does, the loader is asked again). Its settings are never changed and the object stays usable; the next use makes what it
+        needs again. On an object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object."""
         root = self._root()
         with root._lock:
             if data_graph is None:
                 root._kept.clear()
             else:
                 root._kept.pop(union.version_of(data_graph.store), None)
+        if data_graph is None:
+            self.refresh_imports()
         return self
 
     def adds_to(self, data_graph: Any) -> bool:
@@ -442,7 +445,7 @@ def clear_in(graph: Any) -> None:
     holders = version.entailments
     if holders is not None:
         for entailment in list(holders.values()):
-            entailment.clear(graph)
+            entailment.clear_cache(graph)
 
 
 __all__ = ["StarEntailment", "clear_in", "resolve"]

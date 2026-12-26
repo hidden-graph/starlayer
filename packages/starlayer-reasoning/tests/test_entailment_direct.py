@@ -244,7 +244,7 @@ class TestClearEntailmentCache:
         self._who(g, entailment=regime)
         self._who(g, entailment=regime)
         assert len(calls) == 1
-        assert g.clear_entailment_cache() is g
+        assert g.clear_cache() is g
         self._who(g, entailment=regime)
         assert len(calls) == 2
 
@@ -257,18 +257,18 @@ class TestClearEntailmentCache:
             self._who(g, entailment=kept)
         version = union.version_of(g.store)
         assert sum(len(kept._kept.get(version, ())) for kept in objects) == 3
-        g.clear_entailment_cache()
+        g.clear_cache()
         assert sum(len(kept._kept.get(version, ())) for kept in objects) == 0
 
     def test_clearing_a_graph_with_nothing_kept_does_nothing(self, calls):
         g = self._graph()
-        assert g.clear_entailment_cache() is g
+        assert g.clear_cache() is g
 
     def test_a_dataset_clears_too(self, calls):
         d = StarDataset()
         d.add((EX.bob, RDF.type, EX.Person))
         regime = ENTAILMENT["OWL-Direct"]
         self._who(d, entailment=regime)
-        d.clear_entailment_cache()
+        d.clear_cache()
         self._who(d, entailment=regime)
         assert len(calls) == 2

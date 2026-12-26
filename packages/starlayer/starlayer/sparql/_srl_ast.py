@@ -29,7 +29,7 @@ import pyoxigraph as ox
 from starlayer import last_operation as _lo
 from starlayer.graph.entailment import star_entailment
 from starlayer.graph.show import showable
-from starlayer.help import has_help
+from starlayer.help import documented, has_help
 
 from .parse_sparql import Node
 from .triple_term import TripleTermNode
@@ -728,6 +728,15 @@ class StarRuleSet:
         return StarRuleSet(text, **values, _resolved=self._in_force())
 
     __copy__ = copy
+
+    @documented(group="Imports")
+    def clear_cache(self) -> StarRuleSet:
+        """Drop what this rule set keeps: the resolved copies (its ``IMPORTS`` inlined, and its text read again with the prefixes a graph gave) and the rules its ``IMPORTS``
+        gave, which are read again with ``imports_loader`` (as ``refresh_imports()`` does; a rule set that does not follow its imports or has no loader keeps its rules). Its
+        settings and its own text are never changed. Returns this object."""
+        object.__setattr__(self, "_resolved_for", None)
+        object.__setattr__(self, "_ready_for", None)
+        return self.refresh_imports()
 
     def refresh_imports(self) -> StarRuleSet:
         """Read the ``IMPORTS`` of this rule set again. They are read once, when the rule set is made, and kept; call this when you know that the imported

@@ -667,3 +667,18 @@ def test_the_configuration_objects_read_what_they_write_and_graphs_do_not():
         assert callable(cls.from_dict) and callable(cls.from_json), cls
     for cls in (StarGraph, StarDataset):
         assert not hasattr(cls, "from_dict") and not hasattr(cls, "from_json"), cls
+
+
+def test_clear_cache_is_the_one_name_for_dropping_what_an_object_kept():
+    """Maintainer decision 2026-12-26: ``clear_cache()`` on the objects that keep something; the old names are gone with no alias."""
+    from starlayer.graph import StarDataset, StarEntailment, StarLoader, StarPrefixSet
+    from starlayer.shacl import StarShacl
+    from starlayer.sparql import StarQuery, StarRuleSet
+
+    for cls in (StarGraph, StarDataset, StarEntailment, StarShacl, StarRuleSet):
+        assert callable(cls.clear_cache), cls
+    for cls in (StarQuery, StarPrefixSet, StarLoader):
+        assert not hasattr(cls, "clear_cache"), cls
+    for cls in (StarGraph, StarDataset):
+        assert not hasattr(cls, "clear_entailment_cache") and not hasattr(cls, "clear_imports_cache"), cls
+    assert not hasattr(StarEntailment, "clear")

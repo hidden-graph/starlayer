@@ -977,7 +977,15 @@ class StarShacl:
 
     def refresh_imports(self) -> StarShacl:
         """Load the imports of the shapes graph again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
-        loader only for an import that is new. Call this when you know the imported documents themselves have changed. Returns this object."""
+        loader only for an import that is new. Call this when you know the imported documents themselves have changed. It drops the compiled plan too (made again by
+        the next call); that is all ``clear_cache()`` does as well. Returns this object."""
+        return self.clear_cache()
+
+    @documented(group="Imports")
+    def clear_cache(self) -> StarShacl:
+        """Drop what this processor keeps: the compiled plan and the shapes check (made again by the next call, which also raises a fault the shapes have acquired) and the
+        fetched imports of the shapes graph (the loader is asked again). Its settings are never changed. The entailed copies belong to the ``StarEntailment`` object, shared
+        with whatever else holds it: ``entailment.clear_cache()`` drops them. Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
 
         clear_cached_imports(self.shacl_graph)

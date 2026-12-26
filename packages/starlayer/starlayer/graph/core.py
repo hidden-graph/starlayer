@@ -563,11 +563,16 @@ class _Base:
         return self
 
     @documented(group="Imports")
-    def clear_imports_cache(self) -> Any:
-        """Forget the resolved imports kept for this graph's store, so the next consumer loads them again (a loader whose answers changed).
-        Returns this object."""
-        from starlayer.graph import imports
+    def clear_cache(self) -> Any:
+        """Drop everything this graph's store keeps that can be made again, for every wrapper of the store: the entailed copies that every ``StarEntailment`` object (the shared
+        defaults included) holds for it, which hold the whole store in memory, the imports-resolved copy (``follow_imports``) and the fetched import documents. Its settings and its
+        triples are never changed. The next query, ``infer()`` or validation makes what it needs again, and a loader is asked again. ``refresh_imports()`` is the narrower call that
+        reloads the imports only. Returns this object."""
+        from starlayer.graph import followed, imports
+        from starlayer.graph.entailment import cache
 
+        cache.clear(self)
+        followed.clear(self)
         imports.clear_cached_imports(self)
         return self
 
@@ -1291,16 +1296,6 @@ class _Base:
         except FormatError:
             declared = {}
         return {**explicit, **declared}
-
-    @documented(group="Query and infer")
-    def clear_entailment_cache(self) -> Any:
-        """Drop the entailed copies that every ``StarEntailment`` object (the shared defaults included) holds for this graph's store, which hold
-        the whole store in memory, for every wrapper of the store. The next query, ``infer()`` or validation that needs one makes it again.
-        Returns this object."""
-        from starlayer.graph.entailment import cache
-
-        cache.clear(self)
-        return self
 
     def _query_store(self) -> ox.Store:
         return self.store

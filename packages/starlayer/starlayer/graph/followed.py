@@ -231,9 +231,19 @@ def refresh(g: Any) -> None:
         cache.documents.pop(id(g.imports_loader) if g.imports_loader is not None else None, None)
 
 
+def clear(g: Any) -> None:
+    """Drop everything ``g``'s store keeps of its imports: every merged copy and every fetched document (``refresh`` drops only what ``g`` reads and its loader's documents)."""
+    version = getattr(g, "_version", None)
+    if version is None or version.followed is None:
+        return
+    with version.followed.lock:
+        version.followed.entries.clear()
+        version.followed.documents.clear()
+
+
 def declared(g: Any) -> tuple[Any, ...]:
     """The ``owl:imports`` objects ``g`` itself declares (it resolves nothing)."""
     return _declared(g)
 
 
-__all__ = ["MAX_KEPT", "base_and_ontology", "declared", "follows", "followed", "refresh"]
+__all__ = ["MAX_KEPT", "base_and_ontology", "clear", "declared", "follows", "followed", "refresh"]

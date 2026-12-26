@@ -203,12 +203,12 @@ def test_infer_and_query_resolve_the_owl_imports_of_ont_graph():
     assert (n("rex"), RDF_TYPE, n("Animal")) in set(inferred.triples())
 
 
-def test_clear_entailment_cache_discards_the_copies_of_every_object_for_this_store_only():
+def test_clear_cache_discards_the_copies_of_every_object_for_this_store_only():
     g, other = StarGraph(), StarGraph()
     for graph in (g, other):
         graph.add((n("rex"), RDF_TYPE, n("Dog")))
     mine, rdfs = StarEntailment(OWL_RL), StarEntailment(ENTAILMENT.RDFS)
     views = [mine.view(g), mine.view(other), rdfs.view(g), rdfs.view(other)]
-    g.clear_entailment_cache()
+    g.clear_cache()
     assert mine.view(other) is views[1] and rdfs.view(other) is views[3]  # the other store's copies stay
     assert mine.view(g) is not views[0] and rdfs.view(g) is not views[2]

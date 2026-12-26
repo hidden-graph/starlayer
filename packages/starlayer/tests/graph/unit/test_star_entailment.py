@@ -255,7 +255,7 @@ class TestResolve:
     def test_clear_in_a_graph_drops_interned_copies(self, builds):
         g = graph()
         resolve(RDFS).view(g)
-        g.clear_entailment_cache()
+        g.clear_cache()
         resolve(RDFS).view(g)
         assert len(builds) == 2
 
@@ -359,7 +359,7 @@ class TestCache:
     def test_clear_for_one_graph_leaves_the_others(self, builds):
         e, a, b = StarEntailment(RDFS), graph(), graph()
         va, vb = e.view(a), e.view(b)
-        e.clear(a)
+        e.clear_cache(a)
         assert e.view(b) is vb and e.view(a) is not va
 
     def test_a_write_to_one_graph_leaves_the_copy_of_another(self, builds):
@@ -424,7 +424,7 @@ class TestCache:
     def test_a_weak_default_is_found_through_the_graph_clear_method(self, builds):
         e, g = StarEntailment(RDFS), graph()
         v = e.view(g)
-        g.clear_entailment_cache()
+        g.clear_cache()
         assert e.view(g) is not v
 
 
@@ -506,7 +506,7 @@ class TestWithExtraRegimes:
     def test_clearing_the_original_frees_the_derived_copy(self, builds):
         e, g = StarEntailment(RDFS), graph()
         v = e.with_extra_regimes(RDF).view(g)
-        e.clear()
+        e.clear_cache()
         assert e.with_extra_regimes(RDF).view(g) is not v
 
     def test_the_derived_of_an_interned_default_leaves_it_untouched(self):

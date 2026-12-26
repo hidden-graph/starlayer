@@ -229,20 +229,20 @@ def test_alternating_regimes_compute_each_closure_once(closures):
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
-def test_clear_entailment_cache_clears_what_shacl_used(closures):
+def test_clear_cache_clears_what_shacl_used(closures):
     d, s = data(), shapes()
     validate(d, s, entailment=OWL_RL)
-    d.clear_entailment_cache()
+    d.clear_cache()
     assert not entries(d)
     validate(d, s, entailment=OWL_RL)
     assert len(closures) == 2
 
 
-def test_clear_entailment_cache_clears_it_for_every_wrapper_of_the_store(closures):
+def test_clear_cache_clears_it_for_every_wrapper_of_the_store(closures):
     d = data()
     other = StarGraph(d.as_store())
     validate(d, shapes(), entailment=OWL_RL)
-    other.clear_entailment_cache()
+    other.clear_cache()
     assert not entries(d)
 
 

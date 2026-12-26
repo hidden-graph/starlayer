@@ -497,7 +497,7 @@ class TestEachRegimeKeepsItsOwnEntailedTriples:
         g.add(_add_bob())
         list(entail(g, rl).query(_QUERY))
         assert kept() is not first  # a write: the copy was made again
-        g.clear_entailment_cache()
+        g.clear_cache()
         assert not rl._kept.get(union.version_of(g.store))
 
     def test_the_prefixes_bound_after_the_copy_was_made_reach_it(self):

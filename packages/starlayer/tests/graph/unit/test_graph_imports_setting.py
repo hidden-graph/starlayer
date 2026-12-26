@@ -135,7 +135,7 @@ def test_the_fetched_documents_are_kept_across_writes_and_reloaded_on_request():
     g.remove((n("x"), n("p"), n("y")))
     g.resolved_imports()
     assert len(loader.calls) == 1
-    g.clear_imports_cache()  # the explicit reload
+    g.clear_cache()  # the explicit reload
     g.resolved_imports()
     assert len(loader.calls) == 2
 
@@ -177,11 +177,11 @@ def test_a_failure_is_not_cached_and_a_later_loader_works():
     assert FACT in g.resolved_imports()
 
 
-def test_clear_imports_cache_loads_again():
+def test_clear_cache_loads_again():
     loader = lib()
     g = importing(n("lib"), imports_loader=as_test_loader(loader))
     g.resolved_imports()
-    assert g.clear_imports_cache() is g
+    assert g.clear_cache() is g
     g.resolved_imports()
     assert len(loader.calls) == 2
 

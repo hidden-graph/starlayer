@@ -99,7 +99,7 @@ class TestSharedCopies:
         entail(g, b).query(Q)
         entail(g, a).query(Q)
         assert len(builds) == 2
-        a.clear(g)
+        a.clear_cache(g)
         entail(g, b).query(Q)  # b's copy is not a's to clear
         assert len(builds) == 2
 
