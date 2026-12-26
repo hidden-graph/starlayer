@@ -67,6 +67,9 @@ class _EveryWidget:
     def __repr__(self) -> str:
         return "<every widget>"
 
+    def __reduce__(self) -> Any:
+        return "EVERY_WIDGET"  # the one object, by its module-level name
+
 
 EVERY_WIDGET: Any = _EveryWidget()
 """The default of ``implemented=``: the application implements every widget. ``None`` and an empty collection both mean it implements none."""

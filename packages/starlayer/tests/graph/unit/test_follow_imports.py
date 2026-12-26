@@ -481,7 +481,7 @@ def test_the_kept_entailed_copy_follows_the_graphs_resolved_copy():
     assert loader.calls == ["lib", "lib"]
 
 
-def test_the_setting_is_carried_by_copies_and_pickling_but_not_the_loader():
+def test_the_setting_is_carried_by_copies_and_pickling():
     g = following()
     assert g.copy().follow_imports and (g + g).follow_imports and g.empty_like().follow_imports
     assert pickle.loads(pickle.dumps(g)).follow_imports is True

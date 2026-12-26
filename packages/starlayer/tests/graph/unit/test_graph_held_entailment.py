@@ -264,9 +264,9 @@ def test_copies_sums_and_views_carry_the_same_object():
     assert d.graph(n("g2")).entailment.regimes == frozenset()
 
 
-def test_pickle_drops_it_as_it_drops_the_loader():
-    assert pickle.loads(pickle.dumps(StarGraph(entailment=RDFS))).entailment.regimes == frozenset()
-    assert pickle.loads(pickle.dumps(StarDataset(entailment=RDFS))).entailment.regimes == frozenset()
+def test_pickle_keeps_it_as_it_keeps_the_loader():
+    assert pickle.loads(pickle.dumps(StarGraph(entailment=RDFS))).entailment.regimes == StarGraph(entailment=RDFS).entailment.regimes != frozenset()
+    assert pickle.loads(pickle.dumps(StarDataset(entailment=RDFS))).entailment.regimes == StarDataset(entailment=RDFS).entailment.regimes != frozenset()
 
 
 def test_two_graphs_with_one_object_share_its_kept_copy(builds):

@@ -526,6 +526,9 @@ class _Unset:
     def __repr__(self) -> str:
         return "<not set>"
 
+    def __reduce__(self) -> Any:
+        return "_UNSET"  # the one object, by its module-level name, so a pickled processor keeps "not given"
+
 
 # "Not set" where ``None`` means something: ``entailment=None`` on a call means no regime (and the default imports settings).
 # A call that says ``None`` must be able to beat a constructor value.
@@ -606,6 +609,11 @@ ENTAILMENT_SLOPT_NAMES = {
     "timeout": "timeout",
 }
 
+def _rebuild_shacl(shapes: Any, values: dict[str, Any]) -> StarShacl:
+    """What unpickling a ``StarShacl`` calls: the constructor, with the settings it was pickled with."""
+    return StarShacl(shapes, **values)
+
+
 @has_help(groups=("Validate and infer", "Build forms and widgets", "Find and extract", "Imports", "Settings", "As data"), default_groups={"refresh_imports": "Imports", "copy": "Settings"})
 @showable
 class StarShacl:
@@ -616,6 +624,9 @@ class StarShacl:
     ``evaluate`` with the data graph you are checking. The processor holds no data graph: every call that reads data takes it as an argument.
     ``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
     ``starlayer.shacl.extract_subgraph()``.
+
+    A processor pickles by its settings (the shapes graph and every option, rebuilt through the constructor on load); a callable that Python cannot pickle, such as a
+    lambda or local function in a setting, makes it unpicklable.
 
     **Everything that says HOW the processor works is the processor's own** and is not repeated on a call. That is the ``entailment``
     (a ``starlayer.graph.StarEntailment``, or a regime IRI or an iterable of them: the regimes, the ontology graph, the OWL-Direct ``engine`` and
@@ -794,6 +805,14 @@ class StarShacl:
         return StarShacl(shapes, **values)
 
     __copy__ = copy
+
+    def __reduce__(self) -> Any:
+        """Pickled by its settings: the shapes graph, the scoring graph and every option, rebuilt through the constructor on load, so the compiled plan and the
+        shapes check are made again (a bad pickle cannot give a processor with a bad plan). Python cannot pickle a callable such as a lambda in ``custom_functions``
+        or a locally defined loader subclass; a processor that holds one is unpicklable."""
+        values = {"scoring_graph": self._sources["scoring_graph"], "implemented": self._implemented, "entailment": self._entailment,
+                  "imports_loader": self._imports_loader, "follow_imports": self._follow_imports, **self._options}
+        return (_rebuild_shacl, (self._sources["shacl_graph"], values))
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings that ``to_dict()`` and ``to_json()`` write: how many triples each bound graph has (None for one not bound), the entailment object

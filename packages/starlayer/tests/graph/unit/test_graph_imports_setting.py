@@ -11,7 +11,7 @@ import pickle
 import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
-from starlayer.graph import StarDataset, StarGraph
+from starlayer.graph import StarDataset, StarGraph, StarLoader
 from tests.support.entailment import entail
 
 EX = "http://example.org/"
@@ -235,13 +235,14 @@ def test_copies_and_set_operations_keep_the_setting():
     assert (StarGraph() + g).imports_loader is None  # the left operand's setting
 
 
-def test_pickle_keeps_the_flag_not_the_loader():
-    g = importing(n("lib"), imports_loader=as_test_loader(lib()), follow_imports=True)
+def test_pickle_keeps_the_flag_and_the_loader():
+    loader = StarLoader(timeout=11)
+    g = importing(n("lib"), imports_loader=loader, follow_imports=True)
     h = pickle.loads(pickle.dumps(g))
-    assert h.follow_imports is True and h.imports_loader is None
-    ds = StarDataset(imports_loader=as_test_loader(lib()), follow_imports=True)
+    assert h.follow_imports is True and h.imports_loader.to_dict() == loader.to_dict()
+    ds = StarDataset(imports_loader=loader, follow_imports=True)
     d2 = pickle.loads(pickle.dumps(ds))
-    assert d2.follow_imports is True and d2.imports_loader is None
+    assert d2.follow_imports is True and d2.imports_loader.to_dict() == loader.to_dict()
 
 
 def test_dataset_views_and_copies_carry_the_setting():

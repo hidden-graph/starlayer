@@ -477,8 +477,8 @@ class _Base:
         a subject of the graph nor built in then raises when an operation needs it). The loader of the data graph's imports when
         ``follow_imports`` is true (every action then reads the resolved copy, see ``follow_imports``) and of ``resolve_imports()`` and ``resolved_imports()``
         (``resolved_imports()`` can be given another for a call); a ``StarEntailment``'s loader never replaces it (that one serves the ontology graph's imports, and a processor's or a rule set's loader serves the shapes graph's and the rule set's). Set at
-        construction (``imports_loader=``) or here; a copy, a ``+`` result and a view of a dataset carry it; pickling does not (a loader is
-        code). Changing it applies at the next consumption."""
+        construction (``imports_loader=``) or here; a copy, a ``+`` result, a view of a dataset and pickling carry it (a ``StarLoader`` is plain
+        settings; Python cannot pickle a loader subclass that holds a lambda or a local function). Changing it applies at the next consumption."""
         return self._imports_loader
 
     @imports_loader.setter
@@ -499,8 +499,8 @@ class _Base:
         methods use it: ``query()`` takes no ``entailment`` (the entailment is this property), and ``infer()`` uses it when it is given none and chains a given one over it
         (see ``infer()``). To see another transformation of the same data, make a view with ``stored()`` (the same store, with no imports, loader or entailment) and set its ``entailment``
         (and ``follow_imports`` / ``imports_loader`` if imports are wanted); two such views compare two regimes. A copy, a ``+``
-        result and a view of a dataset carry it (the same object); pickling does not, as it does not carry ``imports_loader``, because
-        the object may hold a loader or an ontology graph that cannot be pickled."""
+        result and a view of a dataset carry it (the same object); pickling carries it by its settings (a ``StarEntailment`` pickles; Python cannot pickle one
+        that holds a lambda or a local function, in its ``imports_loader`` for instance)."""
         return self._resolved_entailment(self._entailment)
 
     @entailment.setter
@@ -1732,10 +1732,11 @@ class StarGraph(_Base):
         return g
 
     def __reduce__(self) -> Any:
-        """Pickle: the quads of this graph, its identifier and prefixes (``pyoxigraph.Store`` is not picklable). A graph opened
+        """Pickle: the quads of this graph, its identifier and prefixes (``pyoxigraph.Store`` is not picklable), and its settings: ``imports_loader`` (a
+        ``StarLoader``, which pickles by its settings), ``follow_imports`` and the held ``entailment`` (a ``StarEntailment``, pickled by its settings). A graph opened
         with ``path=`` is refused (``TypeError``), see ``_refuse_path_pickle``."""
         self._refuse_path_pickle()
-        return (_rebuild_graph, (self._g, dict(self.prefixes), list(self._quads(None, None, None)), self._follow_imports))
+        return (_rebuild_graph, (self._g, dict(self.prefixes), list(self._quads(None, None, None)), self._follow_imports, self._imports_loader, self._entailment))
 
     def __repr__(self) -> str:
         """A short form with the graph name and the triple count."""
@@ -1988,24 +1989,27 @@ class StarDataset(_Base):
         return d
 
     def __reduce__(self) -> Any:
-        """Pickle: every quad, the named graphs (also empty ones), ``default_union`` and the prefixes. A dataset opened with
-        ``path=`` is refused (``TypeError``), see ``_refuse_path_pickle``."""
+        """Pickle: every quad, the named graphs (also empty ones), ``default_union``, the prefixes and the settings (``imports_loader``, ``follow_imports``
+        and the held ``entailment``, as for a graph). A dataset opened with ``path=`` is refused (``TypeError``), see ``_refuse_path_pickle``."""
         self._refuse_path_pickle()
-        return (_rebuild_dataset, (self._union, dict(self.prefixes), list(self.store), list(self.store.named_graphs()), self._follow_imports))
+        return (_rebuild_dataset, (self._union, dict(self.prefixes), list(self.store), list(self.store.named_graphs()), self._follow_imports,
+                                   self._imports_loader, self._entailment))
 
     def __repr__(self) -> str:
         """A short form with the quad count."""
         return f"<StarDataset ({len(self.store)} quads)>"
 
 
-def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], follow_imports: bool = False) -> StarGraph:
-    g = StarGraph(identifier=identifier, prefixes=prefixes, follow_imports=follow_imports)
+def _rebuild_graph(identifier: Any, prefixes: dict[str, str], quads: list[ox.Quad], follow_imports: bool = False,
+                   imports_loader: StarLoader | None = None, entailment: Any = None) -> StarGraph:
+    g = StarGraph(identifier=identifier, prefixes=prefixes, follow_imports=follow_imports, imports_loader=imports_loader, entailment=entailment)
     g.store.extend(quads)
     return g
 
 
-def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], follow_imports: bool = False) -> StarDataset:
-    d = StarDataset(default_union=default_union, prefixes=prefixes, follow_imports=follow_imports)
+def _rebuild_dataset(default_union: bool, prefixes: dict[str, str], quads: list[ox.Quad], names: list[Any], follow_imports: bool = False,
+                     imports_loader: StarLoader | None = None, entailment: Any = None) -> StarDataset:
+    d = StarDataset(default_union=default_union, prefixes=prefixes, follow_imports=follow_imports, imports_loader=imports_loader, entailment=entailment)
     d.store.extend(quads)
     for name in names:
         d.store.add_graph(name)
