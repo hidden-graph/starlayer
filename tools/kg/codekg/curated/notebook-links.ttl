@@ -86,8 +86,8 @@ nl:03.02-2e4d34f3 a slkg:NotebookExample ;
 nl:04.01-7790f87d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "7790f87d" ;
-    slkg:cellHash "e3789f68516710c2" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "9ab2476aac873259" ;
+    slkg:reviewedOn "2026-12-27"^^xsd:date ;
     rdfs:comment "Writes a small SRL rule set and builds it with StarRules(), which parses the text." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRules" .
@@ -95,8 +95,8 @@ nl:04.01-7790f87d a slkg:NotebookExample ;
 nl:04.01-4d30d29d a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.01-srl-sparql-rules.ipynb" ;
     slkg:cellId "4d30d29d" ;
-    slkg:cellHash "1adb05b0349ee189" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "1be7b63838ead9aa" ;
+    slkg:reviewedOn "2026-12-27"^^xsd:date ;
     rdfs:comment "Runs a rule set over a graph with apply_srl_rules() and prints the new triples it returns." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRules.apply_srl_rules" .
@@ -249,8 +249,8 @@ nl:04.01-c0a10008 a slkg:NotebookExample ;
 nl:04.02-c0a10006 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb" ;
     slkg:cellId "c0a10006" ;
-    slkg:cellHash "a18cd2bc3fe3ddd4" ;
-    slkg:reviewedOn "2026-12-19"^^xsd:date ;
+    slkg:cellHash "215d4e2c652b6011" ;
+    slkg:reviewedOn "2026-12-27"^^xsd:date ;
     rdfs:comment "Shows the ExecutionError (kind rule, context stratification) that plan() raises for rule sets with no valid evaluation order." ;
     slkg:demonstratesIdentifier
         "starlayer.sparql._srl_ast.StarRules.plan" .
