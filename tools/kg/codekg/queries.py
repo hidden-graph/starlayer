@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pyoxigraph as ox
 from starlayer.errors import FormatError
+from starlayer.sparql import StarQuery
 
 from . import CODEKG_NS, ensure_built, get_codekg_dataset
 from .terms import RDF, RDFS, Literal, URIRef
@@ -410,7 +411,7 @@ def run_query(name: str, *, limit: int = DEFAULT_LIMIT, offset: int = 0, **param
         raise ValueError(f"{name}: missing required parameter(s) {missing}. Example: {described.usage()}")
     bindings = {ox.Variable(k): Literal(v) for k, v in params.items() if v is not None}
     # the stored sqe tree is rendered to SPARQL text and the text goes to Oxigraph (no rdflib parse or algebra)
-    return _bounded(name, _ox_kg().query(query_text(name), initBindings=bindings), limit, offset, [])
+    return _bounded(name, StarQuery(query_text(name), initBindings=bindings).query(_ox_kg()), limit, offset, [])
 
 
 def run_sparql(text: str, *, limit: int = DEFAULT_LIMIT, offset: int = 0) -> QueryResult:

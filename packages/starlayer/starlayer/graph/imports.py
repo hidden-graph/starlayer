@@ -204,7 +204,7 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
     names = ", ".join(f"<{i.value}>" for i in iris)
     return ExecutionError(
         f"owl:imports {names} {'is' if len(iris) == 1 else 'are'} not resolved: {why}. Give the object that owns them an imports_loader "
-        f"(the graph's, the StarShacl's or the StarEntailment's; or pass {loader_name}= to this call), a loader that returns a graph "
+        f"(the graph's, the StarShacl's or the StarEntailment's), a loader that returns a graph "
         "that has each of them as a subject, or set follow_imports=False on the object that owns them to skip them.",
         kind="import", context=f"owl:imports {names}", unresolved=iris,
     )
