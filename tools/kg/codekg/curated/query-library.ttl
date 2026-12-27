@@ -1193,7 +1193,7 @@ ql:find-symbol-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 0 ;
                 tree:value slkg:Class
@@ -1471,7 +1471,7 @@ ql:longest-functions-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 1 ;
                 tree:value slkg:Method
@@ -1725,7 +1725,7 @@ ql:members-of-class-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 1 ;
                 tree:value slkg:Attribute
@@ -2085,7 +2085,7 @@ ql:public-api-of-module-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 1 ;
                 tree:value slkg:Function
@@ -2263,7 +2263,7 @@ ql:public-without-docstring-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 2 ;
                 tree:value slkg:Method
@@ -2568,7 +2568,7 @@ ql:symbol-info-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 2 ;
                 tree:value slkg:Method
@@ -2886,7 +2886,7 @@ ql:unreferenced-functions-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 1 ;
                 tree:value slkg:Method
@@ -3050,7 +3050,7 @@ ql:untested-functions-tree a sqe:Query, sqe:SelectQuery ;
             a spexpr:RelationalExpression ;
             spexpr:expr "type"^^spexpr:Variable ;
             spexpr:op "IN"^^spexpr:PlainString ;
-            spexpr:other [
+            spexpr:args [
                 a tree:Item ;
                 tree:ord 0 ;
                 tree:value slkg:Function

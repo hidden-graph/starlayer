@@ -59,6 +59,12 @@ def test_the_stored_library_is_the_only_source():
     assert not (CODEKG_DIR / "query-library").exists()
 
 
+@pytest.mark.parametrize("name", QUERY_NAMES)
+def test_no_stored_query_renders_an_empty_in_list(name):
+    """An IN or NOT IN keeps its values in ``spexpr:args``; a tree that still holds them under another predicate renders ``IN ()``, which matches nothing."""
+    assert not re.search(r"\bIN\s*\(\s*\)", queries.query_text(name)), f"{name} renders an empty IN list"
+
+
 @pytest.mark.codekg_queries
 @pytest.mark.parametrize("name", QUERY_NAMES)
 def test_query_text_round_trips_and_follows_the_parameter_rules(name):
