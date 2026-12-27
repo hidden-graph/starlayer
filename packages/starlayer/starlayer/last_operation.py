@@ -1,7 +1,7 @@
 """``last_operation``: what the last basic method did, recorded for debugging (decided 2026-12-24).
 
 Set ``starlayer.RECORD_LAST_OPERATION = True`` and each basic method (``query``, ``update``, ``apply_srl_rules``, ``apply_shacl_rules``, ``validate``)
-and ``infer`` of a graph object or a processor object (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
+and ``infer`` of a graph component or a processor component (``StarQuery``, ``StarRuleSet``, ``StarShacl``) records on the CALLING
 object, as ``obj.last_operation``: ``g.query(sq)`` records on ``g`` and ``sq.query(g)`` on ``sq``. A later call replaces it. With the switch off
 (the default) ``last_operation`` is ``None`` and a call costs one read of the flag. The record holds references and builds its description only when
 ``to_dict()`` or ``to_json()`` is asked; it is attached to no result, and nothing is locked, so under threads it is the last call that finished writing it.
@@ -64,14 +64,14 @@ class LastOperation:
         self._target = target
 
     def to_dict(self) -> dict[str, Any]:
-        """Three keys, the same whichever side was called. ``method`` is the processor object's method (``"StarQuery.query"``; ``"StarGraph.infer"`` for
-        ``infer``). ``settings`` is that processor object as its own ``to_dict()`` describes it (its source and every setting; for text, ``{"source": text}`` with the
+        """Three keys, the same whichever side was called. ``method`` is the processor component's method (``"StarQuery.query"``; ``"StarGraph.infer"`` for
+        ``infer``). ``settings`` is that processor component as its own ``to_dict()`` describes it (its source and every setting; for text, ``{"source": text}`` with the
         defaults; for ``infer``, the entailment it applied). ``target`` is the graph as its own description gives it (its size, its imports settings and the
         entailment it holds). Each carries its own entailment and imports settings, so nothing is said twice."""
         from starlayer.graph.entailment import star_entailment
 
         caller, other = self._caller, self._target
-        graph_first = hasattr(caller, "stored")  # a graph object was called: the other side is the processor object, its source or an entailment
+        graph_first = hasattr(caller, "stored")  # a graph component was called: the other side is the processor component, its source or an entailment
         graph, processor = (caller, other) if graph_first else (other, caller)
         if self.method == "infer":
             name = f"{type(caller).__name__}.infer"

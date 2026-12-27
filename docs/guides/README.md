@@ -4,7 +4,7 @@
 
 This is the single master index for every guide notebook - every notebook's own "How to run this notebook" cell links back here, rather than repeating this list in-body (see [`STYLE_GUIDE.md`](STYLE_GUIDE.md)). Update this file when a guide is added, renamed, or reordered; no other file needs to change.
 
-The guides use three kinds of object. Star graph objects (`StarGraph`, `StarDataset`) hold the data. Star processor objects (`StarQuery`, `StarRuleSet`, `StarShacl`) hold what they run and the settings they run with. Star parameter objects (`StarEntailment`, `StarPrefixSet`, `StarLoader`) are the values the others hold as settings. A graph takes a processor object and a processor object takes a graph, in the five basic methods `query`, `update`, `apply_srl_rules`, `apply_shacl_rules` and `validate`.
+The guides use three kinds of Star component. Graph components (`StarGraph`, `StarDataset`) hold the data. Processor components (`StarQuery`, `StarRuleSet`, `StarShacl`) hold what they run and the settings they run with. Configuration components (`StarEntailment`, `StarPrefixSet`, `StarLoader`) are the values the others hold as settings. A graph takes a processor component and a processor component takes a graph, in the five basic methods `query`, `update`, `apply_srl_rules`, `apply_shacl_rules` and `validate`.
 
 **Reading order**: a reader new to the project starts at the top and works down; a reader who already knows the project jumps straight to the topic needed.
 

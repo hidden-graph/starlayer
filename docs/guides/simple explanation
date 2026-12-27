@@ -1,0 +1,11 @@
+1. The graph object is StarGraph/StarDataset.  They are effectively effectivly equivalent wrappers over the oxigraph.  StarGraph contains a guard so applications can know that there is only one graph in the set.
+2. Other primary objects are StarQuery, StarRuleSet and StarSHACLProcessor.  They contain Query text, ruleset text and a shapesgraph respectively.
+3. These five are refrred to as the Star Objects.  They have a common set of configurations that control loading and entailment.
+4. The graph objects share method with the other tree objects, so methods can start with the Graph or start with Quer/Ruleset/Shacl.  So 
+DatatGraph.query(DataQuery) is the same as DataQuery.query(DatatGraph)
+5. g.query, q.apply_rules and g.validate can take both the Star object or a simple text (for query and ruleset) or graph for validate. which is the same as wrappiing the text or graph in a constructor.
+
+Common parameters
+6. The star objects, other that StarQuery, have parameters .follow_imports and .loader that control how imported files should be hanlded.
+7. All of the star objects have a parameter .entailments which holds StarEntailment which controls how entailment rules should be appplied to the graph.A StarEntailment can hold is own ontology graph and its own loader configuration which is applied to the ontology.
+8. Al the star objects can  hold their own StarPrefixSet to control how prefixes are handled within the object.
