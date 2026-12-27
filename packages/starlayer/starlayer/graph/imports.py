@@ -212,8 +212,7 @@ def _unresolved_error(iris: tuple[Any, ...], why: str, loader_name: str) -> Exec
 
 def resolve_or_raise(g: Any, imports_loader: StarLoader | None = None, *,
                      view: Callable[[Any], Any] | None = None, malformed: Callable[[Any], Exception] | None = None,
-                     loader_name: str = "imports_loader", collect: ImportProblems | None = None,
-                     documents: dict | None = None, snapshot: Callable[[Any, Any], Any] | None = None) -> set[tuple[Any, Any, Any]]:
+                     loader_name: str = "imports_loader", collect: ImportProblems | None = None) -> set[tuple[Any, Any, Any]]:
     """The one resolution every path calls: follow ``g``'s ``owl:imports`` transitively with ``imports_loader`` and return the triples that were
     loaded (the caller merges them as it needs), or raise ``ExecutionError`` kind ``"import"`` (see the module docstring). ``g`` is not changed.
 
@@ -224,11 +223,11 @@ def resolve_or_raise(g: Any, imports_loader: StarLoader | None = None, *,
     With ``collect`` an unresolved import is added there (and what was loaded returned) instead of raising, so the caller can gather the other
     kinds of import before it raises once. ``imports_loader`` is a ``StarLoader`` (or ``None``: no loader, so any import is unresolved): the
     loader's ``max_depth`` is the deepest import the closure may reach (``g``'s own imports are depth 1, theirs 2, and so on, counted along the
-    shortest way a document is reached); one deeper raises, it is never skipped. With ``documents`` (a dict the caller keeps, import IRI to
-    document) a document already there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
+    shortest way a document is reached); one deeper raises, it is never skipped. A document the loader already fetched is not asked for again: the loader keeps
+    its documents, by IRI, for every object that uses it."""
     loader = check_imports_loader(imports_loader)
     if loader is not None:
-        return loader.resolve(g, view=view, malformed=malformed, loader_name=loader_name, collect=collect, documents=documents, snapshot=snapshot)
+        return loader.resolve(g, view=view, malformed=malformed, loader_name=loader_name, collect=collect)
     declared = list(_declared(g, malformed))  # no loader: whatever is not already satisfied is unresolved
     missing = tuple(sorted((iri for iri in declared if not _satisfied(g, iri, set(), set())), key=lambda i: i.value))
     if missing:
@@ -248,22 +247,15 @@ class ImportsCache:
     that two threads ask for at the same time (it is called with the lock held, so it must not wait on another thread that asks this
     store for its imports)."""
 
-    __slots__ = ("entries", "documents", "lock")
+    __slots__ = ("entries", "lock")
 
     def __init__(self) -> None:
-        self.entries: OrderedDict[tuple, tuple[Any, Any, frozenset]] = OrderedDict()
-        #: the fetched documents per loader (by ``id``, the loader held with them): import IRI -> document. They are kept across writes to the graph, so
-        #: a write re-merges what was fetched and asks the loader only for an import that is new; the cache's ``clear()`` forgets them (``refresh_imports()``, ``clear_cache()``)
-        self.documents: dict[int | None, tuple[Any, dict]] = {}
+        #: the merged results: (store stamp, loader, triples, the loader's ``_epoch``). The fetched documents are the loader's own (``StarLoader._document``): a write
+        #: re-merges what the loader kept and asks it only for an import that is new
+        self.entries: OrderedDict[tuple, tuple[Any, Any, frozenset, int]] = OrderedDict()
         self.lock = threading.RLock()
 
     def clear(self) -> None:
-        with self.lock:
-            self.entries.clear()
-            self.documents.clear()
-
-    def drop_results(self) -> None:
-        """Forget the merged results but keep the documents (the graph was written to)."""
         with self.lock:
             self.entries.clear()
 
@@ -295,12 +287,34 @@ def _cache_of(version: Any) -> ImportsCache:
         return version.imports
 
 
-def clear_cached_imports(g: Any) -> None:
-    """Drop the resolved imports AND the fetched documents kept for the store of ``g`` (the next consumer asks the loader for every import again). This is
-    the reload behind ``StarEntailment.refresh_imports()`` and ``StarShacl.refresh_imports()``."""
+def clear_cached_imports(g: Any, imports_loader: StarLoader | None = None) -> None:
+    """Drop the resolved imports kept for the store of ``g`` AND the documents ``imports_loader`` (default: ``g``'s own) kept for the closure of ``g``'s imports (the
+    next consumer asks the loader for them again; the loader's documents for other imports stay). This is the reload behind ``StarEntailment.refresh_imports()`` and
+    ``StarShacl.refresh_imports()``."""
     version = getattr(g, "_version", None)
     if version is not None and version.imports is not None:
         version.imports.clear()
+    forget_closure(g, imports_loader if imports_loader is not None else getattr(g, "imports_loader", None))
+
+
+def forget_closure(g: Any, loader: StarLoader | None) -> None:
+    """Drop from ``loader`` the documents it kept for ``g``'s imports and, transitively, theirs."""
+    if loader is None or g is None or not hasattr(g, "triples"):
+        return
+    try:
+        pending = list(_declared(g))
+    except (ExecutionError, FormatError):
+        return  # a malformed declaration: the resolver says so when it runs; there is nothing sound to forget
+    closure: set = set()
+    while pending:
+        iri = pending.pop()
+        if iri in closure:
+            continue
+        closure.add(iri)
+        document = loader._documents.get(("graph", iri))
+        if document is not None:
+            pending.extend(o for _s, p, o in _triples(document) if p == OWL_IMPORTS and isinstance(o, ox.NamedNode))
+    loader._forget(closure, "graph")
 
 
 def graph_imports(g: Any, imports_loader: StarLoader | None = None, *,
@@ -331,25 +345,20 @@ def graph_imports(g: Any, imports_loader: StarLoader | None = None, *,
     cache = _cache_of(version)
     with cache.lock:
         stamp = version.stamp()  # before the loader runs: a write that lands during it leaves the result stale
+        epoch = imports_loader._epoch if imports_loader is not None else 0  # before the loader runs: a drop during it leaves the result stale
         hit = cache.entries.get(key)
-        if hit is not None and hit[0] == stamp:
+        if hit is not None and hit[0] == stamp and hit[3] == epoch:
             cache.entries.move_to_end(key)
             return hit[2]
         problems = ImportProblems()
-        kept = None
-        if imports_loader is not None:  # the documents fetched for this loader are kept across writes (see ImportsCache.documents)
-            from starlayer.graph.followed import _snapshot
-
-            kept = cache.documents.setdefault(id(imports_loader), (imports_loader, {}))[1]
-        result = frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=problems,
-                                            documents=kept, snapshot=_snapshot if kept is not None else None))
+        result = frozenset(resolve_or_raise(g, imports_loader, view=view, malformed=malformed, loader_name=loader_name, collect=problems))
         if problems:
             if collect is None:
                 problems.raise_if_any()
             for error in problems.errors:
                 collect.add(error)
             return result  # not kept: an incomplete result must not be served later
-        cache.entries[key] = (stamp, imports_loader, result)  # the loader is held, so its ``id`` in the key is not reused
+        cache.entries[key] = (stamp, imports_loader, result, epoch)  # the loader is held, so its ``id`` in the key is not reused
         cache.entries.move_to_end(key)
         while len(cache.entries) > MAX_CACHED:
             cache.entries.popitem(last=False)

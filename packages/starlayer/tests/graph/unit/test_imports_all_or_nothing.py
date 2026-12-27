@@ -295,4 +295,4 @@ def test_a_rule_sets_own_loader_is_used_and_a_copy_can_have_another():
     seen.clear()
     ruleset.entailment = StarEntailment(imports_loader=as_test_loader(lambda iri: seen.append("entailment") or docs))
     ruleset.apply_srl_rules(StarGraph())
-    assert seen == ["bound"]  # the entailment object's loader never serves a rule set's IMPORTS
+    assert seen == []  # the rule set's own loader kept its document; the entailment object's loader never serves a rule set's IMPORTS

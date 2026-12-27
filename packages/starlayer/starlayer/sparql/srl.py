@@ -655,7 +655,7 @@ def _resolve_imports(ruleset: srl_ast.StarRuleSet, imports_loader, *, location: 
                 continue
             check_depth(import_iri, depth, limit, f"IMPORTS <{import_iri.value}>")
             try:
-                loaded = loader(import_iri, "rules")
+                loaded = loader._document(import_iri, "rules")
             except Exception as exc:
                 reason = "not found" if isinstance(exc, KeyError) else f"{type(exc).__name__}: {exc}"
                 message = f"SRL: cannot read the import <{import_iri.value}>: {reason}"

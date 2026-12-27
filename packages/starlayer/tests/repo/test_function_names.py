@@ -675,9 +675,9 @@ def test_clear_cache_is_the_one_name_for_dropping_what_an_object_kept():
     from starlayer.shacl import StarShacl
     from starlayer.sparql import StarQuery, StarRuleSet
 
-    for cls in (StarGraph, StarDataset, StarEntailment, StarShacl, StarRuleSet):
+    for cls in (StarGraph, StarDataset, StarEntailment, StarShacl, StarRuleSet, StarLoader):
         assert callable(cls.clear_cache), cls
-    for cls in (StarQuery, StarPrefixSet, StarLoader):
+    for cls in (StarQuery, StarPrefixSet):
         assert not hasattr(cls, "clear_cache"), cls
     for cls in (StarGraph, StarDataset):
         assert not hasattr(cls, "clear_entailment_cache") and not hasattr(cls, "clear_imports_cache"), cls

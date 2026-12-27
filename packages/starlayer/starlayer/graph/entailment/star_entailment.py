@@ -194,11 +194,11 @@ class StarEntailment(Showable):
 
     def refresh_imports(self) -> StarEntailment:
         """Load the imports of the ``ont_graph`` again. They are fetched once and kept: a change to the ontology graph merges what was fetched again and asks
-        the loader only for an import that is new. Call this when you know the imported documents themselves have changed. The entailed copies that
+        the loader only for an import that is new. Call this when you know the imported documents themselves have changed. It drops the documents the ``imports_loader`` kept for the closure of the ontology's imports (the loader's other documents stay). The entailed copies that
         depended on the old documents are made again by the next action (they are keyed by the ontology with its imports). Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
 
-        clear_cached_imports(self.ont_graph)
+        clear_cached_imports(self.ont_graph, self.imports_loader)
         return self
 
     def view(self, data_graph: Any, *, _report_inconsistent: bool = False) -> Any:

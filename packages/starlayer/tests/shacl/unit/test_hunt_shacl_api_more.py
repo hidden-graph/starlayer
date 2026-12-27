@@ -125,7 +125,7 @@ def test_a_data_graph_used_as_its_own_shapes_graph_is_independent_of_the_data_gr
     assert validate(following, follow_imports=False).conforms is True  # the shapes' imports are off; the data's own are followed as data (a shape is not a shape there)
     assert len(data_calls) == 1
     assert validate(following, imports_loader=as_test_loader(shapes_loader)).conforms is False  # now the shapes' imports are read too, by the processor's loader
-    assert len(shapes_calls) == 2 and len(data_calls) == 1  # (the data graph's document was kept)
+    assert len(shapes_calls) == 1 and len(data_calls) == 1  # each loader kept the document it fetched, and served it again
 
 
 # --- apply_rules takes validate()'s options

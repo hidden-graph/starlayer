@@ -984,11 +984,11 @@ class StarShacl:
     @documented(group="Imports")
     def clear_cache(self) -> StarShacl:
         """Drop what this processor keeps: the compiled plan and the shapes check (made again by the next call, which also raises a fault the shapes have acquired) and the
-        fetched imports of the shapes graph (the loader is asked again). Its settings are never changed. The entailed copies belong to the ``StarEntailment`` object, shared
+        documents the ``imports_loader`` kept for the closure of the shapes graph's imports (the loader is asked again; its other documents stay). Its settings are never changed. The entailed copies belong to the ``StarEntailment`` object, shared
         with whatever else holds it: ``entailment.clear_cache()`` drops them. Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
 
-        clear_cached_imports(self.source)
+        clear_cached_imports(self.source, self._imports_loader)
         self._checked = _adapter.CheckedShapes()  # the plan was compiled over the shapes as they were resolved
         return self
 

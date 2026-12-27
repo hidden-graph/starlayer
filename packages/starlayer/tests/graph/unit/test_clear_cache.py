@@ -174,9 +174,10 @@ def test_a_rule_set_without_imports_is_cleared_without_a_loader():
 
 # ---- the objects that keep nothing ---------------------------------------------------------------------------------------------
 
-def test_a_query_a_prefix_set_and_a_loader_keep_nothing_and_have_no_clear_cache():
-    for obj in (StarQuery("ASK {}"), StarPrefixSet({"ex": "http://e/"}), StarLoader()):
+def test_a_query_and_a_prefix_set_keep_nothing_and_have_no_clear_cache():
+    for obj in (StarQuery("ASK {}"), StarPrefixSet({"ex": "http://e/"})):
         assert not hasattr(obj, "clear_cache")
+    assert StarLoader().clear_cache() is not None  # a loader keeps the documents it fetched (tests/graph/unit/test_loader_registry.py)
 
 
 def test_a_prefix_sets_clear_still_removes_prefixes():

@@ -741,10 +741,11 @@ class StarRuleSet:
     def refresh_imports(self) -> StarRuleSet:
         """Read the ``IMPORTS`` of this rule set again. They are read once, when the rule set is made, and kept; call this when you know that the imported
         rule sets have changed. The text is parsed again with this rule set's own ``imports_loader``, and the rules, ``DATA`` and ``imports`` of THIS object
-        are replaced (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
+        are replaced; the documents the loader kept for ``IMPORTS`` (all its rule documents: the nested ``IMPORTS`` of a document are not recorded) are dropped first, so the loader is asked again (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
         or has no loader, is left as it is. A ``Materialization`` that was already made keeps the rules it ran. Returns this object."""
         if not self.follow_imports or self.imports_loader is None or not self.source:
             return self
+        self.imports_loader._forget(None, "rules")  # the narrowest cheap: the rule documents this loader kept (the nested IMPORTS of a document are not recorded)
         parsed = self._read(self.source, self._base, self.imports_loader, self.follow_imports, self._in_force())
         for name in ("rules", "data", "imports"):
             object.__setattr__(self, name, getattr(parsed, name))

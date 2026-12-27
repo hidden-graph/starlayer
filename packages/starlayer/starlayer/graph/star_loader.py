@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -67,8 +68,12 @@ class StarLoader(Showable):
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
     (a graph, a ``StarEntailment``, a ``StarShacl`` or a ``StarRuleSet``); following imports with no loader is the usual
-    ``ExecutionError`` kind ``"import"``. The loader keeps no state besides its settings (no cache, no connections), is safe to share between
-    threads and returns a fresh ``StarGraph`` for every call; the resolver fetches each document once.
+    ``ExecutionError`` kind ``"import"``. The loader holds no connections and is safe to share between threads, and each call returns a fresh ``StarGraph``. It does keep the
+    documents it fetched for the resolver, by IRI, so every object given the same loader object shares them: two graphs that import one IRI fetch it once, and a
+    document that is kept has already passed this loader's rules (allow-list, timeout, size limit, scheme), so no rule is got round by loading through one loader and
+    reading through another (another loader object has its own documents). They are kept until ``clear_cache()`` (or a change of a setting, or a ``refresh_imports()`` of
+    the object that imported them), with no expiry and no bound, are not a setting (not in ``SETTINGS``, ``to_dict()`` or equality), and ``copy()``, pickling and
+    ``from_dict()`` make a loader that holds none. The resolver fetches each document once.
 
     Settings:
 
@@ -107,7 +112,7 @@ class StarLoader(Showable):
 
     Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
     treats the built-in ontologies as satisfied), so one call reads one document and ``resolve()`` follows the chain (limited by ``max_depth``); a blank-node import described with ``schema:url`` is not supported;
-    the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept."""
+    the allow-list, the timeout, the size limit and the scheme check are there."""
 
     def __init__(self, allow: Iterable[str] | None = None, timeout: float | None = 30, max_bytes: int | None = 50 * 1024 * 1024,
                  base: Mapping[str, Any] | None = None, formats: Mapping[str, str] | None = None,
@@ -120,6 +125,9 @@ class StarLoader(Showable):
             raise ValueError(f"max_bytes must be a positive integer or None, not {max_bytes!r}")
         if max_depth is not None and (isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 1):
             raise ValueError(f"max_depth must be a positive integer or None, not {max_depth!r}")
+        self._documents: dict[tuple[str, Any], Any] = {}
+        self._epoch = 0
+        self._lock = threading.RLock()
         self.max_depth = max_depth
         self.allow: tuple[str, ...] | None = None if allow is None else tuple(str(a) for a in allow)
         self.timeout = timeout
@@ -132,6 +140,61 @@ class StarLoader(Showable):
 
     #: the names of this object's settings (the constructor arguments that are settings), in the order ``to_dict()`` lists them
     SETTINGS = ("allow", "timeout", "max_bytes", "max_depth", "base", "formats")
+    #: what a loader keeps and is not a setting: the fetched documents, the count of drops (``_epoch``) and the lock; never copied, pickled or compared
+    _KEPT = ("_documents", "_epoch", "_lock")
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        super().__setattr__(name, value)
+        if name in self.SETTINGS and "_documents" in self.__dict__:
+            self.clear_cache()  # the documents kept passed the old rules
+
+    def _state(self) -> dict[str, Any]:
+        return {k: v for k, v in self.__dict__.items() if k not in self._KEPT}
+
+    def __getstate__(self) -> dict[str, Any]:
+        return self._state()
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._documents, self._epoch, self._lock = {}, 0, threading.RLock()
+
+    # ---- the fetched documents (shared by every object given this loader) ----------------------------------------
+    def _document(self, iri: Any, kind: str = "graph", view: Any = None) -> Any:
+        """What this loader answered for ``iri`` (``kind`` ``"graph"`` or ``"rules"``): the kept document, else fetched now, kept and returned (``None``, an unsupplied
+        import, is never kept). A graph document is a read-only snapshot with its blank nodes renamed for ``iri``; the lock is held across the fetch, so two threads asking
+        for one IRI fetch it once."""
+        key = (kind, iri)
+        with self._lock:
+            if key in self._documents:
+                return self._documents[key]
+            result = self(iri, kind)
+            if result is None:
+                return None
+            if kind == "graph":
+                from starlayer.graph.followed import _snapshot
+
+                result = _snapshot(view(result) if view is not None else result, iri)
+            self._documents[key] = result
+            return result
+
+    @documented(group="Settings")
+    def clear_cache(self) -> StarLoader:
+        """Drop every document this loader kept (the next object that needs one fetches it again, and results built from them are made again at their next use). The
+        settings are never changed. Returns the loader."""
+        with self._lock:
+            self._documents.clear()
+            self._epoch += 1
+        return self
+
+    def _forget(self, iris: Any, kind: str | None = None) -> None:
+        """Drop the documents kept for these import IRIs (all kinds, or only ``kind``): what ``refresh_imports()`` of an object does for the imports it reads. ``_epoch``
+        counts the drops, so a result built from the documents is stale when it has changed."""
+        with self._lock:
+            dropped = [k for k in self._documents if (kind is None or k[0] == kind) and (iris is None or k[1] in iris)]
+            for k in dropped:
+                del self._documents[k]
+            if dropped:
+                self._epoch += 1
 
     def _show(self, terms: Any) -> dict[str, Any]:
         """The settings as plain values (a subclass such as ``starontology.local_loader`` reports its class under ``"type"``)."""
@@ -153,7 +216,7 @@ class StarLoader(Showable):
         if unknown:
             raise TypeError(f"StarLoader has no setting {unknown[0]!r}; the settings are {list(self.SETTINGS)!r}")
         made = object.__new__(type(self))
-        made.__dict__.update(self.__dict__)
+        made.__dict__.update(self._state())  # no documents: the copy fetches its own
         current = {"allow": self.allow, "timeout": self.timeout, "max_bytes": self.max_bytes, "max_depth": self.max_depth, "base": self.base, "formats": self.formats}
         StarLoader.__init__(made, **{**current, **changes})
         return made
@@ -185,7 +248,7 @@ class StarLoader(Showable):
         adds). Unhashable, since the settings can be assigned."""
         if not isinstance(other, StarLoader):
             return NotImplemented
-        return type(self) is type(other) and self.__dict__ == other.__dict__
+        return type(self) is type(other) and self._state() == other._state()
 
     __hash__ = None  # type: ignore[assignment]
 
@@ -212,8 +275,7 @@ class StarLoader(Showable):
             return self._from_web(text, kind)
         raise _fail(f"<{text}> is not read: the {name}: scheme is not supported (only file:, a local path, http: and https:)", text)
 
-    def resolve(self, g: Any, *, view: Any = None, malformed: Any = None, loader_name: str = "imports_loader", collect: Any = None,
-                documents: dict | None = None, snapshot: Any = None) -> set:
+    def resolve(self, g: Any, *, view: Any = None, malformed: Any = None, loader_name: str = "imports_loader", collect: Any = None) -> set:
         """Follow ``g``'s ``owl:imports`` transitively with this loader and return the triples that were loaded (the caller merges them as it
         needs), or raise ``ExecutionError`` kind ``"import"``. ``g`` is not changed. This is what an application gets by giving a loader to a graph,
         an ontology, a shapes graph or (for ``IMPORTS``, which has its own walk in ``srl``) a rule set: it reads each document with ``self(iri)``,
@@ -222,8 +284,8 @@ class StarLoader(Showable):
         what is already satisfied (a subject of ``g`` or of what was loaded so far, a built-in ontology, the ``owl:versionIRI`` of a present ontology).
         ``view`` turns a loader's result into a graph with ``triples(pattern)``, ``malformed`` builds the error for an ``owl:imports`` object that
         is not an IRI, ``loader_name`` is the name of the loader parameter in messages, and with ``collect`` an unresolved import is added there
-        (and what was loaded returned) instead of raising. With ``documents`` (a dict the caller keeps, import IRI to document) a document already
-        there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``."""
+        (and what was loaded returned) instead of raising. A document this loader already fetched is not asked for again (see the class docstring), and what is
+        merged is the kept snapshot of it."""
         limit = self.max_depth
         fetched: set = set()
         canonical_seen: set = set()
@@ -241,9 +303,8 @@ class StarLoader(Showable):
             if _satisfied(g, iri, subjects, versions):
                 continue
             check_depth(iri, depth[iri], limit, f"owl:imports <{iri.value}>")
-            cached = documents is not None and iri in documents
             try:
-                result = documents[iri] if cached else self(iri, "graph")
+                result = self._document(iri, "graph", view)
             except Exception as exc:
                 raise ExecutionError(
                     f"owl:imports <{iri.value}> cannot be loaded: {type(exc).__name__}: {exc}",
@@ -251,13 +312,7 @@ class StarLoader(Showable):
                 ) from exc
             if result is None:
                 continue
-            if cached:
-                triples = _triples(result)
-            else:
-                shown = view(result) if view is not None else result
-                if documents is not None:
-                    shown = documents[iri] = snapshot(shown, iri) if snapshot is not None else shown
-                triples = _triples(shown)
+            triples = _triples(result)
             canonical = next((s for s, p, o in triples if p == OWL_VERSION_IRI and o == iri), iri)
             if canonical in canonical_seen:
                 continue

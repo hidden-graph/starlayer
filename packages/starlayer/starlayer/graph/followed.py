@@ -7,9 +7,9 @@ the imported triples: ``len``, iteration and ``serialize()`` show only what was 
 
 **Where it lives.** One entry per (what the graph reads, its ``imports_loader``) in ``StoreVersion.followed``, which belongs
 to the store, so a write through any wrapper of the store makes every entry stale and a dataset and its ``graph()`` views share one cache. An entry
-holds the kept DOCUMENTS (the answers of the loader, keyed by import IRI, blank nodes already standardized apart) and the merged COPY. The copy is
-built lazily on first use, rebuilt after a write from the kept documents without calling the loader, and a document is fetched again only when it is
-new (the closure names an IRI that was not kept) or after ``refresh_imports()``. A failure (``ExecutionError`` kind ``"import"``) is never kept.
+holds the merged COPY; the DOCUMENTS (the answers of the loader, keyed by import IRI, blank nodes already standardized apart) are the loader's own (``StarLoader``
+keeps them and every object that uses it shares them). The copy is built lazily on first use, rebuilt after a write from the kept documents without calling the
+loader, and a document is fetched again only when it is new (the closure names an IRI that was not kept) or after ``refresh_imports()`` / ``clear_cache()``. A failure (``ExecutionError`` kind ``"import"``) is never kept.
 
 **Where the imports sit in the copy.** In the DEFAULT graph of the copy, never in a named graph of the user's. A dataset reads the union (or the default
 graph with ``default_union=False``) and its copy is a dataset with the same ``default_union``; a ``StarGraph`` reads one graph, and the copy of one
@@ -59,10 +59,11 @@ class _Document:
 
 
 class _Entry:
-    __slots__ = ("copy", "loader", "stamp")
+    __slots__ = ("copy", "epoch", "loader", "stamp")
 
-    def __init__(self, stamp: Any, copy: Any, loader: Any) -> None:
+    def __init__(self, stamp: Any, copy: Any, loader: Any, epoch: int = 0) -> None:
         self.stamp = stamp
+        self.epoch = epoch  # the loader's ``_epoch`` when the entry was built: stale once the loader has dropped documents
         self.copy = copy  # the merged copy, or None when the closure adds nothing (the graph is then its own view)
         self.loader = loader  # held, so its ``id`` in the key is not reused
 
@@ -71,13 +72,11 @@ class FollowedCache:
     """The followed copies of the graphs of one store (``StoreVersion.followed``), one lock for all of them: a loader runs at most once for
     a graph two threads ask for together (it is called with the lock held, so it must not wait on a thread that asks this store)."""
 
-    __slots__ = ("documents", "entries", "lock")
+    __slots__ = ("entries", "lock")
 
     def __init__(self) -> None:
+        #: the fetched documents are the loader's own (``StarLoader._document``), shared by every object that uses it and kept across writes
         self.entries: OrderedDict[tuple, _Entry] = OrderedDict()
-        #: the fetched documents per loader (by ``id``, the loader held with them): import IRI -> document. One loader's answers serve every graph of
-        #: the store that uses it (a dataset and its ``graph()`` views), and are kept across writes
-        self.documents: dict[int | None, tuple[Any, dict[Any, _Document]]] = {}
         self.lock = threading.RLock()
 
 
@@ -138,7 +137,7 @@ def followed(g: Any, *, collect: ImportProblems | None = None) -> Any:
     with cache.lock:
         stamp = version.stamp()  # before the loader runs: a write that lands during it leaves the copy stale
         entry = cache.entries.get(key)
-        if entry is not None and entry.stamp == stamp:
+        if entry is not None and entry.stamp == stamp and entry.epoch == (g.imports_loader._epoch if g.imports_loader is not None else 0):
             cache.entries.move_to_end(key)
         else:
             entry = _rebuild(g, key, entry, stamp, collect)
@@ -154,13 +153,9 @@ def followed(g: Any, *, collect: ImportProblems | None = None) -> Any:
 def _rebuild(g: Any, key: tuple, old: _Entry | None, stamp: Any, collect: ImportProblems | None) -> _Entry | None:
     loader: Callable[..., Any] | None = g.imports_loader
     cache = _cache_of(g._version)
-    held = cache.documents.get(id(loader) if loader is not None else None)
-    kept = held[1] if held is not None else {}
-    if held is None:
-        cache.documents[id(loader) if loader is not None else None] = (loader, kept)
-
+    epoch = loader._epoch if loader is not None else 0  # before the loader runs
     problems = ImportProblems()
-    imported = resolve_or_raise(g, loader, collect=problems, documents=kept, snapshot=_snapshot)
+    imported = resolve_or_raise(g, loader, collect=problems)
     if problems:
         cache.entries.pop(key, None)  # a failure is not kept
         if collect is None:
@@ -169,7 +164,7 @@ def _rebuild(g: Any, key: tuple, old: _Entry | None, stamp: Any, collect: Import
             collect.add(error)
         return None
     copy = _build(g, imported) if imported else None
-    entry = _Entry(stamp, copy, loader)
+    entry = _Entry(stamp, copy, loader, epoch)
     cache.entries[key] = entry
     cache.entries.move_to_end(key)
     while len(cache.entries) > MAX_KEPT:
@@ -218,27 +213,27 @@ def base_and_ontology(g: Any, ont_graph: Any = None, imports_loader: StarLoader 
 
 
 def refresh(g: Any) -> None:
-    """Drop what ``g`` keeps of its imports: the documents and the merged copy of every entry that reads what ``g`` reads. The next action
-    loads the imports again."""
+    """Drop what ``g`` keeps of its imports: the merged copy of every entry that reads what ``g`` reads, and the documents its loader kept for the closure of ``g``'s
+    imports (the loader's documents for other imports stay). The next action loads the imports again."""
+    from starlayer.graph.imports import forget_closure
+
     key = _key(g)
     version = getattr(g, "_version", None)
-    if key is None or version is None or version.followed is None:
-        return
-    cache = version.followed
-    with cache.lock:
-        for k in [k for k in cache.entries if k[0] == key[0]]:
-            del cache.entries[k]
-        cache.documents.pop(id(g.imports_loader) if g.imports_loader is not None else None, None)
+    if key is not None and version is not None and version.followed is not None:
+        cache = version.followed
+        with cache.lock:
+            for k in [k for k in cache.entries if k[0] == key[0]]:
+                del cache.entries[k]
+    forget_closure(g, g.imports_loader)
 
 
 def clear(g: Any) -> None:
-    """Drop everything ``g``'s store keeps of its imports: every merged copy and every fetched document (``refresh`` drops only what ``g`` reads and its loader's documents)."""
+    """Drop every merged copy the store keeps of its imports (``refresh`` drops those ``g`` reads, and the documents of its imports)."""
     version = getattr(g, "_version", None)
     if version is None or version.followed is None:
         return
     with version.followed.lock:
         version.followed.entries.clear()
-        version.followed.documents.clear()
 
 
 def declared(g: Any) -> tuple[Any, ...]:

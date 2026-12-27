@@ -524,8 +524,9 @@ class _Base:
         SHACL rules, ``evaluate``, ``build_form``, ``validate``, ``validate_each``, ``target_nodes``, ``target_shapes``, ``extract_subgraph``,
         ``select_widgets`` and the base graph of ``infer()`` / ``apply_srl_rules()``, which never return imported triples. ``len()``, iteration and
         ``serialize()`` show only the triples added to this graph. Nothing outside the graph can switch this on or off (not a
-        ``StarEntailment``). A write to the store makes the copy stale and the next use merges it again from the kept documents; a document is
-        fetched again only when the closure names an IRI that was not kept, or after ``refresh_imports()``. Built-in ontologies need no
+        ``StarEntailment``). A write to the store makes the copy stale and the next use merges it again from the documents the loader kept (shared with every
+        object that uses that loader object); a document is fetched again only when the closure names an IRI that was not kept, or after ``refresh_imports()`` or
+        ``clear_cache()`` (of this graph or of the loader). Built-in ontologies need no
         loader; any other import must be found or ``ExecutionError`` kind ``"import"`` is raised with every unresolved IRI on ``error.unresolved``
         (no loader is the same error). ``follow_imports=False`` (the default) is how a graph skips them. On a dataset the copy holds the triples the dataset
         reads (the union, or the default graph with ``default_union=False``) and the imports, which sit in its default graph; the copy of one
@@ -555,8 +556,9 @@ class _Base:
 
     @documented(group="Imports")
     def refresh_imports(self) -> Any:
-        """Drop what this graph keeps of its imports (``follow_imports``): the fetched documents and the merged copy, so the next action calls
-        the ``imports_loader`` again. Without it a document is fetched once and kept across writes. Returns this object."""
+        """Drop what this graph keeps of its imports (``follow_imports``): the merged copy, and the documents its ``imports_loader`` kept for the closure of this graph's
+        imports (the loader's other documents stay; an object that shares the loader asks it again for these), so the next action calls the loader again. Without it a
+        document is fetched once and kept across writes, in the loader. Returns this object."""
         from starlayer.graph import followed
 
         followed.refresh(self)
@@ -565,7 +567,7 @@ class _Base:
     @documented(group="Imports")
     def clear_cache(self) -> Any:
         """Drop everything this graph's store keeps that can be made again, for every wrapper of the store: the entailed copies that every ``StarEntailment`` object (the shared
-        defaults included) holds for it, which hold the whole store in memory, the imports-resolved copy (``follow_imports``) and the fetched import documents. Its settings and its
+        defaults included) holds for it, which hold the whole store in memory, the imports-resolved copy (``follow_imports``) and the documents this graph's ``imports_loader`` kept for its imports. Its settings and its
         triples are never changed. The next query, ``infer()`` or validation makes what it needs again, and a loader is asked again. ``refresh_imports()`` is the narrower call that
         reloads the imports only. Returns this object."""
         from starlayer.graph import followed, imports
@@ -573,7 +575,7 @@ class _Base:
 
         cache.clear(self)
         followed.clear(self)
-        imports.clear_cached_imports(self)
+        imports.clear_cached_imports(self)  # and the documents this graph's loader kept for its imports
         return self
 
     @documented(group="Change")
