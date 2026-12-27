@@ -1,7 +1,7 @@
 """The library entry points that run on rdflib code accept an ``StarGraph`` / ``StarDataset`` / bare ``pyoxigraph.Store``.
 
 SHACL (``validate``, ``StarShacl``, ``apply_rules``, ``extract_subgraph``, ``select_widgets``, ``derive_conforms_to``), SQE and
-SRL (tree encode / decode, ``StarRuleSet.apply_rules`` / ``query``), ``rdfc10_hash`` and ``isomorphic``. Each takes a snapshot at the
+SRL (tree encode / decode, ``StarRules.apply_rules`` / ``query``), ``rdfc10_hash`` and ``isomorphic``. Each takes a snapshot at the
 boundary, so the answers must equal the ones for the same data held in a plain rdflib graph.
 """
 
@@ -275,7 +275,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
     from starlayer.sparql import srl
     from tests.support.terms import NamedNode
 
-    ruleset = srl.StarRuleSet(RULES)
+    ruleset = srl.StarRules(RULES)
     inferred = ruleset.apply_srl_rules(_ox(cls, BASE))
     assert isinstance(inferred, StarGraph)
     assert set(inferred) == {
@@ -291,7 +291,7 @@ def test_srl_infer_and_query_on_oxigraph(cls):
 def test_srl_tree_round_trip_in_an_oxigraph_graph():
     from starlayer.sparql import srl
 
-    ruleset = srl.StarRuleSet(RULES)
+    ruleset = srl.StarRules(RULES)
     tree, root = srl._ruleset_to_tree(ruleset, StarGraph())
     assert isinstance(tree, StarGraph) and len(tree) > 0
     assert srl.ruleset_to_text(srl._tree_to_ruleset(tree, root)) == srl.ruleset_to_text(ruleset)
@@ -302,7 +302,7 @@ def test_srl_infer_with_a_schema_on_oxigraph():
     from starlayer.sparql import srl
 
     schema = _ox(StarGraph, SHAPES)
-    result = srl.StarRuleSet(RULES).apply_srl_rules(_ox(StarGraph, BASE), shapes=schema)
+    result = srl.StarRules(RULES).apply_srl_rules(_ox(StarGraph, BASE), shapes=schema)
     assert isinstance(result.inferred_graph, StarGraph)
     assert result.validation.conforms is True
 
@@ -366,9 +366,9 @@ def test_isomorphic_with_a_triple_term():
 def test_ruleset_to_text_takes_prefixes_from_an_oxigraph_graph():
     from starlayer.sparql import srl
 
-    ruleset = srl.StarRuleSet("RULE { ?x <http://example.org/q> ?y } WHERE { ?x <http://example.org/p> ?y }")  # no declarations of its own
+    ruleset = srl.StarRules("RULE { ?x <http://example.org/q> ?y } WHERE { ?x <http://example.org/p> ?y }")  # no declarations of its own
     graph = _ox(StarGraph, BASE)
     assert "ex:q" in srl.ruleset_to_text(ruleset, namespace_manager=graph)
     assert "ex:q" in srl.ruleset_to_text(ruleset, namespace_manager={"ex": EX})
     assert "ex:q" not in srl.ruleset_to_text(ruleset)
-    assert "ex:q" in srl.ruleset_to_text(srl.StarRuleSet(RULES))  # a rule set's own declarations abbreviate by default
+    assert "ex:q" in srl.ruleset_to_text(srl.StarRules(RULES))  # a rule set's own declarations abbreviate by default

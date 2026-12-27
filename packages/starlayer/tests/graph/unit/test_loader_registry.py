@@ -12,7 +12,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarEntailment, StarGraph, StarLoader
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 from tests.support.loaders import FakeLoader
 
 RDF_TYPE = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
@@ -78,8 +78,8 @@ def test_a_loader_with_a_stricter_allow_list_is_not_served_from_another_loaders_
 def test_a_rule_set_a_shapes_graph_and_an_ontology_share_through_one_loader():
     loader, calls = counting()
     rules = "IMPORTS <http://e/rules1>\nRULE { ?s a <http://e/E> } WHERE { ?s a <http://e/C> }"
-    StarRuleSet(rules, imports_loader=loader)
-    StarRuleSet(rules, imports_loader=loader)
+    StarRules(rules, imports_loader=loader)
+    StarRules(rules, imports_loader=loader)
     assert calls == [(ox.NamedNode("http://e/rules1"), "rules")]
     shapes = StarGraph().parse(data="@prefix owl: <http://www.w3.org/2002/07/owl#> . <http://e/o> a owl:Ontology ; owl:imports <http://e/lib> .", format="turtle")
     StarShacl(shapes, imports_loader=loader)
@@ -134,7 +134,7 @@ def test_a_write_asks_the_loader_only_for_a_new_import():
 
 def test_a_rule_sets_refresh_imports_and_clear_cache_drop_its_rule_documents():
     loader, calls = counting()
-    rules = StarRuleSet("IMPORTS <http://e/rules1>\nRULE { ?s a <http://e/E> } WHERE { ?s a <http://e/C> }", imports_loader=loader)
+    rules = StarRules("IMPORTS <http://e/rules1>\nRULE { ?s a <http://e/E> } WHERE { ?s a <http://e/C> }", imports_loader=loader)
     rules.refresh_imports()
     assert len(calls) == 2
     rules.clear_cache()

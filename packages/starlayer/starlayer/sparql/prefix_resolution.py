@@ -1,6 +1,6 @@
 """Which namespace a prefix in SPARQL or SRL text stands for, decided once when the query or rule set is created.
 
-The text's own ``PREFIX`` lines come first and the explicit prefixes (``prefixes=`` of a ``StarQuery`` or ``StarRuleSet``, ``initNs=`` of an rdflib-style call) second. A prefix the text uses that neither declares is looked up in
+The text's own ``PREFIX`` lines come first and the explicit prefixes (``prefixes=`` of a ``StarQuery`` or ``StarRules``, ``initNs=`` of an rdflib-style call) second. A prefix the text uses that neither declares is looked up in
 the graph the object is created on and then in ``DEFAULT_PREFIX_SET``, and only those prefixes are copied onto the object: the ones the
 text uses and nothing else resolved. They are then fixed; changing the graph or the defaults later does not change the object.
 ``resolve_prefixes`` finds the used prefixes with StarLayer's own parser, so a prefix inside a string, an IRI or a comment is not a use.
@@ -45,7 +45,7 @@ def _restore_prefixed_names(error: FormatError) -> None:
 def parse_deferring_prefixes(parser: Any, text: str, base: str | None, known: dict[str, str]) -> tuple[Any, set[str]]:
     """Run ``parser(text, base, known)`` so that a prefix the text uses without declaring is no error yet: it is added to ``known`` with a
     placeholder namespace and parsing goes on, so every other syntax error still raises. Returns ``(what parser returned, the undeclared
-    prefixes)``. Shared by ``StarQuery`` and ``StarRuleSet``."""
+    prefixes)``. Shared by ``StarQuery`` and ``StarRules``."""
     undeclared: set[str] = set()
     while True:
         try:
@@ -108,7 +108,7 @@ def resolve_prefixes(parser: Any, text: str, base: str | None, explicit: Mapping
                      graph_found: dict[str, str] | None = None, defer_missing: bool = False) -> StarPrefixSet:
     """The prefixes ``text`` uses that its own ``PREFIX`` lines and ``explicit`` do not resolve, each with the namespace found for it: in ``carried``
     (what an object being copied already resolved), else in the prefixes of ``graph``, else in the default prefixes. A prefix none of them has
-    raises ``FormatError`` naming the ways to declare it, with ``parameter`` as the name of the argument that declares prefixes in the caller (``"prefixes"`` for ``StarQuery`` and ``StarRuleSet``, ``"initNs"`` for the rdflib-style graph calls): the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
+    raises ``FormatError`` naming the ways to declare it, with ``parameter`` as the name of the argument that declares prefixes in the caller (``"prefixes"`` for ``StarQuery`` and ``StarRules``, ``"initNs"`` for the rdflib-style graph calls): the parser's own (with the line and column) when there is a ``parser``. With ``parser`` ``None``
     the used prefixes are read from the tokens (``scanned_undeclared_prefixes``), for text the parser cannot be run on. When ``graph_found`` is given
     it is filled with the part of the result that came from the prefixes of ``graph`` (not from ``carried`` or the defaults). With ``defer_missing`` a prefix
     none of them has is left out of the result and raises nothing, for an object made with no graph: the graph of each run is then asked (``StarQuery``)."""

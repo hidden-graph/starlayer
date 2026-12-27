@@ -4,12 +4,12 @@ Each directory has a ``manifest.ttl`` with ``srt:`` test types (read with pyoxig
 
 * ``RulesPositiveSyntaxTest`` / ``RulesNegativeSyntaxTest``: the text parses / does not parse. The suite files "variables in a DATA
   block" under syntax; StarLayer reports it as a well-formedness violation, so a negative test passes when the public gate
-  (``StarRuleSet``, which includes the well-formedness checks) rejects the text. A positive test uses the grammar-level
+  (``StarRules``, which includes the well-formedness checks) rejects the text. A positive test uses the grammar-level
   ``parse_srl``, since a syntax test is "regardless of well-formedness and stratification".
-* ``RulesPositiveWellFormednessTest`` / ``RulesNegativeWellFormednessTest``: ``StarRuleSet`` accepts / rejects.
-* ``RulesPositiveStratificationTest`` / ``RulesNegativeStratificationTest``: ``StarRuleSet.plan()`` succeeds / raises
+* ``RulesPositiveWellFormednessTest`` / ``RulesNegativeWellFormednessTest``: ``StarRules`` accepts / rejects.
+* ``RulesPositiveStratificationTest`` / ``RulesNegativeStratificationTest``: ``StarRules.plan()`` succeeds / raises
   ``ExecutionError`` (kind ``"rule"``).
-* ``RulesEvalTest``: ``StarRuleSet.apply_rules(data)`` is isomorphic with the expected graph (the triples the rule set adds).
+* ``RulesEvalTest``: ``StarRules.apply_rules(data)`` is isomorphic with the expected graph (the triples the rule set adds).
 
 Known failures are strict xfails with a reason (``KNOWN``): the entry fails loudly when the gap closes.
 """
@@ -26,7 +26,7 @@ from starlayer.graph import StarGraph
 from starlayer.graph.compare import isomorphic
 from starlayer.sparql import validate_sparql_tree
 from starlayer.sparql.parse_srl import parse_srl
-from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree
+from starlayer.sparql.srl import StarRules, _ruleset_to_tree
 
 ROOT = Path(__file__).resolve().parents[1] / "vendor" / "shacl12-test-suite" / "tests" / "sparql-rl"
 
@@ -107,7 +107,7 @@ def test_sparql_rl(entry) -> None:
             # text outside the grammar is a FormatError; text the rule set can still hold (a variable in DATA, an aggregate in a
             # FILTER) loads, and validate_sparql_tree reports it; an undeclared prefix loads too and is refused when the rule set runs
             try:
-                ruleset = StarRuleSet(text)
+                ruleset = StarRules(text)
             except FormatError:
                 pass
             else:
@@ -115,17 +115,17 @@ def test_sparql_rl(entry) -> None:
                     with pytest.raises(FormatError, match="undeclared prefix"):
                         ruleset.apply_srl_rules(StarGraph())
         elif kind == "RulesPositiveWellFormednessTest":
-            StarRuleSet(text)
+            StarRules(text)
         elif kind == "RulesNegativeWellFormednessTest":
             with pytest.raises(FormatError):  # the text loads; running it is where §4.2 is required
-                StarRuleSet(text).apply_srl_rules(_graph(None))
+                StarRules(text).apply_srl_rules(_graph(None))
         elif kind == "RulesPositiveStratificationTest":
-            StarRuleSet(text).plan()
+            StarRules(text).plan()
         elif kind == "RulesNegativeStratificationTest":
             with pytest.raises(ExecutionError, match="stratification"):
-                StarRuleSet(text).plan()
+                StarRules(text).plan()
         elif kind == "RulesEvalTest":
-            inferred = StarRuleSet(text).apply_srl_rules(_graph(data))
+            inferred = StarRules(text).apply_srl_rules(_graph(data))
             assert isomorphic(inferred, _graph(result)), "the inferred triples differ from the expected graph"
         else:  # pragma: no cover - a new test type upstream
             pytest.fail(f"unknown SPARQL-RL test type {kind}")

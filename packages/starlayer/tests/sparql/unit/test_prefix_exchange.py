@@ -1,7 +1,7 @@
 """One rule for the prefixes two objects exchange (``graph/CLAUDE.md``, "Prefixes (2026-12-18)"): an object with an INTERNAL prefix set adds a prefix it
 does not bind, keeps one it binds (to the same namespace or another), and never adds a default.
 
-Here: the text's own ``PREFIX`` lines go into the set of a ``StarQuery`` or ``StarRuleSet`` under that rule, and a run on a graph with an internal
+Here: the text's own ``PREFIX`` lines go into the set of a ``StarQuery`` or ``StarRules`` under that rule, and a run on a graph with an internal
 set adds to it each prefix the text USES that the object resolved from itself, after the run succeeded."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import DEFAULT_PREFIX_SET, StarDataset, StarGraph, StarPrefixSet
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 
 EX = "http://example.org/"
 OTHER = "http://other.example/"
@@ -40,28 +40,28 @@ def _run(obj, graph, **overrides):
 
 
 class TestTextLinesGoIntoTheSetByTheRule:
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_the_same_namespace_changes_nothing(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": EX})
         assert obj.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_contradicting_namespace_changes_nothing(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
         assert obj.prefixes == {"ex": OTHER}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_new_name_is_added_and_every_declared_name_counts_used_or_not(self, make):
         obj = make(_text(make, f"PREFIX ez: <{OTHER}> PREFIX ex: <{EX}> "), prefixes={"keep": THIRD})
         assert obj.prefixes == {"keep": THIRD, "ez": OTHER, "ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_the_run_still_reads_the_texts_own_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
         g = _graph()
         assert (len(list(obj.query(g))) if make is StarQuery else len(obj.apply_srl_rules(g))) == 1
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_assignment_and_copy_follow_the_same_rule(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "), prefixes={"ex": OTHER})
         obj.prefixes = {"ez": THIRD}
@@ -77,7 +77,7 @@ class TestTextLinesGoIntoTheSetByTheRule:
         q = StarQuery(f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> " + SELECT, prefixes={"ex": OTHER}, custom_aggregate_functions={"urn:agg": object})
         assert q.prefixes == {"ex": OTHER, "ez": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_shared_set_is_still_not_written(self, make):
         shared = StarPrefixSet({"ex": OTHER})
         obj = make(_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "), prefixes=shared)
@@ -85,37 +85,37 @@ class TestTextLinesGoIntoTheSetByTheRule:
 
 
 class TestARunWritesTheUsedPrefixesIntoTheGraph:
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_new_prefix_from_the_texts_line_is_added(self, make):
         g = _graph()
         _run(make(_text(make, f"PREFIX ex: <{EX}> ")), g)
         assert g.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_new_prefix_from_the_objects_set_is_added(self, make):
         g = _graph()
         _run(make(_text(make), prefixes={"ex": EX}), g)
         assert g.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_the_same_namespace_changes_nothing(self, make):
         g = _graph({"ex": EX})
         _run(make(_text(make, f"PREFIX ex: <{EX}> ")), g)
         assert g.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_contradiction_changes_nothing(self, make):
         g = _graph({"ex": OTHER})
         _run(make(_text(make, f"PREFIX ex: <{EX}> ")), g)
         assert g.prefixes == {"ex": OTHER}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_prefix_only_declared_is_not_passed(self, make):
         g = _graph()
         _run(make(_text(make, f"PREFIX ex: <{EX}> PREFIX un: <{OTHER}> "), prefixes={"unused": THIRD}), g)
         assert g.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_default_prefix_is_not_passed(self, make):
         DEFAULT_PREFIX_SET.bind("ex", EX)
         try:
@@ -128,7 +128,7 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
         assert g.prefixes == {}
 
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_shared_graph_set_is_not_changed_and_there_is_no_error(self, make):
         shared = StarPrefixSet({"zz": OTHER})
         g = StarGraph(prefixes=shared)
@@ -210,49 +210,49 @@ class TestARunWritesTheUsedPrefixesIntoTheGraph:
 class TestARuleSetRunWritesTheUsedPrefixes:
     def test_query_writes_the_goals_prefix_from_the_set_and_the_rules(self):
         g = _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES, prefixes={"gg": THIRD, "unused": OTHER})
+        rules = StarRules(f"PREFIX ex: <{EX}> " + RULES, prefixes={"gg": THIRD, "unused": OTHER})
         rules.query("?x ex:q gg:z", g)
         assert g.prefixes == {"ex": EX, "gg": THIRD}
 
     def test_a_goal_prefix_the_graph_binds_differently_is_left(self):
         g = _graph({"gg": OTHER})
-        StarRuleSet(f"PREFIX ex: <{EX}> " + RULES, prefixes={"gg": THIRD}).query("?x ex:q gg:z", g)
+        StarRules(f"PREFIX ex: <{EX}> " + RULES, prefixes={"gg": THIRD}).query("?x ex:q gg:z", g)
         assert g.prefixes == {"gg": OTHER, "ex": EX}
 
     def test_a_goal_prefix_taken_from_the_graph_is_not_written_back_elsewhere(self):
         g = _graph({"gg": THIRD})
-        StarRuleSet(f"PREFIX ex: <{EX}> " + RULES).query("?x ex:q gg:z", g)
+        StarRules(f"PREFIX ex: <{EX}> " + RULES).query("?x ex:q gg:z", g)
         assert g.prefixes == {"gg": THIRD, "ex": EX}
 
     def test_a_goal_with_an_undeclared_prefix_fails_and_writes_nothing(self):
         g = _graph()
         with pytest.raises(FormatError):
-            StarRuleSet(f"PREFIX ex: <{EX}> " + RULES).query("?x nope:q ?y", g)
+            StarRules(f"PREFIX ex: <{EX}> " + RULES).query("?x nope:q ?y", g)
         assert g.prefixes == {}
 
     def test_materialize_writes(self):
         g = _graph()
-        StarRuleSet(f"PREFIX ex: <{EX}> PREFIX un: <{OTHER}> " + RULES).materialize(g)
+        StarRules(f"PREFIX ex: <{EX}> PREFIX un: <{OTHER}> " + RULES).materialize(g)
         assert g.prefixes == {"ex": EX}
 
     def test_plan_writes_to_the_graph_given(self):
         given = _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
+        rules = StarRules(f"PREFIX ex: <{EX}> " + RULES)
         rules.plan(given)
         assert given.prefixes == {"ex": EX}
-        free = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
+        free = StarRules(f"PREFIX ex: <{EX}> " + RULES)
         free.plan()  # no graph: nothing to write to
 
     def test_a_graph_given_at_creation_is_written_by_infer(self):
         g = _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
+        rules = StarRules(f"PREFIX ex: <{EX}> " + RULES)
         assert g.prefixes == {}
         rules.apply_srl_rules(g)
         assert g.prefixes == {"ex": EX}
 
     def test_an_infer_that_fails_changes_nothing(self):
         g = _graph()
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> RULE {{ ?x ex:q ?y }} WHERE {{ ?x ex:p ?y }} RULE {{ ?x ex:p ?y }} WHERE {{ ?x ex:q ?y NOT {{ ?x ex:p ?y }} }}")
+        rules = StarRules(f"PREFIX ex: <{EX}> RULE {{ ?x ex:q ?y }} WHERE {{ ?x ex:p ?y }} RULE {{ ?x ex:p ?y }} WHERE {{ ?x ex:q ?y NOT {{ ?x ex:p ?y }} }}")
         with pytest.raises(Exception):
             rules.apply_srl_rules(g)
         assert g.prefixes == {}
@@ -261,7 +261,7 @@ class TestARuleSetRunWritesTheUsedPrefixes:
         shared = StarPrefixSet({"zz": OTHER})
         g = StarGraph(prefixes=shared)
         g.parse(data=TRIPLE, format="turtle")
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
+        rules = StarRules(f"PREFIX ex: <{EX}> " + RULES)
         rules.apply_srl_rules(g)
         rules.query(GOAL, g)
         assert shared == {"zz": OTHER}

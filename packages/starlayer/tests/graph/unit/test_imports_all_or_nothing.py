@@ -14,7 +14,7 @@ from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.graph.imports import ImportProblems, graph_imports
 from starlayer.shacl import StarShacl, validate
 from starlayer.sparql import srl
-from starlayer.sparql.srl import StarRuleSet
+from starlayer.sparql.srl import StarRules
 from starlayer.sparql.star_query import StarQuery
 from tests.support.entailment import entail
 
@@ -83,7 +83,7 @@ def test_a_loader_that_answers_only_some_leaves_the_rest_in_the_one_error():
 def test_a_graph_import_and_a_rules_import_are_gathered_into_one_error():
     problems = ImportProblems()
     graph_imports(importing("data", n("data-import")), None, collect=problems)
-    ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
+    ruleset = StarRules(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     srl._resolve_imports(ruleset, None, location=None, check=True, collect=problems)
     with pytest.raises(ExecutionError) as caught:
         problems.raise_if_any()
@@ -136,7 +136,7 @@ def test_a_rule_sets_imports_are_resolved_before_the_regime_runs(monkeypatch):
         return real(self, *a, **k)
 
     monkeypatch.setattr(StarGraph, "infer", spy)
-    ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
+    ruleset = StarRules(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}")
     with pytest.raises(ExecutionError):
         ruleset.entailment = ENTAILMENT.RDFS
         ruleset.apply_srl_rules(StarGraph())
@@ -155,7 +155,7 @@ def test_follow_imports_false_skips_every_kind_each_by_its_owner():
     assert StarShacl(source=shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).validate(data).conforms
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).infer()
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).query("ASK { ?s ?p ?o }")
-    ruleset = StarRuleSet(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}", follow_imports=False, imports_loader=as_test_loader(loader))
+    ruleset = StarRules(f"IMPORTS <{EX}rules-import>\nRULE {{ ?x <{EX}a> ?y }} WHERE {{ ?x <{EX}p> ?y }}", follow_imports=False, imports_loader=as_test_loader(loader))
     ruleset.apply_srl_rules(StarGraph())
     assert loader.calls == []
 
@@ -204,7 +204,7 @@ def test_one_loader_serves_both_kinds_by_the_kind_it_is_told():
         return docs if kind == "rules" else ontology(iri)
 
     entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("root", n("a")), imports_loader=as_test_loader(loader))).infer()
-    resolved = srl.resolve_imports(StarRuleSet(f"IMPORTS <{EX}r>\n"), as_test_loader(loader))
+    resolved = srl.resolve_imports(StarRules(f"IMPORTS <{EX}r>\n"), as_test_loader(loader))
     assert len(resolved.rules) == 1
 
 
@@ -283,7 +283,7 @@ def test_a_processor_loader_serves_the_shapes_and_a_call_beats_the_processor_and
 def test_a_rule_sets_own_loader_is_used_and_a_copy_can_have_another():
     docs = f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:b ?y }} WHERE {{ ?x ex:p ?y }}"
     seen = []
-    ruleset = StarRuleSet(f"IMPORTS <{EX}r>\n", imports_loader=as_test_loader(lambda iri: seen.append("bound") or docs), follow_imports=False)
+    ruleset = StarRules(f"IMPORTS <{EX}r>\n", imports_loader=as_test_loader(lambda iri: seen.append("bound") or docs), follow_imports=False)
     ruleset.apply_srl_rules(StarGraph())  # follow_imports=False: the IMPORTS are ignored, nothing is asked
     assert seen == []
     ruleset.copy(imports_loader=as_test_loader(lambda iri: seen.append("copy") or docs), follow_imports=True).apply_srl_rules(StarGraph())

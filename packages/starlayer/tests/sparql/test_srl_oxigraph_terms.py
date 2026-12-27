@@ -22,7 +22,7 @@ def _graph(cls=StarGraph):
 
 @pytest.fixture(scope="module")
 def ruleset():
-    return srl.StarRuleSet(RULES)
+    return srl.StarRules(RULES)
 
 
 def test_query_with_pyoxigraph_goal_terms(ruleset):
@@ -37,7 +37,7 @@ def test_query_with_pyoxigraph_variables(ruleset, cls):
 
 
 def test_query_with_pyoxigraph_literal_goals():
-    rules = srl.StarRuleSet(f'PREFIX ex: <{EX}> RULE {{ ?x ex:label "a" }} WHERE {{ ?x ex:p ?y }}')
+    rules = srl.StarRules(f'PREFIX ex: <{EX}> RULE {{ ?x ex:label "a" }} WHERE {{ ?x ex:p ?y }}')
     g = StarGraph()
     g.parse(data=f"@prefix ex: <{EX}> . ex:s ex:p ex:o .", format="turtle")
     hit = srl.TriplePattern(subject=ox.Variable("x"), predicate=_ex("label"), object=ox.Literal("a"))
@@ -53,7 +53,7 @@ def test_query_with_a_pyoxigraph_blank_node_goal(ruleset):
 
 
 def test_query_with_a_pyoxigraph_triple_term_goal():
-    rules = srl.StarRuleSet(f"PREFIX ex: <{EX}> RULE {{ ?x ex:says <<( ?x ex:p ?y )>> }} WHERE {{ ?x ex:p ?y }}")
+    rules = srl.StarRules(f"PREFIX ex: <{EX}> RULE {{ ?x ex:says <<( ?x ex:p ?y )>> }} WHERE {{ ?x ex:p ?y }}")
     g = StarGraph()
     g.parse(data=f"@prefix ex: <{EX}> . ex:s ex:p ex:o .", format="turtle")
     triple = ox.Triple(_ex("s"), _ex("p"), _ex("o"))
@@ -105,12 +105,12 @@ def test_infer_carries_input_prefixes_and_ruleset_prefixes():
     g = StarGraph()
     g.bind("other", "http://other.example/")
     g.parse(data=DATA, format="turtle")
-    rules = srl.StarRuleSet(f"PREFIX r: <{EX}r/> PREFIX ex: <{EX}> RULE {{ ?x r:q ?v }} WHERE {{ ?x ex:hasVulnerability ?v }}")
+    rules = srl.StarRules(f"PREFIX r: <{EX}r/> PREFIX ex: <{EX}> RULE {{ ?x r:q ?v }} WHERE {{ ?x ex:hasVulnerability ?v }}")
     assert dict(rules.apply_srl_rules(g).prefixes) == {"other": "http://other.example/", "ex": EX, "r": EX + "r/"}
 
 
 def test_infer_with_no_prefixes_anywhere_has_none():
-    rules = srl.StarRuleSet(f"RULE {{ ?x <{EX}q> ?v }} WHERE {{ ?x <{EX}hasVulnerability> ?v }}")
+    rules = srl.StarRules(f"RULE {{ ?x <{EX}q> ?v }} WHERE {{ ?x <{EX}hasVulnerability> ?v }}")
     g = StarGraph()
     g.add((_ex("db"), _ex("hasVulnerability"), _ex("v1")))
     assert dict(rules.apply_srl_rules(g).prefixes) == {}
@@ -132,14 +132,14 @@ def test_ruleset_to_tree_into_an_oxgraph_adds_no_prefixes(ruleset):
 
 
 def test_default_empty_prefix_is_kept():
-    rules = srl.StarRuleSet(f"PREFIX : <{EX}> RULE {{ ?x :q ?v }} WHERE {{ ?x :hasVulnerability ?v }}")
+    rules = srl.StarRules(f"PREFIX : <{EX}> RULE {{ ?x :q ?v }} WHERE {{ ?x :hasVulnerability ?v }}")
     assert rules.prefixes == {"": EX}
     assert dict(rules.apply_srl_rules(_graph()).prefixes)[""] == EX
 
 
 def test_ruleset_prefixes_do_not_affect_equality():
-    a = srl.StarRuleSet(RULES)
-    b = srl.StarRuleSet(RULES.replace("ex:", "e:"))
+    a = srl.StarRules(RULES)
+    b = srl.StarRules(RULES.replace("ex:", "e:"))
     assert a.prefixes == {"ex": EX}
     assert b.prefixes == {"e": EX}
     assert a == b

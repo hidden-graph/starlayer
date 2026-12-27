@@ -13,7 +13,7 @@ Recommendations, in one line each:
 4. Equality by value, unhashable (mutable); sharing is by identity.
 5. `StarEntailment` is a context manager (`with StarEntailment(...) as e:` closes on exit).
 6. SHACL's `sh:entailment` in a shapes graph never creates or replaces the object: it adds regimes for that run only; the closure for the extended regime set is held by the same object under its own key.
-7. Four stages: (1) the class with its own cache, beside the old path; (2) graph `query()`/`infer()`/`StarQuery`; (3) SHACL and `StarRuleSet`; (4) remove the old keywords and the store cache, update tests and 8 notebooks. Stages 2 and 3 may run in parallel.
+7. Four stages: (1) the class with its own cache, beside the old path; (2) graph `query()`/`infer()`/`StarQuery`; (3) SHACL and `StarRules`; (4) remove the old keywords and the store cache, update tests and 8 notebooks. Stages 2 and 3 may run in parallel.
 
 ## (b) The public API
 
@@ -90,7 +90,7 @@ Public entry points (all take `entailment=` and none of the other six; each star
 | `StarQuery(...)`, `.run(**overrides)` | stores the object; `run(entailment=...)` replaces it; calls `graph.query(entailment=e)` |
 | `StarShacl(...)` and `.validate, .validate_each, .apply_rules, .evaluate, .target_nodes, .target_shapes, .extract_subgraph, .select_widgets` | bind or take the object; `resolve("shacl", extra_regimes=shapes' sh:entailment)`; `closed_view` in `shacl/engine/entailment.py` |
 | `shacl.validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph` | the same, with no bound object |
-| `StarRuleSet(...)`, `.infer, .query, .materialize` | stores the object; calls the above |
+| `StarRules(...)`, `.infer, .query, .materialize` | stores the object; calls the above |
 | `shacl/form.py` | takes the processor's object (to check at stage 3; only grepped here) |
 
 Private (not exported): `resolve`, `closed_view`, `ontology`, `of`, the interned table, `_Entry`.
@@ -113,13 +113,13 @@ Removed keywords `ont_graph`, `engine`, `timeout`, `cache`, `imports_loader`, `i
 - `StarGraph.query`, `StarGraph.infer` (via `**kw`), `infer_module.infer` (all six; `mode`, `target_graph` stay).
 - `StarQuery(...)` and `StarQuery.run(**overrides)` (`_OVERRIDABLE` loses six names; `entailment` stays and takes the object).
 - `StarShacl(...)` and its methods `validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph, select_widgets`; module functions `shacl.validate, validate_each, apply_rules, evaluate, target_nodes, target_shapes, extract_subgraph`; the closed option sets in `_adapter.py` (`VALIDATE_OPTIONS`, `RULES_OPTIONS`), `_SETTINGS_OPTIONS` and `_CONSTRUCTOR_OPTIONS` in `validator.py`.
-- `StarRuleSet(...)`, `.infer`, `.query`, `.materialize`.
+- `StarRules(...)`, `.infer`, `.query`, `.materialize`.
 
-Guard tests. `STANDARD_ENTAILMENT_OPTIONS` becomes `("entailment",)` and `test_every_entailment_applying_signature_has_the_seven_standard_names` is renamed. New guard: for every callable in `_applying_signatures()` none of the six removed names is accepted (mirror of the `recompute` test). `test_the_cache_option_exists_where_a_kept_copy_is_made` becomes a test that `StarEntailment` has `cache`. `test_infer_and_rule_set_timeout_none_...` moves to the object's constructor default. Other tests that pass the keywords (`test_star_rule_set_entailment_options.py`, `test_imports_all_or_nothing.py`, the cache tests under `tests/graph`, SHACL entailment tests) are rewritten to build the object; not counted here (list them at stage 4 by grepping `ont_graph=\|imports_loader=\|ignore_imports=\|cache=\|engine=\|timeout=`).
+Guard tests. `STANDARD_ENTAILMENT_OPTIONS` becomes `("entailment",)` and `test_every_entailment_applying_signature_has_the_seven_standard_names` is renamed. New guard: for every callable in `_applying_signatures()` none of the six removed names is accepted (mirror of the `recompute` test). `test_the_cache_option_exists_where_a_kept_copy_is_made` becomes a test that `StarEntailment` has `cache`. `test_infer_and_rule_set_timeout_none_...` moves to the object's constructor default. Other tests that pass the keywords (`test_star_rules_entailment_options.py`, `test_imports_all_or_nothing.py`, the cache tests under `tests/graph`, SHACL entailment tests) are rewritten to build the object; not counted here (list them at stage 4 by grepping `ont_graph=\|imports_loader=\|ignore_imports=\|cache=\|engine=\|timeout=`).
 
 SHACL `include_used_configuration`. `SLOPT_NAMES` loses `ignore_imports`, `engine`, `timeout`, `cache`, `imports_loader` as separate entries (they become fields of the object) and keeps `meta_shacl`, `subclass_of_in_shapes_graph`, `meta_shapes_extra`; `entailment` now records the object as ONE settings node whose properties are `slopt:regime` (one per regime IRI), `slopt:ontGraph` (present as `true` when a graph is bound), `slopt:engine`, `slopt:timeout`, `slopt:cache`, `slopt:ignoreImports`, `slopt:importsLoader` (the qualname, replacing `shapesGraphLoader`). The test that checks every `SLOPT_NAMES` entry against a recorded run changes with it. (Needs a look at `shacl/engine/report.py` around lines 95 to 110 at stage 3; not read in full.)
 
-`to_dict()`: `StarQuery.to_dict()` drops six keys and `entailment` becomes the nested dict of (b); the processor's settings view and `StarRuleSet.to_dict()` do the same.
+`to_dict()`: `StarQuery.to_dict()` drops six keys and `entailment` becomes the nested dict of (b); the processor's settings view and `StarRules.to_dict()` do the same.
 
 Guide notebooks. Code cells (under `docs/guides`) that use a removed keyword:
 
@@ -140,7 +140,7 @@ That is 8 notebooks, 15 code cells. Notebooks with only `entailment=<bare regime
 
 1. **The class, beside the old path.** Add `starlayer/graph/entailment/settings.py` (class, `of()`, interning, `resolve`, `closed_view`, per-object map, `StoreVersion.entailments`), export `StarEntailment`; the old keywords still work. New `tests/graph/unit/test_star_entailment.py`: construct, setters and validation, equality, copy, pickle, to_dict/to_json, context manager, the three modes, weak release (collect the graph, copies gone), build-once under threads, interned defaults frozen. Green because nothing else uses it.
 2. **Graph and SPARQL.** `StarGraph.query`, `infer`, `infer_module.infer`, `StarQuery`, `StarQuery.run`, `clear_entailment_cache` take only `entailment=`; copies move to the object. `cache.entailed_store_view` stays as a thin shim over the interned object so SHACL (still old) and SPARQL keep sharing. Targeted: `tests/graph` entailment and imports files, `tests/sparql/unit/test_star_query*`.
-3. **SHACL and rules.** `StarShacl`, module functions, `StarRuleSet`, `form.py`, `include_used_configuration`/`SLOPT_NAMES`, the `to_dict`s. Targeted: `tests/shacl` entailment and profile tests, `test_star_rule_set_entailment_options.py`.
+3. **SHACL and rules.** `StarShacl`, module functions, `StarRules`, `form.py`, `include_used_configuration`/`SLOPT_NAMES`, the `to_dict`s. Targeted: `tests/shacl` entailment and profile tests, `test_star_rules_entailment_options.py`.
 4. **Remove the old path.** Delete `EntailmentCache`/`cache_of`/`clear`, the shim, `EntailmentOptions`, `normalise`; rewrite the guard tests and remaining tests per (f); edit the 8 notebooks through staging and add the 03.04 section; Appendix D gets kind `"closed"`; update `graph/CLAUDE.md` and `sparql/CLAUDE.md`. Targeted: `tests/repo/test_function_names.py`, `scripts/check_notebook_links.py`; then one agreed full run (ask the user first).
 
 Order: 1, then 2 and 3 in parallel (different packages; `test_function_names.py` is edited only in stage 4, so they do not collide), then 4. Optional stage 5: a small benchmark that a shared object saves the copy between `query()` and `validate()` (the user's main gain).

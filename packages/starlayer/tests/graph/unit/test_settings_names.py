@@ -7,7 +7,7 @@ import pytest
 
 from starlayer.graph import StarDataset, StarEntailment, StarGraph, StarLoader, StarPrefixSet
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 
 SHAPES = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:targetClass ex:C ."
 
@@ -15,7 +15,7 @@ SHAPES = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . 
 def objects():
     shapes = StarGraph().parse(data=SHAPES, format="turtle")
     return [
-        StarGraph(), StarDataset(), StarQuery("SELECT * WHERE { ?s ?p ?o }"), StarRuleSet("RULE { ?s a <http://e/D> } WHERE { ?s a <http://e/C> }"),
+        StarGraph(), StarDataset(), StarQuery("SELECT * WHERE { ?s ?p ?o }"), StarRules("RULE { ?s a <http://e/D> } WHERE { ?s a <http://e/C> }"),
         StarShacl(shapes), StarEntailment(), StarPrefixSet({"ex": "http://e/"}), StarLoader(),
     ]
 
@@ -77,6 +77,6 @@ def test_the_private_duplicates_are_gone():
     import starlayer.graph.entailment.star_entailment as se
 
     assert not hasattr(se, "SETTINGS") and StarEntailment.SETTINGS == ("regimes", "ont_graph", "engine", "timeout", "imports_loader", "follow_imports")
-    assert StarQuery.SETTINGS[0] == "base" and StarRuleSet.SETTINGS[0] == "base"
+    assert StarQuery.SETTINGS[0] == "base" and StarRules.SETTINGS[0] == "base"
     assert {"imports_loader", "follow_imports", "entailment", "prefixes"} == set(StarGraph.SETTINGS) == set(StarDataset.SETTINGS)
     assert {"source", "scoring_graph", "implemented", "entailment", "imports_loader", "follow_imports", "abort_on_first", "per"} <= set(StarShacl.SETTINGS)

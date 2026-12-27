@@ -9,7 +9,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.sparql import srl_eval
-from starlayer.sparql.srl import StarRuleSet
+from starlayer.sparql.srl import StarRules
 from tests.support.terms import NamedNode, lit
 
 EX = "http://example.org/"
@@ -42,7 +42,7 @@ def test_the_engine_refusing_to_join_a_literal_into_a_triple_term_still_falls_ba
         data=f"@prefix ex: <{EX}> . ex:a ex:p \"lit\" . ex:w ex:q <<( ex:z ex:r ex:o )>> . ex:a ex:p ex:z .",
         format="turtle",
     )
-    rules = StarRuleSet(P + "RULE { ?w ex:found ?l } WHERE { ?a ex:p ?l . ?w ex:q <<( ?l ex:r ?o )>> }")
+    rules = StarRules(P + "RULE { ?w ex:found ?l } WHERE { ?a ex:p ?l . ?w ex:q <<( ?l ex:r ?o )>> }")
     assert {tuple(t) for t in rules.apply_srl_rules(g)} == {(NamedNode(EX + "w"), NamedNode(EX + "found"), NamedNode(EX + "z"))}
 
 

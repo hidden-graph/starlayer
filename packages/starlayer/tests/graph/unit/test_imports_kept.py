@@ -69,7 +69,7 @@ def test_an_ontology_keeps_its_imports_across_writes_until_refresh_imports():
 
 
 def test_a_rule_set_resolves_once_and_refresh_imports_reads_its_imports_again():
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     calls: list[int] = []
 
@@ -77,7 +77,7 @@ def test_a_rule_set_resolves_once_and_refresh_imports_reads_its_imports_again():
         calls.append(len(calls))
         return f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:c ?y }} WHERE {{ ?x ex:d{len(calls)} ?y }}"
 
-    rules = StarRuleSet(f"IMPORTS <{EX}rules>\nPREFIX ex: <{EX}>\nRULE {{ ?x ex:a ?y }} WHERE {{ ?x ex:b ?y }}", imports_loader=FakeLoader(rules_text))
+    rules = StarRules(f"IMPORTS <{EX}rules>\nPREFIX ex: <{EX}>\nRULE {{ ?x ex:a ?y }} WHERE {{ ?x ex:b ?y }}", imports_loader=FakeLoader(rules_text))
     assert len(calls) == 1 and len(rules.rules) == 2 and rules.is_resolved
     data = StarGraph()
     data.parse(data=f"<{EX}x> <{EX}b> <{EX}y> .", format="turtle")
@@ -89,6 +89,6 @@ def test_a_rule_set_resolves_once_and_refresh_imports_reads_its_imports_again():
     from starlayer.sparql import srl
 
     assert f"ex:d{len(calls)}" in srl.ruleset_to_text(rules).replace(f"<{EX}d", "ex:d")  # the imported rule is the new one
-    untouched = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:a ?y } WHERE { ?x ex:b ?y }")
+    untouched = StarRules("PREFIX ex: <http://example.org/>\nRULE { ?x ex:a ?y } WHERE { ?x ex:b ?y }")
     assert untouched.refresh_imports() is untouched  # nothing to read
     assert len(calls) == 2

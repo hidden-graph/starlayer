@@ -16,7 +16,7 @@ RULE ex:R3 { ?x ex:status ex:criticallyExposed } WHERE { ?x ex:exposedTo ?v . ?v
 
 
 def test_a_plan_is_a_table_with_one_line_for_each_rule_and_what_it_depends_on():
-    plan = srl.StarRuleSet(RULES).plan()
+    plan = srl.StarRules(RULES).plan()
     lines = plan.to_table().splitlines()
     assert lines[0].split() == ["stratum", "runs", "rule", "depends", "on"]
     assert [line.split() for line in lines[2:]] == [
@@ -28,7 +28,7 @@ def test_a_plan_is_a_table_with_one_line_for_each_rule_and_what_it_depends_on():
 
 
 def test_a_plan_writes_the_cells_of_its_table_as_csv():
-    plan = srl.StarRuleSet(RULES).plan()
+    plan = srl.StarRules(RULES).plan()
     assert plan.to_csv().splitlines() == [
         "stratum,runs,rule,depends on",
         "0,repeat,ex:R1,",
@@ -39,7 +39,7 @@ def test_a_plan_writes_the_cells_of_its_table_as_csv():
 
 
 def test_a_plan_and_a_rule_set_are_dict_and_json():
-    ruleset = srl.StarRuleSet(RULES)
+    ruleset = srl.StarRules(RULES)
     plan = ruleset.plan()
     assert plan.to_dict()["strata"][0]["general"][0]["id"] == "http://example.org/R1"
     assert json.loads(plan.to_json())["strata"][0]["general"][0]["id"] == "ex:R1"
@@ -55,6 +55,6 @@ def test_a_checked_inference_result_writes_its_validation_and_not_its_graph():
         format="turtle",
     )
     data = StarGraph().parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
-    result = srl.StarRuleSet("PREFIX ex: <http://example.org/> RULE { ?x ex:q ex:z } WHERE { ?x a ex:C }").apply_srl_rules(data, shapes=shapes)
+    result = srl.StarRules("PREFIX ex: <http://example.org/> RULE { ?x ex:q ex:z } WHERE { ?x a ex:C }").apply_srl_rules(data, shapes=shapes)
     assert set(result.to_dict()) == {"validation"} and result.to_dict()["validation"]["conforms"] is False
     assert json.loads(result.to_json())["validation"]["results"][0]["focus"] == "ex:a"

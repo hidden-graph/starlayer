@@ -241,7 +241,7 @@ class StarQuery:
     __copy__ = copy
 
     def __eq__(self, other: object) -> bool:
-        """Equal by value, as a ``StarRuleSet`` is: the same ``source``, ``base``, ``prefixes`` (as a mapping), ``initBindings``, ``entailment`` (equal objects) and
+        """Equal by value, as a ``StarRules`` is: the same ``source``, ``base``, ``prefixes`` (as a mapping), ``initBindings``, ``entailment`` (equal objects) and
         custom functions (the same functions). The object is unhashable, since it is mutable."""
         if not isinstance(other, StarQuery):
             return NotImplemented

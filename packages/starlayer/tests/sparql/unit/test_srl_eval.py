@@ -13,7 +13,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarGraph as Graph
-from starlayer.sparql.srl import StarRuleSet
+from starlayer.sparql.srl import StarRules
 from starlayer.sparql.srl_eval import (
     _build_dependency_graph,
     _stratify,
@@ -53,7 +53,7 @@ WHERE {{ ?x :status :criticallyExposed . }}
 def _worked_example():
     base = Graph()
     base.parse(data=WORKED_EXAMPLE_BASE_TTL, format="turtle")
-    ruleset = StarRuleSet(WORKED_EXAMPLE_RULES)
+    ruleset = StarRules(WORKED_EXAMPLE_RULES)
     return base, ruleset
 
 
@@ -168,7 +168,7 @@ def test_where_data_matches_only_the_original_base_graph():
     DATA {{ :b :seed :c . }}
     RULE {{ ?x :derived ?y }} WHERE GROUND {{ ?x :seed ?y . }}
     """
-    ruleset = StarRuleSet(text)
+    ruleset = StarRules(text)
     gi = ruleset.apply_srl_rules(base)
     # The DATA block's own fact is present (seeded directly into GI)...
     assert (_p("b"), _p("seed"), _p("c")) in gi
@@ -185,14 +185,14 @@ def test_stratification_error_on_closed_self_cycle():
     PREFIX : <{EX}>
     RULE {{ ?x :p true }} WHERE {{ ?x :q true . NOT {{ ?x :p true }} }}
     """
-    ruleset = StarRuleSet(text)
+    ruleset = StarRules(text)
     with pytest.raises(ExecutionError, match="stratification"):
         _stratify(ruleset)
 
 
 def test_imports_rejected():
     text = f"IMPORTS <{EX}other>\nPREFIX : <{EX}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y . }}"
-    ruleset = StarRuleSet(text)
+    ruleset = StarRules(text)
     with pytest.raises(ExecutionError, match="IMPORTS"):
         ruleset.apply_srl_rules(Graph())
 
@@ -204,7 +204,7 @@ def test_filter_and_assignment_evaluate_correctly():
     PREFIX : <{EX}>
     RULE {{ ?x :bumped ?y }} WHERE {{ ?x :severity ?s . SET (?y := ?s + 1) . FILTER(?y > 9.0) }}
     """
-    ruleset = StarRuleSet(text)
+    ruleset = StarRules(text)
     gi = ruleset.apply_srl_rules(base)
     (triple,) = gi
     assert triple[0] == _p("a")
@@ -236,16 +236,16 @@ class TestQueryGoalText:
         return base
 
     def test_graph_prefixes_resolve_the_goal(self):
-        rows = StarRuleSet(self.RULES).query("?who ex:anc ex:c", self._base())
+        rows = StarRules(self.RULES).query("?who ex:anc ex:c", self._base())
         assert {r.who for r in rows} == {_p("a"), _p("b")}
 
     def test_text_gives_the_rows_of_the_same_goal_as_a_pattern(self):
-        ruleset, base = StarRuleSet(self.RULES), self._base()
+        ruleset, base = StarRules(self.RULES), self._base()
         goal = ruleset.rules[0].head[0]
         assert ruleset.query("?x ex:anc ?y", base).rows == ruleset.query(goal, base).rows
 
     def test_goal_without_variables_is_an_ask_answer(self):
-        ruleset, base = StarRuleSet(self.RULES), self._base()
+        ruleset, base = StarRules(self.RULES), self._base()
         assert ruleset.query("ex:a ex:anc ex:c", base).askAnswer is True
         assert ruleset.query("ex:c ex:anc ex:a", base).askAnswer is False
 
@@ -254,7 +254,7 @@ class TestQueryGoalText:
 
         base = StarGraph(prefixes={})
         base.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="ntriples")
-        assert StarRuleSet(self.RULES).query("ex:a ex:anc ?y", base)
+        assert StarRules(self.RULES).query("ex:a ex:anc ?y", base)
 
     @pytest.mark.parametrize(
         "goal",
@@ -264,13 +264,13 @@ class TestQueryGoalText:
         from starlayer.errors import FormatError
 
         with pytest.raises(FormatError):
-            StarRuleSet(self.RULES).query(goal, self._base())
+            StarRules(self.RULES).query(goal, self._base())
 
 
 class TestInferAndQueryEntailmentParameter:
     """``entailment=`` pre-entails base_graph (via StarGraph.infer())
     before the rule set runs against it - a per-call parameter, not stored
-    on StarRuleSet itself (see StarRuleSet.apply_rules()'s own docstring for why)."""
+    on StarRules itself (see StarRules.apply_rules()'s own docstring for why)."""
 
     RULES = f"""
     PREFIX : <{EX}>
@@ -295,19 +295,19 @@ class TestInferAndQueryEntailmentParameter:
         return base
 
     def test_infer_without_entailment_misses_the_subclass_fact(self):
-        from starlayer.sparql.srl import StarRuleSet
+        from starlayer.sparql.srl import StarRules
 
         base = self._base_with_subclass_only()
-        ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
+        ruleset = StarRules(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         gi = ruleset.apply_srl_rules(base)
         assert len(gi) == 0
 
     def test_infer_with_rdfs_entailment_sees_the_subclass_fact(self):
         from starlayer.graph.entailment import ENTAILMENT
-        from starlayer.sparql.srl import StarRuleSet
+        from starlayer.sparql.srl import StarRules
 
         base = self._base_with_subclass_only()
-        ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
+        ruleset = StarRules(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         ruleset.entailment = ENTAILMENT.RDFS
         gi = ruleset.apply_srl_rules(base)
         assert len(gi) == 1
@@ -316,11 +316,11 @@ class TestInferAndQueryEntailmentParameter:
 
     def test_infer_entailment_does_not_mutate_the_callers_base_graph(self):
         from starlayer.graph.entailment import ENTAILMENT
-        from starlayer.sparql.srl import StarRuleSet
+        from starlayer.sparql.srl import StarRules
 
         base = self._base_with_subclass_only()
         before = len(base)
-        ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
+        ruleset = StarRules(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         ruleset.entailment = ENTAILMENT.RDFS
         ruleset.apply_srl_rules(base)
         assert len(base) == before
@@ -328,10 +328,10 @@ class TestInferAndQueryEntailmentParameter:
     def test_query_entailment_parameter_sees_the_subclass_fact_too(self):
         import pyoxigraph as ox
         from starlayer.graph.entailment import ENTAILMENT
-        from starlayer.sparql.srl import StarRuleSet
+        from starlayer.sparql.srl import StarRules
 
         base = self._base_with_subclass_only()
-        ruleset = StarRuleSet(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
+        ruleset = StarRules(f"PREFIX rdf: <{RDF}>\n" + self.RULES)
         goal = ruleset.rules[0].head[0]  # ?x :flagged true
         ruleset.entailment = ENTAILMENT.RDFS
         rows = ruleset.query(goal, base)
@@ -349,7 +349,7 @@ class TestInferSchemaParameter:
             data=f"@prefix : <{EX}> . :alice :hasVulnerability :vuln1 .",
             format="turtle",
         )
-        ruleset = StarRuleSet(
+        ruleset = StarRules(
             f"PREFIX : <{EX}>\nRULE {{ ?x :exposedTo ?v }} WHERE {{ ?x :hasVulnerability ?v . }}"
         )
         return base, ruleset
@@ -436,7 +436,7 @@ def test_plan_shows_strata_and_dependency_edges_for_the_worked_example():
 
 
 def test_plan_raises_stratification_error_without_running_anything():
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\nRULE {{ ?x :p ?y }} WHERE {{ ?x :q ?y . NOT {{ ?x :p ?y }} }}"
     )
     with pytest.raises(ExecutionError, match="stratification"):
@@ -471,7 +471,7 @@ def test_not_data_does_not_count_as_a_dependency_on_the_rules_own_output():
     """Spec Example 9: a default-value rule negates a pattern over the same predicate it
     produces. ``NOT GROUND`` matches only the base graph, so it adds no dependency edge and
     the rule set stratifies (a plain ``NOT`` here is an ExecutionError)."""
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
         "RULE { ?x :km ?k } WHERE { ?x :miles ?m . NOT GROUND { ?x :km ?old } SET(?k := xsd:integer(?m * 1.60934)) }"
     )
@@ -483,7 +483,7 @@ def test_not_data_does_not_count_as_a_dependency_on_the_rules_own_output():
 
 def test_where_data_rule_has_no_dependencies_and_matches_only_the_base_graph():
     """Spec Example 10: every pattern of a ``WHERE GROUND`` rule matches the base graph only."""
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
         "RULE { ?x :km ?k } WHERE GROUND { ?x :miles ?m . NOT { ?x :km ?old } SET(?k := xsd:integer(?m * 1.60934)) }"
     )
@@ -492,7 +492,7 @@ def test_where_data_rule_has_no_dependencies_and_matches_only_the_base_graph():
 
 
 def test_plain_not_over_the_rules_own_output_is_still_a_stratification_error():
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n"
         "RULE { ?x :km ?k } WHERE { ?x :miles ?m . NOT { ?x :km ?old } SET(?k := xsd:integer(?m * 1.60934)) }",
     )
@@ -502,7 +502,7 @@ def test_plain_not_over_the_rules_own_output_is_still_a_stratification_error():
 
 def test_a_positive_pattern_in_a_rule_with_not_data_is_still_a_dependency():
     """Only the NOT GROUND body is exempt; the rest of the rule still depends on what it matches."""
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\n"
         "RULE { ?x :a ?y } WHERE { ?x :base ?y }\n"
         "RULE { ?x :b ?y } WHERE { ?x :a ?y . NOT GROUND { ?x :b ?y } }"
@@ -513,7 +513,7 @@ def test_a_positive_pattern_in_a_rule_with_not_data_is_still_a_dependency():
 
 
 def test_blank_node_in_a_body_pattern_is_treated_as_a_variable_for_dependencies():
-    ruleset = StarRuleSet(
+    ruleset = StarRules(
         f"PREFIX : <{EX}>\n"
         "RULE { :a :p :b } WHERE { :s :q :t }\n"
         "RULE { ?x :r ?y } WHERE { ?x :q ?y . NOT { _:z :p :b } }"
@@ -594,9 +594,9 @@ def _ast_rule(head, body=None):
 
 
 def _ast_ruleset(rules):
-    from starlayer.sparql.srl import StarRuleSet
+    from starlayer.sparql.srl import StarRules
 
-    return StarRuleSet._of(rules)
+    return StarRules._of(rules)
 
 
 class TestQueryRunsOnlyWhatTheGoalNeeds:
@@ -614,7 +614,7 @@ class TestQueryRunsOnlyWhatTheGoalNeeds:
         from starlayer.sparql import srl_eval
         from starlayer.sparql._srl_ast import goal_from_text
 
-        ruleset = StarRuleSet(self.RULES)
+        ruleset = StarRules(self.RULES)
         goal = goal_from_text("?x ex:ancestorOf ?y", ruleset.prefixes)
         cone = srl_eval._rules_for_goal(ruleset, goal)
         assert [r for r in cone.rules] == ruleset.rules[:2]
@@ -629,14 +629,14 @@ class TestQueryRunsOnlyWhatTheGoalNeeds:
         derived = []
         original = srl_eval._run_to_fixpoint
         monkeypatch.setattr(srl_eval, "_run_to_fixpoint", lambda rules, evaluation: (derived.extend(rules), original(rules, evaluation))[1])
-        rows = StarRuleSet(self.RULES).query("?x ex:ancestorOf ?y", base)
+        rows = StarRules(self.RULES).query("?x ex:ancestorOf ?y", base)
         assert len(rows) == 1
         assert {rule.head[0].predicate for rule in derived} == {ox.NamedNode(EX + "grandparentOf"), ox.NamedNode(EX + "ancestorOf")}
 
     def test_a_rule_set_that_does_not_stratify_is_still_rejected(self):
         from starlayer.errors import ExecutionError
 
-        ruleset = StarRuleSet(
+        ruleset = StarRules(
             f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:a ?y }} WHERE {{ ?x ex:b ?y . NOT {{ ?x ex:a ?y }} }}\nRULE {{ ?x ex:c ?y }} WHERE {{ ?x ex:d ?y }}",
         )
         with pytest.raises(ExecutionError, match="stratification"):
@@ -663,7 +663,7 @@ class TestMaterialize:
         return base
 
     def test_it_answers_like_query_and_infer(self):
-        ruleset, base = StarRuleSet(self.RULES), self._base()
+        ruleset, base = StarRules(self.RULES), self._base()
         kept = ruleset.materialize(base)
         assert kept.query("?x ex:anc ex:c").rows == ruleset.query("?x ex:anc ex:c", base).rows
         assert len(kept.inferred) == len(ruleset.apply_srl_rules(base)) == 3
@@ -671,12 +671,12 @@ class TestMaterialize:
     def test_it_does_not_run_the_rules_again_for_a_goal(self, monkeypatch):
         from starlayer.sparql import srl_eval
 
-        kept = StarRuleSet(self.RULES).materialize(self._base())
+        kept = StarRules(self.RULES).materialize(self._base())
         monkeypatch.setattr(srl_eval, "_evaluate", lambda *a, **k: pytest.fail("the rules were run again"))
         assert kept.query("?x ex:anc ex:c") and kept.query("ex:a ex:anc ?y")
 
     def test_it_is_a_snapshot_that_says_when_it_is_stale_and_refresh_updates_it(self):
-        ruleset, base = StarRuleSet(self.RULES), self._base()
+        ruleset, base = StarRules(self.RULES), self._base()
         kept = ruleset.materialize(base)
         assert not kept.stale
         base.add((_p("c"), _p("p"), _p("d")))
@@ -687,7 +687,7 @@ class TestMaterialize:
         assert kept.query("ex:a ex:anc ex:d")
 
     def test_a_write_to_another_graph_does_not_make_it_stale(self):
-        kept = StarRuleSet(self.RULES).materialize(self._base())
+        kept = StarRules(self.RULES).materialize(self._base())
         other = self._base()
         other.add((_p("x"), _p("p"), _p("y")))
         assert not kept.stale
@@ -698,7 +698,7 @@ class TestMaterialize:
         dataset = StarDataset()
         graph = StarGraph(dataset.as_store(), identifier=ox.NamedNode(EX + "g"))
         graph.add((_p("a"), _p("p"), _p("b")))
-        kept = StarRuleSet(self.RULES).materialize(graph)
+        kept = StarRules(self.RULES).materialize(graph)
         assert not kept.stale
         dataset.add((_p("c"), _p("p"), _p("d"), ox.NamedNode(EX + "other")))  # another graph of the same store
         assert kept.stale
@@ -706,14 +706,14 @@ class TestMaterialize:
     def test_a_write_that_names_no_store_makes_every_materialization_stale(self):
         from starlayer.graph.execution import union
 
-        kept = StarRuleSet(self.RULES).materialize(self._base())
+        kept = StarRules(self.RULES).materialize(self._base())
         union.touch()  # what a write on a raw store reference has to call
         assert kept.stale
         kept.refresh()
         assert not kept.stale
 
     def test_close_drops_what_was_kept(self):
-        kept = StarRuleSet(self.RULES).materialize(self._base())
+        kept = StarRules(self.RULES).materialize(self._base())
         kept.close()
         with pytest.raises(ValueError, match="closed"):  # an object in a state the call refuses, not a StarLayerError
             kept.query("?x ex:anc ?y")
@@ -728,7 +728,7 @@ class TestMaterialize:
             data=f"@prefix ex: <{EX}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Dog rdfs:subClassOf ex:Animal . ex:rex a ex:Dog .",
             format="turtle",
         )
-        ruleset = StarRuleSet(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:seen true }} WHERE {{ ?x a ex:Animal }}")
+        ruleset = StarRules(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:seen true }} WHERE {{ ?x a ex:Animal }}")
         assert not ruleset.materialize(base).query("ex:rex ex:seen ?v")
         ruleset.entailment = ENTAILMENT.RDFS
         assert ruleset.materialize(base).query("ex:rex ex:seen ?v")

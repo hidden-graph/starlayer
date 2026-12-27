@@ -23,7 +23,7 @@ An ontology that is given to a graph, or named by `owl:imports`, has to mean one
 | Data graph (`StarGraph`, `StarDataset`) | `follow_imports` | the graph's `imports_loader` | `False` |
 | Ontology (`StarEntailment(ont_graph=...)`, a `StarGraph`) | `StarEntailment.follow_imports` | `StarEntailment.imports_loader` | `True` |
 | Shapes graph (`StarShacl`) | `StarShacl.follow_imports` | the processor's loader | `True` |
-| Rule set `IMPORTS` (`StarRuleSet`) | `StarRuleSet.follow_imports` | the rule set's loader | `True` |
+| Rule set `IMPORTS` (`StarRules`) | `StarRules.follow_imports` | the rule set's loader | `True` |
 
 The loaders are separate and never fall back to each other. `ignore_imports` is retired everywhere (no alias): "ignore" is `follow_imports=False`.
 
@@ -50,7 +50,7 @@ The loaders are separate and never fall back to each other. `ignore_imports` is 
 
 ### Layer 3: shapes graph and rule sets
 
-`StarShacl(follow_imports=True)` follows the `owl:imports` of the shapes graph (SHACL asks for it); `StarRuleSet(follow_imports=True)` follows its `IMPORTS`. Each has its own loader.
+`StarShacl(follow_imports=True)` follows the `owl:imports` of the shapes graph (SHACL asks for it); `StarRules(follow_imports=True)` follows its `IMPORTS`. Each has its own loader.
 
 ### The built-in loader
 
@@ -59,7 +59,7 @@ The loaders are separate and never fall back to each other. `ignore_imports` is 
 ## Staged build
 
 1. **Stage 1, the data graph layer.** `follow_imports` and the resolved copy on `StarGraph` and `StarDataset` (lazy build, kept documents, `refresh_imports()`, blank-node standardizing, dataset and named-graph behaviour, the plain-query path, `infer()`). The data graph's imports are no longer loaded for the reasoner when `follow_imports` is false. `StarEntailment.follow_imports` stops affecting the data graph.
-2. **Stage 2, the ontology and the other imports.** `StarEntailment.follow_imports` governs the ontology's imports (default `True`) with `StarEntailment.imports_loader`; `follow_imports` on `StarShacl` and `StarRuleSet`; retire `ignore_imports` everywhere (including the W3C SHACL harness).
+2. **Stage 2, the ontology and the other imports.** `StarEntailment.follow_imports` governs the ontology's imports (default `True`) with `StarEntailment.imports_loader`; `follow_imports` on `StarShacl` and `StarRules`; retire `ignore_imports` everywhere (including the W3C SHACL harness).
 3. **Stage 3, the default loader** `StarLoader`, and Appendix F.
 
 Guides follow each stage (Appendix F and G, 02.05, 02.06, 03.04, 04.02, 05.01, 05.04 and others that mention `ignore_imports`).

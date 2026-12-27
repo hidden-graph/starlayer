@@ -1,4 +1,4 @@
-"""``StarRuleSet`` as symmetrical with ``StarQuery``: ``check()``, a keyword-only ``base``, the ``**overrides`` of every call, ``help()`` and
+"""``StarRules`` as symmetrical with ``StarQuery``: ``check()``, a keyword-only ``base``, the ``**overrides`` of every call, ``help()`` and
 the keys of ``to_dict()``."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import ENTAILMENT, StarGraph
-from starlayer.sparql import Check, StarQuery, StarRuleSet, srl
+from starlayer.sparql import Check, StarQuery, StarRules, srl
 from starlayer.sparql.sqe.vocab import SQE
 
 EX = "http://example.org/"
@@ -35,49 +35,49 @@ def _kinds(check: Check) -> list[tuple[str, str]]:
 
 class TestCheck:
     def test_a_valid_rule_set_has_no_problem(self):
-        result = StarRuleSet(ANC).check()
+        result = StarRules(ANC).check()
         assert isinstance(result, Check) and result.form == "RULES" and result.ok and result.problems == ()
 
     def test_an_unbound_head_variable_is_an_error_and_the_rule_set_still_loads(self):
-        rules = StarRuleSet(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }")
+        rules = StarRules(P + "RULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }")
         result = rules.check()
         assert not result.ok and _kinds(result) == [("srl", "error")] and "unbound_head_variable" in result.errors[0].message
 
     def test_a_cycle_through_not_cannot_be_ordered(self):
-        rules = StarRuleSet(P + "RULE { ?x ex:a ?y } WHERE { ?x ex:b ?y NOT { ?x ex:a ?y } }\nRULE { ?x ex:b ?y } WHERE { ?x ex:a ?y }")
+        rules = StarRules(P + "RULE { ?x ex:a ?y } WHERE { ?x ex:b ?y NOT { ?x ex:a ?y } }\nRULE { ?x ex:b ?y } WHERE { ?x ex:a ?y }")
         result = rules.check()
         assert not result.ok and _kinds(result) == [("plan", "error")] and "stratification" in result.errors[0].message
         with pytest.raises(Exception, match="stratification"):
             rules.plan()  # the same message plan() raises
 
     def test_the_rest_is_still_checked_when_the_rules_have_a_problem(self):
-        result = StarRuleSet(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
+        result = StarRules(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
         assert _kinds(result) == [("srl", "error")]
 
     def test_an_undeclared_prefix_is_a_check_problem_until_a_graph_declares_it(self):
-        rules = StarRuleSet(UNDECLARED)  # made with no graph: nothing is refused yet
+        rules = StarRules(UNDECLARED)  # made with no graph: nothing is refused yet
         assert [p.kind for p in rules.check().problems] == ["prefix"]
-        assert [p.kind for p in StarRuleSet(UNDECLARED, prefixes={"other": EX}).check().problems] == ["prefix"]
+        assert [p.kind for p in StarRules(UNDECLARED, prefixes={"other": EX}).check().problems] == ["prefix"]
         assert rules.check(_graph()).problems == ()  # a graph given to check() declares it
 
     def test_the_prefixes_of_the_rule_set_declare_it(self):
-        assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()
-        assert StarRuleSet(UNDECLARED, prefixes={"ex": EX}).check().problems == ()  # a call's prefixes adds to the rule set's own prefixes
+        assert StarRules(UNDECLARED, prefixes={"ex": EX}).check().problems == ()
+        assert StarRules(UNDECLARED, prefixes={"ex": EX}).check().problems == ()  # a call's prefixes adds to the rule set's own prefixes
 
-        assert StarRuleSet._of(StarRuleSet(ANC).rules).check().ok
+        assert StarRules._of(StarRules(ANC).rules).check().ok
 
     def test_the_result_is_data(self):
-        result = StarRuleSet(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
+        result = StarRules(ANC + "\nRULE { ?x ex:p ?z } WHERE { ?x ex:q ?y }").check()
         assert json.loads(result.to_json())["problems"][0]["kind"] == "srl" and result.to_dict()["form"] == "RULES"
 
 
 class TestBaseIsKeywordOnly:
     def test_base_cannot_be_given_by_position(self):
         with pytest.raises(TypeError):
-            StarRuleSet(ANC, EX)  # type: ignore[misc]
+            StarRules(ANC, EX)  # type: ignore[misc]
 
     def test_base_by_keyword_is_kept(self):
-        assert StarRuleSet(ANC, base=EX).base == EX and StarQuery("ASK { ?s ?p ?o }", base=EX).base == EX
+        assert StarRules(ANC, base=EX).base == EX and StarQuery("ASK { ?s ?p ?o }", base=EX).base == EX
 
 
 RELATIVE = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
@@ -85,7 +85,7 @@ RELATIVE = "RULE { ?x <p> ?y } WHERE { ?x <q> ?y }"
 
 class TestOverrides:
     def test_no_call_takes_an_override(self):
-        rules = StarRuleSet(ANC)
+        rules = StarRules(ANC)
         for call in (
             lambda **o: rules.apply_srl_rules(_graph(), **o),
             lambda **o: rules.query("?x ex:anc ?y", _graph(), **o),
@@ -102,11 +102,11 @@ class TestOverrides:
                     call(**{name: None})
 
     def test_the_message_names_the_call(self):
-        with pytest.raises(TypeError, match=r"StarRuleSet\.plan\(\)"):
-            StarRuleSet(ANC).plan(nope=1)
+        with pytest.raises(TypeError, match=r"StarRules\.plan\(\)"):
+            StarRules(ANC).plan(nope=1)
 
     def test_a_copy_with_another_base_resolves_the_relative_iris_with_it(self):
-        rules = StarRuleSet(RELATIVE, base=EX + "one/")
+        rules = StarRules(RELATIVE, base=EX + "one/")
         assert {t[1].value for t in rules.apply_srl_rules(_graph(EX + "one/", predicate="q", bind=False))} == {EX + "one/p"}
         # the data is in another namespace: the relative IRIs of the rules are resolved with the copy's base
         two = _graph(EX + "two/", predicate="q", bind=False)
@@ -114,7 +114,7 @@ class TestOverrides:
         assert rules.base == EX + "one/" and len(rules.apply_srl_rules(two)) == 0
 
     def test_the_prefixes_of_the_rule_set_resolve_the_prefixes_of_a_goal(self):
-        rules = StarRuleSet(ANC)
+        rules = StarRules(ANC)
         bare = _graph(bind=False)
         rules.prefixes = {"zz": EX}
         assert len(rules.apply_srl_rules(bare)) == 1
@@ -127,46 +127,46 @@ class TestOverrides:
 
 
     def test_plan_entailment_resolves_imports(self):
-        rules = StarRuleSet(WITH_IMPORT)
+        rules = StarRules(WITH_IMPORT)
         with pytest.raises(Exception, match="not resolved"):
             rules.plan()
         rules.imports_loader = as_test_loader(lambda iri: ANC)
         assert len([r for s in rules.plan().strata for r in s.general]) == 2
 
     def test_shapes_stays_on_apply_srl_rules_only(self):
-        rules = StarRuleSet(ANC)
+        rules = StarRules(ANC)
         with pytest.raises(TypeError, match="shapes"):
             rules.query("?x ex:anc ?y", _graph(), shapes=StarGraph())
 
 
 class TestHelp:
     def test_the_class_has_help_like_the_others(self):
-        h = StarRuleSet.help()
+        h = StarRules.help()
         names = {m.name.rsplit(".", 1)[-1] for m in h.members}
-        assert h.name == "StarRuleSet" and h.summary
+        assert h.name == "StarRules" and h.summary
         assert {"check", "apply_srl_rules", "query", "materialize", "plan", "copy", "to_dict", "source", "entailment"} <= names
         assert "normal_text" not in names
         assert [m.name for m in h.members if m.summary.startswith("(no description")] == []
-        assert h.to_dict()["name"] == "StarRuleSet" and "StarRuleSet" in h.text
+        assert h.to_dict()["name"] == "StarRules" and "StarRules" in h.text
 
     def test_one_group_can_be_asked_for(self):
-        assert {m.name.rsplit(".", 1)[-1] for m in StarRuleSet.help("As data").members} >= {"to_dict", "to_json"}
+        assert {m.name.rsplit(".", 1)[-1] for m in StarRules.help("As data").members} >= {"to_dict", "to_json"}
 
     def test_the_index_lists_it(self):
         import starlayer
 
-        assert "StarRuleSet" in {m.name for m in starlayer.help_index().members}
+        assert "StarRules" in {m.name for m in starlayer.help_index().members}
 
 
 class TestToDict:
     def test_the_keys_are_those_of_star_query_that_a_rule_set_has(self):
-        shown = StarRuleSet(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS).to_dict()
+        shown = StarRules(ANC, base=EX, prefixes={"ex": EX}, entailment=ENTAILMENT.RDFS).to_dict()
         assert list(shown) == ["source", "base", "prefixes", "entailment", "follow_imports", "imports_loader"]  # the last two are the rule set's own (#226)
         assert shown["source"] == ANC and shown["base"] == EX and shown["prefixes"] == {"ex": EX}
         assert [k for k in shown if k not in ("follow_imports", "imports_loader")] == [k for k in StarQuery("ASK { ?s ?p ?o }").to_dict() if k in shown]
-        assert json.loads(StarRuleSet(ANC).to_json()) == StarRuleSet(ANC).to_dict()
+        assert json.loads(StarRules(ANC).to_json()) == StarRules(ANC).to_dict()
 
     def test_rules_imports_and_data_are_attributes_not_keys(self):
-        rules = StarRuleSet(WITH_IMPORT + "\nDATA { ex:a ex:p ex:b . }")
+        rules = StarRules(WITH_IMPORT + "\nDATA { ex:a ex:p ex:b . }")
         assert not {"rules", "imports", "data"} & set(rules.to_dict())
         assert len(rules.rules) == 1 and rules.imports == [ox.NamedNode(LIB)] and len(rules.data) == 1

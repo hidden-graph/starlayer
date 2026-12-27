@@ -1,4 +1,4 @@
-"""``StarRuleSet.query`` and ``Materialization.query`` answer with the ``Result`` that ``StarGraph.query()`` returns: SELECT for a goal
+"""``StarRules.query`` and ``Materialization.query`` answer with the ``Result`` that ``StarGraph.query()`` returns: SELECT for a goal
 with variables, ASK for one without."""
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import json
 import pyoxigraph as ox
 from starlayer.graph import StarGraph
 from starlayer.graph.execution.result import Result
-from starlayer.sparql import StarRuleSet
+from starlayer.sparql import StarRules
 
 EX = "http://example.org/"
 RULES = (
@@ -29,7 +29,7 @@ def _ex(name: str) -> ox.NamedNode:
 
 
 def test_a_goal_with_variables_is_a_select_result():
-    result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:carol", _graph())
+    result = StarRules(RULES).query("?who ex:ancestorOf ex:carol", _graph())
     assert isinstance(result, Result) and result.type == "SELECT"
     assert [v.value for v in result.vars] == ["who"]
     assert len(result) == 2 and bool(result)
@@ -38,13 +38,13 @@ def test_a_goal_with_variables_is_a_select_result():
 
 
 def test_the_columns_are_the_goal_variables_in_order_of_first_appearance():
-    result = StarRuleSet(RULES).query("?b ex:ancestorOf ?a", _graph())
+    result = StarRules(RULES).query("?b ex:ancestorOf ?a", _graph())
     assert [v.value for v in result.vars] == ["b", "a"]
     assert result.to_table() == "b         a\n--------  --------\nex:alice  ex:bob\nex:alice  ex:carol\nex:bob    ex:carol"
 
 
 def test_rows_are_sorted_by_their_terms_text_whatever_order_the_graph_was_written_in():
-    rules = StarRuleSet(RULES)
+    rules = StarRules(RULES)
     forward = _graph("ex:c ex:parentOf ex:d . ex:a ex:parentOf ex:b .")
     backward = _graph("ex:a ex:parentOf ex:b . ex:c ex:parentOf ex:d .")
     first = rules.query("?x ex:ancestorOf ?y", forward)
@@ -53,12 +53,12 @@ def test_rows_are_sorted_by_their_terms_text_whatever_order_the_graph_was_writte
 
 
 def test_a_row_is_not_repeated():
-    rules = StarRuleSet(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:q ex:o }} WHERE {{ ?x ex:p ?y }}")
+    rules = StarRules(f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:q ex:o }} WHERE {{ ?x ex:p ?y }}")
     assert len(rules.query("?x ex:q ex:o", _graph("ex:s ex:p ex:a , ex:b ."))) == 1
 
 
 def test_the_table_is_printed_with_the_prefixes_the_goal_was_resolved_with():
-    result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:carol", _graph())
+    result = StarRules(RULES).query("?who ex:ancestorOf ex:carol", _graph())
     assert result.to_table() == "who\n--------\nex:alice\nex:bob"
     assert result.to_table(iris="full").splitlines()[2] == f"{EX}alice"
 
@@ -66,16 +66,16 @@ def test_the_table_is_printed_with_the_prefixes_the_goal_was_resolved_with():
 def test_the_rule_sets_prefixes_are_used_when_the_graph_has_none():
     g = StarGraph(prefixes={})
     g.parse(data=f"<{EX}alice> <{EX}parentOf> <{EX}bob> .", format="ntriples")
-    assert StarRuleSet(RULES).query("?who ex:ancestorOf ex:bob", g).to_table() == "who\n--------\nex:alice"
+    assert StarRules(RULES).query("?who ex:ancestorOf ex:bob", g).to_table() == "who\n--------\nex:alice"
 
 
 def test_to_json_abbreviates_with_the_same_prefixes():
-    result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:carol", _graph())
+    result = StarRules(RULES).query("?who ex:ancestorOf ex:carol", _graph())
     assert json.loads(result.to_json()) == {"variables": ["who"], "rows": [{"who": "ex:alice"}, {"who": "ex:bob"}]}
 
 
 def test_a_goal_with_no_variable_is_an_ask_result():
-    rules = StarRuleSet(RULES)
+    rules = StarRules(RULES)
     yes = rules.query("ex:alice ex:ancestorOf ex:carol", _graph())
     no = rules.query("ex:carol ex:ancestorOf ex:alice", _graph())
     assert yes.type == no.type == "ASK"
@@ -86,20 +86,20 @@ def test_a_goal_with_no_variable_is_an_ask_result():
 
 
 def test_a_goal_that_matches_nothing_is_an_empty_result_with_its_header():
-    result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:alice", _graph())
+    result = StarRules(RULES).query("?who ex:ancestorOf ex:alice", _graph())
     assert result.type == "SELECT" and len(result) == 0 and not result
     assert result.to_table() == "who\n---"
     assert json.loads(result.to_json()) == {"variables": ["who"], "rows": []}
 
 
 def test_a_triple_pattern_goal_is_accepted():
-    rules = StarRuleSet(RULES)
+    rules = StarRules(RULES)
     result = rules.query(rules.rules[0].head[0], _graph())
     assert [v.value for v in result.vars] == ["a", "b"] and len(result) == 3
 
 
 def test_a_materialization_answers_with_the_same_kind_of_result():
-    rules, base = StarRuleSet(RULES), _graph()
+    rules, base = StarRules(RULES), _graph()
     kept = rules.materialize(base)
     select = kept.query("?who ex:ancestorOf ex:carol")
     assert isinstance(select, Result)
@@ -110,6 +110,6 @@ def test_a_materialization_answers_with_the_same_kind_of_result():
 
 
 def test_the_old_list_of_dicts_is_gone():
-    result = StarRuleSet(RULES).query("?who ex:ancestorOf ex:carol", _graph())
+    result = StarRules(RULES).query("?who ex:ancestorOf ex:carol", _graph())
     assert not isinstance(result, list)
     assert all(not isinstance(row, dict) for row in result)

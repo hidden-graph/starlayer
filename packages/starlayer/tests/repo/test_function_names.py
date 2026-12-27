@@ -248,9 +248,9 @@ def test_a_manchester_tree_that_breaks_the_shapes_is_reported():
 def _entailment_taking_callables():
     import starlayer.shacl as shacl
     from starlayer.graph import StarGraph
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
-    callables = [StarRuleSet, StarRuleSet.apply_srl_rules, StarRuleSet.query, StarRuleSet.materialize, StarQuery, StarGraph.query, StarGraph.infer]
+    callables = [StarRules, StarRules.apply_srl_rules, StarRules.query, StarRules.materialize, StarQuery, StarGraph.query, StarGraph.infer]
     callables += [shacl.StarShacl] + [getattr(shacl.StarShacl, name) for name in dir(shacl.StarShacl) if not name.startswith("_")]
     callables += [getattr(shacl, name) for name in getattr(shacl, "__all__", ()) if callable(getattr(shacl, name))]
     return [c for c in callables if callable(c)]
@@ -274,18 +274,18 @@ def test_the_processor_and_the_rule_set_still_take_entailment():
     import inspect
 
     from starlayer.shacl import StarShacl
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     assert "entailment" in inspect.signature(StarShacl).parameters
-    assert "entailment" in inspect.signature(StarRuleSet).parameters
+    assert "entailment" in inspect.signature(StarRules).parameters
 
 
 def test_inference_is_a_plain_type_error_on_a_rule_set_and_on_a_processor():
     from starlayer.shacl import StarShacl
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     with pytest.raises(TypeError, match="inference"):
-        StarRuleSet(RULES, inference=None)
+        StarRules(RULES, inference=None)
     with pytest.raises(TypeError, match="inference"):
         StarShacl(inference=None)
 
@@ -352,33 +352,33 @@ def _accepted_names(func):
 
 def _applying_signatures():
     """The callables that apply a regime, or read the imports settings the same object carries: ``query()``, ``infer()``, ``StarQuery``, the SHACL
-    functions and processor methods, and ``StarRuleSet`` with its methods."""
+    functions and processor methods, and ``StarRules`` with its methods."""
     import starlayer.shacl as shacl
     from starlayer.graph import StarGraph
     from starlayer.graph.entailment import infer as infer_module
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
     graph_side = [infer_module.infer, StarQuery]
     processor = shacl.StarShacl
     names = ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
     functions = [getattr(shacl, name) for name in names]
-    return [*graph_side, processor, *functions, StarRuleSet]
+    return [*graph_side, processor, *functions, StarRules]
 
 
 def _shapes_import_calls():
     """Every call that reads the imports of a shapes graph or a rule set (#226 stage 2): the SHACL functions and processor methods that resolve
     the shapes graph, the processor, the rule set and its methods."""
     import starlayer.shacl as shacl
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     names = ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "derive_shape", "build_form")
-    return [shacl.StarShacl, *[getattr(shacl, name) for name in names], StarRuleSet]
+    return [shacl.StarShacl, *[getattr(shacl, name) for name in names], StarRules]
 
 
 #: the methods of the objects: the transformation settings are the object's own (2026-12-22), so none takes ``entailment=``, ``imports_loader=`` or ``follow_imports=``
 METHODS_WITHOUT_SETTINGS = [
     *[("StarShacl", name) for name in ("validate", "validate_each", "apply_shacl_rules", "evaluate", "target_nodes", "target_shapes", "extract_subgraph", "select_widgets", "close_shape", "build_form", "check")],
-    *[("StarRuleSet", name) for name in ("apply_srl_rules", "query", "materialize", "plan", "check")],
+    *[("StarRules", name) for name in ("apply_srl_rules", "query", "materialize", "plan", "check")],
     ("StarQuery", "query"),
     ("StarGraph", "query"),
     ("StarDataset", "query"),
@@ -413,11 +413,11 @@ def test_a_method_of_an_object_takes_none_of_the_transformation_settings(owner, 
     import inspect
 
     import starlayer.shacl as shacl
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
     from starlayer.graph import StarDataset, StarGraph
 
-    func = getattr({"StarShacl": shacl.StarShacl, "StarRuleSet": StarRuleSet, "StarQuery": StarQuery, "StarGraph": StarGraph, "StarDataset": StarDataset}[owner], name)
+    func = getattr({"StarShacl": shacl.StarShacl, "StarRules": StarRules, "StarQuery": StarQuery, "StarGraph": StarGraph, "StarDataset": StarDataset}[owner], name)
     taken = {"entailment", "imports_loader", "follow_imports"} & set(inspect.signature(func).parameters)
     assert not taken, (owner, name, sorted(taken))
 
@@ -463,12 +463,12 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         validate,
         validate_each,
     )
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     shapes, data = StarGraph(), StarGraph()
     values = {"ont_graph": None, "engine": "hermit", "timeout": None, "cache": "auto", "ignore_imports": True}  # (imports_loader and follow_imports are the shapes graph's and rule set's own, #226)
     processor = StarShacl(shapes)
-    rules = StarRuleSet(RULES)
+    rules = StarRules(RULES)
     ds = StarDataset()
     ds.default_graph.add((ox.NamedNode("urn:a"), ox.NamedNode("urn:p"), ox.NamedNode("urn:b")))  # an empty dataset has no graph to hand the keywords to
     for name, value in values.items():
@@ -500,7 +500,7 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             processor.target_nodes(data_graph=data, shape=None, **kw)
         with pytest.raises(TypeError, match=name):
-            StarRuleSet(RULES, **kw)
+            StarRules(RULES, **kw)
         with pytest.raises(TypeError, match=name):
             rules.apply_srl_rules(data, **kw)
         with pytest.raises(TypeError, match=name):
@@ -514,10 +514,10 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
 def test_the_settings_of_an_object_are_refused_per_call_with_a_type_error():
     from starlayer.graph import StarDataset, StarGraph
     from starlayer.shacl import StarShacl
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
     data = StarGraph()
-    processor, rules, query = StarShacl(StarGraph()), StarRuleSet(RULES), StarQuery("ASK { ?s ?p ?o }")
+    processor, rules, query = StarShacl(StarGraph()), StarRules(RULES), StarQuery("ASK { ?s ?p ?o }")
     for name, value in (("entailment", None), ("imports_loader", None), ("follow_imports", True), ("prefixes", None), ("base", None), ("custom_functions", {}), ("custom_aggregate_functions", {})):
         kw = {name: value}
         for call in (
@@ -576,7 +576,7 @@ def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
     import starlayer.graph as graph_package
     import starlayer.shacl as shacl_package
     import starlayer.sparql as sparql_package
-    from starlayer.sparql import StarQuery, StarRuleSet, srl
+    from starlayer.sparql import StarQuery, StarRules, srl
 
     objects = {}
     for module in (graph_package, shacl_package, sparql_package, srl):
@@ -587,7 +587,7 @@ def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
     from starlayer.sparql.srl_eval import Materialization
 
     objects["Materialization"] = Materialization
-    assert {"StarQuery", "StarRuleSet", "StarShacl", "StarEntailment"} <= set(objects)
+    assert {"StarQuery", "StarRules", "StarShacl", "StarEntailment"} <= set(objects)
     offenders = []
     for name, cls in objects.items():
         for member_name, member in inspect.getmembers(cls):
@@ -603,13 +603,13 @@ def test_no_star_object_binds_or_takes_its_data_graph_as_graph():
     from starlayer.shacl import StarShacl
 
     rules_text = "RULE { ?x <urn:p> ?y } WHERE { ?x <urn:q> ?y }"
-    for bound in (StarQuery("ASK { ?s ?p ?o }"), StarRuleSet(rules_text)):
+    for bound in (StarQuery("ASK { ?s ?p ?o }"), StarRules(rules_text)):
         assert not hasattr(bound, "graph") and not hasattr(bound, "data_graph")  # no star object binds a graph (2026-12-24)
         assert "graph" not in bound.to_dict() and "data_graph" not in bound.to_dict()
-    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", data_graph=StarGraph()), lambda: StarRuleSet(rules_text, data_graph=StarGraph()), lambda: StarShacl(data_graph=StarGraph())):
+    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", data_graph=StarGraph()), lambda: StarRules(rules_text, data_graph=StarGraph()), lambda: StarShacl(data_graph=StarGraph())):
         with pytest.raises(TypeError, match="data_graph"):
             call()
-    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", graph=StarGraph()), lambda: StarRuleSet(rules_text, graph=StarGraph())):
+    for call in (lambda: StarQuery("ASK { ?s ?p ?o }", graph=StarGraph()), lambda: StarRules(rules_text, graph=StarGraph())):
         with pytest.raises(TypeError, match="graph"):
             call()
 
@@ -625,11 +625,11 @@ def test_star_query_runs_a_query_with_query_and_an_update_with_update_and_has_no
 def test_apply_rules_is_gone_under_the_old_name_everywhere():
     import starlayer.shacl as shacl
     from starlayer.graph import StarDataset, StarGraph
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
-    for owner in (StarRuleSet, shacl.StarShacl, shacl):
+    for owner in (StarRules, shacl.StarShacl, shacl):
         assert not hasattr(owner, "apply_rules"), owner
-    assert hasattr(StarRuleSet, "apply_srl_rules") and hasattr(shacl.StarShacl, "apply_shacl_rules") and hasattr(shacl, "apply_shacl_rules")
+    assert hasattr(StarRules, "apply_srl_rules") and hasattr(shacl.StarShacl, "apply_shacl_rules") and hasattr(shacl, "apply_shacl_rules")
     for graph in (StarGraph, StarDataset):
         assert not hasattr(graph, "apply_rules") and not hasattr(graph, "evaluate")  # evaluate is not a basic method
     with pytest.raises(ImportError):
@@ -661,9 +661,9 @@ def test_the_configuration_objects_read_what_they_write_and_graphs_do_not():
     """``from_dict`` / ``from_json`` (maintainer decision 2026-12-26): on the six objects whose settings can be written, not on a graph or a dataset."""
     from starlayer.graph import StarDataset, StarEntailment, StarLoader, StarPrefixSet
     from starlayer.shacl import StarShacl
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
-    for cls in (StarEntailment, StarPrefixSet, StarLoader, StarQuery, StarRuleSet, StarShacl):
+    for cls in (StarEntailment, StarPrefixSet, StarLoader, StarQuery, StarRules, StarShacl):
         assert callable(cls.from_dict) and callable(cls.from_json), cls
     for cls in (StarGraph, StarDataset):
         assert not hasattr(cls, "from_dict") and not hasattr(cls, "from_json"), cls
@@ -673,9 +673,9 @@ def test_clear_cache_is_the_one_name_for_dropping_what_an_object_kept():
     """Maintainer decision 2026-12-26: ``clear_cache()`` on the objects that keep something; the old names are gone with no alias."""
     from starlayer.graph import StarDataset, StarEntailment, StarLoader, StarPrefixSet
     from starlayer.shacl import StarShacl
-    from starlayer.sparql import StarQuery, StarRuleSet
+    from starlayer.sparql import StarQuery, StarRules
 
-    for cls in (StarGraph, StarDataset, StarEntailment, StarShacl, StarRuleSet, StarLoader):
+    for cls in (StarGraph, StarDataset, StarEntailment, StarShacl, StarRules, StarLoader):
         assert callable(cls.clear_cache), cls
     for cls in (StarQuery, StarPrefixSet):
         assert not hasattr(cls, "clear_cache"), cls

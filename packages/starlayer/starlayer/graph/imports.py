@@ -13,7 +13,7 @@ is fetched at most once in one resolution and cycles end.
 **Who owns which imports (#226).** Four owners, each with its own ``follow_imports`` and its own loader, and no loader ever stands in for another: the
 DATA graph (``StarGraph(follow_imports=..., imports_loader=...)``, default ``False``, read through ``followed()``), the ONTOLOGY
 (``StarEntailment.follow_imports`` / ``imports_loader``, default ``True``), the SHAPES graph (``StarShacl``, default ``True``) and a rule
-set's ``IMPORTS`` (``StarRuleSet``, default ``True``). Skipping imports is ``follow_imports=False`` of the owner (there is no separate ignore flag).
+set's ``IMPORTS`` (``StarRules``, default ``True``). Skipping imports is ``follow_imports=False`` of the owner (there is no separate ignore flag).
 
 **On the graph.** The explicit accessor ``graph.resolved_imports()`` (``graph_imports`` for any graph object) returns the triples a graph's
 ``owl:imports`` closure loads, cached per store and kept until the store is written to or the loader changes; it is an explicit call, so the graph's

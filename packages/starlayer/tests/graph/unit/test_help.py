@@ -136,7 +136,7 @@ def test_a_class_that_uses_groups_puts_every_member_in_one_of_its_groups():
         assert len(domain) <= 3, (cls.__name__, domain)
         shared = [g for g in declared if g in GROUP_ORDER]
         assert shared == [g for g in GROUP_ORDER if g in shared], (cls.__name__, "shared groups out of order")
-    assert {"StarGraph", "StarDataset", "StarQuery", "StarRuleSet", "StarEntailment", "StarShacl", "StarPrefixSet", "StarForm"} <= set(checked)
+    assert {"StarGraph", "StarDataset", "StarQuery", "StarRules", "StarEntailment", "StarShacl", "StarPrefixSet", "StarForm"} <= set(checked)
 
 
 def _exported_classes():

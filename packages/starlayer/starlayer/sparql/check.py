@@ -1,4 +1,4 @@
-"""``check_query()``: is this text a SPARQL 1.2 query or update, and what is wrong or doubtful about it. ``StarRuleSet.check()`` gives the same
+"""``check_query()``: is this text a SPARQL 1.2 query or update, and what is wrong or doubtful about it. ``StarRules.check()`` gives the same
 report for a rule set."""
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class Problem:
 
     ``kind`` is ``"syntax"`` (outside the grammar), ``"prefix"`` (a prefix the text does not declare: a warning when no ``prefixes`` were given, else an error), ``"version"`` (a ``VERSION``
     directive the text contradicts, or an unknown one), ``"engine"`` (Oxigraph rejected it) or ``"shape"``
-    (a finding of the ``sqe:`` shapes, such as a variable that is never bound). A rule set (``StarRuleSet.check()``) adds ``"srl"`` (a §4.2
+    (a finding of the ``sqe:`` shapes, such as a variable that is never bound). A rule set (``StarRules.check()``) adds ``"srl"`` (a §4.2
     well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning). A shapes graph (``StarShacl.check()``) has ``"imports"`` (an ``owl:imports`` that is not resolved, an error), ``"meta"`` (a result of the
     meta-SHACL check) and ``"compile"`` (a malformed or unsupported shape).
     ``severity`` is ``"error"`` or ``"warning"``: a warning is legal text that is probably a mistake. ``line`` and ``column`` (1-based) are known for syntax and prefix findings.
@@ -59,7 +59,7 @@ class Problem:
 @dataclass(frozen=True)
 class Check:
     """What a check found: the ``form`` and every ``problems`` entry, and ``ok`` when none is an error. ``StarQuery.check()`` and ``check_query`` give the form of the query
-    text (``"SELECT"``, ``"ASK"``, ``"CONSTRUCT"``, ``"DESCRIBE"`` or ``"UPDATE"``; ``None`` when the text does not parse), ``StarRuleSet.check()`` gives ``"RULES"`` and
+    text (``"SELECT"``, ``"ASK"``, ``"CONSTRUCT"``, ``"DESCRIBE"`` or ``"UPDATE"``; ``None`` when the text does not parse), ``StarRules.check()`` gives ``"RULES"`` and
     ``StarShacl.check()`` gives ``"SHAPES"`` (``None`` when the processor has no shapes graph)."""
 
     form: str | None
@@ -249,7 +249,7 @@ def _shape_results(report: Any, skip_messages: frozenset[str]) -> list[Problem]:
 
 
 def _check_rules(rules: Any, prefixes: Mapping[str, str] | None, base: str | None, imports_loader: StarLoader | None = None, follow_imports: bool = True) -> Check:
-    """``StarRuleSet.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
+    """``StarRules.check()``: the problems of the rule set's text with ``prefixes`` taken as declared before it (``None``: the graph it runs on may
     declare them, so an undeclared prefix is a warning and gets a placeholder namespace, as in ``check_query``), ``imports_loader`` the rule set's (or
     the call's) loader that resolves the ``IMPORTS`` when ``follow_imports`` is true. Reads the rule set as its text gives it, so ``base`` can differ from the bound one. Nothing is run."""
     from starlayer.graph.imports import ImportProblems

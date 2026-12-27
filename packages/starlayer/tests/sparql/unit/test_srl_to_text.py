@@ -1,10 +1,10 @@
 """Tests for starlayer.sparql.srl.ruleset_to_text - the inverse of
-StarRuleSet, working directly on the parsed dataclass tree
+StarRules, working directly on the parsed dataclass tree
 (no RDF involved). Round-trip-focused: parse text -> render text -> parse
 again -> compare the two RuleSets by value.
 """
 
-from starlayer.sparql.srl import StarRuleSet, ruleset_to_text
+from starlayer.sparql.srl import StarRules, ruleset_to_text
 
 WORKED_EXAMPLE_RULES = """
 PREFIX ex: <http://example.org/>
@@ -22,9 +22,9 @@ DATA { ex:db ex:hasVulnerability ex:vuln1 . }
 
 
 def _roundtrip(text):
-    rs = StarRuleSet(text)
+    rs = StarRules(text)
     rendered = ruleset_to_text(rs)
-    rs2 = StarRuleSet(rendered)
+    rs2 = StarRules(rendered)
     return rs, rendered, rs2
 
 
@@ -97,7 +97,7 @@ def test_no_rdf_involved_at_all(monkeypatch):
     def _boom(*args, **kwargs):
         raise AssertionError("ruleset_to_text must not call _ruleset_to_tree")
 
-    # parse first: StarRuleSet validates against the shapes, which encodes the rule set as RDF
-    rs = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:p ?y } WHERE { ?x ex:q ?y . }")
+    # parse first: StarRules validates against the shapes, which encodes the rule set as RDF
+    rs = StarRules("PREFIX ex: <http://example.org/>\nRULE { ?x ex:p ?y } WHERE { ?x ex:q ?y . }")
     monkeypatch.setattr(srl_module, "_ruleset_to_tree", _boom)
     ruleset_to_text(rs)  # must not raise

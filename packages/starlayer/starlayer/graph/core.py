@@ -377,18 +377,18 @@ class _Base:
     # ---- is the implementation and takes the graph, so the two always give the same answer (no recursion: they hand over, never back).
     @documented(group="Run a configuration", see="04.01")
     def apply_srl_rules(self, rules: Any) -> Any:
-        """Run SRL rules on this graph: ``rules`` is a ``StarRuleSet`` or SRL text (the same as ``StarRuleSet(text)`` with its defaults), and nothing else is
+        """Run SRL rules on this graph: ``rules`` is a ``StarRules`` or SRL text (the same as ``StarRules(text)`` with its defaults), and nothing else is
         taken (a second argument or any keyword is a ``TypeError``). It is ``rules.apply_srl_rules(graph)`` and returns what that returns: a graph holding
         only the triples the rules derive. The rule set's own entailment and settings apply, over what this graph makes of itself (its imports, then its held
         ``entailment``)."""
-        from starlayer.sparql import StarRuleSet
+        from starlayer.sparql import StarRules
 
         if _lo.enabled():
             _lo.record(self, "apply_srl_rules", rules)
         if isinstance(rules, str):
-            rules = StarRuleSet(rules)
-        elif not isinstance(rules, StarRuleSet):
-            raise TypeError(f"apply_srl_rules() takes SRL text or a StarRuleSet, not {type(rules).__name__}")
+            rules = StarRules(rules)
+        elif not isinstance(rules, StarRules):
+            raise TypeError(f"apply_srl_rules() takes SRL text or a StarRules, not {type(rules).__name__}")
         return _lo.hand_over(rules.apply_srl_rules, self)
 
     @documented(group="Run a configuration", see="05.08")
@@ -500,7 +500,7 @@ class _Base:
         """The ``StarEntailment`` this graph holds: what was given at construction or assigned (a ``StarEntailment`` is held as it is, shared by
         identity; a regime or an iterable of regimes is the shared default object of that set), else the object of no regime. A graph that holds
         one with a regime or an ``ont_graph`` is only ever read as what it makes of the graph: every action that targets the graph (``query()``,
-        ``StarQuery``, ``StarRuleSet``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
+        ``StarQuery``, ``StarRules``, the SHACL processor, forms and the rest) reads the graph, its imports (when it follows them), the
         ontology and what the regimes entail, and keeps that copy. The entailment of another object that targets the graph (a ``StarQuery``,
         a rule set, the SHACL processor) works over that result (the graph's, then the caller's) and can neither replace nor drop it. The graph's own
         methods use it: ``query()`` takes no ``entailment`` (the entailment is this property), and ``infer()`` uses it when it is given none and chains a given one over it
@@ -533,7 +533,7 @@ class _Base:
         named graph (``ds.graph(g)``) holds that graph's triples and the imports declared in that graph only. A graph made by
         ``dataset.graph()`` starts with the dataset's setting. Carried like ``imports_loader`` (a copy, a ``+`` result, a view of a dataset,
         ``empty_like()``) and kept by pickling. A shapes graph or a rule set has its own setting (``StarShacl.follow_imports``,
-        ``StarRuleSet.follow_imports``): this one governs the graph as DATA."""
+        ``StarRules.follow_imports``): this one governs the graph as DATA."""
         return self._follow_imports
 
     @follow_imports.setter

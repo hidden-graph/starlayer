@@ -10,7 +10,7 @@ from tests.support.entailment import entail
 from starlayer.errors import ExecutionError
 from starlayer.graph import ENTAILMENT, StarEntailment, StarGraph
 from starlayer.shacl.engine.entailment import entailed_view
-from starlayer.sparql import StarRuleSet
+from starlayer.sparql import StarRules
 
 EX = "http://example.org/"
 OWL = "http://www.w3.org/2002/07/owl#"
@@ -137,14 +137,14 @@ def test_srl_without_a_regime_reads_the_data_graphs_owl_imports_only_when_the_gr
     def graph_loader(iri):
         calls.append(iri)
 
-    inferred = StarRuleSet(RULES, entailment=None).apply_srl_rules(_importing(graph_loader))
+    inferred = StarRules(RULES, entailment=None).apply_srl_rules(_importing(graph_loader))
     assert (n("a"), n("anc"), n("b")) in set(inferred.triples()) and calls == []  # the graph does not follow: nothing is read
     with pytest.raises(ExecutionError) as caught:
-        StarRuleSet(RULES, entailment=None).apply_srl_rules(_importing(graph_loader, follow_imports=True))
+        StarRules(RULES, entailment=None).apply_srl_rules(_importing(graph_loader, follow_imports=True))
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
     assert calls == [n("lib")]
     with pytest.raises(ExecutionError):  # the object's follow_imports=False does not skip the data graph's imports
-        StarRuleSet(RULES, entailment=StarEntailment(None, follow_imports=False)).apply_srl_rules(_importing(graph_loader, follow_imports=True))
+        StarRules(RULES, entailment=StarEntailment(None, follow_imports=False)).apply_srl_rules(_importing(graph_loader, follow_imports=True))
 
 
 def test_srl_reads_the_data_imports_with_the_graphs_loader_not_the_rule_sets():
@@ -164,13 +164,13 @@ def test_srl_reads_the_data_imports_with_the_graphs_loader_not_the_rule_sets():
         lib.add((iri, RDF_TYPE, ONTOLOGY))
         return lib
 
-    rules = StarRuleSet(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(rule_set_loader)))
+    rules = StarRules(RULES, entailment=StarEntailment(ENTAILMENT.RDFS, imports_loader=as_test_loader(rule_set_loader)))
     rules.apply_srl_rules(_importing(graph_loader, follow_imports=True))
     assert graph_calls == [n("lib")] and rule_set_calls == []
     with pytest.raises(ExecutionError) as caught:  # a loader on neither the graph nor ... the graph has none: the object's is not its fallback
         rules.apply_srl_rules(_importing(follow_imports=True))
     assert caught.value.kind == "import" and caught.value.unresolved == (n("lib"),)
-    StarRuleSet(RULES, entailment=ENTAILMENT.RDFS).apply_srl_rules(_importing())  # a graph that does not follow needs no loader
+    StarRules(RULES, entailment=ENTAILMENT.RDFS).apply_srl_rules(_importing())  # a graph that does not follow needs no loader
 
 
 def _ont_with_unresolvable_import() -> StarGraph:

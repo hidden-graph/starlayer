@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from .corpus import PRELUDE
-from .helpers import StarRuleSet, assert_rejected
+from .helpers import StarRules, assert_rejected
 from .known_failures import NEGATIVE_FAILURES
 
 HEAD_BODY = "RULE {{ {head} }} WHERE {{ {body} }}"
@@ -141,7 +141,7 @@ def test_non_stratifiable_rule_sets_are_refused(case_id, text, request):
         request.applymarker(pytest.mark.xfail(reason=NEGATIVE_FAILURES[case_id], strict=True))
     from starlayer.graph import StarGraph
 
-    ruleset = StarRuleSet(PRELUDE + text)  # the grammar cannot see a cycle: it loads, and running the rules refuses it
+    ruleset = StarRules(PRELUDE + text)  # the grammar cannot see a cycle: it loads, and running the rules refuses it
     with pytest.raises(ExecutionError, match="stratification"):
         ruleset.apply_srl_rules(StarGraph())
 

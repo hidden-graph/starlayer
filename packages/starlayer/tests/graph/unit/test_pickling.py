@@ -1,4 +1,4 @@
-"""Pickling is complete: StarGraph, StarDataset, StarQuery, StarRuleSet, StarEntailment, StarPrefixSet, StarLoader and StarShacl all round-trip by their
+"""Pickling is complete: StarGraph, StarDataset, StarQuery, StarRules, StarEntailment, StarPrefixSet, StarLoader and StarShacl all round-trip by their
 settings, and a graph or dataset keeps its ``imports_loader``, its ``follow_imports`` and its held ``entailment``."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import pytest
 
 from starlayer.graph import StarDataset, StarEntailment, StarGraph, StarLoader, StarPrefixSet
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 from starlayer.starontology import local_loader
 from tests.support.loaders import FakeLoader
 
@@ -70,7 +70,7 @@ def test_a_query_a_rule_set_an_entailment_and_a_prefix_set_round_trip():
     q = StarQuery("SELECT * WHERE { ?s a ex:C }", prefixes={"ex": "http://e/"}, entailment=RDFS, custom_functions={"http://e/f": double})
     q2 = roundtrip(q)
     assert q2 == q and q2 is not q and q2.custom_functions == q.custom_functions
-    rules = StarRuleSet("PREFIX ex: <http://e/> RULE { ?s a ex:D } WHERE { ?s a ex:C }", entailment=RDFS)
+    rules = StarRules("PREFIX ex: <http://e/> RULE { ?s a ex:D } WHERE { ?s a ex:C }", entailment=RDFS)
     r2 = roundtrip(rules)
     assert r2 == rules and r2 is not rules
     e = StarEntailment(RDFS, timeout=9)

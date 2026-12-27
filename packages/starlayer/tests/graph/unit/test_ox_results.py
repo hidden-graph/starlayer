@@ -223,9 +223,9 @@ def test_srl_tree_and_validate():
 
 def test_srl_infer_with_schema_returns_ox_parts():
     from starlayer.shacl import RulesResult
-    from starlayer.sparql.srl import StarRuleSet
+    from starlayer.sparql.srl import StarRules
 
-    rules = StarRuleSet("PREFIX ex: <http://example.org/>\nRULE { ?x ex:kind ex:Human } WHERE { ?x a ex:Person }")
+    rules = StarRules("PREFIX ex: <http://example.org/>\nRULE { ?x ex:kind ex:Human } WHERE { ?x a ex:Person }")
     inferred = rules.apply_srl_rules(_ox(DATA))
     assert_ox(inferred)
     result = rules.apply_srl_rules(_ox(DATA), shapes=_ox(SHAPES))

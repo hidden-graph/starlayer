@@ -67,7 +67,7 @@ class StarLoader(Showable):
     Two loaders are equal when they are of the same class and have the same settings (unhashable, since the settings can be assigned).
 
     It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
-    (a graph, a ``StarEntailment``, a ``StarShacl`` or a ``StarRuleSet``); following imports with no loader is the usual
+    (a graph, a ``StarEntailment``, a ``StarShacl`` or a ``StarRules``); following imports with no loader is the usual
     ``ExecutionError`` kind ``"import"``. The loader holds no connections and is safe to share between threads, and each call returns a fresh ``StarGraph``. It does keep the
     documents it fetched for the resolver, by IRI, so every object given the same loader object shares them: two graphs that import one IRI fetch it once, and a
     document that is kept has already passed this loader's rules (allow-list, timeout, size limit, scheme), so no rule is got round by loading through one loader and

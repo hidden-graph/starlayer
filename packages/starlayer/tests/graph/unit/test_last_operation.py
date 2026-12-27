@@ -10,7 +10,7 @@ import pytest
 import starlayer
 from starlayer.graph import ENTAILMENT, StarDataset, StarEntailment, StarGraph
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 
 EX = "http://example.org/"
 PFX = f"@prefix ex: <{EX}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -75,7 +75,7 @@ def test_a_processor_call_records_on_the_processor_only_and_has_the_same_shape(r
 @pytest.mark.parametrize("make", [StarGraph, StarDataset])
 def test_every_basic_method_records_on_the_caller_both_ways(recording, make):
     g, other = _graph(make), _graph(make)
-    rules, processor = StarRuleSet(SRL), StarShacl(_shapes())
+    rules, processor = StarRules(SRL), StarShacl(_shapes())
     sq, up = StarQuery("ASK { ?s ?p ?o }"), StarQuery(f"INSERT DATA {{ <{EX}n> <{EX}p> <{EX}m> }}")
     for graph_call, config_call, config, name in (
         (lambda: g.query(sq), lambda: sq.query(other), sq, "query"),
@@ -101,7 +101,7 @@ def test_text_and_infer_are_recorded(recording):
     g.query("ASK { ?s ?p ?o }")
     assert g.last_operation.to_dict()["settings"] == {"source": "ASK { ?s ?p ?o }"} and g.last_operation.to_dict()["method"] == "StarQuery.query"
     g.apply_srl_rules(SRL)
-    assert g.last_operation.method == "apply_srl_rules" and g.last_operation.to_dict()["method"] == "StarRuleSet.apply_srl_rules"
+    assert g.last_operation.method == "apply_srl_rules" and g.last_operation.to_dict()["method"] == "StarRules.apply_srl_rules"
     g.infer(ENTAILMENT.RDFS)
     shown = g.last_operation.to_dict()
     assert g.last_operation.method == "infer" and shown["method"] == "StarGraph.infer" and shown["settings"]["entailment"]["regimes"] == [ENTAILMENT.RDFS.value]

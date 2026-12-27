@@ -6,7 +6,7 @@
 source subpackage's own export; nothing is redefined, wrapped, or copied.
 
 For anything not re-exported here, import from the owning subpackage directly (e.g. ``starlayer.graph.TripleTerm``,
-``starlayer.sparql.StarRuleSet``, ``starlayer.shacl.apply_shacl_rules``).
+``starlayer.sparql.StarRules``, ``starlayer.shacl.apply_shacl_rules``).
 """
 
 #: debugging switch: when True each basic method records ``obj.last_operation`` (see ``starlayer.last_operation``); read at each call, so assigning it works

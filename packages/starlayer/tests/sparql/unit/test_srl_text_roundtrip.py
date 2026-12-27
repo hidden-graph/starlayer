@@ -6,7 +6,7 @@ import pytest
 from starlayer.errors import ExecutionError
 from starlayer.graph import StarGraph as Graph
 from starlayer.sparql.expr_text import render_expression
-from starlayer.sparql.srl import StarRuleSet, ruleset_to_text
+from starlayer.sparql.srl import StarRules, ruleset_to_text
 
 E = "http://e/"
 PREFIXES = f"PREFIX : <{E}> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> "
@@ -42,33 +42,33 @@ def _inferred(ruleset):
     ],
 )
 def test_assignment_expression_means_the_same_after_a_text_round_trip(expr, expected):
-    ruleset = StarRuleSet(f"{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := {expr}) }}")
-    again = StarRuleSet(ruleset_to_text(ruleset))
+    ruleset = StarRules(f"{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := {expr}) }}")
+    again = StarRules(ruleset_to_text(ruleset))
     assert _inferred(ruleset) == _inferred(again)
     assert set(expected) <= set(_inferred(again))
 
 
 def test_arithmetic_keeps_its_parentheses():
-    ruleset = StarRuleSet(f"{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := (?y - 1) * 2) }}")
-    again = StarRuleSet(ruleset_to_text(ruleset))
+    ruleset = StarRules(f"{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := (?y - 1) * 2) }}")
+    again = StarRules(ruleset_to_text(ruleset))
     assert [o.value for _s, _p, o in again.apply_srl_rules(_data()) if o.value.isdigit()] == ["8"]
 
 
 def test_regex_flags_are_kept():
     text = f'{PREFIXES}RULE {{ ?x :s ?y }} WHERE {{ ?x :p ?y FILTER(REGEX(STR(?y), "abc", "i")) }}'
-    ruleset = StarRuleSet(text)
+    ruleset = StarRules(text)
     rendered = ruleset_to_text(ruleset)
     assert '"i"' in rendered
-    assert sorted(map(str, StarRuleSet(rendered).apply_srl_rules(_data()))) == sorted(map(str, ruleset.apply_srl_rules(_data())))
-    assert len(StarRuleSet(rendered).apply_srl_rules(_data())) == 1  # "ABC" matches only with the flag
+    assert sorted(map(str, StarRules(rendered).apply_srl_rules(_data()))) == sorted(map(str, ruleset.apply_srl_rules(_data())))
+    assert len(StarRules(rendered).apply_srl_rules(_data())) == 1  # "ABC" matches only with the flag
 
 
 @pytest.mark.parametrize("expr", ["-?y < 0", "CEIL(?y) > 1", 'STRLEN(STR(?y)) > 1', "isTRIPLE(?y)", "BNODE() = BNODE()"])
 def test_filter_text_has_no_placeholders_and_re_parses(expr):
-    ruleset = StarRuleSet(f"{PREFIXES}RULE {{ ?x :s ?y }} WHERE {{ ?x :p ?y FILTER({expr}) }}")
+    ruleset = StarRules(f"{PREFIXES}RULE {{ ?x :s ?y }} WHERE {{ ?x :p ?y FILTER({expr}) }}")
     text = ruleset_to_text(ruleset)
     assert "{" not in text.split("FILTER", 1)[1].split("}", 1)[0]
-    StarRuleSet(text)
+    StarRules(text)
 
 
 def test_render_expression_refuses_what_it_cannot_render():
@@ -80,5 +80,5 @@ def test_render_expression_refuses_what_it_cannot_render():
 
 
 def test_replace_flags_are_kept_in_the_text():
-    ruleset = StarRuleSet(f'{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := REPLACE(STR(?y), "b", "x", "i")) }}')
+    ruleset = StarRules(f'{PREFIXES}RULE {{ ?x :q ?z }} WHERE {{ ?x :p ?y SET(?z := REPLACE(STR(?y), "b", "x", "i")) }}')
     assert 'REPLACE(STR(?y), "b", "x", "i")' in ruleset_to_text(ruleset)

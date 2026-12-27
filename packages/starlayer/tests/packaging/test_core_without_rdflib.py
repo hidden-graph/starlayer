@@ -361,7 +361,7 @@ SRL_CODE = """
 
 def test_srl_parse_evaluate_encode_and_validate_work_without_rdflib():
     out = ok(SRL_CODE + """
-    rules = srl.StarRuleSet(RULES)  # parses
+    rules = srl.StarRules(RULES)  # parses
     g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :b :parent :c . :a :age 20 . :c :banned 1 . :c :age 5 }')
     inferred = rules.apply_srl_rules(g)
@@ -391,7 +391,7 @@ def test_srl_errors_work_without_rdflib():
         from starlayer.sparql import srl
         for bad in ("RULE { ?x", "RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y } FILTER"):
             try:
-                srl.StarRuleSet(bad)
+                srl.StarRules(bad)
             except FormatError:
                 print("rejected")
     """)
@@ -401,7 +401,7 @@ def test_srl_errors_work_without_rdflib():
 def test_srl_and_the_embedded_query_check_load_no_rdflib_module():
     code = SRL_CODE + """
     import sys
-    rules = srl.StarRuleSet(RULES)
+    rules = srl.StarRules(RULES)
     g = StarGraph()
     g.update('PREFIX : <http://e/> INSERT DATA { :a :parent :b . :a :age 20 }')
     rules.apply_srl_rules(g); rules.query(rules.rules[0].head[0], g)
@@ -428,7 +428,7 @@ def test_srl_on_a_graph_that_is_not_a_starlayer_graph_is_a_type_error():
         class Foreign:  # not an Oxigraph graph
             def __iter__(self):
                 return iter(())
-        srl.StarRuleSet("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").apply_srl_rules(Foreign())
+        srl.StarRules("RULE { ?x <http://e/p> ?y } WHERE { ?x <http://e/q> ?y }").apply_srl_rules(Foreign())
     """)
     assert result.returncode != 0
     assert "must be a StarGraph" in result.stderr

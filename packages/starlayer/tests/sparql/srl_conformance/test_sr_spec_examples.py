@@ -8,7 +8,7 @@ from starlayer.sparql import sparql_to_tree, tree_to_sparql, validate_sparql_tre
 from .corpus import PRELUDE
 from .grammar import SPEC_EXAMPLES
 from .helpers import (
-    StarRuleSet,
+    StarRules,
     as_stored,
     canonical_blank_nodes,
     expression_results,
@@ -28,7 +28,7 @@ def test_all_examples_were_extracted():
 @pytest.mark.srl_conformance
 @pytest.mark.parametrize("block", BLOCKS, ids=lambda b: f"block-{b}")
 def test_example_parses_and_plans(block):
-    ruleset = StarRuleSet(TEXT[block])
+    ruleset = StarRules(TEXT[block])
     ruleset.plan()
 
 
@@ -37,9 +37,9 @@ def test_example_parses_and_plans(block):
 def test_example_round_trips_and_keeps_its_meaning(block, request):
     if block in SPEC_EXAMPLE_FAILURES:
         request.applymarker(pytest.mark.xfail(reason=SPEC_EXAMPLE_FAILURES[block], strict=True))
-    original = StarRuleSet(TEXT[block])
+    original = StarRules(TEXT[block])
     text = ruleset_to_text(original)
-    again = StarRuleSet(text)
+    again = StarRules(text)
     assert ruleset_to_text(again) == text
     assert expression_results(original) == expression_results(again)
     graph, root = sparql_to_tree(TEXT[block])

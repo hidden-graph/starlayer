@@ -5,7 +5,7 @@ SRL (SPARQL Rules) text -> the ``_srl_ast`` tree, on the same tokenizer and prod
 addition), ``Constraint`` and ``Expression``, so :class:`_SrlParser` subclasses the query parser and adds only what is
 new in the SRL grammar (``RULE``, ``DATA``, ``WHERE [GROUND]``, ``NOT [GROUND]``, ``SET(?v := expr)``, ``GROUP [BY] { } [ ... ]``, ``IMPORTS``).
 
-``parse_srl(text, base)`` returns a ``StarRuleSet`` of pyoxigraph terms whose expressions are the parser's own ``Node`` trees,
+``parse_srl(text, base)`` returns a ``StarRules`` of pyoxigraph terms whose expressions are the parser's own ``Node`` trees,
 the form the SRL evaluator and the ``sqe:`` rule-set tree encoder consume.
 
 Static checks that belong to the rule set (a variable bound, ``SET`` not reusing a variable) stay in
@@ -279,7 +279,7 @@ class _SrlParser(_Parser):
         body = self._body()
         return srl_ast._Rule(head=head, body=body, evalground=not ground, id=rule_id)
 
-    def parse_rules(self) -> srl_ast.StarRuleSet:
+    def parse_rules(self) -> srl_ast.StarRules:
         imports: list[ox.NamedNode] = []
         rules: list[srl_ast._Rule] = []
         data_blocks: list[srl_ast._Data] = []
@@ -295,11 +295,11 @@ class _SrlParser(_Parser):
                 data_blocks.append(srl_ast._Data(triples=_triples(self._block(False))))
             else:
                 self.err("expected a rule, a DATA block, or a prologue declaration")
-        return srl_ast.StarRuleSet._of(rules, data_blocks, imports, prefixes=self.declared, used=self.used, prologue=self.prologue)
+        return srl_ast.StarRules._of(rules, data_blocks, imports, prefixes=self.declared, used=self.used, prologue=self.prologue)
 
 
-def parse_srl(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> srl_ast.StarRuleSet:
-    """SRL rule-set text as a ``StarRuleSet`` (no well-formedness or shape check: see ``StarRuleSet``). ``prefixes`` are in force
+def parse_srl(text: str, base: str | None = None, prefixes: dict[str, str] | None = None) -> srl_ast.StarRules:
+    """SRL rule-set text as a ``StarRules`` (no well-formedness or shape check: see ``StarRules``). ``prefixes`` are in force
     before the text starts, so its own ``PREFIX`` lines replace them.
 
     Raises:

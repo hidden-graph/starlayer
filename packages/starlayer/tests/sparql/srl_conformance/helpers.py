@@ -14,18 +14,18 @@ from starlayer.sparql._srl_ast import (
     _FilterElement,
     _NegationElement,
 )
-from starlayer.sparql.srl import StarRuleSet, _ruleset_to_tree, ruleset_to_text
+from starlayer.sparql.srl import StarRules, _ruleset_to_tree, ruleset_to_text
 from starlayer.sparql.srl_eval import _eval_expr
 
-__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "StarRuleSet", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
+__all__ = ["canonical_blank_nodes", "expression_results", "isomorphic", "StarRules", "assert_rejected", "parsed", "ruleset_to_text", "_ruleset_to_tree",
            "sparql_to_tree", "tree_to_sparql", "validate_sparql_tree", "tree_of", "as_stored"]
 
 
 @functools.cache
 def parsed(text: str):
-    """``StarRuleSet(text)`` (with its section 4.2 check and shape validation), cached: the same text is
+    """``StarRules(text)`` (with its section 4.2 check and shape validation), cached: the same text is
     parsed by several tests and validation costs ~140 ms."""
-    return StarRuleSet(text)
+    return StarRules(text)
 
 
 _BNODE_LABEL = re.compile(r"_:[0-9a-f]{28,32}")
@@ -135,7 +135,7 @@ def assert_rejected(text: str) -> None:
     from starlayer.graph import StarGraph
 
     try:
-        ruleset = StarRuleSet(text)
+        ruleset = StarRules(text)
     except FormatError as caught:
         assert caught.kind == "srl"
         return

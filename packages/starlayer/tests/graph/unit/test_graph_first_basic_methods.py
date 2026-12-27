@@ -8,7 +8,7 @@ import pyoxigraph as ox
 import pytest
 from starlayer.graph import ENTAILMENT, StarDataset, StarGraph
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 
 EX = "http://example.org/"
 PFX = f"@prefix ex: <{EX}> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -56,10 +56,10 @@ def test_update_both_ways(target):
 
 
 def test_apply_srl_rules_both_ways(target):
-    rules = StarRuleSet(SRL)
+    rules = StarRules(SRL)
     first, second = target().apply_srl_rules(rules), rules.apply_srl_rules(target())
     assert triples(first) == triples(second) and len(first) > 0
-    assert triples(target().apply_srl_rules(SRL)) == triples(first)  # text is StarRuleSet(text) with its defaults
+    assert triples(target().apply_srl_rules(SRL)) == triples(first)  # text is StarRules(text) with its defaults
 
 
 def test_apply_shacl_rules_both_ways(target):
@@ -100,7 +100,7 @@ def test_a_graph_first_method_takes_one_argument_and_the_right_kind(make):
         with pytest.raises(TypeError):
             call()
     for call, text in (
-        (lambda: g.apply_srl_rules(42), "SRL text or a StarRuleSet"),
+        (lambda: g.apply_srl_rules(42), "SRL text or a StarRules"),
         (lambda: g.apply_shacl_rules(42), "StarShacl or a shapes graph"),
         (lambda: g.validate(42), "StarShacl or a shapes graph"),
     ):

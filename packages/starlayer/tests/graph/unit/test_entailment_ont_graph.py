@@ -204,11 +204,11 @@ def test_shacl_validation_reads_the_ontology_graph_as_data():
 
 
 def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_graph_follows_them_and_apply_rules_leaves_them_out():
-    from starlayer.sparql import StarRuleSet
+    from starlayer.sparql import StarRules
 
     ontology = graph(ONTOLOGY + f" <{EX}ont> a owl:Ontology . ex:Employee ex:hasDescription 'D' .")
     text = f"RULE {{ ?x <{EX}described> ?d }} WHERE {{ ?x a ?c . ?c <{EX}hasDescription> ?d }}"
-    rules = StarRuleSet(text, entailment=ENTAILMENT.RDFS)
+    rules = StarRules(text, entailment=ENTAILMENT.RDFS)
     plain = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .")  # follow_imports false (the default): no import, no loader needed
     assert not has(rules.apply_srl_rules(data_graph=plain), f"{EX}alice", f"{EX}described", "D")
     data = graph(DATA + f" <{EX}data> owl:imports <{EX}ont> .", follow_imports=True, imports_loader=as_test_loader(lambda iri: ontology))
@@ -216,7 +216,7 @@ def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_gra
     assert has(out, f"{EX}alice", f"{EX}described", "D")
     assert not holds_ontology(out)
     # the entailment object cannot switch it off
-    off = StarRuleSet(text, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False)).apply_srl_rules(data_graph=data)
+    off = StarRules(text, entailment=StarEntailment(ENTAILMENT.RDFS, follow_imports=False)).apply_srl_rules(data_graph=data)
     assert has(off, f"{EX}alice", f"{EX}described", "D")
     data.follow_imports = False  # the graph's own flag does
     skipped = rules.apply_srl_rules(data_graph=data)

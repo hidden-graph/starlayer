@@ -10,7 +10,7 @@ import pytest
 from starlayer.errors import FormatError
 from starlayer.graph import StarDataset, StarEntailment, StarGraph, StarLoader, StarPrefixSet
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 from starlayer.starontology import local_loader
 from tests.support.loaders import FakeLoader
 
@@ -123,21 +123,21 @@ def test_a_query_with_an_aggregate_needs_it_as_a_keyword():
 
 
 def test_a_rule_set_round_trips():
-    roundtrips(StarRuleSet(RULES))
-    roundtrips(StarRuleSet(RULES, base="http://e/", prefixes={"x": "http://x/"}, entailment=RDFS, imports_loader=StarLoader(timeout=3), follow_imports=False))
-    roundtrips(StarRuleSet(RULES, entailment=StarEntailment(RDFS, timeout=4)))
+    roundtrips(StarRules(RULES))
+    roundtrips(StarRules(RULES, base="http://e/", prefixes={"x": "http://x/"}, entailment=RDFS, imports_loader=StarLoader(timeout=3), follow_imports=False))
+    roundtrips(StarRules(RULES, entailment=StarEntailment(RDFS, timeout=4)))
 
 
 def test_a_rule_set_with_another_loader_or_an_ontology_graph_needs_the_objects():
     loader = FakeLoader(double)
-    r = StarRuleSet(RULES, imports_loader=loader)
+    r = StarRules(RULES, imports_loader=loader)
     with pytest.raises(FormatError, match="imports_loader="):
-        StarRuleSet.from_dict(r.to_dict())
-    assert StarRuleSet.from_dict(r.to_dict(), imports_loader=loader) == r
+        StarRules.from_dict(r.to_dict())
+    assert StarRules.from_dict(r.to_dict(), imports_loader=loader) == r
     held = StarEntailment(RDFS, ont_graph=StarGraph())
     with pytest.raises(FormatError, match="entailment="):
-        StarRuleSet.from_dict(StarRuleSet(RULES, entailment=held).to_dict())
-    assert StarRuleSet.from_dict(StarRuleSet(RULES, entailment=held).to_dict(), entailment=held).entailment is held
+        StarRules.from_dict(StarRules(RULES, entailment=held).to_dict())
+    assert StarRules.from_dict(StarRules(RULES, entailment=held).to_dict(), entailment=held).entailment is held
 
 
 # ---- the processor -------------------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ def test_a_processor_with_a_nested_entailment_object_or_another_loader():
 
 # ---- the three error cases, for every class ------------------------------------------------------------------------------------
 
-CLASSES = [(StarEntailment, StarEntailment()), (StarQuery, StarQuery("ASK {}")), (StarRuleSet, StarRuleSet(RULES)), (StarShacl, StarShacl()), (StarLoader, StarLoader())]
+CLASSES = [(StarEntailment, StarEntailment()), (StarQuery, StarQuery("ASK {}")), (StarRules, StarRules(RULES)), (StarShacl, StarShacl()), (StarLoader, StarLoader())]
 
 
 @pytest.mark.parametrize("cls,obj", CLASSES, ids=lambda x: getattr(x, "__name__", ""))
@@ -214,7 +214,7 @@ def test_a_value_of_the_wrong_type_is_the_constructors_type_error():
     with pytest.raises(TypeError):
         StarShacl.from_dict({**StarShacl().to_dict(), "abort_on_first": "yes"})
     with pytest.raises(TypeError):
-        StarRuleSet.from_dict({**StarRuleSet(RULES).to_dict(), "follow_imports": "yes"})
+        StarRules.from_dict({**StarRules(RULES).to_dict(), "follow_imports": "yes"})
     with pytest.raises(TypeError):
         StarLoader.from_dict({**StarLoader().to_dict(), "allow": "http://x/"})
     with pytest.raises(ValueError):  # the constructor says so for a namespace that is not an IRI
@@ -222,7 +222,7 @@ def test_a_value_of_the_wrong_type_is_the_constructors_type_error():
 
 
 def test_json_text_that_is_not_json_is_a_settings_format_error():
-    for cls in (StarPrefixSet, StarLoader, StarEntailment, StarQuery, StarRuleSet, StarShacl):
+    for cls in (StarPrefixSet, StarLoader, StarEntailment, StarQuery, StarRules, StarShacl):
         with pytest.raises(FormatError) as caught:
             cls.from_json("{not json")
         assert caught.value.kind == "settings"
@@ -231,7 +231,7 @@ def test_json_text_that_is_not_json_is_a_settings_format_error():
 
 
 def test_a_dict_with_no_text_is_a_settings_format_error():
-    for cls in (StarQuery, StarRuleSet):
+    for cls in (StarQuery, StarRules):
         with pytest.raises(FormatError, match="source"):
             cls.from_dict({})
 

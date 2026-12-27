@@ -14,7 +14,7 @@ from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import StarLoader, StarEntailment, StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarRuleSet
+from starlayer.sparql import StarRules
 from tests.support.entailment import entail
 from starlayer.sparql import StarQuery
 
@@ -318,7 +318,7 @@ def test_processor_reads_the_shapes_graph_imports(library):
 def test_rule_set_reads_its_imports(library):
     data = StarGraph()
     data.parse(data=P + "ex:a ex:p ex:b .", format="turtle")
-    rules = StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n", imports_loader=as_test_loader(library))
+    rules = StarRules("IMPORTS <http://example.org/lib/rules.srl>\n", imports_loader=as_test_loader(library))
     assert (node(EX + "a"), node(EX + "q"), node(EX + "b")) in {tuple(t) for t in rules.apply_srl_rules(data)}
 
 
@@ -348,7 +348,7 @@ def test_the_loader_is_never_implicit():
         g.query("ASK { ?s ?p ?o }")
     assert e.value.kind == "import"
     with pytest.raises(ExecutionError):
-        StarRuleSet("IMPORTS <http://example.org/lib/rules.srl>\n").apply_srl_rules(StarGraph())
+        StarRules("IMPORTS <http://example.org/lib/rules.srl>\n").apply_srl_rules(StarGraph())
     with pytest.raises(ExecutionError):
         StarShacl(importing("http://example.org/lib/shapes")).validate(StarGraph())
     assert StarEntailment().imports_loader is None and StarGraph().imports_loader is None
@@ -431,7 +431,7 @@ def test_only_a_star_loader_is_an_imports_loader(tmp_path):
     with pytest.raises(TypeError, match="StarLoader"):
         StarShacl(imports_loader=lambda iri: None)
     with pytest.raises(TypeError, match="StarLoader"):
-        StarRuleSet("RULE { ?x ?p ?y } WHERE { ?x ?p ?y }", imports_loader=lambda iri: None)
+        StarRules("RULE { ?x ?p ?y } WHERE { ?x ?p ?y }", imports_loader=lambda iri: None)
 
 
 def test_the_data_graph_that_follows_its_imports_stops_at_max_depth(tmp_path):
@@ -464,9 +464,9 @@ def test_rule_set_imports_stop_at_max_depth(tmp_path):
     loader = StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=3)
     text = "IMPORTS <http://example.org/rules/r1.srl>\n" + f"PREFIX ex: <{EX}>\nRULE {{ ?x ex:own ?y }} WHERE {{ ?x ex:p ?y }}"
     with pytest.raises(ExecutionError, match="max_depth=3") as caught:
-        StarRuleSet(text, imports_loader=as_test_loader(loader))
+        StarRules(text, imports_loader=as_test_loader(loader))
     assert caught.value.kind == "import"
-    assert len(StarRuleSet(text, imports_loader=StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=4)).rules) == 5
+    assert len(StarRules(text, imports_loader=StarLoader(base={"http://example.org/rules/": tmp_path}, max_depth=4)).rules) == 5
 
 
 def test_resolve_is_a_method_of_the_loader_and_follows_the_chain(tmp_path):

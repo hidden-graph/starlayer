@@ -373,11 +373,11 @@ class TestCache:
         assert e.view(a) is va2 and e.view(b) is vb and len(builds) == 3
 
     def test_a_rule_set_given_the_object_reuses_the_copy_of_each_graph(self, builds):
-        from starlayer.sparql import StarRuleSet
+        from starlayer.sparql import StarRules
 
         e, a, b = StarEntailment(RDFS), graph(), graph()
         e.view(a), e.view(b)
-        rules = StarRuleSet(f"RULE {{ ?x <{EX}pet> true }} WHERE {{ ?x a <{EX}Animal> }}")
+        rules = StarRules(f"RULE {{ ?x <{EX}pet> true }} WHERE {{ ?x a <{EX}Animal> }}")
         for g in (a, b):
             rules.entailment = e
             assert (n("rex"), n("pet"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(rules.apply_srl_rules(data_graph=g).triples())

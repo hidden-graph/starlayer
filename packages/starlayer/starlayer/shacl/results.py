@@ -229,7 +229,7 @@ class RulesResult:
 @showable
 @dataclass(frozen=True)
 class CheckedInferenceResult(RulesResult):
-    """A ``RulesResult`` that also carries a validation: what an SRL ``StarRuleSet.apply_srl_rules(schema=...)`` returns. ``apply_shacl_rules()`` never
+    """A ``RulesResult`` that also carries a validation: what an SRL ``StarRules.apply_srl_rules(schema=...)`` returns. ``apply_shacl_rules()`` never
     returns one, because it validates nothing; SRL's ``shapes=`` keyword validates the base data together with the inferred triples
     against the shapes it was given, and ``validation`` is that report."""
 

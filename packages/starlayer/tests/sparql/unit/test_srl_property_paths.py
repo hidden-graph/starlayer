@@ -9,7 +9,7 @@ from starlayer.errors import FormatError
 from starlayer.graph import StarGraph
 from starlayer.graph.rdflib_bridge import engine_to_foreign as from_engine
 from starlayer.sparql import srl, validate_sparql_tree
-from starlayer.sparql.srl import StarRuleSet
+from starlayer.sparql.srl import StarRules
 
 EX = "http://example.org/"
 P = f"PREFIX ex: <{EX}>\n"
@@ -36,12 +36,12 @@ def _base():
 
 
 def _inferred(rule_text):
-    return {tuple(from_engine(x) for x in t) for t in StarRuleSet(P + rule_text).apply_srl_rules(_base())}
+    return {tuple(from_engine(x) for x in t) for t in StarRules(P + rule_text).apply_srl_rules(_base())}
 
 
 def test_a_sequence_path_is_expanded_into_two_triple_patterns_joined_by_a_blank_node():
     body = (
-        StarRuleSet(
+        StarRules(
             P + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
         )
         .rules[0]
@@ -56,7 +56,7 @@ def test_a_sequence_path_is_expanded_into_two_triple_patterns_joined_by_a_blank_
 
 def test_an_inverse_path_swaps_subject_and_object():
     body = (
-        StarRuleSet(P + "RULE { ?v ex:r ?x } WHERE { ?v ^ex:hasVulnerability ?x }")
+        StarRules(P + "RULE { ?v ex:r ?x } WHERE { ?v ^ex:hasVulnerability ?x }")
         .rules[0]
         .body
     )
@@ -117,16 +117,16 @@ def test_a_path_inside_not():
 )
 def test_any_other_path_operator_is_rejected_with_a_clear_message(path):
     with pytest.raises(FormatError, match="only the / and \\^ operators"):
-        StarRuleSet(P + f"RULE {{ ?x ex:r ?v }} WHERE {{ ?x {path} ?v }}")
+        StarRules(P + f"RULE {{ ?x ex:r ?v }} WHERE {{ ?x {path} ?v }}")
 
 
 def test_a_path_is_not_allowed_in_a_rule_head():
     with pytest.raises(FormatError):
-        StarRuleSet(P + "RULE { ?x ex:a/ex:b ?v } WHERE { ?x ex:dependsOn ?v }")
+        StarRules(P + "RULE { ?x ex:a/ex:b ?v } WHERE { ?x ex:dependsOn ?v }")
 
 
 def test_a_rule_using_a_path_depends_on_the_rule_that_produces_its_predicates():
-    plan = StarRuleSet(
+    plan = StarRules(
         P
         + "RULE { ?x ex:hasVulnerability ?v } WHERE { ?x ex:inherits ?y . ?y ex:hasVulnerability ?v }\n"
         + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
@@ -135,11 +135,11 @@ def test_a_rule_using_a_path_depends_on_the_rule_that_produces_its_predicates():
 
 
 def test_a_path_rule_set_round_trips_through_text_and_rdf_in_its_expanded_form():
-    rules = StarRuleSet(
+    rules = StarRules(
         P + "RULE { ?x ex:r ?v } WHERE { ?x ex:dependsOn/ex:hasVulnerability ?v }"
     )
     text = srl.ruleset_to_text(rules)
-    assert srl.ruleset_to_text(StarRuleSet(text)) == text
+    assert srl.ruleset_to_text(StarRules(text)) == text
     graph, root = srl._ruleset_to_tree(rules)
     assert validate_sparql_tree(graph).conforms is True
     assert srl.ruleset_to_text(srl._tree_to_ruleset(graph, root)) == text
@@ -151,7 +151,7 @@ def test_a_rejected_path_names_a_default_prefix_as_the_text_wrote_it():
     DEFAULT_PREFIX_SET.bind("ex", EX)
     try:
         with pytest.raises(FormatError) as raised:
-            StarRuleSet("RULE { ?x ex:q ?y } WHERE { ?x ex:p|ex:r ?y }")
+            StarRules("RULE { ?x ex:q ?y } WHERE { ?x ex:p|ex:r ?y }")
     finally:
         DEFAULT_PREFIX_SET.clear()
     assert "(ex:p|ex:r)" in str(raised.value)

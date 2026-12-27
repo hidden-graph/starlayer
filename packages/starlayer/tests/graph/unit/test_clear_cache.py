@@ -7,7 +7,7 @@ import pytest
 
 from starlayer.graph import StarDataset, StarEntailment, StarGraph, StarLoader, StarPrefixSet
 from starlayer.shacl import StarShacl
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 from tests.support.loaders import FakeLoader
 
 RDFS = "http://www.w3.org/ns/entailment/RDFS"
@@ -160,7 +160,7 @@ def test_a_rule_set_clear_cache_reads_its_imports_again_and_keeps_its_settings()
         asked.append((iri, kind))
         return "RULE { ?s a <http://e/D> } WHERE { ?s a <http://e/C> }"
 
-    rules = StarRuleSet("IMPORTS <http://e/lib>", imports_loader=FakeLoader(load))
+    rules = StarRules("IMPORTS <http://e/lib>", imports_loader=FakeLoader(load))
     assert [i for i, _ in asked] == [LIB] or len(asked) == 1
     before = (rules.to_dict(), rules.source)
     assert rules.clear_cache() is rules
@@ -168,7 +168,7 @@ def test_a_rule_set_clear_cache_reads_its_imports_again_and_keeps_its_settings()
 
 
 def test_a_rule_set_without_imports_is_cleared_without_a_loader():
-    rules = StarRuleSet("RULE { ?s a <http://e/D> } WHERE { ?s a <http://e/C> }")
+    rules = StarRules("RULE { ?s a <http://e/D> } WHERE { ?s a <http://e/C> }")
     assert rules.clear_cache() is rules
 
 

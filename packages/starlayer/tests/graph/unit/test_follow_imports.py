@@ -23,7 +23,7 @@ from starlayer.shacl import (
     target_shapes,
     validate,
 )
-from starlayer.sparql import StarRuleSet
+from starlayer.sparql import StarRules
 from tests.support.entailment import entail
 
 EX = "http://example.org/"
@@ -114,7 +114,7 @@ def test_with_follow_imports_false_no_import_is_loaded_even_with_a_regime(regime
     shapes = turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Mammal .")
     assert validate(g, shapes, entailment=regime).conforms
     assert len(entail(g, regime or ENTAILMENT.RDFS).infer(mode="delta")) >= 0
-    assert StarRuleSet("RULE { ?x a <http://example.org/Seen> } WHERE { ?x a <http://example.org/Mammal> }", entailment=regime).apply_srl_rules(data_graph=g) is not None
+    assert StarRules("RULE { ?x a <http://example.org/Seen> } WHERE { ?x a <http://example.org/Mammal> }", entailment=regime).apply_srl_rules(data_graph=g) is not None
     assert calls == []
 
 
@@ -199,9 +199,9 @@ def test_select_widgets_reads_the_imports_and_a_missing_loader_is_the_import_err
 def test_sparql_rules_and_shacl_rules_read_the_imports():
     rule = "RULE { ?x <http://example.org/seen> true } WHERE { ?x a <http://example.org/Marker> }"
     for entailment in (None, ENTAILMENT.RDFS):
-        out = StarRuleSet(rule, entailment=entailment).apply_srl_rules(data_graph=following())
+        out = StarRules(rule, entailment=entailment).apply_srl_rules(data_graph=following())
         assert (n("ghost"), n("seen"), ox.Literal("true", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#boolean"))) in set(out.triples((None, None, None)))
-        assert not set(StarRuleSet(rule, entailment=entailment).apply_srl_rules(data_graph=turtle("ex:myCat a ex:Mammal .")).triples((None, None, None)))
+        assert not set(StarRules(rule, entailment=entailment).apply_srl_rules(data_graph=turtle("ex:myCat a ex:Mammal .")).triples((None, None, None)))
     inferred = StarShacl(source=turtle(SHAPES)).apply_shacl_rules(data_graph=following()).inferred_graph
     assert n("ghost") in {t[0] for t in inferred.triples((None, None, None))}
 
@@ -214,7 +214,7 @@ def test_infer_and_apply_rules_read_the_copy_but_never_return_imported_triples()
     assert (n("ghost"), RDF_TYPE, n("Marker")) not in triples and (n("Cat"), ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf"), n("Mammal")) not in triples
     delta = set(entail(g, ENTAILMENT.RDFS).infer(mode="delta").triples((None, None, None)))
     assert (n("ghost"), RDF_TYPE, n("Marker")) not in delta
-    rules = StarRuleSet("RULE { ?x <http://example.org/seen> ?x } WHERE { ?x a <http://example.org/Marker> }")
+    rules = StarRules("RULE { ?x <http://example.org/seen> ?x } WHERE { ?x a <http://example.org/Marker> }")
     out = set((g + rules.apply_srl_rules(data_graph=g)).triples((None, None, None)))
     assert (n("ghost"), n("seen"), n("ghost")) in out and (n("ghost"), RDF_TYPE, n("Marker")) not in out
 

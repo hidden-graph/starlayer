@@ -1,4 +1,4 @@
-"""``prefixes=`` gives a ``StarQuery`` and a ``StarRuleSet`` their prefixes, as it does a ``StarGraph`` and a ``StarDataset``; ``initNs=`` is
+"""``prefixes=`` gives a ``StarQuery`` and a ``StarRules`` their prefixes, as it does a ``StarGraph`` and a ``StarDataset``; ``initNs=`` is
 gone from both (no alias) and stays the name on the rdflib-style graph calls. ``found_prefixes`` is what the object looked up when it was made."""
 
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from starlayer.errors import ExecutionError, FormatError
 from starlayer.graph import DEFAULT_PREFIX_SET, StarGraph, StarPrefixSet
-from starlayer.sparql import StarQuery, StarRuleSet
+from starlayer.sparql import StarQuery, StarRules
 from starlayer.sparql.relevant import relevant_subgraph
 
 EX = "http://example.org/"
@@ -26,14 +26,14 @@ def _bare() -> StarGraph:
 
 
 class TestConstructorKeyword:
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_dict_declares_the_prefix(self, make):
         text = SELECT if make is StarQuery else RULES
         obj = make(text, prefixes={"ex": EX})
         assert obj.prefixes == {"ex": EX}
         assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_srl_rules(_data()))) == 1
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_shared_prefix_set_is_held_by_reference(self, make):
         text = SELECT if make is StarQuery else RULES
         shared = StarPrefixSet({"ex": "http://other.example/"})
@@ -44,7 +44,7 @@ class TestConstructorKeyword:
         if make is StarQuery:  # a query resolves its prefixes at each run; a rule set read its text when it was made
             assert len(list(obj.query(_data()))) == 1
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_initNs_is_a_type_error(self, make):
         with pytest.raises(TypeError, match="initNs"):
             make(SELECT if make is StarQuery else RULES, initNs={"ex": EX})
@@ -53,7 +53,7 @@ class TestConstructorKeyword:
         with pytest.raises(TypeError, match="prefixes"):
             StarQuery(SELECT, prefixes=5)
         with pytest.raises(TypeError, match="prefixes"):
-            StarRuleSet(RULES, prefixes=5)
+            StarRules(RULES, prefixes=5)
 
 
 class TestPerCallOverrides:
@@ -91,7 +91,7 @@ class TestPerCallOverrides:
             q.check(initNs={"ex": EX})
 
     def test_a_rule_set_takes_prefixes_on_every_call_and_refuses_initNs(self):
-        rules = StarRuleSet(RULES, prefixes={"ex": EX})
+        rules = StarRules(RULES, prefixes={"ex": EX})
         bare = _bare()
         bare.parse(data=f"<{EX}a> <{EX}p> <{EX}b> .", format="turtle")
         rules.prefixes = {"ex": EX}
@@ -115,7 +115,7 @@ class TestPerCallOverrides:
 
 
 class TestAssignmentCopyAndShow:
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_assignment_is_checked_and_works(self, make):
         obj = make(SELECT if make is StarQuery else RULES, prefixes={"ex": EX})
         with pytest.raises(TypeError, match="prefixes"):
@@ -128,13 +128,13 @@ class TestAssignmentCopyAndShow:
         with pytest.raises(AttributeError, match="prefixes"):
             obj.initNs = {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_to_dict_has_a_prefixes_key_and_no_initNs(self, make):
         shown = make(SELECT if make is StarQuery else RULES, prefixes={"ex": EX}).to_dict()
         assert shown["prefixes"] == {"ex": EX} and "initNs" not in shown
         assert make(SELECT if make is StarQuery else RULES, prefixes={"ex": EX}).to_json()
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_copy_replaces_prefixes(self, make):
         obj = make(SELECT if make is StarQuery else RULES, prefixes={"ex": EX})
         copy = obj.copy(prefixes={"ex": "http://other.example/"})
@@ -146,7 +146,7 @@ class TestAssignmentCopyAndShow:
 
 class TestFoundPrefixes:
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_found_prefixes_include_the_defaults_and_are_a_copy(self, make):
         text = SELECT if make is StarQuery else RULES
         DEFAULT_PREFIX_SET.bind("ex", EX)
@@ -159,7 +159,7 @@ class TestFoundPrefixes:
         found["ex"] = "http://changed.example/"
         assert dict(obj.found_prefixes) == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_found_prefixes_is_read_only(self, make):
         obj = make(SELECT if make is StarQuery else RULES, prefixes={"ex": EX})
         with pytest.raises(AttributeError, match="read-only"):
@@ -181,9 +181,9 @@ class TestErrorNamesTheParameter:
         with pytest.raises(FormatError, match="pass it as prefixes"):
             StarQuery(SELECT, custom_aggregate_functions={"urn:agg": object}).query(_bare())
 
-    def test_star_rule_set_names_prefixes(self):
+    def test_star_rules_names_prefixes(self):
         with pytest.raises(FormatError, match="pass it as prefixes"):
-            StarRuleSet(RULES).apply_srl_rules(_bare())
+            StarRules(RULES).apply_srl_rules(_bare())
 
     def test_the_graph_calls_with_text_name_prefixes(self):
         g = _bare()
@@ -195,8 +195,8 @@ class TestErrorNamesTheParameter:
             g.relevant_subgraph(SELECT)
 
     def test_a_rule_set_takes_a_prefix_from_the_graph_it_runs_on_and_from_none_else(self):
-        assert len(StarRuleSet(RULES).apply_srl_rules(_data())) == 1
-        rules = StarRuleSet(RULES)
+        assert len(StarRules(RULES).apply_srl_rules(_data())) == 1
+        rules = StarRules(RULES)
         assert dict(rules.found_prefixes) == {}  # nothing is looked up before a graph is given
 
 
@@ -223,9 +223,9 @@ OTHER = "http://other.example/"
 
 
 class TestInternalAndSharedSets:
-    """``prefixes`` of a ``StarQuery`` or ``StarRuleSet`` is an internal or a shared ``StarPrefixSet``, as for a graph."""
+    """``prefixes`` of a ``StarQuery`` or ``StarRules`` is an internal or a shared ``StarPrefixSet``, as for a graph."""
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     @pytest.mark.parametrize("given", ["dict", "pairs", "none"])
     def test_a_dict_pairs_or_nothing_give_an_internal_copy(self, make, given):
         value = {"dict": {"ex": EX}, "pairs": [("ex", EX)], "none": None}[given]
@@ -242,14 +242,14 @@ class TestInternalAndSharedSets:
         obj.prefixes.set_prefixes({"ex": EX})
         assert obj.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_an_internal_set_is_not_the_callers_dict_even_when_changed_later(self, make):
         mine = {"ex": EX}
         obj = make(_text(make), prefixes=mine)
         mine["ex"] = OTHER
         assert obj.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_shared_set_is_a_read_only_view_and_every_edit_raises(self, make):
         shared = StarPrefixSet({"ex": EX})
         obj = make(_text(make), prefixes=shared)
@@ -280,13 +280,13 @@ class TestInternalAndSharedSets:
 
     def test_a_change_to_a_shared_set_is_seen_by_a_rule_sets_goal(self):
         shared = StarPrefixSet({"ex": EX})
-        rules = StarRuleSet(RULES, prefixes=shared)
+        rules = StarRules(RULES, prefixes=shared)
         graph = _data()
         assert len(list(rules.query("?x ex:q ?y", graph))) == 1
         shared.bind("ex", OTHER)  # the rules were read when the rule set was made, a goal is read at each call
         assert not list(rules.query("?x ex:q ?y", graph))
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_view_given_back_is_shared_too(self, make):
         shared = StarPrefixSet({"ex": EX})
         first = make(_text(make), prefixes=shared)
@@ -294,7 +294,7 @@ class TestInternalAndSharedSets:
         shared.bind("ex", OTHER)
         assert second.prefixes == {"ex": OTHER} and second.prefixes.readonly
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_bad_values_are_refused_and_change_nothing(self, make):
         obj = make(_text(make), prefixes={"ex": EX})
         with pytest.raises(ValueError):
@@ -307,31 +307,31 @@ class TestInternalAndSharedSets:
 class TestPrefixLinesOfTheText:
     """The ``PREFIX`` lines of the text are added to an internal set (a name the set binds already keeps its binding), and are not added to a shared set."""
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_the_texts_lines_are_added_to_an_internal_set(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{OTHER}> "))
         assert obj.prefixes == {"ex": EX, "ez": OTHER}
         assert dict(obj.found_prefixes) == {}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_binding_of_the_same_name_is_kept_and_the_run_reads_the_line_first(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER, "keep": OTHER})
         assert obj.prefixes == {"ex": OTHER, "keep": OTHER}  # rule (2): a contradiction changes nothing
         assert (len(list(obj.query(_data()))) if make is StarQuery else len(obj.apply_srl_rules(_data()))) == 1  # the text's own line is still read first
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_the_same_binding_changes_nothing_and_a_new_name_is_added(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{OTHER}> "), prefixes={"ex": EX})
         assert obj.prefixes == {"ex": EX, "ez": OTHER}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_copy_keeps_the_binding_and_a_new_text_adds_only_what_the_set_lacks(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes={"ex": OTHER})
         assert obj.copy().prefixes == {"ex": OTHER}
         other = obj.copy(source=_text(make, f"PREFIX ex: <{EX}> PREFIX ez: <{EX}> "))
         assert other.prefixes == {"ex": OTHER, "ez": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_a_shared_set_does_not_get_the_texts_lines(self, make):
         shared = StarPrefixSet({"ex": OTHER})
         obj = make(_text(make, f"PREFIX ex: <{EX}> "), prefixes=shared)
@@ -355,13 +355,13 @@ class TestPrefixLinesOfTheText:
     def test_a_rule_set_made_by_hand_holds_its_prefixes_and_one_decoded_from_its_tree_holds_the_tree_declarations(self):
         from starlayer.sparql import srl
 
-        rules = StarRuleSet(f"PREFIX ex: <{EX}> " + RULES)
-        made = StarRuleSet._of(rules.rules, prefixes={"ex": EX})
-        assert made.prefixes == {"ex": EX} and StarRuleSet(made.source) == made
+        rules = StarRules(f"PREFIX ex: <{EX}> " + RULES)
+        made = StarRules._of(rules.rules, prefixes={"ex": EX})
+        assert made.prefixes == {"ex": EX} and StarRules(made.source) == made
         graph, root = srl._ruleset_to_tree(rules)
         assert srl._tree_to_ruleset(graph, root).prefixes == {"ex": EX}  # the tree holds the declarations (2026-12-19)
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_assignment_of_a_dict_adds_the_texts_lines_to_the_new_set(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "))
         old = obj.prefixes
@@ -370,7 +370,7 @@ class TestPrefixLinesOfTheText:
         obj.prefixes = None
         assert obj.prefixes == {"ex": EX}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_assignment_of_a_set_shares_it_and_adds_nothing(self, make):
         obj = make(_text(make, f"PREFIX ex: <{EX}> "))
         shared = StarPrefixSet({"zz": OTHER})
@@ -386,7 +386,7 @@ class TestPrefixLinesOfTheText:
 
 
 class TestCopyAndShowWithSets:
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_copy_copies_an_internal_set_and_shares_a_shared_one(self, make):
         obj = make(_text(make), prefixes={"ex": EX})
         copy = obj.copy()
@@ -400,7 +400,7 @@ class TestCopyAndShowWithSets:
         assert "yy" in again.prefixes and "yy" in held.prefixes
         assert not held.copy(prefixes={"ex": EX}).prefixes.readonly  # a dict replaces it with a set of its own
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_to_dict_shows_the_set_with_the_texts_lines_for_an_internal_one(self, make):
         shown = make(_text(make, f"PREFIX ez: <{OTHER}> "), prefixes={"ex": EX}).to_dict()
         assert shown["prefixes"] == {"ex": EX, "ez": OTHER}
@@ -408,7 +408,7 @@ class TestCopyAndShowWithSets:
         assert make(_text(make, f"PREFIX ez: <{OTHER}> "), prefixes=shared).to_dict()["prefixes"] == {"ex": EX}
         assert StarQuery("SELECT * WHERE { ?s ?p ?o }").to_dict()["prefixes"] == {}
 
-    @pytest.mark.parametrize("make", [StarQuery, StarRuleSet])
+    @pytest.mark.parametrize("make", [StarQuery, StarRules])
     def test_repr_names_prefixes_for_a_shared_set_or_more_than_the_text_declares(self, make):
         declared = f"PREFIX ex: <{EX}> "
         assert "prefixes" not in repr(make(_text(make, declared)))
@@ -420,7 +420,7 @@ class TestCopyAndShowWithSets:
         assert not q.check().problems
         q.prefixes = StarPrefixSet({"ex": EX})
         assert not q.check().problems
-        rules = StarRuleSet(RULES, prefixes=StarPrefixSet({"ex": EX}))
+        rules = StarRules(RULES, prefixes=StarPrefixSet({"ex": EX}))
         assert not rules.check().problems
         q.prefixes = StarPrefixSet({"ex": EX})
         assert len(list(q.query(_data()))) == 1

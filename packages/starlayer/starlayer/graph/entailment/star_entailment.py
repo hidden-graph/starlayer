@@ -6,7 +6,7 @@ the store and not by the caller. One object that holds both makes the lifetime v
 graph that goes away frees its own, ``clear_cache()`` frees the rest, and two callers that want to share a closure share the object.
 
 ``cache.py`` holds what the object builds its copies from (the build, the keys, the entry); every caller of ``query()``, ``infer()``,
-``StarQuery``, SHACL and ``StarRuleSet`` takes the object, and the checks of its settings live here.
+``StarQuery``, SHACL and ``StarRules`` takes the object, and the checks of its settings live here.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ class StarEntailment(Showable):
 
     ``ont_graph`` is an ontology kept apart from the data and supplied with it. Its triples, and the triples of the ontologies its own
     ``owl:imports`` load (resolved by ``imports_loader``), are merged IN FULL into the base graph for every action: queries (``query()``,
-    ``StarQuery``), rule sets (``StarRuleSet``), SHACL rules, ``evaluate``, forms, and validation (``validate``, ``validate_each``,
+    ``StarQuery``), rule sets (``StarRules``), SHACL rules, ``evaluate``, forms, and validation (``validate``, ``validate_each``,
     ``target_nodes``, ``target_shapes``, ``extract_subgraph``, ``select_widgets``). The actions run on the data, the ontology and what the regime
     entails, as if the ontology had been merged into the data graph by hand before the regime was applied: a constraint can be satisfied by a
     triple only the ontology holds, and an ontology node can be validated or targeted. (SHACL Core 6.2 expects the data graph to include the
@@ -108,7 +108,7 @@ class StarEntailment(Showable):
     ``follow_imports`` and ``imports_loader`` are not read. They never affect the DATA graph: its imports are followed
     when the data graph's own ``follow_imports`` is true (read with the graph's own ``imports_loader``), and not at all otherwise, with or
     without a regime (#226; this reverses the reasoner-only loading of #224 and #225). Nor do they affect a shapes graph or a rule set's ``IMPORTS``:
-    those are the ``follow_imports`` and ``imports_loader`` of ``StarShacl`` and ``StarRuleSet`` (and of the calls that take them), and this
+    those are the ``follow_imports`` and ``imports_loader`` of ``StarShacl`` and ``StarRules`` (and of the calls that take them), and this
     object's loader is never asked for them.
 
     A graph that follows its imports keeps its own resolved copy (``graph/followed.py``); the kept copy of this object is built on top of

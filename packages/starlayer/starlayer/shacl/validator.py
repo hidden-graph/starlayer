@@ -653,7 +653,7 @@ class StarShacl:
     built-in ontologies (``sh:``, SHACL UI, SHACL-SHACL, SKOS) need no loader. With ``follow_imports=False`` the imports are not read and nothing
     is raised. The shapes graph's own ``sh:entailment`` applies in every case (SHACL 1.2 Core), on top of whatever regime the object selects, for
     that run alone: it never changes the object. The entailed copy of the data is kept by the object per store and per set of regimes, so every
-    class and call given the same object (``query()``, ``StarRuleSet``, another processor) shares it, and it stays until the data is written to.
+    class and call given the same object (``query()``, ``StarRules``, another processor) shares it, and it stays until the data is written to.
 
     **A bad shapes graph is refused when the processor is built.** With a ``source``, the constructor reads and compiles the
     shapes (every ``ShapeError`` that reading them can raise, constraint parameters included) and, with ``meta_shacl=True``, runs the
@@ -1026,7 +1026,7 @@ class StarShacl:
         happened since (the shapes graph edited in place, an import that cannot be loaded) and what construction leaves for the first ``validate()`` (an
         unresolved ``owl:imports`` with no loader).
 
-        ``data_graph`` is optional and is never validated; it is accepted as in ``StarQuery.check()`` and ``StarRuleSet.check()`` and used for nothing here, since the messages
+        ``data_graph`` is optional and is never validated; it is accepted as in ``StarQuery.check()`` and ``StarRules.check()`` and used for nothing here, since the messages
         name IRIs in full.
 
         Returns:

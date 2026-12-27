@@ -1,4 +1,4 @@
-"""The SHACL engine and ``StarRuleSet`` take their entailment settings as one ``StarEntailment`` (stage 3 of
+"""The SHACL engine and ``StarRules`` take their entailment settings as one ``StarEntailment`` (stage 3 of
 ``docs/working/star-entailment-object-design-2026-12-16.md``): one object is one kept copy across a processor, a rule set and ``query()``;
 a call's object replaces the processor's as a whole; the shapes graph's ``sh:entailment`` is an override for one run that never changes
 the user's object; the run records the object's settings under the ``slopt:`` names it always used."""
@@ -15,7 +15,7 @@ from starlayer.graph.entailment import cache
 from starlayer.shacl import StarShacl, apply_shacl_rules, validate
 from starlayer.shacl.engine.report import _OPTION
 from starlayer.shacl.validator import ENTAILMENT_SLOPT_NAMES, SLOPT_NAMES
-from starlayer.sparql import StarRuleSet
+from starlayer.sparql import StarRules
 from tests.support.entailment import entail
 
 EX = "http://example.org/"
@@ -63,11 +63,11 @@ def test_a_processor_a_rule_set_and_query_given_one_object_share_one_copy(builds
     d = data()
     assert violations(StarShacl(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
-    assert len(StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)) == 2  # the rule set found the copy the processor kept
+    assert len(StarRules(SEEN, entailment=mine).apply_srl_rules(d)) == 2  # the rule set found the copy the processor kept
     assert len(list(entail(d, mine).query("SELECT ?x WHERE { ?x a <http://example.org/Person> }"))) == 2
     assert len(builds) == 1
     other = StarEntailment(OWL_RL)  # equal settings, another object: its own copy
-    StarRuleSet(SEEN, entailment=other).apply_srl_rules(d)
+    StarRules(SEEN, entailment=other).apply_srl_rules(d)
     assert len(builds) == 2
 
 
@@ -75,7 +75,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
     pytest.importorskip("owlrl")
     mine = StarEntailment(OWL_RL)
     d = data()
-    StarRuleSet(SEEN, entailment=mine).apply_srl_rules(d)
+    StarRules(SEEN, entailment=mine).apply_srl_rules(d)
     assert violations(StarShacl(g(SHAPES), entailment=mine).validate(d)) == 2
     assert len(builds) == 1
 
@@ -83,7 +83,7 @@ def test_the_rule_set_builds_first_and_the_processor_finds_the_copy(builds):
 def test_the_bare_regime_is_the_shared_default_for_the_processor_the_rule_set_and_query(builds):
     d = data()
     assert violations(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS).validate(d)) == 2
-    assert len(StarRuleSet(SEEN, entailment=[ENTAILMENT.RDFS]).apply_srl_rules(d)) == 2
+    assert len(StarRules(SEEN, entailment=[ENTAILMENT.RDFS]).apply_srl_rules(d)) == 2
     assert len(builds) == 1
 
 
@@ -309,7 +309,7 @@ def _base_asks(graph, ent):
     from starlayer.shacl import evaluate
 
     query = entail(graph, ent).query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}").askAnswer
-    rules = StarRuleSet(f"RULE {{ ?x <{EX}hasFeature> ?f }} WHERE {{ ?x a ?c . ?c <{EX}hasFeature> ?f }}", entailment=ent)
+    rules = StarRules(f"RULE {{ ?x <{EX}hasFeature> ?f }} WHERE {{ ?x a ?c . ?c <{EX}hasFeature> ?f }}", entailment=ent)
     sparql_rule = HAIR in triples_of(rules.apply_srl_rules(data_graph=graph))
     shacl_rule = HAIR in triples_of(shacl_rules(ent, data_graph=graph))
     evaluated = FEATURE in triples_of(evaluate(graph, g2(FEATURE_VALUES), entailment=ent))

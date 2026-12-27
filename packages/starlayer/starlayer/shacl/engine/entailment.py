@@ -3,7 +3,7 @@
 The closure is the project's own (``StarGraph.infer``: the RDFS closure native on pyoxigraph, the OWL 2 RL fragment by ``owl:rl``
 for ``OWL-RDF-Based``, OWL 2 DL by HermiT or ``rustdl`` for ``OWL-Direct``), computed over the data graph plus the settings' ``ont_graph``.
 The settings are one ``StarEntailment`` (``graph/entailment/star_entailment.py``) and the result is the entailed copy that object keeps for
-the data's store: every class given the same object (``query()``, a processor, a ``StarRuleSet``) finds the copy another made. The copy
+the data's store: every class given the same object (``query()``, a processor, a ``StarRules``) finds the copy another made. The copy
 holds the data, the ontology graph's triples (with what its imports load), the data graph's imports when the data graph's own ``follow_imports`` is true, and the entailed triples. The
 caller's graphs are never mutated and nothing may write to the copy (rules write to an overlay on top of it, ``rules.new_overlay``).
 Class targets and ``sh:class`` read ``rdf:type`` / ``rdfs:subClassOf`` straight from the copy, so the domain/range-inferred types and
