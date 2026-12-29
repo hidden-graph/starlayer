@@ -239,13 +239,13 @@ def _graph(ttl: str) -> StarGraph:
 def _conforms(data, shapes) -> bool:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return validate(data, shapes, meta_shacl=False).conforms
+        return validate(data_graph=data, shacl_graph=shapes, meta_shacl=False).conforms
 
 
 def _extract(data, shapes):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return extract_subgraph(data, shapes)
+        return extract_subgraph(data_graph=data, shacl_graph=shapes)
 
 
 def _conforming_case(case):
@@ -322,8 +322,8 @@ def test_p4_evaluate_over_the_fragment_equals_over_the_data(case) -> None:
     shapes, data, fragment, focus = _conforming_case(case)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        full = {t for t in evaluate(data, shapes) if t[1] == _OX().v and t[0] == _OX()[focus]}
-        partial = {t for t in evaluate(fragment, shapes) if t[1] == _OX().v and t[0] == _OX()[focus]}
+        full = {t for t in evaluate(data_graph=data, shacl_graph=shapes) if t[1] == _OX().v and t[0] == _OX()[focus]}
+        partial = {t for t in evaluate(data_graph=fragment, shacl_graph=shapes) if t[1] == _OX().v and t[0] == _OX()[focus]}
     assert partial == full, "P4: the computed values differ over the fragment"
 
 

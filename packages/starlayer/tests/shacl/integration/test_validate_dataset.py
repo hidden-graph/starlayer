@@ -29,29 +29,29 @@ def _dataset(default_union: bool) -> StarDataset:
 
 @pytest.mark.parametrize("default_union,conforms", [(True, False), (False, True)])
 def test_a_dataset_is_validated_as_one_graph_the_way_it_says(default_union: bool, conforms: bool) -> None:
-    assert validate(_dataset(default_union), _shapes(), meta_shacl=False).conforms is conforms  # the data sit in named graphs: False sees the empty default graph
+    assert validate(data_graph=_dataset(default_union), shacl_graph=_shapes(), meta_shacl=False).conforms is conforms  # the data sit in named graphs: False sees the empty default graph
 
 
 def test_a_violation_that_needs_triples_of_two_graphs_is_found_only_in_the_union() -> None:
     dataset = StarDataset(default_union=True)
     dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P .", format="turtle")  # the type
     dataset.graph(BAD).parse(data=PREFIXES + "ex:a ex:v 1 .", format="turtle")  # the value
-    assert validate(dataset, _shapes(), meta_shacl=False).conforms  # together the node conforms
-    per_graph = validate_each(dataset, _shapes(), meta_shacl=False)
+    assert validate(data_graph=dataset, shacl_graph=_shapes(), meta_shacl=False).conforms  # together the node conforms
+    per_graph = validate_each(dataset=dataset, shacl_graph=_shapes(), meta_shacl=False)
     assert {name: r.conforms for name, r in per_graph.items()} == {GOOD: False, BAD: True}  # alone, one of them does not
 
 
 def test_validate_each_validates_the_graphs_of_a_dataset_alone() -> None:
-    results = validate_each(_dataset(False), _shapes(), meta_shacl=False)
+    results = validate_each(dataset=_dataset(False), shacl_graph=_shapes(), meta_shacl=False)
     assert {name: r.conforms for name, r in results.items()} == {BAD: False, GOOD: True}
     assert list(results) == [BAD, GOOD]  # in a fixed order (by name)
 
 
 def test_validate_each_includes_the_default_graph_only_when_it_holds_triples() -> None:
     dataset = _dataset(True)
-    assert None not in validate_each(dataset, _shapes(), meta_shacl=False)
+    assert None not in validate_each(dataset=dataset, shacl_graph=_shapes(), meta_shacl=False)
     dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle")
-    results = validate_each(dataset, _shapes(), meta_shacl=False)
+    results = validate_each(dataset=dataset, shacl_graph=_shapes(), meta_shacl=False)
     assert list(results)[0] is None and results[None].conforms
 
 
@@ -76,8 +76,8 @@ def _each_arguments() -> dict[str, object]:
 def test_validate_each_refuses_what_is_not_a_dataset(name: str) -> None:
     argument = _each_arguments()[name]
     with pytest.raises(TypeError, match=r"validate_each\(\) takes a dataset") as caught:
-        validate_each(argument, _shapes(), meta_shacl=False)
-    assert "StarDataset" in str(caught.value) and "validate(graph, shacl_graph)" in str(caught.value)
+        validate_each(dataset=argument, shacl_graph=_shapes(), meta_shacl=False)
+    assert "StarDataset" in str(caught.value) and "validate(data_graph=graph, shacl_graph=...)" in str(caught.value)
     with pytest.raises(TypeError, match="dataset"):
         StarShacl(_shapes()).validate_each(argument)
 
@@ -85,27 +85,27 @@ def test_validate_each_refuses_what_is_not_a_dataset(name: str) -> None:
 def test_validate_each_refuses_an_rdflib_graph_naming_the_conversion() -> None:
     rdflib = pytest.importorskip("rdflib")
     with pytest.raises(TypeError, match=r"dataset.*from_rdflib"):
-        validate_each(rdflib.Graph(), _shapes(), meta_shacl=False)
+        validate_each(dataset=rdflib.Graph(), shacl_graph=_shapes(), meta_shacl=False)
     with pytest.raises(TypeError, match=r"dataset.*from_rdflib"):
-        validate_each(rdflib.Dataset(), _shapes(), meta_shacl=False)
+        validate_each(dataset=rdflib.Dataset(), shacl_graph=_shapes(), meta_shacl=False)
 
 
 def test_validate_each_takes_a_pyoxigraph_store_as_a_dataset() -> None:
     dataset = _dataset(True)
-    results = validate_each(dataset.store, _shapes(), meta_shacl=False)
+    results = validate_each(dataset=dataset.store, shacl_graph=_shapes(), meta_shacl=False)
     assert {k: r.conforms for k, r in results.items()} == {BAD: False, GOOD: True}
 
 
 def test_validate_each_keys_a_default_graph_with_triples_by_none() -> None:
     dataset = _dataset(True)
     dataset.default_graph.parse(data=PREFIXES + "ex:c a ex:P ; ex:v 2 .", format="turtle")
-    results = validate_each(dataset, _shapes(), meta_shacl=False)
+    results = validate_each(dataset=dataset, shacl_graph=_shapes(), meta_shacl=False)
     assert list(results) == [None, BAD, GOOD] and results[None].conforms
 
 
 def test_the_method_form_equals_the_function() -> None:
     dataset = _dataset(True)
-    function = validate_each(dataset, _shapes(), meta_shacl=False)
+    function = validate_each(dataset=dataset, shacl_graph=_shapes(), meta_shacl=False)
     method = StarShacl(_shapes(), meta_shacl=False).validate_each(dataset)
     assert list(method) == list(function)
     assert {k: r.conforms for k, r in method.items()} == {k: r.conforms for k, r in function.items()}

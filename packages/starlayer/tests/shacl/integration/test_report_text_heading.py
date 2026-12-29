@@ -16,7 +16,7 @@ def _headings(shapes_ttl: str, shapes_prefixes=None, data_ttl: str = _DATA) -> l
     data.parse(data=data_ttl, format="turtle")
     shapes = StarGraph() if shapes_prefixes is None else StarGraph(prefixes=shapes_prefixes)
     shapes.parse(data=shapes_ttl, format="turtle")
-    text = validate(data, shapes).report_text
+    text = validate(data_graph=data, shacl_graph=shapes).report_text
     return [line for line in text.splitlines() if " in " in line and line.endswith(":") and not line.startswith("\\t")]
 
 

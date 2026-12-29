@@ -344,7 +344,7 @@ def test_errors_come_only_from_the_report_passed_in_and_nothing_validates_withou
     plain = form.load_data(EX.alice)
     assert all(f.errors == () for f in plain.fields) and plain.node_errors == ()
     monkeypatch.undo()
-    report = validate(data, shapes)
+    report = validate(data_graph=data, shacl_graph=shapes)
     assert not report.conforms
     m = form.load_data(EX.alice, report=report)
     assert m.field(EX.age).errors and all(r.path == EX.age for r in m.field(EX.age).errors)
@@ -352,14 +352,14 @@ def test_errors_come_only_from_the_report_passed_in_and_nothing_validates_withou
     by_graph = form.load_data(EX.alice, report=report.report_graph)
     assert by_graph.field(EX.age).errors == m.field(EX.age).errors
     assert build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=g('ex:alice a ex:Person .')).load_data(
-        EX.alice, report=validate(g('ex:alice a ex:Person .'), shapes)
+        EX.alice, report=validate(data_graph=g('ex:alice a ex:Person .'), shacl_graph=shapes)
     ).node_errors == ()
 
 
 def test_node_level_results_are_the_node_errors():
     shapes = g(SHAPES + "ex:PersonShape sh:nodeKind sh:Literal .")
     data = g(DATA)
-    m = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data, shapes))
+    m = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data_graph=data, shacl_graph=shapes))
     assert m.node_errors and all(r.path is None for r in m.node_errors)
 
 
@@ -392,7 +392,7 @@ def test_field_check_equals_check_value_and_needs_a_node():
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
     field = form.load_data(EX.alice).field(EX.age)
     for value in (literal(31), literal("old")):
-        expected = check_value(shapes, EX.Age, EX.alice, value, data)
+        expected = check_value(EX.Age, EX.alice, value, shapes_graph=shapes, data_graph=data)
         got = field.check(value)
         assert got.conforms == expected.conforms and [r.identity() for r in got.results] == [r.identity() for r in expected.results]
     assert not field.check(literal("old")).conforms
@@ -638,14 +638,14 @@ def test_the_form_has_the_label_and_alerts_of_its_node_shape_and_a_field_those_o
 def test_a_result_goes_to_the_value_the_field_the_node_or_the_form():
     shapes = g(SHAPES)
     data = g('ex:alice a ex:Person ; ex:name "A" ; ex:age "old" ; ex:nick "n" . ex:other ex:age "x" .')
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data, shapes))
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice, report=validate(data_graph=data, shacl_graph=shapes))
     age = form.field(EX.age)
     assert age.errors and all(r.path == EX.age for r in age.errors)
     assert [v.term.value for v in age.values] == ["old"] and any(v.errors for v in age.values)  # the result about the value "old" is on the value
     assert all(r.focus == EX.alice for r in form.node_errors) and not any(r.path == EX.age for r in form.node_errors)
     assert form.form_errors == ()
     other_shapes = g(SHAPES + " ex:PersonShape sh:targetNode ex:other .")
-    other = build_form(node_shape=EX.PersonShape, shapes_graph=other_shapes, data_graph=data).load_data(EX.alice, report=validate(data, other_shapes))
+    other = build_form(node_shape=EX.PersonShape, shapes_graph=other_shapes, data_graph=data).load_data(EX.alice, report=validate(data_graph=data, shacl_graph=other_shapes))
     assert other.form_errors and all(r.focus == EX.other for r in other.form_errors)  # a result about a node the form does not show is not lost
 
 
@@ -922,7 +922,7 @@ def test_a_result_about_a_complex_path_reaches_its_field_and_value_though_the_re
         "ex:Inv sh:path [ sh:inversePath ex:knows ] ; sh:name 'Known by' ; sh:nodeKind sh:Literal ."
     )
     data = g('ex:x ex:knows ex:y . ex:y ex:name "Y" . ex:z ex:knows ex:x .')
-    report = validate(data, shapes)
+    report = validate(data_graph=data, shacl_graph=shapes)
     assert report.results and all(r.path is not None for r in report.results)
     form = build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data)
     for given in (report, report.report_graph):
@@ -938,7 +938,7 @@ def test_a_result_with_a_path_no_field_has_is_an_error_of_the_node():
     shapes = g(SHAPES + " ex:PersonShape sh:property [ sh:path ex:hidden ; shui:hidden true ; sh:minCount 1 ] .")
     data = g(DATA)
     form = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data)
-    loaded = form.load_data(EX.alice, report=validate(data, shapes))
+    loaded = form.load_data(EX.alice, report=validate(data_graph=data, shacl_graph=shapes))
     assert [r.path for r in loaded.node_errors] == [EX.hidden]  # the field is hidden, so nothing shows it: the result stays with the node
 
 

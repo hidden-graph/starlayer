@@ -424,9 +424,9 @@ def test_shacl_report_on_an_oxgraph_has_no_used_graph_line_unless_the_caller_nam
     data, shapes = StarGraph(), StarGraph()
     data.parse(data=f"@prefix ex: <{EX}> . ex:a a ex:P .", format="turtle")
     shapes.parse(data=_SHAPES, format="turtle")
-    text = validate(data, shapes).report_text
+    text = validate(data_graph=data, shacl_graph=shapes).report_text
     assert "Used Data Graph" not in text and "Provenance" not in text
-    named = validate(data, shapes, data_graph_iri=EX + "data1").report_text
+    named = validate(data_graph=data, shacl_graph=shapes, data_graph_iri=EX + "data1").report_text
     assert "Used Data Graph: ex:data1" in named
 
 

@@ -260,7 +260,7 @@ ex:Ann a ex:Person ; ex:allergicTo ex:Tom ; ex:pet ex:Rex ; ex:age 4 .
 
 
 def check(value, shape=EX.PetShape, focus=EX.Ann, shapes=SHAPES, data=DATA) -> ValueCheck:
-    return check_value(g(shapes), shape, focus, value, g(data))
+    return check_value(shape, focus, value, shapes_graph=g(shapes), data_graph=g(data))
 
 
 def test_a_value_that_fits_conforms():
@@ -299,21 +299,21 @@ def test_only_the_given_property_shape_is_checked():
 def test_the_callers_graph_is_unchanged():
     data = g(DATA)
     before = set(data.triples((None, None, None)))
-    check_value(g(SHAPES), EX.PetShape, EX.Ann, EX.Tom, data)
+    check_value(EX.PetShape, EX.Ann, EX.Tom, shapes_graph=g(SHAPES), data_graph=data)
     assert set(data.triples((None, None, None))) == before
 
 
 def test_an_inverse_path_is_written_the_other_way_round():
     shapes = "ex:OwnerShape sh:path [ sh:inversePath ex:pet ] ; sh:class ex:Person ; sh:maxCount 1 ."
     data = "ex:Ann a ex:Person . ex:Bob a ex:Person . ex:Rex ex:pet ex:Ann . ex:Fern a ex:Plant ."
-    assert check_value(g(shapes), EX.OwnerShape, EX.Rex, EX.Bob, g(data)).conforms
-    assert not check_value(g(shapes), EX.OwnerShape, EX.Rex, EX.Fern, g(data)).conforms
+    assert check_value(EX.OwnerShape, EX.Rex, EX.Bob, shapes_graph=g(shapes), data_graph=g(data)).conforms
+    assert not check_value(EX.OwnerShape, EX.Rex, EX.Fern, shapes_graph=g(shapes), data_graph=g(data)).conforms
 
 
 @pytest.mark.parametrize("path", ["( ex:pet ex:name )", "[ sh:zeroOrMorePath ex:pet ]"])
 def test_a_path_that_cannot_be_written_is_a_value_error(path):
     with pytest.raises(ValueError, match="predicate"):
-        check_value(g(f"ex:S sh:path {path} ; sh:minCount 1 ."), EX.S, EX.Ann, EX.Rex, g(DATA))
+        check_value(EX.S, EX.Ann, EX.Rex, shapes_graph=g(f"ex:S sh:path {path} ; sh:minCount 1 ."), data_graph=g(DATA))
 
 
 def test_an_unknown_property_shape_is_a_value_error_naming_the_argument():
@@ -324,7 +324,7 @@ def test_an_unknown_property_shape_is_a_value_error_naming_the_argument():
 def test_a_literal_cannot_be_the_value_of_an_inverse_path():
     shapes = "ex:OwnerShape sh:path [ sh:inversePath ex:pet ] ."
     with pytest.raises(ValueError, match="literal"):
-        check_value(g(shapes), EX.OwnerShape, EX.Rex, literal("x", XSD.string), g(DATA))
+        check_value(EX.OwnerShape, EX.Rex, literal("x", XSD.string), shapes_graph=g(shapes), data_graph=g(DATA))
 
 
 def test_a_list_value_is_a_term_the_caller_built():
@@ -332,10 +332,10 @@ def test_a_list_value_is_a_term_the_caller_built():
     data = 'ex:Ann ex:langs ex:old . ex:good ex:x 1 .'
     good = g(data + ' _:l1 rdf:first "en" ; rdf:rest rdf:nil .')
     head = next(iter(good.subjects(ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#first"), None)))
-    assert check_value(g(shapes), EX.LangShape, EX.Ann, head, good).conforms
+    assert check_value(EX.LangShape, EX.Ann, head, shapes_graph=g(shapes), data_graph=good).conforms
     bad = g(data + " _:l1 rdf:first 5 ; rdf:rest rdf:nil .")
     head = next(iter(bad.subjects(ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#first"), None)))
-    result = check_value(g(shapes), EX.LangShape, EX.Ann, head, bad)
+    result = check_value(EX.LangShape, EX.Ann, head, shapes_graph=g(shapes), data_graph=bad)
     assert not result.conforms and result.results[0].component == SH.MemberShapeConstraintComponent
 
 
@@ -343,24 +343,24 @@ def test_what_is_checked_is_the_property_shape_only_not_the_text_checks_of_the_m
     """A pattern that is not a regular expression is accepted by the property shape for ``sh:pattern``; ``meta_validate`` has its own shape."""
     field = _field(meta, SHSH.ShapeShape, SH.pattern)
     data = g("ex:S sh:pattern \"(\" .")
-    assert check_value(meta, field, EX.S, literal("(", XSD.string), data).conforms
+    assert check_value(field, EX.S, literal("(", XSD.string), shapes_graph=meta, data_graph=data).conforms
     # (the Working Group's rule for sh:pattern is deactivated, because a node expression may stand there: Dynamic SHACL; a rule that is still on shows the property shape is what is checked)
     single_line = _field(meta, SHSH.ShapeShape, SH.singleLine)
-    assert not check_value(meta, single_line, EX.S, literal("5", XSD.integer), g("ex:S sh:singleLine 5 .")).conforms
+    assert not check_value(single_line, EX.S, literal("5", XSD.integer), shapes_graph=meta, data_graph=g("ex:S sh:singleLine 5 .")).conforms
 
 
 def test_an_rdflib_graph_or_term_is_refused_by_check_value():
     rdflib = pytest.importorskip("rdflib")
     with pytest.raises(TypeError, match="from_rdflib"):
-        check_value(rdflib.Graph(), EX.PetShape, EX.Ann, EX.Rex, g(DATA))
+        check_value(EX.PetShape, EX.Ann, EX.Rex, shapes_graph=rdflib.Graph(), data_graph=g(DATA))
     with pytest.raises(TypeError):
-        check_value(g(SHAPES), EX.PetShape, EX.Ann, rdflib.URIRef("http://example.org/Rex"), g(DATA))
+        check_value(EX.PetShape, EX.Ann, rdflib.URIRef("http://example.org/Rex"), shapes_graph=g(SHAPES), data_graph=g(DATA))
 
 
 def test_the_methods_match_the_functions_and_use_the_bound_graphs():
     shapes, data = g(SHAPES + f"ex:Q sh:path ex:q ; sh:node ex:L . {LIST_SHAPE}"), g(DATA)
     processor = StarShacl(source=shapes)
-    from_method, from_function = processor.check_value(EX.PetShape, EX.Ann, EX.Tom, data_graph=data), check_value(shapes, EX.PetShape, EX.Ann, EX.Tom, data)
+    from_method, from_function = processor.check_value(EX.PetShape, EX.Ann, EX.Tom, data_graph=data), check_value(EX.PetShape, EX.Ann, EX.Tom, shapes_graph=shapes, data_graph=data)
     assert from_method.conforms is from_function.conforms is False
     # the result nodes are blank nodes of each call's own report; everything else is the same
     assert [(r.identity(), r.messages) for r in from_method.results] == [(r.identity(), r.messages) for r in from_function.results]

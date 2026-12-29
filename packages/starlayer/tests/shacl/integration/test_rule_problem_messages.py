@@ -176,7 +176,7 @@ def test_validate_with_meta_shacl_reports_the_sparql_defects_with_the_other_prob
     from starlayer.shacl import validate
 
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        validate(Graph(), shacl_graph=shapes_of(TWO_DEFECTS_AND_A_VIOLATION), meta_shacl=True)
+        validate(data_graph=Graph(), shacl_graph=shapes_of(TWO_DEFECTS_AND_A_VIOLATION), meta_shacl=True)
     assert len(raised.value.problems) == 3
 
 

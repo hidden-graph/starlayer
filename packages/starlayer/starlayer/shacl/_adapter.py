@@ -440,7 +440,7 @@ def reject_options_for_rules(options: dict[str, Any]) -> None:
     if refused:
         raise TypeError(
             f"apply_shacl_rules() does not take {', '.join(refused)}: it only runs the rules and validates nothing, so "
-            "the option belongs to validate() (validate(data, shapes, rules=True) runs the rules and then validates, or validate "
+            "the option belongs to validate() (validate(data_graph=data, shacl_graph=shapes, rules=True) runs the rules and then validates, or validate "
             "the data together with result.inferred_graph against the shapes you choose)"
         )
     unknown = sorted(set(options) - RULES_OPTIONS)

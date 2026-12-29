@@ -70,7 +70,7 @@ def _violations(shapes_ttl: str) -> set[str]:
 
     data = StarGraph()
     data.parse(data=PREFIXES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n" + shapes_ttl, format="turtle")
-    result = validate(data, starontology.get_ontology_graph("shacl_shacl_ui"), meta_shacl=False)
+    result = validate(data_graph=data, shacl_graph=starontology.get_ontology_graph("shacl_shacl_ui"), meta_shacl=False)
     comments = {str(m) for m in result.report_graph.objects(None, NS("http://www.w3.org/ns/shacl#").resultMessage)}
     return comments | {str(p) for p in result.report_graph.objects(None, NS("http://www.w3.org/ns/shacl#").resultPath)}
 

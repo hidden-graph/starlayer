@@ -33,4 +33,4 @@ def test_meta_shacl_with_sh_prefixes_on_default_graph():
       sh:sparql [ sh:message "no" ; sh:prefixes ex:decl ; sh:select "SELECT $this WHERE { $this ex:p ?v }" ] .
       ex:decl a owl:Ontology ; sh:declare [ sh:prefix "ex" ; sh:namespace "http://e/" ] .""")
     d = g("ex:a ex:p 1 .")
-    assert validate(d, sg, meta_shacl=True).conforms is False
+    assert validate(data_graph=d, shacl_graph=sg, meta_shacl=True).conforms is False

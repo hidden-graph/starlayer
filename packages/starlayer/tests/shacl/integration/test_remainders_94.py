@@ -23,7 +23,7 @@ def conforms(path: str, constraint: str) -> bool:
         data=PREFIXES + f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path {path} ; {constraint} ] .",
         format="turtle",
     )
-    return validate(data, shapes).conforms
+    return validate(data_graph=data, shacl_graph=shapes).conforms
 
 
 def test_a_path_through_a_triple_term_has_no_values():

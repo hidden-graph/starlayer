@@ -103,7 +103,7 @@ def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple
         ruled = list(found.inferred)
         sources = found.source_rules
     else:
-        ruled = list(apply_shacl_rules(working, shacl_graph=rules, follow_imports=False).inferred_graph.triples((None, None, None)))
+        ruled = list(apply_shacl_rules(data_graph=working, shacl_graph=rules, follow_imports=False).inferred_graph.triples((None, None, None)))
 
     result = new_graph(data)
     for triples in (entailed.triples((None, None, None)), ruled):

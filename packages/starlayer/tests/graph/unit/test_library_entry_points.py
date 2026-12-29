@@ -63,11 +63,11 @@ def kind(request):
 def test_validate_takes_oxigraph_graphs(kind):
     from starlayer.shacl import validate
 
-    bad = validate(kind(DATA), shacl_graph=_ox(StarGraph, SHAPES))
-    good = validate(kind(FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES))
+    bad = validate(data_graph=kind(DATA), shacl_graph=_ox(StarGraph, SHAPES))
+    good = validate(data_graph=kind(FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES))
     assert bad.conforms is False
     assert good.conforms is True
-    assert bad.conforms == validate(_rdflib(DATA), shacl_graph=_rdflib(SHAPES)).conforms
+    assert bad.conforms == validate(data_graph=_rdflib(DATA), shacl_graph=_rdflib(SHAPES)).conforms
 
 
 def test_validate_takes_oxigraph_shapes_and_ontology(kind):
@@ -75,7 +75,7 @@ def test_validate_takes_oxigraph_shapes_and_ontology(kind):
 
     onto = _ox(StarGraph, "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Student rdfs:subClassOf ex:Person .")
     data = kind(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Student"))
-    result = validate(data, shacl_graph=kind(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto))
+    result = validate(data_graph=data, shacl_graph=kind(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto))
     assert result.conforms is False
 
 
@@ -85,7 +85,7 @@ def test_validate_inplace_writes_back_to_the_oxigraph_graph():
     data = _ox(StarGraph, DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Student"))
     onto = _ox(StarGraph, "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Student rdfs:subClassOf ex:Person .")
     before = len(data)
-    result = validate(data, shacl_graph=_ox(StarGraph, SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto), inplace=True)
+    result = validate(data_graph=data, shacl_graph=_ox(StarGraph, SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto), inplace=True)
     assert result.data_graph is data
     assert len(data) > before
 
@@ -117,34 +117,34 @@ def test_apply_rules_takes_oxigraph_graphs(kind):
     ex:R a sh:NodeShape ; sh:targetClass ex:Person ;
         sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:kind ; sh:object ex:Human ] .
     """
-    result = apply_shacl_rules(kind(DATA), shacl_graph=_ox(StarGraph, rules))
+    result = apply_shacl_rules(data_graph=kind(DATA), shacl_graph=_ox(StarGraph, rules))
     assert len(result.inferred_graph) >= 2
 
 
 def test_validate_each_takes_oxigraph_graphs():
     from starlayer.shacl import validate_each
 
-    results = validate_each(dataset_of([_ox(StarGraph, DATA), _ox(StarGraph, FIXED_DATA)]), shacl_graph=_ox(StarGraph, SHAPES))
+    results = validate_each(dataset=dataset_of([_ox(StarGraph, DATA), _ox(StarGraph, FIXED_DATA)]), shacl_graph=_ox(StarGraph, SHAPES))
     assert {k: r.conforms for k, r in results.items()} == {name_of(0): False, name_of(1): True}
 
 
 def test_extract_subgraph_takes_one_graph_and_refuses_a_dataset(kind):
     from starlayer.shacl import extract_subgraph
 
-    want = extract_subgraph(_rdflib(FIXED_DATA), _rdflib(SHAPES))
+    want = extract_subgraph(data_graph=_rdflib(FIXED_DATA), shacl_graph=_rdflib(SHAPES))
     if kind is KINDS["StarGraph"]:
-        assert len(extract_subgraph(kind(FIXED_DATA), kind(SHAPES))) == len(want) > 0
+        assert len(extract_subgraph(data_graph=kind(FIXED_DATA), shacl_graph=kind(SHAPES))) == len(want) > 0
     else:  # a StarDataset, or a bare pyoxigraph Store (which is read as one): a fragment would not say which graph a triple is from
         with pytest.raises(TypeError, match="not a dataset"):
-            extract_subgraph(kind(FIXED_DATA), kind(SHAPES))
+            extract_subgraph(data_graph=kind(FIXED_DATA), shacl_graph=kind(SHAPES))
 
 
 def test_extract_subgraph_with_pyoxigraph_shape_and_focus_node():
     from starlayer.shacl import extract_subgraph
 
     got = extract_subgraph(
-        _ox(StarGraph, FIXED_DATA),
-        _ox(StarGraph, SHAPES),
+        data_graph=_ox(StarGraph, FIXED_DATA),
+        shacl_graph=_ox(StarGraph, SHAPES),
         shape=ox.NamedNode(EX + "PersonShape"),
         focus_node=ox.NamedNode(EX + "alice"),
     )
@@ -182,7 +182,7 @@ def test_unsupported_input_still_names_the_argument():
     from starlayer.shacl import validate
 
     with pytest.raises(TypeError, match="data_graph must be"):
-        validate(42, shacl_graph=_rdflib(SHAPES))
+        validate(data_graph=42, shacl_graph=_rdflib(SHAPES))
 
 
 def test_select_widgets_with_oxigraph_graphs():
@@ -206,7 +206,7 @@ def test_derive_conforms_to_takes_oxigraph_reports():
     from starlayer.shacl import validate
     from starlayer.shacl.profiling.profiles import derive_conforms_to
 
-    result = validate(_ox(StarGraph, FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES), data_graph_iri=EX + "data", shapes_graph_iri=EX + "shapes")
+    result = validate(data_graph=_ox(StarGraph, FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES), data_graph_iri=EX + "data", shapes_graph_iri=EX + "shapes")
     report = _ox(StarGraph, "")
     report.extend(list(result.report_graph))
     derived = derive_conforms_to(report, conforms_only=True)

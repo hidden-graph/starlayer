@@ -93,19 +93,19 @@ def entries(graph) -> dict:
 # (1) the processor's OWL-Direct plus the shapes graph's sh:entailment
 def test_processor_owl_direct_plus_declared_rdfs():
     declared = shapes(f" ex:Decl sh:entailment <{RDFS.value}> .")
-    assert focus(validate(data(), declared, entailment=DIRECT)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data_graph=data(), shacl_graph=declared, entailment=DIRECT)) == {EX + "p1", EX + "q"}
 
 
 def test_each_single_regime_finds_only_its_own_target():
-    only_dl = focus(validate(data(), shapes(), entailment=DIRECT))
-    only_rdfs = focus(validate(data(), shapes(), entailment=RDFS))
+    only_dl = focus(validate(data_graph=data(), shacl_graph=shapes(), entailment=DIRECT))
+    only_rdfs = focus(validate(data_graph=data(), shacl_graph=shapes(), entailment=RDFS))
     assert EX + "q" in only_dl and EX + "q" not in only_rdfs
     assert EX + "p1" in only_rdfs
 
 
 def test_declared_owl_direct_plus_processor_rdfs():
     declared = shapes(f" ex:Decl sh:entailment <{DIRECT.value}> .")
-    assert focus(validate(data(), declared, entailment=RDFS)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data_graph=data(), shacl_graph=declared, entailment=RDFS)) == {EX + "p1", EX + "q"}
     assert focus(StarShacl(declared, entailment=RDFS).validate(data())) == {EX + "p1", EX + "q"}
 
 
@@ -115,23 +115,23 @@ def test_declared_owl_direct_plus_processor_rdfs():
     [{DIRECT, OWL_RL}, {DIRECT, RDFS}, {DIRECT, RDFS, ENTAILMENT.RDF}, [DIRECT, RDFS, OWL_RL]],
 )
 def test_combined_sets_by_entailment(regimes):
-    assert focus(validate(data(), shapes(), entailment=regimes)) == {EX + "p1", EX + "q"}
+    assert focus(validate(data_graph=data(), shacl_graph=shapes(), entailment=regimes)) == {EX + "p1", EX + "q"}
 
 
 # (3) the cache
 def test_the_combined_set_is_one_entry_computed_once(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment={DIRECT, RDFS})
-    validate(d, s, entailment={RDFS, DIRECT})
+    validate(data_graph=d, shacl_graph=s, entailment={DIRECT, RDFS})
+    validate(data_graph=d, shacl_graph=s, entailment={RDFS, DIRECT})
     assert closures == [frozenset({DIRECT.value, RDFS.value})]
     assert len(entries(d)) == 1
 
 
 def test_a_different_combination_is_a_separate_entry(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment={DIRECT, RDFS})
-    validate(d, s, entailment={DIRECT, OWL_RL})
-    validate(d, s, entailment=DIRECT)
+    validate(data_graph=d, shacl_graph=s, entailment={DIRECT, RDFS})
+    validate(data_graph=d, shacl_graph=s, entailment={DIRECT, OWL_RL})
+    validate(data_graph=d, shacl_graph=s, entailment=DIRECT)
     assert len(closures) == 3 and len(entries(d)) == 3
 
 
@@ -163,18 +163,18 @@ def test_the_delta_has_no_input_triple_and_no_duplicate():
 # (5) engine and timeout are ignored without OWL-Direct in the set
 def test_engine_and_timeout_are_ignored_without_owl_direct():
     d, s = data(), shapes()
-    expected = focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL})))
-    assert focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, engine="rustdl"))) == expected
-    assert focus(validate(d, s, entailment=StarEntailment({RDFS, OWL_RL}, timeout=5))) == expected
+    expected = focus(validate(data_graph=d, shacl_graph=s, entailment=StarEntailment({RDFS, OWL_RL})))
+    assert focus(validate(data_graph=d, shacl_graph=s, entailment=StarEntailment({RDFS, OWL_RL}, engine="rustdl"))) == expected
+    assert focus(validate(data_graph=d, shacl_graph=s, entailment=StarEntailment({RDFS, OWL_RL}, timeout=5))) == expected
 
 
 def test_engine_and_timeout_are_accepted_with_owl_direct_in_a_set():
-    assert focus(validate(data(), shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="hermit", timeout=120))) == {EX + "p1", EX + "q"}
+    assert focus(validate(data_graph=data(), shacl_graph=shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="hermit", timeout=120))) == {EX + "p1", EX + "q"}
 
 
 def test_an_unknown_engine_is_a_value_error_in_a_set():
     with pytest.raises(ValueError, match="engine"):
-        validate(data(), shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="pellet"))
+        validate(data_graph=data(), shacl_graph=shapes(), entailment=StarEntailment({DIRECT, RDFS}, engine="pellet"))
 
 
 # (6) infer() keeps rejecting the combination (starlayer-reasoning pins it)
@@ -187,9 +187,9 @@ def test_infer_still_rejects_the_combination():
 def test_evaluate_target_nodes_and_apply_rules_accept_the_combination():
     d, s = data(), shapes()
     inference = {DIRECT, RDFS}
-    assert evaluate(d, s, entailment=inference) is not None
+    assert evaluate(data_graph=d, shacl_graph=s, entailment=inference) is not None
     nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "ParentShape"), entailment=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "q"}
     nodes = target_nodes(data_graph=d, shacl_graph=s, shape=N(EX + "OwnerShape"), entailment=inference)
     assert {n.value if hasattr(n, "value") else str(n) for n in nodes} == {EX + "p1"}
-    assert apply_shacl_rules(d, s, entailment=inference) is not None
+    assert apply_shacl_rules(data_graph=d, shacl_graph=s, entailment=inference) is not None

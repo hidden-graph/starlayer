@@ -21,7 +21,7 @@ def _report(shapes: str = _SHAPES):
     s, d = StarGraph(), StarGraph()
     s.parse(data=shapes, format="turtle")
     d.parse(data=_P + "ex:bob ex:score 20 .", format="turtle")
-    return validate(d, s)
+    return validate(data_graph=d, shacl_graph=s)
 
 
 def test_the_table_has_a_column_for_each_annotation_property() -> None:

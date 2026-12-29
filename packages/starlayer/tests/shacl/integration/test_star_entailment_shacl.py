@@ -144,10 +144,10 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     mine = StarEntailment(None, follow_imports=False)
     before = dict(mine.to_dict())
     d = data()
-    assert violations(validate(d, declared, entailment=mine)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=declared, entailment=mine)) == 2
     assert violations(StarShacl(declared, entailment=mine).validate(d)) == 2
     assert mine.to_dict() == before and mine.regimes == frozenset()
-    result = apply_shacl_rules(d, declared, entailment=mine)
+    result = apply_shacl_rules(data_graph=d, shacl_graph=declared, entailment=mine)
     assert result.inferred_graph is not None and mine.regimes == frozenset()
     # validate(), the processor and apply_rules() on the same object and shapes graph found the one copy the override made
     assert len(builds) == 1
@@ -269,8 +269,8 @@ def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():
 def test_evaluate_reads_the_ont_graph():
     from starlayer.shacl import evaluate
 
-    assert FEATURE in triples_of(evaluate(cat(), g2(FEATURE_VALUES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto())))
-    assert not triples_of(evaluate(cat(), g2(FEATURE_VALUES), entailment=ENTAILMENT.RDFS))
+    assert FEATURE in triples_of(evaluate(data_graph=cat(), shacl_graph=g2(FEATURE_VALUES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto())))
+    assert not triples_of(evaluate(data_graph=cat(), shacl_graph=g2(FEATURE_VALUES), entailment=ENTAILMENT.RDFS))
 
 
 def _form_values(ent):
@@ -312,7 +312,7 @@ def _base_asks(graph, ent):
     rules = StarRules(f"RULE {{ ?x <{EX}hasFeature> ?f }} WHERE {{ ?x a ?c . ?c <{EX}hasFeature> ?f }}", entailment=ent)
     sparql_rule = HAIR in triples_of(rules.apply_srl_rules(data_graph=graph))
     shacl_rule = HAIR in triples_of(shacl_rules(ent, data_graph=graph))
-    evaluated = FEATURE in triples_of(evaluate(graph, g2(FEATURE_VALUES), entailment=ent))
+    evaluated = FEATURE in triples_of(evaluate(data_graph=graph, shacl_graph=g2(FEATURE_VALUES), entailment=ent))
     return query, sparql_rule, shacl_rule, evaluated
 
 
@@ -344,7 +344,7 @@ def test_with_follow_imports_false_nothing_is_read_and_nothing_is_raised_whateve
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
     for graph in (importing(), importing(imports_loader=as_test_loader(boom))):  # no loader; a loader that raises
         assert not entail(graph, regime).query(f"ASK {{ <{EX}Mammal> <{EX}hasFeature> <{EX}Hair> }}").askAnswer
-        assert not validate(graph, shapes, entailment=regime).conforms
+        assert not validate(data_graph=graph, shacl_graph=shapes, entailment=regime).conforms
         assert entail(graph, regime or ENTAILMENT.RDFS).infer() is not None
     plain = importing()
     assert StarEntailment(imports_loader=as_test_loader(_Loader(g2(IMPORTED)))).view(plain) is plain  # no regime, no ont_graph, no follow: nothing is read
@@ -380,12 +380,12 @@ def test_the_entailment_objects_follow_imports_never_reaches_the_data_graph():
 def test_a_constraint_met_only_by_an_imported_triple_passes_only_when_the_graph_follows_its_imports():
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
     for regime in (None, ENTAILMENT.RDFS):
-        assert not validate(importing(), shapes, entailment=StarEntailment(regime, imports_loader=as_test_loader(_Loader(g2(IMPORTED))), follow_imports=True)).conforms
-        assert validate(_followed(), shapes, entailment=StarEntailment(regime)).conforms
-        assert validate(_followed(), shapes, entailment=StarEntailment(regime, follow_imports=False)).conforms  # not the object's to switch off
+        assert not validate(data_graph=importing(), shacl_graph=shapes, entailment=StarEntailment(regime, imports_loader=as_test_loader(_Loader(g2(IMPORTED))), follow_imports=True)).conforms
+        assert validate(data_graph=_followed(), shacl_graph=shapes, entailment=StarEntailment(regime)).conforms
+        assert validate(data_graph=_followed(), shacl_graph=shapes, entailment=StarEntailment(regime, follow_imports=False)).conforms  # not the object's to switch off
         flagged = _followed()
         flagged.follow_imports = False
-        assert not validate(flagged, shapes, entailment=StarEntailment(regime)).conforms  # the graph's own flag does
+        assert not validate(data_graph=flagged, shacl_graph=shapes, entailment=StarEntailment(regime)).conforms  # the graph's own flag does
 
 
 def test_follow_imports_with_an_unresolved_import_raises_an_import_error_with_or_without_a_regime():
@@ -410,12 +410,12 @@ def test_validation_reads_the_ont_graph_and_its_imports_as_data():
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Cat ; sh:property [ sh:path ex:tag ; sh:minCount 1 ] .")
     tagged = g2("ex:myCat ex:tag 'x' .")
     for regime in (None, ENTAILMENT.RDFS):
-        assert validate(cat(), shapes, entailment=StarEntailment(regime, ont_graph=tagged)).conforms  # a triple only the ontology holds satisfies it
-    assert not validate(cat(), shapes, entailment=ENTAILMENT.RDFS).conforms
+        assert validate(data_graph=cat(), shacl_graph=shapes, entailment=StarEntailment(regime, ont_graph=tagged)).conforms  # a triple only the ontology holds satisfies it
+    assert not validate(data_graph=cat(), shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms
     lib = g2("<http://example.org/lib> a owl:Ontology . ex:myCat ex:tag 'x' .")
     holder = g2("<http://example.org/ont> owl:imports <http://example.org/lib> .")
-    assert validate(cat(), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=as_test_loader(_Loader(lib)))).conforms
-    assert validate(cat(), shapes, entailment=StarEntailment(ont_graph=holder, imports_loader=as_test_loader(_Loader(lib)))).conforms
+    assert validate(data_graph=cat(), shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=holder, imports_loader=as_test_loader(_Loader(lib)))).conforms
+    assert validate(data_graph=cat(), shacl_graph=shapes, entailment=StarEntailment(ont_graph=holder, imports_loader=as_test_loader(_Loader(lib)))).conforms
 
 
 def test_target_nodes_and_target_shapes_see_ontology_nodes():
@@ -455,7 +455,7 @@ def test_one_object_serves_a_query_and_a_validation_and_graphs_with_and_without_
     ask = f"ASK {{ <{EX}ghost> a <{EX}Marker> }}"
     assert entail(data, ent).query(ask).askAnswer
     shapes = g2("ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert not validate(data, shapes, entailment=ent).conforms  # the same copy holds the ontology for both
+    assert not validate(data_graph=data, shacl_graph=shapes, entailment=ent).conforms  # the same copy holds the ontology for both
     assert entail(data, ent).query(ask).askAnswer
     plain, followed = importing(), _followed()
     imported = f"ASK {{ <{EX}myCat> <{EX}tag> 'x' }}"

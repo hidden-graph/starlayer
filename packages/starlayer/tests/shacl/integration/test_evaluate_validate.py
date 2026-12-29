@@ -16,9 +16,9 @@ from tests.support.terms import Namespace, lit, py
 EX = Namespace("http://example.org/")
 
 
-def evaluate(*args, **kwargs):
+def evaluate(data_graph, shacl_graph=None, **kwargs):
     """the result as an rdflib graph, so the comparisons below are on rdflib terms (the engine returns pyoxigraph terms)"""
-    return _evaluate(*args, **kwargs)
+    return _evaluate(data_graph=data_graph, shacl_graph=shacl_graph, **kwargs)
 
 PREFIXES = """
 @prefix ex: <http://example.org/> .
@@ -60,7 +60,7 @@ class TestGate:
 
     def test_non_conforming_node_contributes_nothing(self) -> None:
         data, shapes = _g(DATA), _g(SHAPES)
-        assert not validate(data, shapes).conforms
+        assert not validate(data_graph=data, shacl_graph=shapes).conforms
         result = evaluate(data, shapes, validate=True)
         assert _counts(result) == {EX.ok: 2}
         assert not set(result.triples((EX.bad, None, None)))
@@ -79,7 +79,7 @@ class TestGate:
     def test_every_node_conforms_gives_the_same_graph(self) -> None:
         data = _g('ex:a a ex:Person ; ex:name "A" ; ex:friend ex:x . ex:b a ex:Person ; ex:name "B" .')
         shapes = _g(SHAPES)
-        assert validate(data, shapes).conforms
+        assert validate(data_graph=data, shacl_graph=shapes).conforms
         assert set(evaluate(data, shapes, validate=True)) == set(evaluate(data, shapes))
 
     def test_not_a_target_contributes_nothing_in_either_mode(self) -> None:
@@ -125,7 +125,7 @@ class TestComputedValueDecidesConformance:
                 sh:values [ sparql:concat ( [ shnex:pathValues ex:first ] " " [ shnex:pathValues ex:last ] ) ] .
             """)
         data = _g('ex:a a ex:Person ; ex:first "Ada" ; ex:last "Lovelace" .')
-        assert validate(data, shapes).conforms
+        assert validate(data_graph=data, shacl_graph=shapes).conforms
         result = evaluate(data, shapes, validate=True)
         assert {py(o) for o in result.objects(EX.a, EX.fullName)} == {"Ada Lovelace"}
 
@@ -141,7 +141,7 @@ class TestComputedValueDecidesConformance:
             "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property "
             "[ sh:path ex:full ; sh:minCount 1 ; sh:values \"v\" ] .''', format='turtle')\n"
             "d = StarGraph(); d.parse(data=P + 'ex:a a ex:Person .', format='turtle')\n"
-            "print(len(evaluate(d, s, validate=True)))\n"
+            "print(len(evaluate(data_graph=d, shacl_graph=s, validate=True)))\n"
         )
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
         assert int(out.stdout.strip().splitlines()[-1]) == 1
@@ -171,5 +171,5 @@ class TestDeactivated:
 def test_data_graph_is_not_mutated(flag: bool) -> None:
     data = _g(DATA)
     before = set(data)
-    _evaluate(data, _g(SHAPES), validate=flag)
+    _evaluate(data_graph=data, shacl_graph=_g(SHAPES), validate=flag)
     assert set(data) == before

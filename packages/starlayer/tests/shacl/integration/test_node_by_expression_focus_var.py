@@ -13,7 +13,7 @@ SH1 = "ex:Sh1 a sh:NodeShape ; sh:nodeKind sh:Literal ."
 
 def _conforms(expr: str) -> bool:
     shapes = Graph().parse(data=P + f"ex:S a sh:NodeShape ; sh:targetNode ex:f ; sh:property [ sh:path ex:p ; sh:nodeByExpression {expr} ] . " + SH1, format="turtle")
-    return validate(Graph().parse(data=P + DATA, format="turtle"), shapes, meta_shacl=False).conforms
+    return validate(data_graph=Graph().parse(data=P + DATA, format="turtle"), shacl_graph=shapes, meta_shacl=False).conforms
 
 
 def test_the_value_node_is_the_focus_node_of_the_expression() -> None:

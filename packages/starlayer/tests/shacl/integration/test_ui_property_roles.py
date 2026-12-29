@@ -83,7 +83,7 @@ def test_a_role_from_another_namespace_works_and_a_string_is_an_iri():
 # ---- the shape of the annotation, checked by shacl_shacl_ui
 
 def _conforms(ttl: str) -> bool:
-    return validate(_g(ttl), starontology.get_ontology_graph("shacl_shacl_ui"), meta_shacl=False).conforms
+    return validate(data_graph=_g(ttl), shacl_graph=starontology.get_ontology_graph("shacl_shacl_ui"), meta_shacl=False).conforms
 
 
 @pytest.mark.parametrize(

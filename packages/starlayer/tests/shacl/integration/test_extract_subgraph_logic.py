@@ -41,8 +41,8 @@ def _shapes(constraint: str) -> StarGraph:
 
 def _fragment(constraint: str) -> set:
     shapes, data = _shapes(constraint), _graph(DATA)
-    assert validate(shapes, data).conforms
-    return {(s.value.rsplit("/", 1)[-1], p.value.rsplit("/", 1)[-1].rsplit("#", 1)[-1], o.value.rsplit("/", 1)[-1]) for s, p, o in extract_subgraph(data, shapes, shape=EX.S, focus_node=EX.a)}
+    assert validate(data_graph=shapes, shacl_graph=data).conforms
+    return {(s.value.rsplit("/", 1)[-1], p.value.rsplit("/", 1)[-1].rsplit("#", 1)[-1], o.value.rsplit("/", 1)[-1]) for s, p, o in extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.a)}
 
 
 def test_or_keeps_every_disjunct_that_holds() -> None:
@@ -57,8 +57,8 @@ def test_or_leaves_out_a_disjunct_that_fails() -> None:
 
 def test_or_gives_the_same_fragment_and_hash_in_either_order() -> None:
     shapes_a, shapes_b, data = _shapes(f"sh:or ( {BLACK} {REX} )"), _shapes(f"sh:or ( {REX} {BLACK} )"), _graph(DATA)
-    a = extract_subgraph(data, shapes_a, shape=EX.S, focus_node=EX.a)
-    b = extract_subgraph(data, shapes_b, shape=EX.S, focus_node=EX.a)
+    a = extract_subgraph(data_graph=data, shacl_graph=shapes_a, shape=EX.S, focus_node=EX.a)
+    b = extract_subgraph(data_graph=data, shacl_graph=shapes_b, shape=EX.S, focus_node=EX.a)
     assert set(a) == set(b) and rdfc10_hash(a) == rdfc10_hash(b)
 
 

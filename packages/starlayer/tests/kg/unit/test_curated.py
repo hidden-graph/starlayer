@@ -49,7 +49,7 @@ def _conforms(graph) -> bool:
     import starlayer.shacl
     from starlayer.graph import StarGraph as Graph
 
-    return starlayer.shacl.validate(graph, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
+    return starlayer.shacl.validate(data_graph=graph, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
 
 
 def test_the_capability_list_conforms_to_its_shapes():

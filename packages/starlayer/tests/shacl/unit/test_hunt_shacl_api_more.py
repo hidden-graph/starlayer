@@ -36,7 +36,7 @@ def test_meta_shacl_prefix_through_owl_imports():
         ox.NamedNode("http://ex/g"),
     )
     d = g("<http://ex/n> <http://lib/p> 1 .")
-    assert validate(d, sg, follow_imports=False, meta_shacl=True).conforms is False
+    assert validate(data_graph=d, shacl_graph=sg, follow_imports=False, meta_shacl=True).conforms is False
 
 
 def test_meta_shacl_prefix_from_shapes_graph_declare_without_sh_prefixes():
@@ -47,7 +47,7 @@ def test_meta_shacl_prefix_from_shapes_graph_declare_without_sh_prefixes():
         ox.NamedNode("http://ex/g"),
     )
     d = g("<http://ex/n> <http://ex/p> 1 .")
-    assert validate(d, sg, meta_shacl=True).conforms is False
+    assert validate(data_graph=d, shacl_graph=sg, meta_shacl=True).conforms is False
 
 
 # --- imports and the shapes graph's identity
@@ -57,14 +57,14 @@ def test_validate_without_shapes_graph_resolves_imports_with_loader():
     imported = "<http://e/imp> a owl:Ontology . ex:T a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:Literal ."
     data = g("ex:a ex:p 1 . <http://e/onto> a owl:Ontology ; owl:imports <http://e/imp> .")
     loader = lambda iri: g(imported)  # noqa: E731
-    assert validate(data, imports_loader=as_test_loader(loader)).conforms is False
-    assert validate(data, data, imports_loader=as_test_loader(loader)).conforms is False
+    assert validate(data_graph=data, imports_loader=as_test_loader(loader)).conforms is False
+    assert validate(data_graph=data, shacl_graph=data, imports_loader=as_test_loader(loader)).conforms is False
 
 
 def test_validate_without_shapes_graph_unresolved_import_raises():
     data = g("ex:a ex:p 1 . <http://e/onto> a owl:Ontology ; owl:imports <http://e/imp> .")
     with pytest.raises(ExecutionError) as caught:
-        validate(data)
+        validate(data_graph=data)
     assert caught.value.kind == "import"
 
 
@@ -76,7 +76,7 @@ def test_used_shapes_graph_kept_when_imports_resolved_with_loader():
     loader = lambda iri: g("<http://e/imp> a owl:Ontology . ex:T a sh:NodeShape ; sh:targetNode ex:a ; sh:minCount 1 .")  # noqa: E731
     data = g("ex:a ex:p 1 .")
     used = ox.NamedNode("http://www.w3.org/ns/shacl#usedShapesGraph")
-    r = validate(data, shapes, imports_loader=as_test_loader(loader))
+    r = validate(data_graph=data, shacl_graph=shapes, imports_loader=as_test_loader(loader))
     assert [o for _, _, o in r.report_graph.triples((None, used, None))] == [ox.NamedNode("http://e/shapesG")]
 
 
@@ -90,10 +90,10 @@ def test_a_data_graph_used_as_its_own_shapes_graph_follows_the_processors_follow
     from starlayer.shacl import StarShacl
 
     data = g(_SELF_SHAPED)
-    assert validate(data, follow_imports=False).conforms is True  # not followed: nothing read, nothing raised, no imported shape
+    assert validate(data_graph=data, follow_imports=False).conforms is True  # not followed: nothing read, nothing raised, no imported shape
     with pytest.raises(ExecutionError):
-        validate(data, follow_imports=True)  # followed by default, and no loader
-    assert validate(data, imports_loader=as_test_loader(lambda iri: g(_IMPORTED_SHAPE))).conforms is False
+        validate(data_graph=data, follow_imports=True)  # followed by default, and no loader
+    assert validate(data_graph=data, imports_loader=as_test_loader(lambda iri: g(_IMPORTED_SHAPE))).conforms is False
     processor = StarShacl(follow_imports=False)
     assert processor.validate(data).conforms is True
     processor.follow_imports = True
@@ -116,15 +116,15 @@ def test_a_data_graph_used_as_its_own_shapes_graph_is_independent_of_the_data_gr
     data = g(_SELF_SHAPED)
     data.imports_loader = as_test_loader(data_loader)  # its own loader (follow_imports is False): it does not stand in for the shapes' loader
     with pytest.raises(ExecutionError):
-        validate(data)
+        validate(data_graph=data)
     assert data_calls == []
-    assert validate(data, imports_loader=as_test_loader(shapes_loader)).conforms is False
+    assert validate(data_graph=data, imports_loader=as_test_loader(shapes_loader)).conforms is False
     assert len(shapes_calls) == 1 and data_calls == []
     following = g(_SELF_SHAPED)  # a data graph that follows its own imports does so with its own loader, whatever the shapes' setting says)
     following.follow_imports, following.imports_loader = True, as_test_loader(data_loader)
-    assert validate(following, follow_imports=False).conforms is True  # the shapes' imports are off; the data's own are followed as data (a shape is not a shape there)
+    assert validate(data_graph=following, follow_imports=False).conforms is True  # the shapes' imports are off; the data's own are followed as data (a shape is not a shape there)
     assert len(data_calls) == 1
-    assert validate(following, imports_loader=as_test_loader(shapes_loader)).conforms is False  # now the shapes' imports are read too, by the processor's loader
+    assert validate(data_graph=following, imports_loader=as_test_loader(shapes_loader)).conforms is False  # now the shapes' imports are read too, by the processor's loader
     assert len(shapes_calls) == 1 and len(data_calls) == 1  # each loader kept the document it fetched, and served it again
 
 
@@ -144,9 +144,9 @@ def test_apply_rules_meta_shacl_checks_sparql_text_like_validate():
 
     d = g("ex:a ex:p 1 .")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        validate(d, shapes(), meta_shacl=True)
+        validate(data_graph=d, shacl_graph=shapes(), meta_shacl=True)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        apply_shacl_rules(d, shapes(), meta_shacl=True)
+        apply_shacl_rules(data_graph=d, shacl_graph=shapes(), meta_shacl=True)
 
 
 _RULE = (
@@ -160,11 +160,11 @@ def test_apply_rules_runs_rules_of_imported_shapes():
 
     main = g("<http://e/main> a owl:Ontology ; owl:imports <http://e/lib> .")
     d = g("ex:n a ex:C .")
-    r = apply_shacl_rules(d, main, imports_loader=as_test_loader(lambda iri: g(_RULE)))
+    r = apply_shacl_rules(data_graph=d, shacl_graph=main, imports_loader=as_test_loader(lambda iri: g(_RULE)))
     assert len(r.inferred_graph) == 1
     # the rules-then-validate path reads the imported rules too: the shape's minCount holds only because the rule ran
-    assert validate(d, main, rules=True, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is True
-    assert validate(d, main, rules=False, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is False
+    assert validate(data_graph=d, shacl_graph=main, rules=True, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is True
+    assert validate(data_graph=d, shacl_graph=main, rules=False, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is False
 
 
 # --- extract_shapes_graph(include_referenced=True) copies every shape the members name
@@ -185,7 +185,7 @@ def test_extract_shapes_graph_copies_shape_named_in_node_expression():
       ex:Legacy a sh:NodeShape ; sh:property [ sh:path ex:legacy ; sh:hasValue true ] .""")
     data = g("ex:alice a ex:P ; ex:age 12 ; ex:legacy true . ex:dave a ex:P ; ex:age 12 ; ex:legacy false .")
     ext = StarShacl(shapes).extract_shapes_graph(ox.NamedNode("http://e/M"), include_referenced=True)
-    assert _focus_nodes(validate(data, shapes)) == _focus_nodes(validate(data, ext)) == ["<http://e/dave>"]
+    assert _focus_nodes(validate(data_graph=data, shacl_graph=shapes)) == _focus_nodes(validate(data_graph=data, shacl_graph=ext)) == ["<http://e/dave>"]
 
 
 def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
@@ -204,7 +204,7 @@ def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
       sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 5 ; sh:condition ex:W ] .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
     ext = StarShacl(shapes).extract_shapes_graph(m, include_referenced=True)
-    assert len(apply_shacl_rules(data, ext).inferred_graph) == len(apply_shacl_rules(data, shapes).inferred_graph) == 1
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=ext).inferred_graph) == len(apply_shacl_rules(data_graph=data, shacl_graph=shapes).inferred_graph) == 1
 
 
 # --- modules keep the reifier annotation of a sh:property link
@@ -218,10 +218,10 @@ def test_module_keeps_deactivation_annotation_on_property_link():
         sh:property [ sh:path ex:p ; sh:minCount 1 ] {| sh:deactivated true |} .""")
     d = g("ex:n a ex:C .")
     m = ox.NamedNode("http://e/M")
-    assert validate(d, sg).conforms is True
-    assert validate(d, sg, shapes_graph_resource=m).conforms is True
+    assert validate(data_graph=d, shacl_graph=sg).conforms is True
+    assert validate(data_graph=d, shacl_graph=sg, shapes_graph_resource=m).conforms is True
     ext = StarShacl(sg).extract_shapes_graph(m)
-    assert validate(d, ext).conforms is True
+    assert validate(data_graph=d, shacl_graph=ext).conforms is True
 
 
 def test_evaluate_ignores_property_shape_whose_link_is_deactivated():
@@ -231,10 +231,10 @@ def test_evaluate_ignores_property_shape_whose_link_is_deactivated():
         "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:property ex:PS {| sh:deactivated true |} .\n"
         "ex:PS sh:path ex:echo ; sh:values [ shnex:pathValues ex:friend ] ."
     )
-    out = evaluate(g("ex:alice ex:friend ex:bob ."), shapes)
+    out = evaluate(data_graph=g("ex:alice ex:friend ex:bob ."), shacl_graph=shapes)
     assert not list(out.triples((None, ox.NamedNode("http://e/echo"), None)))
     active = g("ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:property ex:PS .\nex:PS sh:path ex:echo ; sh:values [ shnex:pathValues ex:friend ] .")
-    assert list(evaluate(g("ex:alice ex:friend ex:bob ."), active).triples((None, ox.NamedNode("http://e/echo"), None)))
+    assert list(evaluate(data_graph=g("ex:alice ex:friend ex:bob ."), shacl_graph=active).triples((None, ox.NamedNode("http://e/echo"), None)))
 
 
 def test_close_shape_lets_parent_paths_through_a_shape_reused_as_node_and_or_member():
@@ -246,10 +246,10 @@ def test_close_shape_lets_parent_paths_through_a_shape_reused_as_node_and_or_mem
         sh:or ( ex:Leaf [ sh:property [ sh:path ex:b ; sh:minCount 1 ] ] ) .""")
     data = g("ex:n0 ex:a ex:n1 .")
     root, n0 = ox.NamedNode("http://e/Root"), ox.NamedNode("http://e/n0")
-    assert validate(data, shapes).conforms
-    fragment = extract_subgraph(data, shapes, shape=root, focus_node=n0)
+    assert validate(data_graph=data, shacl_graph=shapes).conforms
+    fragment = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=root, focus_node=n0)
     closed = StarShacl(shapes).close_shape(root)
-    assert validate(fragment, closed).conforms
+    assert validate(data_graph=fragment, shacl_graph=closed).conforms
 
 
 def _chain(n):
@@ -264,16 +264,16 @@ def test_deep_shape_chain_is_bounded_by_the_default_depth_not_the_interpreter():
     from tests.support.errors import raises_kind
 
     data = g("ex:a ex:p 1 .")
-    assert validate(data, _chain(300)).conforms is True  # under the default bound of 500
+    assert validate(data_graph=data, shacl_graph=_chain(300)).conforms is True  # under the default bound of 500
     with raises_kind("limit"):
-        validate(data, _chain(600))
+        validate(data_graph=data, shacl_graph=_chain(600))
 
 
 def test_used_configuration_records_the_entailment_regime():
     from starlayer.graph import ENTAILMENT
 
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI .")
-    r = validate(g("ex:a ex:p 1 ."), shapes, entailment=ENTAILMENT.RDFS, include_used_configuration=True)
+    r = validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, entailment=ENTAILMENT.RDFS, include_used_configuration=True)
     option = ox.NamedNode("urn:starlayer:shacl-engine:option:entailment")
     assert [o for _, _, o in r.report_graph.triples((None, option, None))] == [ENTAILMENT.RDFS]
 

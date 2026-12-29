@@ -37,7 +37,7 @@ def test_select_widgets_rejects_an_unknown_shape():
 def test_extract_subgraph_rejects_str_shape_and_focus_node():
     graph, _ = _schema()
     with pytest.raises(TypeError, match="shape"):
-        extract_subgraph(graph, graph, shape="http://example.org/S")
+        extract_subgraph(data_graph=graph, shacl_graph=graph, shape="http://example.org/S")
     with pytest.raises(TypeError, match="focus_node"):
-        extract_subgraph(graph, graph, focus_node="http://example.org/a")
-    assert len(extract_subgraph(graph, graph, shape=NamedNode("http://example.org/S"), focus_node=EX.a)) > 0
+        extract_subgraph(data_graph=graph, shacl_graph=graph, focus_node="http://example.org/a")
+    assert len(extract_subgraph(data_graph=graph, shacl_graph=graph, shape=NamedNode("http://example.org/S"), focus_node=EX.a)) > 0

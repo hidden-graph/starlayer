@@ -129,7 +129,7 @@ def _run(shapes: str, data: str):
     s, d = StarGraph(), StarGraph()
     s.parse(data=_HEADER + shapes, format="turtle")
     d.parse(data=_HEADER + data, format="turtle")
-    return validate(d, s)
+    return validate(data_graph=d, shacl_graph=s)
 
 
 def _messages(result) -> list[str]:

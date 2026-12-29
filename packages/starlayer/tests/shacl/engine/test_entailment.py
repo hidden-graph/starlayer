@@ -56,7 +56,7 @@ def _both(data_ttl, shapes_ttl, *, entailment=None, ont_ttl=None, declare=None):
     if declare is not None:
         shapes_old.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
         shapes_new.add((EX.EmployeeShape, Namespace("http://www.w3.org/ns/shacl#").entailment, declare))
-    old = old_validate(_g(data_ttl), shapes_old, meta_shacl=False, entailment=StarEntailment(entailment, ont_graph=_g(ont_ttl) if ont_ttl else None))
+    old = old_validate(data_graph=_g(data_ttl), shacl_graph=shapes_old, meta_shacl=False, entailment=StarEntailment(entailment, ont_graph=_g(ont_ttl) if ont_ttl else None))
     data = _g(data_ttl)
     before = set(data)
     view = resolve_data_view(data, shapes_new, entailment=StarEntailment(entailment, ont_graph=_g(ont_ttl) if ont_ttl else None))

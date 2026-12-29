@@ -331,7 +331,7 @@ def validate_library() -> list[str]:
     library = _library()
     problems: list[str] = []
     shapes = Graph().parse(str(_HERE / "query-library-shapes.ttl"), format="turtle")
-    report = starlayer.shacl.validate(library, shacl_graph=shapes)
+    report = starlayer.shacl.validate(data_graph=library, shacl_graph=shapes)
     if not report.conforms:
         problems.append(f"library does not conform to query-library-shapes.ttl:\n{report.report_text}")
     for node in library.subjects(RDF.type, _slkg("NamedQuery")):

@@ -94,7 +94,7 @@ def _batch():
 
 def test_module_validate_each_builds_one_plan(plan_builds) -> None:
     shapes = g(SHAPES)
-    out = validate_each(dataset_of(_batch()), shapes)
+    out = validate_each(dataset=dataset_of(_batch()), shacl_graph=shapes)
     assert [out[name_of(i)].conforms for i in range(3)] == [False, True, False]
     assert len(plan_builds) == 1
 
@@ -109,7 +109,7 @@ def test_schema_validate_each_builds_one_plan(plan_builds) -> None:
 def test_plain_rdflib_shapes_graph_is_shared_too(plan_builds) -> None:
     shapes = Graph()
     shapes.parse(data=PFX + SHAPES, format="turtle")
-    validate_each(dataset_of(_batch()), shapes)
+    validate_each(dataset=dataset_of(_batch()), shacl_graph=shapes)
     assert len(plan_builds) == 1
 
 
@@ -117,6 +117,6 @@ def test_separate_validate_calls_still_build_their_own_plan(plan_builds) -> None
     shapes = g(SHAPES)
     from starlayer.shacl import validate
 
-    validate(g("ex:a a ex:T ."), shapes)
-    validate(g("ex:a a ex:T ."), shapes)
+    validate(data_graph=g("ex:a a ex:T ."), shacl_graph=shapes)
+    validate(data_graph=g("ex:a a ex:T ."), shacl_graph=shapes)
     assert len(plan_builds) == 2

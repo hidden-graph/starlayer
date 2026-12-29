@@ -95,13 +95,13 @@ def entries(graph) -> dict:
 def test_a_sparql_owl_query_then_shacl_builds_one_copy(closures):
     d, s = data(), shapes()
     assert len(list(entail(d, OWL_RL).query(QUERY))) == 2
-    assert violations(validate(d, s, entailment=OWL_RL)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
 def test_shacl_then_a_sparql_owl_query_builds_one_copy(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, entailment=OWL_RL)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 2
     assert len(list(entail(d, OWL_RL).query(QUERY))) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
@@ -110,8 +110,8 @@ def test_sh_entailment_in_the_shapes_graph_is_the_same_entry_as_the_same_regime_
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
     mine = StarEntailment(OWL_RL)
-    validate(d, declared, entailment=mine)
-    validate(d, shapes(), entailment=mine)
+    validate(data_graph=d, shacl_graph=declared, entailment=mine)
+    validate(data_graph=d, shacl_graph=shapes(), entailment=mine)
     list(entail(d, mine).query(QUERY))
     assert len(closures) == 1 and len(entries(d)) == 1
 
@@ -121,23 +121,23 @@ def test_sh_entailment_adds_its_regime_for_the_run_and_never_changes_the_object(
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
     mine = StarEntailment(ENTAILMENT.RDFS)
     before = (mine.to_dict(), mine.regimes)
-    assert violations(validate(d, declared, entailment=mine)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=declared, entailment=mine)) == 2
     assert (mine.to_dict(), mine.regimes) == before and mine.regimes == StarEntailment(ENTAILMENT.RDFS).regimes
     assert not hasattr(mine, "extra") and mine.copy().regimes == mine.regimes
     # the closure of the extended regime set is held by the user's object under its own key, so a second run finds it
     assert len(closures) == 1 and len(entries(d)) == 1
-    validate(d, declared, entailment=mine)
+    validate(data_graph=d, shacl_graph=declared, entailment=mine)
     assert len(closures) == 1
     # and the object itself, used without the shapes graph's regime, makes the copy of its own regime set beside it
-    validate(d, shapes(), entailment=mine)
+    validate(data_graph=d, shacl_graph=shapes(), entailment=mine)
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
 def test_sh_entailment_with_no_object_uses_the_shared_default_of_no_regime(closures):
     d = data()
     declared = g(SHAPES[len(PFX):] + f" ex:S2 sh:entailment <{OWL_RL.value}> .")
-    assert violations(validate(d, declared)) == 2
-    assert violations(validate(d, declared)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=declared)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=declared)) == 2
     assert len(closures) == 1
     assert star_entailment.resolve(None).regimes == frozenset()  # the default object was not given the shapes graph's regime
 
@@ -146,13 +146,13 @@ def test_rdfs_is_the_rewrite_in_sparql_and_a_copy_in_shacl(closures):
     d, s = data(), shapes()
     assert len(list(entail(d, ENTAILMENT.RDFS).query(QUERY))) == 2
     assert closures == [] and not entries(d)  # the rewrite: no copy, no closure
-    assert violations(validate(d, s, entailment=ENTAILMENT.RDFS)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)) == 2
     assert len(closures) == 1 and len(entries(d)) == 1
 
 
 def test_a_sparql_rdfs_query_after_a_shacl_rdfs_validation_neither_builds_nor_reads_a_copy(closures, monkeypatch):
     d, s = data(), shapes()
-    assert violations(validate(d, s, entailment=ENTAILMENT.RDFS)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)) == 2
     assert len(closures) == 1
     def forbidden(*a, **kw):
         raise AssertionError("SPARQL RDFS must use the rewrite, not the shared copy")
@@ -164,9 +164,9 @@ def test_a_sparql_rdfs_query_after_a_shacl_rdfs_validation_neither_builds_nor_re
 
 def test_a_larger_regime_is_never_used_for_a_smaller_one(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment=[ENTAILMENT.RDFS, OWL_RL])
-    validate(d, s, entailment=OWL_RL)
-    validate(d, s, entailment=ENTAILMENT.RDFS)
+    validate(data_graph=d, shacl_graph=s, entailment=[ENTAILMENT.RDFS, OWL_RL])
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 3 and len(entries(d)) == 3
 
 
@@ -174,19 +174,19 @@ def test_a_larger_regime_is_never_used_for_a_smaller_one(closures):
 def test_the_stamp_does_not_move_across_validations_and_queries():
     d, s = data(), shapes()
     stamp = union.version_of(d.store).stamp()
-    validate(d, s, entailment=OWL_RL)
-    validate(d, s, entailment=ENTAILMENT.RDFS)
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     list(entail(d, OWL_RL).query(QUERY))
     assert union.version_of(d.store).stamp() == stamp
 
 
 def test_a_write_invalidates_both_routes(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
     list(entail(d, OWL_RL).query(QUERY))
     assert len(closures) == 1
     d.add((N(EX + "c"), RDF_TYPE, N(EX + "Employee")))
-    assert violations(validate(d, s, entailment=OWL_RL)) == 3
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 3
     assert len(closures) == 2
     assert len(list(entail(d, OWL_RL).query(QUERY))) == 3  # the copy SHACL made after the write
     assert len(closures) == 2
@@ -194,25 +194,25 @@ def test_a_write_invalidates_both_routes(closures):
 
 def test_a_raw_store_write_is_seen_after_touch_only(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
     d.store.add(ox.Quad(N(EX + "c"), RDF_TYPE, N(EX + "Employee"), ox.DefaultGraph()))
-    assert violations(validate(d, s, entailment=OWL_RL)) == 2 and len(closures) == 1  # not noticed
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 2 and len(closures) == 1  # not noticed
     union.touch(d.store)
-    assert violations(validate(d, s, entailment=OWL_RL)) == 3 and len(closures) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 3 and len(closures) == 2
 
 
 def test_inplace_write_back_invalidates(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment=ENTAILMENT.RDFS, inplace=True)
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS, inplace=True)
     assert (N(EX + "a"), RDF_TYPE, N(EX + "Person")) in d  # written to the data: the write count moved
-    validate(d, s, entailment=ENTAILMENT.RDFS)
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 2
 
 
 def test_the_report_graph_does_not_invalidate(closures):
     d, s = data(), shapes()
     for _ in range(3):
-        validate(d, s, entailment=ENTAILMENT.RDFS)
+        validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     assert len(closures) == 1
 
 
@@ -231,17 +231,17 @@ def test_alternating_regimes_compute_each_closure_once(closures):
 
 def test_clear_cache_clears_what_shacl_used(closures):
     d, s = data(), shapes()
-    validate(d, s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
     d.clear_cache()
     assert not entries(d)
-    validate(d, s, entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)
     assert len(closures) == 2
 
 
 def test_clear_cache_clears_it_for_every_wrapper_of_the_store(closures):
     d = data()
     other = StarGraph(d.as_store())
-    validate(d, shapes(), entailment=OWL_RL)
+    validate(data_graph=d, shacl_graph=shapes(), entailment=OWL_RL)
     other.clear_cache()
     assert not entries(d)
 
@@ -267,7 +267,7 @@ def test_recompute_is_a_type_error_on_the_processor_and_the_functions():
     with pytest.raises(TypeError):
         StarShacl(shapes()).validate(data(), recompute="auto")
     with pytest.raises(TypeError):
-        validate(data(), shapes(), recompute="auto")
+        validate(data_graph=data(), shacl_graph=shapes(), recompute="auto")
 
 
 
@@ -278,13 +278,13 @@ def test_the_ontology_graph_is_part_of_the_key_and_a_change_to_it_invalidates(cl
     ont = g("ex:Person rdfs:subClassOf ex:Agent .")
     shape_agent = g("ex:SA a sh:NodeShape ; sh:targetClass ex:Agent ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     with_ont, without = StarEntailment(OWL_RL, ont_graph=ont), StarEntailment(OWL_RL)
-    assert violations(validate(d, shape_agent, entailment=with_ont)) == 2
-    assert violations(validate(d, shape_agent, entailment=without)) == 0
+    assert violations(validate(data_graph=d, shacl_graph=shape_agent, entailment=with_ont)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=shape_agent, entailment=without)) == 0
     assert len(closures) == 2
-    validate(d, shape_agent, entailment=with_ont)
+    validate(data_graph=d, shacl_graph=shape_agent, entailment=with_ont)
     assert len(closures) == 2
     ont.add((N(EX + "Agent"), SUBCLASS, N(EX + "Thing")))
-    validate(d, shape_agent, entailment=with_ont)
+    validate(data_graph=d, shacl_graph=shape_agent, entailment=with_ont)
     assert len(closures) == 3
     list(entail(d, without).query(QUERY))  # the object that has no ontology graph keeps its copy for SPARQL too
     assert len(closures) == 3
@@ -296,14 +296,14 @@ def test_a_dataset_that_is_not_a_union_is_wrapped_anew_per_call_and_still_hits(c
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
     s = shapes()
     for _ in range(3):
-        assert violations(validate(ds, s, entailment=OWL_RL)) == 1
+        assert violations(validate(data_graph=ds, shacl_graph=s, entailment=OWL_RL)) == 1
     assert len(closures) == 1
 
 
 def test_a_dataset_union_copy_is_the_one_sparql_uses(closures):
     ds = StarDataset(default_union=True)
     ds.parse(data=PFX + "ex:Employee rdfs:subClassOf ex:Person . ex:a a ex:Employee .", format="turtle")
-    assert violations(validate(ds, shapes(), entailment=OWL_RL)) == 1
+    assert violations(validate(data_graph=ds, shacl_graph=shapes(), entailment=OWL_RL)) == 1
     n = len(closures)
     assert len(list(entail(ds, OWL_RL).query(QUERY))) == 1
     assert len(closures) == n
@@ -323,11 +323,11 @@ def test_rules_do_not_write_into_the_cached_copy(closures):
     d = data()
     s = StarGraph()
     s.parse(data=RULES, format="turtle")
-    validate(d, s, entailment=ENTAILMENT.RDFS)  # make the entry
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)  # make the entry
     (entry,) = entries(d).values()
     before = len(entry.copy)
-    first = apply_shacl_rules(d, s, entailment=ENTAILMENT.RDFS)
-    second = apply_shacl_rules(d, s, entailment=ENTAILMENT.RDFS)
+    first = apply_shacl_rules(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
+    second = apply_shacl_rules(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     assert len(first.inferred_graph) == len(second.inferred_graph) > 0  # the second sees no leakage of the first
     assert len(entry.copy) == before
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))
@@ -338,7 +338,7 @@ def test_validate_with_rules_leaves_the_cached_copy_alone(closures):
     d = data()
     s = StarGraph()
     s.parse(data=RULES, format="turtle")
-    report = validate(d, s, entailment=ENTAILMENT.RDFS, rules=True)
+    report = validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS, rules=True)
     assert report.conforms
     (entry,) = entries(d).values()
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))
@@ -349,38 +349,38 @@ def test_validate_with_rules_leaves_the_cached_copy_alone(closures):
 def test_engine_and_timeout_are_ignored_for_other_regimes():
     d, s = data(), shapes()
     for regime in (ENTAILMENT.RDFS, OWL_RL):
-        expected = validate(d, s, entailment=regime).conforms
-        assert validate(d, s, entailment=StarEntailment(regime, engine="rustdl")).conforms == expected
-        assert validate(d, s, entailment=StarEntailment(regime, timeout=5)).conforms == expected
-    expected = validate(d, s, entailment=OWL_RL).conforms
+        expected = validate(data_graph=d, shacl_graph=s, entailment=regime).conforms
+        assert validate(data_graph=d, shacl_graph=s, entailment=StarEntailment(regime, engine="rustdl")).conforms == expected
+        assert validate(data_graph=d, shacl_graph=s, entailment=StarEntailment(regime, timeout=5)).conforms == expected
+    expected = validate(data_graph=d, shacl_graph=s, entailment=OWL_RL).conforms
     assert StarShacl(s, entailment=StarEntailment(OWL_RL, timeout=5)).validate(d).conforms == expected
 
 
 def test_an_unknown_engine_is_a_value_error_for_owl_direct():
     with pytest.raises(ValueError, match="engine"):
-        validate(data(), shapes(), entailment=StarEntailment(DIRECT, engine="pellet"))
+        validate(data_graph=data(), shacl_graph=shapes(), entailment=StarEntailment(DIRECT, engine="pellet"))
 
 
 @direct_needs
 def test_owl_direct_through_shacl_and_the_copy_is_shared_with_sparql(closures):
     d, s = data(), shapes()
-    assert violations(validate(d, s, entailment=DIRECT)) == 2
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=DIRECT)) == 2
     assert len(list(entail(d, DIRECT).query(QUERY))) == 2
     assert len(closures) == 1
-    assert violations(validate(d, s, entailment=DIRECT)) == 2 and len(closures) == 1
+    assert violations(validate(data_graph=d, shacl_graph=s, entailment=DIRECT)) == 2 and len(closures) == 1
 
 
 @direct_needs
 def test_a_declared_owl_direct_in_the_shapes_graph_is_supported():
     """It used to pass ``declared_regimes`` and fail later in ``normalise_regimes``."""
     declared = g(SHAPES[len(PFX):] + f" ex:Decl sh:entailment <{DIRECT.value}> .")
-    assert violations(validate(data(), declared)) == 2
+    assert violations(validate(data_graph=data(), shacl_graph=declared)) == 2
 
 
 @direct_needs
 def test_owl_direct_timeout_propagates():
     with raises_kind("timeout"):
-        validate(data(), shapes(), entailment=StarEntailment(DIRECT, timeout=0.001))
+        validate(data_graph=data(), shacl_graph=shapes(), entailment=StarEntailment(DIRECT, timeout=0.001))
 
 
 @direct_needs
@@ -388,7 +388,7 @@ def test_owl_direct_inconsistency_propagates():
     bad = g("ex:x a ex:A , ex:B .")
     bad.parse(data="@prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix ex: <http://example.org/> . ex:A owl:disjointWith ex:B .", format="turtle")
     with raises_kind("inconsistent"):
-        validate(bad, shapes(), entailment=DIRECT)
+        validate(data_graph=bad, shacl_graph=shapes(), entailment=DIRECT)
 
 
 @direct_needs
@@ -396,9 +396,9 @@ def test_owl_direct_inconsistency_propagates():
 def test_each_owl_direct_engine_has_its_own_entry(closures):
     d, s = data(), shapes()
     hermit, rust = StarEntailment(DIRECT, engine="hermit"), StarEntailment(DIRECT, engine="rustdl")
-    validate(d, s, entailment=hermit)
-    validate(d, s, entailment=rust)
-    validate(d, s, entailment=hermit)
+    validate(data_graph=d, shacl_graph=s, entailment=hermit)
+    validate(data_graph=d, shacl_graph=s, entailment=rust)
+    validate(data_graph=d, shacl_graph=s, entailment=hermit)
     assert len(closures) == 2 and len(entries(d)) == 2
 
 
@@ -407,5 +407,5 @@ def test_an_object_holds_at_most_the_limit_of_copies_per_store(monkeypatch):
     d = data()
     mine = StarEntailment(ENTAILMENT.RDF)
     for extra in (ENTAILMENT.RDFS, OWL_RL, [ENTAILMENT.RDFS, OWL_RL]):
-        validate(d, shapes(), entailment=mine.with_extra_regimes(extra))
+        validate(data_graph=d, shacl_graph=shapes(), entailment=mine.with_extra_regimes(extra))
     assert len(entries(d)) == 2

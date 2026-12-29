@@ -559,7 +559,7 @@ class TestShapesGraphIsNotModified:
 
         data, shapes = self._graphs()
         before = set(shapes)
-        evaluate(data, shapes)
+        evaluate(data_graph=data, shacl_graph=shapes)
         assert set(shapes) == before
 
     def test_the_data_graph_as_its_own_shapes_graph_is_left_alone_too(self):
@@ -688,7 +688,7 @@ class TestRestrictToFocusNodesAndProperties:
         from starlayer.shacl import evaluate
 
         data, shapes = self._graphs()
-        result = evaluate(data, shapes, focus_nodes=[EX.c], properties=[EX.label])
+        result = evaluate(data_graph=data, shacl_graph=shapes, focus_nodes=[EX.c], properties=[EX.label])
         assert set(result) == {(EX.c, EX.label, lit("Cy Ox"))}
 
     def test_a_restricted_result_is_a_subset_of_the_full_one(self):

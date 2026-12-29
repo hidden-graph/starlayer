@@ -36,7 +36,7 @@ outside this subpackage entirely.
 `starontology.manchester` is the exception: real logic for the `manch:` vocabulary (parse, serialize, validate and edit), since
 validating or editing a vocabulary against its own structure is an ontology-management concern in its own right. Every other
 vocabulary is data only: a SKOS graph, for example, is validated with
-``validate(data, shacl_graph=get_ontology_graph("skos_shacl"), allow_infos=True)``. See the submodule's own docstring for its
+``validate(data_graph=data, shacl_graph=get_ontology_graph("skos_shacl"), allow_infos=True)``. See the submodule's own docstring for its
 circular-import discipline.
 
 **What the loaders return.** ``get_ontology_graph(name)`` and ``get_conformance_profiles()`` return a fresh `StarGraph` (pyoxigraph

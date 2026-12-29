@@ -48,7 +48,7 @@ def test_ill_formed_parameter_value_is_a_compile_error(parameter, given, word) -
 def test_module_function_raises_per_call() -> None:
     data = graph("ex:a ex:score 80 .")
     with pytest.raises(ShapeError) as raised:
-        validate(data, shapes("sh:datatype xsd:integer", 'ex:p "abc"'))
+        validate(data_graph=data, shacl_graph=shapes("sh:datatype xsd:integer", 'ex:p "abc"'))
     assert raised.value.kind == "compile"
 
 
@@ -56,7 +56,7 @@ def test_well_formed_values_still_validate() -> None:
     data = graph("ex:a ex:score 80 .")
     g = shapes("sh:datatype xsd:integer", "ex:p 1", optional_second=True)  # ex:other is optional and missing (two values of ex:p would be ill-formed, issue 174)
     assert StarShacl(source=g, meta_shacl=False).validate(data_graph=data).conforms is True
-    assert validate(data, g).conforms is True
+    assert validate(data_graph=data, shacl_graph=g).conforms is True
 
 
 def test_node_expression_value_is_not_refused_at_compile() -> None:

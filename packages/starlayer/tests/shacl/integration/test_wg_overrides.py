@@ -61,7 +61,7 @@ FIXED_UPSTREAM = {
 def _conforms(shapes_ttl: str, meta: Graph) -> bool:
     shapes = Graph()
     shapes.parse(data=_PREFIXES + shapes_ttl, format="turtle")
-    return validate(shapes, meta, follow_imports=False).conforms
+    return validate(data_graph=shapes, shacl_graph=meta, follow_imports=False).conforms
 
 
 @pytest.fixture(scope="module")

@@ -24,7 +24,7 @@ def _validate(data_ttl: str, **kwargs):
     data.parse(data=data_ttl, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=_SHAPES, format="turtle")
-    return validate(data, shapes, **kwargs)
+    return validate(data_graph=data, shacl_graph=shapes, **kwargs)
 
 
 def test_with_no_graph_identities_there_is_no_provenance_block():
@@ -76,7 +76,7 @@ def _validate_with_severity(severity: str, **kwargs):
     data.parse(data=_NOT_CONFORMING, format="turtle")
     shapes = StarGraph()
     shapes.parse(data=_SEVERITY_SHAPES.format(severity=severity), format="turtle")
-    return validate(data, shapes, **kwargs)
+    return validate(data_graph=data, shacl_graph=shapes, **kwargs)
 
 
 @pytest.mark.parametrize("severity", ["sh:Debug", "sh:Trace"])

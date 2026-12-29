@@ -40,9 +40,9 @@ ex:S a sh:NodeShape ; sh:targetNode ex:a ;
 
 def _fragment(shapes: str, data: str = DATA):
     shapes_g, data_g = _g(shapes), _g(data)
-    assert validate(data_g, shapes_g, meta_shacl=False).conforms
-    fragment = extract_subgraph(data_g, shapes_g)
-    assert validate(fragment, shapes_g, meta_shacl=False).conforms
+    assert validate(data_graph=data_g, shacl_graph=shapes_g, meta_shacl=False).conforms
+    fragment = extract_subgraph(data_graph=data_g, shacl_graph=shapes_g)
+    assert validate(data_graph=fragment, shacl_graph=shapes_g, meta_shacl=False).conforms
     return fragment
 
 

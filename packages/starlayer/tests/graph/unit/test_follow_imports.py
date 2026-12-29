@@ -95,7 +95,7 @@ def test_nothing_is_loaded_until_the_first_use_and_then_once():
     assert g.query(ASK_GHOST).askAnswer
     assert loader.calls == ["lib"]
     g.query(ASK_FEATURE)
-    validate(g, turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Marker ."))
+    validate(data_graph=g, shacl_graph=turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Marker ."))
     assert loader.calls == ["lib"]
 
 
@@ -112,7 +112,7 @@ def test_with_follow_imports_false_no_import_is_loaded_even_with_a_regime(regime
     g = turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", imports_loader=as_test_loader(boom if loader == "raises" else None))
     assert not entail(g, regime).query(ASK_GHOST).askAnswer
     shapes = turtle("ex:S a sh:NodeShape ; sh:targetClass ex:Mammal .")
-    assert validate(g, shapes, entailment=regime).conforms
+    assert validate(data_graph=g, shacl_graph=shapes, entailment=regime).conforms
     assert len(entail(g, regime or ENTAILMENT.RDFS).infer(mode="delta")) >= 0
     assert StarRules("RULE { ?x a <http://example.org/Seen> } WHERE { ?x a <http://example.org/Mammal> }", entailment=regime).apply_srl_rules(data_graph=g) is not None
     assert calls == []
@@ -137,8 +137,8 @@ SHAPES = (
 
 def test_validate_reads_the_imports():
     shapes = turtle(SHAPES)
-    assert not validate(following(), shapes).conforms  # ghost, imported, has no ex:name
-    assert validate(turtle("ex:myCat a ex:Mammal ."), shapes).conforms
+    assert not validate(data_graph=following(), shacl_graph=shapes).conforms  # ghost, imported, has no ex:name
+    assert validate(data_graph=turtle("ex:myCat a ex:Mammal ."), shacl_graph=shapes).conforms
 
 
 def test_validate_each_reads_the_imports():
@@ -148,7 +148,7 @@ def test_validate_each_reads_the_imports():
     ds = StarDataset(follow_imports=True, imports_loader=as_test_loader(lib_loader()))
     ds.graph(n("g1")).parse(data=PFX + f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", format="turtle")
     ds.graph(n("g2")).parse(data=PFX + "ex:myDog a ex:Mammal .", format="turtle")
-    reports = validate_each(ds, shapes)
+    reports = validate_each(dataset=ds, shacl_graph=shapes)
     assert not reports[n("g1")].conforms and reports[n("g2")].conforms  # the import declared in g1 is read for g1 only
 
 
@@ -162,17 +162,17 @@ def test_target_nodes_and_target_shapes_read_the_imports():
 def test_evaluate_reads_the_imports():
     shapes = turtle(SHAPES)
     feature = (n("myCat"), n("feature"), n("Hair"))
-    assert feature in set(evaluate(following(), shapes).triples((None, None, None)))
-    assert feature not in set(evaluate(turtle("ex:myCat a ex:Mammal ."), shapes).triples((None, None, None)))
+    assert feature in set(evaluate(data_graph=following(), shacl_graph=shapes).triples((None, None, None)))
+    assert feature not in set(evaluate(data_graph=turtle("ex:myCat a ex:Mammal ."), shacl_graph=shapes).triples((None, None, None)))
 
 
 def test_extract_subgraph_reads_the_imports_but_returns_only_the_graphs_own_triples():
     shapes = turtle("ex:E a sh:NodeShape ; sh:targetClass ex:Other ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     named = (n("myCat"), n("name"), ox.Literal("c"))
     text = "ex:myCat a ex:Mammal ; ex:name 'c' ."
-    found = set(extract_subgraph(following(text), shapes).triples((None, None, None)))
+    found = set(extract_subgraph(data_graph=following(text), shacl_graph=shapes).triples((None, None, None)))
     assert named in found and (n("myCat"), RDF_TYPE, n("Other")) not in found  # the imported type made myCat a target; it is not part of the answer
-    assert named not in set(extract_subgraph(turtle(text), shapes).triples((None, None, None)))
+    assert named not in set(extract_subgraph(data_graph=turtle(text), shacl_graph=shapes).triples((None, None, None)))
 
 
 def test_build_form_reads_the_imports():

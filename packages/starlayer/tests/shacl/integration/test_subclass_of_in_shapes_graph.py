@@ -74,14 +74,14 @@ def snapshot(graph: StarGraph) -> frozenset:
 def test_default_ignores_shapes_graph_subclass_triples(feature: str) -> None:
     shapes, data = build(feature)
     # sh:class and sh:rootClass fail without the triple; the targets find nothing and so conform
-    assert validate(data, shapes).conforms is (not conforms_when_subclass_visible(feature))
-    assert validate(data, shapes, subclass_of_in_shapes_graph=False).conforms is (not conforms_when_subclass_visible(feature))
+    assert validate(data_graph=data, shacl_graph=shapes).conforms is (not conforms_when_subclass_visible(feature))
+    assert validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=False).conforms is (not conforms_when_subclass_visible(feature))
 
 
 @pytest.mark.parametrize("feature", FEATURES)
 def test_option_reads_subclass_of_from_the_shapes_graph(feature: str) -> None:
     shapes, data = build(feature)
-    assert validate(data, shapes, subclass_of_in_shapes_graph=True).conforms is conforms_when_subclass_visible(feature)
+    assert validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).conforms is conforms_when_subclass_visible(feature)
 
 
 @pytest.mark.parametrize("feature", FEATURES)
@@ -117,7 +117,7 @@ def test_rdf_type_triples_in_the_shapes_graph_are_not_used(feature: str) -> None
     shapes_ttl, data_ttl, _ = CASES[feature]
     shapes = g(shapes_ttl + TYPE + SUBCLASS)
     data = g(data_ttl + SUBCLASS)
-    result = validate(data, shapes, subclass_of_in_shapes_graph=True)
+    result = validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True)
     if feature in ("sh:targetClass", "implicit class target"):
         assert result.conforms is True  # no instance in the data graph: nothing is targeted
     elif feature == "sh:class":
@@ -129,15 +129,15 @@ def test_rdf_type_triples_in_the_shapes_graph_are_not_used(feature: str) -> None
 def test_rdf_type_in_shapes_graph_only_does_not_make_an_instance() -> None:
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:owner ; sh:property [ sh:path ex:pet ; sh:class ex:Animal ] . ex:rex a ex:Dog . " + SUBCLASS)
     data = g("ex:owner ex:pet ex:rex .")
-    assert validate(data, shapes, subclass_of_in_shapes_graph=True).conforms is False
+    assert validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).conforms is False
 
 
 @pytest.mark.parametrize("feature", FEATURES)
 def test_callers_graphs_are_unchanged(feature: str) -> None:
     shapes, data = build(feature)
     before = snapshot(shapes), snapshot(data)
-    validate(data, shapes, subclass_of_in_shapes_graph=True)
-    validate(data, shapes, subclass_of_in_shapes_graph=True, entailment=ENTAILMENT.RDFS)
+    validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True)
+    validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True, entailment=ENTAILMENT.RDFS)
     assert (snapshot(shapes), snapshot(data)) == before
 
 
@@ -146,22 +146,22 @@ def test_callers_graphs_are_unchanged(feature: str) -> None:
 def test_subclass_triple_in_the_data_graph_gives_the_same_result_either_way(feature: str, where: str) -> None:
     shapes, data = build(feature, subclass_in=where)
     visible = conforms_when_subclass_visible(feature)
-    assert validate(data, shapes).conforms is visible
-    assert validate(data, shapes, subclass_of_in_shapes_graph=True).conforms is visible
+    assert validate(data_graph=data, shacl_graph=shapes).conforms is visible
+    assert validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).conforms is visible
 
 
 @pytest.mark.parametrize("feature", FEATURES)
 def test_with_rdfs_entailment(feature: str) -> None:
     shapes, data = build(feature)
     visible = conforms_when_subclass_visible(feature)
-    assert validate(data, shapes, entailment=ENTAILMENT.RDFS).conforms is not visible  # entailment reads the data graph only
-    assert validate(data, shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is visible
+    assert validate(data_graph=data, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms is not visible  # entailment reads the data graph only
+    assert validate(data_graph=data, shacl_graph=shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is visible
 
 
 def test_with_rdfs_entailment_and_the_subclass_triple_in_both_graphs() -> None:
     shapes, data = build("sh:class", subclass_in="both")
-    assert validate(data, shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is True
-    assert validate(data, shapes, entailment=ENTAILMENT.RDFS).conforms is True
+    assert validate(data_graph=data, shacl_graph=shapes, entailment=ENTAILMENT.RDFS, subclass_of_in_shapes_graph=True).conforms is True
+    assert validate(data_graph=data, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms is True
 
 
 def test_a_chain_split_between_the_graphs() -> None:
@@ -170,8 +170,8 @@ def test_a_chain_split_between_the_graphs() -> None:
         "ex:S a sh:NodeShape ; sh:targetNode ex:owner ; sh:property [ sh:path ex:pet ; sh:class ex:Animal ] . " + SUBCLASS
     )
     data = g("ex:owner ex:pet ex:rex . ex:rex a ex:Puppy . ex:Puppy rdfs:subClassOf ex:Dog .")
-    assert validate(data, shapes).conforms is False
-    assert validate(data, shapes, subclass_of_in_shapes_graph=True).conforms is True
+    assert validate(data_graph=data, shacl_graph=shapes).conforms is False
+    assert validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).conforms is True
 
 
 def test_with_an_ontology_graph_that_has_the_subclass_triple() -> None:
@@ -217,8 +217,8 @@ RULE_SHAPES = (
 
 def test_apply_rules_honours_the_option_for_class_targets() -> None:
     shapes, data = g(RULE_SHAPES + SUBCLASS), g(TYPE)
-    assert len(apply_shacl_rules(data, shapes).inferred_graph) == 0
-    assert len(apply_shacl_rules(data, shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes).inferred_graph) == 0
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
     p = StarShacl(shapes, subclass_of_in_shapes_graph=True)
     assert len(p.apply_shacl_rules(data).inferred_graph) == 1
     p.subclass_of_in_shapes_graph = False
@@ -228,15 +228,15 @@ def test_apply_rules_honours_the_option_for_class_targets() -> None:
 def test_validate_with_rules_uses_the_option_after_the_rules() -> None:
     shapes = g(RULE_SHAPES + "ex:S a sh:NodeShape ; sh:targetNode ex:owner ; sh:property [ sh:path ex:pet ; sh:class ex:Animal ] . " + SUBCLASS)
     data = g(TYPE + "ex:owner ex:pet ex:rex .")
-    assert validate(data, shapes, rules=True).conforms is False
-    assert validate(data, shapes, rules=True, subclass_of_in_shapes_graph=True).conforms is True
+    assert validate(data_graph=data, shacl_graph=shapes, rules=True).conforms is False
+    assert validate(data_graph=data, shacl_graph=shapes, rules=True, subclass_of_in_shapes_graph=True).conforms is True
 
 
 def test_unknown_options_are_still_rejected() -> None:
     shapes, data = build("sh:class")
     with pytest.raises(TypeError, match="subclass_of_in_shapes_graph"):  # the message lists the known options
-        validate(data, shapes, subclass_of_in_shapes_graf=True)
+        validate(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graf=True)
     with pytest.raises(TypeError, match="rdfs_subclass_reasoning_includes_shapes_graph"):
         StarShacl(shapes, rdfs_subclass_reasoning_includes_shapes_graph=True)
     with pytest.raises(TypeError, match="unknown option"):
-        apply_shacl_rules(data, shapes, nonsense=True)
+        apply_shacl_rules(data_graph=data, shacl_graph=shapes, nonsense=True)

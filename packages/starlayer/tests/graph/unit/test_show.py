@@ -68,7 +68,7 @@ def test_an_alignment_leaves_its_graph_out_and_lists_the_pairs():
 def test_candidates_and_widget_selection_and_form_parts_are_shown():
     shapes = g('ex:P a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PN, ex:PK . ex:PN sh:path ex:name ; sh:datatype xsd:string ; sh:minCount 1 . ex:PK sh:path ex:kind ; sh:in ("a" "b") .')
     data = g('ex:ada a ex:Person ; ex:name "Ada" .')
-    assert agrees(candidate_values(shapes, node("PK"), data)) == {"kind": "list", "values": [{"value": "a"}, {"value": "b"}], "closed": True, "entry": []}
+    assert agrees(candidate_values(node("PK"), shapes_graph=shapes, data_graph=data)) == {"kind": "list", "values": [{"value": "a"}, {"value": "b"}], "closed": True, "entry": []}
     selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
     assert len(agrees(selection)) == 2
     form = build_form(node_shape=node("P"), shapes_graph=shapes, data_graph=data)

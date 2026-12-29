@@ -26,7 +26,7 @@ def test_pattern_with_an_oversized_repetition_is_a_shape_error():
     )
     d = _graph('@prefix ex: <urn:ex:> . ex:a a ex:C ; ex:p "hello" .')
     with pytest.raises(ShapeError):
-        validate(d, s)
+        validate(data_graph=d, shacl_graph=s)
 
 
 @pytest.mark.parametrize("clause", ["SERVICE <http://127.0.0.1:{port}/sparql> {{ ?x ?y ?z }}", "MINUS {{ ?x ?y ?z }}"])
@@ -60,7 +60,7 @@ def test_sparql_rule_construct_rejects_service_and_minus(clause):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             with pytest.raises(Exception) as ei:
-                apply_shacl_rules(data, rule)
+                apply_shacl_rules(data_graph=data, shacl_graph=rule)
         assert type(ei.value).__name__ in ("ShapeError", "ExecutionError")
         assert not hits
     finally:
@@ -76,8 +76,8 @@ def test_global_sparql_rule_may_use_minus_but_not_service():
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        out = apply_shacl_rules(data, rule("MINUS { ?x <urn:ex:q> ?v }"))
+        out = apply_shacl_rules(data_graph=data, shacl_graph=rule("MINUS { ?x <urn:ex:q> ?v }"))
         assert len(out.inferred_graph) == 1  # only ex:a: ex:b is removed by the MINUS
         with pytest.raises(Exception) as ei:
-            apply_shacl_rules(data, rule("SERVICE <http://127.0.0.1:9/sparql> { ?x ?y ?z }"))
+            apply_shacl_rules(data_graph=data, shacl_graph=rule("SERVICE <http://127.0.0.1:9/sparql> { ?x ?y ?z }"))
     assert type(ei.value).__name__ in ("ShapeError", "ExecutionError")

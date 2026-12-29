@@ -120,9 +120,9 @@ __all__ = ["extract_subgraph"]
 
 @documented(see="05.11")
 def extract_subgraph(
+    *,
     data_graph: Any,
     shacl_graph: Any | None = None,
-    *,
     shape: Any | None = None,
     focus_node: Any | None = None,
     entailment: Any | None = None,

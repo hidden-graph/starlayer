@@ -126,13 +126,13 @@ def _runner(config: str, data, shapes):
     if config == "old-slg":
         from starlayer.shacl.validator import validate
 
-        return (lambda: count_results_old(validate(data, shapes, meta_shacl=False))), 0.0
+        return (lambda: count_results_old(validate(data_graph=data, shacl_graph=shapes, meta_shacl=False))), 0.0
     from starlayer.shacl.engine.api import validate
 
     if config == "new-slg":
-        return (lambda: len(validate(data, shapes).results)), 0.0
+        return (lambda: len(validate(data_graph=data, shacl_graph=shapes).results)), 0.0
     ox_data = _ox_graph_class().from_graph(data)
-    return (lambda: len(validate(ox_data, shapes).results)), time.perf_counter() - t0
+    return (lambda: len(validate(data_graph=ox_data, shacl_graph=shapes).results)), time.perf_counter() - t0
 
 
 def child(config: str, triples: int, reps: int, unique: bool) -> None:

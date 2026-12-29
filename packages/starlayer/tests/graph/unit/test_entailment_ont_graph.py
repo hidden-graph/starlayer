@@ -197,10 +197,10 @@ def test_shacl_validation_reads_the_ontology_graph_as_data():
 
     shapes = graph(PREFIXES + "@prefix sh: <http://www.w3.org/ns/shacl#> . ex:S a sh:NodeShape ; sh:targetClass ex:Marker ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     ontology = graph(PREFIXES + "ex:ghost a ex:Marker .")
-    report = validate(graph(DATA), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology))
+    report = validate(data_graph=graph(DATA), shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ontology))
     assert not report.conforms
     assert "ex:ghost" in report.report_text
-    assert validate(graph(DATA), shapes, entailment=ENTAILMENT.RDFS).conforms  # without the ontology there is no such node
+    assert validate(data_graph=graph(DATA), shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms  # without the ontology there is no such node
 
 
 def test_a_sparql_rule_set_reads_the_imports_of_the_data_graph_only_when_the_graph_follows_them_and_apply_rules_leaves_them_out():

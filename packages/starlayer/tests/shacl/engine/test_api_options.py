@@ -43,7 +43,7 @@ GOOD = "ex:a a ex:T ; ex:p 1 ."
 
 
 def both(data, shapes, **kw):
-    old = old_validate(g(data), g(shapes), meta_shacl=False, follow_imports=False, **kw)
+    old = old_validate(data_graph=g(data), shacl_graph=g(shapes), meta_shacl=False, follow_imports=False, **kw)
     return old, new_validate(g(data), g(shapes), **{k: v for k, v in kw.items() if k in NEW_KW})
 
 
@@ -65,7 +65,7 @@ def test_used_graphs_match_the_old_validator() -> None:
 
 
 def test_graph_identifier_is_the_fallback() -> None:
-    old = old_validate(g(GOOD, EX + "dd"), g(SHAPES, EX + "ss"), meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(GOOD, EX + "dd"), shacl_graph=g(SHAPES, EX + "ss"), meta_shacl=False, follow_imports=False)
     new = new_validate(g(GOOD, EX + "dd"), g(SHAPES, EX + "ss"))
     for r in (old.report_graph, new.report_graph):
         n = activity_node(r)
@@ -101,18 +101,18 @@ ex:M2 rdfs:member ex:S2 .
 
 def test_shapes_graph_resource_selects_a_module() -> None:
     data = "ex:a ex:x 1 ."  # S1 satisfied, S2 (ex:y) not
-    old = old_validate(g(data), g(MODULES), shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(data), shacl_graph=g(MODULES), shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False)
     new = new_validate(g(data), g(MODULES), shapes_graph_resource=URIRef(EX + "M1"))
     assert old.conforms is new.conforms is True
     for r in (old.report_graph, new.report_graph):
         assert set(r.objects(activity_node(r), SH.usedShapesGraph)) == {URIRef(EX + "M1")}
-    old2 = old_validate(g(data), g(MODULES), shapes_graph_resource=EX + "M2", meta_shacl=False, follow_imports=False)
+    old2 = old_validate(data_graph=g(data), shacl_graph=g(MODULES), shapes_graph_resource=EX + "M2", meta_shacl=False, follow_imports=False)
     new2 = new_validate(g(data), g(MODULES), shapes_graph_resource=URIRef(EX + "M2"))
     assert old2.conforms is new2.conforms is False
 
 
 def test_shapes_graph_resource_not_a_module_is_a_tag() -> None:
-    old = old_validate(g(BAD), g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(BAD), shacl_graph=g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False)
     new = new_validate(g(BAD), g(SHAPES), shapes_graph_resource=URIRef(EX + "tag"))
     assert old.conforms is new.conforms is False
     for r in (old.report_graph, new.report_graph):
@@ -121,7 +121,7 @@ def test_shapes_graph_resource_not_a_module_is_a_tag() -> None:
 
 def test_shapes_graph_resource_needs_a_shapes_graph() -> None:
     with pytest.raises(ValueError):
-        old_validate(g(BAD), None, shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False)
+        old_validate(data_graph=g(BAD), shacl_graph=None, shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False)
     with pytest.raises(ValueError):
         new_validate(g(BAD), None, shapes_graph_resource=URIRef(EX + "M1"))
 
@@ -177,7 +177,7 @@ def test_max_validation_depth_is_a_failure() -> None:
     with raises_kind("limit", match="too deep"):
         new_validate(g("ex:a ex:p 1 ."), g(DEEP), max_validation_depth=2)
     assert new_validate(g("ex:a ex:p 1 ."), g(DEEP), max_validation_depth=10).conforms
-    assert old_validate(g("ex:a ex:p 1 ."), g(DEEP), meta_shacl=False, follow_imports=False).conforms
+    assert old_validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=g(DEEP), meta_shacl=False, follow_imports=False).conforms
 
 
 # --- recursion ------------------------------------------------------------------------------------------------------
@@ -257,7 +257,7 @@ def _run_rules_case(**options):
     shapes, data = StarGraph(), StarGraph()
     shapes.parse(data=_RULE_SHAPES, format="turtle")
     data.parse(data="@prefix ex: <http://example.org/> . ex:a a ex:C .", format="turtle")
-    return validate(data, shacl_graph=shapes, meta_shacl=False, **options).conforms
+    return validate(data_graph=data, shacl_graph=shapes, meta_shacl=False, **options).conforms
 
 
 def test_rules_true_runs_the_rules_and_false_does_not_without_a_warning() -> None:

@@ -48,25 +48,25 @@ def _path(ttl: str):
 )
 def test_each_path_form_from_a_path_written_in_another_graph(path, expected) -> None:
     shapes, root = _path(path)
-    assert {t for t in path_values(DATA, EX.a, root, shapes)} == frozenset(expected)
+    assert {t for t in path_values(EX.a, root, data_graph=DATA, shapes_graph=shapes)} == frozenset(expected)
 
 
 def test_a_path_in_the_data_graph_itself_needs_no_shapes_graph() -> None:
     graph = _graph("ex:a ex:p ex:b . ex:S sh:path [ sh:inversePath ex:p ] .")
     root = graph.value(EX.S, SH_PATH)
-    assert {t for t in path_values(graph, EX.b, root)} == frozenset({EX.a})
+    assert {t for t in path_values(EX.b, root, data_graph=graph)} == frozenset({EX.a})
 
 
 def test_a_repetition_path_stops_on_a_cycle() -> None:
     shapes, root = _path("[ sh:oneOrMorePath ex:p ]")
-    assert {t for t in path_values(DATA, EX.b, root, shapes)} == frozenset({EX.a, EX.b, EX.c})
+    assert {t for t in path_values(EX.b, root, data_graph=DATA, shapes_graph=shapes)} == frozenset({EX.a, EX.b, EX.c})
 
 
 def test_an_unrecognized_blank_node_path_raises() -> None:
     shapes = _graph("ex:S sh:path [ ex:nonsense ex:p ] .")
     root = shapes.value(EX.S, SH_PATH)
     with pytest.raises(ShapeError):
-        path_values(DATA, EX.a, root, shapes)
+        path_values(EX.a, root, data_graph=DATA, shapes_graph=shapes)
 
 
 def test_is_inverse_is_true_only_for_a_top_level_inverse_path() -> None:

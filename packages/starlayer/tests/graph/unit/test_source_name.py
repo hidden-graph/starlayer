@@ -51,4 +51,4 @@ def test_a_processor_holds_its_shapes_graph_as_source():
 def test_the_module_functions_keep_shacl_graph():
     from starlayer.shacl import validate
 
-    assert validate(StarGraph(), shacl_graph=StarGraph()).conforms
+    assert validate(data_graph=StarGraph(), shacl_graph=StarGraph()).conforms

@@ -56,7 +56,7 @@ def _shapes_for(expr: str, *, predicate: str = "sh:values", extra: str = "") -> 
 
 
 def _extract(shapes: str, data: str = DATA, node=EX.a, **kwargs):
-    return extract_subgraph(_g(data), _g(shapes), shape=EX.S, focus_node=node, **kwargs)
+    return extract_subgraph(data_graph=_g(data), shacl_graph=_g(shapes), shape=EX.S, focus_node=node, **kwargs)
 
 
 def _stored(result, *predicates) -> set[tuple]:
@@ -68,8 +68,8 @@ class TestConformanceUsesComputedValues:
 
     def test_issue_repro_extracts_non_empty(self) -> None:
         shapes, data = _g(ISSUE_202_SHAPES), _g(DATA)
-        assert validate(data, shapes).conforms
-        assert len(extract_subgraph(data, shapes, shape=EX.S, focus_node=EX.a)) > 0
+        assert validate(data_graph=data, shacl_graph=shapes).conforms
+        assert len(extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.a)) > 0
 
     def test_extraction_in_a_fresh_process_does_not_depend_on_validate_having_run(self) -> None:
         # the sh:values patch is process-global and validate() installed it: run the extraction alone in a new process
@@ -86,7 +86,7 @@ class TestConformanceUsesComputedValues:
             f"P = {PREFIXES!r}\n"
             f"s = StarGraph(); s.parse(data=P + {ISSUE_202_SHAPES!r}, format='turtle')\n"
             f"d = StarGraph(); d.parse(data=P + {DATA!r}, format='turtle')\n"
-            "print(len(extract_subgraph(d, s, shape=EX.S, focus_node=EX.a)))\n"
+            "print(len(extract_subgraph(data_graph=d, shacl_graph=s, shape=EX.S, focus_node=EX.a)))\n"
         )
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
         assert int(out.stdout.strip().splitlines()[-1]) > 0
@@ -102,12 +102,12 @@ class TestConformanceUsesComputedValues:
 
     def test_constraint_on_the_computed_value(self) -> None:
         shapes = ISSUE_202_SHAPES.replace("sh:minCount 1 ;\n    sh:values", "sh:minCount 1 ; sh:hasValue \"Ada Lovelace\" ;\n    sh:values")
-        assert validate(_g(DATA), _g(shapes)).conforms
+        assert validate(data_graph=_g(DATA), shacl_graph=_g(shapes)).conforms
         assert len(_extract(shapes)) > 0
 
     def test_non_conforming_node_stays_empty(self) -> None:
         shapes = ISSUE_202_SHAPES.replace("sh:minCount 1 ;\n    sh:values", "sh:minCount 1 ; sh:minLength 50 ;\n    sh:values")
-        assert not validate(_g(DATA), _g(shapes)).conforms
+        assert not validate(data_graph=_g(DATA), shacl_graph=_g(shapes)).conforms
         assert len(_extract(shapes)) == 0
 
 
@@ -145,9 +145,9 @@ class TestEveryExpressionFormReadsAreInTheFragment:
     def test_evaluating_the_fragment_gives_the_same_computed_values(self, label, expr, expected_predicates) -> None:
         shapes = _g(_shapes_for(expr))
         data = _g(DATA)
-        fragment = extract_subgraph(data, shapes, shape=EX.S, focus_node=EX.a)
-        assert _stored(evaluate(fragment, shapes), EX.virtual) == _stored(evaluate(data, shapes), EX.virtual)
-        assert _stored(evaluate(data, shapes), EX.virtual), "the expression computes something"
+        fragment = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.a)
+        assert _stored(evaluate(data_graph=fragment, shacl_graph=shapes), EX.virtual) == _stored(evaluate(data_graph=data, shacl_graph=shapes), EX.virtual)
+        assert _stored(evaluate(data_graph=data, shacl_graph=shapes), EX.virtual), "the expression computes something"
 
 
 class TestDefaultValue:
@@ -174,8 +174,8 @@ class TestCustomFunction:
         )
         result = _extract(shapes, include_targets=False)
         assert {p for _s, p, _o in result} == {EX.first, EX.child, EX.name}
-        assert _stored(evaluate(extract_subgraph(_g(DATA), _g(shapes), shape=EX.S, focus_node=EX.a), _g(shapes)), EX.virtual) == {
-            (EX.a, EX.virtual, next(iter(_stored(evaluate(_g(DATA), _g(shapes)), EX.virtual)))[2])
+        assert _stored(evaluate(data_graph=extract_subgraph(data_graph=_g(DATA), shacl_graph=_g(shapes), shape=EX.S, focus_node=EX.a), shacl_graph=_g(shapes)), EX.virtual) == {
+            (EX.a, EX.virtual, next(iter(_stored(evaluate(data_graph=_g(DATA), shacl_graph=_g(shapes)), EX.virtual)))[2])
         }
 
     def test_a_function_body_that_reads_the_data_is_included(self) -> None:
@@ -222,7 +222,7 @@ class TestConformanceInsideAnExpression:
 
     def test_the_triples_a_shape_check_reads_are_in_the_fragment(self) -> None:
         shapes, data = _g(self.SHAPES), _g(DATA)
-        fragment = extract_subgraph(data, shapes, shape=EX.S, focus_node=EX.a)
+        fragment = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.a)
         assert (EX.c1, EX.name, next(iter(data.objects(EX.c1, EX.name)))) in set(fragment)
-        assert _stored(evaluate(fragment, shapes), EX.virtual) == _stored(evaluate(data, shapes), EX.virtual)
-        assert _stored(evaluate(data, shapes), EX.virtual)
+        assert _stored(evaluate(data_graph=fragment, shacl_graph=shapes), EX.virtual) == _stored(evaluate(data_graph=data, shacl_graph=shapes), EX.virtual)
+        assert _stored(evaluate(data_graph=data, shacl_graph=shapes), EX.virtual)

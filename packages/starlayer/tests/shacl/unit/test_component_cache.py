@@ -29,7 +29,7 @@ def _data(bad_every=None):
 
 
 def test_results_are_unchanged_by_reusing_the_component():
-    result = validate(_data(bad_every=4), _shapes(30), meta_shacl=False)
+    result = validate(data_graph=_data(bad_every=4), shacl_graph=_shapes(30), meta_shacl=False)
     assert not result.conforms
     focus_nodes = {text(o) for o in result.report_graph.objects(None, ox.NamedNode("http://www.w3.org/ns/shacl#focusNode"))}
     assert focus_nodes == {f"http://example.org/n{i}" for i in range(0, N, 4)}
@@ -37,6 +37,6 @@ def test_results_are_unchanged_by_reusing_the_component():
 
 def test_a_changed_shapes_graph_is_not_served_from_an_earlier_run():
     data = _data()
-    assert validate(data, _shapes(30), meta_shacl=False).conforms
+    assert validate(data_graph=data, shacl_graph=_shapes(30), meta_shacl=False).conforms
     narrower = _graph(P + 'ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:p ; sh:in ( "other" ) ] .')
-    assert not validate(data, narrower, meta_shacl=False).conforms
+    assert not validate(data_graph=data, shacl_graph=narrower, meta_shacl=False).conforms

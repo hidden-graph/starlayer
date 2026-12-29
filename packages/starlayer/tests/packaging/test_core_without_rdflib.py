@@ -95,9 +95,9 @@ def test_shacl_validate_and_rules():
                sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate :derived ; sh:object :yes ] .
         ''')
         data = StarGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :p 1 .')
-        result = validate(data, shapes)
+        result = validate(data_graph=data, shacl_graph=shapes)
         assert not result.conforms and 'MinCountConstraintComponent' in result.report_text
-        rules = apply_shacl_rules(data, shapes)
+        rules = apply_shacl_rules(data_graph=data, shacl_graph=shapes)
         assert len(rules.inferred_graph) >= 1
         schema = StarShacl(source=shapes)
         assert not schema.validate(data).conforms
@@ -118,7 +118,7 @@ def test_shacl_sparql_constraints_and_exists_queries():
             :decl sh:declare [ sh:prefix "" ; sh:namespace "http://e/"^^<http://www.w3.org/2001/XMLSchema#anyURI> ] .
         ''')
         data = StarGraph(); data.parse(format="turtle", data='@prefix : <http://e/> . :a a :C . :b a :C ; :knows :a .')
-        result = validate(data, shapes)
+        result = validate(data_graph=data, shacl_graph=shapes)
         assert not result.conforms
         rows = list(data.query("PREFIX : <http://e/> SELECT ?s WHERE { ?s a :C FILTER NOT EXISTS { ?s :knows ?o } }"))
         assert len(rows) == 1

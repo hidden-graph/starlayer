@@ -41,27 +41,27 @@ def built(monkeypatch):
 
 
 def test_the_second_meta_check_builds_no_shape(built):
-    validate(DATA, GOOD, meta_shacl=True)  # may build them
+    validate(data_graph=DATA, shacl_graph=GOOD, meta_shacl=True)  # may build them
     built.clear()
-    validate(DATA, GOOD, meta_shacl=True)
+    validate(data_graph=DATA, shacl_graph=GOOD, meta_shacl=True)
     # the shapes being checked are built for the validation itself (2 here); the 160 or so of the meta-shapes are not
     assert len(built) < 10, f"{len(built)} shapes built on the second call"
 
 
 def test_the_count_notices_a_rebuild(built, monkeypatch):
     """Mutation check: if every call got a fresh meta-shapes graph (and so a fresh Plan), the count above would be about 160."""
-    validate(DATA, GOOD, meta_shacl=True)
+    validate(data_graph=DATA, shacl_graph=GOOD, meta_shacl=True)
     monkeypatch.setattr(meta, "_static_meta_graph", lambda: __import__("starlayer.shacl.meta_shapes", fromlist=["x"]).load_meta_shapes_graph(()))
     built.clear()
-    validate(DATA, GOOD, meta_shacl=True)
+    validate(data_graph=DATA, shacl_graph=GOOD, meta_shacl=True)
     assert len(built) > 100
 
 
 def test_an_invalid_shapes_graph_is_still_refused_every_time():
     for _ in range(3):
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            validate(DATA, BAD, meta_shacl=True)
-        validate(DATA, GOOD, meta_shacl=True)  # and a valid one in between is accepted
+            validate(data_graph=DATA, shacl_graph=BAD, meta_shacl=True)
+        validate(data_graph=DATA, shacl_graph=GOOD, meta_shacl=True)  # and a valid one in between is accepted
 
 
 def test_the_shared_meta_shapes_are_not_changed_by_use():
@@ -69,7 +69,7 @@ def test_the_shared_meta_shapes_are_not_changed_by_use():
     before = set(shared.triples((None, None, None)))
     for shapes in (GOOD, BAD):
         try:
-            validate(DATA, shapes, meta_shacl=True)
+            validate(data_graph=DATA, shacl_graph=shapes, meta_shacl=True)
         except ShapeError as error:
             reraise_unless(error, "meta")
             pass

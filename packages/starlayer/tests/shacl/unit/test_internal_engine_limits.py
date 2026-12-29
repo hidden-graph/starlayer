@@ -62,16 +62,16 @@ def linear_shapes() -> StarGraph:
 def test_module_functions_refuse_the_internal_limits(option: str) -> None:
     kwargs = {option: 5}
     with pytest.raises(TypeError, match=option):
-        validate(g(DATA), g(SHAPES), **kwargs)
+        validate(data_graph=g(DATA), shacl_graph=g(SHAPES), **kwargs)
     with pytest.raises(TypeError, match=option):
-        apply_shacl_rules(g(DATA), g(SHAPES), **kwargs)
+        apply_shacl_rules(data_graph=g(DATA), shacl_graph=g(SHAPES), **kwargs)
     with pytest.raises(TypeError, match=option):
-        validate_each(dataset_of([g(DATA)]), g(SHAPES), **kwargs)
+        validate_each(dataset=dataset_of([g(DATA)]), shacl_graph=g(SHAPES), **kwargs)
 
 
 @pytest.mark.parametrize("option", REMOVED)
 def test_the_message_says_it_is_not_a_public_option(option: str) -> None:
-    for call in (lambda: validate(g(DATA), g(SHAPES), **{option: None}), lambda: apply_shacl_rules(g(DATA), g(SHAPES), **{option: None})):
+    for call in (lambda: validate(data_graph=g(DATA), shacl_graph=g(SHAPES), **{option: None}), lambda: apply_shacl_rules(data_graph=g(DATA), shacl_graph=g(SHAPES), **{option: None})):
         with pytest.raises(TypeError, match=rf"{option} is not an option of the public"):
             call()
 
@@ -96,9 +96,9 @@ def test_the_processor_signature_has_no_internal_limits_and_keeps_max_iterations
 def test_the_default_depth_limit_is_500_through_public_validate() -> None:
     assert DEFAULT_MAX_VALIDATION_DEPTH == 500
     data = g(DATA)
-    assert validate(data, chain(300)).conforms
+    assert validate(data_graph=data, shacl_graph=chain(300)).conforms
     with raises_kind("limit"):
-        validate(data, chain(520))  # 520 nested sh:node shapes: past the default 500
+        validate(data_graph=data, shacl_graph=chain(520))  # 520 nested sh:node shapes: past the default 500
     with raises_kind("limit"):
         StarShacl(chain(520)).validate(data)
 
@@ -106,9 +106,9 @@ def test_the_default_depth_limit_is_500_through_public_validate() -> None:
 def test_max_iterations_stays_public_with_default_1000() -> None:
     data = linear_chain(10)  # one hop per iteration
     assert inspect.signature(StarShacl).parameters["max_iterations"].default is None
-    assert len(apply_shacl_rules(data, linear_shapes()).inferred_graph) > 0  # built-in 1000, converges
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes()).inferred_graph) > 0  # built-in 1000, converges
     with raises_kind("limit", match="fixpoint within 3 iterations: raise max_iterations="):
-        apply_shacl_rules(data, linear_shapes(), max_iterations=3)
+        apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=3)
     with raises_kind("limit", match="fixpoint"):
         StarShacl(linear_shapes(), max_iterations=3).apply_shacl_rules(data)
 
@@ -119,17 +119,17 @@ def test_max_triples_is_public_with_default_5_million() -> None:
     assert engine_rules.DEFAULT_MAX_TRIPLES == 5_000_000
     assert inspect.signature(engine_rules.apply_rules).parameters["max_triples"].default == engine_rules.DEFAULT_MAX_TRIPLES
     assert "max_triples" in inspect.signature(StarShacl).parameters
-    assert len(list(apply_shacl_rules(linear_chain(10), linear_shapes()).inferred_graph)) > 5  # far below the default
+    assert len(list(apply_shacl_rules(data_graph=linear_chain(10), shacl_graph=linear_shapes()).inferred_graph)) > 5  # far below the default
 
 
 def test_max_triples_caps_the_public_apply_rules_and_none_removes_the_cap() -> None:
     data = linear_chain(10)
     with raises_kind("limit", match="more than 5 triples inferred: raise max_triples= or pass None"):
-        apply_shacl_rules(data, linear_shapes(), max_triples=5)
+        apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=5)
     with raises_kind("limit", match="more than 5 triples inferred"):
         StarShacl(linear_shapes(), max_triples=5).apply_shacl_rules(data)
-    assert len(apply_shacl_rules(data, linear_shapes(), max_triples=None).inferred_graph) > 5
-    assert len(apply_shacl_rules(data, linear_shapes(), max_triples=1000).inferred_graph) > 5
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=None).inferred_graph) > 5
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=1000).inferred_graph) > 5
 
 
 def test_max_triples_processor_default_and_call_override() -> None:
@@ -151,7 +151,7 @@ def test_max_triples_processor_default_and_call_override() -> None:
 @pytest.mark.parametrize("value", ["5", 1.5, True])
 def test_max_triples_rejects_a_non_int(value: object) -> None:
     with pytest.raises(TypeError, match="max_triples"):
-        apply_shacl_rules(linear_chain(2), linear_shapes(), max_triples=value)
+        apply_shacl_rules(data_graph=linear_chain(2), shacl_graph=linear_shapes(), max_triples=value)
     with pytest.raises(TypeError, match="max_triples"):
         StarShacl(linear_shapes(), max_triples=value)  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="max_triples"):
@@ -160,14 +160,14 @@ def test_max_triples_rejects_a_non_int(value: object) -> None:
 
 def test_max_triples_rejects_a_negative_value() -> None:
     with pytest.raises(ValueError, match="max_triples"):
-        apply_shacl_rules(linear_chain(2), linear_shapes(), max_triples=-1)
+        apply_shacl_rules(data_graph=linear_chain(2), shacl_graph=linear_shapes(), max_triples=-1)
     with pytest.raises(ValueError, match="max_triples"):
         StarShacl(linear_shapes(), max_triples=-1)
 
 
 def test_max_triples_is_not_a_validate_option() -> None:
     with pytest.raises(TypeError, match="max_triples"):
-        validate(g(DATA), g(SHAPES), max_triples=5)
+        validate(data_graph=g(DATA), shacl_graph=g(SHAPES), max_triples=5)
     with pytest.raises(TypeError, match="max_triples"):
         StarShacl(g(SHAPES)).validate(g(DATA), max_triples=5)  # a call takes no option; max_triples is the processor's, for apply_rules()
 
@@ -176,7 +176,7 @@ def test_max_triples_is_not_a_validate_option() -> None:
 def test_max_iterations_must_be_an_int(bad) -> None:
     data = linear_chain(2)
     with pytest.raises(TypeError, match="max_iterations must be an int, not"):
-        apply_shacl_rules(data, linear_shapes(), max_iterations=bad)  # None on a call is not "unlimited"
+        apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=bad)  # None on a call is not "unlimited"
     if bad is not None:
         with pytest.raises(TypeError, match="max_iterations must be an int, not"):
             StarShacl(linear_shapes(), max_iterations=bad)
@@ -185,11 +185,11 @@ def test_max_iterations_must_be_an_int(bad) -> None:
 def test_max_iterations_negative_is_a_value_error_and_zero_is_allowed() -> None:
     data = linear_chain(2)
     with pytest.raises(ValueError, match="max_iterations must not be negative, not -1"):
-        apply_shacl_rules(data, linear_shapes(), max_iterations=-1)
+        apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=-1)
     with pytest.raises(ValueError, match="max_iterations must not be negative, not -1"):
         StarShacl(linear_shapes(), max_iterations=-1)
     with raises_kind("limit", match="fixpoint within 0 iterations"):
-        apply_shacl_rules(data, linear_shapes(), max_iterations=0)
+        apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=0)
 
 
 def test_max_iterations_none_in_the_constructor_is_the_default() -> None:

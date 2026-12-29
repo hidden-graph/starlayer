@@ -33,7 +33,7 @@ def g(ttl: str) -> StarGraph:
 
 
 def both(data: str, shapes: str | None, **kw):
-    old = old_evaluate(g(data), g(shapes) if shapes is not None else None, **kw)
+    old = old_evaluate(data_graph=g(data), shacl_graph=g(shapes) if shapes is not None else None, **kw)
     new = new_evaluate(g(data), g(shapes) if shapes is not None else None, **kw)
     return old, new
 
@@ -160,7 +160,7 @@ def test_evaluate_leaves_both_graphs_alone() -> None:
 def test_evaluate_rules_entailment_matches_the_old_function() -> None:
     data = 'ex:n ex:name "Nina" .'
     for flag in (False, True):
-        old = old_evaluate(g(data), g(RULES_SHAPES), rules=flag)
+        old = old_evaluate(data_graph=g(data), shacl_graph=g(RULES_SHAPES), rules=flag)
         new = new_evaluate(g(data), g(RULES_SHAPES), rules=flag)
         assert set(new) == set(old)
     assert set(new_evaluate(g(data), g(RULES_SHAPES), rules=True))
@@ -170,7 +170,7 @@ def test_evaluate_rules_entailment_matches_the_old_function() -> None:
 def test_evaluate_ont_graph_is_visible_to_entailment_only() -> None:
     data, shapes = 'ex:n a ex:Sub ; ex:name "Nina" .', "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ] ."
     ont = "ex:Sub rdfs:subClassOf ex:Person ."
-    old = old_evaluate(g(data), g(shapes), entailment=StarEntailment(RDFS, ont_graph=g(ont)))
+    old = old_evaluate(data_graph=g(data), shacl_graph=g(shapes), entailment=StarEntailment(RDFS, ont_graph=g(ont)))
     new = new_evaluate(g(data), g(shapes), entailment=StarEntailment(RDFS, ont_graph=g(ont)))
     assert set(new) == set(old) == {(URIRef(EX + "n"), URIRef(EX + "name"), Literal("Nina"))}
 
@@ -183,7 +183,7 @@ GRAPHS = ["ex:a a ex:T ; ex:p 1 .", "ex:a a ex:T . ex:b a ex:T .", "ex:z a ex:U 
 def test_validate_each_matches_the_old_function() -> None:
     from starlayer.shacl import validate_each as old_each
 
-    old = old_each(dataset_of([g(x) for x in GRAPHS]), g(SHAPES), meta_shacl=False, follow_imports=False)
+    old = old_each(dataset=dataset_of([g(x) for x in GRAPHS]), shacl_graph=g(SHAPES), meta_shacl=False, follow_imports=False)
     new = validate_each([g(x) for x in GRAPHS], g(SHAPES))
     assert list(new) == [0, 1, 2]
     assert list(old) == [name_of(i) for i in range(3)]
@@ -269,14 +269,14 @@ TEXT_CASES = {
 @pytest.mark.parametrize("name", TEXT_CASES)
 def test_report_text_matches_the_old_validator(name: str) -> None:
     data, shapes = TEXT_CASES[name]
-    old = old_validate(g(data), g(shapes), meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(data), shacl_graph=g(shapes), meta_shacl=False, follow_imports=False)
     new = validate(g(data), g(shapes))
     assert new.report_text == old.report_text
 
 
 def test_report_text_with_provenance_matches_the_old_validator() -> None:
     kw = {"data_graph_iri": EX + "d", "shapes_graph_iri": EX + "s"}
-    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, follow_imports=False, **kw)
+    old = old_validate(data_graph=g("ex:a a ex:T ."), shacl_graph=g(SHAPES), meta_shacl=False, follow_imports=False, **kw)
     new = validate(g("ex:a a ex:T ."), g(SHAPES), **kw)
     assert new.report_text == old.report_text
     assert "Provenance:" in new.report_text
@@ -294,7 +294,7 @@ def test_diagnostics() -> None:
     assert d.report_triples == len(out.report_graph) > 0
     assert d.encode_graph_calls == d.decode_graph_calls == d.encoded_triple_terms == d.decoded_triple_terms == 0
     assert d.recursion_revisits == 0 and d.inplace_data_triples == 0
-    old = old_validate(g("ex:a a ex:T ."), g(SHAPES), meta_shacl=False, follow_imports=False).diagnostics
+    old = old_validate(data_graph=g("ex:a a ex:T ."), shacl_graph=g(SHAPES), meta_shacl=False, follow_imports=False).diagnostics
     assert type(d) is type(old)
 
 

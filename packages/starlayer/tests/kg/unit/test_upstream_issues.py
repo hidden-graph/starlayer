@@ -29,7 +29,7 @@ def graph():
 def _conforms(g: Graph) -> bool:
     import starlayer.shacl
 
-    return starlayer.shacl.validate(g, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
+    return starlayer.shacl.validate(data_graph=g, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
 
 
 def test_the_issues_conform_to_their_shapes(graph):

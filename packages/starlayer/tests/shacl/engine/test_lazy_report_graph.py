@@ -93,13 +93,13 @@ def test_the_public_report_is_lazy_and_the_conformance_floor_is_in_the_graph_whe
     done: list = []
     original = api.write_report
     monkeypatch.setattr(api, "write_report", lambda content: done.append(1) or original(content))
-    report = public_validate(graph(DATA), graph(SHAPES))
+    report = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
     assert done == [] and report.conforms is False
     written = report.report_graph
     assert len(done) == 1 and report.report_graph is written
     top = next(iter(written.subjects(None, SH.ValidationReport)))
     assert (top, SH.conformanceDisallows, SH.Violation) in written and (top, SH.conformanceDisallows, SH.Warning) in written
-    eager = public_validate(graph(DATA), graph(SHAPES), build="graph")
+    eager = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
     assert isomorphic(written, eager.report_graph)
 
 
@@ -109,25 +109,25 @@ def test_the_public_build_options(writes, monkeypatch) -> None:
 
     original = text_module.report_text
     monkeypatch.setattr(text_module, "report_text", lambda *a, **k: texts.append(1) or original(*a, **k))
-    public_validate(graph(DATA), graph(SHAPES))
+    public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
     assert writes == [] and texts == []
-    public_validate(graph(DATA), graph(SHAPES), build="graph")
+    public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
     assert len(writes) == 1 and texts == []
-    public_validate(graph(DATA), graph(SHAPES), build="text")
+    public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="text")
     assert len(writes) == 2 and len(texts) == 1
     StarShacl(source=graph(SHAPES), build="graph").validate(graph(DATA))
     assert len(writes) == 3
     with pytest.raises(ValueError, match="build must be"):
-        public_validate(graph(DATA), graph(SHAPES), build="x")
+        public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="x")
 
 
 def test_apply_rules_does_not_take_build() -> None:
     with pytest.raises(TypeError, match="validate"):
-        apply_shacl_rules(graph(DATA), graph(SHAPES), build="graph")
+        apply_shacl_rules(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
 
 
 def test_diagnostics_count_the_graph_and_write_it() -> None:
-    report = public_validate(graph(DATA), graph(SHAPES))
+    report = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
     assert callable(report._diagnostics)
     assert report.diagnostics.report_triples == len(report.report_graph)
 

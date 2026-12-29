@@ -62,7 +62,7 @@ class TestBasicExtractionAndAcceptanceTest:
 
         EX = Namespace("http://example.org/")
         result = extract_subgraph(
-            _graph(self.DATA),
+            data_graph=_graph(self.DATA),
             shacl_graph=_graph(self.SHAPE),
             shape=EX.JEShape,
             focus_node=EX.je1,
@@ -98,7 +98,7 @@ class TestBasicExtractionAndAcceptanceTest:
 
         EX = Namespace("http://example.org/")
         data = _graph("@prefix ex: <http://example.org/> . ex:je2 a ex:JournalEntry .")  # missing amount/account
-        result = extract_subgraph(data, shacl_graph=_graph(self.SHAPE), shape=EX.JEShape, focus_node=EX.je2)
+        result = extract_subgraph(data_graph=data, shacl_graph=_graph(self.SHAPE), shape=EX.JEShape, focus_node=EX.je2)
         assert len(result) == 0
 
 
@@ -120,7 +120,7 @@ class TestMultiHopPaths:
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; "
             "sh:property [ sh:path (ex:employee ex:name) ; sh:minCount 1 ] ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "ex:bob" in serialized or "bob" in serialized
         assert "Bob" in serialized
@@ -143,7 +143,7 @@ class TestMultiHopPaths:
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; "
             "sh:property [ sh:path [ sh:zeroOrMorePath ex:friend ] ; sh:minCount 1 ] ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         assert len(result) > 0
         serialized = result.serialize(format="turtle")
         assert "dave" not in serialized
@@ -170,7 +170,7 @@ class TestNestedShapes:
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; "
             "sh:property [ sh:path ex:employee ; sh:node ex:PersonShape ] ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "Bob" in serialized
         assert "shh" not in serialized
@@ -198,7 +198,7 @@ class TestLogicalConstraints:
             "ex:HasPhone a sh:NodeShape ; sh:property [ sh:path ex:phone ; sh:minCount 1 ] . "
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:or ( ex:HasEmail ex:HasPhone ) ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "a@example.org" in serialized
         assert "phoneUnused" not in serialized
@@ -216,7 +216,7 @@ class TestLogicalConstraints:
             "ex:HasPhone a sh:NodeShape ; sh:property [ sh:path ex:phone ; sh:minCount 1 ] . "
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:or ( ex:HasEmail ex:HasPhone ) ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "a@example.org" in serialized
         assert "555" in serialized
@@ -232,7 +232,7 @@ class TestLogicalConstraints:
             "ex:HasPhone a sh:NodeShape ; sh:property [ sh:path ex:phone ; sh:minCount 1 ] . "
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:xone ( ex:HasEmail ex:HasPhone ) ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         assert len(result) > 0
         assert "a@example.org" in result.serialize(format="turtle")
 
@@ -253,7 +253,7 @@ class TestLogicalConstraints:
             "ex:HasPhone a sh:NodeShape ; sh:property [ sh:path ex:phone ; sh:minCount 1 ] . "
             "ex:S a sh:NodeShape ; sh:targetNode ex:alice ; sh:xone ( ex:HasEmail ex:HasPhone ) ."
         )
-        result = extract_subgraph(data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         assert len(result) == 0
 
 
@@ -280,7 +280,7 @@ class TestQualifiedValueShapeDeterminism:
             "sh:qualifiedValueShape [ sh:property [ sh:path ex:dept ; sh:hasValue ex:Sales ] ] ; "
             "sh:qualifiedMinCount 1 ] ."
         )
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "bob" in serialized and "carol" in serialized
         assert "dave" not in serialized
@@ -300,7 +300,7 @@ class TestQualifiedValueShapeDeterminism:
             "sh:qualifiedValueShape [ sh:property [ sh:path ex:dept ; sh:hasValue ex:Sales ] ] ; "
             "sh:qualifiedMinCount 1 ] ."
         )
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=shapes, shape=EX.S, focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "dave" in serialized
 
@@ -363,7 +363,7 @@ class TestCloseShape:
         EX = Namespace("http://example.org/")
         prod_shapes = _graph(self.PROD_SHAPE)
         before = len(prod_shapes)
-        extract_subgraph(_graph(self.DATA), shacl_graph=prod_shapes, shape=EX.JEShape, focus_node=EX.je1)
+        extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=prod_shapes, shape=EX.JEShape, focus_node=EX.je1)
         assert len(prod_shapes) == before
 
     def test_extracted_subgraph_conforms_to_the_derived_strict_shape(self) -> None:
@@ -376,7 +376,7 @@ class TestCloseShape:
 
         EX = Namespace("http://example.org/")
         prod_shapes = _graph(self.PROD_SHAPE)
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=prod_shapes, shape=EX.JEShape, focus_node=EX.je1)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=prod_shapes, shape=EX.JEShape, focus_node=EX.je1)
         assert len(result) > 0
 
         strict_shapes = StarShacl(source=prod_shapes).close_shape(EX.JEShape)
@@ -404,7 +404,7 @@ class TestNoShapesGraphFallsBackToDataGraph:
 
         EX = Namespace("http://example.org/")
         data = _graph(self.DATA_WITH_EMBEDDED_SHAPE)
-        result = extract_subgraph(data, shape=EX.JEShape, focus_node=EX.je1)
+        result = extract_subgraph(data_graph=data, shape=EX.JEShape, focus_node=EX.je1)
         assert len(result) > 0
         serialized = result.serialize(format="turtle")
         assert "later note" not in serialized
@@ -434,7 +434,7 @@ class TestWholeShapesGraphExtraction:
     """
 
     def test_no_filters_unions_every_conforming_entry_point_across_every_shape(self) -> None:
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
         serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" in serialized
@@ -442,14 +442,14 @@ class TestWholeShapesGraphExtraction:
     def test_non_conforming_candidate_contributes_nothing_not_an_error(self) -> None:
         # bob (a Person with no ex:name) doesn't conform to PersonShape -
         # must be silently excluded from the union, not raise.
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=_graph(self.SHAPES))
         assert "bob" not in result.serialize(format="turtle")
 
     def test_shape_alone_unions_every_real_target_of_that_one_shape(self) -> None:
         from tests.support.terms import Namespace
 
         EX = Namespace("http://example.org/")
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape)
         serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" not in serialized  # CompanyShape's own target, not PersonShape's
@@ -463,7 +463,7 @@ class TestWholeShapesGraphExtraction:
         from tests.support.terms import Namespace
 
         EX = Namespace("http://example.org/")
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=_graph(self.SHAPES), focus_node=EX.alice)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=_graph(self.SHAPES), focus_node=EX.alice)
         serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
         assert "Acme" not in serialized
@@ -477,7 +477,7 @@ class TestWholeShapesGraphExtraction:
               sh:property [ sh:path ex:name ; sh:minCount 1 ] .
             """
         )
-        result = extract_subgraph(_graph(self.DATA), shacl_graph=shapes)
+        result = extract_subgraph(data_graph=_graph(self.DATA), shacl_graph=shapes)
         assert len(result) == 0
 
     def test_both_filters_given_reproduces_the_original_single_pair_behavior(self) -> None:
@@ -485,7 +485,7 @@ class TestWholeShapesGraphExtraction:
 
         EX = Namespace("http://example.org/")
         result = extract_subgraph(
-            _graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape, focus_node=EX.alice
+            data_graph=_graph(self.DATA), shacl_graph=_graph(self.SHAPES), shape=EX.PersonShape, focus_node=EX.alice
         )
         serialized = result.serialize(format="turtle")
         assert "Alice" in serialized
@@ -504,5 +504,5 @@ def test_a_dataset_is_refused_and_one_of_its_graphs_is_accepted() -> None:
         data=prefixes + "ex:S a sh:NodeShape ; sh:targetClass ex:P ; sh:property [ sh:path ex:v ; sh:minCount 1 ] .", format="turtle"
     )
     with pytest.raises(TypeError, match="not a dataset"):
-        extract_subgraph(dataset, shapes)
-    assert len(extract_subgraph(dataset.to_graph(), shapes)) > 0
+        extract_subgraph(data_graph=dataset, shacl_graph=shapes)
+    assert len(extract_subgraph(data_graph=dataset.to_graph(), shacl_graph=shapes)) > 0

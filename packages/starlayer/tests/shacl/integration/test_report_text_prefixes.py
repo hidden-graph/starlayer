@@ -54,7 +54,7 @@ def _message_values(result) -> list[str]:
 
 
 def test_data_without_prefixes_uses_the_shapes_graph_prefixes():
-    result = validate(_data({}, ox.NamedNode(_EX + "alice")), _shapes())
+    result = validate(data_graph=_data({}, ox.NamedNode(_EX + "alice")), shacl_graph=_shapes())
     lines = _lines(result.report_text)
     assert "Source Shape: ex:AgeMustBeIntShape" in lines
     assert "Focus Node: ex:alice" in lines
@@ -64,7 +64,7 @@ def test_data_without_prefixes_uses_the_shapes_graph_prefixes():
 
 def test_data_prefix_names_a_term_the_shapes_graph_does_not_bind():
     shapes = _shapes(ex_prefix=None, bob=f"<{_EX}bob>")
-    lines = _lines(validate(_data({"ex": _EX}, ox.NamedNode(_EX + "alice")), shapes).report_text)
+    lines = _lines(validate(data_graph=_data({"ex": _EX}, ox.NamedNode(_EX + "alice")), shacl_graph=shapes).report_text)
     assert "Source Shape: ex:AgeMustBeIntShape" in lines
     assert "Focus Node: ex:alice" in lines
     assert "Message: Value ex:alice should have the datatype <http://www.w3.org/2001/XMLSchema#integer>" in lines or any(
@@ -74,7 +74,7 @@ def test_data_prefix_names_a_term_the_shapes_graph_does_not_bind():
 
 def test_neither_graph_binds_the_namespace_leaves_the_full_iri():
     shapes = _shapes(ex_prefix=None, bob=f"<{_EX}bob>")
-    lines = _lines(validate(_data({}, ox.NamedNode(_EX + "alice")), shapes).report_text)
+    lines = _lines(validate(data_graph=_data({}, ox.NamedNode(_EX + "alice")), shacl_graph=shapes).report_text)
     assert "Source Shape: <http://example.org/AgeMustBeIntShape>" in lines
     assert "Focus Node: <http://example.org/alice>" in lines
     assert "Value Node: <http://example.org/alice>" in lines
@@ -83,7 +83,7 @@ def test_neither_graph_binds_the_namespace_leaves_the_full_iri():
 def test_same_prefix_name_for_two_namespaces_is_never_ambiguous():
     # the data graph's ``ex`` is the other namespace; the shapes graph's ``ex`` is the example namespace
     data = _data({"ex": "http://other.example/"}, bob=True)
-    lines = _lines(validate(data, _shapes()).report_text)
+    lines = _lines(validate(data_graph=data, shacl_graph=_shapes()).report_text)
     assert "Focus Node: ex:alice" in lines  # the shapes graph's ``ex`` is for alice's namespace
     assert "Focus Node: ex:bob" in lines  # the data graph's ``ex`` is for bob's
     # each ``ex:`` name above is right for the namespace of the graph that supplied it, and the data graph's names never turn into the shapes graph's
@@ -94,16 +94,16 @@ def test_same_prefix_name_for_two_namespaces_is_never_ambiguous():
 def test_same_prefix_name_with_nothing_to_borrow_keeps_the_full_iri():
     data = _data({"ex": "http://other.example/"})
     shapes = _shapes(ex_prefix=None, bob=f"<{_EX}bob>")
-    lines = _lines(validate(data, shapes).report_text)
+    lines = _lines(validate(data_graph=data, shacl_graph=shapes).report_text)
     assert "Focus Node: <http://example.org/alice>" in lines
 
 
 def test_report_graph_is_unchanged_by_the_text_abbreviation():
-    result = validate(_data({}, ox.NamedNode(_EX + "alice")), _shapes())
+    result = validate(data_graph=_data({}, ox.NamedNode(_EX + "alice")), shacl_graph=_shapes())
     # the graph's message holds whole IRIs whatever prefixes the graphs bind, though the text of the same run shows ``ex:alice``
     whole = ['"Value <http://example.org/alice> should have the datatype <http://www.w3.org/2001/XMLSchema#integer>"']
     assert _message_values(result) == whole
-    with_prefix = validate(_data({"ex": _EX}, ox.NamedNode(_EX + "alice")), _shapes())
+    with_prefix = validate(data_graph=_data({"ex": _EX}, ox.NamedNode(_EX + "alice")), shacl_graph=_shapes())
     assert _message_values(with_prefix) == whole
     focus = sorted(str(o) for _s, _p, o in result.report_graph.triples((None, ox.NamedNode(_SH + "focusNode"), None)))
     assert focus == [f"<{_EX}alice>"]
@@ -118,7 +118,7 @@ def test_literals_and_blank_nodes_are_unchanged():
     blank = ox.BlankNode("b1")
     data.add((_ALICE, _AGE, blank))
     data.add((blank, ox.NamedNode(_EX + "q"), ox.Literal("v")))
-    lines = _lines(validate(data, _shapes()).report_text)
+    lines = _lines(validate(data_graph=data, shacl_graph=_shapes()).report_text)
     assert 'Value Node: "12"@en' in lines
     assert 'Value Node: "x"^^ex:T' in lines
     assert "Value Node: [ ex:q \"v\" ]" in lines
@@ -135,7 +135,7 @@ def test_sh_detail_nested_result_is_abbreviated():
         """,
         format="turtle",
     )
-    result = validate(_data({}, ox.NamedNode(_EX + "alice")), shapes)
+    result = validate(data_graph=_data({}, ox.NamedNode(_EX + "alice")), shacl_graph=shapes)
     text = result.report_text
     assert "Focus Node: ex:alice" in _lines(text)
     assert "<http://example.org/" not in text
@@ -148,11 +148,11 @@ def test_report_text_uses_the_default_prefix_set_last():
     shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . <http://example.org/S> a sh:NodeShape ; sh:targetNode <http://example.org/a> ; sh:class <http://example.org/C> .", format="turtle")
     data = StarGraph()
     data.parse(data="<http://example.org/a> <http://example.org/p> <http://example.org/b> .", format="turtle")
-    assert "<http://example.org/a>" in validate(data, shapes).report_text
+    assert "<http://example.org/a>" in validate(data_graph=data, shacl_graph=shapes).report_text
     earlier = dict(DEFAULT_PREFIX_SET)
     DEFAULT_PREFIX_SET.set_prefixes({"ex": _EX})
     try:
-        text = validate(data, shapes).report_text
+        text = validate(data_graph=data, shacl_graph=shapes).report_text
         assert "ex:a" in text and "<http://example.org/a>" not in text
     finally:
         DEFAULT_PREFIX_SET.set_prefixes(earlier)

@@ -25,7 +25,7 @@ def test_evaluate_expression_gives_pyoxigraph_terms_without_rdflib():
         from starlayer.shacl import evaluate_expression
         sg = StarGraph(); sg.parse(data="@prefix : <http://e/> . @prefix sparql: <http://www.w3.org/ns/sparql#> . :s :x [ sparql:concat ( 'a' 'b' ) ] .", format="turtle")
         e = next(sg.objects(ox.NamedNode("http://e/s"), ox.NamedNode("http://e/x")))
-        out = evaluate_expression(sg, StarGraph(), e, ox.NamedNode("http://e/f"))
+        out = evaluate_expression(e, ox.NamedNode("http://e/f"), shapes_graph=sg, data_graph=StarGraph())
         assert out == [ox.Literal("ab")], out
         """
     )
@@ -64,7 +64,7 @@ def test_schema_validate_takes_the_keywords_validate_takes():
         format="turtle",
     )
     data, spec = StarGraph(), StarGraph()
-    validate(data, shapes, specification_graph=spec, shapes_graph_iri="http://e/sg")
+    validate(data_graph=data, shacl_graph=shapes, specification_graph=spec, shapes_graph_iri="http://e/sg")
     schema = StarShacl(shapes)
     schema.specification_graph = spec
     schema.validate(data)
@@ -86,9 +86,9 @@ def test_a_none_data_graph_is_a_type_error_naming_data_graph():
         format="turtle",
     )
     with pytest.raises(TypeError, match="data_graph"):
-        validate(None, shapes)
+        validate(data_graph=None, shacl_graph=shapes)
     with pytest.raises(TypeError, match="data_graph"):
-        apply_shacl_rules(None, shapes)
+        apply_shacl_rules(data_graph=None, shacl_graph=shapes)
 
 
 def test_check_query_prepare_sends_no_service_request():
@@ -144,5 +144,5 @@ def test_sparql_query_problems_agrees_with_validate_on_a_file_bound_prefix():
     g = StarGraph()
     g.parse(data=text, format="turtle")
     with pytest.raises(ShapeError):
-        validate(g, g)
+        validate(data_graph=g, shacl_graph=g)
     assert list(sparql_query_problems(g))

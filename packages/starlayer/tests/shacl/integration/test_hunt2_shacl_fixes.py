@@ -26,7 +26,7 @@ def _graph(ttl):
 
 
 def _infer(shapes, data):
-    result = shacl.apply_shacl_rules(_graph(data), _graph(shapes), meta_shacl=False)
+    result = shacl.apply_shacl_rules(data_graph=_graph(data), shacl_graph=_graph(shapes), meta_shacl=False)
     return set(result.inferred_graph)
 
 
@@ -86,7 +86,7 @@ def test_rule_set_accepts_an_iterable_of_rule_sets():
         ([EX("RS1"), EX("RS2")], {EX("q1"), EX("q2")}),
         ((EX("RS2"),), {EX("q2")}),
     ]:
-        result = shacl.apply_shacl_rules(_graph("ex:a ex:z 0 ."), shapes_graph, rule_set=rule_set, meta_shacl=False)
+        result = shacl.apply_shacl_rules(data_graph=_graph("ex:a ex:z 0 ."), shacl_graph=shapes_graph, rule_set=rule_set, meta_shacl=False)
         assert {p for _s, p, _o in result.inferred_graph} == predicates
 
 
@@ -94,7 +94,7 @@ def _conforms(shapes, data=None, setup=None):
     d = _graph(data or "")
     if setup:
         setup(d)
-    return shacl.validate(d, _graph(shapes), meta_shacl=False).conforms
+    return shacl.validate(data_graph=d, shacl_graph=_graph(shapes), meta_shacl=False).conforms
 
 
 def _with_triple_term(d):
@@ -164,6 +164,6 @@ def test_inverse_of_a_composite_path_matches_sparql(sparql_path, shacl_path, foc
         format="turtle",
     )
     root = next(shapes.objects(NamedNode("http://e/S"), NamedNode("http://www.w3.org/ns/shacl#path")))
-    got = {str(v) for v in path_values(data, NamedNode("http://e/" + focus), root, shapes)}
+    got = {str(v) for v in path_values(NamedNode("http://e/" + focus), root, data_graph=data, shapes_graph=shapes)}
     expected = {str(r[0]) for r in oracle.query(f"PREFIX : <http://e/> SELECT ?v {{ :{focus} {sparql_path} ?v }}")}
     assert got == expected

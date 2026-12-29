@@ -130,7 +130,7 @@ def test_a_shacl_report_abbreviates_with_the_defaults(defaults):
         <{EX}S> a sh:NodeShape ; sh:targetNode <{EX}a> ; sh:property [ sh:path <{EX}p> ; sh:maxCount 0 ] .""",
         format="turtle",
     )
-    report = validate(_graph(), shacl_graph=shapes)
+    report = validate(data_graph=_graph(), shacl_graph=shapes)
     assert "ex:a" in report.to_json() and "ex:p" in report.to_json()
     assert "ex:a" not in report.to_json(iris="full")
     assert json.loads(report.to_json(prefix_map=True))["prefixes"].get("ex") == EX

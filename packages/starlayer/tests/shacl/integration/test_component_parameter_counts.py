@@ -25,13 +25,13 @@ def shapes(extra_param: str, given: str) -> StarGraph:
 
 def test_one_parameter_two_values_is_a_conjunction() -> None:
     for _ in range(3):
-        report = validate(graph("ex:a a ex:Person ; ex:age 10 ."), shapes("", "ex:min 5, 20"))
+        report = validate(data_graph=graph("ex:a a ex:Person ; ex:age 10 ."), shacl_graph=shapes("", "ex:min 5, 20"))
         assert not report.conforms
         assert len(report.results) == 1
 
 
 def test_one_parameter_all_values_ok() -> None:
-    assert validate(graph("ex:a a ex:Person ; ex:age 10 ."), shapes("", "ex:min 5, 8")).conforms
+    assert validate(data_graph=graph("ex:a a ex:Person ; ex:age 10 ."), shacl_graph=shapes("", "ex:min 5, 8")).conforms
 
 
 @pytest.mark.parametrize("extra", ["sh:parameter [ sh:path ex:other ] ;", "sh:parameter [ sh:path ex:other ; sh:optional true ] ;"])
@@ -43,9 +43,9 @@ def test_several_values_with_several_parameters_is_ill_formed(extra, given) -> N
     assert raised.value.kind == "compile"
     assert "example.org/C" in str(raised.value) and ("example.org/min" in str(raised.value) or "example.org/other" in str(raised.value))
     with pytest.raises(ShapeError):
-        validate(graph("ex:a a ex:Person ; ex:age 10 ."), g)
+        validate(data_graph=graph("ex:a a ex:Person ; ex:age 10 ."), shacl_graph=g)
 
 
 def test_several_parameters_one_value_each_is_fine() -> None:
     g = shapes("sh:parameter [ sh:path ex:other ; sh:optional true ] ;", "ex:min 20 ; ex:other 1")
-    assert not validate(graph("ex:a a ex:Person ; ex:age 10 ."), g).conforms
+    assert not validate(data_graph=graph("ex:a a ex:Person ; ex:age 10 ."), shacl_graph=g).conforms

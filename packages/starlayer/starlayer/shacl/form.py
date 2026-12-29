@@ -1018,10 +1018,10 @@ def _validate_settings(default_order: Any, default_namespace: Any, time_zone: An
 
 @documented(see="05.09")
 def node_labels(
-    shapes_graph: Any,
     nodes: Any,
-    data_graph: Any | None = None,
     *,
+    shapes_graph: Any,
+    data_graph: Any | None = None,
     languages: Any = None,
     label_preference: Any = None,
     subclass_of_in_shapes_graph: bool = False,
@@ -1081,9 +1081,9 @@ def node_labels(
 
 
 @documented(see="05.09")
-def node_label(shapes_graph: Any, node: Any, data_graph: Any | None = None, **options: Any) -> Any:
-    """The label of one node: ``node_labels(shapes_graph, [node], data_graph, **options)[node]``. Many nodes are cheaper through ``node_labels``."""
-    return node_labels(shapes_graph, [node], data_graph, **options)[node]
+def node_label(node: Any, *, shapes_graph: Any, data_graph: Any | None = None, **options: Any) -> Any:
+    """The label of one node: ``node_labels([node], shapes_graph=..., data_graph=..., **options)[node]``. Many nodes are cheaper through ``node_labels``."""
+    return node_labels([node], shapes_graph=shapes_graph, data_graph=data_graph, **options)[node]
 
 
 def _as_term(value: Any, *graphs: Any) -> Any:

@@ -476,15 +476,15 @@ def test_each_removed_keyword_is_a_plain_type_error_on_the_processor_the_functio
         with pytest.raises(TypeError, match=name):
             StarShacl(shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            validate(data, shapes, **kw)
+            validate(data_graph=data, shacl_graph=shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            validate_each(ds, shapes, **kw)
+            validate_each(dataset=ds, shacl_graph=shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            apply_shacl_rules(data, shapes, **kw)
+            apply_shacl_rules(data_graph=data, shacl_graph=shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            evaluate(data, shapes, **kw)
+            evaluate(data_graph=data, shacl_graph=shapes, **kw)
         with pytest.raises(TypeError, match=name):
-            extract_subgraph(data, shapes, **kw)
+            extract_subgraph(data_graph=data, shacl_graph=shapes, **kw)
         with pytest.raises(TypeError, match=name):
             target_nodes(data_graph=data, shacl_graph=shapes, shape=None, **kw)
         with pytest.raises(TypeError, match=name):

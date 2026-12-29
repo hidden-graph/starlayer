@@ -205,7 +205,7 @@ def _shapes_conform(library: Graph) -> bool:
     import starlayer.shacl
 
     shapes = Graph().parse(SHAPES_TTL, format="turtle")
-    return starlayer.shacl.validate(library, shacl_graph=shapes).conforms
+    return starlayer.shacl.validate(data_graph=library, shacl_graph=shapes).conforms
 
 
 @pytest.mark.parametrize(

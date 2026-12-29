@@ -31,7 +31,7 @@ DATA = "ex:r1 a ex:Record ."
 
 def test_a_literal_target_where_raises_shape_error_with_the_function() -> None:
     with pytest.raises(ShapeError, match="targetWhere"):
-        validate(_graph(DATA), _graph(LITERAL_WHERE), meta_shacl=False)
+        validate(data_graph=_graph(DATA), shacl_graph=_graph(LITERAL_WHERE), meta_shacl=False)
 
 
 def test_a_literal_target_where_raises_shape_error_with_the_method() -> None:
@@ -40,7 +40,7 @@ def test_a_literal_target_where_raises_shape_error_with_the_method() -> None:
 
 
 def test_a_shape_as_target_where_still_conforms() -> None:
-    assert validate(_graph(DATA), _graph("ex:S a sh:NodeShape ; sh:targetWhere ex:T . ex:T a sh:NodeShape ."), meta_shacl=False).conforms
+    assert validate(data_graph=_graph(DATA), shacl_graph=_graph("ex:S a sh:NodeShape ; sh:targetWhere ex:T . ex:T a sh:NodeShape ."), meta_shacl=False).conforms
 
 
 ROLES = """

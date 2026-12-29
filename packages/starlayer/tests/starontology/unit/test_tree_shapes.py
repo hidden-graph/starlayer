@@ -42,7 +42,7 @@ def _query(g) -> ox.BlankNode:
 
 
 def _report(g):
-    return validate(g, _shapes())
+    return validate(data_graph=g, shacl_graph=_shapes())
 
 
 def _messages(report) -> str:

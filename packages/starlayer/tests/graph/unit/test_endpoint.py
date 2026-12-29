@@ -277,10 +277,10 @@ def test_validate_and_extract_work_on_an_endpoint_graph(endpoint, graph_name) ->
     shapes.parse(data=_SHAPES, format="turtle")
     g = StarGraph(endpoint=endpoint, identifier=graph_name)
     g.add((_n("a"), ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), _n("P")))
-    assert not validate(g, shapes, meta_shacl=False).conforms
+    assert not validate(data_graph=g, shacl_graph=shapes, meta_shacl=False).conforms
     g.add((_n("a"), _n("v"), ox.Literal("1", datatype=XSD_INT)))
-    assert validate(g, shapes, meta_shacl=False).conforms
-    assert len(extract_subgraph(g, shapes)) == 2
+    assert validate(data_graph=g, shacl_graph=shapes, meta_shacl=False).conforms
+    assert len(extract_subgraph(data_graph=g, shacl_graph=shapes)) == 2
 
 
 # ---------------------------------------------------------------------------------------------------------------- datasets
@@ -333,7 +333,7 @@ def test_a_dataset_is_validated_as_its_union(endpoint, two_graphs) -> None:
     shapes = StarGraph()
     shapes.parse(data=_SHAPES, format="turtle")
     ds = StarDataset(endpoint=endpoint, default_union=False)
-    assert validate(ds, shapes, meta_shacl=False).conforms
+    assert validate(data_graph=ds, shacl_graph=shapes, meta_shacl=False).conforms
 
 
 # ---------------------------------------------------------------------------------------- reads are local, copies can be on disk

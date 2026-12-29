@@ -20,11 +20,11 @@ _SHNEX_NS = "http://www.w3.org/ns/shacl-node-expr#"
 
 @documented(see="05.06")
 def evaluate_expression(
-    shapes_graph: Any,
-    data_graph: Any,
     expression: Any,
     focus: Any = None,
     *,
+    shapes_graph: Any,
+    data_graph: Any,
     scope: Mapping[Any, Any] | None = None,
 ) -> list:
     """The nodes ``expression`` gives for ``focus`` over ``data_graph``, in order.

@@ -61,11 +61,11 @@ ROWS = [("a", "X", ["1", "2"]), ("b", "Y", ["1", "2"]), ("c", "X", ['"abc"']), (
     ],
 )
 def test_a_computed_parameter_gives_the_results_of_its_static_twin(parameter, x, y):
-    computed = validate(people(ROWS, {"X": x, "Y": y}), shape(f"{parameter} {COMPUTED}"))
+    computed = validate(data_graph=people(ROWS, {"X": x, "Y": y}), shacl_graph=shape(f"{parameter} {COMPUTED}"))
     expected = []
     for static_value, country in ((x, "X"), (y, "Y")):
         own = [row for row in ROWS if row[1] == country]
-        expected += outcome(validate(people(own, {country: static_value}), shape(f"{parameter} {static_value}")))
+        expected += outcome(validate(data_graph=people(own, {country: static_value}), shacl_graph=shape(f"{parameter} {static_value}")))
     assert outcome(computed) == sorted(expected)
 
 
@@ -79,7 +79,7 @@ def test_the_spec_example_a_minimum_age_by_country():
         ex:d a ex:Person ; ex:country ex:UK ; ex:v 10 .
         """
     )
-    report = validate(data, shape("sh:minInclusive [ shnex:pathValues ( ex:country ex:minAge ) ]"))
+    report = validate(data_graph=data, shacl_graph=shape("sh:minInclusive [ shnex:pathValues ( ex:country ex:minAge ) ]"))
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in report.results) == ["a>", "d>"]
     assert any("at least 35" in str(r.messages) for r in report.results), "the message names the computed bound"
     assert any("at least 18" in str(r.messages) for r in report.results)
@@ -87,22 +87,22 @@ def test_the_spec_example_a_minimum_age_by_country():
 
 def test_a_constant_expression_computes_the_same_value_everywhere():
     data = people(ROWS, {"X": "1", "Y": "1"})
-    report = validate(data, shape("sh:maxCount [ shnex:sum ( 0 1 ) ]"))
-    assert outcome(report) == outcome(validate(data, shape("sh:maxCount 1")))
+    report = validate(data_graph=data, shacl_graph=shape("sh:maxCount [ shnex:sum ( 0 1 ) ]"))
+    assert outcome(report) == outcome(validate(data_graph=data, shacl_graph=shape("sh:maxCount 1")))
 
 
 @pytest.mark.parametrize("expression", ["[ shnex:pathValues ( ex:country ex:nothing ) ]", "[ shnex:pathValues ( ex:country ex:several ) ]"])
 def test_an_expression_with_no_node_or_several_is_an_error(expression):
     data = graph("ex:X ex:several 1, 2 . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
     with raises_kind("expression"):
-        validate(data, shape(f"sh:minCount {expression}"))
+        validate(data_graph=data, shacl_graph=shape(f"sh:minCount {expression}"))
 
 
 def test_a_computed_value_is_checked_as_a_written_one_is():
     data = graph("ex:X ex:limit ex:notANumber . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
     for parameter, reason in (("sh:minInclusive", "needs a literal"), ("sh:minCount", "non-negative")):
         with pytest.raises(ShapeError, match=reason) as info:
-            validate(data, shape(f"{parameter} {COMPUTED}"))
+            validate(data_graph=data, shacl_graph=shape(f"{parameter} {COMPUTED}"))
         assert info.value.kind == "compile"
 
 
@@ -131,7 +131,7 @@ def test_a_shape_with_one_pays_for_that_parameter_only():
 
 def test_the_computed_pattern_is_compiled_for_each_value_not_kept_for_the_shape():
     data = graph('ex:P ex:limit "^a" . ex:Q ex:limit "^z" . ex:a a ex:Person ; ex:country ex:P ; ex:v "abc" . ex:b a ex:Person ; ex:country ex:Q ; ex:v "abc" .')
-    report = validate(data, shape(f"sh:pattern {COMPUTED}"))
+    report = validate(data_graph=data, shacl_graph=shape(f"sh:pattern {COMPUTED}"))
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in report.results) == ["b>"]
 
 
@@ -152,11 +152,11 @@ LANGUAGE_ROWS = (
 
 def test_a_computed_language_list_gives_the_results_of_its_static_twin():
     data = graph(LANGS + LANGUAGE_ROWS)
-    computed = validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+    computed = validate(data_graph=data, shacl_graph=shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
     expected = []
     for country, written in (("X", '( "en" "fr" )'), ("Y", '( "de" )'), ("Z", '( "en-US" )')):
         own = graph("\n".join(line for line in LANGUAGE_ROWS.split("\n") if f"ex:country ex:{country}" in line))
-        expected += outcome(validate(own, shape(f"sh:languageIn {written}")))
+        expected += outcome(validate(data_graph=own, shacl_graph=shape(f"sh:languageIn {written}")))
     assert outcome(computed) == sorted(expected)
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["c>", "e>", "f>"]
     assert any('language tag in "de"' in str(r.messages) for r in computed.results), "the message lists the computed ranges"
@@ -164,14 +164,14 @@ def test_a_computed_language_list_gives_the_results_of_its_static_twin():
 
 def test_a_computed_language_list_may_be_empty_so_every_value_fails():
     data = graph('ex:a a ex:Person ; ex:country ex:X ; ex:v "hi"@en .')
-    report = validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+    report = validate(data_graph=data, shacl_graph=shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
     assert [str(r.focus).rsplit("/", 1)[-1] for r in report.results] == ["a>"]
 
 
 def test_a_computed_language_member_must_be_a_string():
     data = graph('ex:X ex:langs 5 . ex:a a ex:Person ; ex:country ex:X ; ex:v "hi"@en .')
     with pytest.raises(ShapeError, match="string literal") as info:
-        validate(data, shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
+        validate(data_graph=data, shacl_graph=shape("sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ]"))
     assert info.value.kind == "compile"
 
 
@@ -179,16 +179,16 @@ def test_the_computed_shapes_pass_the_meta_check():
     data = graph(LANGS + LANGUAGE_ROWS)
     body = "sh:languageIn [ shnex:pathValues ( ex:country ex:langs ) ] ; sh:minCount [ shnex:pathValues ( ex:country ex:count ) ]"
     data.parse(data=PREFIXES + "ex:X ex:count 1 . ex:Y ex:count 1 . ex:Z ex:count 1 .", format="turtle")
-    assert validate(data, shape(body), meta_shacl=True) is not None
+    assert validate(data_graph=data, shacl_graph=shape(body), meta_shacl=True) is not None
 
 
 def test_sh_in_computed_at_each_focus_node_gives_the_results_of_its_static_twin():
     data = graph('ex:X ex:code 1, 2 . ex:Y ex:code 3 . ex:a a ex:Person ; ex:country ex:X ; ex:v 1, 3 . ex:b a ex:Person ; ex:country ex:Y ; ex:v 3, 1 .')
-    computed = validate(data, shape("sh:in [ shnex:pathValues ( ex:country ex:code ) ]"))
+    computed = validate(data_graph=data, shacl_graph=shape("sh:in [ shnex:pathValues ( ex:country ex:code ) ]"))
     expected = []
     for country, written, person in (("X", "( 1 2 )", "a"), ("Y", "( 3 )", "b")):
         own = graph(f"ex:{person} a ex:Person ; ex:country ex:{country} ; ex:v " + ("1, 3" if person == "a" else "3, 1") + " .")
-        expected += outcome(validate(own, shape(f"sh:in {written}")))
+        expected += outcome(validate(data_graph=own, shacl_graph=shape(f"sh:in {written}")))
     assert outcome(computed) == sorted(expected)
 
 
@@ -205,7 +205,7 @@ def test_a_computed_class_is_a_union_of_the_classes_it_computes():
         ex:c a ex:Person ; ex:country ex:B ; ex:v ex:car .
         """
     )
-    computed = validate(data, shape("sh:class [ shnex:pathValues ( ex:country ex:accepts ) ]"))
+    computed = validate(data_graph=data, shacl_graph=shape("sh:class [ shnex:pathValues ( ex:country ex:accepts ) ]"))
     # a union per focus node: A accepts animals only, B animals or things
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["a>", "c>"]
     assert any("be an instance of one of" in str(r.messages) for r in computed.results), "the message lists the computed classes"
@@ -222,7 +222,7 @@ def test_a_computed_datatype_gives_the_results_of_its_static_twin():
         ex:d a ex:Person ; ex:country ex:B ; ex:v 2.5 .
         """
     )
-    computed = validate(data, shape("sh:datatype [ shnex:pathValues ( ex:country ex:type ) ]"))
+    computed = validate(data_graph=data, shacl_graph=shape("sh:datatype [ shnex:pathValues ( ex:country ex:type ) ]"))
     expected = []
     for person, written in (("a", "xsd:integer"), ("b", "xsd:integer"), ("c", "( xsd:string xsd:integer )"), ("d", "( xsd:string xsd:integer )")):
         own = graph(
@@ -233,7 +233,7 @@ def test_a_computed_datatype_gives_the_results_of_its_static_twin():
                 "d": "ex:d a ex:Person ; ex:v 2.5 .",
             }[person]
         )
-        expected += outcome(validate(own, shape(f"sh:datatype {written}")))
+        expected += outcome(validate(data_graph=own, shacl_graph=shape(f"sh:datatype {written}")))
     assert outcome(computed) == sorted(expected)
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in computed.results) == ["b>", "d>"]
 
@@ -248,7 +248,7 @@ def test_a_computed_node_kind_gives_the_results_of_its_static_twin():
         ex:d a ex:Person ; ex:country ex:B ; ex:v ex:x .
         """
     )
-    report = validate(data, shape("sh:nodeKind [ shnex:pathValues ( ex:country ex:kind ) ]"))
+    report = validate(data_graph=data, shacl_graph=shape("sh:nodeKind [ shnex:pathValues ( ex:country ex:kind ) ]"))
     assert sorted(str(r.focus).rsplit("/", 1)[-1] for r in report.results) == ["b>", "d>"]
     assert any("be" in str(r.messages) and "IRI" in str(r.messages) for r in report.results)
 
@@ -264,21 +264,21 @@ def test_a_computed_node_kind_gives_the_results_of_its_static_twin():
 def test_a_computed_class_datatype_or_node_kind_is_checked_as_a_written_one_is(parameter, setup, reason):
     data = graph(setup + " ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
     with pytest.raises(ShapeError, match=reason) as info:
-        validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"))
+        validate(data_graph=data, shacl_graph=shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"))
     assert info.value.kind == "compile"
 
 
 def test_nothing_computed_for_a_value_type_parameter_accepts_no_value():
     data = graph("ex:X ex:t ex:T . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
     for parameter in ("sh:class", "sh:datatype"):
-        report = validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:nothing ) ]"))
+        report = validate(data_graph=data, shacl_graph=shape(f"{parameter} [ shnex:pathValues ( ex:country ex:nothing ) ]"))
         assert [str(r.focus).rsplit("/", 1)[-1] for r in report.results] == ["a>"], parameter
 
 
 @pytest.mark.parametrize(("parameter", "member"), [("sh:class", "ex:T"), ("sh:datatype", "xsd:integer"), ("sh:nodeKind", "sh:IRI")])
 def test_the_value_type_parameters_pass_the_meta_check_when_computed(parameter, member):
     data = graph(f"ex:X ex:t {member} . ex:a a ex:Person ; ex:country ex:X ; ex:v 1 .")
-    assert validate(data, shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"), meta_shacl=True).conforms is not None
+    assert validate(data_graph=data, shacl_graph=shape(f"{parameter} [ shnex:pathValues ( ex:country ex:t ) ]"), meta_shacl=True).conforms is not None
 
 
 # ---- forms: a computed count or sh:in is evaluated at the node and unknown without one -------------------------------------------------
@@ -371,8 +371,8 @@ def test_a_constant_expression_is_evaluated_once_and_gives_the_results_of_its_st
     calls = []
     real = dynamic.evaluate_expression
     monkeypatch.setattr(dynamic, "evaluate_expression", lambda *a, **k: calls.append(1) or real(*a, **k))
-    report = validate(data, shape("sh:maxCount [ shnex:sum ( 0 1 ) ]"))
-    assert outcome(report) == outcome(validate(data, shape("sh:maxCount 1")))
+    report = validate(data_graph=data, shacl_graph=shape("sh:maxCount [ shnex:sum ( 0 1 ) ]"))
+    assert outcome(report) == outcome(validate(data_graph=data, shacl_graph=shape("sh:maxCount 1")))
     assert len(calls) == 1, "once for the run, not once for each focus node"
 
 
@@ -383,5 +383,5 @@ def test_an_expression_that_reads_the_data_is_evaluated_at_each_focus_node(monke
     calls = []
     real = dynamic.evaluate_expression
     monkeypatch.setattr(dynamic, "evaluate_expression", lambda *a, **k: calls.append(1) or real(*a, **k))
-    validate(data, shape(f"sh:maxCount {COMPUTED}"))
+    validate(data_graph=data, shacl_graph=shape(f"sh:maxCount {COMPUTED}"))
     assert len(calls) == 5, "the five people"

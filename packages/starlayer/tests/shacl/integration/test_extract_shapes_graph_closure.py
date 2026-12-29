@@ -63,7 +63,7 @@ def test_the_extract_validates_on_its_own():
     extract = _schema().extract_shapes_graph(EX.ModuleA, include_referenced=True)
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person ; ex:worksFor ex:acme .", format="turtle")
-    result = validate(data, extract, meta_shacl=False)
+    result = validate(data_graph=data, shacl_graph=extract, meta_shacl=False)
     assert result.conforms is False  # acme has no ex:name: the referenced Company shape applied
 
 
@@ -75,8 +75,8 @@ def test_the_extract_without_the_option_leaves_a_dangling_property_shape_referen
     bare = _schema().extract_shapes_graph(EX.ModuleA)
     closed = _schema().extract_shapes_graph(EX.ModuleA, include_referenced=True)
     with pytest.raises(ShapeError, match="no sh:path"):
-        validate(data, bare, meta_shacl=False)
-    assert validate(data, closed, meta_shacl=False).conforms is False  # ex:worksFor minCount 1, from the referenced shape
+        validate(data_graph=data, shacl_graph=bare, meta_shacl=False)
+    assert validate(data_graph=data, shacl_graph=closed, meta_shacl=False).conforms is False  # ex:worksFor minCount 1, from the referenced shape
 
 
 def test_referenced_shapes_function_ignores_blank_nodes_and_the_starting_points():

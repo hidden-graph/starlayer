@@ -43,7 +43,7 @@ class TestBareFunctionsWorkWithoutStarShacl:
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Person ; ex:name \"Bob\" .", format="turtle")
 
-        result = validate(data, self._shapes(), meta_shacl=False)
+        result = validate(data_graph=data, shacl_graph=self._shapes(), meta_shacl=False)
 
         assert result.conforms is True
 
@@ -51,7 +51,7 @@ class TestBareFunctionsWorkWithoutStarShacl:
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
-        result = validate(data, self._shapes(), meta_shacl=False)
+        result = validate(data_graph=data, shacl_graph=self._shapes(), meta_shacl=False)
 
         assert result.conforms is False
 
@@ -60,7 +60,7 @@ class TestBareFunctionsWorkWithoutStarShacl:
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
-        bare_result = validate(data, shapes, meta_shacl=False)
+        bare_result = validate(data_graph=data, shacl_graph=shapes, meta_shacl=False)
         method_result = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=data)
 
         assert bare_result.conforms == method_result.conforms is False
@@ -74,7 +74,7 @@ class TestBareFunctionsWorkWithoutStarShacl:
         violating = StarGraph()
         violating.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
 
-        results = validate_each(dataset_of({ox.NamedNode("urn:test:violating"): violating, ox.NamedNode("urn:test:conforming"): conforming}), shapes, meta_shacl=False)
+        results = validate_each(dataset=dataset_of({ox.NamedNode("urn:test:violating"): violating, ox.NamedNode("urn:test:conforming"): conforming}), shacl_graph=shapes, meta_shacl=False)
 
         assert results[ox.NamedNode("urn:test:violating")].conforms is False
         assert results[ox.NamedNode("urn:test:conforming")].conforms is True
@@ -101,7 +101,7 @@ class TestBareFunctionsWorkWithoutStarShacl:
             format="turtle",
         )
 
-        result = evaluate(data, shapes)
+        result = evaluate(data_graph=data, shacl_graph=shapes)
 
         assert [o for o in result.objects(EX.carol, EX.friendCount)] == [lit(2)]
         # The caller's own data_graph is never mutated - evaluate() always
@@ -134,7 +134,7 @@ def test_module_level_validate_each_matches_starlayershacl_method() -> None:
     violating = StarGraph()
     violating.parse(data="@prefix ex: <http://example.org/> . ex:bob a ex:Person .", format="turtle")
 
-    results = validate_each(dataset_of([conforming, violating]), shacl_graph=shapes)
+    results = validate_each(dataset=dataset_of([conforming, violating]), shacl_graph=shapes)
 
     assert results[name_of(0)].conforms is True
     assert results[name_of(1)].conforms is False
@@ -586,7 +586,7 @@ class TestInputsAndHelpers:
         from starlayer.shacl import apply_shacl_rules
 
         with pytest.raises(TypeError, match=r"data_graph must be a StarGraph"):
-            apply_shacl_rules(((EX.s, EX.p, EX.o),))
+            apply_shacl_rules(data_graph=((EX.s, EX.p, EX.o),))
 
     def test_the_schema_accepts_entailment_per_call_and_refuses_an_unknown_keyword(self) -> None:
         schema = StarShacl(source=self._graph(self.SHAPES))
@@ -618,7 +618,7 @@ class TestInputsAndHelpers:
             "ex:R a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/seen> true } WHERE { }' ."
         )
         data = self._graph("@prefix ex: <http://example.org/> . ex:alice a ex:Person .")
-        result = validate(data, shapes, mode="rules", meta_shacl=False)
+        result = validate(data_graph=data, shacl_graph=shapes, mode="rules", meta_shacl=False)
         assert result.data_graph is data
         assert (EX.alice, EX.seen, lit(True)) in data
 
@@ -634,4 +634,4 @@ class TestInputsAndHelpers:
         )
         data = self._graph("@prefix ex: <http://example.org/> . ex:a ex:next ex:b . ex:b ex:next ex:c . ex:c ex:next ex:d .")
         with raises_kind("limit", match="fixpoint"):
-            apply_shacl_rules(data, shapes, max_iterations=1)
+            apply_shacl_rules(data_graph=data, shacl_graph=shapes, max_iterations=1)

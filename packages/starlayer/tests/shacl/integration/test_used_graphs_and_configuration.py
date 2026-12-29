@@ -336,7 +336,7 @@ class TestUsedGraphsFallBackToGraphIdentifier:
         data = StarGraph(identifier=EX.MyDataGraph)
         data.add((EX.alice, EX.age, lit(30)))
 
-        result = bare_validate(data, _shapes(), meta_shacl=False)
+        result = bare_validate(data_graph=data, shacl_graph=_shapes(), meta_shacl=False)
 
         assert (None, SH.usedDataGraph, EX.MyDataGraph) in result.report_graph
 
@@ -401,8 +401,8 @@ class TestAutomaticConformsToDerivation:
         from starlayer.shacl.validator import validate as bare_validate
 
         result = bare_validate(
-            _valid_data(),
-            _shapes(),
+            data_graph=_valid_data(),
+            shacl_graph=_shapes(),
             meta_shacl=False,
             data_graph_iri="http://example.org/graphs/data1",
             shapes_graph_iri="http://example.org/graphs/shapes1",
@@ -506,8 +506,8 @@ class TestValidateSpecificationGraphParameter:
         shapes_iri = NamedNode("http://example.org/graphs/shapes1")
         spec_iri = NamedNode("http://example.org/specs/my-spec")
         result = bare_validate(
-            _valid_data(),
-            _shapes(),
+            data_graph=_valid_data(),
+            shacl_graph=_shapes(),
             meta_shacl=False,
             data_graph_iri="http://example.org/graphs/data1",
             shapes_graph_iri=shapes_iri,

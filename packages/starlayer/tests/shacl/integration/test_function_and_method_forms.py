@@ -44,7 +44,7 @@ DATA = 'ex:alice a ex:Person ; ex:name "Alice" ; ex:age 30 .'
 
 def test_extract_subgraph_method_matches_the_function():
     shapes, data = _graph(SHAPES), _graph(DATA)
-    by_function = extract_subgraph(data, shapes)
+    by_function = extract_subgraph(data_graph=data, shacl_graph=shapes)
     by_method = StarShacl(source=shapes).extract_subgraph(data)
     assert _triples(by_method) == _triples(by_function)
     assert any(p == EX.name for _, p, _ in by_method.triples((None, None, None)))
@@ -104,7 +104,7 @@ def test_the_widget_methods_need_a_bound_shapes_graph(call):
 def test_candidate_values_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph("ex:Pet sh:path ex:pet ; sh:class ex:Animal .")
     data, other = _graph("ex:Rex a ex:Animal ."), _graph("ex:Tom a ex:Animal . ex:Fern a ex:Plant .")
-    expected = candidate_values(shapes, EX.Pet, data)
+    expected = candidate_values(EX.Pet, shapes_graph=shapes, data_graph=data)
     assert StarShacl(source=shapes).candidate_values(EX.Pet, data_graph=data) == expected
     assert expected.values == (EX.Rex,)
     assert StarShacl(source=shapes).candidate_values(EX.Pet, data_graph=other).values == (EX.Tom,)
@@ -116,7 +116,7 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
     processor = StarShacl(source=shapes)
     assert processor.value_form(EX.Tags) == value_form(shapes, EX.Tags) == "list"
     assert processor.value_form(EX.Pet) == value_form(shapes, EX.Pet) == "single"
-    expected = check_value(shapes, EX.Pet, EX.Ann, EX.Fern, data)
+    expected = check_value(EX.Pet, EX.Ann, EX.Fern, shapes_graph=shapes, data_graph=data)
     assert not expected.conforms
     assert [r.identity() for r in processor.check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=data).results] == [r.identity() for r in expected.results]
     assert StarShacl(source=shapes).check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=other).conforms

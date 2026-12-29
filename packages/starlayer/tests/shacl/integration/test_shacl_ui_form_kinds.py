@@ -325,7 +325,7 @@ def test_a_triple_rule_with_no_subject_runs_with_the_focus_node_as_subject() -> 
     )
     from starlayer.graph import StarGraph
 
-    result = apply_shacl_rules(StarGraph.from_rdflib(Graph()), shapes)
+    result = apply_shacl_rules(data_graph=StarGraph.from_rdflib(Graph()), shacl_graph=shapes)
     assert (NamedNode("http://example.org/a"), NamedNode("http://example.org/self"), NamedNode("http://example.org/a")) in result.inferred_graph
 
 

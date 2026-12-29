@@ -66,7 +66,7 @@ def test_validate_builds_report_text_only_when_read(monkeypatch) -> None:
         format="turtle",
     )
     data = StarGraph()
-    result = validate(data, shapes)
+    result = validate(data_graph=data, shacl_graph=shapes)
     assert result.conforms is False and result.report_graph is not None
     assert calls == []
     text = result.report_text

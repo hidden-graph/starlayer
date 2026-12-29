@@ -50,7 +50,7 @@ def g(ttl: str, ident: str | None = None) -> StarGraph:
 
 class TestResultTypes:
     def test_native_validation_result_has_every_old_field(self):
-        result = validate(g(BAD), g(SHAPES))
+        result = validate(data_graph=g(BAD), shacl_graph=g(SHAPES))
         assert isinstance(result, ValidationReport)
         assert result.conforms is False
         assert isinstance(result.report_graph, StarGraph)
@@ -60,7 +60,7 @@ class TestResultTypes:
         assert any(True for _ in result.report_graph.subjects(RDF.type, SH.ValidationReport))
 
     def test_conforming_native_result(self):
-        result = validate(g(GOOD), g(SHAPES))
+        result = validate(data_graph=g(GOOD), shacl_graph=g(SHAPES))
         assert result.conforms is True and "Conforms: True" in result.report_text
 
     def test_positional_construction(self):
@@ -70,7 +70,7 @@ class TestResultTypes:
         assert rules.inferred_graph is graph and result.conforms is True
 
     def test_apply_rules_returns_a_rules_result(self):
-        result = apply_shacl_rules(g(BAD + RULES), g(RULES))
+        result = apply_shacl_rules(data_graph=g(BAD + RULES), shacl_graph=g(RULES))
         assert isinstance(result, RulesResult)
         assert not hasattr(result, "validation")
         assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in result.inferred_graph
@@ -79,7 +79,7 @@ class TestResultTypes:
     def test_apply_rules_does_not_mutate_the_data_graph(self):
         data = g(BAD)
         before = set(data)
-        apply_shacl_rules(data, g(RULES))
+        apply_shacl_rules(data_graph=data, shacl_graph=g(RULES))
         assert set(data) == before
 
     def test_apply_rules_rule_set_argument(self):
@@ -91,16 +91,16 @@ class TestResultTypes:
             "ex:r2 a sh:SPARQLRule ; sh:prefixes ex: ; "
             "sh:construct 'CONSTRUCT { ex:a ex:p2 ex:v } WHERE { }' ."
         )
-        result = apply_shacl_rules(g(BAD), shapes, rule_set=URIRef(EX + "Set"))
+        result = apply_shacl_rules(data_graph=g(BAD), shacl_graph=shapes, rule_set=URIRef(EX + "Set"))
         predicates = {p for _, p, _ in result.inferred_graph}
         assert predicates == {URIRef(EX + "p1")}
 
     def test_evaluate_and_extract_subgraph_return_graphs(self):
         shapes = g(SHAPES)
         data = g(GOOD)
-        evaluated = evaluate(data, shapes)
+        evaluated = evaluate(data_graph=data, shacl_graph=shapes)
         assert (URIRef(EX + "a"), URIRef(EX + "p"), None) in evaluated
-        sub = extract_subgraph(data, shapes)
+        sub = extract_subgraph(data_graph=data, shacl_graph=shapes)
         assert (URIRef(EX + "a"), URIRef(EX + "p"), None) in sub
 
     def test_schema_close_shape_and_extract_shapes_graph_run_natively(self):
@@ -156,7 +156,7 @@ class TestTranslation:
     )
     def test_options_of_the_earlier_validator_are_unknown(self, name):
         with pytest.raises(TypeError, match=name):
-            validate(g(GOOD), g(SHAPES), **{name: True})
+            validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), **{name: True})
 
     def test_the_rules_preset_runs_rules(self):
         assert translate_validate_options(resolve_mode_options("rules"))["rules"] is True
@@ -166,26 +166,26 @@ class TestTranslation:
             "ex:S a sh:NodeShape ; sh:targetClass ex:T ; "
             "sh:property [ sh:path ex:p ; sh:minCount 1 ; sh:severity sh:Warning ] ."
         )
-        assert validate(g(BAD), shapes).conforms is False
-        assert validate(g(BAD), shapes, allow_warnings=True).conforms is True
-        assert validate(g(BAD), shapes, allow_infos=True).conforms is False
+        assert validate(data_graph=g(BAD), shacl_graph=shapes).conforms is False
+        assert validate(data_graph=g(BAD), shacl_graph=shapes, allow_warnings=True).conforms is True
+        assert validate(data_graph=g(BAD), shacl_graph=shapes, allow_infos=True).conforms is False
 
     def test_inplace_adds_inferred_triples_to_the_callers_graph(self):
         data = g(BAD)
-        result = validate(data, g(RULES), mode="rules")
+        result = validate(data_graph=data, shacl_graph=g(RULES), mode="rules")
         assert result.data_graph is data
         assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in data
 
     def test_plain_validation_never_mutates_the_data_graph(self):
         data = g(BAD)
         before = set(data)
-        result = validate(data, g(RULES))
+        result = validate(data_graph=data, shacl_graph=g(RULES))
         assert result.data_graph is None and set(data) == before
 
     def test_provenance_options(self):
         result = validate(
-            g(GOOD),
-            g(SHAPES),
+            data_graph=g(GOOD),
+            shacl_graph=g(SHAPES),
             data_graph_iri=URIRef(EX + "data"),
             shapes_graph_iri=URIRef(EX + "shapes"),
         )
@@ -202,23 +202,23 @@ class TestTranslation:
         shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Super ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
         data = g("ex:a a ex:Sub .")
         ont = g("ex:Sub rdfs:subClassOf ex:Super .")
-        assert validate(data, shapes).conforms is True
+        assert validate(data_graph=data, shacl_graph=shapes).conforms is True
         # #225: the ontology is part of the base graph with or without a regime, so a class target reads its rdfs:subClassOf as if merged by hand
-        assert validate(data, shapes, entailment=StarEntailment(ont_graph=ont)).conforms is False
-        result = validate(data, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+        assert validate(data_graph=data, shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont)).conforms is False
+        result = validate(data_graph=data, shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
         assert result.conforms is False
         assert len(ont) == 1 and (URIRef(EX + "a"), RDF.type, URIRef(EX + "Super")) not in data
 
     def test_include_used_configuration(self):
-        result = validate(g(GOOD), g(SHAPES), include_used_configuration=True)
+        result = validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), include_used_configuration=True)
         assert any(True for _ in result.report_graph.subjects(RDF.type, SH.ProcessorConfiguration))
 
     def test_unresolved_owl_imports_raise_like_the_old_default(self):
         shapes = g(SHAPES + " <http://example.org/onto> <http://www.w3.org/2002/07/owl#imports> <http://example.org/missing> .")
         with pytest.raises(ExecutionError, match="owl:imports") as caught:
-            validate(g(GOOD), shapes)
+            validate(data_graph=g(GOOD), shacl_graph=shapes)
         assert caught.value.kind == "import"
-        assert validate(g(GOOD), shapes, follow_imports=False).conforms is True
+        assert validate(data_graph=g(GOOD), shacl_graph=shapes, follow_imports=False).conforms is True
 
     def test_imports_loader_is_used(self):
         shapes = g(SHAPES + " <http://example.org/onto> <http://www.w3.org/2002/07/owl#imports> <http://example.org/mod> .")
@@ -228,14 +228,14 @@ class TestTranslation:
             calls.append(iri)
             return g("<http://example.org/mod> a <http://www.w3.org/2002/07/owl#Ontology> . ex:Extra a sh:NodeShape ; sh:targetClass ex:T ; sh:property [ sh:path ex:q ; sh:minCount 1 ] .")
 
-        result = validate(g(GOOD), shapes, imports_loader=as_test_loader(loader))
+        result = validate(data_graph=g(GOOD), shacl_graph=shapes, imports_loader=as_test_loader(loader))
         assert calls and result.conforms is False  # the imported shape demands ex:q
 
     def test_meta_shacl_preflight_rejects_a_bad_shapes_graph(self):
         bad = g("ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:minCount 'x' ; sh:path 3 .")
         with pytest.raises(Exception, match="(?i)shacl|shape|constraint|meta"):
-            validate(g(GOOD), bad, meta_shacl=True)
+            validate(data_graph=g(GOOD), shacl_graph=bad, meta_shacl=True)
 
     def test_unknown_option_is_a_type_error_before_anything_runs(self):
         with pytest.raises(TypeError, match="not_an_option"):
-            validate(g(GOOD), g(SHAPES), not_an_option=1)
+            validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), not_an_option=1)

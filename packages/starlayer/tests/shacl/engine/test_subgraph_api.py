@@ -35,16 +35,16 @@ def _g(ttl: str) -> StarGraph:
     return g
 
 
-def _old(*args, **kwargs):
+def _old(data_graph, shacl_graph=None, **kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return set(old_extract(*args, **kwargs))
+        return set(old_extract(data_graph=data_graph, shacl_graph=shacl_graph, **kwargs))
 
 
-def _new(*args, **kwargs):
+def _new(data_graph, shacl_graph=None, **kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return set(extract_subgraph(*args, **kwargs))
+        return set(extract_subgraph(data_graph=data_graph, shacl_graph=shacl_graph, **kwargs))
 
 
 def _same(data, shapes=None, **kwargs):

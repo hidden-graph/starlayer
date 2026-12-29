@@ -181,7 +181,7 @@ def test_bare_validate_function_raises_too() -> None:
     data.parse(data="@prefix ex: <http://example.org/> .\nex:Bob a ex:Person .", format="turtle")
 
     with pytest.raises(ExecutionError, match="owl:imports") as caught:
-        validate(data, _myapp_shapes(), meta_shacl=False)
+        validate(data_graph=data, shacl_graph=_myapp_shapes(), meta_shacl=False)
     assert caught.value.kind == "import"
 
 
@@ -440,9 +440,9 @@ def test_the_imports_of_the_ontology_graph_are_resolved_or_raise() -> None:
     ont = StarGraph()
     ont.add((NamedNode("http://example.org/ont"), NamedNode("http://www.w3.org/2002/07/owl#imports"), NamedNode("http://example.org/ont-lib")))
     with pytest.raises(ExecutionError) as caught:
-        validate(_data(), shapes, entailment=StarEntailment(ont_graph=ont), meta_shacl=False)
+        validate(data_graph=_data(), shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont), meta_shacl=False)
     assert caught.value.kind == "import" and [i.value for i in caught.value.unresolved] == ["http://example.org/ont-lib"]
-    assert validate(_data(), shapes, entailment=StarEntailment(ont_graph=ont, follow_imports=False), follow_imports=False, meta_shacl=False).conforms
+    assert validate(data_graph=_data(), shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont, follow_imports=False), follow_imports=False, meta_shacl=False).conforms
 
 
 def test_apply_rules_and_validate_each_resolve_or_raise_too() -> None:
@@ -450,7 +450,7 @@ def test_apply_rules_and_validate_each_resolve_or_raise_too() -> None:
     from starlayer.shacl import apply_shacl_rules
 
     with pytest.raises(ExecutionError) as caught:
-        apply_shacl_rules(_data(), _myapp_shapes())
+        apply_shacl_rules(data_graph=_data(), shacl_graph=_myapp_shapes())
     assert caught.value.kind == "import"
     dataset = StarDataset()
     dataset.add_graph(NamedNode("http://example.org/g1")).extend(list(_data().triples()))

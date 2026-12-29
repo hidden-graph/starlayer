@@ -38,7 +38,7 @@ SEEN = [(True, "named", True), (True, "default", True), (False, "named", False),
 def test_validate_reads_the_dataset_as_it_says(union, where, seen):
     d = dataset(union, where)
     assert StarShacl(shapes()).validate(d).conforms is (not seen)
-    assert validate(d, shapes()).conforms is (not seen)  # the module function
+    assert validate(data_graph=d, shacl_graph=shapes()).conforms is (not seen)  # the module function
 
 
 @pytest.mark.parametrize("union,where,seen", SEEN)
@@ -46,7 +46,7 @@ def test_apply_shacl_rules_reads_the_dataset_as_it_says(union, where, seen):
     d = dataset(union, where)
     inferred = StarShacl(shapes(RULES)).apply_shacl_rules(d).inferred_graph
     assert (len(list(inferred.triples((A, None, None)))) > 0) is seen
-    assert (len(list(apply_shacl_rules(d, shapes(RULES)).inferred_graph.triples((A, None, None)))) > 0) is seen
+    assert (len(list(apply_shacl_rules(data_graph=d, shacl_graph=shapes(RULES)).inferred_graph.triples((A, None, None)))) > 0) is seen
 
 
 @pytest.mark.parametrize("union,where,seen", SEEN)
@@ -54,7 +54,7 @@ def test_evaluate_reads_the_dataset_as_it_says(union, where, seen):
     d = dataset(union, where)
     found = StarShacl(shapes(EVAL)).evaluate(d)
     assert (len(list(found.triples((A, None, None)))) > 0) is seen
-    assert (len(list(evaluate(d, shapes(EVAL)).triples((A, None, None)))) > 0) is seen
+    assert (len(list(evaluate(data_graph=d, shacl_graph=shapes(EVAL)).triples((A, None, None)))) > 0) is seen
 
 
 @pytest.mark.parametrize("union,where,seen", SEEN)

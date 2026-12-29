@@ -145,7 +145,7 @@ def test_extract_subgraph_with_unknown_shape_is_a_value_error():
 
     sg = graph("ex:S a sh:NodeShape ; sh:targetClass ex:C .")
     with pytest.raises(ValueError, match="not a shape"):
-        extract_subgraph(StarGraph(), sg, shape=EX.Nope, focus_node=EX.x)
+        extract_subgraph(data_graph=StarGraph(), shacl_graph=sg, shape=EX.Nope, focus_node=EX.x)
 
 
 def test_shacl_shacl_ui_scores_languagein_and_path_are_not_iri_editors():

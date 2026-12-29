@@ -362,12 +362,12 @@ class TestPublishedFiles:
             format="turtle",
         )
         shapes = starontology.get_ontology_graph("skos_shacl")
-        result = StarShacl(source=shapes).validate(
-            data_graph=data,
+        result = StarShacl(
+            source=shapes,
             meta_shacl=False,
             data_graph_iri="http://example.org/graphs/mydata",
             shapes_graph_resource=starontology.get_resource_iri("skos_shacl"),
-        )
+        ).validate(data)
         assert result.conforms is True
 
         derived = derive_conforms_to(

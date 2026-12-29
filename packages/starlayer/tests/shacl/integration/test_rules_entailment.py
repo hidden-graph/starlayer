@@ -130,7 +130,7 @@ class TestEvaluateWithRulesEntailment:
         )
         data = StarGraph()
         data.parse(data=PREFIXES + 'ex:n ex:name "Nina" .', format="turtle")
-        return evaluate(data, shapes, **kwargs)
+        return evaluate(data_graph=data, shacl_graph=shapes, **kwargs)
 
     def test_off_by_default_the_rules_are_not_run(self) -> None:
         assert not list(self._evaluate().triples((EX.n, EX.name, None)))
@@ -165,6 +165,6 @@ def test_the_old_name_rules_entailment_is_gone() -> None:
     from starlayer.shacl import StarShacl, evaluate
 
     with pytest.raises(TypeError, match="rules_entailment"):
-        evaluate(StarGraph(), StarGraph(), rules_entailment=True)
+        evaluate(data_graph=StarGraph(), shacl_graph=StarGraph(), rules_entailment=True)
     with pytest.raises(TypeError, match="rules_entailment"):
         StarShacl(rules_entailment=True)

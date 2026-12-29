@@ -65,7 +65,7 @@ def test_one_call_with_three_kinds_unresolved_gives_one_error_listing_all():
     shapes = importing("shapes", n("shapes-import"))
     ont = importing("ont", n("ont-import"))
     with pytest.raises(ExecutionError) as caught:
-        validate(data, shapes, entailment=StarEntailment(ont_graph=ont))
+        validate(data_graph=data, shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont))
     assert caught.value.kind == "import"
     assert caught.value.unresolved == (n("data-import"), n("ont-import"), n("shapes-import"))
 
@@ -76,7 +76,7 @@ def test_a_loader_that_answers_only_some_leaves_the_rest_in_the_one_error():
     ont = importing("ont", n("ont-import"))
     loader = Loader({n("ont-import"): ontology(n("ont-import"))})
     with pytest.raises(ExecutionError) as caught:
-        validate(data, shapes, entailment=StarEntailment(ont_graph=ont, imports_loader=as_test_loader(loader)))
+        validate(data_graph=data, shacl_graph=shapes, entailment=StarEntailment(ont_graph=ont, imports_loader=as_test_loader(loader)))
     assert caught.value.unresolved == (n("data-import"), n("shapes-import"))
 
 
@@ -123,7 +123,7 @@ def test_resolution_happens_before_any_reasoning(monkeypatch):
     with pytest.raises(ExecutionError):
         entail(data, StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont)).query("ASK { ?s ?p ?o }")
     with pytest.raises(ExecutionError):
-        validate(data, importing("shapes", n("shapes-import")), entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
+        validate(data_graph=data, shacl_graph=importing("shapes", n("shapes-import")), entailment=StarEntailment(ENTAILMENT["OWL-RDF-Based"], ont_graph=ont))
     assert ran == {"delta": 0, "copies": 0}
 
 
@@ -151,7 +151,7 @@ def test_follow_imports_false_skips_every_kind_each_by_its_owner():
     shapes = importing("shapes", n("shapes-import"))
     ont = importing("ont", n("ont-import"))
     skip_ontology = StarEntailment(ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))
-    assert validate(data, shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).conforms
+    assert validate(data_graph=data, shacl_graph=shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).conforms
     assert StarShacl(source=shapes, follow_imports=False, entailment=skip_ontology, imports_loader=as_test_loader(loader)).validate(data).conforms
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).infer()
     entail(data, StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False, imports_loader=as_test_loader(loader))).query("ASK { ?s ?p ?o }")
@@ -182,7 +182,7 @@ def test_a_loader_that_declares_kind_receives_graph_for_owl_imports():
         return ontology(iri)
 
     entail(StarGraph(), StarEntailment(ENTAILMENT.RDFS, ont_graph=importing("root", n("a")), imports_loader=as_test_loader(loader))).infer()
-    validate(importing("d", n("b"), follow_imports=True, imports_loader=as_test_loader(loader)), importing("s", n("c")), imports_loader=as_test_loader(loader))
+    validate(data_graph=importing("d", n("b"), follow_imports=True, imports_loader=as_test_loader(loader)), shacl_graph=importing("s", n("c")), imports_loader=as_test_loader(loader))
     assert sorted(seen, key=lambda t: t[0].value) == [(n("a"), "graph"), (n("b"), "graph"), (n("c"), "graph")]
 
 

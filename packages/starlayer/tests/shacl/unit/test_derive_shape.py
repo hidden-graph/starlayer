@@ -34,7 +34,7 @@ SH = Namespace('http://www.w3.org/ns/shacl#')
 
 
 def _conforms(data, shapes):
-    return starlayer.shacl.validate(data, shacl_graph=shapes).conforms
+    return starlayer.shacl.validate(data_graph=data, shacl_graph=shapes).conforms
 
 
 def _make_people_graph():

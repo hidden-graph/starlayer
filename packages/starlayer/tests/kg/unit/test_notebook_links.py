@@ -29,7 +29,7 @@ def test_every_committed_link_is_current():
 def _conforms(graph: Graph) -> bool:
     import starlayer.shacl
 
-    return starlayer.shacl.validate(graph, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
+    return starlayer.shacl.validate(data_graph=graph, shacl_graph=Graph().parse(SHAPES_TTL, format="turtle")).conforms
 
 
 def test_the_links_conform_to_their_shapes():

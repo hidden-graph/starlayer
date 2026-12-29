@@ -46,7 +46,7 @@ def run(data: str = DATA, shapes: str | StarGraph = SHAPES):
     """Validate; pass one parsed shapes graph to compare two runs (a blank property shape has a new label in every parse)."""
     if isinstance(shapes, str):
         shapes = graph("@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . " + shapes)
-    return validate(graph(data), shacl_graph=shapes)
+    return validate(data_graph=graph(data), shacl_graph=shapes)
 
 
 def test_each_kind_of_result_is_read_into_its_fields():
@@ -288,9 +288,9 @@ def test_a_report_says_which_severities_count_against_conformance_and_allow_opti
     )
     shapes_graph = graph(shapes)
     data = graph("ex:a a ex:C .")
-    assert validate(data, shacl_graph=shapes_graph).to_dict()["conformance_disallows"] == ["Violation", "Warning", "Info"]
-    assert validate(data, shacl_graph=shapes_graph, allow_infos=True).to_dict()["conformance_disallows"] == ["Violation", "Warning"]
-    assert validate(data, shacl_graph=shapes_graph, allow_warnings=True).to_dict()["conformance_disallows"] == ["Violation"]
+    assert validate(data_graph=data, shacl_graph=shapes_graph).to_dict()["conformance_disallows"] == ["Violation", "Warning", "Info"]
+    assert validate(data_graph=data, shacl_graph=shapes_graph, allow_infos=True).to_dict()["conformance_disallows"] == ["Violation", "Warning"]
+    assert validate(data_graph=data, shacl_graph=shapes_graph, allow_warnings=True).to_dict()["conformance_disallows"] == ["Violation"]
 
 
 def test_prefixes_and_typed_are_options_of_a_result_and_a_report():
@@ -316,8 +316,8 @@ def test_a_validation_report_is_a_table_with_one_line_for_each_result():
 
 def test_a_report_diff_is_added_fixed_and_unchanged_results():
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:integer ] .")
-    old = validate(graph('ex:a a ex:C ; ex:age "x" .'), shacl_graph=shapes)
-    new = validate(graph("ex:a a ex:C ; ex:age 1 ."), shacl_graph=shapes)
+    old = validate(data_graph=graph('ex:a a ex:C ; ex:age "x" .'), shacl_graph=shapes)
+    new = validate(data_graph=graph("ex:a a ex:C ; ex:age 1 ."), shacl_graph=shapes)
     diff = diff_reports(old, new)
     assert [r["focus"] for r in diff.to_dict()["fixed"]] == ["http://example.org/a"]
     assert json.loads(diff.to_json())["fixed"][0]["focus"] == "ex:a"

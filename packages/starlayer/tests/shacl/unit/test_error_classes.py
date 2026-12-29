@@ -74,26 +74,26 @@ def test_a_shape_error_is_not_an_execution_error():
 def test_an_expression_error_comes_out_of_validate_through_the_engines_except_clauses():
     shapes = "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:expression [ shnex:sum ( 1 'a' ) ] ."
     with raises_kind("expression"):
-        validate(g("ex:a ex:p 1 ."), g(shapes), meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=g(shapes), meta_shacl=False)
 
 
 def test_recursion_through_not_is_of_kind_recursion():
     shapes = "ex:N a sh:NodeShape ; sh:targetNode ex:a ; sh:not [ sh:property [ sh:path ex:next ; sh:node ex:N ] ] ."
     with raises_kind("recursion", match="sh:not"):
-        validate(g("ex:a ex:next ex:a ."), g(shapes))
+        validate(data_graph=g("ex:a ex:next ex:a ."), shacl_graph=g(shapes))
 
 
 def test_a_constraint_query_reporting_failure_is_of_kind_constraint_query():
     shapes = 'ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:sparql [ sh:select "SELECT $this (true AS ?failure) WHERE { }" ] .'
     with raises_kind("constraint-query", match="failure true") as exc:
-        validate(g("ex:a ex:p 1 ."), g(shapes))
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=g(shapes))
     assert "ex" in str(exc.value) and "S" in str(exc.value)  # names the shape
 
 
 def test_a_cyclic_node_expression_is_of_kind_nesting():
     shapes = "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:expression _:e . _:e shnex:exists _:e ."
     with raises_kind("limit", match="nest deeper"):
-        validate(g("ex:a ex:p 1 ."), g(shapes), meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=g(shapes), meta_shacl=False)
 
 
 def test_shapes_nested_past_the_limit_are_of_kind_nesting():
@@ -115,14 +115,14 @@ def test_shapes_nested_past_the_limit_are_of_kind_nesting():
 def test_a_malformed_rule_is_a_shape_error_not_an_execution_error(rule):
     shapes = g(f"ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule {rule} .")
     with pytest.raises(ShapeError) as exc:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
     assert not isinstance(exc.value, ExecutionError)
 
 
 def test_an_expression_failure_inside_a_rule_keeps_its_kind_and_names_the_rule_as_context():
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:sum ( 1 'a' ) ] ; sh:predicate ex:q ; sh:object 1 ] .")
     with raises_kind("expression") as exc:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
     assert not isinstance(exc.value, ValueError)
     assert exc.value.context and exc.value.context.startswith("sh:rule")
 
@@ -130,10 +130,10 @@ def test_an_expression_failure_inside_a_rule_keeps_its_kind_and_names_the_rule_a
 def test_the_same_expression_failure_has_the_same_kind_direct_and_inside_a_rule():
     direct = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:expression [ shnex:sum ( 1 'a' ) ] .")
     with raises_kind("expression") as a:
-        validate(g("ex:a ex:p 1 ."), direct, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=direct, meta_shacl=False)
     rule = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject [ shnex:sum ( 1 'a' ) ] ; sh:predicate ex:q ; sh:object 1 ] .")
     with raises_kind("expression") as b:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), rule)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=rule)
     assert type(a.value) is type(b.value) and a.value.kind == b.value.kind
     assert a.value.context is None and b.value.context
 
@@ -141,7 +141,7 @@ def test_the_same_expression_failure_has_the_same_kind_direct_and_inside_a_rule(
 def test_a_nesting_failure_inside_a_rule_keeps_kind_nesting():
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:TripleRule ; sh:subject _:e ; sh:predicate ex:q ; sh:object 1 ] . _:e shnex:exists _:e .")
     with raises_kind("limit"):
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
 
 
 def test_an_execution_error_raised_inside_a_sparql_rule_is_not_relabelled(monkeypatch):
@@ -153,7 +153,7 @@ def test_an_execution_error_raised_inside_a_sparql_rule_is_not_relabelled(monkey
     monkeypatch.setattr(rules, "check_query", boom)
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/q> 1 } WHERE { }' ] .")
     with raises_kind("limit") as exc:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
     assert exc.value.context and "SPARQL rule failed" in str(exc.value)
 
 
@@ -166,7 +166,7 @@ def test_a_shape_error_inside_a_rule_keeps_its_class(monkeypatch):
     monkeypatch.setattr(rules, "check_query", boom)
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:rule [ a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/q> 1 } WHERE { }' ] .")
     with pytest.raises(ShapeError) as exc:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
     assert exc.value.kind == "meta" and exc.value.context
 
 
@@ -187,7 +187,7 @@ def test_a_sh_values_expression_that_fails_in_a_rule_raises_like_validate():
         "sh:object [ shnex:var 'focusNode' ] ; sh:expectedPredicate ex:d ] ."
     )
     with raises_kind("expression") as exc:
-        apply_shacl_rules(g("ex:a ex:p 1 ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes)
     assert exc.value.context
 
 
@@ -231,9 +231,9 @@ def test_extraction_raises_like_validate_for_a_failing_sh_expression():
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:expression [ shnex:sum ( 1 'a' ) ] ] .")
     data = g("ex:a ex:p 1 .")
     with raises_kind("expression") as a:
-        validate(data, shapes, meta_shacl=False)
+        validate(data_graph=data, shacl_graph=shapes, meta_shacl=False)
     with raises_kind("expression") as b:
-        extract_subgraph(data, shapes)
+        extract_subgraph(data_graph=data, shacl_graph=shapes)
     assert type(a.value) is type(b.value) and a.value.kind == b.value.kind
 
 
@@ -293,16 +293,16 @@ def test_except_shape_error_catches_both_kinds_and_reraise_unless_tells_them_apa
 def test_an_unresolvable_import_is_an_execution_error_and_a_non_iri_import_a_compile_shape_error():
     shapes = g("ex:SG a sh:Graph ; owl:imports <http://example.org/missing> . ex:S a sh:NodeShape ; sh:targetNode ex:a .")
     with raises_kind("import", match="http://example.org/missing"):
-        validate(g("ex:a ex:p 1 ."), shapes, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, meta_shacl=False)
     bad = g('ex:SG a sh:Graph ; owl:imports "not an iri" . ex:S a sh:NodeShape ; sh:targetNode ex:a .')
     with pytest.raises(ShapeError, match="needs an IRI", check=lambda e: e.kind == "compile"):
-        validate(g("ex:a ex:p 1 ."), bad, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=bad, meta_shacl=False)
 
 
 def test_a_malformed_rule_is_a_compile_shape_error():
     shapes = "ex:R a sh:SPARQLRule ; sh:construct 'not a query' ."
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile"):
-        apply_shacl_rules(g("ex:a ex:p 1 ."), g(shapes))
+        apply_shacl_rules(data_graph=g("ex:a ex:p 1 ."), shacl_graph=g(shapes))
 
 
 def test_exceeding_max_iterations_and_max_triples_are_of_kind_limit():
@@ -316,7 +316,7 @@ def test_exceeding_max_iterations_and_max_triples_are_of_kind_limit():
         "sh:construct 'CONSTRUCT { ?s <http://example.org/next> [ a <http://example.org/N> ] } WHERE { $this a <http://example.org/N> . BIND($this AS ?s) }' ] ."
     )
     with raises_kind("limit", match="fixpoint"):
-        apply_shacl_rules(g("ex:a a ex:N ."), chain, max_iterations=3)
+        apply_shacl_rules(data_graph=g("ex:a a ex:N ."), shacl_graph=chain, max_iterations=3)
 
 
 # ---- the clauses that mean "no value" catch only kind "expression" -------------------------------------------------------------------
@@ -446,24 +446,24 @@ def test_a_recursive_function_is_a_nesting_error_called_directly_and_from_a_spar
     """Before the wrapper was narrowed the SPARQL call swallowed it: the shape conformed."""
     shapes = g(_FUNCTION_SHAPES.format(body=_RECURSIVE_BODY, constraint=constraint))
     with raises_kind("limit", match="nest deeper"):
-        validate(g("ex:a ex:p 1 ."), shapes, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, meta_shacl=False)
 
 
 def test_a_function_body_that_cannot_be_evaluated_is_a_sparql_error_so_unbound_in_a_sparql_expression():
     direct = g(_FUNCTION_SHAPES.format(body=_FAILING_BODY, constraint=_DIRECT))
     with raises_kind("expression", match="not a number"):
-        validate(g("ex:a ex:p 1 ."), direct, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=direct, meta_shacl=False)
     via_sparql = g(_FUNCTION_SHAPES.format(body=_FAILING_BODY, constraint=_VIA_SPARQL))
-    assert validate(g("ex:a ex:p 1 ."), via_sparql, meta_shacl=False).conforms  # unbound, so the FILTER removes the row
+    assert validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=via_sparql, meta_shacl=False).conforms  # unbound, so the FILTER removes the row
 
 
 def test_a_function_failure_is_raised_by_the_query_that_called_it_even_among_other_rows():
     shapes = g(_FUNCTION_SHAPES.format(body=_RECURSIVE_BODY, constraint=_VIA_SPARQL))
     with raises_kind("limit"):
-        validate(g("ex:a ex:p 1 ."), shapes, meta_shacl=False)
+        validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, meta_shacl=False)
     # the pending failure does not leak into the next run on the same plan
     ok = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .")
-    assert validate(g("ex:a ex:p 1 ."), ok, meta_shacl=False).conforms
+    assert validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=ok, meta_shacl=False).conforms
 
 
 # ---- "internal" ---------------------------------------------------------------------------------------------------
@@ -501,7 +501,7 @@ def test_a_sh_condition_check_that_fails_keeps_its_kind_and_names_the_rule():
         "sh:rule [ a sh:TripleRule ; sh:condition ex:N ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 1 ] ."
     )
     with raises_kind("recursion", match="sh:condition check failed"):
-        apply_shacl_rules(g("ex:a ex:next ex:a ."), shapes)
+        apply_shacl_rules(data_graph=g("ex:a ex:next ex:a ."), shacl_graph=shapes)
 
 
 
@@ -534,9 +534,9 @@ def test_extraction_raises_like_validate_for_a_nested_failure_and_for_a_shape_er
     for name, ttl in cases.items():
         shapes = g(ttl)
         with pytest.raises((ExecutionError, ShapeError)) as a:
-            validate(data, shapes, meta_shacl=False)
+            validate(data_graph=data, shacl_graph=shapes, meta_shacl=False)
         with pytest.raises((ExecutionError, ShapeError)) as b:
-            extract_subgraph(data, shapes)
+            extract_subgraph(data_graph=data, shacl_graph=shapes)
         assert type(a.value) is type(b.value), name
         assert getattr(a.value, "kind", None) == getattr(b.value, "kind", None), name
 

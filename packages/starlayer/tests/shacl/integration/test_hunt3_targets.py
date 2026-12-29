@@ -49,7 +49,7 @@ FORMS = {
 
 
 def _validated_focus_nodes(data: StarGraph, shapes: StarGraph) -> set:
-    result = validate(data, shapes)
+    result = validate(data_graph=data, shacl_graph=shapes)
     return {o for _, _, o in result.report_graph.triples((None, SH.focusNode, None))}
 
 
@@ -120,7 +120,7 @@ ex:none a ex:T .
 
 
 def _derived(cond: str) -> set:
-    result = apply_shacl_rules(g(COND_DATA), g(COND_SHAPES.replace("COND", cond)))
+    result = apply_shacl_rules(data_graph=g(COND_DATA), shacl_graph=g(COND_SHAPES.replace("COND", cond)))
     return {s for s, p, _ in result.inferred_graph if p == EX.derived}
 
 
@@ -132,5 +132,5 @@ class TestRuleConditions:
         assert _derived("ex:HasP") == {EX.both, EX.onlyP}
 
     def test_validate_over_several_conditions_reports(self) -> None:
-        result = validate(g(COND_DATA), g(COND_SHAPES.replace("COND", "ex:HasP, ex:HasQ")))
+        result = validate(data_graph=g(COND_DATA), shacl_graph=g(COND_SHAPES.replace("COND", "ex:HasP, ex:HasQ")))
         assert result.conforms is True

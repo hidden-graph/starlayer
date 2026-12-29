@@ -54,16 +54,16 @@ def expr(turtle: str):
 
 def test_evaluate_expression_calls_a_sparql_function_and_follows_a_path():
     shapes, concat = expr('[ sparql:concat ( "a" "b" ) ]')
-    assert evaluate_expression(shapes, graph(""), concat, EX.a) == [lit("ab")]
+    assert evaluate_expression(concat, EX.a, shapes_graph=shapes, data_graph=graph("")) == [lit("ab")]
 
     shapes, via = expr("[ shnex:pathValues ex:p ]")
-    assert set(evaluate_expression(shapes, graph("ex:a ex:p 1, 2 ."), via, EX.a)) == {lit(1), lit(2)}
+    assert set(evaluate_expression(via, EX.a, shapes_graph=shapes, data_graph=graph("ex:a ex:p 1, 2 ."))) == {lit(1), lit(2)}
 
 
 def test_evaluate_expression_binds_variables_from_the_scope():
     shapes, var = expr('[ shnex:var "x" ]')
-    assert evaluate_expression(shapes, graph(""), var, EX.a, scope={"x": lit("v")}) == [lit("v")]
-    assert evaluate_expression(shapes, graph(""), var, EX.a, scope={"x": [lit(1), lit(2)]}) == [lit(1), lit(2)]
+    assert evaluate_expression(var, EX.a, shapes_graph=shapes, data_graph=graph(""), scope={"x": lit("v")}) == [lit("v")]
+    assert evaluate_expression(var, EX.a, shapes_graph=shapes, data_graph=graph(""), scope={"x": [lit(1), lit(2)]}) == [lit(1), lit(2)]
 
 
 def test_the_function_and_operator_lists_name_iris():
@@ -76,7 +76,7 @@ def test_the_function_and_operator_lists_name_iris():
 def test_infer_types_and_paths_and_members_are_public():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p . ex:a ex:p 1 .")
     assert (EX.P, RDF.type, SH.PropertyShape) in infer_types(g)
-    assert path_values(g, EX.a, EX.p) == frozenset({to_engine(lit(1))})
+    assert path_values(EX.a, EX.p, data_graph=g) == frozenset({to_engine(lit(1))})
     assert is_inverse(g, EX.p) is False
 
 
@@ -88,14 +88,14 @@ def test_explain_types_is_public_and_agrees_with_infer_types():
 
 
 def test_candidate_values_is_public_and_returns_candidates():
-    found = candidate_values(graph("ex:P sh:path ex:p ; sh:hasValue ex:a ."), EX.P, graph(""))
+    found = candidate_values(EX.P, shapes_graph=graph("ex:P sh:path ex:p ; sh:hasValue ex:a ."), data_graph=graph(""))
     assert isinstance(found, Candidates) and found.values == (to_engine(EX.a),)
 
 
 def test_value_form_and_check_value_are_public():
     shapes = graph("ex:P sh:path ex:p ; sh:class ex:Animal ; sh:minListLength 1 .")
     assert value_form(shapes, EX.P) == "list"
-    found = check_value(graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), EX.P, EX.a, EX.b, graph(""))
+    found = check_value(EX.P, EX.a, EX.b, shapes_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
     assert isinstance(found, ValueCheck) and found.conforms and found.results == ()
 
 
@@ -224,7 +224,7 @@ def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
 def test_report_analysis_is_public_and_reads_a_report_without_the_report_graph():
     from starlayer.shacl import validate
 
-    report = validate(graph("ex:a ex:p 1 ."), shacl_graph=graph("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:maxCount 0 ] ."))
+    report = validate(data_graph=graph("ex:a ex:p 1 ."), shacl_graph=graph("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:maxCount 0 ] ."))
     (result,) = report_results(report.report_graph)
     assert isinstance(result, ReportResult) and report.for_field(EX.a, EX.p) == (result,) and report.counts() == {"Violation": 1, "total": 1}
     assert diff_reports(report, report) == ReportDiff(added=(), fixed=(), unchanged=(result,))

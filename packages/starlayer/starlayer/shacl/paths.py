@@ -18,7 +18,7 @@ __all__ = ["path_values", "is_inverse"]
 
 
 @documented(see="05.12")
-def path_values(data_graph: Any, focus: Any, path: Any, shapes_graph: Any | None = None) -> frozenset[Any]:
+def path_values(focus: Any, path: Any, *, data_graph: Any, shapes_graph: Any | None = None) -> frozenset[Any]:
     """The value nodes at the end of ``path``, followed from ``focus`` through ``data_graph``, as pyoxigraph terms.
 
     ``path`` is a predicate IRI or the root of a path expression written in ``shapes_graph`` (default: ``data_graph``).

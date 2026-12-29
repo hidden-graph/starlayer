@@ -65,18 +65,18 @@ def data(**kw) -> StarGraph:
 
 def test_the_call_loader_serves_the_shapes_graph_and_the_shapes_graphs_own_loader_does_not():
     loader, own = lib_shapes(), lib_shapes()
-    report = validate(data(), shapes_importing(imports_loader=as_test_loader(own)), imports_loader=as_test_loader(loader))
+    report = validate(data_graph=data(), shacl_graph=shapes_importing(imports_loader=as_test_loader(own)), imports_loader=as_test_loader(loader))
     assert not report.conforms and loader.calls == [LIB] and own.calls == []
     with pytest.raises(ExecutionError) as e:  # the shapes graph's own loader is for the graph as data, not for this
-        validate(data(), shapes_importing(imports_loader=as_test_loader(own)))
+        validate(data_graph=data(), shacl_graph=shapes_importing(imports_loader=as_test_loader(own)))
     assert e.value.kind == "import" and e.value.unresolved == (LIB,) and own.calls == []
 
 
 def test_shapes_graph_without_loader_raises_and_follow_imports_false_skips():
     with pytest.raises(ExecutionError) as e:
-        validate(data(), shapes_importing())
+        validate(data_graph=data(), shacl_graph=shapes_importing())
     assert e.value.kind == "import" and e.value.unresolved == (LIB,)
-    assert validate(data(), shapes_importing(), follow_imports=False).conforms  # nothing imported: no shape applies
+    assert validate(data_graph=data(), shacl_graph=shapes_importing(), follow_imports=False).conforms  # nothing imported: no shape applies
 
 
 def test_the_processors_settings_are_its_own_and_a_call_cannot_override_them():
@@ -104,12 +104,12 @@ def test_data_graph_is_resolved_too_when_it_follows_its_imports():
     d = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .", follow_imports=True)
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person .")
     with pytest.raises(ExecutionError) as e:
-        validate(d, shapes)
+        validate(data_graph=d, shacl_graph=shapes)
     assert e.value.kind == "import" and e.value.unresolved == (NamedNode("http://example.org/missing"),)
     d.follow_imports = False
-    assert validate(d, shapes).conforms
+    assert validate(data_graph=d, shacl_graph=shapes).conforms
     plain = graph("<http://example.org/data> owl:imports <http://example.org/missing> . ex:alice a ex:Person ; ex:name 'A' .")
-    assert validate(plain, shapes).conforms  # #226: a graph that does not follow reads no import and needs no loader
+    assert validate(data_graph=plain, shacl_graph=shapes).conforms  # #226: a graph that does not follow reads no import and needs no loader
 
 
 def test_data_graph_imports_are_base_data_only_with_follow_imports_and_never_added_to_the_graph():
@@ -117,12 +117,12 @@ def test_data_graph_imports_are_base_data_only_with_follow_imports_and_never_add
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:bob a ex:Student .", imports_loader=as_test_loader(ont))
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
     # #226 (reverses #225): by default the imported triples are not read at all, not even by the reasoner of a regime: bob is no Person
-    assert validate(d, shapes).conforms
-    assert validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
+    assert validate(data_graph=d, shacl_graph=shapes).conforms
+    assert validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms
     # follow_imports: they are part of the base graph, so a class target reads rdfs:subClassOf from them, with or without a regime
     d.follow_imports = True
-    assert not validate(d, shapes).conforms
-    assert not validate(d, shapes, entailment=ENTAILMENT.RDFS).conforms
+    assert not validate(data_graph=d, shacl_graph=shapes).conforms
+    assert not validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms
     assert len(d) == 2  # the data graph did not gain the imported triples
 
 
@@ -131,16 +131,16 @@ def test_ont_graph_is_resolved_from_its_own_loader():
     ont = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
     d = graph("ex:bob a ex:Student .")
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:name ; sh:minCount 1 ] .")
-    assert not validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(lib))).conforms
+    assert not validate(data_graph=d, shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, imports_loader=as_test_loader(lib))).conforms
     # #226: the ontology's imports are read with the entailment's loader; the ontology graph's own loader, the data graph's and the shapes graph's are not
     with pytest.raises(ExecutionError):
-        validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont), imports_loader=as_test_loader(lib))
+        validate(data_graph=d, shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont), imports_loader=as_test_loader(lib))
     own = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .", imports_loader=as_test_loader(lib))
     with pytest.raises(ExecutionError):
-        validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=own))
+        validate(data_graph=d, shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=own))
     with pytest.raises(ExecutionError):
-        validate(graph("ex:bob a ex:Student .", imports_loader=as_test_loader(lib)), shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
-    assert validate(d, shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).conforms  # not followed: bob is no Person
+        validate(data_graph=graph("ex:bob a ex:Student .", imports_loader=as_test_loader(lib)), shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont))
+    assert validate(data_graph=d, shacl_graph=shapes, entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=ont, follow_imports=False)).conforms  # not followed: bob is no Person
 
 
 def test_processor_uses_its_own_setting_and_the_call_overrides_it():
@@ -177,21 +177,21 @@ def test_target_nodes_and_target_shapes_resolve_the_shapes_graph():
 def test_evaluate_resolves_the_shapes_graph():
     lib = Loader({LIB: graph("""<http://example.org/lib> a owl:Ontology .
         ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:label ; sh:defaultValue "anon" ] .""")})
-    out = evaluate(data(), shapes_importing(), imports_loader=as_test_loader(lib))
+    out = evaluate(data_graph=data(), shacl_graph=shapes_importing(), imports_loader=as_test_loader(lib))
     assert (EX.alice, EX.label) in {(s, p) for s, p, _ in out.triples((None, None, None))}
     with pytest.raises(ExecutionError):
-        evaluate(data(), shapes_importing())
-    assert not list(evaluate(data(), shapes_importing(), follow_imports=False).triples((None, None, None)))
-    assert list(evaluate(data(), shapes_importing(), imports_loader=as_test_loader(lib)).triples((None, None, None)))
+        evaluate(data_graph=data(), shacl_graph=shapes_importing())
+    assert not list(evaluate(data_graph=data(), shacl_graph=shapes_importing(), follow_imports=False).triples((None, None, None)))
+    assert list(evaluate(data_graph=data(), shacl_graph=shapes_importing(), imports_loader=as_test_loader(lib)).triples((None, None, None)))
 
 
 def test_extract_subgraph_resolves_the_shapes_graph():
     d = graph("ex:alice a ex:Person ; ex:name 'A' ; ex:other 'x' .")
     shapes = shapes_importing()
-    assert len(extract_subgraph(d, shapes, imports_loader=as_test_loader(lib_shapes()))) > 0
+    assert len(extract_subgraph(data_graph=d, shacl_graph=shapes, imports_loader=as_test_loader(lib_shapes()))) > 0
     with pytest.raises(ExecutionError):
-        extract_subgraph(d, shapes_importing())
-    assert len(extract_subgraph(d, shapes_importing(), follow_imports=False)) == 0
+        extract_subgraph(data_graph=d, shacl_graph=shapes_importing())
+    assert len(extract_subgraph(data_graph=d, shacl_graph=shapes_importing(), follow_imports=False)) == 0
 
 
 def test_close_shape_resolves_the_shapes_graph_and_holds_the_imported_shapes():
@@ -258,13 +258,13 @@ def _function_calls() -> dict:
     from starlayer.shacl import apply_shacl_rules, validate_each
 
     return {
-        "validate": lambda shapes, **kw: validate(data(), shapes, **kw),
-        "validate_each": lambda shapes, **kw: validate_each(_dataset(), shapes, **kw),
-        "apply_rules": lambda shapes, **kw: apply_shacl_rules(data(), shapes, **kw),
-        "evaluate": lambda shapes, **kw: evaluate(data(), shapes, **kw),
+        "validate": lambda shapes, **kw: validate(data_graph=data(), shacl_graph=shapes, **kw),
+        "validate_each": lambda shapes, **kw: validate_each(dataset=_dataset(), shacl_graph=shapes, **kw),
+        "apply_rules": lambda shapes, **kw: apply_shacl_rules(data_graph=data(), shacl_graph=shapes, **kw),
+        "evaluate": lambda shapes, **kw: evaluate(data_graph=data(), shacl_graph=shapes, **kw),
         "target_nodes": lambda shapes, **kw: target_nodes(data_graph=data(), shacl_graph=shapes, shape=EX.S, **kw),
         "target_shapes": lambda shapes, **kw: target_shapes(data_graph=data(), shacl_graph=shapes, node=EX.alice, **kw),
-        "extract_subgraph": lambda shapes, **kw: extract_subgraph(data(), shapes, **kw),
+        "extract_subgraph": lambda shapes, **kw: extract_subgraph(data_graph=data(), shacl_graph=shapes, **kw),
         "select_widgets": lambda shapes, **kw: select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", **kw),
         "close_shape": lambda shapes, **kw: close_shape(shapes, EX.S, **kw),
         "build_form": _build_form,
@@ -336,8 +336,8 @@ def test_a_processor_method_uses_the_processors_own_settings_and_takes_no_call_k
 def test_built_in_ontologies_need_no_loader_and_the_loader_is_not_asked_for_them():
     shapes = graph("ex:S a sh:NodeShape ; sh:targetClass ex:Person . <http://example.org/shapes> owl:imports <http://www.w3.org/ns/shacl#> .")
     asked = []
-    assert validate(data(), shapes, imports_loader=as_test_loader(lambda iri: asked.append(iri))).conforms
-    assert validate(data(), shapes).conforms and asked == []
+    assert validate(data_graph=data(), shacl_graph=shapes, imports_loader=as_test_loader(lambda iri: asked.append(iri))).conforms
+    assert validate(data_graph=data(), shacl_graph=shapes).conforms and asked == []
     assert StarShacl(shapes).validate(data()).conforms
 
 
@@ -346,9 +346,9 @@ def test_a_loader_that_raises_is_wrapped_and_never_asked_with_follow_imports_fal
         raise OSError("down")
 
     with pytest.raises(ExecutionError) as caught:
-        validate(data(), shapes_importing(), imports_loader=as_test_loader(boom))
+        validate(data_graph=data(), shacl_graph=shapes_importing(), imports_loader=as_test_loader(boom))
     assert caught.value.kind == "import" and isinstance(caught.value.__cause__, OSError) and caught.value.unresolved == (LIB,)
-    assert validate(data(), shapes_importing(), imports_loader=as_test_loader(boom), follow_imports=False).conforms
+    assert validate(data_graph=data(), shacl_graph=shapes_importing(), imports_loader=as_test_loader(boom), follow_imports=False).conforms
 
 
 def test_each_owner_has_its_own_loader_and_none_stands_in_for_another():
@@ -357,7 +357,7 @@ def test_each_owner_has_its_own_loader_and_none_stands_in_for_another():
     ont = graph("<http://example.org/ont> owl:imports <http://example.org/lib> .")
     d = graph("<http://example.org/data> owl:imports <http://example.org/lib> . ex:alice a ex:Person ; ex:name 'A' .", follow_imports=True, imports_loader=as_test_loader(data_loader))
     # all three owners import ex:lib; each is resolved by its own loader (the shapes graph's by the call's)
-    report = validate(d, shapes_importing(), imports_loader=as_test_loader(shapes_loader), entailment=StarEntailment(ont_graph=ont, imports_loader=as_test_loader(ontology_loader)))
+    report = validate(data_graph=d, shacl_graph=shapes_importing(), imports_loader=as_test_loader(shapes_loader), entailment=StarEntailment(ont_graph=ont, imports_loader=as_test_loader(ontology_loader)))
     assert report.conforms  # alice has the name the imported shape wants
     assert shapes_loader.calls == [LIB] and ontology_loader.calls == [LIB] and data_loader.calls == [LIB] and unused.calls == []
     # and a loader missing for one owner is that owner's error alone, whatever the other two have
@@ -366,5 +366,5 @@ def test_each_owner_has_its_own_loader_and_none_stands_in_for_another():
         ({"imports_loader": as_test_loader(shapes_loader), "entailment": StarEntailment(ont_graph=ont)}, "ontology"),
     ):
         with pytest.raises(ExecutionError) as caught:
-            validate(d, shapes_importing(), **kw)
+            validate(data_graph=d, shacl_graph=shapes_importing(), **kw)
         assert caught.value.unresolved == (LIB,), missing

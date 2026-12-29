@@ -59,7 +59,7 @@ def assert_ox(graph, *, max_prefixes=8):
 def test_validate_report_graph(cls):
     from starlayer.shacl import validate
 
-    result = validate(_ox(DATA, cls), shacl_graph=_ox(SHAPES))
+    result = validate(data_graph=_ox(DATA, cls), shacl_graph=_ox(SHAPES))
     assert result.conforms is False
     assert_ox(result.report_graph)
     assert "sh" in result.report_graph.prefixes and "ex" in result.report_graph.prefixes
@@ -71,14 +71,14 @@ def test_validate_with_a_bare_store():
 
     store = ox.Store()
     store.load(DATA.encode(), format=ox.RdfFormat.TURTLE)
-    assert_ox(validate(store, shacl_graph=_ox(SHAPES)).report_graph)
+    assert_ox(validate(data_graph=store, shacl_graph=_ox(SHAPES)).report_graph)
 
 
 def test_validate_inplace_keeps_the_callers_graph():
     from starlayer.shacl import validate
 
     data = _ox(DATA)
-    result = validate(data, shacl_graph=_ox(SHAPES), inplace=True)
+    result = validate(data_graph=data, shacl_graph=_ox(SHAPES), inplace=True)
     assert result.data_graph is data
     assert_ox(result.report_graph)
 
@@ -97,44 +97,44 @@ def test_apply_rules_inferred_and_report_graphs(cls):
 
     for result in (
         StarShacl(source=_ox(RULES)).apply_shacl_rules(data_graph=_ox(DATA, cls)),
-        apply_shacl_rules(_ox(DATA, cls), shacl_graph=_ox(RULES)),
+        apply_shacl_rules(data_graph=_ox(DATA, cls), shacl_graph=_ox(RULES)),
     ):
         assert_ox(result.inferred_graph)
         kind = ox.NamedNode("http://example.org/kind")
         assert {t[1] for t in result.inferred_graph} >= {kind}
     from starlayer.shacl import validate
 
-    assert_ox(validate(_ox(DATA, cls), shacl_graph=_ox(RULES), rules=True).report_graph)  # the check of the result is validate()
+    assert_ox(validate(data_graph=_ox(DATA, cls), shacl_graph=_ox(RULES), rules=True).report_graph)  # the check of the result is validate()
 
 
 def test_evaluate_and_close_shape():
     from starlayer.shacl import StarShacl, evaluate
 
     shapes = _ox(SHAPES)
-    assert_ox(evaluate(_ox(DATA), shapes))
+    assert_ox(evaluate(data_graph=_ox(DATA), shacl_graph=shapes))
     schema = StarShacl(source=shapes)
     assert_ox(schema.evaluate(_ox(DATA)))
     assert_ox(schema.close_shape(ox.NamedNode("http://example.org/PersonShape")))
-    assert_ox(evaluate(_ox(DATA), _ox(SHAPES)), max_prefixes=40)
+    assert_ox(evaluate(data_graph=_ox(DATA), shacl_graph=_ox(SHAPES)), max_prefixes=40)
 
 
 def test_extract_subgraph():
     from starlayer.shacl import extract_subgraph
 
-    got = extract_subgraph(_ox(DATA), _ox(SHAPES))
+    got = extract_subgraph(data_graph=_ox(DATA), shacl_graph=_ox(SHAPES))
     assert_ox(got)
     assert len(got) > 0
-    assert_ox(extract_subgraph(_ox(DATA), _ox(SHAPES)), max_prefixes=40)
+    assert_ox(extract_subgraph(data_graph=_ox(DATA), shacl_graph=_ox(SHAPES)), max_prefixes=40)
 
 
 def test_derive_conforms_to():
     from starlayer.shacl import validate
     from starlayer.shacl.profiling.profiles import derive_conforms_to
 
-    report = validate(_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
+    report = validate(data_graph=_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
     got = derive_conforms_to(report, data_graph="http://example.org/d", shapes_graph="http://example.org/s")
     assert_ox(got)
-    old = validate(_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
+    old = validate(data_graph=_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
     assert_ox(derive_conforms_to(old, data_graph="http://example.org/d", shapes_graph="http://example.org/s"), max_prefixes=40)
 
 
@@ -179,7 +179,7 @@ def test_ontology_graph_validates_as_data():
     from starlayer.shacl import validate
 
     shapes = starontology.get_ontology_graph("shacl_shacl")
-    result = validate(_ox(SHAPES), shacl_graph=shapes, follow_imports=False)
+    result = validate(data_graph=_ox(SHAPES), shacl_graph=shapes, follow_imports=False)
     assert_ox(result.report_graph, max_prefixes=20)  # the shapes graph's own prefixes come along
 
 

@@ -58,9 +58,9 @@ def _record(call):
 
 
 ENTRY_POINTS = {
-    "module validate": lambda: validate(_graph(DATA), _graph(SHAPES)),
-    "module validate_each": lambda: validate_each(_dataset(DATA), _graph(SHAPES)),
-    "module validate with rules": lambda: validate(_graph(DATA), _graph(SHAPES), rules=True),
+    "module validate": lambda: validate(data_graph=_graph(DATA), shacl_graph=_graph(SHAPES)),
+    "module validate_each": lambda: validate_each(dataset=_dataset(DATA), shacl_graph=_graph(SHAPES)),
+    "module validate with rules": lambda: validate(data_graph=_graph(DATA), shacl_graph=_graph(SHAPES), rules=True),
     "processor validate": lambda: StarShacl(_graph(SHAPES)).validate(_graph(DATA)),
     "processor validate_each": lambda: StarShacl(_graph(SHAPES)).validate_each(_dataset(DATA)),
     "processor validate with rules": lambda: StarShacl(_graph(SHAPES), rules=True).validate(_graph(DATA)),
@@ -76,7 +76,7 @@ def test_warning_is_reported_in_the_callers_file(name):
 
 def test_warning_line_is_the_calling_line():
     def call():
-        validate(_graph(DATA), _graph(SHAPES))  # the line the warning must name
+        validate(data_graph=_graph(DATA), shacl_graph=_graph(SHAPES))  # the line the warning must name
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -89,6 +89,6 @@ def test_warning_line_is_the_calling_line():
 def test_advanced_deprecation_is_still_reported_in_the_callers_file():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        validate(_graph(DATA), _graph(SHAPES), advanced=False)
+        validate(data_graph=_graph(DATA), shacl_graph=_graph(SHAPES), advanced=False)
     deprecations = [w for w in caught if issubclass(w.category, DeprecationWarning) and "advanced" in str(w.message)]
     assert len(deprecations) == 1 and deprecations[0].filename == __file__

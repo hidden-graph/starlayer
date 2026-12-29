@@ -52,26 +52,26 @@ def test_the_issue_repro_validates():
         sh:in [ shnex:pathValues ( [ sh:inversePath ex:task ] ex:teamMember ) ] ] .
     """)
     data = g("ex:apollo ex:teamMember ex:ada ; ex:task ex:design . ex:design a ex:Task ; ex:teamMember ex:ada .")
-    assert validate(data, shapes).conforms
+    assert validate(data_graph=data, shacl_graph=shapes).conforms
 
 
 def test_each_focus_node_gets_its_own_members_and_a_value_outside_them_is_a_violation():
     # ex:design: members are apollo's team; ex:build: zeus's team, so ex:ada is outside there
-    assert violations(validate(DATA, EXPRESSION_SHAPES)) == [(EX.build, EX.ada)]
+    assert violations(validate(data_graph=DATA, shacl_graph=EXPRESSION_SHAPES)) == [(EX.build, EX.ada)]
 
 
 def test_a_list_still_works():
-    assert violations(validate(DATA, LIST_SHAPES)) == [(EX.build, EX.cy)]
+    assert violations(validate(data_graph=DATA, shacl_graph=LIST_SHAPES)) == [(EX.build, EX.cy)]
 
 
 def test_candidates_with_a_focus_node_come_from_the_expression_and_without_one_name_nothing():
-    assert candidate_values(EXPRESSION_SHAPES, EX.MemberShape, DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, ())
-    assert candidate_values(EXPRESSION_SHAPES, EX.MemberShape, DATA, focus=EX.build).values == (EX.cy,)
-    assert candidate_values(EXPRESSION_SHAPES, EX.MemberShape, DATA) == Candidates("open", (), False, ())
+    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, ())
+    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.build).values == (EX.cy,)
+    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA) == Candidates("open", (), False, ())
 
 
 def test_candidates_of_a_list_do_not_need_a_focus_node():
-    assert candidate_values(LIST_SHAPES, EX.MemberShape, DATA).values == (EX.ada, EX.bob)
+    assert candidate_values(EX.MemberShape, shapes_graph=LIST_SHAPES, data_graph=DATA).values == (EX.ada, EX.bob)
 
 
 def test_the_meta_check_accepts_an_expression_and_refuses_a_plain_value():

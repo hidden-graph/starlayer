@@ -40,9 +40,9 @@ if TYPE_CHECKING:
 
 @documented(see="05.01")
 def validate(
+    *,
     data_graph: Any,
     shacl_graph: Any | None = None,
-    *,
     mode: str | ValidationMode | None = None,
     meta_shapes_extra: Iterable[Any] = (),
     data_graph_iri: Any | None = None,
@@ -53,7 +53,8 @@ def validate(
     build: str | None = None,
     **kwargs: Any,
 ) -> ValidationReport:
-    """Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``.
+    """Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``. Every argument is a keyword, so the data graph and the shapes graph
+    cannot be swapped or passed by position: ``validate(data_graph=data, shacl_graph=shapes)``; a positional argument is a ``TypeError``.
 
     Args:
         data_graph: The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a
@@ -139,9 +140,9 @@ def _each_items(dataset: Any) -> list[tuple[Any, Any]]:
                 as_oxigraph(dataset, "dataset of validate_each()")  # raises the TypeError that names from_rdflib
             raise TypeError(
                 f"validate_each() takes a dataset (a StarDataset or pyoxigraph Store), not {type(dataset).__name__}: "
-                "validate a single graph with validate(graph, shacl_graph); to validate several graphs one by one, add them to "
+                "validate a single graph with validate(data_graph=graph, shacl_graph=...); to validate several graphs one by one, add them to "
                 "a StarDataset, one graph per name, for example ds = StarDataset(); ds.graph('urn:g:1').extend(graph_1) "
-                "(from a mapping: for name, g in graphs.items(): ds.graph(name).extend(g)), then validate_each(ds, shacl_graph)"
+                "(from a mapping: for name, g in graphs.items(): ds.graph(name).extend(g)), then validate_each(dataset=ds, shacl_graph=...)"
             )
     default = dataset.default_graph
     return ([(None, default)] if len(default) else []) + [
@@ -151,6 +152,7 @@ def _each_items(dataset: Any) -> list[tuple[Any, Any]]:
 
 @documented(see="05.01")
 def validate_each(
+    *,
     dataset: Any,
     shacl_graph: Any | None = None,
     **kwargs: Any,
@@ -163,14 +165,14 @@ def validate_each(
     :func:`validate`, which reads the dataset as one graph the way it says (its ``default_union``)."""
     items = _each_items(dataset)
     with _adapter.shared_plans():
-        return {key: validate(data_graph, shacl_graph, **kwargs) for key, data_graph in items}
+        return {key: validate(data_graph=data_graph, shacl_graph=shacl_graph, **kwargs) for key, data_graph in items}
 
 
 @documented(see="05.13")
 def evaluate(
+    *,
     data_graph: Any,
     shacl_graph: Any | None = None,
-    *,
     entailment: Any | None = None,
     focus_nodes: Any | None = None,
     properties: Any | None = None,
@@ -223,6 +225,7 @@ def evaluate(
 
 @documented(see="05.08")
 def apply_shacl_rules(
+    *,
     data_graph: Any,
     shacl_graph: Any | None = None,
     include_source_rule_provenance: bool = False,
@@ -232,7 +235,7 @@ def apply_shacl_rules(
     """Executes the SHACL rules of ``shacl_graph`` over ``data_graph`` until nothing new is inferred, and returns what they inferred.
 
     The rules run on an overlay over the data, so a rule sees what another inferred and ``data_graph`` is not copied or changed.
-    Nothing is validated: to check the outcome, call ``validate(data_graph, shacl_graph, rules=True)`` (the rules, then a
+    Nothing is validated: to check the outcome, call ``validate(data_graph=..., shacl_graph=..., rules=True)`` (the rules, then a
     validation of the data with what they inferred, against the same shapes), or validate the data together with
     ``result.inferred_graph`` against any shapes you choose (they need not be the shapes that hold the rules).
 
@@ -329,10 +332,10 @@ def target_shapes(
 
 @documented(see="05.09")
 def candidate_values(
-    shapes_graph: Any,
     property_shape: Any,
-    data_graph: Any,
     *,
+    shapes_graph: Any,
+    data_graph: Any,
     focus: Any | None = None,
     only_valid: bool = False,
     subclass_of_in_shapes_graph: bool = False,
@@ -365,12 +368,12 @@ def value_form(shapes_graph: Any, property_shape: Any) -> str:
 
 @documented(see="05.09")
 def check_value(
-    shapes_graph: Any,
     property_shape: Any,
     focus: Any,
     value: Any,
-    data_graph: Any,
     *,
+    shapes_graph: Any,
+    data_graph: Any,
     subclass_of_in_shapes_graph: bool = False,
 ) -> ValueCheck:
     """Whether ``value`` would be accepted for the field of ``property_shape`` of ``focus``, as a ``ValueCheck``.
@@ -1269,8 +1272,8 @@ class StarShacl:
             _lo.record(self, "apply_shacl_rules", data_graph)
         o = self._options
         return apply_shacl_rules(
-            data_graph,
-            self._resolve_shacl_graph(),
+            data_graph=data_graph,
+            shacl_graph=self._resolve_shacl_graph(),
             include_source_rule_provenance=o["include_source_rule_provenance"],
             rule_set=o["rule_set"],
             entailment=self._entailment,
@@ -1375,8 +1378,8 @@ class StarShacl:
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
         return extract_subgraph(
-            data_graph,
-            self._resolve_shacl_graph(),
+            data_graph=data_graph,
+            shacl_graph=self._resolve_shacl_graph(),
             shape=shape,
             focus_node=focus_node,
             entailment=self._entailment,

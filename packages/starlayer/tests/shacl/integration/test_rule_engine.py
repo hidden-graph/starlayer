@@ -333,8 +333,8 @@ def test_provenance_of_rules_run_over_a_graph_with_no_triple_terms_does_not_cred
     data = _graph("ex:P sh:values _:b . ex:Q sh:maxCount 1 .")
     rules = starontology.get_ontology_graph("shacl_shacl_rules")
 
-    plain = apply_shacl_rules(data, shacl_graph=rules)
-    traced = apply_shacl_rules(data, shacl_graph=rules, include_source_rule_provenance=True)
+    plain = apply_shacl_rules(data_graph=data, shacl_graph=rules)
+    traced = apply_shacl_rules(data_graph=data, shacl_graph=rules, include_source_rule_provenance=True)
 
     assert len(plain.inferred_graph) == 3
     inferred = {t for t in traced.inferred_graph if t[1] == OXRDF.type}

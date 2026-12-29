@@ -33,7 +33,7 @@ ex:Ann a ex:Person ; ex:allergicTo ex:Tom .
 
 
 def values(shapes: str, data: str = DATA, shape=EX.PetShape, **kw):
-    return candidate_values(g(shapes), shape, g(data), **kw)
+    return candidate_values(shape, shapes_graph=g(shapes), data_graph=g(data), **kw)
 
 
 def test_instances_include_subclasses_and_never_the_classes_or_other_types():
@@ -55,7 +55,7 @@ def test_only_valid_replaces_the_current_values_so_max_count_does_not_trip():
 def test_the_callers_data_is_not_changed():
     data = g(DATA + "ex:Ann ex:pet ex:Rex .")
     before = set(data.triples((None, None, None)))
-    candidate_values(g(SHAPES), EX.PetShape, data, only_valid=True, focus=EX.Ann)
+    candidate_values(EX.PetShape, shapes_graph=g(SHAPES), data_graph=data, only_valid=True, focus=EX.Ann)
     assert set(data.triples((None, None, None))) == before
 
 
@@ -142,15 +142,15 @@ def test_a_node_that_is_not_a_property_shape_is_a_value_error():
 def test_an_rdflib_graph_is_refused():
     rdflib = pytest.importorskip("rdflib")
     with pytest.raises(TypeError, match="from_rdflib"):
-        candidate_values(rdflib.Graph(), EX.PetShape, g(DATA))
+        candidate_values(EX.PetShape, shapes_graph=rdflib.Graph(), data_graph=g(DATA))
 
 
 def test_the_method_form_matches_the_function_and_uses_the_constructor_default():
     shapes = g(SHAPES + "ex:Dog rdfs:subClassOf ex:Animal .")
     data = g(DATA.replace("ex:Dog rdfs:subClassOf ex:Animal .", ""))
-    assert StarShacl(source=shapes).candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data)
+    assert StarShacl(source=shapes).candidate_values(EX.PetShape, data_graph=data) == candidate_values(EX.PetShape, shapes_graph=shapes, data_graph=data)
     on = StarShacl(source=shapes, subclass_of_in_shapes_graph=True)
-    assert on.candidate_values(EX.PetShape, data_graph=data) == candidate_values(shapes, EX.PetShape, data, subclass_of_in_shapes_graph=True)
+    assert on.candidate_values(EX.PetShape, data_graph=data) == candidate_values(EX.PetShape, shapes_graph=shapes, data_graph=data, subclass_of_in_shapes_graph=True)
     assert EX.Rex in on.candidate_values(EX.PetShape, data_graph=data).values
     on.subclass_of_in_shapes_graph = False
     assert EX.Rex not in on.candidate_values(EX.PetShape, data_graph=data).values

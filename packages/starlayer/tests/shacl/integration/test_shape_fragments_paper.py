@@ -43,7 +43,7 @@ def _with_focus_targets(shapes: str, focus: list[str]) -> str:
 def _conforms(data: StarGraph, shapes: StarGraph) -> bool:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return validate(data, shapes, meta_shacl=False).conforms
+        return validate(data_graph=data, shacl_graph=shapes, meta_shacl=False).conforms
 
 
 def _fragment_conforms(shapes: str, data: str, focus: list[str]) -> bool:
@@ -52,7 +52,7 @@ def _fragment_conforms(shapes: str, data: str, focus: list[str]) -> bool:
     assert _conforms(graph, strict), "the test graph must conform to start with"
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fragment = extract_subgraph(graph, strict)
+        fragment = extract_subgraph(data_graph=graph, shacl_graph=strict)
     return _conforms(fragment, strict)
 
 
@@ -153,7 +153,7 @@ def test_the_focus_node_still_conforms_inside_its_fragment(focus, shapes, data) 
 def _fragment(shapes: str, data: str, **kwargs) -> set[tuple]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return set(extract_subgraph(_graph(data), _graph(shapes), **kwargs))
+        return set(extract_subgraph(data_graph=_graph(data), shacl_graph=_graph(shapes), **kwargs))
 
 
 def test_the_fragment_holds_the_target_triples() -> None:
@@ -282,5 +282,5 @@ def test_the_conformance_theorem_holds_for_random_shapes_and_graphs(case) -> Non
     assume(_conforms(graph, strict))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fragment = extract_subgraph(graph, strict)
+        fragment = extract_subgraph(data_graph=graph, shacl_graph=strict)
     assert _conforms(fragment, strict), (shapes, data)

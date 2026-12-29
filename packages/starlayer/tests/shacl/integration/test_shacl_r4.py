@@ -38,12 +38,12 @@ def test_closed_form_accepts_the_fragment_of_a_logical_shape(keyword, q_min):
         f"[sh:property [sh:path ex:q ; sh:minCount {q_min}]]) ."
     )
     data = _graph(P + "ex:n a ex:C ; ex:p 1 ; ex:z 2 .")
-    fragment = extract_subgraph(data, shapes)
+    fragment = extract_subgraph(data_graph=data, shacl_graph=shapes)
     assert len(fragment) > 0
     closed = StarShacl(source=shapes).close_shape(EX.S)
-    assert validate(fragment, closed, meta_shacl=False).conforms
+    assert validate(data_graph=fragment, shacl_graph=closed, meta_shacl=False).conforms
     # the closed form is still strict: the whole data graph (with ex:z) does not conform
-    assert not validate(data, closed, meta_shacl=False).conforms
+    assert not validate(data_graph=data, shacl_graph=closed, meta_shacl=False).conforms
 
 
 def test_closed_form_accepts_the_fragment_of_complex_paths_and_equals():
@@ -52,16 +52,16 @@ def test_closed_form_accepts_the_fragment_of_complex_paths_and_equals():
         "sh:property [sh:path (ex:r ex:s) ; sh:minCount 1] ."
     )
     data = _graph(P + "ex:n a ex:C ; ex:p 1 ; ex:q 1 ; ex:r ex:m ; ex:z 2 . ex:m ex:s 3 .")
-    fragment = extract_subgraph(data, shapes)
+    fragment = extract_subgraph(data_graph=data, shacl_graph=shapes)
     closed = StarShacl(source=shapes).close_shape(EX.S)
-    assert validate(fragment, closed, meta_shacl=False).conforms
+    assert validate(data_graph=fragment, shacl_graph=closed, meta_shacl=False).conforms
 
 
 def test_extract_subgraph_of_a_deactivated_shape_is_empty():
     shapes = _graph(P + "ex:D a sh:NodeShape ; sh:deactivated true ; sh:targetClass ex:C ; sh:property [sh:path ex:q ; sh:minCount 1] .")
     data = _graph(P + "ex:a a ex:C ; ex:q 2 .")
-    assert len(extract_subgraph(data, shapes, shape=EX.D)) == 0
-    assert len(extract_subgraph(data, shapes)) == 0
+    assert len(extract_subgraph(data_graph=data, shacl_graph=shapes, shape=EX.D)) == 0
+    assert len(extract_subgraph(data_graph=data, shacl_graph=shapes)) == 0
 
 
 # --- infer_types -------------------------------------------------------------------------------------------------------
@@ -96,7 +96,7 @@ def test_global_sparql_rule_resolves_its_own_sh_prefixes_not_the_data_graphs_bin
         + _DECLARE
         + '<http://ex/R> a sh:SPARQLRule ; sh:prefixes <http://ex/> ; sh:construct "CONSTRUCT { ex:g ex:made ex:c } WHERE { }" .'
     )
-    result = apply_shacl_rules(_graph(_NO_BINDING_DATA), shacl_graph=shapes)
+    result = apply_shacl_rules(data_graph=_graph(_NO_BINDING_DATA), shacl_graph=shapes)
     assert (NamedNode("http://ex/g"), NamedNode("http://ex/made"), NamedNode("http://ex/c")) in result.inferred_graph
 
 
@@ -107,14 +107,14 @@ def test_global_sparql_rule_resolves_its_own_sh_prefixes_not_the_data_graphs_bin
 def test_global_sparql_rule_with_a_bad_construct_raises(construct):
     shapes = _graph(P + f'<http://ex/R> a sh:SPARQLRule ; sh:construct "{construct}" .')
     with pytest.raises(ShapeError, match="SPARQL rule failed"):
-        apply_shacl_rules(_graph(_NO_BINDING_DATA), shacl_graph=shapes)
+        apply_shacl_rules(data_graph=_graph(_NO_BINDING_DATA), shacl_graph=shapes)
 
 
 @pytest.mark.parametrize("form", ["SELECT * WHERE { ?s ?p ?o }", "ASK { ?s ?p ?o }"])
 def test_global_sparql_rule_with_a_non_construct_query_raises_a_clear_error(form):
     shapes = _graph(P + f'<http://ex/R> a sh:SPARQLRule ; sh:construct "{form}" .')
     with pytest.raises(ShapeError, match="must be a CONSTRUCT query"):
-        apply_shacl_rules(_graph(_NO_BINDING_DATA), shacl_graph=shapes)
+        apply_shacl_rules(data_graph=_graph(_NO_BINDING_DATA), shacl_graph=shapes)
 
 
 # --- validate() over composite inverse paths ---------------------------------------------------------------------------
@@ -128,14 +128,14 @@ _INVERSE_SHAPES = (
 
 def test_validate_follows_an_inverse_of_a_sequence_path():
     conforms = validate(
-        _graph(_INVERSE_PREFIX + _INVERSE_DATA), _graph(_INVERSE_PREFIX + _INVERSE_SHAPES), meta_shacl=False
+        data_graph=_graph(_INVERSE_PREFIX + _INVERSE_DATA), shacl_graph=_graph(_INVERSE_PREFIX + _INVERSE_SHAPES), meta_shacl=False
     ).conforms
     assert conforms
 
 
 def test_validate_inverse_of_a_sequence_still_reports_a_missing_value():
     shapes = _INVERSE_SHAPES.replace("sh:hasValue :a", "sh:hasValue :nobody")
-    assert not validate(_graph(_INVERSE_PREFIX + _INVERSE_DATA), _graph(_INVERSE_PREFIX + shapes), meta_shacl=False).conforms
+    assert not validate(data_graph=_graph(_INVERSE_PREFIX + _INVERSE_DATA), shacl_graph=_graph(_INVERSE_PREFIX + shapes), meta_shacl=False).conforms
 
 
 # --- sh:pattern: XPath regular expressions ------------------------------------------------------------------------------
@@ -145,7 +145,7 @@ _PATTERN_SHAPES = P + 'ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:property [s
 
 def _pattern_conforms(pattern: str, value: str) -> bool:
     escaped = pattern.replace("\\", "\\\\")
-    return validate(_graph(P + f'ex:n ex:p "{value}" .'), _graph(_PATTERN_SHAPES.format(pattern=escaped))).conforms
+    return validate(data_graph=_graph(P + f'ex:n ex:p "{value}" .'), shacl_graph=_graph(_PATTERN_SHAPES.format(pattern=escaped))).conforms
 
 
 @pytest.mark.parametrize(
@@ -187,7 +187,7 @@ def test_sh_sparql_on_a_triple_term_value_does_not_see_the_support_triples():
         + 'ex:T a sh:NodeShape ; sh:sparql [ sh:message "has properties" ; sh:select "SELECT $this WHERE { $this ?p ?o }" ] .'
     )
     data = _graph(P + "ex:a ex:p <<( ex:x ex:y ex:z )>> .")
-    assert validate(data, shapes).conforms
+    assert validate(data_graph=data, shacl_graph=shapes).conforms
 
 
 # --- reifier results -----------------------------------------------------------------------------------------------------
@@ -198,7 +198,7 @@ def test_reifier_shape_violation_reports_the_reifier_shape_component():
         P
         + "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ; sh:reificationRequired true ] ."
     )
-    result = validate(_graph(P + "ex:a ex:p ex:o ."), shapes)
+    result = validate(data_graph=_graph(P + "ex:a ex:p ex:o ."), shacl_graph=shapes)
     assert not result.conforms
     # SHACL 1.2 Core leaves sh:resultMessage to the processor; the component IRI is what the draft fixes.
     components = set(result.report_graph.objects(None, SH.sourceConstraintComponent))
