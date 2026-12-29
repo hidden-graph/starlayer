@@ -897,7 +897,7 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
     from starlayer.shacl import _adapter
 
     data, _shapes, _ont = _adapter._normalise(data_graph, shapes, None)
-    return engine_view(data, "data graph")
+    return engine_view(data, "data graph", data=True)
 
 
 def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
@@ -969,7 +969,7 @@ def build_form(
     node_shape = _as_term(node_shape, shapes_g)
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
         raise ValueError("node_shape " + text(node_shape) + " is not a node of the shapes graph")
-    data_view = engine_view(_data, "data graph") if data_graph is not None else None
+    data_view = engine_view(_data, "data graph", data=True) if data_graph is not None else None
     inferred = engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None
     if data_view is not None:
         inferred = _with_entailed(data_view, shapes_g, inferred, entailment, imports_loader, follow_imports)
@@ -1038,7 +1038,7 @@ def node_labels(
 
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
-    data = engine_view(_data, "data graph") if data_graph is not None else None
+    data = engine_view(_data, "data graph", data=True) if data_graph is not None else None
     labels = Labels(shapes_g, data, languages, label_preference)
     lazy: dict[str, Any] = {}
 

@@ -33,7 +33,7 @@ def check_value(
     conformance_disallows: Any = None,
 ) -> tuple[bool, Any]:
     """``(conforms, report_graph)`` of ``property_shape`` at ``focus`` with ``value`` as the field's only value."""
-    data = engine_view(data_graph, "data graph")
+    data = engine_view(data_graph, "data graph", data=True)
     plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
     node, focus, value = to_engine(property_shape), to_engine(focus), to_engine(value)
     shape = _property_shape(plan, node)

@@ -45,7 +45,7 @@ def evaluate_expression(
     )
 
     plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
-    ctx = Context(data=engine_view(data_graph, "data graph"), plan=plan)
+    ctx = Context(data=engine_view(data_graph, "data graph", data=True), plan=plan)
 
     def bound(value: Any) -> Any:
         return [to_engine(v) for v in value] if isinstance(value, (list, tuple)) else to_engine(value)

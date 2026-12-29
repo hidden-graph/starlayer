@@ -873,7 +873,7 @@ def derive_shape(
             ``sh:targetClass`` / ``sh:targetNode``; the class has no instances, or the node no triples as subject.
         TypeError: a term is an rdflib term or of a kind the argument does not take, or a graph is not a StarLayer graph.
     """
-    data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph")
+    data = engine_view(normalize_to_starlayer_graph(graph, name="graph"), "graph", data=True)
     from starlayer.graph.imports import ImportProblems
     from starlayer.graph.followed import followed
     from starlayer.shacl.engine.imports import resolve_imports

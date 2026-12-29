@@ -87,7 +87,7 @@ def resolve_inputs(
     from starlayer.graph.followed import followed
     from starlayer.graph.imports import ontology_imports
 
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     problems = ImportProblems()
     src = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
     resolved = resolve_imports(src, imports_loader, follow_imports, collect=problems)

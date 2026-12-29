@@ -162,23 +162,24 @@ def to_engine_triple(t: tuple[Any, Any, Any]) -> tuple[Any, Any, Any]:
     return to_engine(t[0]), to_engine(t[1]), to_engine(t[2])
 
 
-def engine_view(graph: Any, where: str = "graph") -> Any:
+def engine_view(graph: Any, where: str = "graph", *, data: bool = False) -> Any:
     """The engine's term view of ``graph``: an Oxigraph-backed graph (``StarGraph``, ``StarDataset``, ``OxigraphGraph``) as it
     is; a bare ``pyoxigraph.Store`` as an ``StarDataset``. An rdflib graph is a ``TypeError``: convert it first with
-    ``StarGraph.from_rdflib``. A dataset is its union (``_union_view``)."""
+    ``StarGraph.from_rdflib``. A dataset is its union (``_union_view``), except as the DATA graph (``data=True``): there it is read as one graph the way the
+    dataset says, by its own ``default_union`` (the union of all its graphs, or the default graph only). A bare Store is wrapped as a dataset with the
+    union (the default of ``StarDataset``)."""
     if graph is None:
         return graph
     if getattr(graph, "engine_terms", False):
-        return _union_view(graph)
+        return graph if data else _union_view(graph)
     from starlayer.graph.inputs import as_oxigraph
 
     return as_oxigraph(graph, where)
 
 
 def _union_view(graph: Any) -> Any:
-    """SHACL validates one data graph, and a dataset is that graph's union of all its graphs (as pySHACL does, which sets
-    ``default_union`` on a multi-graph data graph). A dataset whose own ``default_union`` is off is seen through a view of the same
-    store with it on; every other graph is returned as it is."""
+    """A dataset given as a SHAPES graph (or any graph that is not the data graph) is its union of all its graphs: a dataset whose own ``default_union`` is off is
+    seen through a view of the same store with it on; every other graph is returned as it is. The DATA graph is not seen this way: see ``engine_view(data=True)``."""
     from starlayer.graph import StarDataset
 
     if isinstance(graph, StarDataset) and not graph.default_union:

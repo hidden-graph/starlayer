@@ -57,7 +57,8 @@ def validate(
 
     Args:
         data_graph: The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a
-            ``pyoxigraph.Store``. It is never changed unless ``inplace=True``.
+            ``pyoxigraph.Store``. It is never changed unless ``inplace=True``. A dataset is read as ONE graph, the way it says: by its ``default_union`` (the union
+            of all its graphs, the default, or its default graph only); a dataset given as ``shacl_graph`` or ``ont_graph`` is still its union.
         shacl_graph: The shapes graph. ``None`` reads the shapes from ``data_graph`` itself.
         mode: A named preset of options (``"validation"``, ``"rules"`` or ``"debug"``); any of its options can be overridden per
             call through ``**kwargs``.
@@ -159,7 +160,7 @@ def validate_each(
 
     The result is keyed by graph name, plus ``None`` for the default graph when it holds any triples. Only a ``StarDataset``
     (or a ``pyoxigraph.Store``) is taken, so every graph has a name to be reported under; validating the dataset *as a whole* is
-    :func:`validate`, which sees the union of its graphs."""
+    :func:`validate`, which reads the dataset as one graph the way it says (its ``default_union``)."""
     items = _each_items(dataset)
     with _adapter.shared_plans():
         return {key: validate(data_graph, shacl_graph, **kwargs) for key, data_graph in items}
@@ -1223,7 +1224,8 @@ class StarShacl:
 
     @documented(group="Validate and infer", see="05.01", example=_examples.VALIDATE)
     def validate(self, data_graph: Any) -> ValidationReport:
-        """Validates ``data_graph`` against the bound shapes graph; see :func:`validate`.
+        """Validates ``data_graph`` against the bound shapes graph; see :func:`validate`. A ``StarDataset`` is read as one graph the way it says: its ``default_union``
+        (the union of all its graphs, the default, or its default graph only); ``validate_each()`` validates each graph on its own.
 
         Every option is the processor's (``mode``, ``rules``, ``inplace``, ``abort_on_first``, ``abort_on_error``, ``allow_warnings``, ``allow_infos``,
         ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource``,

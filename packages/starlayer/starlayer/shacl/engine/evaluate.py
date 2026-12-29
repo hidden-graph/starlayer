@@ -64,7 +64,7 @@ def evaluate(
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph

@@ -181,7 +181,7 @@ def candidates(
     """``(kind, values, closed, entry)`` for the field of ``property_shape`` (see ``starlayer.shacl.candidates.Candidates``)."""
     if only_valid and focus is None:
         raise ValueError("only_valid=True needs a focus node to try the candidates on")
-    data = engine_view(data_graph, "data graph")
+    data = engine_view(data_graph, "data graph", data=True)
     plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
     node, focus = to_engine(property_shape), to_engine(focus)
     shape = _property_shape(plan, node)

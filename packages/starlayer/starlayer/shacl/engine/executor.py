@@ -62,7 +62,7 @@ class Context:
 
     def __post_init__(self) -> None:
         """Wrap the data graph in the engine's term view."""
-        self.data = engine_view(self.data, "data graph")
+        self.data = engine_view(self.data, "data graph", data=True)
 
     @property
     def shapes(self) -> Any:

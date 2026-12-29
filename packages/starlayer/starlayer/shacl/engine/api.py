@@ -275,7 +275,7 @@ def validate(
         plan = plan_cache.get(cache_key)
     # the term-model boundary: the inputs are StarGraphs (an rdflib graph is a TypeError); engine terms inside
     original_data = data_graph
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     shapes = engine_view(shapes_graph, "shapes graph")
     settings = star_entailment.resolve(entailment)  # the regimes, the ontology graph, the engine and the imports settings of this run
     # ``owl:imports`` of the data graph, the shapes graph (the data graph when there is no shapes graph) and the ontology graph are read
@@ -464,7 +464,7 @@ def target_nodes(
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
@@ -490,7 +490,7 @@ def target_shapes(
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
 
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph

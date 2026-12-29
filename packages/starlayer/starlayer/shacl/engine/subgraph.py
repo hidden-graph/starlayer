@@ -501,7 +501,7 @@ def extract_subgraph(
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:  # a bare str is not a term (an rdflib ``URIRef`` is a str subclass)
             raise TypeError(f"{argument} must be an RDF term such as a NamedNode or URIRef, not {type(value).__name__}: {value!r}")
-    data_graph = engine_view(data_graph, "data graph")
+    data_graph = engine_view(data_graph, "data graph", data=True)
     from starlayer.graph import StarDataset
 
     if isinstance(data_graph, StarDataset):

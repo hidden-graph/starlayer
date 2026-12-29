@@ -25,7 +25,7 @@ def path_values(data_graph: Any, focus: Any, path: Any, shapes_graph: Any | None
     Repetition paths stop on a cycle. Raises ``ShapeError`` for a path expression that is malformed."""
     from starlayer.shacl.engine.paths import eval_path, parse_path
 
-    data = engine_view(data_graph, "data graph")
+    data = engine_view(data_graph, "data graph", data=True)
     shapes = engine_view(data if shapes_graph is None else shapes_graph, "shapes graph")
     return frozenset(eval_path(data, parse_path(shapes, to_engine(path)), to_engine(focus)))
 

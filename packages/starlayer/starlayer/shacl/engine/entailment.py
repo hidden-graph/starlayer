@@ -125,7 +125,7 @@ def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
     The result is the base of every action (``StarEntailment.view``): the data, the ontology graph and what its imports load, and (only when
     the data graph's own ``follow_imports`` is true) what the data graph's imports load, plus what the regimes entail. With no regime, no ontology graph and no
     followed import the result is ``data_graph`` itself."""
-    data_graph = engine_view(data_graph)
+    data_graph = engine_view(data_graph, data=True)
     settings = star_entailment.resolve(entailment)
     # validation keeps what it did before: OWL-Direct raised on inconsistent data, OWL-RL never did (its error triples are data)
     report = OWL_DIRECT_REGIME not in settings.regimes
@@ -154,7 +154,7 @@ def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: 
     IRI or an iterable of them; names such as ``'rdfs'`` are not accepted) plus those the shapes graph declares with ``sh:entailment``.
     ``data_graph`` itself when there is no regime, no ontology graph and no followed import. The set of regimes is part of the cache key
     (``StarEntailment.view``); the ontology graph is part of the base, as for ``entailed_view``."""
-    data_graph = engine_view(data_graph)
+    data_graph = engine_view(data_graph, data=True)
     shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
     return entailed_view(data_graph, run_settings(entailment, shapes))
 

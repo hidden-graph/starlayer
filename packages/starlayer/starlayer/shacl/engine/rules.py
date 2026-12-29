@@ -1043,7 +1043,7 @@ def apply_rules(
     ``rule_sets``: IRIs of ``sh:RuleSet`` instances to run (with the sets they include); ``None`` runs the default rule set,
     every rule of the shapes graph. A failing rule fails the whole rule set: the error (``ShapeError`` for a wrong rules graph, an ``ExecutionError`` (kind ``"rule"`` for a failure of the rule itself; ``"limit"`` for ``max_iterations`` or ``max_triples``; an expression that fails inside a rule keeps its own kind ``"expression"`` or ``"limit"`` (depth), with the rule as ``context``) when running failed) is raised, or with
     ``raise_on_failure=False`` returned in ``RuleResult.failures`` (``inferred`` is then what was derived so far)."""
-    data_graph = engine_view(data_graph, "data graph")  # the term-model boundary: rdflib / StarLayer graphs in, a StarGraph copy inside
+    data_graph = engine_view(data_graph, "data graph", data=True)  # the term-model boundary: rdflib / StarLayer graphs in, a StarGraph copy inside
     shapes = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
     rule_sets = None if rule_sets is None else [to_engine(s) for s in rule_sets]
     for chosen in rule_sets or ():  # a name that selects nothing is a mistake, not an empty rule set (a declared set with no rules is fine)

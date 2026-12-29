@@ -1,5 +1,5 @@
-"""A dataset is validated as the union of its graphs, whatever its own ``default_union`` says (as pySHACL does); ``validate_each``
-validates the graphs of a dataset one by one."""
+"""A dataset given as the data graph is read as one graph the way it says (its ``default_union``: the union of its graphs, or the default graph only);
+``validate_each`` validates the graphs of a dataset one by one whatever ``default_union`` says."""
 
 from __future__ import annotations
 
@@ -27,14 +27,13 @@ def _dataset(default_union: bool) -> StarDataset:
     return dataset
 
 
-@pytest.mark.parametrize("default_union", [True, False])
-def test_a_dataset_is_validated_as_the_union_of_its_graphs(default_union: bool) -> None:
-    assert not validate(_dataset(default_union), _shapes(), meta_shacl=False).conforms
+@pytest.mark.parametrize("default_union,conforms", [(True, False), (False, True)])
+def test_a_dataset_is_validated_as_one_graph_the_way_it_says(default_union: bool, conforms: bool) -> None:
+    assert validate(_dataset(default_union), _shapes(), meta_shacl=False).conforms is conforms  # the data sit in named graphs: False sees the empty default graph
 
 
-@pytest.mark.parametrize("default_union", [True, False])
-def test_a_violation_that_needs_triples_of_two_graphs_is_found_only_in_the_union(default_union: bool) -> None:
-    dataset = StarDataset(default_union=default_union)
+def test_a_violation_that_needs_triples_of_two_graphs_is_found_only_in_the_union() -> None:
+    dataset = StarDataset(default_union=True)
     dataset.graph(GOOD).parse(data=PREFIXES + "ex:a a ex:P .", format="turtle")  # the type
     dataset.graph(BAD).parse(data=PREFIXES + "ex:a ex:v 1 .", format="turtle")  # the value
     assert validate(dataset, _shapes(), meta_shacl=False).conforms  # together the node conforms

@@ -29,9 +29,10 @@ def _dataset_with_named_graph(data: str) -> "StarDataset":
 
 
 class TestStarDatasetDefaultUnion:
-    def test_default_union_false_still_validates_the_union_of_all_graphs(self) -> None:
-        # SHACL validates one data graph, and a dataset is the union of its graphs whatever its own default_union says (as pySHACL
-        # does). The data and the shapes sit in a named graph here, the default graph is empty, and ex:bob (missing ex:age) is found.
+    def test_default_union_false_reads_the_data_graph_as_its_default_graph_only(self) -> None:
+        # A dataset given as the DATA graph is one graph, the way the dataset says (default_union): with False that is its default graph, which is
+        # empty here (the data sits in a named graph), so ex:bob is not seen. A dataset given as the SHAPES graph is still its union (the shapes sit
+        # in a named graph here and are read).
         data = _dataset_with_named_graph(_PERSON_DATA)
         shapes = _dataset_with_named_graph(_PERSON_SHAPE)
 
@@ -39,8 +40,10 @@ class TestStarDatasetDefaultUnion:
             data_graph=data
         )
 
-        assert result.conforms is False
-        assert "ex:bob" in result.report_text
+        assert result.conforms is True
+        union = StarDataset(store=data.store, default_union=True)  # the same store, read as the union
+        seen = StarShacl(source=shapes, meta_shacl=False).validate(data_graph=union)
+        assert seen.conforms is False and "ex:bob" in seen.report_text
 
     def test_default_union_true_sees_named_graph_content(self) -> None:
         data = StarDataset(default_union=True)
