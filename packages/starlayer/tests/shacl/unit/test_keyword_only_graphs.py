@@ -83,3 +83,14 @@ def test_the_processor_and_graph_first_forms_keep_one_positional_argument():
     p = sh.StarShacl(g(SHAPES))
     data = g(DATA)
     assert p.validate(data).conforms and data.validate(p).conforms
+
+
+def test_target_nodes_and_target_shapes_have_always_been_keyword_only():
+    data, shapes = g(DATA), g(SHAPES)
+    s = ox.NamedNode("http://e/S")
+    assert A in sh.target_nodes(data_graph=data, shacl_graph=shapes, shape=s)
+    assert s in sh.target_shapes(data_graph=data, shacl_graph=shapes, node=A)
+    with pytest.raises(TypeError, match="target_nodes"):
+        sh.target_nodes(data, shapes, s)
+    with pytest.raises(TypeError, match="target_shapes"):
+        sh.target_shapes(data, shapes, A)
