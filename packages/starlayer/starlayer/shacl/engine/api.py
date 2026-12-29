@@ -214,7 +214,7 @@ def validate(
     the same object). An ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. Neither modifies ``data_graph`` unless ``inplace=True``, which then adds the inferred and entailed triples to it
     (returned as ``Outcome.data_graph``).
 
-    Report provenance: a ``sh:ValidationActivity`` that ``prov:generated`` the report (not the report node itself) carries
+    Report provenance: a ``sh:ShaclActivity`` that ``prov:generated`` the report (not the report node itself) carries
     ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` from ``data_graph_iri`` / ``shapes_graph_iri``
     (each falls back to the graph's own ``identifier`` when that is an IRI). ``shapes_graph_resource`` names a
     ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against (its IRI is then the activity's ``sh:usedShapesGraph``), or any

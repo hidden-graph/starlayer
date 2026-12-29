@@ -90,6 +90,29 @@ _WIDGETS_NOTICE = """\
 """
 
 
+def _vocabulary_source() -> Graph:
+    """The vendored sh: vocabulary with the renamed terms mapped (see ``build_meta_shapes.RENAMED_SH_TERMS``)."""
+    import pyoxigraph as ox
+    from build_meta_shapes import RENAMED_SH_TERMS
+
+    label = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#label")
+    comment = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#comment")
+    renamed = {ox.NamedNode(old): new for old, new in RENAMED_SH_TERMS.items()}
+
+    def mapped(term):
+        return ox.NamedNode(renamed[term][0]) if isinstance(term, ox.NamedNode) and term in renamed else term
+
+    out = Graph()
+    for s, p, o in _parse(_VOCABULARY_SOURCE):
+        if s in renamed and p in (label, comment):
+            continue  # replaced below by the current label and comment
+        out.add((mapped(s), p, mapped(o)))
+    for new, text_label, text_comment in RENAMED_SH_TERMS.values():
+        out.add((ox.NamedNode(new), label, ox.Literal(text_label, language="en")))
+        out.add((ox.NamedNode(new), comment, ox.Literal(text_comment, language="en")))
+    return out
+
+
 def _filenames() -> list[str]:
     """Every registered .ttl file, in a fixed order."""
     names = {f for f in starontology._FILENAME_BY_NAME.values()}
@@ -158,7 +181,7 @@ def build(check: bool) -> int:
     if _write_ttl(_SHACL_TTL, _SHACL_NOTICE, build_meta_shapes_graph(), check=check):
         stale.append(str(_SHACL_TTL.relative_to(_DIR)))
 
-    if _write_ttl(_VOCABULARY_TTL, _VOCABULARY_NOTICE, _parse(_VOCABULARY_SOURCE) + _parse(_VOCABULARY_UI_SOURCE) + _parse(_VOCABULARY_OVERLAY), check=check):
+    if _write_ttl(_VOCABULARY_TTL, _VOCABULARY_NOTICE, _vocabulary_source() + _parse(_VOCABULARY_UI_SOURCE) + _parse(_VOCABULARY_OVERLAY), check=check):
         stale.append(str(_VOCABULARY_TTL.relative_to(_DIR)))
 
     widgets = Graph()
@@ -174,7 +197,7 @@ def build(check: bool) -> int:
     )
 
     ui = build_shacl_ui_graph()
-    absent = missing_fields(ui) | missing_vocabulary_fields(ui, _parse(_VOCABULARY_SOURCE) + _parse(_VOCABULARY_UI_SOURCE) + _parse(_VOCABULARY_OVERLAY))
+    absent = missing_fields(ui) | missing_vocabulary_fields(ui, _vocabulary_source() + _parse(_VOCABULARY_UI_SOURCE) + _parse(_VOCABULARY_OVERLAY))
     if absent:
         print("ABORT: shacl_shacl validates predicates no form shape has a field for (add a flag in "
               "_sources/shacl12-shacl-ui-overlay.ttl, or an entry in build_shacl_ui.EXCLUDED with the reason): "

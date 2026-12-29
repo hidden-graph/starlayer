@@ -27,8 +27,8 @@ def report_node(graph):
 
 
 def activity_node(graph):
-    """The sh:ValidationActivity that prov:generated the report: provenance is there, not on the report node."""
-    n = next(graph.subjects(RDF.type, SH.ValidationActivity))
+    """The sh:ShaclActivity that prov:generated the report: provenance is there, not on the report node."""
+    n = next(graph.subjects(RDF.type, SH.ShaclActivity))
     assert (n, URIRef("http://www.w3.org/ns/prov#generated"), report_node(graph)) in graph
     return n
 

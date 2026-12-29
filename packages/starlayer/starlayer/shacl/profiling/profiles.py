@@ -21,7 +21,7 @@ implementation *can* do that this module provides:
    (``sh:conformsToShapesGraph``) and S5.8's "conforms to standard" rule.
    Mechanically these are ordinary SPARQL CONSTRUCT rules, but the first can
    never fire against a plain validation report graph as produced, since that
-   report has no ``sh:ValidationActivity`` linking it back to
+   report has no ``sh:ShaclActivity`` linking it back to
    caller-meaningful graph IRIs unless the caller opts in.
    ``StarShacl.validate()``'s own ``data_graph_iri=``/
    ``shapes_graph_resource=`` keyword arguments (see
@@ -59,7 +59,7 @@ _DCTERMS_conformsTo = ox.NamedNode("http://purl.org/dc/terms/conformsTo")
 _SHACL_SUBJECT = PROCESSOR_IRI
 
 # SHACL 1.2 Profiling S5.7 (rules/conforms-to-sg.sparql in the spec repository): the names are read from the
-# sh:ValidationActivity that prov:generated the report, the one form StarLayer writes.
+# sh:ShaclActivity that prov:generated the report, the one form StarLayer writes.
 _CONFORMS_TO_SHAPES_GRAPH_RULE = """
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
@@ -181,7 +181,7 @@ def derive_conforms_to(
             Optional: if the report was produced by
             ``validate(..., data_graph_iri=..., shapes_graph_resource=...)``,
             the matching ``sh:usedDataGraph`` triple is already on the
-            report's ``sh:ValidationActivity`` and is read from there when
+            report's ``sh:ShaclActivity`` and is read from there when
             this is omitted.
         shapes_graph: The shapes graph as an RDF resource, same
             optionality and fallback as ``data_graph`` (read from the
@@ -224,14 +224,14 @@ def derive_conforms_to(
         data_graph = next((o for va in activities for o in report_graph.objects(va, _SH_usedDataGraph)), None)
         if data_graph is None:
             raise ValueError(
-                "data_graph not supplied and the report's sh:ValidationActivity has no sh:usedDataGraph - "
+                "data_graph not supplied and the report's sh:ShaclActivity has no sh:usedDataGraph - "
                 "pass data_graph= explicitly, or re-run validate(..., data_graph_iri=...)."
             )
     if shapes_graph is None:
         shapes_graph = next((o for va in activities for o in report_graph.objects(va, _SH_usedShapesGraph)), None)
         if shapes_graph is None:
             raise ValueError(
-                "shapes_graph not supplied and the report's sh:ValidationActivity has no sh:usedShapesGraph - "
+                "shapes_graph not supplied and the report's sh:ShaclActivity has no sh:usedShapesGraph - "
                 "pass shapes_graph= explicitly, or re-run validate(..., shapes_graph_resource=...)."
             )
 

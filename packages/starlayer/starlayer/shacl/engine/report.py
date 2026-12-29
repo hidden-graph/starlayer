@@ -14,7 +14,7 @@ from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.plan import SH
 from starlayer.shacl.engine.terms import text
 
-# The processor as a ``sh:ValidationAgent``: the same IRI the conformance-profile declaration (profiling/profiles.py) is about.
+# The processor as a ``sh:ShaclAgent``: the same IRI the conformance-profile declaration (profiling/profiles.py) is about.
 PROCESSOR_IRI = ox.NamedNode("https://github.com/hidden-graph/starlayer/tree/main/packages/starlayer/starlayer/shacl")
 _OPTION = "urn:starlayer:shacl-engine:option:"
 _ENTAILMENT = "http://www.w3.org/ns/entailment/"
@@ -73,7 +73,7 @@ def annotate_provenance(
     specification_graph: Any = None,
 ) -> None:
     """Validation provenance in the Profiling draft's activity form ("Persisting validation results with context"): a blank
-    ``sh:ValidationActivity`` that ``prov:generated`` the report, ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` (only the names
+    ``sh:ShaclActivity`` that ``prov:generated`` the report, ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` (only the names
     that are known), on request ``sh:usedConfiguration`` (a ``sh:ProcessorConfiguration``; the draft defines no properties for it,
     so the options of this run are ``urn:starlayer:shacl-engine:option:`` triples) and ``prov:wasAssociatedWith`` the processor.
     The report node itself carries none of these. Nothing is written when there is no name and no configuration request. No
@@ -86,7 +86,7 @@ def annotate_provenance(
     if data_graph_iri is None and shapes_graph_iri is None and not include_used_configuration:
         return
     activity = ox.BlankNode()
-    report.add((activity, T.RDF.type, SH.ValidationActivity))
+    report.add((activity, T.RDF.type, SH.ShaclActivity))
     report.add((activity, PROV.generated, node))
     if data_graph_iri is not None:
         report.add((activity, SH.usedDataGraph, identity_term(data_graph_iri)))
@@ -107,7 +107,7 @@ def annotate_provenance(
         if any(isinstance(v, (str, ox.NamedNode)) and text(v).startswith(_ENTAILMENT) for v in _flat((configuration or {}).values())):
             report.bind("ent", _ENTAILMENT, override=False)
     report.add((activity, PROV.wasAssociatedWith, PROCESSOR_IRI))
-    report.add((PROCESSOR_IRI, T.RDF.type, SH.ValidationAgent))
+    report.add((PROCESSOR_IRI, T.RDF.type, SH.ShaclAgent))
     if data_graph_iri is not None and shapes_graph_iri is not None:
         # Profiling S5.7: lazy import, a pure function over the report graph (not the old validator)
         from starlayer.shacl.profiling.profiles import derive_conforms_to

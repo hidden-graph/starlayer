@@ -33,6 +33,7 @@ from it). Never edit it; additions go in their own file. It replaces the SHACL 1
 - SHA-256 of the file: `45b228e937a776b0debd5525e96bf588fdcde38dd9054fec77d6dc0b15611654`
 - Since the 2026-11-11 copy: `sh:IRIExpression`, `sh:LiteralExpression` and `sh:TripleTermExpression` (node expression function names), `sh:values` (domain `sh:PropertyShape`), and the domain of two report properties is `sh:ValidationActivity` (was `sh:ValidationReport`).
 - Since the 2026-10-14 copy: `sh:dataGraph` (domain `sh:ShapesGraph`, range `sh:DataGraph`) and the role-class wording ("graphs acting in the role of").
+- Names this copy has that upstream renamed afterwards (checked 2026-12-29 against the branch tip `eca5c92` of 2026-12-03, which has the new names and also `sh:usedRulesGraph`): `sh:ValidationActivity` is `sh:ShaclActivity` and `sh:ValidationAgent` is `sh:ShaclAgent` (SHACL 1.2 Profiling Working Draft of 2026-12-15). The copy is kept as it is (upstream rewrote the whole file's layout, so a refresh is its own piece of work); `scripts/build_meta_shapes.py::RENAMED_SH_TERMS` maps the two names when the vocabulary and the unknown-term shape are built, so the shipped vocabulary has the new ones. Drop the map when the copy is refreshed.
 - Headed "THIS VERSION IS UNDER DEVELOPMENT"; it is moving.
 
 

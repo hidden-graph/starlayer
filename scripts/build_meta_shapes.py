@@ -143,12 +143,23 @@ def _type_shape_values(graph: Graph) -> Graph:
     return result
 
 
+#: Terms the vendored copy of the WG's shacl.ttl (a verbatim snapshot, see _sources/vendor/VENDORED_FROM.md) still has under their old names; the SHACL 1.2
+#: Profiling Working Draft of 2026-12-15 and the WG's current shacl.ttl have the new ones. The vendored file is never edited: the build maps the names here, so the
+#: generated shacl12-vocabulary.ttl (and the term list of the unknown-term shape below) has the new names, with the WG's current label and comment. Drop an entry
+#: when the vendored copy is refreshed from upstream.
+RENAMED_SH_TERMS = {
+    SH_NAMESPACE + "ValidationActivity": (SH_NAMESPACE + "ShaclActivity", "SHACL activity", "A SHACL activity is an activity during which SHACL processing takes place."),
+    SH_NAMESPACE + "ValidationAgent": (SH_NAMESPACE + "ShaclAgent", "SHACL agent", "A SHACL agent is an agent that bears responsibility for a SHACL activity taking place."),
+}
+
+
 def shacl_vocabulary_terms() -> list[str]:
     """The IRIs in the SHACL namespace that the shipped vocabulary defines (as a subject), sorted."""
     vocabulary = Graph()
     for path in VOCABULARY_SOURCE_PATHS:
         vocabulary.parse(path, format="turtle")
-    return sorted({str(s.value) for s, _p, _o in vocabulary if isinstance(s, ox.NamedNode) and s.value.startswith(SH_NAMESPACE)})
+    terms = {str(s.value) for s, _p, _o in vocabulary if isinstance(s, ox.NamedNode) and s.value.startswith(SH_NAMESPACE)}
+    return sorted({RENAMED_SH_TERMS[t][0] if t in RENAMED_SH_TERMS else t for t in terms})
 
 
 def unknown_term_shape_turtle(terms: Iterable[str]) -> str:

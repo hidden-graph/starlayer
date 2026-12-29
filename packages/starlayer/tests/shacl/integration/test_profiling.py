@@ -235,7 +235,7 @@ def test_conforms_only_true_returns_only_the_conformsto_triples() -> None:
 
 
 def test_derive_conforms_to_reads_the_validation_activity_form_of_the_draft() -> None:
-    # S5.7 as published: sh:usedDataGraph / sh:usedShapesGraph sit on a sh:ValidationActivity that prov:generated the
+    # S5.7 as published: sh:usedDataGraph / sh:usedShapesGraph sit on a sh:ShaclActivity that prov:generated the
     # report. A pair only the activity carries is derived too.
     activity = NamedNode("urn:test:activity")
     other_data = NamedNode("urn:test:other-data")

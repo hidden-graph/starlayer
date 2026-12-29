@@ -19,7 +19,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 # opt-in (include_used_configuration=True) since the spec leaves its
 # properties fully undefined - an empty blank node by default on every
 # report would be pure noise.
-# Since 2026-11-23 all of it is on a sh:ValidationActivity that prov:generated
+# Since 2026-11-23 all of it is on a sh:ShaclActivity that prov:generated
 # the report (Profiling "Persisting validation results with context"), never on
 # the report node.
 PROV = Namespace("http://www.w3.org/ns/prov#")
@@ -33,7 +33,7 @@ def _report_node(g):
 
 def _activity(g):
     """The one activity of the report graph; its ``prov:generated`` is the report node."""
-    found = list(g.subjects(RDF.type, SH.ValidationActivity))
+    found = list(g.subjects(RDF.type, SH.ShaclActivity))
     assert len(found) == 1
     assert (found[0], PROV.generated, _report_node(g)) in g
     return found[0]
@@ -105,13 +105,13 @@ def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, sh
     result = StarShacl(source=_shapes(), **{"meta_shacl": False, **kwargs}).validate(data_graph=_valid_data())
     g = result.report_graph
     activity = _activity(g)
-    assert (activity, RDF.type, SH.ValidationActivity) in g
+    assert (activity, RDF.type, SH.ShaclActivity) in g
     assert [o for o in g.objects(activity, SH.usedDataGraph)] == ([NamedNode("http://example.org/d")] if data else [])
     assert [o for o in g.objects(activity, SH.usedShapesGraph)] == ([NamedNode("http://example.org/s")] if shapes else [])
     configs = list(g.objects(activity, SH.usedConfiguration))
     assert len(configs) == (1 if config else 0)
     assert list(g.objects(activity, PROV.wasAssociatedWith)) == [AGENT]
-    assert (AGENT, RDF.type, SH.ValidationAgent) in g
+    assert (AGENT, RDF.type, SH.ShaclAgent) in g
     # the report node keeps none of the old report-node properties
     for predicate in OLD:
         assert list(g.triples((_report_node(g), predicate, None))) == []
@@ -124,9 +124,9 @@ def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, sh
 def test_no_activity_without_names_or_configuration_request() -> None:
     result = StarShacl(source=_shapes(), meta_shacl=False).validate(data_graph=_valid_data())
     g = result.report_graph
-    assert list(g.triples((None, RDF.type, SH.ValidationActivity))) == []
+    assert list(g.triples((None, RDF.type, SH.ShaclActivity))) == []
     assert list(g.triples((None, PROV.generated, None))) == []
-    assert list(g.triples((None, RDF.type, SH.ValidationAgent))) == []
+    assert list(g.triples((None, RDF.type, SH.ShaclAgent))) == []
 
 
 def test_activity_report_serialises_with_the_prov_prefix() -> None:
@@ -239,7 +239,7 @@ def test_the_options_the_agent_and_the_regime_print_as_prefixed_names() -> None:
     processor = StarShacl(source=_shapes(), entailment=ENTAILMENT.RDFS)
     processor.include_used_configuration = True
     text_ = processor.validate(data_graph=_valid_data()).report_graph.serialize(format="turtle")
-    for expected in ("slopt:abortOnFirst", "starlayer:shacl a sh:ValidationAgent", "slopt:entailment ent:RDFS"):
+    for expected in ("slopt:abortOnFirst", "starlayer:shacl a sh:ShaclAgent", "slopt:entailment ent:RDFS"):
         assert expected in text_, expected
 
 

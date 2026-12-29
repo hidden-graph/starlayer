@@ -191,7 +191,7 @@ class TestTranslation:
         )
         report = result.report_graph
         node = next(report.subjects(RDF.type, SH.ValidationReport))
-        activity = next(report.subjects(RDF.type, SH.ValidationActivity))
+        activity = next(report.subjects(RDF.type, SH.ShaclActivity))
         assert (activity, URIRef("http://www.w3.org/ns/prov#generated"), node) in report
         assert (activity, SH.usedDataGraph, URIRef(EX + "data")) in report
         assert (activity, SH.usedShapesGraph, URIRef(EX + "shapes")) in report
