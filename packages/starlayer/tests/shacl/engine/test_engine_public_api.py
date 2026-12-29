@@ -211,7 +211,7 @@ class TestTranslation:
 
     def test_include_used_configuration(self):
         result = validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), include_used_configuration=True)
-        assert any(True for _ in result.report_graph.subjects(RDF.type, SH.ProcessorConfiguration))
+        assert any(True for _ in result.report_graph.triples((None, URIRef("urn:starlayer:shacl-engine:option:abortOnFirst"), None)))  # the options are properties of the activity
 
     def test_unresolved_owl_imports_raise_like_the_old_default(self):
         shapes = g(SHAPES + " <http://example.org/onto> <http://www.w3.org/2002/07/owl#imports> <http://example.org/missing> .")

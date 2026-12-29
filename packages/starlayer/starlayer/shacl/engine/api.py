@@ -13,6 +13,7 @@ from starlayer.graph.entailment import OWL_DIRECT_REGIME
 from starlayer.shacl.engine import (
     components,  # noqa: F401  (registers the constraint components)
 )
+from starlayer.shacl.engine import report as _report_module  # the clock of the activity's times is ``_report_module._now`` (a test replaces it)
 from starlayer.shacl.engine.executor import Context, Result, run
 from starlayer.shacl.engine.fidelity import check_lexical_fidelity
 from starlayer.shacl.engine.plan import Plan
@@ -219,7 +220,7 @@ def validate(
     (each falls back to the graph's own ``identifier`` when that is an IRI). ``shapes_graph_resource`` names a
     ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against (its IRI is then the activity's ``sh:usedShapesGraph``), or any
     other IRI, used only as the provenance tag; it needs an explicit ``shapes_graph``. ``include_used_configuration``
-    adds a ``sh:usedConfiguration`` ``sh:ProcessorConfiguration`` to the activity recording the options of this run; ``specification_graph`` lets the Profiling
+    records the options of this run as ``slopt:`` properties of the activity; an activity (written when a graph has a name or the configuration is asked for) also carries ``prov:startedAtTime`` and ``prov:endedAtTime``; ``specification_graph`` lets the Profiling
     ``dcterms:conformsTo`` rule fire as well. When both graph identities are known the ``sh:conformsToShapesGraph`` rule runs.
 
     ``abort_on_first``: stop at the first constraint component that produces a result. ``max_validation_depth``: bound on
@@ -297,6 +298,7 @@ def validate(
             ).raise_if_invalid()
 
     data_graph_iri, shapes_graph_iri = _iri_or_none(data_graph_iri), _iri_or_none(shapes_graph_iri)
+    started_at = _report_module._now()  # (when validate began; written only if an activity is)
     if data_graph_iri is None:
         data_graph_iri = _identity_of(data_graph)
     if shapes_graph_resource is not None:
@@ -349,6 +351,8 @@ def validate(
         "data_graph_iri": data_graph_iri,
         "shapes_graph_iri": shapes_graph_iri,
         "include_used_configuration": include_used_configuration,
+        "started_at": started_at,
+        "ended_at": _report_module._now(),
         "configuration": {
             "abortOnFirst": abort_on_first,
             "maxValidationDepth": max_validation_depth,

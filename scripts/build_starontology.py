@@ -93,17 +93,20 @@ _WIDGETS_NOTICE = """\
 def _vocabulary_source() -> Graph:
     """The vendored sh: vocabulary with the renamed terms mapped (see ``build_meta_shapes.RENAMED_SH_TERMS``)."""
     import pyoxigraph as ox
-    from build_meta_shapes import RENAMED_SH_TERMS
+    from build_meta_shapes import DROPPED_SH_TERMS, RENAMED_SH_TERMS
 
     label = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#label")
     comment = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#comment")
     renamed = {ox.NamedNode(old): new for old, new in RENAMED_SH_TERMS.items()}
+    dropped = {ox.NamedNode(t) for t in DROPPED_SH_TERMS}
 
     def mapped(term):
         return ox.NamedNode(renamed[term][0]) if isinstance(term, ox.NamedNode) and term in renamed else term
 
     out = Graph()
     for s, p, o in _parse(_VOCABULARY_SOURCE):
+        if s in dropped or o in dropped:
+            continue  # a term the Profiling draft no longer defines
         if s in renamed and p in (label, comment):
             continue  # replaced below by the current label and comment
         out.add((mapped(s), p, mapped(o)))

@@ -40,7 +40,7 @@ def _activity(g):
 
 
 def test_the_processor_settings_use_the_names_a_run_records():
-    """``to_dict()`` of a processor and ``sh:usedConfiguration`` of a run name the shared options alike (``SLOPT_NAMES``)."""
+    """``to_dict()`` of a processor and the options a run records name the shared options alike (``SLOPT_NAMES``)."""
     import json
 
     from starlayer.graph import ENTAILMENT
@@ -108,15 +108,17 @@ def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, sh
     assert (activity, RDF.type, SH.ShaclActivity) in g
     assert [o for o in g.objects(activity, SH.usedDataGraph)] == ([NamedNode("http://example.org/d")] if data else [])
     assert [o for o in g.objects(activity, SH.usedShapesGraph)] == ([NamedNode("http://example.org/s")] if shapes else [])
-    configs = list(g.objects(activity, SH.usedConfiguration))
-    assert len(configs) == (1 if config else 0)
+    recorded = [p for p, _o in g.predicate_objects(activity) if p.value.startswith(OPTION)]
+    assert bool(recorded) == config
+    assert list(g.triples((None, SH.usedConfiguration, None))) == [] and list(g.triples((None, RDF.type, SH.ProcessorConfiguration))) == []
     assert list(g.objects(activity, PROV.wasAssociatedWith)) == [AGENT]
     assert (AGENT, RDF.type, SH.ShaclAgent) in g
     # the report node keeps none of the old report-node properties
     for predicate in OLD:
         assert list(g.triples((_report_node(g), predicate, None))) == []
-    # no time or other run-dependent value
-    assert list(g.triples((activity, PROV.startedAtTime, None))) == []
+    # the run's start and end times are on the activity (and only the activity)
+    assert len(list(g.triples((activity, PROV.startedAtTime, None)))) == 1 and len(list(g.triples((activity, PROV.endedAtTime, None)))) == 1
+    assert len(list(g.triples((None, PROV.startedAtTime, None)))) == 1
     assert list(g.triples((None, PROV.generatedAtTime, None))) == []
     assert (data and shapes) == ((NamedNode("http://example.org/d"), SH.conformsToShapesGraph, NamedNode("http://example.org/s")) in g)
 
@@ -217,10 +219,9 @@ def test_used_configuration_added_when_opted_in() -> None:
         data_graph=_valid_data(),
     )
 
-    report_node = _activity(result.report_graph)
-    config_nodes = list(result.report_graph.objects(report_node, SH.usedConfiguration))
-    assert len(config_nodes) == 1
-    assert (config_nodes[0], RDF.type, SH.ProcessorConfiguration) in result.report_graph
+    activity = _activity(result.report_graph)
+    assert [p for p, _o in result.report_graph.predicate_objects(activity) if p.value.startswith(OPTION)]  # the options sit on the activity
+    assert list(result.report_graph.triples((None, SH.usedConfiguration, None))) == []
 
 
 OPTION = "urn:starlayer:shacl-engine:option:"
@@ -229,8 +230,7 @@ OPTION = "urn:starlayer:shacl-engine:option:"
 def _options(report_graph) -> dict:
     """The recorded options of the one configuration node, by name, with their lexical values."""
     activity = _activity(report_graph)
-    (config,) = report_graph.objects(activity, SH.usedConfiguration)
-    return {predicate.value[len(OPTION):]: value.value for predicate, value in report_graph.predicate_objects(config) if predicate.value.startswith(OPTION)}
+    return {predicate.value[len(OPTION):]: value.value for predicate, value in report_graph.predicate_objects(activity) if predicate.value.startswith(OPTION)}
 
 
 def test_the_options_the_agent_and_the_regime_print_as_prefixed_names() -> None:

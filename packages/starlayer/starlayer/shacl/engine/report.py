@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 import pyoxigraph as ox
@@ -63,6 +64,16 @@ def _python_literal(value: Any) -> Any:
     return ox.Literal(f"{value}")  # str-ok: a plain Python value
 
 
+def _now() -> datetime:
+    """The clock of the activity's times: the current time in UTC. A module-level function so a test can replace it."""
+    return datetime.now(timezone.utc)
+
+
+def _datetime_literal(moment: datetime) -> Any:
+    """``moment`` as an ``xsd:dateTime`` in UTC to the second with a ``Z`` suffix (``2026-12-30T09:15:02Z``)."""
+    return ox.Literal(moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), datatype=T.XSD.dateTime)
+
+
 def annotate_provenance(
     report: Any,
     *,
@@ -71,14 +82,17 @@ def annotate_provenance(
     include_used_configuration: bool = False,
     configuration: dict[str, Any] | None = None,
     specification_graph: Any = None,
+    started_at: datetime | None = None,
+    ended_at: datetime | None = None,
 ) -> None:
-    """Validation provenance in the Profiling draft's activity form ("Persisting validation results with context"): a blank
+    """Validation provenance in the Profiling draft's activity form ("Persisting processing results"): a blank
     ``sh:ShaclActivity`` that ``prov:generated`` the report, ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` (only the names
-    that are known), on request ``sh:usedConfiguration`` (a ``sh:ProcessorConfiguration``; the draft defines no properties for it,
-    so the options of this run are ``urn:starlayer:shacl-engine:option:`` triples) and ``prov:wasAssociatedWith`` the processor.
-    The report node itself carries none of these. Nothing is written when there is no name and no configuration request. No
-    time is recorded, so a report stays reproducible. When both names are known the Profiling S5.7
-    ``sh:conformsToShapesGraph`` rule also runs on the report.
+    that are known; each graph is also typed ``sh:DataGraph`` / ``sh:ShapesGraph`` as in the draft's example), on request (``include_used_configuration``) each
+    option of this run as a property of the activity in the ``urn:starlayer:shacl-engine:option:`` namespace (the draft defines no configuration
+    vocabulary), ``prov:startedAtTime`` (when ``validate`` began) and ``prov:endedAtTime`` (when the results were complete), ``xsd:dateTime`` in UTC to
+    the second with a ``Z`` suffix, and ``prov:wasAssociatedWith`` the processor. The report node itself carries none of these. Nothing is written
+    when there is no name and no configuration request: a plain report (no activity) is reproducible, a report with an activity carries the times of
+    its run, so two runs differ in those two triples. When both names are known the Profiling S5.7 ``sh:conformsToShapesGraph`` rule also runs on the report.
     """
     node = next(iter(report.subjects(T.RDF.type, SH.ValidationReport)), None)
     if node is None:
@@ -89,17 +103,23 @@ def annotate_provenance(
     report.add((activity, T.RDF.type, SH.ShaclActivity))
     report.add((activity, PROV.generated, node))
     if data_graph_iri is not None:
-        report.add((activity, SH.usedDataGraph, identity_term(data_graph_iri)))
+        data_term = identity_term(data_graph_iri)
+        report.add((activity, SH.usedDataGraph, data_term))
+        if isinstance(data_term, ox.NamedNode):  # a version IRI may be a literal, which cannot be typed
+            report.add((data_term, T.RDF.type, SH.DataGraph))
     if shapes_graph_iri is not None:
-        report.add((activity, SH.usedShapesGraph, identity_term(shapes_graph_iri)))
+        shapes_term = identity_term(shapes_graph_iri)
+        report.add((activity, SH.usedShapesGraph, shapes_term))
+        if isinstance(shapes_term, ox.NamedNode):
+            report.add((shapes_term, T.RDF.type, SH.ShapesGraph))
+    if started_at is not None:
+        report.add((activity, PROV.startedAtTime, _datetime_literal(started_at)))
+        report.add((activity, PROV.endedAtTime, _datetime_literal(ended_at if ended_at is not None else started_at)))
     if include_used_configuration:
-        config = ox.BlankNode()
-        report.add((config, T.RDF.type, SH.ProcessorConfiguration))
         for name, value in sorted((configuration or {}).items()):
             for item in value if isinstance(value, (list, tuple, set, frozenset)) else (value,):
                 if item is not None:
-                    report.add((config, ox.NamedNode(_OPTION + name), _python_literal(item)))
-        report.add((activity, SH.usedConfiguration, config))
+                    report.add((activity, ox.NamedNode(_OPTION + name), _python_literal(item)))
     report.bind("prov", str(PROV), override=False)  # the prefixes the activity uses, and only those, so a report stays light
     report.bind("starlayer", PROCESSOR_IRI.value[: -len("shacl")], override=False)
     if include_used_configuration:

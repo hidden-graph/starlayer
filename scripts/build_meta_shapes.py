@@ -105,6 +105,17 @@ def _property_shapes_of(graph: Graph, shape: URIRef, path: URIRef) -> list[Any]:
     return [bn for bn in graph.objects(shape, SH.property) if (bn, SH.path, path) in graph]
 
 
+def _drop_dropped_terms(graph: Graph) -> None:
+    """Remove from the Working Group's shapes the property shapes whose ``sh:path`` is a term in ``DROPPED_SH_TERMS`` (``shsh:ValidationReportShape`` limits
+    ``sh:usedConfiguration`` to one value; the term is no longer in the vocabulary, and the unknown-term shape would flag the shapes graph itself)."""
+    for term in DROPPED_SH_TERMS:
+        for property_shape in {s for s, _p, _o in graph.triples((None, SH.path, ox.NamedNode(term)))}:
+            for owner in list(graph.triples((None, SH.property, property_shape))):
+                graph.remove(owner)
+            for triple in list(graph.triples((property_shape, None, None))):
+                graph.remove(triple)
+
+
 def _add_overrides(graph: Graph) -> Graph:
     """Add (never remove) the deactivations described in the module docstring."""
     for path in RELAXED_PATHS:
@@ -153,13 +164,19 @@ RENAMED_SH_TERMS = {
 }
 
 
+#: Terms the vendored copy of the WG's shacl.ttl has from an older draft that the SHACL 1.2 Profiling Working Draft of 2026-12-15 no longer defines: the build leaves them out
+#: of the shipped vocabulary and of the unknown-term shape, and defines nothing in their place. StarLayer records the options of a run as ``slopt:`` properties of the
+#: activity instead. Drop an entry when the vendored copy is refreshed from upstream.
+DROPPED_SH_TERMS = (SH_NAMESPACE + "ProcessorConfiguration", SH_NAMESPACE + "usedConfiguration")
+
+
 def shacl_vocabulary_terms() -> list[str]:
     """The IRIs in the SHACL namespace that the shipped vocabulary defines (as a subject), sorted."""
     vocabulary = Graph()
     for path in VOCABULARY_SOURCE_PATHS:
         vocabulary.parse(path, format="turtle")
     terms = {str(s.value) for s, _p, _o in vocabulary if isinstance(s, ox.NamedNode) and s.value.startswith(SH_NAMESPACE)}
-    return sorted({RENAMED_SH_TERMS[t][0] if t in RENAMED_SH_TERMS else t for t in terms})
+    return sorted({RENAMED_SH_TERMS[t][0] if t in RENAMED_SH_TERMS else t for t in terms if t not in DROPPED_SH_TERMS})
 
 
 def unknown_term_shape_turtle(terms: Iterable[str]) -> str:
@@ -207,6 +224,7 @@ def build_meta_shapes_graph(extra_graphs: Iterable[Any] = (), *, wg_graph: Graph
         graph = Graph()
         for triple in wg_graph:
             graph.add(triple)
+    _drop_dropped_terms(graph)
     graph.parse(VALIDATION_SHAPES_PATH, format="turtle")
     graph.parse(data=unknown_term_shape_turtle(shacl_vocabulary_terms()), format="turtle")
     _add_overrides(graph)

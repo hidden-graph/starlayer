@@ -488,7 +488,7 @@ The default should stay as it is, with no time in the report. StarLayer's proven
 
 An opt-in is consistent with how the report records its configuration (`include_used_configuration=True`):
 
-1. **A flag such as `include_run_time=True`** on `validate()` and `validate_each()` that adds `prov:startedAtTime` and `prov:endedAtTime` (`xsd:dateTime` in UTC) to the `sh:ShaclActivity` that already carries `sh:usedDataGraph`, `sh:usedShapesGraph` and `sh:usedConfiguration` (the report node gets nothing). Decide whether the activity is also written when no name is known and no configuration is asked for, since it is skipped then today.
+1. **Done 2026-12-29: the activity carries `prov:startedAtTime` and `prov:endedAtTime`** (`xsd:dateTime` in UTC, to the second, `Z`) whenever it is written (a graph name is known, or `include_used_configuration=True`); there is no flag. A plain report has no activity and stays reproducible.
 2. **An injectable clock.** The time has to come from a function the caller can replace, so that tests and any caller who needs deterministic output can fix it. A rule run already fixes one "now" for the whole run, so every `NOW()` in it agrees (`_Run.now` in `shacl/engine/rules.py`), but the caller cannot set it; one clock option could serve both.
 3. **Decide the scope** with the rest of the report annotations: the data-graph and shapes-graph names, the configuration and the `sh:conformsToShapesGraph` link are all opt-in or conditional today, so the time should follow the same pattern.
 

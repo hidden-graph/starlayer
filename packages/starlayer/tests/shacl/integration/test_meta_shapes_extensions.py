@@ -642,11 +642,14 @@ def test_meta_shapes_extra_hook_enforced_end_to_end() -> None:
 
 
 def test_the_working_group_file_is_only_added_to_never_edited() -> None:
-    """Nothing in the pinned Working Group file is deleted or changed by the build: every one of its triples is in the
-    assembled graph, and the relaxed rules are switched off with sh:deactivated, not removed."""
+    """Nothing in the pinned Working Group file is deleted or changed by the build except the property shapes of a term the Profiling draft no longer
+    defines (``DROPPED_SH_TERMS``): every other triple is in the assembled graph, and the relaxed rules are switched off with sh:deactivated, not removed."""
+    from build_meta_shapes import DROPPED_SH_TERMS
+
     wg = load_wg_shapes()
     assembled = build_meta_shapes_graph(wg_graph=wg)
-    missing = set(wg) - set(assembled)
+    dropped = {s for s, p, o in wg if p == SH.path and getattr(o, "value", None) in DROPPED_SH_TERMS}
+    missing = {t for t in set(wg) - set(assembled) if t[0] not in dropped and t[2] not in dropped}
     assert not missing, f"{len(missing)} Working Group triples are missing from the assembled graph, e.g. {sorted(missing)[:3]}"
     for path in RELAXED_PATHS:
         rules = [

@@ -69,7 +69,7 @@ def validate(
         shapes_graph_resource: Validate against a named ``sh:ShapesGraph`` module of ``shacl_graph`` (its IRI becomes
             ``sh:usedShapesGraph``), or, for an IRI that is not a module of it, only tag the report with that IRI.
         specification_graph: Lets Profiling derive ``dcterms:conformsTo`` from the derived ``sh:conformsToShapesGraph``.
-        include_used_configuration: Also record the options in effect (``sh:usedConfiguration`` on that activity).
+        include_used_configuration: Also record the options in effect, each as a ``slopt:`` property of that activity (``slopt:metaShacl false``, ...).
         build: What to write in this call. ``None`` (the default): the results only; the report graph is written when ``report_graph`` is first
             read, and the text when ``report_text`` is. ``"graph"``: write the graph now. ``"text"``: write the graph and the text now (the
             text's provenance lines come from the graph). Ask for what you know you will read; the graph and the text are the same either

@@ -79,16 +79,17 @@ def test_no_identity_no_provenance() -> None:
     for r in (old.report_graph, new.report_graph):
         assert not list(r.triples((None, SH.usedDataGraph, None)))
         assert not list(r.triples((None, SH.usedShapesGraph, None)))
-        assert not list(r.triples((None, SH.usedConfiguration, None)))
+        assert not [t for t in r if t[1].value.startswith("urn:starlayer:shacl-engine:option:")]
 
 
 def test_used_configuration() -> None:
     old, new = both(BAD, SHAPES, include_used_configuration=True)
+    option = "urn:starlayer:shacl-engine:option:"
     for r in (old.report_graph, new.report_graph):
-        cfg = next(r.objects(activity_node(r), SH.usedConfiguration))
-        assert (cfg, RDF.type, SH.ProcessorConfiguration) in r
-    cfg = next(new.report_graph.objects(activity_node(new.report_graph), SH.usedConfiguration))
-    assert len(list(new.report_graph.predicate_objects(cfg))) > 1  # the new engine records the run's options too
+        a = activity_node(r)
+        assert [p for p, _o in r.predicate_objects(a) if p.value.startswith(option)]  # the options are properties of the activity itself
+        assert not list(r.triples((None, SH.usedConfiguration, None)))
+    assert len([p for p, _o in new.report_graph.predicate_objects(activity_node(new.report_graph)) if p.value.startswith(option)]) > 1
 
 
 MODULES = """
