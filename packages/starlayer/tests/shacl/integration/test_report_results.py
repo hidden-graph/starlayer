@@ -305,13 +305,13 @@ def test_prefixes_and_typed_are_options_of_a_result_and_a_report():
 
 def test_a_validation_report_is_a_table_with_one_line_for_each_result():
     report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
-    lines = report.to_table().splitlines()
+    lines = report.results.to_table().splitlines()
     assert lines[0].split() == ["severity", "focus", "path", "value", "component", "message"]
     assert lines[2].split()[:5] == ["Violation", "ex:a", "ex:age", "1", "sh:DatatypeConstraintComponent"] and "should have the datatype" in lines[2]
-    assert "http://example.org/a" in report.to_table(iris="full")
+    assert "http://example.org/a" in report.results.to_table(iris="full")
     with pytest.raises(TypeError):  # a table has no place for the prefix map
-        report.to_table(prefix_map=True)
-    assert run("ex:a a ex:D .").to_table().splitlines()[0].split() == ["severity", "focus", "path", "value", "component", "message"]
+        report.results.to_table(prefix_map=True)
+    assert run("ex:a a ex:D .").results.to_table().splitlines()[0].split() == ["severity", "focus", "path", "value", "component", "message"]
 
 
 def test_a_report_diff_is_added_fixed_and_unchanged_results():

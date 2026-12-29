@@ -29,17 +29,17 @@ def rows(text: str) -> list[list[str]]:
 
 def test_a_report_is_a_csv_with_the_columns_of_its_table():
     report = validate(data_graph=graph('ex:a ex:name "ann" .'), shacl_graph=graph(SHAPES))
-    found = rows(report.to_csv())
+    found = rows(report.results.to_csv())
     assert found[0][:6] == ["severity", "focus", "path", "value", "component", "message"]
     assert found[1][:3] == ["Violation", "ex:a", ""] and found[1][3] == "ann" and found[1][5] == "too short, sorry"
     assert "ex:reviewedBy" in found[0] and "ops" in found[1]
-    assert rows(report.to_csv(annotations=False))[0] == found[0][:6]
-    assert "http://example.org/a" in report.to_csv(iris="full")
+    assert rows(report.results.to_csv(annotations=False))[0] == found[0][:6]
+    assert "http://example.org/a" in report.results.to_csv(iris="full")
 
 
 def test_a_report_that_conforms_has_only_the_header():
     report = validate(data_graph=graph('ex:a ex:name "long enough name" .'), shacl_graph=graph(SHAPES))
-    assert report.to_csv().splitlines() == ["severity,focus,path,value,component,message"]
+    assert report.results.to_csv().splitlines() == ["severity,focus,path,value,component,message"]
 
 
 def test_a_difference_is_a_csv_with_a_change_column_first():

@@ -389,8 +389,8 @@ def test_a_value_check_is_conforms_and_its_results_as_dict_and_json():
     assert json.loads(found.to_json())["results"][0]["path"] == "ex:age"
     assert json.loads(found.to_json(typed=True, iris="full")) == whole
     assert check(EX.Rex).to_dict() == {"conforms": True, "results": []}
-    table = found.to_table().splitlines()
+    table = found.results.to_table().splitlines()
     assert table[0].split() == ["severity", "focus", "path", "value", "component", "message"] and table[2].split()[:3] == ["Violation", "ex:Ann", "ex:age"]
-    assert len(check(EX.Rex).to_table().splitlines()) == 2  # a value that fits has only the header and its rule
-    assert found.to_csv().splitlines()[0] == "severity,focus,path,value,component,message" and found.to_csv().splitlines()[1].startswith("Violation,ex:Ann,ex:age,")
-    assert check(EX.Rex).to_csv() == "severity,focus,path,value,component,message\n"
+    assert len(check(EX.Rex).results.to_table().splitlines()) == 2  # a value that fits has only the header and its rule
+    assert found.results.to_csv().splitlines()[0] == "severity,focus,path,value,component,message" and found.results.to_csv().splitlines()[1].startswith("Violation,ex:Ann,ex:age,")
+    assert check(EX.Rex).results.to_csv() == "severity,focus,path,value,component,message\n"

@@ -1,4 +1,4 @@
-"""``sh:resultAnnotation`` values show in ``ValidationReport.to_table()`` (a column for each property) and in the ``report_text`` of the result."""
+"""``sh:resultAnnotation`` values show in ``ValidationReport.results.to_table()`` (a column for each property) and in the ``report_text`` of the result."""
 
 from __future__ import annotations
 
@@ -25,20 +25,20 @@ def _report(shapes: str = _SHAPES):
 
 
 def test_the_table_has_a_column_for_each_annotation_property() -> None:
-    header, _rule, row = _report().to_table().splitlines()[:3]
+    header, _rule, row = _report().results.to_table().splitlines()[:3]
     assert header.split()[-2:] == ["ex:reportedScore", "ex:reviewedBy"]
     assert row.split()[-2:] == ["20", "ops"]
 
 
 def test_annotations_false_leaves_the_columns_out() -> None:
-    assert _report().to_table(annotations=False).splitlines()[0].split() == ["severity", "focus", "path", "value", "component", "message"]
+    assert _report().results.to_table(annotations=False).splitlines()[0].split() == ["severity", "focus", "path", "value", "component", "message"]
 
 
 def test_a_report_without_annotations_has_the_six_columns() -> None:
     plain = _SHAPES.replace(
         ' ,\n                      [ sh:annotationProperty ex:reviewedBy ; sh:annotationValue "ops" ] ] .', " ] ."
     ).replace("  sh:resultAnnotation [ sh:annotationProperty ex:reportedScore ; sh:annotationVarName \"a\" ]", "")
-    assert _report(plain).to_table().splitlines()[0].split()[-1] == "message"
+    assert _report(plain).results.to_table().splitlines()[0].split()[-1] == "message"
 
 
 def test_the_report_text_lists_the_annotations() -> None:
@@ -57,14 +57,14 @@ def _annotated(annotation: str) -> str:
 
 def test_the_variable_defaults_to_the_local_name_of_the_property() -> None:
     shapes = _annotated("[ sh:annotationProperty ex:a ]").replace("SELECT $this ?a WHERE", "SELECT $this ?a WHERE")
-    assert _report(shapes).to_table().splitlines()[2].split()[-1] == "20"
+    assert _report(shapes).results.to_table().splitlines()[2].split()[-1] == "20"
 
 
 def test_the_fixed_value_is_used_where_the_variable_is_unbound() -> None:
     shapes = _annotated('[ sh:annotationProperty ex:nope ; sh:annotationVarName "unbound" ; sh:annotationValue "fallback" ]')
-    assert _report(shapes).to_table().splitlines()[2].split()[-1] == "fallback"
+    assert _report(shapes).results.to_table().splitlines()[2].split()[-1] == "fallback"
 
 
 def test_a_bound_variable_wins_over_the_fixed_value() -> None:
     shapes = _annotated('[ sh:annotationProperty ex:s ; sh:annotationVarName "a" ; sh:annotationValue "fallback" ]')
-    assert _report(shapes).to_table().splitlines()[2].split()[-1] == "20"
+    assert _report(shapes).results.to_table().splitlines()[2].split()[-1] == "20"

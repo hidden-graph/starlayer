@@ -682,3 +682,15 @@ def test_clear_cache_is_the_one_name_for_dropping_what_an_object_kept():
     for cls in (StarGraph, StarDataset):
         assert not hasattr(cls, "clear_entailment_cache") and not hasattr(cls, "clear_imports_cache"), cls
     assert not hasattr(StarEntailment, "clear")
+
+
+def test_validation_results_write_themselves_and_the_report_does_not():
+    """Maintainer decision 2026-12-30: ``to_table`` / ``to_csv`` are on ``ValidationResults``, not on ``ValidationReport`` or ``ValueCheck``."""
+    from starlayer.shacl import ValidationReport, ValidationResults
+    from starlayer.shacl.value_check import ValueCheck
+
+    for name in ("to_table", "to_csv", "to_dict", "to_json"):
+        assert callable(getattr(ValidationResults, name))
+    for cls in (ValidationReport, ValueCheck):
+        assert not hasattr(cls, "to_table") and not hasattr(cls, "to_csv"), cls
+    assert callable(ValidationReport.to_dict) and callable(ValidationReport.to_json)

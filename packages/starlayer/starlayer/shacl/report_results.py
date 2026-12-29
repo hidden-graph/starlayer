@@ -181,7 +181,7 @@ def _read(graph: Any, node: Any, seen: frozenset = frozenset()) -> ReportResult:
 
 
 @documented(see="05.01")
-def report_results(report_graph: Any) -> tuple[ReportResult, ...]:
+def report_results(report_graph: Any) -> ValidationResults:
     """The top-level results of every ``sh:ValidationReport`` in ``report_graph`` (its ``sh:result`` values), most severe first, then by
     focus, path, component, value and source shape text, so the order never depends on how the store enumerates.
 
@@ -195,7 +195,7 @@ def report_results(report_graph: Any) -> tuple[ReportResult, ...]:
         for result in graph.objects(report, SH.result)
     }
     found = tuple(sorted((_read(graph, n) for n in nodes), key=ReportResult._sort_key))
-    return tuple(_with_graph(r, report_graph) for r in found)
+    return ValidationResults(_with_graph(r, report_graph) for r in found)
 
 
 def _with_graph(result: ReportResult, source: Any) -> ReportResult:
@@ -203,7 +203,7 @@ def _with_graph(result: ReportResult, source: Any) -> ReportResult:
     return replace(result, details=tuple(_with_graph(d, source) for d in result.details), _graph=source)
 
 
-def deduplicate(results: tuple[ReportResult, ...]) -> tuple[ReportResult, ...]:
+def deduplicate(results: tuple[ReportResult, ...]) -> ValidationResults:
     """``results`` without a result that repeats an earlier one in focus, path, value, component, source shape, severity and messages."""
     seen: set = set()
     kept = []
@@ -212,7 +212,55 @@ def deduplicate(results: tuple[ReportResult, ...]) -> tuple[ReportResult, ...]:
         if key not in seen:
             seen.add(key)
             kept.append(result)
-    return tuple(kept)
+    return ValidationResults(kept)
+
+
+@has_help(groups=("Read", "As data"), default_groups={"count": "Read", "index": "Read"})
+class ValidationResults(tuple):
+    """The results of a validation as a ``tuple`` of ``ReportResult``, most severe first: what ``ValidationReport.results``, ``for_node()``, ``node_level()``,
+    ``for_field()``, ``deduplicated()`` and ``report_results()`` return. Indexing, iteration, ``len``, equality and pickling are a tuple's (a slice is a plain
+    tuple). It writes itself as a table, CSV or JSON, so ``report.for_node(x).to_table()`` is the table of those results; a collection with no results gives the header
+    only. IRIs are abbreviated with the prefixes of the report graph the results were read from."""
+
+    __slots__ = ()
+
+    def __new__(cls, items: Any = ()) -> ValidationResults:
+        return super().__new__(cls, items)
+
+    def to_dict(self) -> list[dict[str, Any]]:
+        """The results as a list of ``ReportResult.to_dict`` dicts. ``to_json(typed=True, iris="full")`` writes the same."""
+        return self._dicts("full", False, True)[1]
+
+    def _dicts(self, iris: str, prefix_map: bool, typed: bool) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
+        full, with_map = iris_option(iris, prefix_map)
+        terms = JsonTerms(results_prefixes(self), typed, full, results_blanks(self))
+        listed = [r._dict(terms) for r in self]
+        return (terms.mapping() if with_map else None), listed
+
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The results as a JSON list for reading, IRIs abbreviated with the prefixes of the report graph. With ``prefix_map=True`` the JSON is an object
+        ``{"prefixes": ..., "results": [...]}`` (a list has no place for the map). ``typed=True`` and ``iris="full"`` together write what ``to_dict`` returns."""
+        prefixes, listed = self._dicts(iris, prefix_map, typed)
+        return json.dumps(listed if prefixes is None else {"prefixes": prefixes, "results": listed}, indent=indent, ensure_ascii=False)
+
+    def to_table(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
+        """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
+        severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
+        (``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
+        ``skip_language=True`` writes its text alone. No results give the header only."""
+        return self._write(results_table, iris, "a table", annotations, skip_language)
+
+    def to_csv(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
+        """The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
+        IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
+        a language-tagged value is written ``"text"@lang`` unless ``skip_language=True``."""
+        return self._write(results_csv, iris, "a CSV", annotations, skip_language)
+
+    def _write(self, write: Any, iris: str, what: str, annotations: bool, skip_language: bool = False) -> str:
+        from starlayer.graph.show import tabular_full
+
+        terms = JsonTerms(results_prefixes(self), full=tabular_full(iris, what), blanks=results_blanks(self), tagged=not skip_language)
+        return write(self, terms, annotations=annotations)
 
 
 @has_help
@@ -221,9 +269,9 @@ class ReportDiff:
     """The difference between two validations of the same data: ``added`` results are in the new report only, ``fixed`` ones in the old
     report only, ``unchanged`` ones in both (taken from the new report)."""
 
-    added: tuple[ReportResult, ...]
-    fixed: tuple[ReportResult, ...]
-    unchanged: tuple[ReportResult, ...]
+    added: ValidationResults
+    fixed: ValidationResults
+    unchanged: ValidationResults
 
     def to_dict(self) -> dict[str, Any]:
         """``added``, ``fixed`` and ``unchanged``, each a list of results as ``ReportResult.to_dict`` writes them. ``to_json(typed=True,
@@ -243,11 +291,11 @@ class ReportDiff:
 
     def to_table(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
         """The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
-        ``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone."""
+        ``ValidationResults.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone."""
         return self._write(results_table, iris, "a table", annotations, skip_language)
 
     def to_csv(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
-        """The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationReport.to_csv()``."""
+        """The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationResults.to_csv()``."""
         return self._write(results_csv, iris, "a CSV", annotations, skip_language)
 
     def _write(self, write: Any, iris: str, what: str, annotations: bool, skip_language: bool = False) -> str:
@@ -339,7 +387,7 @@ def diff_reports(old: Any, new: Any) -> ReportDiff:
     whose blank nodes keep their labels."""
     before, after = _distinct(old), _distinct(new)
     return ReportDiff(
-        added=tuple(r for k, r in after.items() if k not in before),
-        fixed=tuple(r for k, r in before.items() if k not in after),
-        unchanged=tuple(r for k, r in after.items() if k in before),
+        added=ValidationResults(r for k, r in after.items() if k not in before),
+        fixed=ValidationResults(r for k, r in before.items() if k not in after),
+        unchanged=ValidationResults(r for k, r in after.items() if k in before),
     )

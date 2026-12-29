@@ -231,7 +231,7 @@ class Words:
 
     def __init__(self, data: Any, shapes: Any, *, fallback: bool = True, full: bool = False) -> None:
         """``fallback=False``: a term of one graph uses only that graph's prefixes (the report graph's own messages). ``full``: every IRI is
-        written whole as ``<iri>`` (a result message is stored data and carries no prefix map; ``ValidationReport.to_table()`` abbreviates)."""
+        written whole as ``<iri>`` (a result message is stored data and carries no prefix map; ``ValidationResults.to_table()`` abbreviates)."""
         self.data_graph = data if isinstance(data, _View) else _View(data, shapes if fallback else None)
         self.shapes_graph = shapes if isinstance(shapes, _View) else _View(shapes, data if fallback else None)
         if full:

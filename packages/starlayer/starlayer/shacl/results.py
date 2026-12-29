@@ -17,10 +17,9 @@ from starlayer.graph.show import showable
 from starlayer.shacl.engine.terms import SH, engine_view, to_engine
 from starlayer.shacl.report_results import (
     ReportResult,
+    ValidationResults,
     deduplicate,
     report_results,
-    results_csv,
-    results_table,
     severity_name,
     severity_rank,
 )
@@ -129,8 +128,9 @@ class ValidationReport:
         return text
 
     @cached_property
-    def results(self) -> tuple[ReportResult, ...]:
-        """The top-level results of ``report_graph``, most severe first (see ``report_results``); read once."""
+    def results(self) -> ValidationResults:
+        """The top-level results of ``report_graph``, most severe first (see ``report_results``); read once. A ``ValidationResults`` (a tuple that writes itself as a table, CSV or
+        JSON: ``report.results.to_table()``)."""
         return report_results(self.report_graph)
 
     def to_dict(self) -> dict[str, Any]:
@@ -154,42 +154,23 @@ class ValidationReport:
         ``typed=True`` and ``iris="full"`` together write what ``to_dict`` returns (see ``ReportResult.to_json``)."""
         return json.dumps(self._dict(iris, prefix_map, typed), indent=indent, ensure_ascii=False)
 
-    def to_table(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
-        """The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
-        severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
-        (``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
-        ``skip_language=True`` writes its text alone."""
-        return self._write(results_table, iris, "a table", annotations, skip_language)
-
-    def to_csv(self, iris: str = "short", annotations: bool = True, skip_language: bool = False) -> str:
-        """The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
-        IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
-        a language-tagged value is written ``"text"@lang`` unless ``skip_language=True``."""
-        return self._write(results_csv, iris, "a CSV", annotations, skip_language)
-
-    def _write(self, write: Any, iris: str, what: str, annotations: bool, skip_language: bool = False) -> str:
-        from starlayer.graph.show import tabular_full
-
-        terms = JsonTerms(getattr(self.report_graph, "prefixes", None), full=tabular_full(iris, what), blanks=graph_blank_labels(self.report_graph), tagged=not skip_language)
-        return write(self.results, terms, annotations=annotations)
-
     @documented(group="Read")
-    def for_node(self, node: Any) -> tuple[ReportResult, ...]:
+    def for_node(self, node: Any) -> ValidationResults:
         """The results whose focus node is ``node``."""
         node = to_engine(node)
-        return tuple(r for r in self.results if r.focus == node)
+        return ValidationResults(r for r in self.results if r.focus == node)
 
     @documented(group="Read")
-    def for_field(self, node: Any, path: Any) -> tuple[ReportResult, ...]:
+    def for_field(self, node: Any, path: Any) -> ValidationResults:
         """The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI matches a result whose path is that IRI)."""
         node, path = to_engine(node), to_engine(path)
-        return tuple(r for r in self.results if r.focus == node and r.path == path)
+        return ValidationResults(r for r in self.results if r.focus == node and r.path == path)
 
     @documented(group="Read")
-    def node_level(self, node: Any) -> tuple[ReportResult, ...]:
+    def node_level(self, node: Any) -> ValidationResults:
         """The results about ``node`` itself: its focus is ``node`` and they have no ``sh:resultPath``."""
         node = to_engine(node)
-        return tuple(r for r in self.results if r.focus == node and r.path is None)
+        return ValidationResults(r for r in self.results if r.focus == node and r.path is None)
 
     @documented(group="Read")
     def counts(self) -> dict[str, int]:
@@ -201,7 +182,7 @@ class ValidationReport:
         return found
 
     @documented(group="Read")
-    def deduplicated(self) -> tuple[ReportResult, ...]:
+    def deduplicated(self) -> ValidationResults:
         """``results`` without a result that repeats an earlier one (same focus, path, value, component, source shape, severity and
         messages). A property shape that several shapes targeting the same node share is evaluated, and reported, once per
         targeting shape; a mistake inside a nested ``sh:node`` / ``sh:memberShape`` is reported once, as ``sh:detail``, not as
