@@ -404,8 +404,8 @@ nl:05.04-30c67e26 a slkg:NotebookExample ;
 nl:05.03-57dcbbde a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.03-shacl-1.2-targets-severity-values.ipynb" ;
     slkg:cellId "57dcbbde" ;
-    slkg:cellHash "9927bc406e5652cb" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "6dec73866453df2f" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Validates with a sh:Debug constraint and prints the ValidationReport as JSON with to_json(): conforms is true and the report holds the Debug result." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShacl.validate" .
