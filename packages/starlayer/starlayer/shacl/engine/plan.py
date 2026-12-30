@@ -7,12 +7,13 @@ executor later. ``Plan.shape(node)`` builds a shape on first use, so shapes refe
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 from starlayer.errors import ShapeError
 from starlayer.shacl.engine.naming import add_where
-from starlayer.shacl.engine.terms import RDF, SH, NamedNode, engine_view, text
+from starlayer.shacl.engine.terms import RDF, RDFS, SH, NamedNode, engine_view, text
 
 URIRef = NamedNode  # type alias kept for the annotations below
 Term = Any
@@ -79,6 +80,7 @@ class Shape:
     # shape's own triples (`sh:datatype xsd:boolean {| sh:deactivated true |}`); sh:property uses the same key shape.
     annotations: dict[tuple[Term, Term], dict[str, Any]] = field(default_factory=dict)
     deactivated_exprs: tuple[Term, ...] = ()  # sh:deactivated values that are node expressions, evaluated per focus node
+    conditions: tuple[Term, ...] = ()  # sh:condition values: shapes the focus node must conform to before the shape applies (Core 3.1.7)
 
 
 @dataclass
@@ -214,3 +216,43 @@ class Plan:
 def is_shape_type(graph: Any, node: Term) -> bool:
     """Whether the node is explicitly typed sh:NodeShape, sh:PropertyShape or sh:Shape (subclasses not followed)."""
     return any(t in (SH.NodeShape, SH.PropertyShape, SH.Shape) for t in graph.objects(node, RDF.type))
+
+
+def closure(graph: Any, start: Iterable[Term], step: Callable[[Term], Iterable[Term]]) -> list[Term]:
+    """The nodes reachable from ``start`` by ``step`` (``start`` included), each once."""
+    seen: dict = {}
+    queue = list(start)
+    while queue:
+        n = queue.pop()
+        if n in seen:
+            continue
+        seen[n] = None
+        queue.extend(step(n))
+    return list(seen)
+
+
+def is_node_shape_class(graph: Any, node: Term) -> bool:
+    """A SHACL instance of both ``sh:NodeShape`` and ``rdfs:Class``: by its types and their ``rdfs:subClassOf`` closure, and
+    ``sh:ShapeClass`` is a subclass of both (SHACL vocabulary), whether or not the shapes graph says so."""
+    types = set(closure(graph, graph.objects(node, RDF.type), lambda c: graph.objects(c, RDFS.subClassOf)))
+    if SH.ShapeClass in types:
+        types |= {SH.NodeShape, RDFS.Class}
+    return SH.NodeShape in types and RDFS.Class in types
+
+
+def condition_shapes(graph: Any, conditions: Iterable[Term], deactivated: Callable[[Term], bool]) -> list[Term]:
+    """The shapes a focus node must conform to for ``conditions`` (SHACL 1.2 Core 3.1.7), shared by shapes and rules.
+
+    A condition that is a node-shape class brings its node-shape-class superclasses, as an implicit class target does, so a
+    narrower condition cannot be met without the broader one. The superclasses are read from the shapes graph, where the
+    shapes are declared. A deactivated shape is left out, with nothing taken from it."""
+    out: list[Term] = []
+    for cond in conditions:
+        if deactivated(cond):
+            continue
+        out.append(cond)
+        if is_node_shape_class(graph, cond):
+            for sup in closure(graph, graph.objects(cond, RDFS.subClassOf), lambda c: graph.objects(c, RDFS.subClassOf)):
+                if sup != cond and is_node_shape_class(graph, sup) and not deactivated(sup):
+                    out.append(sup)
+    return list(dict.fromkeys(out))

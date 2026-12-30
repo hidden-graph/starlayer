@@ -7,8 +7,7 @@ contract: ``docs/working/shacl-engine-plan-format.md``.
 What is serialised:
 
 * ``shapes``: every shape reachable from the declared shape nodes (through ``sh:property``, ``sh:node``, ``sh:not``,
-  ``sh:and/or/xone`` lists, ``sh:qualifiedValueShape``, ``sh:memberShape``, ``sh:reifierShape``, ``sh:targetWhere``, rule
-  ``sh:condition``, and shape references inside node expressions), as ``Shape`` fields with terms in the tagged form below.
+  ``sh:and/or/xone`` lists, ``sh:qualifiedValueShape``, ``sh:memberShape``, ``sh:reifierShape``, ``sh:targetWhere``, ``sh:condition`` (of shapes and of rules), and shape references inside node expressions), as ``Shape`` fields with terms in the tagged form below.
 * ``declared``: the declared shape nodes in the order the executor visits them (``Plan.all_shape_nodes``).
 * ``errors``: shapes that failed to build (``ShapeError``), so a malformed shape is a recorded plan error.
 * ``rules`` / ``rule_sets`` / ``entailment``: ``rules.read_rule`` records, rule sets and ``sh:entailment`` values.
@@ -149,6 +148,7 @@ def shape_to_json(shape: Shape) -> dict:
         "severity": term_to_json(shape.severity),
         "deactivated": shape.deactivated,
         "deactivated_exprs": _terms(shape.deactivated_exprs),
+        "conditions": _terms(shape.conditions),
         "messages": _terms(shape.messages),
         "values": _terms(shape.values),
         "default_values": _terms(shape.default_values),
@@ -190,6 +190,7 @@ def shape_from_json(obj: dict) -> Shape:
             for a in obj["annotations"]
         },
         deactivated_exprs=_from_terms(obj["deactivated_exprs"]),
+        conditions=_from_terms(obj.get("conditions", [])),
     )
 
 
@@ -248,6 +249,7 @@ def shape_references(graph: Any, shape: Shape) -> list[Term]:
             except ShapeError:
                 pass  # the component raises when evaluated; the plan just records no references
     refs.extend(v for p, v in shape.targets if p == SH.targetWhere)
+    refs.extend(shape.conditions)
     # parameters of SPARQL-based component declarations or anything else that names a shape
     known = set(_DIRECT_REF_PARAMS) | set(_LIST_REF_PARAMS)
     for pred, vs in shape.params.items():
@@ -358,7 +360,7 @@ def _term_store(plan: Plan, graph: Any, shapes: list[Shape], rule_nodes: list[Te
         follow.add(s.node)
         seeds.append(s.node)
         seeds.extend(v for vs in s.params.values() for v in vs)
-        seeds.extend([*s.values, *s.default_values, *s.deactivated_exprs, *s.messages, *s.property_shapes])
+        seeds.extend([*s.values, *s.default_values, *s.deactivated_exprs, *s.conditions, *s.messages, *s.property_shapes])
         seeds.extend(v for _p, v in s.targets)
         seeds.extend(info["severity"] for info in s.annotations.values() if info["severity"] is not None)
         seeds.extend(v for _p, v in s.annotations)

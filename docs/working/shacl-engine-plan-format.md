@@ -120,6 +120,7 @@ triples. Node expressions and SPARQL queries are not compiled: they stay RDF sub
         "params": {"type": "object", "additionalProperties": {"$ref": "#/$defs/terms"}},
         "property_shapes": {"$ref": "#/$defs/terms"}, "severity": {"$ref": "#/$defs/term"},
         "deactivated": {"type": "boolean"}, "deactivated_exprs": {"$ref": "#/$defs/terms"},
+        "conditions": {"$ref": "#/$defs/terms"},
         "messages": {"$ref": "#/$defs/terms"}, "values": {"$ref": "#/$defs/terms"},
         "default_values": {"$ref": "#/$defs/terms"},
         "annotations": {"type": "array", "items": {"type": "object",

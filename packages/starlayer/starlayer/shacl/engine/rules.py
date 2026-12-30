@@ -40,7 +40,7 @@ from starlayer.shacl.engine.delta import delta_plan, rows_for, variant_text
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.interface import Solutions, Term
 from starlayer.shacl.engine.naming import locate
-from starlayer.shacl.engine.plan import SH, Plan
+from starlayer.shacl.engine.plan import SH, Plan, closure, condition_shapes
 from starlayer.shacl.engine.sparql_support import (
     batch_blocker,
     check_query,
@@ -299,22 +299,10 @@ def _boolean(graph: Any, node: Term, pred: Term) -> bool:
     return bool(values) and is_true(values[0])
 
 
-def _closure(graph: Any, start: Iterable[Term], step) -> list[Term]:
-    seen: dict = {}
-    queue = list(start)
-    while queue:
-        n = queue.pop()
-        if n in seen:
-            continue
-        seen[n] = None
-        queue.extend(step(n))
-    return list(seen)
-
-
 def _rule_classes(graph: Any) -> set[Term]:
     """``sh:Rule`` and everything below it by ``rdfs:subClassOf`` (SPARQLRule, TripleRule, templates, ...)."""
     return set(
-        _closure(graph, [SH.Rule, SH.SPARQLRule, SH.TripleRule], lambda c: graph.subjects(RDFS.subClassOf, c))
+        closure(graph, [SH.Rule, SH.SPARQLRule, SH.TripleRule], lambda c: graph.subjects(RDFS.subClassOf, c))
     )
 
 
@@ -335,7 +323,7 @@ def all_rule_nodes(graph: Any) -> list[Term]:
 
 def rule_set_members(graph: Any, rule_sets: Iterable[Term]) -> list[Term]:
     """Rules of the given rule sets and the sets they include (transitively)."""
-    sets = _closure(graph, rule_sets, lambda s: graph.objects(s, SH.includesRuleSet))
+    sets = closure(graph, rule_sets, lambda s: graph.objects(s, SH.includesRuleSet))
     members: dict = {}
     for s in sets:
         if (s, SH.ruleProcessor, None) in graph:  # a rule set that names a processor needs it, and none is available
@@ -385,7 +373,7 @@ def read_rule(graph: Any, node: Term) -> Rule:
     # contains it and every rule set those include ("the values of sh:ruleProcessor from an included rule set also apply to the
     # including rule set"). A rule that does not run (deactivated, or not selected) is not asked, and nor is a rule set none
     # of whose rules runs.
-    containing = _closure(graph, graph.subjects(SH.hasRule, node), lambda rs: graph.objects(rs, SH.includesRuleSet))
+    containing = closure(graph, graph.subjects(SH.hasRule, node), lambda rs: graph.objects(rs, SH.includesRuleSet))
     for holder in (node, *types, *containing):
         if (holder, SH.ruleProcessor, None) in graph:
             raise ExecutionError(f"{holder!r}: sh:ruleProcessor is declared and no custom rule processor is available", kind="unsupported")
@@ -651,30 +639,10 @@ class _Run:
 
     # -- focus nodes
     def _conditions(self, rule: Rule) -> list[Term]:
-        out: list[Term] = []
-        for cond in rule.conditions:
-            if self._deactivated(cond):
-                continue
-            out.append(cond)
-            if self._is_node_shape_class(cond):
-                for sup in _closure(
-                    self.shapes, self.shapes.objects(cond, RDFS.subClassOf), lambda c: self.shapes.objects(c, RDFS.subClassOf)
-                ):
-                    if sup != cond and self._is_node_shape_class(sup) and not self._deactivated(sup):
-                        out.append(sup)
-        return list(dict.fromkeys(out))
+        return condition_shapes(self.shapes, rule.conditions, self._deactivated)
 
     def _deactivated(self, node: Term) -> bool:
         return _boolean(self.shapes, node, SH.deactivated)
-
-    def _is_node_shape_class(self, node: Term) -> bool:
-        """A SHACL instance of both ``sh:NodeShape`` and ``rdfs:Class``: by its types and their ``rdfs:subClassOf`` closure, and
-        ``sh:ShapeClass`` is a subclass of both (SHACL vocabulary), whether or not the shapes graph says so."""
-        g = self.shapes
-        types = set(_closure(g, g.objects(node, RDF.type), lambda c: g.objects(c, RDFS.subClassOf)))
-        if SH.ShapeClass in types:
-            types |= {SH.NodeShape, RDFS.Class}
-        return SH.NodeShape in types and RDFS.Class in types
 
     def focus_nodes(self, ctx: Context, rule: Rule) -> list[Term]:
         if not rule.shapes:
@@ -816,7 +784,7 @@ class _Run:
         g = self.shapes
         custom = [t for t in rule.types if t not in (SH.SPARQLRule, SH.TripleRule, SH.Rule)]
         for t in custom:
-            for c in _closure(g, [t], lambda c: g.objects(c, RDFS.subClassOf)):
+            for c in closure(g, [t], lambda c: g.objects(c, RDFS.subClassOf)):
                 if (c, SH.construct, None) in g:
                     return c
         return custom[0] if custom else None

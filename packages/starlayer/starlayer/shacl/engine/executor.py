@@ -15,7 +15,15 @@ from starlayer.shacl.engine.dynamic import Dynamic, mark
 from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.naming import add_where
 from starlayer.shacl.engine.paths import eval_path
-from starlayer.shacl.engine.plan import SH, Path, Plan, Shape, Term, most_severe
+from starlayer.shacl.engine.plan import (
+    SH,
+    Path,
+    Plan,
+    Shape,
+    Term,
+    condition_shapes,
+    most_severe,
+)
 from starlayer.shacl.engine.targets import focus_nodes
 from starlayer.shacl.engine.terms import RDFS, Literal, engine_view, unmask
 
@@ -197,12 +205,26 @@ def _deactivated(shape: Shape, pred: Term, value: Term) -> bool:
     return bool(a and a["deactivated"])
 
 
+def _meets_conditions(ctx: Context, shape: Shape, focus: Term) -> bool:
+    """Whether the focus node conforms to every ``sh:condition`` of the shape (SHACL 1.2 Core 3.1.7). Conditions are checked
+    against the focus node itself, for a property shape too, here where every route to a shape (a target, ``sh:node``,
+    ``sh:property``, ``sh:not``, conformance checks) passes. A failure while checking a condition propagates, so it is a
+    failure of the shape."""
+    key = ("conditions", shape.node)
+    conditions = ctx.cache.get(key)
+    if conditions is None:
+        conditions = ctx.cache[key] = condition_shapes(ctx.shapes, shape.conditions, lambda c: ctx.shape(c).deactivated)
+    return all(ctx.conforms(c, focus) for c in conditions)
+
+
 def validate_shape_at(ctx: Context, shape: Shape, focus: Term) -> list[Result]:
     """Validate one focus node against a shape and its property shapes.
 
     A deactivated shape yields no results. Entering a shape beyond ``ctx.max_validation_depth`` raises an ``ExecutionError`` of kind ``"limit"``.
     """
     if shape.deactivated or deactivated_at(ctx, shape, focus):
+        return []
+    if shape.conditions and not _meets_conditions(ctx, shape, focus):
         return []
     limit = ctx.max_validation_depth
     if limit is not None and ctx._depth >= limit:

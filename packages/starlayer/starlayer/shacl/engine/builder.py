@@ -81,6 +81,7 @@ def build_shape(graph: Any, node: Term, extra_predicates: Any = ()) -> Shape:
         severity=severities[0] if severities else SH.Violation,
         deactivated=any(_is_true(v) for v in deact),
         deactivated_exprs=tuple(v for v in deact if not isinstance(v, Literal)),
+        conditions=tuple(graph.objects(node, SH.condition)),
         messages=tuple(graph.objects(node, SH.message)),
         values=tuple(graph.objects(node, SH["values"])),
         default_values=tuple(graph.objects(node, SH.defaultValue)),
