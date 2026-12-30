@@ -27,7 +27,7 @@
       "docs/guides/04.02-srl-how-a-rule-set-runs.ipynb",
       "docs/guides/04.03-srl-more-features.ipynb",
       "docs/guides/05.01-validating-with-shacl-1.2.ipynb",
-      "docs/guides/05.02-shacl-1.2-constraints.ipynb",
+      "docs/guides/05.02-shacl-constraints.ipynb",
       "docs/guides/05.03-shacl-1.2-targets-severity-values.ipynb",
       "docs/guides/05.04-starlayer-shacl-engine.ipynb",
       "docs/guides/05.05-shacl-shapes-as-classes.ipynb",

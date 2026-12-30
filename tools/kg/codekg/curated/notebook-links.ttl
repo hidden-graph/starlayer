@@ -111,10 +111,10 @@ nl:04.02-d9a10023 a slkg:NotebookExample ;
         "starlayer.sparql.srl.resolve_imports" .
 
 nl:05.02-22edd3bd a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.02-shacl-1.2-constraints.ipynb" ;
+    slkg:notebookPath "docs/guides/05.02-shacl-constraints.ipynb" ;
     slkg:cellId "22edd3bd" ;
-    slkg:cellHash "82e3df07e16aec93" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "361f2b59a7f37c76" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Builds a StarShacl from a shapes graph and validates data with validate(), including a failing case." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShacl",
