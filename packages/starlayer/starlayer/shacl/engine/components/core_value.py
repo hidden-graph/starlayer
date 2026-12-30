@@ -195,16 +195,27 @@ def _kind(t: Any) -> str:
     return "literal"
 
 
-def _kinds(shapes: Any, nk: Any) -> list[Any]:
+_BASIC_KINDS = (SH.BlankNode, SH.IRI, SH.Literal, SH.TripleTerm)
+
+
+def _kinds(shapes: Any, shape: Any, nk: Any) -> list[Any]:
     kinds = alternatives(shapes, nk, "sh:nodeKind")
     if not all(k in _KINDS for k in kinds):
         raise ShapeError(f"sh:nodeKind needs sh: node kinds, got {nk!r}", kind="compile")
+    is_list = type(nk) is ComputedList or (isinstance(nk, BlankNode) and (nk, RDF.first, None) in shapes)
+    if is_list:
+        for k in kinds:
+            if k not in _BASIC_KINDS:
+                raise ShapeError(
+                    f"{text(shape.node)}: a sh:nodeKind list may hold only sh:BlankNode, sh:IRI, sh:Literal and sh:TripleTerm, got {text(k)}",
+                    kind="compile",
+                )
     return kinds
 
 
 def _check_node_kind(shapes, shape, params) -> None:
     for nk in params[SH.nodeKind]:
-        _kinds(shapes, nk)
+        _kinds(shapes, shape, nk)
 
 
 @component(SH.NodeKindConstraintComponent, SH.nodeKind, check=_check_node_kind)
@@ -212,7 +223,7 @@ def node_kind(ctx, shape, params, focus, values) -> Iterator[Violation]:
     """sh:nodeKind: every value node must be of the given node kind (or of one in a list of node kinds)."""
     wd = words(ctx)
     for nk in params[SH.nodeKind]:
-        kinds = _kinds(ctx.shapes, nk)
+        kinds = _kinds(ctx.shapes, shape, nk)
         allowed = set().union(*(_KINDS[k] for k in kinds))
         for v in values:
             if _kind(v) not in allowed:

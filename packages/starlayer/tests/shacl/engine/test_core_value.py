@@ -92,6 +92,19 @@ def test_node_kind(kind, bad):
     assert seen == bad
 
 
+def test_node_kind_list_with_combined_constant_raises():
+    with pytest.raises(ShapeError, match=r"sh:nodeKind list may hold only sh:BlankNode, sh:IRI, sh:Literal and sh:TripleTerm"):
+        run("sh:nodeKind ( sh:BlankNodeOrIRI sh:Literal )", "ex:a ex:p ex:i, 1 .")
+
+
+def test_node_kind_list_of_basic_kinds_ok():
+    assert run("sh:nodeKind ( sh:IRI sh:Literal )", "ex:a ex:p ex:i, 1 .").conforms
+
+
+def test_node_kind_single_combined_constant_ok():
+    assert run("sh:nodeKind sh:BlankNodeOrIRI", "ex:a ex:p ex:i, _:b .").conforms
+
+
 def test_node_kind_rejects_unknown_kind():
     with pytest.raises(ShapeError):
         run("sh:nodeKind ex:Nope", "ex:a ex:p ex:b .")
