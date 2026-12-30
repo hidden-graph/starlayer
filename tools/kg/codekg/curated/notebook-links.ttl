@@ -413,30 +413,11 @@ nl:05.03-57dcbbde a slkg:NotebookExample ;
 nl:05.01-a9353f25 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
     slkg:cellId "a9353f25" ;
-    slkg:cellHash "9ee13a94c5307a25" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "5c28c418a8f7a3b6" ;
+    slkg:reviewedOn "2026-12-29"^^xsd:date ;
     rdfs:comment "Validates a dataset as a union with validate(), and each of its graphs on its own with the processor's validate_each()." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShacl.validate_each" .
-
-nl:05.01-f41bd5ea a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
-    slkg:cellId "f41bd5ea" ;
-    slkg:cellHash "b65c59371cc5056a" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
-    rdfs:comment "Shows ShapeError of kind compile for a misplaced sh:path and of kind meta from meta_shacl=True." ;
-    slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShacl",
-        "starlayer.errors.ShapeError" .
-
-nl:05.01-8c133de1 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.01-validating-with-shacl-1.2.ipynb" ;
-    slkg:cellId "8c133de1" ;
-    slkg:cellHash "e4b4c4e0a3f54616" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
-    rdfs:comment "Lists a shape's target nodes with and without an entailment regime, and validates with the regime given when the StarShacl is made, assigned to its entailment property, and set with sh:entailment in the shapes." ;
-    slkg:demonstratesIdentifier
-        "starlayer.shacl.validator.StarShacl.target_nodes" .
 
 nl:02.04-a8ec380e a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/02.04-reading-and-building-graph-content.ipynb" ;
