@@ -290,7 +290,7 @@ def validate(
     shapes_graph_iri: Any = None,
     shapes_graph_resource: Any = None,
     specification_graph: Any = None,
-    include_used_configuration: bool = False,
+    provenance: bool = False,
     build: str | None = None,
     checked: CheckedShapes | None = None,
     engine_limits: dict[str, Any] | None = None,
@@ -344,7 +344,6 @@ def validate(
         shapes_graph_iri=shapes_graph_iri,
         shapes_graph_resource=shapes_graph_resource,
         specification_graph=specification_graph,
-        include_used_configuration=include_used_configuration,
         build=build,
         meta_shapes_extra=meta_shapes_extra,
         plan_cache=cache,
@@ -359,13 +358,30 @@ def validate(
         out_data = original
         if data is not original:  # a graph was converted (or a Store wrapped): write the inferred triples back
             api._write_back(data, original)
-    return ValidationReport(
+    info = outcome.provenance
+    report = ValidationReport(
         conforms=outcome.conforms,
         report_graph=lambda: outcome.report_graph,
         report_text=lambda: outcome.report_text,
         data_graph=out_data,
         diagnostics=lambda: outcome.diagnostics,
+        data_graph_iri=info["data_graph_iri"],
+        shapes_graph_iri=info["shapes_graph_iri"],
     )
+    if provenance:
+        from starlayer.shacl.provenance import ProvenanceReport
+
+        record = ProvenanceReport(
+            report,
+            data_graph_iri=info["data_graph_iri"],
+            shapes_graph_iri=info["shapes_graph_iri"],
+            started=info["started_at"],
+            ended=info["ended_at"],
+            configuration=info["configuration"],
+            specification_graph=info["specification_graph"],
+        )
+        object.__setattr__(report, "provenance", record)
+    return report
 
 
 def validate_bounded(
@@ -428,7 +444,7 @@ RULES_OPTIONS = frozenset(
 # Keywords of ``validate()`` that ``apply_shacl_rules()`` refuses with a message that says so (the closed-set ``TypeError`` otherwise).
 _VALIDATE_ONLY = (
     VALIDATE_OPTIONS
-    | {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "specification_graph", "include_used_configuration", "build"}
+    | {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "specification_graph", "provenance", "build"}
 ) - RULES_OPTIONS
 
 

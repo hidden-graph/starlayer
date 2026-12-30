@@ -694,3 +694,15 @@ def test_validation_results_write_themselves_and_the_report_does_not():
     for cls in (ValidationReport, ValueCheck):
         assert not hasattr(cls, "to_table") and not hasattr(cls, "to_csv"), cls
     assert callable(ValidationReport.to_dict) and callable(ValidationReport.to_json)
+
+
+def test_the_provenance_record_is_a_setting_and_a_class_and_include_used_configuration_is_gone():
+    """Maintainer decision 2026-12-30: provenance is a separate optional ``ProvenanceReport``; ``report_graph`` is the Core report only."""
+    import starlayer.shacl as sh
+    from starlayer.shacl import ProvenanceReport, StarShacl, ValidationReport
+
+    assert "provenance" in StarShacl.SETTINGS and "include_used_configuration" not in StarShacl.SETTINGS
+    for name in ("report", "data_graph_iri", "shapes_graph_iri", "agent", "started", "ended", "options", "graph", "to_dict", "to_json", "serialize"):
+        assert hasattr(ProvenanceReport, name) or name in ProvenanceReport.__dataclass_fields__, name
+    assert "provenance" in ValidationReport.__dataclass_fields__ and "data_graph_iri" in ValidationReport.__dataclass_fields__
+    assert "ProvenanceReport" in sh.__all__

@@ -173,15 +173,16 @@ def derive_conforms_to(
 
     Args:
         report_graph: A plain SHACL validation report graph (e.g.
-            ``ValidationReport.report_graph``). Read, never mutated.
+            ``ValidationReport.report_graph``), or a ``ProvenanceReport`` (its
+            results graph is used). Read, never mutated.
         data_graph: The data graph as an RDF resource - an IRI or
             IRI-like string, using whatever identity scheme the caller's
             application already uses (a dataset-catalog IRI, a
             named-graph IRI - there is no single right default).
-            Optional: if the report was produced by
-            ``validate(..., data_graph_iri=..., shapes_graph_resource=...)``,
-            the matching ``sh:usedDataGraph`` triple is already on the
-            report's ``sh:ShaclActivity`` and is read from there when
+            Optional: if the results graph was produced by a validation
+            with ``provenance=True`` (``report.provenance.graph``) that knew
+            the graph's name, the matching ``sh:usedDataGraph`` triple is
+            already on its ``sh:ShaclActivity`` and is read from there when
             this is omitted.
         shapes_graph: The shapes graph as an RDF resource, same
             optionality and fallback as ``data_graph`` (read from the
@@ -212,6 +213,8 @@ def derive_conforms_to(
             node, or if a graph identity (``data_graph``/``shapes_graph``)
             is neither supplied nor recoverable from the report.
     """
+    if hasattr(report_graph, "graph") and hasattr(report_graph, "report"):  # a ProvenanceReport: its results graph
+        report_graph = report_graph.graph
     report_graph = engine_view(report_graph, "report graph")
     if specification_graph is not None:
         specification_graph = engine_view(specification_graph, "specification graph")

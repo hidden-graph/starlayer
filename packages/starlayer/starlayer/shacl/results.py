@@ -44,12 +44,21 @@ class ExecutionDiagnostics:
     recursive shape met a cycle in the data (a (shape, node) pair already being evaluated further up is assumed to conform). 0 for data with no cycle."""
 
 
+def _blank_report() -> ValidationReport:
+    return object.__new__(ValidationReport)
+
+
 @has_help(groups=("Read", "As data"))
 @dataclass(frozen=True, init=False)
 class ValidationReport:
     """StarLayer's object holding the whole outcome of ``validate()``: ``conforms``, the ``sh:ValidationReport`` as a graph
     (``report_graph``) and as text (``report_text``), and ``diagnostics``. An individual result inside the report is an
     ``sh:ValidationResult`` node in ``report_graph``, not an instance of this class.
+
+    ``data_graph_iri`` and ``shapes_graph_iri`` are the names of the graphs this validation used (an IRI, or ``None`` when unknown): from the ``data_graph_iri`` /
+    ``shapes_graph_iri`` / ``shapes_graph_resource`` settings, else the graph's own identifier. They are attributes only: the report graph holds the Core
+    ``sh:ValidationReport`` and nothing else. ``provenance`` is ``None`` unless the processor's ``provenance`` setting is on; then it is a ``ProvenanceReport`` (the activity-centric
+    record, whose ``report`` is this report).
 
     ``data_graph`` is only populated when the call used ``inplace=True``
     (the ``"rules"`` mode's own default) - the caller's own data graph,
@@ -68,6 +77,9 @@ class ValidationReport:
     data_graph: Any | None = None
     _diagnostics: Any = field(default=None, repr=False)
     _report_text: Any = field(default=None, repr=False, compare=False)
+    data_graph_iri: Any = None
+    shapes_graph_iri: Any = None
+    provenance: Any = field(default=None, repr=False, compare=False)
 
     def __init__(
         self,
@@ -76,6 +88,9 @@ class ValidationReport:
         report_text: str | Callable[[], str],
         data_graph: Any | None = None,
         diagnostics: ExecutionDiagnostics | Callable[[], ExecutionDiagnostics] | None = None,
+        data_graph_iri: Any = None,
+        shapes_graph_iri: Any = None,
+        provenance: Any = None,
     ) -> None:
         """Build a result; ``report_text`` may be a string or a function that builds it on first read.
 
@@ -90,7 +105,20 @@ class ValidationReport:
             ("data_graph", data_graph),
             ("_diagnostics", diagnostics),
             ("_report_text", report_text),
+            ("data_graph_iri", data_graph_iri),
+            ("shapes_graph_iri", shapes_graph_iri),
+            ("provenance", provenance),
         ):
+            object.__setattr__(self, name, value)
+
+    def __reduce__(self) -> Any:
+        """Pickled by value: the report graph, text and diagnostics are read (written) now; the provenance record, when there is one, refers back to this report."""
+        state = {"conforms": self.conforms, "_report_graph": self.report_graph, "data_graph": self.data_graph, "_diagnostics": self.diagnostics,
+                 "_report_text": self.report_text, "data_graph_iri": self.data_graph_iri, "shapes_graph_iri": self.shapes_graph_iri, "provenance": self.provenance}
+        return (_blank_report, (), state)
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        for name, value in state.items():
             object.__setattr__(self, name, value)
 
     @staticmethod

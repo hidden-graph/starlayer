@@ -344,13 +344,13 @@ class TestValidateShapesGraph:
         shapes_graph_iri= unification - a real shacl_graph being bound
         makes "this must be an external identity" a safe inference now,
         not a guess."""
-        schema = StarShacl(source=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph(), provenance=True)
         data = StarGraph()
         schema.shapes_graph_resource = EX.NotRegistered
         schema.meta_shacl = False
         result = schema.validate(data_graph=data)
         assert result.conforms is True
-        assert (None, SH.usedShapesGraph, EX.NotRegistered) in result.report_graph
+        assert (None, SH.usedShapesGraph, EX.NotRegistered) in result.provenance.graph and result.shapes_graph_iri == EX.NotRegistered
 
     def test_raises_without_a_bound_shacl_graph(self) -> None:
         """Unlike the "not a real module" case above, no bound shacl_graph
@@ -384,7 +384,7 @@ class TestValidateShapesGraph:
         report's sh:usedShapesGraph identity - not a separate value that
         happens to default to it, since there's only one fact here to
         report in the first place."""
-        schema = StarShacl(source=_two_module_graph())
+        schema = StarShacl(source=_two_module_graph(), provenance=True)
         acme = StarGraph()
         acme.parse(
             data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle"
@@ -393,7 +393,7 @@ class TestValidateShapesGraph:
         schema.shapes_graph_resource = EX.ModuleB
         schema.meta_shacl = False
         result = schema.validate(data_graph=acme)
-        used = list(result.report_graph.triples((None, SH.usedShapesGraph, None)))
+        used = list(result.provenance.graph.triples((None, SH.usedShapesGraph, None)))
         assert len(used) == 1
         assert used[0][2] == EX.ModuleB
 

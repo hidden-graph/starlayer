@@ -49,7 +49,7 @@ REMOVED = {
     "allow_warnings": True,
     "allow_infos": True,
     "abort_on_first": True,
-    "include_used_configuration": True,
+    "provenance": True,
     "data_graph_iri": "http://example.org/d",
     "inplace": True,
     "rules": True,

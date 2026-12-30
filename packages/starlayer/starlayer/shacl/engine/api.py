@@ -18,7 +18,7 @@ from starlayer.shacl.engine.executor import Context, Result, run
 from starlayer.shacl.engine.fidelity import check_lexical_fidelity
 from starlayer.shacl.engine.plan import Plan
 from starlayer.shacl.engine.report import (
-    annotate_provenance,
+    identity_term,
     collect_report,
     conforms,
     write_report,
@@ -64,6 +64,7 @@ class Outcome:
     _graph_hooks: list = field(default_factory=list, repr=False, compare=False)  # what to do to the graph when it is written
     _text_inputs: Any = field(default=None, repr=False, compare=False)  # (shapes, data view, data_graph_iri) for report_text
     _report_text: str | None = field(default=None, repr=False, compare=False)
+    provenance: Any = field(default=None, repr=False, compare=False)  # what the activity-centric results graph is written from (names, options, times)
 
     def __init__(
         self,
@@ -87,6 +88,7 @@ class Outcome:
         self._graph_hooks = []
         self._text_inputs = _text_inputs
         self._report_text = _report_text
+        self.provenance = None
 
     def write_graph(self) -> Any:
         """Write the report graph now if it is not written yet; the graph."""
@@ -112,12 +114,12 @@ class Outcome:
             hook(self._report_graph)
 
     def write_text(self) -> str:
-        """Build the report text now if it is not built yet; the text. It reads the report graph for its provenance lines, so that is written too."""
+        """Build the report text now if it is not built yet; the text."""
         if self._report_text is None:
             from starlayer.shacl.engine.text import report_text
 
-            shapes, data, data_iri = self._text_inputs if self._text_inputs is not None else (None, None, None)
-            self._report_text = report_text(self.results, self.conforms, shapes, data, self.write_graph(), data_iri)
+            shapes, data, data_iri, shapes_iri = self._text_inputs if self._text_inputs is not None else (None, None, None, None)
+            self._report_text = report_text(self.results, self.conforms, shapes, data, data_iri, shapes_iri)
         return self._report_text
 
     @property
@@ -185,7 +187,6 @@ def validate(
     shapes_graph_iri: Any = None,
     shapes_graph_resource: Any = None,
     specification_graph: Any = None,
-    include_used_configuration: bool = False,
     abort_on_first: bool = False,
     max_validation_depth: int | None = DEFAULT_MAX_VALIDATION_DEPTH,
     inplace: bool = False,
@@ -215,13 +216,11 @@ def validate(
     the same object). An ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. Neither modifies ``data_graph`` unless ``inplace=True``, which then adds the inferred and entailed triples to it
     (returned as ``Outcome.data_graph``).
 
-    Report provenance: a ``sh:ShaclActivity`` that ``prov:generated`` the report (not the report node itself) carries
-    ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` from ``data_graph_iri`` / ``shapes_graph_iri``
-    (each falls back to the graph's own ``identifier`` when that is an IRI). ``shapes_graph_resource`` names a
-    ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against (its IRI is then the activity's ``sh:usedShapesGraph``), or any
-    other IRI, used only as the provenance tag; it needs an explicit ``shapes_graph``. ``include_used_configuration``
-    records the options of this run as ``slopt:`` properties of the activity; an activity (written when a graph has a name or the configuration is asked for) also carries ``prov:startedAtTime`` and ``prov:endedAtTime``; ``specification_graph`` lets the Profiling
-    ``dcterms:conformsTo`` rule fire as well. When both graph identities are known the ``sh:conformsToShapesGraph`` rule runs.
+    Names and provenance: ``data_graph_iri`` / ``shapes_graph_iri`` name the graphs (each falls back to the graph's own ``identifier`` when that is an IRI).
+    ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against (its IRI is then the shapes graph's name), or any
+    other IRI, used only as a tag; it needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
+    the run and its start and end times are on ``Outcome.provenance``, from which ``starlayer.shacl.provenance`` writes the activity-centric results graph of the
+    Profiling draft (``specification_graph`` lets its ``dcterms:conformsTo`` rule fire as well).
 
     ``abort_on_first``: stop at the first constraint component that produces a result. ``max_validation_depth``: bound on
     shape nesting; exceeding it raises ``ShapeError`` (the old validator raises too; its default is 500). ``None``
@@ -348,9 +347,8 @@ def validate(
     messages = MessageMemo()
     content = collect_report(results, shapes, data_graph, conformance_disallows, messages_for=lambda r: messages(r, shapes, data_graph))
     provenance = {
-        "data_graph_iri": data_graph_iri,
-        "shapes_graph_iri": shapes_graph_iri,
-        "include_used_configuration": include_used_configuration,
+        "data_graph_iri": identity_term(data_graph_iri) if data_graph_iri is not None else None,
+        "shapes_graph_iri": identity_term(shapes_graph_iri) if shapes_graph_iri is not None else None,
         "started_at": started_at,
         "ended_at": _report_module._now(),
         "configuration": {
@@ -371,9 +369,7 @@ def validate(
     }
 
     def write_graph() -> Any:
-        report = write_report(content)
-        annotate_provenance(report, **provenance)
-        return report
+        return write_report(content)
 
     if inplace and data_graph is not original_data:
         _write_back(data_graph, original_data)
@@ -385,8 +381,9 @@ def validate(
         warnings=tuple(run_warnings),
         data_graph=original_data if inplace else None,
         recursion_revisits=stats.get("recursion_revisits", 0),
-        _text_inputs=(shapes, data_graph, data_graph_iri),
+        _text_inputs=(shapes, data_graph, data_graph_iri, shapes_graph_iri),
     )
+    outcome.provenance = provenance
     if build is not None:  # what the caller said it will read is written now
         outcome.write_graph()
         if build == "text":

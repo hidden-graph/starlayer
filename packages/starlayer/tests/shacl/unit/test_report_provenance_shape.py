@@ -26,6 +26,11 @@ def g(text):
 
 
 def run(**kw):
+    """The results graph (report plus activity) of a validation with provenance."""
+    return validate(data_graph=g(P + "ex:a a ex:C ."), shacl_graph=g(SHAPES), provenance=True, **kw).provenance.graph
+
+
+def plain(**kw):
     return validate(data_graph=g(P + "ex:a a ex:C ."), shacl_graph=g(SHAPES), **kw).report_graph
 
 
@@ -41,7 +46,7 @@ def clock(monkeypatch):
 
 
 def test_the_options_are_properties_of_the_activity_and_there_is_no_configuration_node():
-    r = run(data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI, include_used_configuration=True)
+    r = run(data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI)
     a = activity(r)
     names = {p.value[len(OPTION):] for p, _o in r.predicate_objects(a) if p.value.startswith(OPTION)}
     assert {"abortOnFirst", "metaShacl", "followImports"} <= names
@@ -55,20 +60,20 @@ def test_the_used_graphs_are_typed():
     assert (ox.NamedNode(DATA_IRI), RDF_TYPE, ox.NamedNode(SH + "DataGraph")) in r
     assert (ox.NamedNode(SHAPES_IRI), RDF_TYPE, ox.NamedNode(SH + "ShapesGraph")) in r
     assert (ox.NamedNode(DATA_IRI), ox.NamedNode(SH + "conformsToShapesGraph"), ox.NamedNode(SHAPES_IRI)) not in r  # the data does not conform
-    ok = validate(data_graph=g(P + "ex:a a ex:C ; ex:p 1 ."), shacl_graph=g(SHAPES), data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI).report_graph
+    ok = validate(data_graph=g(P + "ex:a a ex:C ; ex:p 1 ."), shacl_graph=g(SHAPES), data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI, provenance=True).provenance.graph
     assert (ox.NamedNode(DATA_IRI), ox.NamedNode(SH + "conformsToShapesGraph"), ox.NamedNode(SHAPES_IRI)) in ok  # derive_conforms_to still works
 
 
 def test_a_shapes_graph_resource_that_is_a_module_is_typed_once():
     shapes = g(SHAPES + " <http://e/M> a sh:ShapesGraph . ex:S <http://www.w3.org/2000/01/rdf-schema#isDefinedBy> <http://e/M> .")
-    r = validate(data_graph=g(P + "ex:a a ex:C ."), shacl_graph=shapes, shapes_graph_resource="http://e/M").report_graph
+    r = validate(data_graph=g(P + "ex:a a ex:C ."), shacl_graph=shapes, shapes_graph_resource="http://e/M", provenance=True).provenance.graph
     assert len(list(r.triples((ox.NamedNode("http://e/M"), RDF_TYPE, ox.NamedNode(SH + "ShapesGraph"))))) == 1
 
 
-def test_a_plain_report_has_no_activity_and_is_reproducible():
+def test_a_report_graph_has_no_activity_whatever_is_named_and_is_reproducible():
     from starlayer.graph import isomorphic
 
-    first, second = run(), run()
+    first, second = plain(data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI), plain(data_graph_iri=DATA_IRI, shapes_graph_iri=SHAPES_IRI)
     assert not list(first.triples((None, RDF_TYPE, ox.NamedNode(SH + "ShaclActivity")))) and isomorphic(first, second)
 
 
@@ -83,7 +88,7 @@ def test_an_activity_carries_the_start_and_end_times_in_utc_to_the_second(clock)
 
 
 def test_the_configuration_record_does_not_list_timing(clock):
-    r = run(include_used_configuration=True)
+    r = run()
     a = activity(r)
     assert list(r.objects(a, ox.NamedNode(PROV + "startedAtTime"))) and not [p for p, _o in r.predicate_objects(a) if "iming" in p.value]
 
@@ -113,6 +118,6 @@ def test_validate_each_gives_every_report_its_own_times(monkeypatch):
     d = StarDataset()
     d.graph(ox.NamedNode("http://e/g1")).parse(data=P + "ex:a a ex:C .", format="turtle")
     d.graph(ox.NamedNode("http://e/g2")).parse(data=P + "ex:b a ex:C ; ex:p 1 .", format="turtle")
-    reports = validate_each(dataset=d, shacl_graph=g(SHAPES), data_graph_iri=DATA_IRI)
-    starts = [next(iter(r.report_graph.objects(activity(r.report_graph), ox.NamedNode(PROV + "startedAtTime")))).value for r in reports.values()]
+    reports = validate_each(dataset=d, shacl_graph=g(SHAPES), provenance=True)
+    starts = [next(iter(r.provenance.graph.objects(activity(r.provenance.graph), ox.NamedNode(PROV + "startedAtTime")))).value for r in reports.values()]
     assert len(starts) == 2 and starts[0] != starts[1]

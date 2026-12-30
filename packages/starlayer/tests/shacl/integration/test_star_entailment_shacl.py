@@ -158,22 +158,22 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
 
 def _recorded(report) -> dict:
     out: dict = {}
-    for _s, p, o in report.report_graph:
+    for _s, p, o in report.provenance.graph:
         if p.value.startswith(_OPTION):
             out.setdefault(p.value[len(_OPTION):], []).append(o)
     return out
 
 
-def test_include_used_configuration_records_the_objects_fields_under_the_same_names():
+def test_provenance_records_the_objects_fields_under_the_same_names():
     loader = lambda iri: None  # noqa: E731
     mine = StarEntailment(ENTAILMENT.RDFS, follow_imports=False, imports_loader=as_test_loader(loader))
-    recorded = _recorded(StarShacl(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False, include_used_configuration=True).validate(data()))
+    recorded = _recorded(StarShacl(g(SHAPES), entailment=mine, imports_loader=as_test_loader(loader), follow_imports=False, provenance=True).validate(data()))
     assert ox.NamedNode(ENTAILMENT.RDFS.value) in recorded["entailment"]
     assert recorded["followImports"][0].value == "false" and "shapesGraphLoader" in recorded  # the processor's: the shapes graph's imports
     assert not {"engine", "timeout"} & set(recorded)  # OWL-Direct only: they do nothing for another regime
     # a bare regime records the same fields as the object that stands for it
-    bare = _recorded(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS, include_used_configuration=True).validate(data()))
-    default = _recorded(StarShacl(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS), include_used_configuration=True).validate(data()))
+    bare = _recorded(StarShacl(g(SHAPES), entailment=ENTAILMENT.RDFS, provenance=True).validate(data()))
+    default = _recorded(StarShacl(g(SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS), provenance=True).validate(data()))
     assert bare == default
 
 

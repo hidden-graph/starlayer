@@ -188,8 +188,11 @@ class TestTranslation:
             shacl_graph=g(SHAPES),
             data_graph_iri=URIRef(EX + "data"),
             shapes_graph_iri=URIRef(EX + "shapes"),
+            provenance=True,
         )
-        report = result.report_graph
+        assert not list(result.report_graph.triples((None, SH.usedDataGraph, None)))  # the report graph is the Core report only
+        assert result.data_graph_iri == URIRef(EX + "data") and result.shapes_graph_iri == URIRef(EX + "shapes")
+        report = result.provenance.graph
         node = next(report.subjects(RDF.type, SH.ValidationReport))
         activity = next(report.subjects(RDF.type, SH.ShaclActivity))
         assert (activity, URIRef("http://www.w3.org/ns/prov#generated"), node) in report
@@ -209,9 +212,10 @@ class TestTranslation:
         assert result.conforms is False
         assert len(ont) == 1 and (URIRef(EX + "a"), RDF.type, URIRef(EX + "Super")) not in data
 
-    def test_include_used_configuration(self):
-        result = validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), include_used_configuration=True)
-        assert any(True for _ in result.report_graph.triples((None, URIRef("urn:starlayer:shacl-engine:option:abortOnFirst"), None)))  # the options are properties of the activity
+    def test_provenance_records_the_options_apart_from_the_report(self):
+        result = validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), provenance=True)
+        assert any(True for _ in result.provenance.graph.triples((None, URIRef("urn:starlayer:shacl-engine:option:abortOnFirst"), None)))  # the options are properties of the activity
+        assert not any(True for _ in result.report_graph.triples((None, URIRef("urn:starlayer:shacl-engine:option:abortOnFirst"), None)))
 
     def test_unresolved_owl_imports_raise_like_the_old_default(self):
         shapes = g(SHAPES + " <http://example.org/onto> <http://www.w3.org/2002/07/owl#imports> <http://example.org/missing> .")

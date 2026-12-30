@@ -147,7 +147,7 @@ def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
     # shapes_graph_resource=, so sh:usedDataGraph/sh:usedShapesGraph are
     # already on the report - derive_conforms_to() shouldn't need them
     # repeated.
-    validator = StarShacl(source=_shapes())
+    validator = StarShacl(source=_shapes(), provenance=True)
     validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
     validator.data_graph_iri = "http://example.org/graphs/data1"
     validator.meta_shacl = False
@@ -156,7 +156,7 @@ def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
     )
     assert result.conforms is True
 
-    derived = derive_conforms_to(result.report_graph)
+    derived = derive_conforms_to(result.provenance.graph)  # (or the ProvenanceReport itself)
 
     assert (
         NamedNode("http://example.org/graphs/data1"),

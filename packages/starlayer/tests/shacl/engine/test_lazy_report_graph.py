@@ -63,9 +63,9 @@ def test_an_unknown_build_is_refused() -> None:
 
 
 def test_a_graph_written_later_is_the_one_written_in_the_call() -> None:
-    lazy = engine_validate(graph(DATA), graph(SHAPES), include_used_configuration=True, data_graph_iri="http://example.org/d", shapes_graph_iri="http://example.org/s")
-    eager = engine_validate(graph(DATA), graph(SHAPES), include_used_configuration=True, data_graph_iri="http://example.org/d", shapes_graph_iri="http://example.org/s", build="graph")
-    assert len(lazy.report_graph) == len(eager.report_graph) > 20
+    lazy = engine_validate(graph(DATA), graph(SHAPES), data_graph_iri="http://example.org/d", shapes_graph_iri="http://example.org/s")
+    eager = engine_validate(graph(DATA), graph(SHAPES), data_graph_iri="http://example.org/d", shapes_graph_iri="http://example.org/s", build="graph")
+    assert len(lazy.report_graph) == len(eager.report_graph) > 10
     assert isomorphic(lazy.report_graph, eager.report_graph)
 
 

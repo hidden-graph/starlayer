@@ -206,9 +206,9 @@ def test_derive_conforms_to_takes_oxigraph_reports():
     from starlayer.shacl import validate
     from starlayer.shacl.profiling.profiles import derive_conforms_to
 
-    result = validate(data_graph=_ox(StarGraph, FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES), data_graph_iri=EX + "data", shapes_graph_iri=EX + "shapes")
+    result = validate(data_graph=_ox(StarGraph, FIXED_DATA), shacl_graph=_ox(StarGraph, SHAPES), data_graph_iri=EX + "data", shapes_graph_iri=EX + "shapes", provenance=True)
     report = _ox(StarGraph, "")
-    report.extend(list(result.report_graph))
+    report.extend(list(result.provenance.graph))
     derived = derive_conforms_to(report, conforms_only=True)
     assert len(derived) == 1
 

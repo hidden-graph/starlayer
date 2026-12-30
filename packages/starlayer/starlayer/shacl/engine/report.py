@@ -79,25 +79,21 @@ def annotate_provenance(
     *,
     data_graph_iri: Any = None,
     shapes_graph_iri: Any = None,
-    include_used_configuration: bool = False,
     configuration: dict[str, Any] | None = None,
     specification_graph: Any = None,
     started_at: datetime | None = None,
     ended_at: datetime | None = None,
 ) -> None:
-    """Validation provenance in the Profiling draft's activity form ("Persisting processing results"): a blank
-    ``sh:ShaclActivity`` that ``prov:generated`` the report, ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` (only the names
-    that are known; each graph is also typed ``sh:DataGraph`` / ``sh:ShapesGraph`` as in the draft's example), on request (``include_used_configuration``) each
-    option of this run as a property of the activity in the ``urn:starlayer:shacl-engine:option:`` namespace (the draft defines no configuration
-    vocabulary), ``prov:startedAtTime`` (when ``validate`` began) and ``prov:endedAtTime`` (when the results were complete), ``xsd:dateTime`` in UTC to
-    the second with a ``Z`` suffix, and ``prov:wasAssociatedWith`` the processor. The report node itself carries none of these. Nothing is written
-    when there is no name and no configuration request: a plain report (no activity) is reproducible, a report with an activity carries the times of
-    its run, so two runs differ in those two triples. When both names are known the Profiling S5.7 ``sh:conformsToShapesGraph`` rule also runs on the report.
+    """Add the activity-centric provenance of the Profiling draft ("Persisting processing results") to ``report``, a COPY of a validation report graph (the
+    ``ProvenanceReport.graph``; the report graph of a ``ValidationReport`` never gets it): a blank ``sh:ShaclActivity`` that ``prov:generated`` the report,
+    ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` for the names that are known (each graph typed ``sh:DataGraph`` / ``sh:ShapesGraph`` as in the draft's
+    example), each option of the run as a property of the activity in the ``urn:starlayer:shacl-engine:option:`` namespace (the draft defines no
+    configuration vocabulary), ``prov:startedAtTime`` (when ``validate`` began) and ``prov:endedAtTime`` (when the results were complete), ``xsd:dateTime`` in UTC to
+    the second with a ``Z`` suffix, and ``prov:wasAssociatedWith`` the processor, a ``sh:ShaclAgent``. When both names are known the Profiling S5.7
+    ``sh:conformsToShapesGraph`` rule also runs on the result.
     """
     node = next(iter(report.subjects(T.RDF.type, SH.ValidationReport)), None)
     if node is None:
-        return
-    if data_graph_iri is None and shapes_graph_iri is None and not include_used_configuration:
         return
     activity = ox.BlankNode()
     report.add((activity, T.RDF.type, SH.ShaclActivity))
@@ -115,17 +111,15 @@ def annotate_provenance(
     if started_at is not None:
         report.add((activity, PROV.startedAtTime, _datetime_literal(started_at)))
         report.add((activity, PROV.endedAtTime, _datetime_literal(ended_at if ended_at is not None else started_at)))
-    if include_used_configuration:
-        for name, value in sorted((configuration or {}).items()):
-            for item in value if isinstance(value, (list, tuple, set, frozenset)) else (value,):
-                if item is not None:
-                    report.add((activity, ox.NamedNode(_OPTION + name), _python_literal(item)))
-    report.bind("prov", str(PROV), override=False)  # the prefixes the activity uses, and only those, so a report stays light
+    for name, value in sorted((configuration or {}).items()):
+        for item in value if isinstance(value, (list, tuple, set, frozenset)) else (value,):
+            if item is not None:
+                report.add((activity, ox.NamedNode(_OPTION + name), _python_literal(item)))
+    report.bind("prov", str(PROV), override=False)  # the prefixes the activity uses, and only those, so a result stays light
     report.bind("starlayer", PROCESSOR_IRI.value[: -len("shacl")], override=False)
-    if include_used_configuration:
-        report.bind("slopt", _OPTION, override=False)
-        if any(isinstance(v, (str, ox.NamedNode)) and text(v).startswith(_ENTAILMENT) for v in _flat((configuration or {}).values())):
-            report.bind("ent", _ENTAILMENT, override=False)
+    report.bind("slopt", _OPTION, override=False)
+    if any(isinstance(v, (str, ox.NamedNode)) and text(v).startswith(_ENTAILMENT) for v in _flat((configuration or {}).values())):
+        report.bind("ent", _ENTAILMENT, override=False)
     report.add((activity, PROV.wasAssociatedWith, PROCESSOR_IRI))
     report.add((PROCESSOR_IRI, T.RDF.type, SH.ShaclAgent))
     if data_graph_iri is not None and shapes_graph_iri is not None:

@@ -365,13 +365,14 @@ class TestPublishedFiles:
         result = StarShacl(
             source=shapes,
             meta_shacl=False,
+            provenance=True,
             data_graph_iri="http://example.org/graphs/mydata",
             shapes_graph_resource=starontology.get_resource_iri("skos_shacl"),
         ).validate(data)
         assert result.conforms is True
 
         derived = derive_conforms_to(
-            result.report_graph, specification_graph=starontology.get_conformance_profiles()
+            result.provenance.graph, specification_graph=starontology.get_conformance_profiles()
         )
 
         # The report says the data conforms to StarLayer's SKOS profile and,

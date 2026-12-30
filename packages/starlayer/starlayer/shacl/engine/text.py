@@ -521,38 +521,31 @@ def _prefixed(term: Any, *graphs: Any) -> str:
     return out
 
 
-def provenance_text(report: Any, data_graph_iri: Any = None, *graphs: Any) -> str:
-    """The ``Provenance:`` appendix: used data/shapes graph (from the activity that generated the report) and the ``sh:conformsToShapesGraph`` / ``dcterms:conformsTo`` triples on
-    the data graph's identity. Empty when there is nothing to say."""
-    node = next(iter(report.subjects(RDF.type, SH.ValidationReport)), None)
-    if node is None:
-        return ""
+def provenance_text(conforms: bool, data_graph_iri: Any = None, shapes_graph_iri: Any = None, *graphs: Any) -> str:
+    """The ``Provenance:`` appendix: the used data and shapes graph (the names the call knows), and the ``sh:conformsToShapesGraph`` statement when both are known
+    and the data conforms. Empty when there is nothing to say."""
+
+    def term(value: Any) -> Any:
+        return value if isinstance(value, (ox.NamedNode, ox.Literal)) else ox.NamedNode(f"{value}")  # str-ok: an IRI given as a str
+
     lines: list[str] = []
-    activities = sorted(report.subjects(PROV.generated, node), key=T.n3)
-    for label, predicate in (("Used Data Graph", SH.usedDataGraph), ("Used Shapes Graph", SH.usedShapesGraph)):
-        values = [o for a in activities for o in report.objects(a, predicate)]
-        if values:
-            lines.append(f"\t{label}: {', '.join(_prefixed(v, *graphs, report) for v in values)}")
-    if data_graph_iri is not None:
-        subject = data_graph_iri if isinstance(data_graph_iri, (ox.NamedNode, ox.Literal)) else ox.NamedNode(f"{data_graph_iri}")  # str-ok: an IRI given as a str
-        for predicate in (SH.conformsToShapesGraph, DCTERMS.conformsTo):
-            lines.extend(
-                f"\t{_prefixed(subject, *graphs, report)} {_prefixed(predicate, *graphs, report)} {_prefixed(o, *graphs, report)} ."
-                for o in report.objects(subject, predicate)
-            )
+    for label, value in (("Used Data Graph", data_graph_iri), ("Used Shapes Graph", shapes_graph_iri)):
+        if value is not None:
+            lines.append(f"\t{label}: {_prefixed(term(value), *graphs)}")
+    if conforms and data_graph_iri is not None and shapes_graph_iri is not None:
+        lines.append(f"\t{_prefixed(term(data_graph_iri), *graphs)} {_prefixed(SH.conformsToShapesGraph, *graphs)} {_prefixed(term(shapes_graph_iri), *graphs)} .")
     return "\n".join(["", "Provenance:", *lines]) if lines else ""
 
 
 def report_text(
-    results: list[Result], conforms: bool, shapes: Any, data: Any, report: Any = None, data_graph_iri: Any = None
+    results: list[Result], conforms: bool, shapes: Any, data: Any, data_graph_iri: Any = None, shapes_graph_iri: Any = None
 ) -> str:
     """The human-readable validation report text: header, sorted result blocks, then the ``Provenance:`` appendix.
 
     Result blocks are sorted by their text, so the output does not depend on result order.
 
     Args:
-        report: the report graph; the appendix is built from it, and is omitted when this is ``None``.
-        data_graph_iri: the data graph's IRI (or str); the ``conformsTo`` triples on it in ``report`` are listed in the appendix. Ignored without ``report``.
+        data_graph_iri, shapes_graph_iri: the names of the graphs (IRI or str, or ``None``); the appendix lists the ones that are known.
     """
     text = f"Validation Report\nConforms: {conforms}\n"
     if results:
@@ -561,6 +554,5 @@ def report_text(
     shapes_view, data_view = _View(shapes, data), _View(data, shapes)
     memo = MessageMemo()
     text += "".join(sorted(_result_block(r, shapes_view, data_view, memo) for r in results))
-    if report is not None:
-        text += provenance_text(report, data_graph_iri, data, shapes)
+    text += provenance_text(conforms, data_graph_iri, shapes_graph_iri, data, shapes)
     return T.unmask(text)

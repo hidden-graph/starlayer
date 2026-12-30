@@ -33,6 +33,20 @@ def activity_node(graph):
     return n
 
 
+def record(result):
+    """The results graph (report plus activity) of a result: ``ProvenanceReport.graph`` of the public report, or the same written from an engine ``Outcome``."""
+    if getattr(result, "provenance", None) is not None and hasattr(result.provenance, "graph"):
+        return result.provenance.graph
+    from starlayer.shacl.engine.report import annotate_provenance
+
+    info = result.provenance
+    copy = StarGraph()
+    copy.extend(list(result.report_graph.triples((None, None, None))))
+    annotate_provenance(copy, data_graph_iri=info["data_graph_iri"], shapes_graph_iri=info["shapes_graph_iri"], configuration=info["configuration"],
+                        specification_graph=info["specification_graph"], started_at=info["started_at"], ended_at=info["ended_at"])
+    return copy
+
+
 def results_of(graph):
     return len(list(graph.objects(report_node(graph), SH.result)))
 
@@ -47,27 +61,28 @@ def both(data, shapes, **kw):
     return old, new_validate(g(data), g(shapes), **{k: v for k, v in kw.items() if k in NEW_KW})
 
 
-NEW_KW = {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "include_used_configuration", "abort_on_first"}
+NEW_KW = {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "abort_on_first"}
 
 
 # --- provenance -----------------------------------------------------------------------------------------------------
 def test_used_graphs_match_the_old_validator() -> None:
     kw = {"data_graph_iri": EX + "d", "shapes_graph_iri": EX + "s"}
-    old, new = both(GOOD, SHAPES, **kw)
-    for r in (old.report_graph, new.report_graph):
+    old, new = both(GOOD, SHAPES, provenance=True, **kw)
+    for r in (record(old), record(new)):
         n = activity_node(r)
         assert not list(r.triples((report_node(r), SH.usedDataGraph, None)))
         assert set(r.objects(n, SH.usedDataGraph)) == {URIRef(EX + "d")}
         assert set(r.objects(n, SH.usedShapesGraph)) == {URIRef(EX + "s")}
     # both graph identities known, conforming: the Profiling sh:conformsToShapesGraph rule fired in both
-    assert (URIRef(EX + "d"), SH.conformsToShapesGraph, URIRef(EX + "s")) in old.report_graph
-    assert (URIRef(EX + "d"), SH.conformsToShapesGraph, URIRef(EX + "s")) in new.report_graph
+    assert (URIRef(EX + "d"), SH.conformsToShapesGraph, URIRef(EX + "s")) in record(old)
+    assert (URIRef(EX + "d"), SH.conformsToShapesGraph, URIRef(EX + "s")) in record(new)
+    assert not list(old.report_graph.triples((None, SH.usedDataGraph, None))) and not list(new.report_graph.triples((None, SH.usedDataGraph, None)))  # the report graph holds none of it
 
 
 def test_graph_identifier_is_the_fallback() -> None:
-    old = old_validate(data_graph=g(GOOD, EX + "dd"), shacl_graph=g(SHAPES, EX + "ss"), meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(GOOD, EX + "dd"), shacl_graph=g(SHAPES, EX + "ss"), meta_shacl=False, follow_imports=False, provenance=True)
     new = new_validate(g(GOOD, EX + "dd"), g(SHAPES, EX + "ss"))
-    for r in (old.report_graph, new.report_graph):
+    for r in (record(old), record(new)):
         n = activity_node(r)
         assert not list(r.triples((report_node(r), SH.usedDataGraph, None)))
         assert set(r.objects(n, SH.usedDataGraph)) == {URIRef(EX + "dd")}
@@ -83,13 +98,14 @@ def test_no_identity_no_provenance() -> None:
 
 
 def test_used_configuration() -> None:
-    old, new = both(BAD, SHAPES, include_used_configuration=True)
+    old, new = both(BAD, SHAPES, provenance=True)
     option = "urn:starlayer:shacl-engine:option:"
-    for r in (old.report_graph, new.report_graph):
+    for r in (record(old), record(new)):
         a = activity_node(r)
         assert [p for p, _o in r.predicate_objects(a) if p.value.startswith(option)]  # the options are properties of the activity itself
         assert not list(r.triples((None, SH.usedConfiguration, None)))
-    assert len([p for p, _o in new.report_graph.predicate_objects(activity_node(new.report_graph)) if p.value.startswith(option)]) > 1
+    written = record(new)
+    assert len([p for p, _o in written.predicate_objects(activity_node(written)) if p.value.startswith(option)]) > 1
 
 
 MODULES = """
@@ -102,10 +118,10 @@ ex:M2 rdfs:member ex:S2 .
 
 def test_shapes_graph_resource_selects_a_module() -> None:
     data = "ex:a ex:x 1 ."  # S1 satisfied, S2 (ex:y) not
-    old = old_validate(data_graph=g(data), shacl_graph=g(MODULES), shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(data), shacl_graph=g(MODULES), shapes_graph_resource=EX + "M1", meta_shacl=False, follow_imports=False, provenance=True)
     new = new_validate(g(data), g(MODULES), shapes_graph_resource=URIRef(EX + "M1"))
     assert old.conforms is new.conforms is True
-    for r in (old.report_graph, new.report_graph):
+    for r in (record(old), record(new)):
         assert set(r.objects(activity_node(r), SH.usedShapesGraph)) == {URIRef(EX + "M1")}
     old2 = old_validate(data_graph=g(data), shacl_graph=g(MODULES), shapes_graph_resource=EX + "M2", meta_shacl=False, follow_imports=False)
     new2 = new_validate(g(data), g(MODULES), shapes_graph_resource=URIRef(EX + "M2"))
@@ -113,10 +129,10 @@ def test_shapes_graph_resource_selects_a_module() -> None:
 
 
 def test_shapes_graph_resource_not_a_module_is_a_tag() -> None:
-    old = old_validate(data_graph=g(BAD), shacl_graph=g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False)
+    old = old_validate(data_graph=g(BAD), shacl_graph=g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False, provenance=True)
     new = new_validate(g(BAD), g(SHAPES), shapes_graph_resource=URIRef(EX + "tag"))
     assert old.conforms is new.conforms is False
-    for r in (old.report_graph, new.report_graph):
+    for r in (record(old), record(new)):
         assert set(r.objects(activity_node(r), SH.usedShapesGraph)) == {URIRef(EX + "tag")}
 
 

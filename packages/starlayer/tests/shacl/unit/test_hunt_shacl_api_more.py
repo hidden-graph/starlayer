@@ -76,8 +76,9 @@ def test_used_shapes_graph_kept_when_imports_resolved_with_loader():
     loader = lambda iri: g("<http://e/imp> a owl:Ontology . ex:T a sh:NodeShape ; sh:targetNode ex:a ; sh:minCount 1 .")  # noqa: E731
     data = g("ex:a ex:p 1 .")
     used = ox.NamedNode("http://www.w3.org/ns/shacl#usedShapesGraph")
-    r = validate(data_graph=data, shacl_graph=shapes, imports_loader=as_test_loader(loader))
-    assert [o for _, _, o in r.report_graph.triples((None, used, None))] == [ox.NamedNode("http://e/shapesG")]
+    r = validate(data_graph=data, shacl_graph=shapes, imports_loader=as_test_loader(loader), provenance=True)
+    assert [o for _, _, o in r.provenance.graph.triples((None, used, None))] == [ox.NamedNode("http://e/shapesG")]
+    assert r.shapes_graph_iri == ox.NamedNode("http://e/shapesG")
 
 
 # --- #226 stage 2: a data graph that is its own shapes graph has its imports read AS SHAPES, by the processor's setting alone
@@ -269,13 +270,13 @@ def test_deep_shape_chain_is_bounded_by_the_default_depth_not_the_interpreter():
         validate(data_graph=data, shacl_graph=_chain(600))
 
 
-def test_used_configuration_records_the_entailment_regime():
+def test_the_record_holds_the_entailment_regime():
     from starlayer.graph import ENTAILMENT
 
     shapes = g("ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI .")
-    r = validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, entailment=ENTAILMENT.RDFS, include_used_configuration=True)
+    r = validate(data_graph=g("ex:a ex:p 1 ."), shacl_graph=shapes, entailment=ENTAILMENT.RDFS, provenance=True)
     option = ox.NamedNode("urn:starlayer:shacl-engine:option:entailment")
-    assert [o for _, _, o in r.report_graph.triples((None, option, None))] == [ENTAILMENT.RDFS]
+    assert [o for _, _, o in r.provenance.graph.triples((None, option, None))] == [ENTAILMENT.RDFS]
 
 
 def test_close_shape_returns_a_closed_copy_of_the_whole_shapes_graph():

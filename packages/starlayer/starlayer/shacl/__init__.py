@@ -42,6 +42,7 @@ from starlayer.shacl.report_results import (
     diff_reports,
     report_results,
 )
+from starlayer.shacl.provenance import ProvenanceReport
 from starlayer.shacl.results import RulesResult, ValidationReport
 from starlayer.shacl.save import SaveResult
 from starlayer.shacl.search import SearchResult, SearchValue
@@ -132,6 +133,7 @@ __all__ = [
     "ValidationReport",
     "ReportResult",
     "ValidationResults",
+    "ProvenanceReport",
     "ReportDiff",
     "report_results",
     "diff_reports",
