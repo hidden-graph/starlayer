@@ -38,6 +38,8 @@ from starlayer.shacl.profiling.conformance import CONFORMANCE
 from starlayer.shacl.report_results import (
     ReportDiff,
     ReportResult,
+    TargetNodes,
+    TargetShapes,
     ValidationResults,
     diff_reports,
     report_results,
@@ -133,6 +135,8 @@ __all__ = [
     "ValidationReport",
     "ReportResult",
     "ValidationResults",
+    "TargetNodes",
+    "TargetShapes",
     "ProvenanceReport",
     "ReportDiff",
     "report_results",

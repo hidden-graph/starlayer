@@ -16,6 +16,7 @@ import pyoxigraph as ox
 
 from starlayer._callsite import warn_at_caller
 from starlayer.shacl.engine.terms import RDF, SH, to_engine
+from starlayer.shacl.report_results import TargetNodes, TargetShapes
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -613,6 +614,12 @@ def extract_subgraph(
     )
 
 
+def _prefixes_of(graph: Any) -> dict[str, str] | None:
+    """The prefixes a result found in ``graph`` is written with (``None`` for a graph that has none)."""
+    found = getattr(graph, "prefixes", None)
+    return dict(found) if found else None
+
+
 def target_nodes(
     *,
     data_graph: Any,
@@ -622,12 +629,12 @@ def target_nodes(
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-) -> tuple[Any, ...]:
+) -> TargetNodes:
     """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them."""
     from starlayer.shacl.engine import api
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
-    return tuple(api.target_nodes(data, shapes, shape, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
+    return TargetNodes(prefixes=_prefixes_of(data_graph), items=api.target_nodes(data, shapes, shape, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
 
 
 def target_shapes(
@@ -639,12 +646,12 @@ def target_shapes(
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-) -> tuple[Any, ...]:
+) -> TargetShapes:
     """The shapes that target ``node`` in ``data_graph``, as ``validate()`` resolves them."""
     from starlayer.shacl.engine import api
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
-    return tuple(api.target_shapes(data, shapes, node, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
+    return TargetShapes(prefixes=_prefixes_of(data_graph), items=api.target_shapes(data, shapes, node, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
 
 
 def candidate_values(

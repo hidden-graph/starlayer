@@ -246,8 +246,9 @@ def test_a_result_is_plain_python_values_whole_iris_in_to_dict_and_the_report_gr
         "value": "1",
         "component": "sh:DatatypeConstraintComponent",
         "severity": "Violation",
-        "messages": [message],
+        "messages": ["Value 1 should have the datatype xsd:string"],  # the default message is abbreviated like the other fields
     }
+    assert "<http://www.w3.org/2001/XMLSchema#string>" in message
 
 
 def test_a_result_with_no_value_or_path_leaves_those_out_and_keeps_its_blank_nodes():
@@ -296,8 +297,9 @@ def test_a_report_says_which_severities_count_against_conformance_and_allow_opti
 def test_prefixes_and_typed_are_options_of_a_result_and_a_report():
     report = run("ex:a a ex:C ; ex:age 1 .", "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:age ; sh:datatype xsd:string ] .")
     found = report.results[0]
-    assert json.loads(found.to_json(prefix_map=True))["prefixes"] == {"ex": "http://example.org/", "sh": "http://www.w3.org/ns/shacl#"}
-    assert json.loads(report.to_json(prefix_map=True))["prefixes"] == {"ex": "http://example.org/", "sh": "http://www.w3.org/ns/shacl#"}
+    used = {"ex": "http://example.org/", "sh": "http://www.w3.org/ns/shacl#", "xsd": "http://www.w3.org/2001/XMLSchema#"}  # xsd: from the message
+    assert json.loads(found.to_json(prefix_map=True))["prefixes"] == used
+    assert json.loads(report.to_json(prefix_map=True))["prefixes"] == used
     assert "prefixes" not in json.loads(report.to_json(iris="full"))
     assert json.loads(found.to_json(typed=True))["value"] == {"value": "1", "datatype": "xsd:integer"}
     assert json.loads(report.to_json(iris="full", typed=True)) == report.to_dict()
@@ -328,3 +330,38 @@ def test_a_report_diff_is_added_fixed_and_unchanged_results():
     assert table[0].split()[:3] == ["change", "severity", "focus"] and table[2].split()[:4] == ["fixed", "Violation", "ex:a", "ex:age"]
     with pytest.raises(TypeError):  # a table has no place for the prefix map
         diff.to_table(prefix_map=True)
+
+
+def _age_report(shape_extra: str = ""):
+    from starlayer.shacl import StarShacl
+
+    data = graph("ex:alice a ex:Person .")
+    shapes = graph(f"ex:PS a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:age ; sh:minCount 1 {shape_extra}] .")
+    return StarShacl(shapes).validate(data_graph=data)
+
+
+def test_default_message_is_short_in_every_output():
+    report = _age_report()
+    short = "Needs at least 1 value for ex:age"
+    assert short in report.results.to_table()
+    assert short in report.report_text
+    assert json.loads(report.to_json())["results"][0]["messages"] == [short]
+    assert report.to_json(typed=True).count("<http://example.org/age>") == 0
+    assert report.results[0].to_json().count("<http://example.org/age>") == 0
+    assert short in report.results.to_csv()
+    assert short in report.results.to_json()
+
+
+def test_default_message_to_dict_and_full_iris_stay_whole():
+    report = _age_report()
+    whole = "Needs at least 1 value for <http://example.org/age>"
+    assert report.to_dict()["results"][0]["messages"][0]["value"] == whole
+    assert json.loads(report.to_json(iris="full"))["results"][0]["messages"] == [whole]
+    assert report.results.to_dict()[0]["messages"][0]["value"] == whole
+    # the other fields are whole under iris="full" as well
+    assert json.loads(report.to_json(iris="full"))["results"][0]["path"] == "http://example.org/age"
+
+
+def test_custom_message_is_not_altered():
+    report = _age_report('; sh:message "Age is required" ')
+    assert json.loads(report.to_json())["results"][0]["messages"] == ["Age is required"]

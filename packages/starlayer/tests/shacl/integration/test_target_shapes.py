@@ -82,3 +82,47 @@ def test_the_method_uses_the_bound_graphs_and_settings(graphs):
 def test_the_method_needs_a_data_graph():
     with pytest.raises(TypeError, match="data_graph"):
         StarShacl(source=_graph(SHAPES)).target_shapes(node=EX.alice)
+
+
+VOTERS = "ex:VoterShape a sh:NodeShape ; sh:targetClass ex:Voter . ex:Bob a ex:Voter . ex:Dave a ex:Voter ."
+
+
+def test_the_targets_are_a_tuple_that_writes_itself():
+    from starlayer.shacl import TargetNodes, TargetShapes
+
+    g = _graph(VOTERS)
+    nodes = target_nodes(data_graph=g, shape=EX.VoterShape)
+    shapes = target_shapes(data_graph=g, node=EX.Bob)
+    assert isinstance(nodes, TargetNodes) and isinstance(shapes, TargetShapes)
+    assert isinstance(nodes, tuple) and nodes == (EX.Dave, EX.Bob) and EX.Bob in nodes and len(nodes) == 2 and nodes[1] == EX.Bob
+    assert shapes == (EX.VoterShape,)
+    assert nodes.to_dict() == ["ex:Dave", "ex:Bob"]
+    assert nodes.to_json() == '[\n  "ex:Dave",\n  "ex:Bob"\n]'
+    assert nodes.to_json(indent=None, iris="full") == '["http://example.org/Dave", "http://example.org/Bob"]'
+    assert nodes.to_table() == "node\n-------\nex:Dave\nex:Bob"
+    assert nodes.to_csv() == "node\nex:Dave\nex:Bob\n"
+    assert shapes.to_table() == "shape\n-------------\nex:VoterShape"
+    assert shapes.to_csv() == "shape\nex:VoterShape\n"
+    assert shapes.to_dict() == ["ex:VoterShape"]
+    assert StarShacl(source=g).target_nodes(data_graph=g, shape=EX.VoterShape).to_table() == nodes.to_table()
+    assert StarShacl(source=g).target_shapes(data_graph=g, node=EX.Bob).to_table() == shapes.to_table()
+
+
+def test_an_empty_target_writes_its_header_only():
+    g = _graph(VOTERS)
+    nobody = target_shapes(data_graph=g, node=EX.nobody)
+    assert nobody == () and nobody.to_dict() == [] and nobody.to_json() == "[]"
+    assert nobody.to_table() == "shape\n-----" and nobody.to_csv() == "shape\n"
+    assert target_nodes(data_graph=g, shape=EX.NoSuchShape).to_table().splitlines()[0] == "node"
+
+
+def test_a_literal_blank_node_or_triple_term_target_is_written_as_the_other_outputs_write_it():
+    g = _graph('ex:S a sh:NodeShape ; sh:targetNode "text", [] , ex:other, <<( ex:a ex:b ex:c )>> .')
+    out = target_nodes(data_graph=g, shape=EX.S)
+    assert len(out) == 4
+    written = out.to_dict()
+    assert "text" in written and "ex:other" in written
+    assert any(w.startswith("_:b") for w in written)
+    assert "<<( ex:a ex:b ex:c )>>" in written
+    assert out.to_table().splitlines()[0] == "node"
+    assert out.to_json(typed=True).count('"value": "text"') == 1

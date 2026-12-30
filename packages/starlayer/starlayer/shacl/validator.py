@@ -26,6 +26,7 @@ from starlayer.shacl.candidates import Candidates
 from starlayer.shacl.engine.terms import RDF, SH, BlankNode, n3
 from starlayer.shacl.form import StarForm
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
+from starlayer.shacl.report_results import TargetNodes, TargetShapes
 from starlayer.shacl.results import RulesResult, ValidationReport
 from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
 from starlayer.shacl.validation_modes import ValidationMode
@@ -283,8 +284,8 @@ def target_nodes(
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-) -> tuple[Any, ...]:
-    """The nodes ``shape`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
+) -> TargetNodes:
+    """The nodes ``shape`` targets in ``data_graph``, as a ``TargetNodes`` (a tuple that also writes itself as a table, CSV or JSON), in declaration order and without duplicates: the nodes ``validate()``
     reports on for that shape (``sh:targetNode``, including a node expression, ``sh:targetClass`` with subclasses,
     ``sh:targetSubjectsOf``, ``sh:targetObjectsOf``, ``sh:targetWhere``, data-graph ``sh:shape`` and implicit class targets).
 
@@ -315,8 +316,8 @@ def target_shapes(
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-) -> tuple[Any, ...]:
-    """The shapes that target ``node`` in ``data_graph``: the shapes ``validate()`` checks it against, so the reverse of
+) -> TargetShapes:
+    """The shapes that target ``node`` in ``data_graph``, as a ``TargetShapes`` (a tuple that also writes itself as a table, CSV or JSON): the shapes ``validate()`` checks it against, so the reverse of
     :func:`target_nodes` (``node in target_nodes(shape=s)`` exactly when ``s in target_shapes(node=node)``). A deactivated shape is not
     included. ``shacl_graph=None`` reads the shapes from ``data_graph``, and the other options are those of :func:`target_nodes`. A
     form-building application uses this to pick the shapes of a node."""
@@ -1130,7 +1131,7 @@ class StarShacl:
         return _drop_nonmember_property_shape_refs(extracted)
 
     @documented(group="Find and extract")
-    def target_nodes(self, *, data_graph: Any, shape: Any) -> tuple[Any, ...]:
+    def target_nodes(self, *, data_graph: Any, shape: Any) -> TargetNodes:
         """The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them. The processor's ``entailment``, shapes-graph imports settings and
         ``subclass_of_in_shapes_graph`` option are used; the shapes graph's ``sh:entailment`` applies in addition."""
         return _adapter.target_nodes(
@@ -1144,7 +1145,7 @@ class StarShacl:
         )
 
     @documented(group="Find and extract")
-    def target_shapes(self, *, node: Any, data_graph: Any) -> tuple[Any, ...]:
+    def target_shapes(self, *, node: Any, data_graph: Any) -> TargetShapes:
         """The shapes of the bound shapes graph that target ``node`` in ``data_graph``; see :func:`target_shapes`. The settings are the processor's, as for
         :meth:`target_nodes`."""
         return _adapter.target_shapes(

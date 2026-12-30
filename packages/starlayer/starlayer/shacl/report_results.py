@@ -57,6 +57,17 @@ def _key(term: Any) -> tuple[str, str]:
     return ("", "") if term is None else (text(term), n3(term))
 
 
+def _message(terms: Any, message: Any) -> Any:
+    """A message as ``terms`` writes it, with the whole IRIs in its text abbreviated as ``ValidationResults.to_table()`` does (the default
+    message is stored with whole IRIs; ``iris="full"`` leaves them)."""
+    out = terms(message)
+    if isinstance(out, str):
+        return terms.text(out)
+    if isinstance(out, dict) and isinstance(out.get("value"), str):
+        return {**out, "value": terms.text(out["value"])}
+    return out
+
+
 @has_help
 @dataclass(frozen=True)
 class ReportResult:
@@ -108,7 +119,7 @@ class ReportResult:
         if self.source_constraint is not None:
             out["source_constraint"] = terms(self.source_constraint)
         out["severity"] = self.severity_name
-        out["messages"] = [terms(m) for m in self.messages]
+        out["messages"] = [_message(terms, m) for m in self.messages]
         if self.details:
             out["details"] = [d._dict(terms) for d in self.details]
         if self.annotations:
@@ -261,6 +272,68 @@ class ValidationResults(tuple):
 
         terms = JsonTerms(results_prefixes(self), full=tabular_full(iris, what), blanks=results_blanks(self), tagged=not skip_language)
         return write(self, terms, annotations=annotations)
+
+
+class _TargetTerms(tuple):
+    """What ``target_nodes`` and ``target_shapes`` return: a ``tuple`` of pyoxigraph terms, in the order the engine found them and without duplicates. Every
+    ``tuple`` operation is unchanged; the class adds the output family of the other result objects. A term is written as a prefixed name with the prefixes of
+    the data graph it was found in and then the default prefix set (``<iri>`` when none fits), a literal as its text, a blank node as ``_:label`` and a triple term in N3."""
+
+    _column = "node"
+
+    def __new__(cls, items: Any = (), prefixes: Any = None) -> Any:
+        self = super().__new__(cls, items)
+        self._prefixes = prefixes
+        return self
+
+    def to_dict(self) -> list[Any]:
+        """The terms as a list, written as ``to_json()`` writes them by default."""
+        return self._dicts("short", False, False)[1]
+
+    def _dicts(self, iris: str, prefix_map: bool, typed: bool) -> tuple[dict[str, str] | None, list[Any]]:
+        full, with_map = iris_option(iris, prefix_map)
+        terms = JsonTerms(self._prefixes, typed, full)
+        listed = [terms(t) for t in self]
+        return (terms.mapping() if with_map else None), listed
+
+    def to_json(self, indent: int | None = 2, iris: str = "short", prefix_map: bool = False, typed: bool = False) -> str:
+        """The terms as a JSON list for reading. With ``prefix_map=True`` the JSON is an object ``{"prefixes": ..., "terms": [...]}``; ``iris="full"`` writes whole
+        IRIs and ``typed=True`` writes a literal as a dict with its datatype or language."""
+        prefixes, listed = self._dicts(iris, prefix_map, typed)
+        return json.dumps(listed if prefixes is None else {"prefixes": prefixes, "terms": listed}, indent=indent, ensure_ascii=False)
+
+    def to_table(self, iris: str = "short", skip_language: bool = False) -> str:
+        """The terms as aligned text for reading, a one-column table; no terms give the header only. ``iris="full"`` writes whole IRIs and
+        ``skip_language=True`` writes a language-tagged literal as its text alone."""
+        from starlayer.graph.show import table_text
+
+        return table_text(*self._rows(iris, skip_language))
+
+    def to_csv(self, iris: str = "short", skip_language: bool = False) -> str:
+        """The cells of ``to_table()`` as CSV text."""
+        from starlayer.graph.show import csv_text
+
+        return csv_text(*self._rows(iris, skip_language))
+
+    def _rows(self, iris: str, skip_language: bool) -> tuple[list[str], list[list[str]]]:
+        from starlayer.graph.show import tabular_full
+
+        terms = JsonTerms(self._prefixes, full=tabular_full(iris), tagged=not skip_language)
+        return [self._column], [[str(terms(t))] for t in self]
+
+
+@has_help(groups=("Read", "As data"), default_groups={"count": "Read", "index": "Read"})
+class TargetNodes(_TargetTerms):
+    """The nodes a shape targets, as ``target_nodes()`` returns them; ``to_table()`` has one column, ``node``."""
+
+    _column = "node"
+
+
+@has_help(groups=("Read", "As data"), default_groups={"count": "Read", "index": "Read"})
+class TargetShapes(_TargetTerms):
+    """The shapes that target a node, as ``target_shapes()`` returns them; ``to_table()`` has one column, ``shape``."""
+
+    _column = "shape"
 
 
 @has_help
