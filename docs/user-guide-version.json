@@ -39,6 +39,7 @@
       "docs/guides/05.11-shacl-shape-scoped-subgraph-extraction.ipynb",
       "docs/guides/05.12-building-on-shacl.ipynb",
       "docs/guides/05.13-shacl-evaluate.ipynb",
+      "docs/guides/05.14-managing-shapes-graphs.ipynb",
       "docs/guides/06.01-starlayer-schemas-and-ontologies.ipynb",
       "docs/guides/06.02-sparql-queries-updates-and-rules-as-rdf.ipynb",
       "docs/guides/06.03-owl-manchester-syntax-as-rdf.ipynb",

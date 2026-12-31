@@ -392,11 +392,11 @@ nl:05.10-352c1708 a slkg:NotebookExample ;
         "starlayer.shacl.shapes_graphs.rule_dependencies",
         "starlayer.shacl.shapes_graphs.referenced_shapes" .
 
-nl:05.04-30c67e26 a slkg:NotebookExample ;
-    slkg:notebookPath "docs/guides/05.04-starlayer-shacl-engine.ipynb" ;
+nl:05.14-30c67e26 a slkg:NotebookExample ;
+    slkg:notebookPath "docs/guides/05.14-managing-shapes-graphs.ipynb" ;
     slkg:cellId "30c67e26" ;
-    slkg:cellHash "642bb44aea9b99dc" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "fddaa8726f5410b3" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Derives a shape for a class and a shape for a node from data with derive_shape(), and validates the data against the class shape." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.derive.derive_shape" .
