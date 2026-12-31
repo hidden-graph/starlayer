@@ -32,7 +32,7 @@ from starlayer.shacl.node_expression_api import (
     node_expression_functions,
     node_expression_operators,
 )
-from starlayer.shacl.paths import is_inverse, path_values
+from starlayer.shacl.paths import path_values
 from starlayer.shacl.profiling import declared_conformance_profile
 from starlayer.shacl.profiling.conformance import CONFORMANCE
 from starlayer.shacl.report_results import (
@@ -104,7 +104,7 @@ def __getattr__(name: str):
 # Everything an application needs is importable from here: apps do not reach into submodules (a need to is a missing
 # public component). Processing modes: validate / validate_each / apply_shacl_rules / evaluate / extract_subgraph, with the
 # result classes (ValidationReport), StarShacl and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
-# introspection: infer_shacl_types, shapes_graph_members, path_values, is_inverse.
+# introspection: infer_shacl_types, shapes_graph_members, path_values.
 # Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
@@ -179,7 +179,6 @@ __all__ = [
     "referenced_shapes",
     "rule_dependencies",
     "path_values",
-    "is_inverse",
     "ShapeError",
     "ExecutionError",
     "FormatError",

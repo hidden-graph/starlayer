@@ -1,4 +1,4 @@
-"""``path_values()`` and ``is_inverse()`` - SHACL property paths as a public function (GitHub issue #30).
+"""``path_values()`` - SHACL property paths as a public function (GitHub issue #30).
 
 A path as SHACL Core 2.3.1 defines it: a predicate, ``sh:inversePath``, ``sh:alternativePath``, a sequence (an RDF list of
 paths), ``sh:zeroOrMorePath``, ``sh:oneOrMorePath`` and ``sh:zeroOrOnePath``. The path is *written* in one graph (the shapes
@@ -17,7 +17,7 @@ from starlayer.shacl.engine.terms import SH, BlankNode, engine_view, to_engine
 if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
 
-__all__ = ["path_values", "is_inverse"]
+__all__ = ["path_values"]
 
 
 @documented(see="05.12")
@@ -44,11 +44,3 @@ def path_values(
     data, shapes = read_data(data_graph, shacl_graph if shacl_graph is None else engine_view(shacl_graph, "shapes graph"), entailment=entailment, rules=rules,
                              imports_loader=imports_loader, follow_imports=follow_imports)
     return frozenset(eval_path(data, parse_path(shapes, to_engine(path)), to_engine(focus)))
-
-
-@documented(see="05.12")
-def is_inverse(shacl_graph: Any, path: Any) -> bool:
-    """Whether ``path`` is an inverse path (``[ sh:inversePath <p> ]``) at its top level. A sequence or alternative that contains
-    one is not."""
-    path = to_engine(path)
-    return isinstance(path, BlankNode) and (path, SH.inversePath, None) in engine_view(shacl_graph, "shapes graph")

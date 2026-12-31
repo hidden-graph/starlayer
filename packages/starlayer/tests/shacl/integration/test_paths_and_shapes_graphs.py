@@ -1,10 +1,10 @@
-"""path_values()/is_inverse() (GitHub issue #30) and shapes_graphs()/shapes_graph_members() (GitHub issue #17)."""
+"""path_values() (GitHub issue #30) and shapes_graphs()/shapes_graph_members() (GitHub issue #17)."""
 
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.shacl import ShapeError, StarShacl
 from starlayer.shacl.engine.terms import NS
-from starlayer.shacl.paths import is_inverse, path_values
+from starlayer.shacl.paths import path_values
 from starlayer.shacl.shapes_graphs import shapes_graph_members, shapes_graphs
 from tests.support.terms import Namespace
 
@@ -68,14 +68,6 @@ def test_an_unrecognized_blank_node_path_raises() -> None:
     with pytest.raises(ShapeError):
         path_values(EX.a, root, data_graph=DATA, shacl_graph=shapes)
 
-
-def test_is_inverse_is_true_only_for_a_top_level_inverse_path() -> None:
-    inverse, inverse_root = _path("[ sh:inversePath ex:p ]")
-    seq, seq_root = _path("( [ sh:inversePath ex:p ] ex:q )")
-    plain, plain_root = _path("ex:p")
-    assert is_inverse(inverse, inverse_root)
-    assert not is_inverse(seq, seq_root)
-    assert not is_inverse(plain, plain_root)
 
 
 # ---------------------------------------------------------------- shapes graphs (#17)

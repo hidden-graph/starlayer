@@ -18,7 +18,6 @@ from starlayer.shacl import (
     diff_reports,
     evaluate_expression,
     infer_shacl_types,
-    is_inverse,
     node_expression_functions,
     node_expression_operators,
     path_values,
@@ -75,7 +74,6 @@ def test_infer_types_and_paths_and_members_are_public():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p . ex:a ex:p 1 .")
     assert (EX.P, RDF.type, SH.PropertyShape) in infer_shacl_types(shacl_graph=g).graph
     assert path_values(EX.a, EX.p, data_graph=g) == frozenset({to_engine(lit(1))})
-    assert is_inverse(g, EX.p) is False
 
 
 def test_infer_shacl_types_gives_the_reasons_with_the_types():
