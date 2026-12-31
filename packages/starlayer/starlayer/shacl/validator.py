@@ -398,7 +398,6 @@ def build_form(
     implemented: Any = EVERY_WIDGET,
     suggestions: bool = False,
     inferred_graph: Any | None = None,
-    placement: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
     languages: Any | None = None,
     read_only_graphs: Any | None = None,
@@ -455,8 +454,7 @@ def build_form(
     when the data graph is entailed, as the closure is), as for :func:`validate`.
     The form keeps no entailment: ``load_data()`` and ``search()`` read as they do for ``inferred_graph``, and a ``data_graph`` given to ``load_data()`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with.
     With no ``entailment`` and no ``sh:entailment`` in the shapes graph, the form is what it was before this option.
-    ``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
-    section of the first field in key order comes first); the default is the Core rule: ungrouped fields first by their ``sh:order``, then
+    The order is the Core rule: ungrouped fields first by their ``sh:order``, then
     groups by the group's ``sh:order`` (``shui:defaultOrder`` when it has none, then last), then fields by their own order, ties by ``sh:name``
     text then path text.
 
@@ -472,7 +470,6 @@ def build_form(
         implemented=implemented,
         suggestions=suggestions,
         inferred_graph=inferred_graph,
-        placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         languages=languages,
         read_only_graphs=read_only_graphs,
@@ -554,7 +551,7 @@ _OPTION_DEFAULTS: dict[str, Any] = {
     "provenance": False,
     "include_source_rule_provenance": False, "rule_set": None, "max_iterations": None, "max_triples": _UNSET,
     "suggestions": False, "languages": None, "read_only_graphs": None, "label_preference": None,
-    "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "placement": None, "write_graph": None,
+    "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "write_graph": None,
 }
 _FLAGS = frozenset({"rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
                     "provenance", "include_source_rule_provenance", "suggestions"})
@@ -669,7 +666,7 @@ class StarShacl:
     - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` with a node or value), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
       ``suggestions``, ``languages``, ``read_only_graphs``,
-      ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates``, ``placement`` and ``write_graph``.
+      ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates`` and ``write_graph``.
     """
 
     #: what the last basic method did, when ``starlayer.RECORD_LAST_OPERATION`` is on (``None`` otherwise)
@@ -710,7 +707,6 @@ class StarShacl:
         default_namespace: str | None = None,
         time_zone: str | None = None,
         max_candidates: int = 10000,
-        placement: Any | None = None,
         write_graph: Any | None = None,
     ) -> None:
         """Bind the shapes graph, and the scoring graph, the entailment and every option, for the calls of this processor.
@@ -762,7 +758,7 @@ class StarShacl:
             include_source_rule_provenance=include_source_rule_provenance, rule_set=rule_set, max_iterations=max_iterations, max_triples=max_triples,
             suggestions=suggestions,
             languages=languages, read_only_graphs=read_only_graphs, label_preference=label_preference, default_order=default_order,
-            default_namespace=default_namespace, time_zone=time_zone, max_candidates=max_candidates, placement=placement, write_graph=write_graph,
+            default_namespace=default_namespace, time_zone=time_zone, max_candidates=max_candidates, write_graph=write_graph,
         )
         for name, value in given.items():
             setattr(self, name, value)
@@ -845,8 +841,8 @@ class StarShacl:
                 out[name] = None if value is _UNSET else "no cap" if value is None else value
             elif name == "meta_shapes_extra":
                 out[name] = None if value is None else len(value)
-            elif name in ("specification_graph", "write_graph", "rule_set", "placement", "read_only_graphs", "data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "languages"):
-                out[name] = None if value is None else (len(value) if name in ("specification_graph", "write_graph") and hasattr(value, "__len__") else plain(value, terms) if name != "placement" else getattr(value, "__qualname__", type(value).__name__))
+            elif name in ("specification_graph", "write_graph", "rule_set", "read_only_graphs", "data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "languages"):
+                out[name] = None if value is None else (len(value) if name in ("specification_graph", "write_graph") and hasattr(value, "__len__") else plain(value, terms))
             else:
                 out[name] = plain(value, terms)
         return out
@@ -854,12 +850,12 @@ class StarShacl:
     #: the options a dict can hold: plain data, read as given (IRIs as IRIs)
     _IRI_OPTIONS = ("data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "rule_set", "read_only_graphs", "label_preference")
     #: the options that are objects: ``to_dict()`` shows a size or a name, and ``from_dict`` needs the object as a keyword when it was set
-    _OBJECT_OPTIONS = ("meta_shapes_extra", "specification_graph", "write_graph", "placement")
+    _OBJECT_OPTIONS = ("meta_shapes_extra", "specification_graph", "write_graph")
 
     @classmethod
     def from_dict(cls, data: Any, **objects: Any) -> StarShacl:
         """The processor ``to_dict()`` described. The shapes graph and the scoring graph (``to_dict()`` shows their sizes), ``meta_shapes_extra``, ``specification_graph``,
-        ``write_graph`` and ``placement`` (shown by size or name), an ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an
+        ``write_graph`` (shown by size or name), an ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an
         ``imports_loader`` that is not a plain ``StarLoader`` are not plain data: when the dict says one was set, pass it as the keyword named as the setting
         (``source=shapes``), else ``FormatError`` kind ``"settings"`` names it. An unknown key is the same error; a value of the wrong type is the constructor's
         error. The processor reads and checks its shapes as a constructor does."""
@@ -1198,7 +1194,7 @@ class StarShacl:
     def build_form(self, node_shape: Any, *, role: str = "editor", data_graph: Any | None = None, inferred_graph: Any | None = None) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (optional) for ``load_data`` and ``inferred_graph`` (triples read as
         inferred); see :func:`build_form`. Everything else is the processor's: ``scoring_graph``, ``implemented``, ``suggestions``,
-        ``placement``, ``languages``, ``read_only_graphs``, ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``,
+        ``languages``, ``read_only_graphs``, ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``,
         ``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.check``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
         computed here, once, and read as ``inferred_graph`` is (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed
         imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
@@ -1212,7 +1208,6 @@ class StarShacl:
             implemented=self._implemented,
             suggestions=o["suggestions"],
             inferred_graph=inferred_graph,
-            placement=o["placement"],
             subclass_of_in_shapes_graph=bool(o["subclass_of_in_shapes_graph"]),
             languages=o["languages"],
             read_only_graphs=o["read_only_graphs"],

@@ -264,7 +264,6 @@ class _Setup:
     implemented: Any
     suggestions: bool
     inferred: Any | None
-    placement: Callable[[FormField], Any] | None
     subclass_of_in_shapes_graph: bool
     floor: Any
     languages: Any = None
@@ -948,7 +947,6 @@ def build_form(
     implemented: Any = EVERY_WIDGET,
     suggestions: bool = False,
     inferred_graph: Any | None = None,
-    placement: Callable[[FormField], Any] | None = None,
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
     languages: Any = None,
@@ -990,7 +988,6 @@ def build_form(
         implemented=implemented,
         suggestions=suggestions,
         inferred=inferred,
-        placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         floor=conformance_disallows,
         languages=languages,
@@ -1997,7 +1994,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
         )
 
     shown = fields
-    items = _layout(builder, shown, setup.placement)
+    items = _layout(builder, shown)
     roles = _roles_of(shapes_g, _fields_of(items))
 
     # the results no field takes: about the node itself, or about a node the form does not show
@@ -2023,11 +2020,10 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
     )
 
 
-def _layout(builder: _Builder, shown: list[FormField], placement: Callable[[FormField], Any] | None) -> tuple:
+def _layout(builder: _Builder, shown: list[FormField]) -> tuple:
     """The fields in groups and sequence (SHACL UI, Grouping, Ordering, and Layout Hints): the fields in no group and the top groups are one sequence, each
     group's fields and nested groups another, each by effective order (none last), then by label, then by path or group IRI; a group with no field is left
-    out. The secondary fields (``stsh:secondary``) are one collapsed group, last. ``placement`` replaces the order: a field's key, a group's the least of
-    its fields', then the order above for ties."""
+    out. The secondary fields (``stsh:secondary``) are one collapsed group, last."""
     labels = builder.labels
     primary = [f for f in shown if not f.secondary]
     secondary = [f for f in shown if f.secondary]
@@ -2038,12 +2034,6 @@ def _layout(builder: _Builder, shown: list[FormField], placement: Callable[[Form
             return (item.order is None, item.order or 0.0, name.casefold(), name, path_sort_key(builder.canonical.get(item.path_term, item.path_term)))
         label = text(item.label) if item.label is not None else ""
         return (item.order is None, item.order or 0.0, label.casefold(), label, path_sort_key(text(item.group)))
-
-    def rank(item: Any) -> Any:
-        if placement is None:
-            return core(item)
-        keys = [placement(f) for f in item.fields] if isinstance(item, FormGroup) else [placement(item)]
-        return (min(keys), core(item))
 
     # the groups that count, and each one's parent
     groups = {f.group for f in primary if f.group is not None}
@@ -2066,15 +2056,15 @@ def _layout(builder: _Builder, shown: list[FormField], placement: Callable[[Form
             group=group,
             label=labels.resource_label(group),
             order=builder.group_order(group),
-            items=tuple(sorted(members, key=rank)),
+            items=tuple(sorted(members, key=core)),
             description=labels.description([group]),
         )
 
     top: list[Any] = [f for f in primary if f.group is None]
     top += [g for g in (build(group) for group in sorted(universe, key=_key) if group not in parents) if g is not None]
-    items = sorted(top, key=rank)
+    items = sorted(top, key=core)
     if secondary:
-        items.append(FormGroup(group=None, label=None, order=None, items=tuple(sorted(secondary, key=rank)), collapsed=True))
+        items.append(FormGroup(group=None, label=None, order=None, items=tuple(sorted(secondary, key=core)), collapsed=True))
     return tuple(items)
 
 

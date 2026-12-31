@@ -171,13 +171,13 @@ def test_a_processor_with_graphs_needs_them_as_keywords():
 
 def test_a_processor_with_object_options_needs_them_as_keywords():
     extra = StarGraph()
-    p = StarShacl(meta_shapes_extra=[extra], specification_graph=StarGraph(), write_graph=StarGraph(), placement=double)
-    for name in ("meta_shapes_extra", "specification_graph", "write_graph", "placement"):
+    p = StarShacl(meta_shapes_extra=[extra], specification_graph=StarGraph(), write_graph=StarGraph())
+    for name in ("meta_shapes_extra", "specification_graph", "write_graph"):
         data = {**StarShacl().to_dict(), name: p.to_dict()[name]}
         with pytest.raises(FormatError, match=f"{name}="):
             StarShacl.from_dict(data)
-    again = StarShacl.from_dict(p.to_dict(), meta_shapes_extra=[extra], specification_graph=p.specification_graph, write_graph=p.write_graph, placement=double)
-    assert again.meta_shapes_extra == (extra,) and again.placement is double
+    again = StarShacl.from_dict(p.to_dict(), meta_shapes_extra=[extra], specification_graph=p.specification_graph, write_graph=p.write_graph)
+    assert again.meta_shapes_extra == (extra,)
 
 
 def test_a_processor_with_a_nested_entailment_object_or_another_loader():

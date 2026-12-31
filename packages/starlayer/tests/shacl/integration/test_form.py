@@ -142,14 +142,18 @@ def test_the_default_order_stands_in_for_a_missing_order():
     assert m.field(EX.e).order == 3.0
 
 
-def test_a_placement_callable_replaces_the_core_rule():
+def test_placement_is_no_option_and_the_order_is_the_core_rule_only():
+    from starlayer.shacl import StarShacl
+
     by_text = lambda f: f.path_term.value  # noqa: E731
-    m = model(GROUPED, GDATA, EX.x, placement=by_text)
-    # a group is placed by its first field in key order: ex:a is first, then ex:b (G2), ex:c (G1), ex:e (G3)
-    assert top(m) == [EX.a, EX.G2, EX.G1, EX.G3]
-    reverse = model(GROUPED, GDATA, EX.x, placement=lambda f: -ord(f.path_term.value[-1]))
-    assert top(reverse) == [EX.G1, EX.G3, EX.G2, EX.a]
-    assert [f.path_term for f in reverse.items[0].fields] == [EX.f, EX.d, EX.c]
+    with pytest.raises(TypeError, match="placement"):
+        model(GROUPED, GDATA, EX.x, placement=by_text)
+    with pytest.raises(TypeError, match="placement"):
+        StarShacl(placement=by_text)
+    with pytest.raises(TypeError, match="placement"):
+        StarShacl().copy(placement=by_text)
+    assert not hasattr(StarShacl(), "placement")
+    assert top(model(GROUPED, GDATA, EX.x)) == [EX.G2, EX.G1, EX.a, EX.G3]  # the Core order, as in the first test above
 
 
 NESTED = """
