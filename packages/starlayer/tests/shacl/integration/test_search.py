@@ -113,8 +113,8 @@ def test_the_slow_constraints_are_not_run_when_the_starting_list_and_the_quick_t
     from starlayer.shacl import _adapter
 
     calls = []
-    real = _adapter.check_value
-    monkeypatch.setattr(_adapter, "check_value", lambda **kw: calls.append(1) or real(**kw))
+    real = _adapter.validate_value
+    monkeypatch.setattr(_adapter, "validate_value", lambda **kw: calls.append(1) or real(**kw))
     form = order_form()
     form.search("ex:customer")
     assert calls == []  # a class and a node kind: nothing left to try
@@ -406,8 +406,8 @@ def test_search_on_a_loaded_node_tries_only_the_pages_asked_for_and_never_offers
     form = build_form(node_shape=EX.PersonShape, shacl_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(200)))
     form.load_data(EX.alice)
     tried = []
-    real = _adapter.check_value
-    monkeypatch.setattr(_adapter, "check_value", lambda **kw: (tried.append(kw["value"]), real(**kw))[1])
+    real = _adapter.validate_value
+    monkeypatch.setattr(_adapter, "validate_value", lambda **kw: (tried.append(kw["value"]), real(**kw))[1])
     first = form.search("ex:friend", limit=10)
     assert EX.p0 not in [v.term for v in first.values] and [v.term for v in first.values][0] == EX.alice or len(first.values) == 10
     assert len(first.values) == 10 and first.more and first.total is None and len(tried) <= 12  # the page and the refused node before it, one past the page

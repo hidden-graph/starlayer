@@ -269,7 +269,7 @@ Cross-cutting:
 3. Decide the 06.01 / 06.04 overlap (a decision, not an edit) and whether `StarLayerSchema` (notes item 7) is still a term to introduce.
 4. Decide how 05.09 should present StarLayer's default scores (the baseline catalog), which most of its examples bypass, and correct the `build_form` docstring that still says `None` means no catalog.
 5. Update the guide numbers cited in library docstrings, the UI vocabulary source and the design docs (for example "05.07.2.1" in `validator.py`), and rebuild the generated docs.
-6. Add `to_json()` to other result objects as each guide needs them (`ValueCheck`, `WidgetTraceCandidate`, ...).
+6. Add `to_json()` to other result objects as each guide needs them (`ValueValidation`, `WidgetTraceCandidate`, ...).
 7. Give the appendices a numbering scheme and a template in STYLE_GUIDE.md, and bring its guide names and counts up to date.
 
 Limits of this review: reviewers read the notebooks and checked names, signatures and links; rendered outputs were verified through the execution run, which does not check that printed output matches the prose, and by the reviewers reading them. The 02.01 cell 22 fault was reproduced; the other findings are the reviewers' readings and were not each re-checked.

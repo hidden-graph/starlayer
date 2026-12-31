@@ -30,7 +30,7 @@ from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.report_results import TargetNodes, TargetShapes
 from starlayer.shacl.results import ValidationReport
 from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
-from starlayer.shacl.value_check import ValueCheck
+from starlayer.shacl.value_validation import ValueValidation
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -374,7 +374,7 @@ def value_form(property_shape: Any, *, shacl_graph: Any) -> str:
 
 
 @documented(see="05.09")
-def check_value(
+def validate_value(
     property_shape: Any,
     focus: Any,
     value: Any,
@@ -386,15 +386,15 @@ def check_value(
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-) -> ValueCheck:
-    """Whether ``value`` would be accepted by ``property_shape`` for ``focus``, as a ``ValueCheck``. A form's ``StarFormDataField.check()`` uses it;
+) -> ValueValidation:
+    """Whether ``value`` would be accepted by ``property_shape`` for ``focus``, as a ``ValueValidation``. A form's ``StarFormDataField.validate()`` uses it;
     any application can validate one value this way without a form.
 
     On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
     against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is read as :func:`candidate_values` reads it, and is not changed. ``value`` is one
     pyoxigraph term (a list is a term the caller built). The property's path must be a predicate or an inverse predicate, else a
     ``ValueError``; so it is for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
-    return _adapter.check_value(
+    return _adapter.validate_value(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
         property_shape=property_shape,
@@ -440,7 +440,7 @@ def build_form(
     ``value_dependence`` (whether the values of a node can change the widget), and no values. ``form.load_data(focus_node)`` reads a node of ``data_graph`` (given here, or to ``load_data``) into ``form.data``: values with their source and editability, the widget of
     each value where they can differ and, with ``report=``, the ``errors``. A join of answers StarLayer already gives, with no
     vocabulary of its own. The data graph may suggest (stored values, candidates) but never decides validity: ``errors`` come only from a
-    ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``StarFormDataField.check(value)`` validates one
+    ``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``StarFormDataField.validate(value)`` validates one
     value on demand once data is loaded.
 
     ``role``: ``"editor"`` or ``"viewer"`` (SHACL UI). ``languages`` is a language tag or an ordered list of them for the labels, descriptions and alerts of the form (label and
@@ -677,7 +677,7 @@ class StarShacl:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.
-    - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` and ``explain_widgets()`` with a node or value, ``candidate_values()``, ``check_value()``), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
+    - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` and ``explain_widgets()`` with a node or value, ``candidate_values()``, ``validate_value()``), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
       ``suggestions``, ``languages``, ``read_only_graphs``,
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates`` and ``write_graph``.
@@ -1197,10 +1197,10 @@ class StarShacl:
         return _adapter.value_form(shacl_graph=self._resolve_shacl_graph(False), property_shape=property_shape)
 
     @documented(group="Build forms and widgets")
-    def check_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueCheck:
+    def validate_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueValidation:
         """Whether ``value`` would be accepted by ``property_shape`` of the bound shapes graph, for ``focus`` in
-        ``data_graph``; see :func:`check_value`. The processor's ``allow_warnings`` / ``allow_infos``, ``subclass_of_in_shapes_graph``, ``entailment``, ``rules`` and imports settings apply."""
-        return _adapter.check_value(
+        ``data_graph``; see :func:`validate_value`. The processor's ``allow_warnings`` / ``allow_infos``, ``subclass_of_in_shapes_graph``, ``entailment``, ``rules`` and imports settings apply."""
+        return _adapter.validate_value(
             data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(False),
             property_shape=property_shape,
@@ -1219,7 +1219,7 @@ class StarShacl:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (optional) for ``load_data`` and ``inferred_graph`` (triples read as
         inferred); see :func:`build_form`. Everything else is the processor's: ``scoring_graph``, ``implemented``, ``suggestions``,
         ``languages``, ``read_only_graphs``, ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``,
-        ``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.check``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
+        ``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.validate``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
         computed here, once, and read as ``inferred_graph`` is (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed
         imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
         o = self._options

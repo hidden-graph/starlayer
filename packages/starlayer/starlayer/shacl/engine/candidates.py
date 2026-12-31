@@ -17,7 +17,7 @@ The constraints that name the values are the listing ones; every other constrain
 
 The data graph supplies suggestions only: the instances of a class it holds are offered, and ``closed`` comes from the shape alone
 (``sh:in``, ``sh:hasValue``), never from what the data happens to contain. Whether a value is valid is the verdict of the shapes
-(``checked``, ``check_value``), so a value the data does not back is still reported, as validation reports it: building shapes
+(``checked``, ``validate_value``), so a value the data does not back is still reported, as validation reports it: building shapes
 means checking that invalid data fails them.
 """
 

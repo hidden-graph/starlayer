@@ -689,7 +689,7 @@ def value_form(*, shacl_graph: Any, property_shape: Any) -> str:
     return engine_value_form.value_form(shapes, property_shape)
 
 
-def check_value(
+def validate_value(
     *,
     data_graph: Any,
     shacl_graph: Any,
@@ -704,16 +704,16 @@ def check_value(
     follow_imports: bool | None = None,
     as_given: bool = False,
 ) -> Any:
-    """``check_value()`` on the engine: a ``ValueCheck``. ``as_given`` is as for :func:`candidate_values`."""
-    from starlayer.shacl.engine import value_check
+    """``validate_value()`` on the engine: a ``ValueValidation``. ``as_given`` is as for :func:`candidate_values`."""
+    from starlayer.shacl.engine import value_validation
     from starlayer.shacl.engine.entailment import read_data
     from starlayer.shacl.report_results import report_results
-    from starlayer.shacl.value_check import ValueCheck
+    from starlayer.shacl.value_validation import ValueValidation
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
     if not as_given:
         data, shapes = read_data(data, shapes, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
-    conforming, report = value_check.check_value(
+    conforming, report = value_validation.validate_value(
         data,
         shapes,
         property_shape,
@@ -722,7 +722,7 @@ def check_value(
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         conformance_disallows=conformance_disallows,
     )
-    return ValueCheck(conforms=conforming, results=report_results(report))
+    return ValueValidation(conforms=conforming, results=report_results(report))
 
 
 def build_form(**options: Any) -> Any:

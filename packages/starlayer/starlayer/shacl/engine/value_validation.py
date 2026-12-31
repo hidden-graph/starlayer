@@ -1,4 +1,4 @@
-"""``check_value``: would a value be accepted for one field of one node, by the property shape alone.
+"""``validate_value``: would a value be accepted for one field of one node, by the property shape alone.
 
 The mechanism is the one of ``candidate_values()`` with a ``focus``: on a scratch copy of the data the value replaces the field's current
 values for the focus node, and the focus node is validated against the property shape only (its other shapes, targets and the
@@ -26,7 +26,7 @@ from starlayer.shacl.engine.terms import (
 from starlayer.shacl.engine.text import result_messages
 
 
-def check_value(
+def validate_value(
     data_graph: Any,
     shacl_graph: Any,
     property_shape: Any,

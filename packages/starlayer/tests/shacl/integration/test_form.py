@@ -14,7 +14,7 @@ from starlayer.shacl import (
     StarShacl,
     WidgetField,
     build_form,
-    check_value,
+    validate_value,
     select_widgets,
     validate,
     value_form,
@@ -449,12 +449,12 @@ def test_field_check_equals_check_value_and_needs_a_node():
     form = build_form(node_shape=EX.PersonShape, shacl_graph=shapes, data_graph=data)
     field = form.load_data(EX.alice).field(EX.age)
     for value in (literal(31), literal("old")):
-        expected = check_value(EX.Age, EX.alice, value, shacl_graph=shapes, data_graph=data)
-        got = field.check(value)
+        expected = validate_value(EX.Age, EX.alice, value, shacl_graph=shapes, data_graph=data)
+        got = field.validate(value)
         assert got.conforms == expected.conforms and [r.identity() for r in got.results] == [r.identity() for r in expected.results]
-    assert not field.check(literal("old")).conforms
+    assert not field.validate(literal("old")).conforms
     with pytest.raises(ValueError, match="no focus node"):
-        form.field(EX.age).check(literal(31))
+        form.field(EX.age).validate(literal(31))
 
 
 def test_value_form_and_members_of_a_list_field():

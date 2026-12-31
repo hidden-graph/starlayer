@@ -1,4 +1,4 @@
-"""``candidate_values``, ``check_value`` and ``explain_widgets`` read the data graph as ``validate()`` does: through the entailment view and with the
+"""``candidate_values``, ``validate_value`` and ``explain_widgets`` read the data graph as ``validate()`` does: through the entailment view and with the
 ``rules`` setting, as a module function (keywords) and as a ``StarShacl`` method (the processor's settings). The call that names neither takes the old path."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from starlayer.shacl import (
     StarShacl,
     build_form,
     candidate_values,
-    check_value,
+    validate_value,
     explain_widgets,
     select_widgets,
     target_nodes,
@@ -51,7 +51,7 @@ def _function_reads(kind: str, shapes, data, **settings) -> bool:
     prop, other = (EX.FriendP, EX.bob) if kind == "rules" else (EX.PetP, EX.rex)
     shacl_graph = shapes
     got = candidate_values(prop, shacl_graph=shacl_graph, data_graph=data, **settings)
-    checked = check_value(prop, EX.alice if kind == "rules" else EX.owner, other, shacl_graph=shacl_graph, data_graph=data, **settings).conforms
+    checked = validate_value(prop, EX.alice if kind == "rules" else EX.owner, other, shacl_graph=shacl_graph, data_graph=data, **settings).conforms
     traced = explain_widgets(
         node_shape=EX.Form, property_shape=prop, shacl_graph=shacl_graph, scoring_graph=shacl_graph, role="editor", value_node=other, data_graph=data,
         widget=SHUI.RichTextEditor, **settings,
@@ -63,7 +63,7 @@ def _function_reads(kind: str, shapes, data, **settings) -> bool:
 def _method_reads(kind: str, p: StarShacl, data) -> bool:
     prop, other = (EX.FriendP, EX.bob) if kind == "rules" else (EX.PetP, EX.rex)
     got = p.candidate_values(prop, data_graph=data)
-    checked = p.check_value(prop, EX.alice if kind == "rules" else EX.owner, other, data_graph=data).conforms
+    checked = p.validate_value(prop, EX.alice if kind == "rules" else EX.owner, other, data_graph=data).conforms
     traced = p.explain_widgets(node_shape=EX.Form, property_shape=prop, role="editor", value_node=other, data_graph=data, widget=SHUI.RichTextEditor)
     assert (other in got.values) is checked is _explains(traced)
     return checked
@@ -98,7 +98,7 @@ def test_a_checked_candidate_is_tried_on_the_entailed_node_and_nothing_is_writte
     before = set(data.triples((None, None, None)))
     got = candidate_values(EX.PetP, shacl_graph=shapes, data_graph=data, focus=EX.owner, entailment=ENTAILMENT.RDFS)
     assert got.checked and EX.rex in got.values
-    check_value(EX.PetP, EX.owner, EX.rex, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)
+    validate_value(EX.PetP, EX.owner, EX.rex, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)
     assert set(data.triples((None, None, None))) == before
 
 
@@ -107,10 +107,10 @@ def test_a_form_search_and_check_read_what_build_form_inferred():
     form = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS, suggestions=True)
     form.load_data(EX.owner)
     assert [v.term for v in form.search(EX.pet).values] == [EX.rex]  # rex is an Animal only by entailment
-    assert form.data.field(EX.pet).check(EX.rex).conforms
+    assert form.data.field(EX.pet).validate(EX.rex).conforms
     plain = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data, suggestions=True)
     plain.load_data(EX.owner)
-    assert plain.search(EX.pet).values == () and not plain.data.field(EX.pet).check(EX.rex).conforms
+    assert plain.search(EX.pet).values == () and not plain.data.field(EX.pet).validate(EX.rex).conforms
 
 
 def test_a_form_search_reads_what_the_rules_inferred():
@@ -125,7 +125,7 @@ def test_a_form_search_reads_what_the_rules_inferred():
 
 def test_the_siblings_and_the_three_functions_have_the_same_settings():
     settings = {"entailment", "rules", "imports_loader", "follow_imports"}
-    for function in (candidate_values, check_value, explain_widgets, select_widgets, target_nodes):
+    for function in (candidate_values, validate_value, explain_widgets, select_widgets, target_nodes):
         assert settings <= set(inspect.signature(function).parameters), function.__name__
-    for method in ("candidate_values", "check_value", "explain_widgets", "select_widgets", "target_nodes"):
+    for method in ("candidate_values", "validate_value", "explain_widgets", "select_widgets", "target_nodes"):
         assert not settings & set(inspect.signature(getattr(StarShacl, method)).parameters), method  # a method takes none: the processor's

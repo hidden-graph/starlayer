@@ -163,7 +163,7 @@ def _key(result: Any) -> tuple:
 
 def read_data(form: Any) -> Any:
     """The data the check reads as it is: the stored data with the form's inferred triples laid over it (an overlay, not a copy), so the check agrees with what ``load_data``,
-    ``search`` and ``StarFormDataField.check`` accept; the stored data alone when the form has no inferred triples."""
+    ``search`` and ``StarFormDataField.validate`` accept; the stored data alone when the form has no inferred triples."""
     from starlayer.shacl.engine.rules import InferredView
 
     setup = form._setup

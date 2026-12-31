@@ -62,14 +62,14 @@ def test_group_two_helpers_take_their_graphs_as_keywords():
     shapes, ps = shapes_with_property()
     data = g(DATA)
     assert sh.candidate_values(ps, shacl_graph=shapes, data_graph=data) is not None
-    assert sh.check_value(ps, A, ox.Literal("1", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")), shacl_graph=shapes, data_graph=data) is not None
+    assert sh.validate_value(ps, A, ox.Literal("1", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")), shacl_graph=shapes, data_graph=data) is not None
     assert sh.node_label(A, shacl_graph=shapes, data_graph=data) is not None
     assert A in sh.node_labels([A], shacl_graph=shapes, data_graph=data)
     assert isinstance(sh.path_values(A, ox.NamedNode("http://e/p"), data_graph=data), frozenset)
     assert sh.evaluate_expression(ox.Literal("1"), A, shacl_graph=shapes, data_graph=data) is not None
     for call, name in [
         (lambda: sh.candidate_values(shapes, ps, data), "candidate_values"),
-        (lambda: sh.check_value(shapes, ps, A, ox.Literal("1"), data), "check_value"),
+        (lambda: sh.validate_value(shapes, ps, A, ox.Literal("1"), data), "validate_value"),
         (lambda: sh.node_label(shapes, A, data), "node_label"),
         (lambda: sh.node_labels(shapes, [A], data), "node_labels"),
         (lambda: sh.path_values(data, A, ox.NamedNode("http://e/p")), "path_values"),
@@ -114,7 +114,7 @@ def _calls_with(name):
         "target_nodes": lambda: sh.target_nodes(data_graph=data, shape=ox.NamedNode("http://e/S"), **{name: shapes}),
         "target_shapes": lambda: sh.target_shapes(data_graph=data, node=A, **{name: shapes}),
         "candidate_values": lambda: sh.candidate_values(ps, data_graph=data, **{name: shapes}),
-        "check_value": lambda: sh.check_value(ps, A, ox.Literal("1"), data_graph=data, **{name: shapes}),
+        "validate_value": lambda: sh.validate_value(ps, A, ox.Literal("1"), data_graph=data, **{name: shapes}),
         "build_form": lambda: sh.build_form(node_shape=ox.NamedNode("http://e/S"), **{name: shapes}),
         "evaluate_expression": lambda: sh.evaluate_expression(ox.Literal("1"), A, data_graph=data, **{name: shapes}),
         "node_label": lambda: sh.node_label(A, data_graph=data, **{name: shapes}),

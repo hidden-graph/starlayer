@@ -90,8 +90,8 @@ def test_the_collection_pickles_and_compares_as_a_tuple():
 
 
 def test_a_value_check_holds_its_results_as_the_type():
-    from starlayer.shacl import check_value
+    from starlayer.shacl import validate_value
 
     shapes = StarGraph().parse(data=P + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:PS . ex:PS sh:path ex:p ; sh:datatype <http://www.w3.org/2001/XMLSchema#integer> .", format="turtle")
-    got = check_value(ox.NamedNode("http://e/PS"), A, ox.Literal("x"), shacl_graph=shapes, data_graph=StarGraph().parse(data=P + "ex:a a ex:C .", format="turtle"))
+    got = validate_value(ox.NamedNode("http://e/PS"), A, ox.Literal("x"), shacl_graph=shapes, data_graph=StarGraph().parse(data=P + "ex:a a ex:C .", format="turtle"))
     assert isinstance(got.results, ValidationResults) and not hasattr(got, "to_table") and got.results.to_table().count("\n") >= 2

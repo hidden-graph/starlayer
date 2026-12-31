@@ -77,7 +77,7 @@ from starlayer.shacl.validator import (
     apply_shacl_rules,
     build_form,
     candidate_values,
-    check_value,
+    validate_value,
     evaluate,
     target_nodes,
     target_shapes,
@@ -85,7 +85,7 @@ from starlayer.shacl.validator import (
     validate_each,
     value_form,
 )
-from starlayer.shacl.value_check import ValueCheck
+from starlayer.shacl.value_validation import ValueValidation
 
 
 def __getattr__(name: str):
@@ -144,8 +144,8 @@ __all__ = [
     "candidate_values",
     "Candidates",
     "value_form",
-    "check_value",
-    "ValueCheck",
+    "validate_value",
+    "ValueValidation",
     "build_form",
     "SaveResult",
     "SearchResult",

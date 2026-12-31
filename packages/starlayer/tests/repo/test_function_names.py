@@ -685,13 +685,13 @@ def test_clear_cache_is_the_one_name_for_dropping_what_an_object_kept():
 
 
 def test_validation_results_write_themselves_and_the_report_does_not():
-    """Maintainer decision 2026-12-30: ``to_table`` / ``to_csv`` are on ``ValidationResults``, not on ``ValidationReport`` or ``ValueCheck``."""
+    """Maintainer decision 2026-12-30: ``to_table`` / ``to_csv`` are on ``ValidationResults``, not on ``ValidationReport`` or ``ValueValidation``."""
     from starlayer.shacl import ValidationReport, ValidationResults
-    from starlayer.shacl.value_check import ValueCheck
+    from starlayer.shacl.value_validation import ValueValidation
 
     for name in ("to_table", "to_csv", "to_dict", "to_json"):
         assert callable(getattr(ValidationResults, name))
-    for cls in (ValidationReport, ValueCheck):
+    for cls in (ValidationReport, ValueValidation):
         assert not hasattr(cls, "to_table") and not hasattr(cls, "to_csv"), cls
     assert callable(ValidationReport.to_dict) and callable(ValidationReport.to_json)
 

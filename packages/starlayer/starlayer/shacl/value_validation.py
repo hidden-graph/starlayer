@@ -1,4 +1,4 @@
-"""``ValueCheck``: the answer of ``check_value()``, whether one value is accepted by a property shape for a node."""
+"""``ValueValidation``: the answer of ``validate_value()``, whether one value is accepted by a property shape for a node."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from starlayer.shacl.report_results import (
 
 @has_help
 @dataclass(frozen=True)
-class ValueCheck:
-    """What ``check_value()`` found for one value of one property shape.
+class ValueValidation:
+    """What ``validate_value()`` found for one value of one property shape.
 
     ``conforms`` is the validation's own rule (the severity floor included). ``results`` are the top-level results of validating the
     focus node against the property shape given, as a ``ValidationResults`` of ``ReportResult``, most severe first (``check.results.to_table()`` writes them).

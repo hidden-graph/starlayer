@@ -11,10 +11,10 @@ from starlayer.shacl import (
     ReportResult,
     StarForm,
     StarFormData,
-    ValueCheck,
+    ValueValidation,
     build_form,
     candidate_values,
-    check_value,
+    validate_value,
     diff_reports,
     evaluate_expression,
     infer_shacl_types,
@@ -93,8 +93,8 @@ def test_candidate_values_is_public_and_returns_candidates():
 def test_value_form_and_check_value_are_public():
     shapes = graph("ex:P sh:path ex:p ; sh:class ex:Animal ; sh:minListLength 1 .")
     assert value_form(EX.P, shacl_graph=shapes) == "list"
-    found = check_value(EX.P, EX.a, EX.b, shacl_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
-    assert isinstance(found, ValueCheck) and found.conforms and found.results == ()
+    found = validate_value(EX.P, EX.a, EX.b, shacl_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
+    assert isinstance(found, ValueValidation) and found.conforms and found.results == ()
 
 
 def test_build_form_is_public_and_returns_a_star_form_that_loads_data():

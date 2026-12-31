@@ -4,7 +4,7 @@ A form editor asks for the fields of a node shape: in what order and sections, w
 each value comes from. ``build_form`` answers for the node shape alone (the template, which an application can draw for a new node), and
 ``StarForm.load_data(focus_node)`` answers for a node of the data graph. The answer is assembled from the property shapes' own
 ``sh:name``, ``sh:description``, ``sh:order``, ``sh:group`` and ``sh:defaultValue`` (SHACL Core), ``select_widgets`` and
-``shui:suggestedValues`` (SHACL UI), ``value_form``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``check_value`` and a
+``shui:suggestedValues`` (SHACL UI), ``value_form``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``validate_value`` and a
 report the caller passes. No vocabulary of its own is read except StarLayer's ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` / ``stsh:secondary``
 of the ``shacl_shacl_ui`` form shapes.
 
@@ -13,7 +13,7 @@ Rules that hold throughout:
 - **The node shape defines the form** (decided 2026-12-04): its own ``sh:property`` values are the fields, as for ``select_widgets``. Which
   node shape to use is the application's choice; no shape is found from the node.
 - **The data graph may suggest, never decide.** Stored values and candidates come from the data; whether something is valid comes only
-  from a report the caller passes in. The form never validates; ``FormField.check()`` validates one value when asked.
+  from a report the caller passes in. The form never validates; ``FormField.validate()`` validates one value when asked.
 - **Property shapes of one node shape with one path are one field** (equal paths by their canonical text, so equal paths merge whatever
   their blank nodes are), with every contributing property shape kept in ``property_shapes`` (none is a witness for the others). Where one
   value is needed (name, description, order, group, suggested values, the shape ``value_form`` and ``candidates`` read) the first
@@ -71,7 +71,7 @@ from starlayer.shacl.ui.widget_selection import (
     WidgetField,
     select_widgets,
 )
-from starlayer.shacl.value_check import ValueCheck
+from starlayer.shacl.value_validation import ValueValidation
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -204,8 +204,8 @@ class FormField(WidgetField):
     multi_widget: Any | None = None
     _context: Any = field(default=None, repr=False, compare=False)
 
-    def check(self, value: Any) -> ValueCheck:
-        """Whether ``value`` would be accepted for this field of the node: ``check_value()`` on the first contributing property shape,
+    def validate(self, value: Any) -> ValueValidation:
+        """Whether ``value`` would be accepted for this field of the node: ``validate_value()`` on the first contributing property shape,
         on demand (nothing is computed up front). A ``ValueError`` for a field with no property shape (one made by hand), and a
         form with no focus node (``load_data`` first)."""
         context: _CheckContext | None = self._context
@@ -215,7 +215,7 @@ class FormField(WidgetField):
             raise ValueError("this form has no focus node: call load_data(focus_node) first, a value is checked for a node")
         from starlayer.shacl import _adapter
 
-        return _adapter.check_value(
+        return _adapter.validate_value(
             data_graph=context.data,
             shacl_graph=context.shapes,
             property_shape=self.property_shapes[0],
@@ -775,7 +775,7 @@ class _Builder:
         return found
 
     def passes(self, props: list[Any], value: Any) -> bool:
-        """Whether ``value`` would be accepted for the field by the value constraints of each of its property shapes (``check_value``, with a count such as ``sh:minCount 2`` not held
+        """Whether ``value`` would be accepted for the field by the value constraints of each of its property shapes (``validate_value``, with a count such as ``sh:minCount 2`` not held
         against one value). True when that cannot be told: no data graph was given (a ``sh:class`` needs the types of the value), or the path is not a predicate or an inverse predicate."""
         if not self.have_data:
             return True
@@ -786,7 +786,7 @@ class _Builder:
             if _simple_predicate(self.plan.shape(prop).path) is None:
                 continue
             try:
-                outcome = _adapter.check_value(
+                outcome = _adapter.validate_value(
                     data_graph=self.check_context.data,
                     shacl_graph=self.shapes,
                     property_shape=prop,
@@ -1133,7 +1133,7 @@ class StarFormDataField:
     ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (always False: a field that is not for the node is left out of the data; the key is there for the format of guide 05.07.1.4) and ``read_only`` (``shui:readOnly`` of the field's shapes or group, settled for this node). Everything that does not depend
     on the node (name, description, order, group, counts, alerts, the default widget) stays in the template. ``widget_for(value)`` is the widget of one value
     (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
-    :meth:`FormField.check` says. ``candidates`` (with ``suggestions=True``) have each been tried on the node, so none of them would produce a validation result (``Candidates.checked``; a value that replaces
+    :meth:`FormField.validate` says. ``candidates`` (with ``suggestions=True``) have each been tried on the node, so none of them would produce a validation result (``Candidates.checked``; a value that replaces
     the one already stored at ``sh:maxCount`` is valid and stays); a field whose path is not a predicate or an inverse predicate cannot be tried and is unchecked."""
 
     path: str
@@ -1275,11 +1275,11 @@ class StarFormDataField:
         return self._field.widget_for(value)
 
     @documented(group="Read")
-    def check(self, value: Any) -> ValueCheck:
-        """Whether ``value`` would be accepted for this field of the node (``FormField.check``)."""
+    def validate(self, value: Any) -> ValueValidation:
+        """Whether ``value`` would be accepted for this field of the node (``FormField.validate``)."""
         if self._field is None:
             raise ValueError("this field is hidden for the node, so there is nothing to check a value against")
-        return self._field.check(value)
+        return self._field.validate(value)
 
 
 @has_help

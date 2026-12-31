@@ -8,7 +8,7 @@ from starlayer.shacl import (
     StarShacl,
     build_form,
     candidate_values,
-    check_value,
+    validate_value,
     close_shape,
     explain_widgets,
     extract_shapes_graph,
@@ -115,10 +115,10 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
     processor = StarShacl(source=shapes)
     assert processor.value_form(EX.Tags) == value_form(EX.Tags, shacl_graph=shapes) == "list"
     assert processor.value_form(EX.Pet) == value_form(EX.Pet, shacl_graph=shapes) == "single"
-    expected = check_value(EX.Pet, EX.Ann, EX.Fern, shacl_graph=shapes, data_graph=data)
+    expected = validate_value(EX.Pet, EX.Ann, EX.Fern, shacl_graph=shapes, data_graph=data)
     assert not expected.conforms
-    assert [r.identity() for r in processor.check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=data).results] == [r.identity() for r in expected.results]
-    assert StarShacl(source=shapes).check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=other).conforms
+    assert [r.identity() for r in processor.validate_value(EX.Pet, EX.Ann, EX.Fern, data_graph=data).results] == [r.identity() for r in expected.results]
+    assert StarShacl(source=shapes).validate_value(EX.Pet, EX.Ann, EX.Fern, data_graph=other).conforms
 
 
 def test_build_form_method_matches_the_function_and_takes_a_data_graph_for_the_call():

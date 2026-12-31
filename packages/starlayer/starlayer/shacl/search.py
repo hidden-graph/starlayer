@@ -7,7 +7,7 @@ that a list too long to be useful costs little:
    literal of the data graph; blank nodes are never offered), the tests that read only the node (``sh:datatype``, ``sh:nodeKind``) and the search text,
    which keeps the nodes whose label contains it. The result is then counted: more than ``max_candidates`` is ``too_many``, with no values and no more work.
 2. **The slow group,** only for a list that fits: every other constraint of the field's property shapes (``sh:node``, ``sh:pattern``, ``sh:sparql``, ...), tried
-   with ``check_value`` on each node. It is skipped when the shapes have no such constraint.
+   with ``validate_value`` on each node. It is skipped when the shapes have no such constraint.
 
 With a node loaded the slow group runs a page at a time: the list is tried on the node in order only as far as the pages asked for reach, a value the node would refuse
 never being offered, and ``total`` is None until every node has been tried. With no node the list is checked on the value alone, whole, and is not tried on any node. The result is ordered by label (case-insensitive, then exactly), then by the node, so a page always starts where the last one ended. The checked list is kept for a
@@ -303,7 +303,7 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
                 if _simple_predicate(plan.shape(prop).path) is None:
                     continue
                 try:
-                    outcome = _adapter.check_value(
+                    outcome = _adapter.validate_value(
                         data_graph=data, shacl_graph=shapes, property_shape=prop, focus=scratch, value=term,
                         subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, conformance_disallows=setup.floor,
                         as_given=True,
