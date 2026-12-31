@@ -8,7 +8,7 @@ import time
 import pyoxigraph as ox
 import pytest
 from starlayer.graph import StarGraph as Graph
-from starlayer.shacl import MetaScope, ShapeError, meta_scope, meta_validate
+from starlayer.shacl import MetaReport, MetaScope, ShapeError, meta_validate
 from starlayer.shacl.engine.terms import SH, to_engine
 
 SHNS = str(SH)
@@ -78,32 +78,26 @@ DEFECT = "ex:Dup a sh:NodeShape ; sh:targetClass ex:Dup ; sh:property [ sh:path 
 def test_the_signatures_have_add_remove_full_and_meta_shapes_extra_only():
     g = generated(3)
     assert meta_validate(shacl_graph=g).conforms and meta_validate(shacl_graph=g, add=(), remove=(), full=False, meta_shapes_extra=()).conforms
-    meta_scope(shacl_graph=g, add=(), remove=(), full=False)
     for keyword in ({"nodes": [iri("S1")]}, {"with_dependents": False}, {"allow_warnings": True}):
         with pytest.raises(TypeError):
             meta_validate(shacl_graph=g, **keyword)
-    for keyword in ({"nodes": [iri("S1")]}, {"with_dependents": False}):
-        with pytest.raises(TypeError):
-            meta_scope(shacl_graph=g, **keyword)
 
 
-def test_meta_scope_and_the_scope_of_an_error_stay_public():
+def test_the_scope_of_a_report_and_of_an_error_are_public():
     g = generated(10, DEFECT)
     assert dataclasses.is_dataclass(MetaScope) and {"full", "nodes", "reasons"} <= {f.name for f in dataclasses.fields(MetaScope)}
     name = [(iri("S3"), to_engine(SH.name), lit("three"))]
-    narrow = meta_scope(shacl_graph=g, add=name)
+    ok_graph = generated(10)
+    report = meta_validate(shacl_graph=ok_graph, add=name)
+    assert isinstance(report, MetaReport) and report.conforms
+    narrow = report.scope
     assert isinstance(narrow, MetaScope) and not narrow.full and iri("S3") in narrow.nodes
-    forced = meta_scope(shacl_graph=g, add=name, full=True)
+    forced = refused(g, add=name, full=True).scope
     assert forced.full and forced.nodes == () and forced.reasons == ("full check: requested",)
-    assert meta_scope(shacl_graph=g).full and meta_scope(shacl_graph=g, full=True).full
-    assert meta_scope(shacl_graph=g, add=name) == meta_scope(shacl_graph=g, add=name)
-    # a valid narrow edit returns only the report; meta_scope is how a caller learns what it covered
-    ok = meta_validate(shacl_graph=generated(10), add=name)
-    assert ok.conforms is True
-    error = refused(g, add=name, full=True)
-    assert error.scope == forced
-    assert refused(g, add=[(iri("S3"), to_engine(SH.pattern), lit("[unclosed"))]).scope == meta_scope(
-        shacl_graph=g, add=[(iri("S3"), to_engine(SH.pattern), lit("[unclosed"))])
+    assert meta_validate(shacl_graph=ok_graph).scope.full and meta_validate(shacl_graph=ok_graph, full=True).scope.full
+    assert meta_validate(shacl_graph=ok_graph, add=name).scope == narrow
+    # a valid edit returns the report with the scope; a refused one carries the same scope on its error
+    assert refused(g, add=name, full=True).scope == forced
 
 
 def test_a_failing_check_carries_the_report_the_problems_and_the_scope():

@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
+    from starlayer.shacl.meta_shapes import MetaReport
     from starlayer.sparql.check import Check
 
 
@@ -1455,7 +1456,7 @@ class StarShacl:
         return _adapter.extract_shapes_graph(self.source, shapes_graph_iri, include_referenced=include_referenced)
 
     @documented(group="Check and describe shapes", see="05.04")
-    def meta_validate(self, *, add: Iterable[Any] = (), remove: Iterable[Any] = (), full: bool = False) -> ValidationReport:
+    def meta_validate(self, *, add: Iterable[Any] = (), remove: Iterable[Any] = (), full: bool = False) -> MetaReport:
         """Checks the bound shapes graph against SHACL's own shapes, or a proposed edit to it (``add``, ``remove``, ``full``) before it is made; see
         :func:`meta_validate`. The processor's ``meta_shapes_extra``, ``imports_loader`` and ``follow_imports`` are used. Raises ``ShapeError`` kind ``"meta"``
         when the shapes do not conform."""
@@ -1463,13 +1464,6 @@ class StarShacl:
 
         return _meta_validate(shacl_graph=self.source, add=add, remove=remove, full=full, meta_shapes_extra=self.meta_shapes_extra or (),
                               imports_loader=self._imports_loader, follow_imports=self._follow_imports)
-
-    @documented(group="Check and describe shapes", see="05.04")
-    def meta_scope(self, *, add: Iterable[Any] = (), remove: Iterable[Any] = (), full: bool = False) -> Any:
-        """What :meth:`meta_validate` with the same arguments covers and why; see :func:`meta_scope`."""
-        from starlayer.shacl.meta_shapes import meta_scope as _meta_scope
-
-        return _meta_scope(shacl_graph=self.source, add=add, remove=remove, full=full)
 
     @documented(group="Check and describe shapes", see="05.12")
     def infer_shacl_types(self) -> Any:

@@ -26,7 +26,7 @@ from starlayer.shacl.form import (
     node_label,
     node_labels,
 )
-from starlayer.shacl.meta_shapes import MetaScope, meta_scope, meta_validate
+from starlayer.shacl.meta_shapes import MetaReport, MetaScope, meta_validate
 from starlayer.shacl.node_expression_api import (
     evaluate_expression,
     node_expression_functions,
@@ -109,7 +109,7 @@ def __getattr__(name: str):
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
 # Profiling (SHACL 1.2 Profiling): declared_conformance_profile and the CONFORMANCE namespace (the conformance claims of a validation come from the processor: `provenance=True`, `specification_graph=`); `profiling` is still importable as a
-# submodule. Checking shapes: meta_validate, meta_scope.
+# submodule. Checking shapes: meta_validate (its MetaReport has the scope).
 #
 # Still reached only through a submodule: `engine` (evaluate_component() and friends, deprecated); `starontology.get_raw_url(name)`.
 
@@ -125,7 +125,7 @@ __all__ = [
     "extract_shapes_graph",
     "derive_shape",
     "meta_validate",
-    "meta_scope",
+    "MetaReport",
     "MetaScope",
     "declared_conformance_profile",
     "CONFORMANCE",

@@ -21,6 +21,7 @@ from starlayer.help import documented
 
 import re
 from collections import OrderedDict
+from dataclasses import dataclass, field
 from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING, Any
 
@@ -28,6 +29,7 @@ import pyoxigraph as ox
 
 from starlayer.shacl.engine.graphs import new_graph
 from starlayer.shacl.engine.meta_scope import MetaScope
+from starlayer.shacl.results import ValidationReport
 from starlayer.shacl.engine.terms import (
     RDF,
     SH,
@@ -199,6 +201,26 @@ def load_meta_shapes_graph(meta_shapes_extra: Iterable[Any] = ()) -> Any:
 
 
 
+@dataclass(frozen=True, init=False)
+class MetaReport(ValidationReport):
+    """The ``ValidationReport`` of a ``meta_validate()`` that passed, with ``scope``: the ``MetaScope`` of the check (``full``, the focus ``nodes`` it ran on and the ``reasons``),
+    the same object a ``ShapeError`` of kind ``"meta"`` carries as its ``scope``."""
+
+    scope: Any = field(default=None, compare=False)
+
+    def __init__(self, conforms: bool, report_graph: Any, report_text: Any, diagnostics: Any = None, *, scope: Any = None) -> None:
+        super().__init__(conforms, report_graph, report_text, diagnostics)
+        object.__setattr__(self, "scope", scope)
+
+    def __reduce__(self) -> Any:
+        base = super().__reduce__()
+        return (_blank_meta_report, base[1], {**base[2], "scope": self.scope})
+
+
+def _blank_meta_report() -> MetaReport:
+    return object.__new__(MetaReport)
+
+
 @documented(see="05.04")
 def meta_validate(
     *,
@@ -228,30 +250,14 @@ def meta_validate(
     for a large graph: the nodes the edit touches, their inline blank nodes and the shapes that refer to them, or the whole graph when
     the edit can change what other nodes mean (prefix declarations, components, rule templates, the type of an existing node).
     ``full=True`` overrides that choice and checks the whole graph as it would be after the edit; a narrow check is for use between
-    edits, and the full check is the one to run before the shapes are saved or published. ``meta_scope`` says what an edit covers."""
+    edits, and the full check is the one to run before the shapes are saved or published. The report's ``scope`` (a ``MetaScope``) says what the check covered
+    and why: ``full``, the focus ``nodes`` and the ``reasons``; the ``scope`` of a ``ShapeError`` of kind ``"meta"`` says the same for a failed check."""
     from starlayer.shacl.engine.meta import meta_validate as engine_meta_validate
-    from starlayer.shacl.results import ValidationReport
 
     result = engine_meta_validate(shacl_graph, extra=meta_shapes_extra, add=add, remove=remove, full=full,
                                 imports_loader=imports_loader, follow_imports=follow_imports)
     result.raise_if_invalid()
-    return ValidationReport(True, lambda: result.report_graph, result.report_text, diagnostics=lambda: result.diagnostics)
-
-
-@documented(see="05.04")
-def meta_scope(
-    *,
-    shacl_graph: Any,
-    add: Iterable[Any] = (),
-    remove: Iterable[Any] = (),
-    full: bool = False,
-) -> MetaScope:
-    """What ``meta_validate`` with the same arguments covers and why, as a ``MetaScope``: ``full`` (the edit is one that other nodes
-    inherit from, ``full=True`` was passed, or no edit was given), the focus ``nodes`` and ``reasons``. It does not validate or copy
-    anything (a few milliseconds on thousands of shapes), so an editor can show it next to a valid result, which has no error to carry it."""
-    from starlayer.shacl.engine.meta import meta_scope as engine_meta_scope
-
-    return engine_meta_scope(shacl_graph, add=add, remove=remove, full=full)
+    return MetaReport(True, lambda: result.report_graph, result.report_text, diagnostics=lambda: result.diagnostics, scope=result.scope)
 
 
 def _collect_query_prefixes(shacl_graph: Any, query_node: Any) -> dict[str, str]:

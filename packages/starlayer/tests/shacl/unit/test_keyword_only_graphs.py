@@ -123,7 +123,6 @@ def _calls_with(name):
         "select_widgets": lambda: sh.select_widgets(node_shape=ox.NamedNode("http://e/S"), role="editor", **{name: shapes}),
         "explain_widgets": lambda: sh.explain_widgets(property_shape=ps, role="editor", **{name: shapes}),
         "meta_validate": lambda: sh.meta_validate(**{name: shapes}),
-        "meta_scope": lambda: sh.meta_scope(**{name: shapes}),
         "infer_shacl_types": lambda: sh.infer_shacl_types(**{name: shapes}),
         "close_shape": lambda: sh.close_shape(ox.NamedNode("http://e/S"), **{name: shapes}),
         "extract_shapes_graph": lambda: sh.extract_shapes_graph(ox.NamedNode("http://e/M"), **{name: shapes}),
@@ -157,7 +156,6 @@ def test_the_functions_that_took_the_shapes_graph_by_position_refuse_it():
         (lambda: sh.referenced_shapes(shapes, [s]), "referenced_shapes"),
         (lambda: sh.rule_dependencies(shapes, [s]), "rule_dependencies"),
         (lambda: sh.meta_validate(shapes), "meta_validate"),
-        (lambda: sh.meta_scope(shapes), "meta_scope"),
         (lambda: sh.infer_shacl_types(shapes), "infer_shacl_types"),
     ]:
         with pytest.raises(TypeError, match=name):

@@ -28,7 +28,7 @@ def test_shape_reading_methods_match_the_functions():
 def test_meta_methods_match_the_functions():
     graph, sh = processor()
     assert sh.meta_validate().conforms is shacl.meta_validate(shacl_graph=graph).conforms is True
-    assert sh.meta_scope().full == shacl.meta_scope(shacl_graph=graph).full
+    assert sh.meta_validate().scope == shacl.meta_validate(shacl_graph=graph).scope
 
 
 def test_label_and_expression_methods_match_the_functions():

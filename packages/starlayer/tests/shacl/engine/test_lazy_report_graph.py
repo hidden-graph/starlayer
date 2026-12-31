@@ -167,10 +167,10 @@ def test_the_error_for_a_shapes_graph_that_does_not_conform_carries_its_report_g
 
 
 def test_the_scoped_meta_check_is_lazy_too(writes) -> None:
-    from starlayer.shacl import meta_scope, meta_validate
+    from starlayer.shacl import meta_validate
     from starlayer.shacl.engine.terms import boolean
 
     shapes = graph(OK_SHAPES)
     added = [(ox.NamedNode("http://example.org/S"), SH.deactivated, boolean(True))]
-    assert meta_scope(shacl_graph=shapes, add=added).nodes
-    assert meta_validate(shacl_graph=shapes, add=added).conforms is True and writes == []
+    checked = meta_validate(shacl_graph=shapes, add=added)
+    assert checked.scope.nodes and checked.conforms is True and writes == []
