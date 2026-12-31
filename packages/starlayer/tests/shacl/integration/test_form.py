@@ -379,12 +379,65 @@ def test_suggestions_are_off_by_default_and_suggested_values_are_separate():
     assert blank(shapes, data, suggestions=True).field(EX.colour).candidates.values == (EX.blue, EX.green, EX.red)  # a blank form has what the shapes fix
 
 
-def test_only_valid_is_passed_through_to_the_candidates_once_there_is_a_node():
+DISJOINT_SHAPES = "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:friend ; sh:class ex:Person ; sh:disjoint ex:enemy ] ."
+FRIEND_DATA = "ex:alice a ex:Person ; ex:enemy ex:bob . ex:bob a ex:Person . ex:carol a ex:Person . ex:dan a ex:Person ."
+
+
+def test_suggested_candidates_are_tried_on_the_node_once_it_is_loaded_and_unchecked_before():
     shapes = "ex:S a sh:NodeShape ; sh:targetClass ex:T ; sh:property ex:Pet . ex:Pet sh:path ex:pet ; sh:in ( ex:a ex:b ) ; sh:not [ sh:hasValue ex:a ] ."
-    m = model(shapes, "ex:x a ex:T .", EX.x, suggestions=True, only_valid=True)
-    assert m.data.field(EX.pet).candidates.values == (EX.b,)
-    assert blank(shapes, "ex:x a ex:T .", suggestions=True, only_valid=True).field(EX.pet).candidates is None  # they are tried on a node
-    assert model(shapes, "ex:x a ex:T .", EX.x, suggestions=True).data.field(EX.pet).candidates.values == (EX.a, EX.b)
+    m = model(shapes, "ex:x a ex:T .", EX.x, suggestions=True)
+    assert m.data.field(EX.pet).candidates.values == (EX.b,) and m.data.field(EX.pet).candidates.checked
+    template = m.field(EX.pet).candidates  # the template has no node: what the field's own constraints name
+    assert template.values == (EX.a, EX.b) and not template.checked
+    assert blank(shapes, "ex:x a ex:T .", suggestions=True).field(EX.pet).candidates == template
+
+
+def test_the_candidates_of_the_disjoint_example_are_valid_for_the_node_only_after_load_data():
+    form = blank(DISJOINT_SHAPES, FRIEND_DATA, suggestions=True)
+    template = form.field(EX.friend).candidates
+    assert not template.checked and set(template.values) == {EX.alice, EX.bob, EX.carol, EX.dan}  # no node: bob, alice's enemy, is still offered
+    loaded = form.load_data(EX.alice).field(EX.friend).candidates
+    assert set(loaded.values) == {EX.alice, EX.carol, EX.dan} and loaded.checked  # bob is alice's enemy
+    unchecked = _adapter_candidates(DISJOINT_SHAPES, FRIEND_DATA, focus=None)
+    assert set(unchecked.values) == {EX.alice, EX.bob, EX.carol, EX.dan} and not unchecked.checked
+    assert form.field(EX.friend).candidates == template
+
+
+def _adapter_candidates(shapes, data, **kw):
+    from starlayer.shacl import candidate_values
+
+    shapes_graph = g(shapes)
+    prop = next(iter(shapes_graph.objects(EX.PersonShape, SH["property"])))
+    return candidate_values(prop, shapes_graph=shapes_graph, data_graph=g(data), **{"focus": EX.alice, **kw})
+
+
+def test_a_candidate_that_replaces_the_value_at_max_count_stays():
+    shapes = DISJOINT_SHAPES.replace("sh:class ex:Person ;", "sh:class ex:Person ; sh:maxCount 1 ;")
+    m = model(shapes, FRIEND_DATA + " ex:alice ex:friend ex:carol .", EX.alice, suggestions=True)
+    assert set(m.data.field(EX.friend).candidates.values) == {EX.alice, EX.carol, EX.dan}
+
+
+def test_suggestions_off_computes_no_candidates_even_with_a_node():
+    m = model(DISJOINT_SHAPES, FRIEND_DATA, EX.alice)
+    assert m.data.field(EX.friend).candidates is None and m.field(EX.friend).candidates is None
+
+
+def test_only_valid_is_an_unknown_option_everywhere():
+    shapes = g(DISJOINT_SHAPES)
+    with pytest.raises(TypeError):
+        StarShacl(shapes, only_valid=True)
+    with pytest.raises(TypeError):
+        StarShacl(shapes).copy(only_valid=True)
+    with pytest.raises(TypeError):
+        build_form(node_shape=EX.PersonShape, shapes_graph=shapes, only_valid=True)
+    assert "only_valid" not in StarShacl.SETTINGS and "only_valid" not in StarShacl(shapes).to_dict()
+
+
+def test_candidates_to_dict_and_to_json_carry_checked():
+    m = model(DISJOINT_SHAPES, FRIEND_DATA, EX.alice, suggestions=True)
+    assert m.data.field(EX.friend).candidates.checked is True and m.field(EX.friend).candidates.checked is False
+    assert '"checked": true' in m.data.field(EX.friend).candidates.to_json()
+    assert m.field(EX.friend).candidates.to_dict()["checked"] is False
 
 
 def test_field_check_equals_check_value_and_needs_a_node():
@@ -1210,3 +1263,10 @@ def test_inbound_fields_survive_refresh_and_change_nothing_on_save():
     form.refresh()
     assert {f.path for f in form.data.fields if f.path.startswith("[")} == {"[ sh:inversePath ex:billedTo ]", "[ sh:inversePath ex:worksFor ]"}
     assert form.changes().inserted == () and form.changes().deleted == ()
+
+
+def test_load_data_tries_the_whole_candidate_list_on_the_node_with_no_page_rule():
+    # benchmark 2026-12-30: 2,000 candidates cost about 0.1 s in load_data (against 4 s for the old whole-list search), so no page rule applies there
+    data = "ex:alice a ex:Person ; ex:enemy ex:p0 .\n" + "".join(f"ex:p{i} a ex:Person .\n" for i in range(300))
+    candidates = model(DISJOINT_SHAPES, data, EX.alice, suggestions=True).data.field(EX.friend).candidates
+    assert candidates.checked and len(candidates.values) == 300 and EX.p0 not in candidates.values  # alice and p1..p299

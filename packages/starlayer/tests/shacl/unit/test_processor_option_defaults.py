@@ -214,7 +214,7 @@ def test_meta_shacl_is_checked_at_construction_and_at_assignment() -> None:
     assert not meta_fails(p)
 
 
-@pytest.mark.parametrize("removed", ["mode", "inplace", "abort_on_error", "build", "include_targets"])
+@pytest.mark.parametrize("removed", ["mode", "inplace", "abort_on_error", "build", "include_targets", "only_valid"])
 def test_a_removed_option_is_an_unknown_option(removed: str) -> None:
     with pytest.raises(TypeError):
         StarShacl(g(PLAIN_SHAPES), **{removed: True})

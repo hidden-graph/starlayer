@@ -170,7 +170,7 @@ class FormField(WidgetField):
     ``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
     the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
     of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
-    app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``;
+    app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``; in the template (no node) they come from the field's own constraints and ``Candidates.checked`` is False;
     ``nested_form`` is the node shape of the nested form the field shows its values in (``sh:node``, when the field's widget is ``shui:DetailsEditor`` or ``shui:DetailsViewer``), else None, and
     ``multi_widget`` the widget that takes every value of the field at once (a multi widget such as ``shui:ValueTableViewer``: it is also the ``default_widget``), else None.
     ``choices`` are the members of the field's ``sh:in`` (None when it has none) and ``suggested`` the ``shui:suggestedValues`` of the shape, each a :class:`FormChoice` in list order with its label; a member that
@@ -263,7 +263,6 @@ class _Setup:
     scoring_graph: Any | None
     implemented: Any
     suggestions: bool
-    only_valid: bool
     inferred: Any | None
     placement: Callable[[FormField], Any] | None
     subclass_of_in_shapes_graph: bool
@@ -948,7 +947,6 @@ def build_form(
     role: str = "editor",
     implemented: Any = EVERY_WIDGET,
     suggestions: bool = False,
-    only_valid: bool = False,
     inferred_graph: Any | None = None,
     placement: Callable[[FormField], Any] | None = None,
     subclass_of_in_shapes_graph: bool = False,
@@ -991,7 +989,6 @@ def build_form(
         scoring_graph=scoring_graph,
         implemented=implemented,
         suggestions=suggestions,
-        only_valid=only_valid,
         inferred=inferred,
         placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
@@ -1137,7 +1134,8 @@ class StarFormDataField:
     ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (always False: a field that is not for the node is left out of the data; the key is there for the format of guide 05.07.1.4) and ``read_only`` (``shui:readOnly`` of the field's shapes or group, settled for this node). Everything that does not depend
     on the node (name, description, order, group, counts, alerts, the default widget) stays in the template. ``widget_for(value)`` is the widget of one value
     (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
-    :meth:`FormField.check` says."""
+    :meth:`FormField.check` says. ``candidates`` (with ``suggestions=True``) have each been tried on the node, so none of them would produce a validation result (``Candidates.checked``; a value that replaces
+    the one already stored at ``sh:maxCount`` is valid and stays); a field whose path is not a predicate or an inverse predicate cannot be tried and is unchecked."""
 
     path: str
     path_term: Any
@@ -1384,7 +1382,7 @@ class StarForm:
     graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` already held is unchanged). The template is also read through ``node_shape``,
     ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
     fields hold no values. The form keeps no entailment object: ``build_form(entailment=)`` computed the closure of its data graph once and the form holds the triples it adds
-    as inferred triples, as for ``inferred_graph``; a ``data_graph`` given to ``load_data`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with. ``to_json()`` is the whole form (template and data) as JSON text."""
+    as inferred triples, as for ``inferred_graph``; a ``data_graph`` given to ``load_data`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with. ``to_json()`` is the whole form (template and data) as JSON text. With ``suggestions=True`` the candidates of a field are never a value the loaded node would refuse, so they are tried when ``load_data`` runs and, in ``search()``, for the page returned; the template and a search with no node load only know the field's own constraints."""
 
     def __init__(self, setup: _Setup) -> None:
         self._setup = setup
@@ -1936,13 +1934,13 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
             read_only = True  # inside a read-only field the whole nested form is read-only, whatever its own shapes say
         editable = role == "editor" and simple and read_only is not True
         candidates = None
-        if setup.suggestions and not (setup.only_valid and node is None):
+        if setup.suggestions:
             candidates = _adapter.candidate_values(
                 data_graph=builder.data,
                 shacl_graph=shapes_g,
                 property_shape=props[0],
                 focus=node,
-                only_valid=setup.only_valid and simple,
+                checked=node is not None and simple,  # offering a value the node would refuse is never wanted
                 subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph,
                 conformance_disallows=setup.floor,
             )

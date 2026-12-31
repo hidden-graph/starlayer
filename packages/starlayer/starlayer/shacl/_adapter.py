@@ -651,11 +651,11 @@ def candidate_values(
     shacl_graph: Any,
     property_shape: Any,
     focus: Any,
-    only_valid: bool,
+    checked: bool,
     subclass_of_in_shapes_graph: bool,
     conformance_disallows: Any = None,
 ) -> Any:
-    """``candidate_values()`` on the engine: a ``Candidates``."""
+    """``candidate_values()`` on the engine: a ``Candidates``; ``checked`` says whether each is tried on ``focus`` (the public calls pass ``focus is not None``)."""
     from starlayer.shacl.candidates import Candidates
     from starlayer.shacl.engine import candidates
 
@@ -665,11 +665,11 @@ def candidate_values(
         shapes,
         property_shape,
         focus=focus,
-        only_valid=only_valid,
+        checked=checked,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
         conformance_disallows=conformance_disallows,
     )
-    return Candidates(kind=kind, values=values, closed=closed, entry=entry)
+    return Candidates(kind=kind, values=values, closed=closed, entry=entry, checked=checked)
 
 
 def value_form(*, shacl_graph: Any, property_shape: Any) -> str:

@@ -391,3 +391,35 @@ def test_a_nested_field_whose_sh_in_is_a_node_expression_offers_the_nodes_the_ex
     form.load_data("ex:apollo")
     assert labels(form.search("ex:teamMember", nested_form="ex:TaskShape", nested_node="ex:design")) == ["Ada Lovelace", "Grace Hopper"]
     assert labels(form.search("ex:teamMember")) == ["Ada Lovelace", "Alan Turing", "Grace Hopper"]
+
+
+FRIEND_SHAPES = "ex:PersonShape a sh:NodeShape ; sh:property [ sh:path ex:friend ; sh:class ex:Person ; sh:disjoint ex:enemy ] ."
+
+
+def friend_data(n: int) -> str:
+    return "ex:alice a ex:Person ; ex:enemy ex:p0 .\n" + "".join(f'ex:p{i} a ex:Person ; rdfs:label "P {i:04d}" .\n' for i in range(n))
+
+
+def test_search_on_a_loaded_node_tries_only_the_pages_asked_for_and_never_offers_a_refused_node(monkeypatch):
+    from starlayer.shacl import _adapter
+
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(200)))
+    form.load_data(EX.alice)
+    tried = []
+    real = _adapter.check_value
+    monkeypatch.setattr(_adapter, "check_value", lambda **kw: (tried.append(kw["value"]), real(**kw))[1])
+    first = form.search("ex:friend", limit=10)
+    assert EX.p0 not in [v.term for v in first.values] and [v.term for v in first.values][0] == EX.alice or len(first.values) == 10
+    assert len(first.values) == 10 and first.more and first.total is None and len(tried) <= 12  # the page and the refused node before it, one past the page
+    second = form.search("ex:friend", limit=10, offset=10)
+    assert not set(v.term for v in first.values) & set(v.term for v in second.values) and EX.p0 not in [v.term for v in second.values]
+    assert len(tried) <= 22  # the first page was not tried again
+    everything = form.search("ex:friend", limit=500)
+    assert everything.total == 200 and not everything.more  # alice and p1..p199 (p0 is refused)
+    assert EX.p0 not in [v.term for v in everything.values]
+
+
+def test_search_with_no_node_loaded_is_not_tried_on_a_node():
+    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(20)))
+    result = form.search("ex:friend")
+    assert result.total == 21 and EX.p0 in [v.term for v in result.values]

@@ -9,7 +9,8 @@ that a list too long to be useful costs little:
 2. **The slow group,** only for a list that fits: every other constraint of the field's property shapes (``sh:node``, ``sh:pattern``, ``sh:sparql``, ...), tried
    with ``check_value`` on each node. It is skipped when the shapes have no such constraint.
 
-The result is ordered by label (case-insensitive, then exactly), then by the node, so a page always starts where the last one ended. The checked list is kept for a
+With a node loaded the slow group runs a page at a time: the list is tried on the node in order only as far as the pages asked for reach, a value the node would refuse
+never being offered, and ``total`` is None until every node has been tried. With no node the list is checked on the value alone, whole, and is not tried on any node. The result is ordered by label (case-insensitive, then exactly), then by the node, so a page always starts where the last one ended. The checked list is kept for a
 short time, longer for a longer list, so the pages of one search come from one result; it is dropped when another node is loaded, on ``refresh()``, when the
 store is written through the library, or with ``fresh=True``. The text, the language, the field and the focus node are part of the key.
 
@@ -215,12 +216,39 @@ def run(form: Any, path: Any, search: str, *, limit: int, offset: int, fresh: bo
             return SearchResult(values=(), more=False, offset=offset, limit=limit, total=None, too_many=True, search=search, language=language, _words=words)
         items = found
         form._cache.put(key, items, remote)
+    if isinstance(items, _Pages):
+        page, more, total = items.page(offset, limit)
+        return SearchResult(values=tuple(page), more=more, offset=offset, limit=limit, total=total, search=search, language=language, _words=words)
     page = items[offset : offset + limit]
     return SearchResult(values=tuple(page), more=offset + limit < len(items), offset=offset, limit=limit, total=len(items), search=search, language=language, _words=words)
 
 
-def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int, queries: list, remote: bool) -> list[SearchValue] | None:
-    """The checked, ordered list for one search; None when the quick group leaves more than ``ceiling`` nodes."""
+class _Pages:
+    """The ordered list of a search on a loaded node, tried on the node only as far as the pages asked for reach: a page costs its own nodes (and the ones the node refuses before it), never the whole list."""
+
+    def __init__(self, items: list, acceptable: Any) -> None:
+        self._items, self._acceptable = items, acceptable
+        self._kept: list = []
+        self._next = 0
+        self._lock = threading.Lock()
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    def page(self, offset: int, limit: int) -> tuple[list, bool, int | None]:
+        """``(values, more, total)``: ``total`` is None until every node has been tried."""
+        with self._lock:
+            while len(self._kept) <= offset + limit and self._next < len(self._items):  # one node past the page tells whether another follows
+                item = self._items[self._next]
+                self._next += 1
+                if self._acceptable(item.term):
+                    self._kept.append(item)
+            done = self._next >= len(self._items)
+            return self._kept[offset : offset + limit], len(self._kept) > offset + limit, len(self._kept) if done else None
+
+
+def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int, queries: list, remote: bool) -> list[SearchValue] | _Pages | None:
+    """The ordered list for one search (checked on the node a page at a time when a node is loaded, else already checked on the value alone); None when the quick group leaves more than ``ceiling`` nodes."""
     from starlayer.shacl import _adapter
 
     setup = form._setup
@@ -246,15 +274,15 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
         return None
 
     # --- the slow group: the other constraints of each property shape, only for a list that fits
+    labelled.sort(key=lambda pair: (pair[1].value.casefold(), pair[1].value, term_key(pair[0])))
     if _needs_check(shapes, props):
         from starlayer.shacl.engine.plan import Plan
         from starlayer.shacl.form import _COUNT_COMPONENTS, _simple_predicate
 
         plan = Plan(shapes_graph=shapes)
         scratch = focus if focus is not None else ox.BlankNode()
-        kept = []
-        for term, lab in labelled:
-            ok = True
+
+        def acceptable(term: Any) -> bool:
             for prop in props:
                 if _simple_predicate(plan.shape(prop).path) is None:
                     continue
@@ -266,13 +294,13 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
                 except ValueError:
                     continue
                 if any(r.component not in _COUNT_COMPONENTS for r in outcome.results):
-                    ok = False
-                    break
-            if ok:
-                kept.append((term, lab))
-        labelled = kept
+                    return False
+            return True
 
-    labelled.sort(key=lambda pair: (pair[1].value.casefold(), pair[1].value, term_key(pair[0])))
+        if focus is not None:
+            return _Pages([SearchValue(t, lab, (t.language or None) if isinstance(t, Literal) else None) for t, lab in labelled], acceptable)  # tried on the node a page at a time
+        labelled = [(t, lab) for t, lab in labelled if acceptable(t)]
+
     return [SearchValue(term, lab, (term.language or None) if isinstance(term, Literal) else None) for term, lab in labelled]
 
 
@@ -284,7 +312,7 @@ def _starting_list(setup: Any, props: list[Any], focus: Any) -> list[Any]:
     for prop in props:
         try:
             found = _adapter.candidate_values(
-                data_graph=setup.data, shacl_graph=setup.shapes, property_shape=prop, focus=focus, only_valid=False,
+                data_graph=setup.data, shacl_graph=setup.shapes, property_shape=prop, focus=focus, checked=False,
                 subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, conformance_disallows=setup.floor,
             )
         except ShapeError as error:

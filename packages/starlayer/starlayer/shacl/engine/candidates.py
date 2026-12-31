@@ -1,7 +1,7 @@
 """``candidate_values``: what a field of a property shape can be offered, read from the shape and the data.
 
 The constraints that name the values are the listing ones; every other constraint can only reject a value, so it is tried
-(``only_valid``) and never read to build the list.
+(a call with a focus node) and never read to build the list.
 
 - ``sh:in`` and ``sh:hasValue`` name the values (Core, Value Range Constraints); a closed list. An ``sh:in`` node expression (Node
   Expressions 8) is evaluated at the focus node, so it names the values only when the call has one.
@@ -17,7 +17,7 @@ The constraints that name the values are the listing ones; every other constrain
 
 The data graph supplies suggestions only: the instances of a class it holds are offered, and ``closed`` comes from the shape alone
 (``sh:in``, ``sh:hasValue``), never from what the data happens to contain. Whether a value is valid is the verdict of the shapes
-(``only_valid``, ``check_value``), so a value the data does not back is still reported, as validation reports it: building shapes
+(``checked``, ``check_value``), so a value the data does not back is still reported, as validation reports it: building shapes
 means checking that invalid data fails them.
 """
 
@@ -165,7 +165,7 @@ def _link(shape: Shape, focus: Any, value: Any) -> tuple:
         return (focus, path.iri, value)
     if path.kind == "inverse" and path.args[0].kind == "pred":
         return (value, path.args[0].iri, focus)
-    raise ValueError(f"only_valid needs sh:path to be a predicate or an inverse predicate, got {text(path.node)!r}")
+    raise ValueError(f"trying candidates needs sh:path to be a predicate or an inverse predicate, got {text(path.node)!r}")
 
 
 def candidates(
@@ -174,13 +174,13 @@ def candidates(
     property_shape: Any,
     *,
     focus: Any = None,
-    only_valid: bool = False,
+    checked: bool = False,
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
 ) -> tuple[str, tuple, bool, tuple]:
     """``(kind, values, closed, entry)`` for the field of ``property_shape`` (see ``starlayer.shacl.candidates.Candidates``)."""
-    if only_valid and focus is None:
-        raise ValueError("only_valid=True needs a focus node to try the candidates on")
+    if checked and focus is None:
+        raise ValueError("checked=True needs a focus node to try the candidates on")
     data = engine_view(data_graph, "data graph", data=True)
     plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
     node, focus = to_engine(property_shape), to_engine(focus)
@@ -190,7 +190,7 @@ def candidates(
     if found.values is None:
         return "open", (), False, ordered(entry)
     values = ordered(found.values)
-    if only_valid:
+    if checked:
         values = _valid(data, plan, shape, focus, values, subclass_of_in_shapes_graph, conformance_disallows)
     kind = "list" if found.closed else "instances"
     return kind, values, found.closed, () if found.closed else ordered(entry)

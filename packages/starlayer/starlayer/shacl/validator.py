@@ -334,22 +334,20 @@ def candidate_values(
     shapes_graph: Any,
     data_graph: Any,
     focus: Any | None = None,
-    only_valid: bool = False,
     subclass_of_in_shapes_graph: bool = False,
 ) -> Candidates:
     """What a form can offer for the field of ``property_shape``: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
     nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. Constraints that name values intersect;
     ``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`.
 
-    With ``only_valid=True`` (it needs ``focus``) each candidate is tried as the only value of the property of ``focus``, on a
-    scratch copy of the data, and kept when ``property_shape`` then conforms; the property's path must be a predicate or an inverse
-    predicate. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shapes_graph``."""
+    With a ``focus`` the candidates are tried on that node (``Candidates.checked``): a value that makes ``property_shape`` fail there is left out, so
+    the path must be a predicate or an inverse predicate. Without one they come from the field's own constraints. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shapes_graph``."""
     return _adapter.candidate_values(
         data_graph=data_graph,
         shacl_graph=shapes_graph,
         property_shape=property_shape,
         focus=focus,
-        only_valid=only_valid,
+        checked=focus is not None,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
     )
 
@@ -376,7 +374,7 @@ def check_value(
     """Whether ``value`` would be accepted for the field of ``property_shape`` of ``focus``, as a ``ValueCheck``.
 
     On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
-    against ``property_shape`` only (as ``candidate_values(only_valid=True)`` does); ``data_graph`` is not changed. ``value`` is one
+    against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is not changed. ``value`` is one
     pyoxigraph term (a list is a term the caller built). The property's path must be a predicate or an inverse predicate, else a
     ``ValueError``; so it is for a ``property_shape`` that is not a property shape of ``shapes_graph``."""
     return _adapter.check_value(
@@ -399,7 +397,6 @@ def build_form(
     role: str = "editor",
     implemented: Any = EVERY_WIDGET,
     suggestions: bool = False,
-    only_valid: bool = False,
     inferred_graph: Any | None = None,
     placement: Any | None = None,
     subclass_of_in_shapes_graph: bool = False,
@@ -444,8 +441,9 @@ def build_form(
     as SHACL UI says: a hidden field is not in the form, a read-only one is, with ``read_only`` set and its values not editable (reason ``"read_only"``); a node expression is
     settled when a node is loaded.
     ``scoring_graph`` (a layer added to the W3C widget scores, as for ``select_widgets``; ``None``: ``shacl_ui_baseline``) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
-    ``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
-    come with ``load_data``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
+    ``FormField.candidates`` with ``candidate_values`` (never by default: it costs). Offering a value that would make the node fail is never wanted, so once a node is loaded every candidate has been
+    tried on it and ``Candidates.checked`` is True; in the blank form, and for a field whose path is not a predicate or an inverse predicate, the candidates come from the field's own constraints alone and ``checked`` is False.
+    ``search()`` tries the nodes of the page it returns. ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
     (what ``apply_shacl_rules()`` returns): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
     ``entailment`` (a regime IRI such as ``ENTAILMENT.RDFS``, an iterable of them, a ``StarEntailment``, or None for none) lets the form view the entailed graph: the closure of ``data_graph``
     (with the regimes its shapes graph declares with ``sh:entailment``) is computed once, here, and the triples it adds that ``data_graph`` does not store are handed to the form exactly as ``inferred_graph`` is
@@ -473,7 +471,6 @@ def build_form(
         role=role,
         implemented=implemented,
         suggestions=suggestions,
-        only_valid=only_valid,
         inferred_graph=inferred_graph,
         placement=placement,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
@@ -556,11 +553,11 @@ _OPTION_DEFAULTS: dict[str, Any] = {
     "data_graph_iri": None, "shapes_graph_iri": None, "shapes_graph_resource": None, "specification_graph": None,
     "provenance": False,
     "include_source_rule_provenance": False, "rule_set": None, "max_iterations": None, "max_triples": _UNSET,
-    "suggestions": False, "only_valid": False, "languages": None, "read_only_graphs": None, "label_preference": None,
+    "suggestions": False, "languages": None, "read_only_graphs": None, "label_preference": None,
     "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "placement": None, "write_graph": None,
 }
 _FLAGS = frozenset({"rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
-                    "provenance", "include_source_rule_provenance", "suggestions", "only_valid"})
+                    "provenance", "include_source_rule_provenance", "suggestions"})
 #: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_shacl_rules()`` does
 _VALIDATE_OVERRIDES = ("rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
 _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_extra", "max_iterations", "max_triples")
@@ -671,7 +668,7 @@ class StarShacl:
       options that only describe a validation do not apply to it.
     - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` with a node or value), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
-      ``suggestions``, ``only_valid``, ``languages``, ``read_only_graphs``,
+      ``suggestions``, ``languages``, ``read_only_graphs``,
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates``, ``placement`` and ``write_graph``.
     """
 
@@ -706,7 +703,6 @@ class StarShacl:
         max_iterations: int | None = None,
         max_triples: int | None = _UNSET,  # type: ignore[assignment]
         suggestions: bool = False,
-        only_valid: bool = False,
         languages: Any | None = None,
         read_only_graphs: Any | None = None,
         label_preference: Any | None = None,
@@ -764,7 +760,7 @@ class StarShacl:
             data_graph_iri=data_graph_iri, shapes_graph_iri=shapes_graph_iri, shapes_graph_resource=shapes_graph_resource,
             specification_graph=specification_graph, provenance=provenance,
             include_source_rule_provenance=include_source_rule_provenance, rule_set=rule_set, max_iterations=max_iterations, max_triples=max_triples,
-            suggestions=suggestions, only_valid=only_valid,
+            suggestions=suggestions,
             languages=languages, read_only_graphs=read_only_graphs, label_preference=label_preference, default_order=default_order,
             default_namespace=default_namespace, time_zone=time_zone, max_candidates=max_candidates, placement=placement, write_graph=write_graph,
         )
@@ -1168,13 +1164,13 @@ class StarShacl:
     @documented(group="Build forms and widgets")
     def candidate_values(self, property_shape: Any, *, data_graph: Any, focus: Any | None = None) -> Candidates:
         """What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph``; see :func:`candidate_values`. The
-        processor's ``subclass_of_in_shapes_graph`` and ``only_valid`` options are used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid."""
+        processor's ``subclass_of_in_shapes_graph`` option is used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid. An explicit call asks for candidates, so the processor's ``suggestions`` (whether a form fills them) is not read."""
         return _adapter.candidate_values(
             data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(False),
             property_shape=property_shape,
             focus=focus,
-            only_valid=self._options["only_valid"],
+            checked=focus is not None,
             subclass_of_in_shapes_graph=bool(self._options["subclass_of_in_shapes_graph"]),
             conformance_disallows=self._conformance_disallows(),
         )
@@ -1201,10 +1197,9 @@ class StarShacl:
     @documented(group="Build forms and widgets", see="05.09", example=_examples.BUILD_FORM)
     def build_form(self, node_shape: Any, *, role: str = "editor", data_graph: Any | None = None, inferred_graph: Any | None = None) -> StarForm:
         """The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (optional) for ``load_data`` and ``inferred_graph`` (triples read as
-        inferred); see :func:`build_form`. Everything else is the processor's: ``scoring_graph``, ``implemented``, ``suggestions``, ``only_valid``,
+        inferred); see :func:`build_form`. Everything else is the processor's: ``scoring_graph``, ``implemented``, ``suggestions``,
         ``placement``, ``languages``, ``read_only_graphs``, ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``,
-        ``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.check`` and
-        ``only_valid``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
+        ``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.check``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
         computed here, once, and read as ``inferred_graph`` is (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed
         imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``)."""
         o = self._options
@@ -1216,7 +1211,6 @@ class StarShacl:
             scoring_graph=self.scoring_graph,
             implemented=self._implemented,
             suggestions=o["suggestions"],
-            only_valid=o["only_valid"],
             inferred_graph=inferred_graph,
             placement=o["placement"],
             subclass_of_in_shapes_graph=bool(o["subclass_of_in_shapes_graph"]),

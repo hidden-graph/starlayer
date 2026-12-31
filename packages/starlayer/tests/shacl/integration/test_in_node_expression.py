@@ -65,7 +65,7 @@ def test_a_list_still_works():
 
 
 def test_candidates_with_a_focus_node_come_from_the_expression_and_without_one_name_nothing():
-    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, ())
+    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, (), checked=True)
     assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.build).values == (EX.cy,)
     assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA) == Candidates("open", (), False, ())
 

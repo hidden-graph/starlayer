@@ -32,6 +32,9 @@ ex:Ann a ex:Person ; ex:allergicTo ex:Tom .
 """
 
 
+DATA_BOB = DATA + "ex:Bob a ex:Animal . ex:Ann ex:allergicTo ex:Bob ."
+
+
 def values(shapes: str, data: str = DATA, shape=EX.PetShape, **kw):
     return candidate_values(shape, shapes_graph=g(shapes), data_graph=g(data), **kw)
 
@@ -41,21 +44,21 @@ def test_instances_include_subclasses_and_never_the_classes_or_other_types():
     assert found == Candidates("instances", (EX.Happy, EX.Rex, EX.Tom), False, ())
 
 
-def test_only_valid_drops_what_the_other_constraints_reject():
-    found = values(SHAPES, only_valid=True, focus=EX.Ann)
+def test_a_focus_drops_what_the_other_constraints_reject():
+    found = values(SHAPES, focus=EX.Ann)
     assert found.values == (EX.Happy, EX.Rex) and found.kind == "instances"
 
 
-def test_only_valid_replaces_the_current_values_so_max_count_does_not_trip():
+def test_a_focus_replaces_the_current_values_so_max_count_does_not_trip():
     shapes = SHAPES.replace("sh:disjoint ex:allergicTo", "sh:maxCount 1")
     data = DATA + "ex:Ann ex:pet ex:Rex ."
-    assert values(shapes, data, only_valid=True, focus=EX.Ann).values == (EX.Happy, EX.Rex, EX.Tom)
+    assert values(shapes, data, focus=EX.Ann).values == (EX.Happy, EX.Rex, EX.Tom)
 
 
 def test_the_callers_data_is_not_changed():
     data = g(DATA + "ex:Ann ex:pet ex:Rex .")
     before = set(data.triples((None, None, None)))
-    candidate_values(EX.PetShape, shapes_graph=g(SHAPES), data_graph=data, only_valid=True, focus=EX.Ann)
+    candidate_values(EX.PetShape, shapes_graph=g(SHAPES), data_graph=data, focus=EX.Ann)
     assert set(data.triples((None, None, None))) == before
 
 
@@ -118,18 +121,41 @@ def test_root_class_offers_the_root_and_its_subclasses_not_instances():
 
 def test_literal_lists_are_tried_against_the_datatype():
     shapes = "ex:P sh:path ex:p ; sh:in ( 1 2 \"x\" ) ; sh:datatype xsd:integer ."
-    found = values(shapes, "", EX.P, only_valid=True, focus=EX.Ann)
+    found = values(shapes, "", EX.P, focus=EX.Ann)
     assert found.values == (literal("1", XSD.integer), literal("2", XSD.integer))
     assert len(values(shapes, "", EX.P).values) == 3
 
 
 def test_open_candidates_are_not_tried():
-    assert values("ex:P sh:path ex:p ; sh:datatype xsd:date .", "", EX.P, only_valid=True, focus=EX.Ann).kind == "open"
+    assert values("ex:P sh:path ex:p ; sh:datatype xsd:date .", "", EX.P, focus=EX.Ann).kind == "open"
 
 
-def test_only_valid_needs_a_focus_node():
-    with pytest.raises(ValueError, match="focus"):
-        values(SHAPES, only_valid=True)
+def test_without_a_focus_the_candidates_are_unchecked_and_with_one_they_are_tried():
+    unchecked = values(SHAPES, DATA_BOB, focus=None)
+    assert not unchecked.checked and EX.Bob in unchecked.values
+    checked = values(SHAPES, DATA_BOB, focus=EX.Ann)
+    assert checked.checked and EX.Bob not in checked.values and EX.Rex in checked.values
+
+
+def test_only_valid_is_an_unknown_argument_of_the_function_and_the_method():
+    with pytest.raises(TypeError):
+        values(SHAPES, only_valid=True, focus=EX.Ann)
+    with pytest.raises(TypeError):
+        StarShacl(g(SHAPES)).candidate_values(EX.PetShape, data_graph=g(DATA), only_valid=True)
+
+
+@pytest.mark.parametrize("suggestions", [True, False])
+def test_the_method_ignores_the_processors_suggestions(suggestions):
+    processor = StarShacl(g(SHAPES), suggestions=suggestions)
+    found = processor.candidate_values(EX.PetShape, data_graph=g(DATA), focus=EX.Ann)
+    assert found.checked and found.values == (EX.Happy, EX.Rex)
+    assert not processor.candidate_values(EX.PetShape, data_graph=g(DATA)).checked
+
+
+def test_a_focus_on_a_node_with_a_value_at_max_count_still_offers_the_replacement():
+    shapes = SHAPES.replace("sh:disjoint ex:allergicTo", "sh:maxCount 1")
+    found = StarShacl(g(shapes)).candidate_values(EX.PetShape, data_graph=g(DATA + "ex:Ann ex:pet ex:Rex ."), focus=EX.Ann)
+    assert found.checked and found.values == (EX.Happy, EX.Rex, EX.Tom)
 
 
 def test_a_node_that_is_not_a_property_shape_is_a_value_error():
@@ -155,5 +181,5 @@ def test_the_method_form_matches_the_function_and_uses_the_constructor_default()
     on.subclass_of_in_shapes_graph = False
     assert EX.Rex not in on.candidate_values(EX.PetShape, data_graph=data).values
     on.subclass_of_in_shapes_graph = True
-    on.only_valid = True
+    on.suggestions = True  # with a node, a form's candidates are tried on it
     assert on.candidate_values(EX.PetShape, focus=EX.Ann, data_graph=data).values == (EX.Happy, EX.Rex)
