@@ -1,4 +1,4 @@
-"""``Candidates``: the answer of ``candidate_values()``, what an editor can offer for one field of a property shape.
+"""``Candidates``: the answer of ``candidate_values()``, the values a property shape allows for its path.
 
 How the shape's constraints give the values (``sh:in``, ``sh:hasValue``, ``sh:class``, ``sh:rootClass``, ``sh:or``, ``sh:and``) and
 which ones only filter is explained in ``starlayer.shacl.engine.candidates``.
@@ -18,7 +18,7 @@ from starlayer.graph.show import showable
 @showable
 @dataclass(frozen=True)
 class Candidates:
-    """What a field can be offered.
+    """What a property shape allows as values.
 
     ``kind`` is ``"list"`` (a closed list: ``sh:in`` or ``sh:hasValue``), ``"instances"`` (the nodes of ``sh:class`` or ``sh:rootClass``)
     or ``"open"`` (nothing to list: a datatype or node kind only). ``values`` are the terms in a stable order (IRIs by text, then
@@ -26,7 +26,7 @@ class Candidates:
     is allowed. ``entry`` is what can be typed when it is not closed: the ``sh:datatype`` IRIs, else the ``sh:nodeKind`` IRIs.
 
     ``checked`` is True when each value has been tried on a node: the one rule of every entry point (``candidate_values()`` with a ``focus``, a field of a loaded
-    form, a search once a node is loaded), so none would produce a validation result there. False means the values come from the field's own constraints alone: no node
+    form, a search once a node is loaded), so none would produce a validation result there. False means the values come from the property shape's own constraints alone: no node
     (a call without ``focus``, a form not loaded yet) or a path that cannot be written."""
 
     kind: str

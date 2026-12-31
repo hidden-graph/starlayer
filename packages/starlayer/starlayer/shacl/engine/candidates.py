@@ -1,4 +1,4 @@
-"""``candidate_values``: what a field of a property shape can be offered, read from the shape and the data.
+"""``candidate_values``: the values a property shape allows for its path, read from the shape and the data.
 
 The constraints that name the values are the listing ones; every other constraint can only reject a value, so it is tried
 (a call with a focus node) and never read to build the list.
@@ -13,7 +13,7 @@ The constraints that name the values are the listing ones; every other constrain
   ``sh:rootClass`` values into one set of roots.
 - Several listing constraints must all hold, so they intersect; ``sh:or`` is the union of its alternatives and is open when
   one alternative is; ``sh:and`` intersects its members. ``sh:xone`` and ``sh:not`` cannot name values.
-- Several ``sh:hasValue`` values all have to be among the field's values, so together they are one list, not a conflict.
+- Several ``sh:hasValue`` values all have to be among the values of the path, so together they are one list, not a conflict.
 
 The data graph supplies suggestions only: the instances of a class it holds are offered, and ``closed`` comes from the shape alone
 (``sh:in``, ``sh:hasValue``), never from what the data happens to contain. Whether a value is valid is the verdict of the shapes
@@ -178,7 +178,7 @@ def candidates(
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
 ) -> tuple[str, tuple, bool, tuple]:
-    """``(kind, values, closed, entry)`` for the field of ``property_shape`` (see ``starlayer.shacl.candidates.Candidates``)."""
+    """``(kind, values, closed, entry)`` for ``property_shape`` (see ``starlayer.shacl.candidates.Candidates``)."""
     if checked and focus is None:
         raise ValueError("checked=True needs a focus node to try the candidates on")
     data = engine_view(data_graph, "data graph", data=True)

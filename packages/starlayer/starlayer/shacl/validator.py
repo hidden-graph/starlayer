@@ -341,13 +341,14 @@ def candidate_values(
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Candidates:
-    """What a form can offer for the field of ``property_shape``: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
-    nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. Constraints that name values intersect;
+    """The values a property shape allows for its path: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
+    nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. A form uses it to fill ``FormField.candidates``
+    and ``StarForm.search()`` to narrow them; any application can call it without a form. Constraints that name values intersect;
     ``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`. ``data_graph`` is read as :func:`target_nodes`
     reads it (``entailment``, the shapes graph's ``sh:entailment``, ``rules``, ``imports_loader`` and ``follow_imports``), so the instances of a class include the entailed and inferred ones.
 
     With a ``focus`` the candidates are tried on that node (``Candidates.checked``): a value that makes ``property_shape`` fail there is left out, so
-    the path must be a predicate or an inverse predicate. Without one they come from the field's own constraints. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
+    the path must be a predicate or an inverse predicate. Without one they come from the shape's own constraints. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
     return _adapter.candidate_values(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
@@ -364,10 +365,11 @@ def candidate_values(
 
 @documented(see="05.09")
 def value_form(property_shape: Any, *, shacl_graph: Any) -> str:
-    """How the value of the field of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
+    """How the value of the path of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
     ``"single-or-list"`` (the shape allows either), read from the shape's own constraints: ``sh:node`` / ``sh:and`` to a shape that
     describes a list (``shsh:ListShape``, ``sh:class rdf:List``, the SHACL 1.2 list constraints), ``sh:or`` / ``sh:xone`` with both kinds
-    of alternative. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
+    of alternative. A form uses it for ``FormField.value_form`` to choose between a single value and a list editor; any application can ask it
+    without a form. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
     return _adapter.value_form(shacl_graph=shacl_graph, property_shape=property_shape)
 
 
@@ -385,7 +387,8 @@ def check_value(
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> ValueCheck:
-    """Whether ``value`` would be accepted for the field of ``property_shape`` of ``focus``, as a ``ValueCheck``.
+    """Whether ``value`` would be accepted by ``property_shape`` for ``focus``, as a ``ValueCheck``. A form's ``StarFormDataField.check()`` uses it;
+    any application can validate one value this way without a form.
 
     On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
     against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is read as :func:`candidate_values` reads it, and is not changed. ``value`` is one
@@ -1172,7 +1175,7 @@ class StarShacl:
 
     @documented(group="Build forms and widgets")
     def candidate_values(self, property_shape: Any, *, data_graph: Any, focus: Any | None = None) -> Candidates:
-        """What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph``; see :func:`candidate_values`. The
+        """The values ``property_shape`` of the bound shapes graph allows for its path, in ``data_graph``; see :func:`candidate_values`. The
         processor's ``entailment``, ``rules`` and imports settings (see the class) and ``subclass_of_in_shapes_graph`` option are used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid. An explicit call asks for candidates, so the processor's ``suggestions`` (whether a form fills them) is not read."""
         return _adapter.candidate_values(
             data_graph=data_graph,
@@ -1190,12 +1193,12 @@ class StarShacl:
 
     @documented(group="Build forms and widgets")
     def value_form(self, property_shape: Any) -> str:
-        """How the value of the field of ``property_shape`` of the bound shapes graph is held; see :func:`value_form`."""
+        """How the value of the path of ``property_shape`` of the bound shapes graph is held; see :func:`value_form`."""
         return _adapter.value_form(shacl_graph=self._resolve_shacl_graph(False), property_shape=property_shape)
 
     @documented(group="Build forms and widgets")
     def check_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueCheck:
-        """Whether ``value`` would be accepted for the field of ``property_shape`` of the bound shapes graph, for ``focus`` in
+        """Whether ``value`` would be accepted by ``property_shape`` of the bound shapes graph, for ``focus`` in
         ``data_graph``; see :func:`check_value`. The processor's ``allow_warnings`` / ``allow_infos``, ``subclass_of_in_shapes_graph``, ``entailment``, ``rules`` and imports settings apply."""
         return _adapter.check_value(
             data_graph=data_graph,
