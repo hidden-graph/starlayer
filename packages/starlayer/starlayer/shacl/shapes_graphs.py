@@ -14,13 +14,13 @@ in any of three ways, and all three are honored:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
+import pyoxigraph as ox
+
 from starlayer.help import documented
-
-from typing import Any
-
 from starlayer.shacl.engine import shapes_graphs as _engine
 from starlayer.shacl.engine.terms import RDF, SH, engine_view, text, to_engine
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from starlayer.graph.star_loader import StarLoader
@@ -71,28 +71,38 @@ def shapes_graph_members(shapes_graph_iri: Any, *, shacl_graph: Any) -> frozense
     return _engine.shapes_graph_members(engine_view(shacl_graph, "shapes graph"), to_engine(shapes_graph_iri))
 
 
+def _starting_shapes(starting_points: Any) -> list[Any]:
+    """``starting_points`` as engine terms: one shape (a named or blank node) is a collection of one, anything else must be an iterable of them.
+    A ``str`` is iterable but is never read as an IRI (as in ``close_shape``), so it is refused here instead of being split into characters."""
+    if isinstance(starting_points, (ox.NamedNode, ox.BlankNode)):
+        return [starting_points]
+    if starting_points is None or isinstance(starting_points, (str, bytes, ox.Literal, ox.Triple)) or not hasattr(starting_points, "__iter__"):
+        raise TypeError(f"starting_points must be a shape or an iterable of shapes (pyoxigraph NamedNode or BlankNode), not {type(starting_points).__name__}: {starting_points!r}")
+    return [to_engine(n) for n in starting_points]
+
+
 @documented(see="05.10")
 def referenced_shapes(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
-    """The named shapes that ``starting_points`` refer to, directly or through further shapes: what a self-contained
-    extract must also hold (GitHub issue #19).
+    """The named shapes that ``starting_points`` (one shape or an iterable of them) refer to, directly or through further shapes: what a
+    self-contained extract must also hold (GitHub issue #19).
 
     Follows ``sh:node``, ``sh:property``, ``sh:not``, ``sh:qualifiedValueShape``, ``sh:reifierShape``, ``sh:someValue``,
     ``sh:memberShape`` and the shapes in the lists of ``sh:and``, ``sh:or`` and ``sh:xone``. Blank nodes are walked through
     but not returned (they come with a shape's concise bounded description); a starting point is not part of the result.
     Cycles are fine.
     """
-    return _engine.referenced_shapes(engine_view(shacl_graph, "shapes graph"), [to_engine(n) for n in starting_points])
+    return _engine.referenced_shapes(engine_view(shacl_graph, "shapes graph"), _starting_shapes(starting_points))
 
 
 @documented(see="05.10")
 def rule_dependencies(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
-    """What the rules of ``starting_points`` need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
+    """What the rules of ``starting_points`` (one shape or an iterable of them) need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
     ``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes``, ``sh:declare`` and the ``owl:imports`` of those, transitively),
     and, for an instance of a rule template, the template and the classes it specialises. Those nodes' own references are followed too.
 
     Named nodes only, starting points not included; with ``referenced_shapes`` it is the set to copy to make shapes and their rules
     self-contained."""
-    return _engine.rule_dependencies(engine_view(shacl_graph, "shapes graph"), [to_engine(n) for n in starting_points])
+    return _engine.rule_dependencies(engine_view(shacl_graph, "shapes graph"), _starting_shapes(starting_points))
 
 
 @documented(see="05.11")

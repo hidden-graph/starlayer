@@ -1,5 +1,7 @@
 """``rule_dependencies``: what a shape's rules need to run, beyond the shapes they refer to."""
 
+import pyoxigraph as ox
+import pytest
 from starlayer.graph import StarGraph
 from starlayer.shacl import referenced_shapes, rule_dependencies
 from starlayer.shacl.engine.terms import NS
@@ -80,3 +82,48 @@ def test_a_blank_node_rule_is_followed_like_a_named_one():
     wanted = {EX.G, EX.P, EX.Cond, EX.CondProp}
     assert wanted <= rule_dependencies([EX.S], shacl_graph=g)
     assert wanted | {EX.R} == rule_dependencies([EX.S2], shacl_graph=g)
+
+
+# One shape or an iterable of shapes: a single term is a collection of one.
+_BOTH = pytest.mark.parametrize("function", [referenced_shapes, rule_dependencies])
+
+
+@_BOTH
+def test_a_single_shape_means_a_collection_of_one(function):
+    g = _graph()
+    assert function(EX.Person, shacl_graph=g) == function([EX.Person], shacl_graph=g) != set()
+    assert function(EX.Person, shacl_graph=g) == function({EX.Person}, shacl_graph=g)
+
+
+@_BOTH
+def test_a_blank_node_is_a_single_shape_too(function):
+    g = StarGraph()
+    g.parse(data=TTL + "ex:Holder sh:property [ sh:path ex:p ; sh:node ex:NameShape ] .", format="turtle")
+    (blank,) = [o for o in g.objects(EX.Holder, NS("http://www.w3.org/ns/shacl#").property)]
+    assert function(blank, shacl_graph=g) == function([blank], shacl_graph=g)
+    assert EX.NameShape in function(blank, shacl_graph=g)
+
+
+@_BOTH
+def test_several_shapes_and_a_generator_give_what_is_reached_from_each_once(function):
+    g = _graph()
+    both = function([EX.Person, EX.Registered], shacl_graph=g)
+    assert both == function(iter([EX.Person, EX.Registered]), shacl_graph=g)
+    assert both == function((s for s in (EX.Person, EX.Registered)), shacl_graph=g)
+    assert EX.RegShape in both and EX.Person not in both
+
+
+@_BOTH
+def test_a_string_or_other_non_shape_is_a_type_error_that_names_the_rule(function):
+    g = _graph()
+    for bad in ("http://example.org/Person", None, 3, EX.Person.value.encode(), ox.Literal("x")):
+        with pytest.raises(TypeError, match="a shape or an iterable of shapes"):
+            function(bad, shacl_graph=g)
+    with pytest.raises(TypeError, match="pyoxigraph term"):
+        function(["http://example.org/Person"], shacl_graph=g)  # inside an iterable, the library's usual refusal of a str
+
+
+@_BOTH
+def test_the_shapes_graph_is_still_required(function):
+    with pytest.raises(TypeError, match="shacl_graph"):
+        function(EX.Person)
