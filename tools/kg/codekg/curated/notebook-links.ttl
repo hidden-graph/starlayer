@@ -149,8 +149,8 @@ nl:05.10-96560f37 a slkg:NotebookExample ;
 nl:05.10-c2a7c429 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "c2a7c429" ;
-    slkg:cellHash "2ee4a13d15951a8d" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "31f7753387af9aeb" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Uses extract_shapes_graph() to pull the shapes of one named sh:ShapesGraph out of a larger shapes graph." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShacl.extract_shapes_graph" .
@@ -385,8 +385,8 @@ nl:05.09-98809341 a slkg:NotebookExample ;
 nl:05.10-352c1708 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "352c1708" ;
-    slkg:cellHash "ecd9f43c61c5e5e6" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "5e7d2c0102b77c5e" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Finds the shapes a shape refers to and what its rules need besides." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.shapes_graphs.rule_dependencies",
@@ -497,8 +497,8 @@ nl:03.03-a4b5c6d7 a slkg:NotebookExample ;
 nl:05.12-64f05da5 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "64f05da5" ;
-    slkg:cellHash "778dc610631a4db4" ;
-    slkg:reviewedOn "2026-11-13"^^xsd:date ;
+    slkg:cellHash "05a8925f8196e728" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Lists the types a shapes graph entails but does not state." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.shape_types.infer_types" .
@@ -506,8 +506,8 @@ nl:05.12-64f05da5 a slkg:NotebookExample ;
 nl:05.12-263cfdfb a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "263cfdfb" ;
-    slkg:cellHash "32d17beae36cfb3e" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "80d06b7b00b0c672" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Lists the members of a sh:ShapesGraph and gets None for an IRI that is not one." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.shapes_graphs.shapes_graph_members" .
@@ -515,8 +515,8 @@ nl:05.12-263cfdfb a slkg:NotebookExample ;
 nl:05.12-f5157b68 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "f5157b68" ;
-    slkg:cellHash "828fa00ca3a5a940" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "95b6419cb09cfc99" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Checks a shapes graph that holds SPARQL that is not valid, and reads each defect from the report graph of the ShapeError of kind meta." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.meta_shapes.meta_validate" .
@@ -524,8 +524,8 @@ nl:05.12-f5157b68 a slkg:NotebookExample ;
 nl:05.12-0cd16b52 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "0cd16b52" ;
-    slkg:cellHash "0ceabb9b1f3ecb63" ;
-    slkg:reviewedOn "2026-12-29"^^xsd:date ;
+    slkg:cellHash "5982f3ad3a699b94" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Follows a SHACL property path from a node and tests for an inverse path." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.paths.path_values",
@@ -534,8 +534,8 @@ nl:05.12-0cd16b52 a slkg:NotebookExample ;
 nl:05.12-5839b261 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "5839b261" ;
-    slkg:cellHash "d567815f3a415fc1" ;
-    slkg:reviewedOn "2026-12-29"^^xsd:date ;
+    slkg:cellHash "420521538de44426" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Evaluates node expressions for a focus node and lists the functions and operators an expression can call." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.node_expression_api.evaluate_expression",
@@ -544,8 +544,8 @@ nl:05.12-5839b261 a slkg:NotebookExample ;
 nl:05.12-55975daa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "55975daa" ;
-    slkg:cellHash "78a440e3a5286ce6" ;
-    slkg:reviewedOn "2026-12-16"^^xsd:date ;
+    slkg:cellHash "d8dfcdbeb167a2de" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Selects the editor widget for one field of a node shape, by giving select_widgets a node_shape and the property_shape that names the field." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.ui.widget_selection.select_widgets" .
