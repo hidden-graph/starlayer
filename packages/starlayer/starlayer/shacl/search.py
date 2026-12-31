@@ -247,12 +247,28 @@ class _Pages:
             return self._kept[offset : offset + limit], len(self._kept) > offset + limit, len(self._kept) if done else None
 
 
+def _read_view(form: Any) -> Any:
+    """The data a search reads: the stored data and the form's inferred triples (the entailed and rule-inferred ones ``build_form`` computed), as ``load_data`` reads them; the
+    stored data alone when there are none. Made for each list that is not in the cache, which is the call that reads the data anyway."""
+    setup = form._setup
+    if setup.inferred is None:
+        return setup.data
+    triples = list(setup.inferred.triples((None, None, None)))
+    if not triples:
+        return setup.data
+    from starlayer.graph import StarGraph
+
+    view = StarGraph()
+    view.extend(list(setup.data.triples((None, None, None))) + triples)
+    return view
+
+
 def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | None, ceiling: int, queries: list, remote: bool) -> list[SearchValue] | _Pages | None:
     """The ordered list for one search (checked on the node a page at a time when a node is loaded, else already checked on the value alone); None when the quick group leaves more than ``ceiling`` nodes."""
     from starlayer.shacl import _adapter
 
     setup = form._setup
-    shapes, data = setup.shapes, setup.data
+    shapes, data = setup.shapes, _read_view(form)
     props = list(field.property_shapes)
     labels = Labels(shapes, data, setup.languages, setup.label_preference)
 
@@ -262,7 +278,7 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
         if start is None:
             return None
     else:
-        start = _starting_list(setup, props, focus)
+        start = _starting_list(setup, data, props, focus)
     start = [t for t in start if _quick_ok(shapes, props, t)]
     applicable = sorted({o for p in props for o in shapes.objects(p, SH.node) if not isinstance(o, Literal)}, key=term_key)
     labelled = [(t, labels.value_label(t, applicable)) for t in start]
@@ -290,6 +306,7 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
                     outcome = _adapter.check_value(
                         data_graph=data, shacl_graph=shapes, property_shape=prop, focus=scratch, value=term,
                         subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, conformance_disallows=setup.floor,
+                        as_given=True,
                     )
                 except ValueError:
                     continue
@@ -304,7 +321,7 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
     return [SearchValue(term, lab, (term.language or None) if isinstance(term, Literal) else None) for term, lab in labelled]
 
 
-def _starting_list(setup: Any, props: list[Any], focus: Any) -> list[Any]:
+def _starting_list(setup: Any, data: Any, props: list[Any], focus: Any) -> list[Any]:
     """Where the search starts: what ``sh:in``, ``sh:hasValue`` or ``sh:class`` name (every shape that names values must agree: the lists intersect), else every IRI and literal of the data graph."""
     from starlayer.shacl import _adapter
 
@@ -312,8 +329,9 @@ def _starting_list(setup: Any, props: list[Any], focus: Any) -> list[Any]:
     for prop in props:
         try:
             found = _adapter.candidate_values(
-                data_graph=setup.data, shacl_graph=setup.shapes, property_shape=prop, focus=focus, checked=False,
+                data_graph=data, shacl_graph=setup.shapes, property_shape=prop, focus=focus, checked=False,
                 subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph, conformance_disallows=setup.floor,
+                as_given=True,
             )
         except ShapeError as error:
             if "sh:in needs an rdf:list" not in str(error):
@@ -323,7 +341,7 @@ def _starting_list(setup: Any, props: list[Any], focus: Any) -> list[Any]:
             named = set(found.values) if named is None else named & set(found.values)
     if named is None:
         seen: set = set()
-        for s, _p, o in setup.data.triples((None, None, None)):
+        for s, _p, o in data.triples((None, None, None)):
             for term in (s, o):
                 if isinstance(term, (ox.NamedNode, ox.Literal)):
                     seen.add(term)

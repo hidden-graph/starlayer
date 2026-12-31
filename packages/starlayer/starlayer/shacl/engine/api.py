@@ -442,16 +442,9 @@ def target_nodes(
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
     The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for :func:`validate` (``imports_loader`` and ``follow_imports``
     are those of the shapes graph's imports)."""
-    from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports, rules_step
+    from starlayer.shacl.engine.entailment import read_data
 
-    data_graph = engine_view(data_graph, "data graph", data=True)
-    settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
-    shapes = shapes if shapes is not None else data_graph
-    data = resolve_data_view(data_graph, shapes, entailment=settings)
-    ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
-    data = data if ruled is None else ruled.view
+    data, shapes = read_data(data_graph, shapes_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     return list(context.shape_focus(plan.shape(to_engine(shape))))
@@ -471,16 +464,9 @@ def target_shapes(
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate`` checks the node against, the reverse of
     :func:`target_nodes`. A deactivated shape is left out. In shapes graph order (the order of ``Plan.all_shape_nodes``), as engine
     (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``; the options are those of :func:`target_nodes`."""
-    from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports, rules_step
+    from starlayer.shacl.engine.entailment import read_data
 
-    data_graph = engine_view(data_graph, "data graph", data=True)
-    settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
-    shapes = shapes if shapes is not None else data_graph
-    data = resolve_data_view(data_graph, shapes, entailment=settings)
-    ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
-    data = data if ruled is None else ruled.view
+    data, shapes = read_data(data_graph, shapes_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     wanted = to_engine(node)

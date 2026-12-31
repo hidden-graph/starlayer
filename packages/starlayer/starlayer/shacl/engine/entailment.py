@@ -225,6 +225,23 @@ def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: 
     return entailed_view(data_graph, run_settings(entailment, shapes))
 
 
+def read_data(
+    data_graph: Any, shapes_graph: Any, *, entailment: Any = None, rules: bool | None = None, subclass_of_in_shapes_graph: bool = False,
+    imports_loader: StarLoader | None = None, follow_imports: bool | None = None,
+) -> tuple[Any, Any]:
+    """``(data, shapes)``: the data graph as ``validate`` reads it (imports resolved, closed under the regimes, plus what the rules infer) and the
+    shapes graph with its imports. ``shapes_graph=None`` reads the shapes from the data graph. Nothing is written to either graph."""
+    from starlayer.graph.entailment import star_entailment
+
+    data_graph = engine_view(data_graph, "data graph", data=True)
+    settings = star_entailment.resolve(entailment)
+    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
+    shapes = shapes if shapes is not None else data_graph
+    data = resolve_data_view(data_graph, shapes, entailment=settings)
+    ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    return (data if ruled is None else ruled.view), shapes
+
+
 __all__ = [
-    "clear_rules_cache", "declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "rules_step", "run_settings",
+    "clear_rules_cache", "declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "read_data", "resolve_data_view", "resolve_run_imports", "rules_step", "run_settings",
 ]

@@ -334,11 +334,16 @@ def candidate_values(
     shapes_graph: Any,
     data_graph: Any,
     focus: Any | None = None,
+    entailment: Any | None = None,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: StarLoader | None = None,
+    follow_imports: bool | None = None,
 ) -> Candidates:
     """What a form can offer for the field of ``property_shape``: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
     nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. Constraints that name values intersect;
-    ``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`.
+    ``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`. ``data_graph`` is read as :func:`target_nodes`
+    reads it (``entailment``, the shapes graph's ``sh:entailment``, ``rules``, ``imports_loader`` and ``follow_imports``), so the instances of a class include the entailed and inferred ones.
 
     With a ``focus`` the candidates are tried on that node (``Candidates.checked``): a value that makes ``property_shape`` fail there is left out, so
     the path must be a predicate or an inverse predicate. Without one they come from the field's own constraints. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shapes_graph``."""
@@ -349,6 +354,10 @@ def candidate_values(
         focus=focus,
         checked=focus is not None,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        entailment=entailment,
+        rules=rules,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -369,12 +378,16 @@ def check_value(
     *,
     shapes_graph: Any,
     data_graph: Any,
+    entailment: Any | None = None,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
+    imports_loader: StarLoader | None = None,
+    follow_imports: bool | None = None,
 ) -> ValueCheck:
     """Whether ``value`` would be accepted for the field of ``property_shape`` of ``focus``, as a ``ValueCheck``.
 
     On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
-    against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is not changed. ``value`` is one
+    against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is read as :func:`candidate_values` reads it, and is not changed. ``value`` is one
     pyoxigraph term (a list is a term the caller built). The property's path must be a predicate or an inverse predicate, else a
     ``ValueError``; so it is for a ``property_shape`` that is not a property shape of ``shapes_graph``."""
     return _adapter.check_value(
@@ -384,6 +397,10 @@ def check_value(
         focus=focus,
         value=value,
         subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
+        entailment=entailment,
+        rules=rules,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -663,7 +680,7 @@ class StarShacl:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.
-    - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` with a node or value), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
+    - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` and ``explain_widgets()`` with a node or value, ``candidate_values()``, ``check_value()``), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
       ``suggestions``, ``languages``, ``read_only_graphs``,
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates`` and ``write_graph``.
@@ -1160,7 +1177,7 @@ class StarShacl:
     @documented(group="Build forms and widgets")
     def candidate_values(self, property_shape: Any, *, data_graph: Any, focus: Any | None = None) -> Candidates:
         """What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph``; see :func:`candidate_values`. The
-        processor's ``subclass_of_in_shapes_graph`` option is used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid. An explicit call asks for candidates, so the processor's ``suggestions`` (whether a form fills them) is not read."""
+        processor's ``entailment``, ``rules`` and imports settings (see the class) and ``subclass_of_in_shapes_graph`` option are used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid. An explicit call asks for candidates, so the processor's ``suggestions`` (whether a form fills them) is not read."""
         return _adapter.candidate_values(
             data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(False),
@@ -1169,6 +1186,10 @@ class StarShacl:
             checked=focus is not None,
             subclass_of_in_shapes_graph=bool(self._options["subclass_of_in_shapes_graph"]),
             conformance_disallows=self._conformance_disallows(),
+            entailment=self._entailment,
+            rules=self._rules_setting(),
+            imports_loader=self._imports_loader,
+            follow_imports=self._follow_imports,
         )
 
     @documented(group="Build forms and widgets")
@@ -1179,7 +1200,7 @@ class StarShacl:
     @documented(group="Build forms and widgets")
     def check_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueCheck:
         """Whether ``value`` would be accepted for the field of ``property_shape`` of the bound shapes graph, for ``focus`` in
-        ``data_graph``; see :func:`check_value`. The processor's ``allow_warnings`` / ``allow_infos`` and ``subclass_of_in_shapes_graph`` apply."""
+        ``data_graph``; see :func:`check_value`. The processor's ``allow_warnings`` / ``allow_infos``, ``subclass_of_in_shapes_graph``, ``entailment``, ``rules`` and imports settings apply."""
         return _adapter.check_value(
             data_graph=data_graph,
             shacl_graph=self._resolve_shacl_graph(False),
@@ -1188,6 +1209,10 @@ class StarShacl:
             value=value,
             subclass_of_in_shapes_graph=bool(self._options["subclass_of_in_shapes_graph"]),
             conformance_disallows=self._conformance_disallows(),
+            entailment=self._entailment,
+            rules=self._rules_setting(),
+            imports_loader=self._imports_loader,
+            follow_imports=self._follow_imports,
         )
 
     @documented(group="Build forms and widgets", see="05.09", example=_examples.BUILD_FORM)
@@ -1398,7 +1423,7 @@ class StarShacl:
     ) -> Any:
         """How :meth:`select_widgets` reaches its answer for one field, a ``property_shape`` or a ``path`` of a ``node_shape`` (every property shape with that
         path): the widgets that matched, in the order selection tries them, and what happened to each, using the bound shapes graph; see
-        :func:`starlayer.shacl.explain_widgets`. The processor's ``scoring_graph`` and ``implemented`` are used; ``data_graph`` is required when a
+        :func:`starlayer.shacl.explain_widgets`. The processor's ``scoring_graph``, ``implemented``, ``entailment`` and ``rules`` (as for :meth:`select_widgets`) are used; ``data_graph`` is required when a
         ``value_node`` is given, and ``widget`` names the one to explain.
 
         Raises:
@@ -1422,6 +1447,8 @@ class StarShacl:
             data_graph=data_graph,
             implemented=self._implemented,
             widget=widget,
+            entailment=self._entailment,
+            rules=self._rules_setting(),
             imports_loader=self._imports_loader,
             follow_imports=self._follow_imports,
         )

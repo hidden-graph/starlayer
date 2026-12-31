@@ -654,12 +654,21 @@ def candidate_values(
     checked: bool,
     subclass_of_in_shapes_graph: bool,
     conformance_disallows: Any = None,
+    entailment: Any = None,
+    rules: bool | None = None,
+    imports_loader: StarLoader | None = None,
+    follow_imports: bool | None = None,
+    as_given: bool = False,
 ) -> Any:
-    """``candidate_values()`` on the engine: a ``Candidates``; ``checked`` says whether each is tried on ``focus`` (the public calls pass ``focus is not None``)."""
+    """``candidate_values()`` on the engine: a ``Candidates``; ``checked`` says whether each is tried on ``focus`` (the public calls pass ``focus is not None``).
+    ``as_given`` is for a form, whose data already holds the entailed and inferred triples: it is read as it is."""
     from starlayer.shacl.candidates import Candidates
     from starlayer.shacl.engine import candidates
+    from starlayer.shacl.engine.entailment import read_data
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
+    if not as_given:
+        data, shapes = read_data(data, shapes, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
     kind, values, closed, entry = candidates.candidates(
         data,
         shapes,
@@ -689,13 +698,21 @@ def check_value(
     value: Any,
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
+    entailment: Any = None,
+    rules: bool | None = None,
+    imports_loader: StarLoader | None = None,
+    follow_imports: bool | None = None,
+    as_given: bool = False,
 ) -> Any:
-    """``check_value()`` on the engine: a ``ValueCheck``."""
+    """``check_value()`` on the engine: a ``ValueCheck``. ``as_given`` is as for :func:`candidate_values`."""
     from starlayer.shacl.engine import value_check
+    from starlayer.shacl.engine.entailment import read_data
     from starlayer.shacl.report_results import report_results
     from starlayer.shacl.value_check import ValueCheck
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
+    if not as_given:
+        data, shapes = read_data(data, shapes, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
     conforming, report = value_check.check_value(
         data,
         shapes,

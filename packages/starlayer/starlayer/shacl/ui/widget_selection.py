@@ -1327,14 +1327,14 @@ class WidgetTrace:
 def explain_widgets(
     *, property_shape: Any | None = None, node_shape: Any | None = None, path: Any | None = None, shapes_graph: Any,
     scoring_graph: Any | None = None, role: Role, value_node: Any | None = None, data_graph: Any | None = None,
-    implemented: Any = EVERY_WIDGET, widget: Any | None = None,
+    implemented: Any = EVERY_WIDGET, widget: Any | None = None, entailment: Any = None, rules: bool | None = None,
     imports_loader: StarLoader | None = None, follow_imports: bool = True,
 ) -> WidgetTrace:
     """How :func:`select_widgets` reaches its answer for one field in ``role``: the widgets that matched, in the order selection tries them, with what
     happened to each, for a report or a debugging session. The field is a path of a node shape, named as for :func:`select_widgets`: ``node_shape=``
     with ``path=`` (a result key, a field's ``path`` text, a ``sh:path`` term or a predicate IRI) or ``property_shape=`` (one of its ``sh:property``
     values), or both when they agree; every property shape of the node shape with that ``sh:path`` is in the trace. ``value_node``,
-    ``data_graph`` and ``implemented`` mean what they mean for :func:`select_widgets` for that field and value, and ``WidgetTrace.selected`` is its answer.
+    ``data_graph``, ``entailment``, ``rules`` and ``implemented`` mean what they mean for :func:`select_widgets` for that field and value (the data graph is read entailed, with what the rules infer), and ``WidgetTrace.selected`` is its answer.
 
     Selection runs in three steps: a score's own conditions decide whether a widget *matches* (for each property shape of the field, and a widget that
     matches more than one is listed once for each); a matched widget goes through its accept matcher (``"rejected"`` if not) and then the ``implemented``
@@ -1353,11 +1353,23 @@ def explain_widgets(
     if node_shape is None or (property_shape is None and path is None):
         raise ValueError("give a node_shape and a path or property_shape: a field is a path of a node shape")
     b = _Boundary(node_shape, value_node, shapes_graph, scoring_graph)
+    from starlayer.graph.entailment import star_entailment
+    from starlayer.graph.followed import followed
+
+    settings = star_entailment.resolve(entailment)
     shapes, extra, problems = _resolve_imports(b, imports_loader, follow_imports)
+    if data_graph is not None and value_node is not None:
+        followed(_as_ox_graph(data_graph), collect=problems)  # as select_widgets: the data graph's own imports, checked here
     problems.raise_if_any()
     scoring = _catalog(extra)
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
+    if data_graph is not None and value_node is not None:
+        from starlayer.shacl.engine.entailment import resolve_data_view, rules_step
+
+        data_graph = resolve_data_view(_as_ox_graph(data_graph), shapes, entailment=settings)
+        ruled = rules_step(data_graph, shapes, rules)
+        data_graph = data_graph if ruled is None else ruled.view
     shape_list = tuple(sorted(_fields_scope(shapes, b.shape, property_shape, path, _as_ox_graph(data_graph) if data_graph is not None else None), key=lambda p: _shape_order(shapes, p)))
     available = _implemented_in(implemented)
     only = None if widget is None else (ox.NamedNode(widget) if isinstance(widget, str) else _term_in(widget))

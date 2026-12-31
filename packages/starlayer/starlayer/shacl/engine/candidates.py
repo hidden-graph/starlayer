@@ -196,11 +196,23 @@ def candidates(
     return kind, values, found.closed, () if found.closed else ordered(entry)
 
 
-def _valid(data: Any, plan: Plan, shape: Shape, focus: Any, values: tuple, subclass_of: bool, floor: Any) -> tuple:
-    """The values that, as the only value of the property of ``focus`` in a scratch copy of the data, leave ``shape`` conforming."""
+def scratch_copy(data: Any) -> Any:
+    """A graph the caller may write to that holds what ``data`` holds: a dataset as its graph, a graph that can copy itself as its copy, a read-only view (the
+    rules' ``InferredView``, an entailed view) as a new graph of its triples. ``data`` is not changed."""
     if isinstance(data, StarDataset):
         data = data.to_graph()
-    scratch = data.copy()
+    if hasattr(data, "copy"):
+        return data.copy()
+    from starlayer.graph import StarGraph
+
+    scratch = StarGraph()
+    scratch.extend(list(data.triples((None, None, None))))
+    return scratch
+
+
+def _valid(data: Any, plan: Plan, shape: Shape, focus: Any, values: tuple, subclass_of: bool, floor: Any) -> tuple:
+    """The values that, as the only value of the property of ``focus`` in a scratch copy of the data, leave ``shape`` conforming."""
+    scratch = scratch_copy(data)
     _link(shape, focus, focus)  # a path that cannot be written is refused before any work
     for pattern in _existing(shape, focus):
         scratch.remove(pattern)

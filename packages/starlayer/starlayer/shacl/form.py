@@ -223,6 +223,7 @@ class FormField(WidgetField):
             value=value,
             subclass_of_in_shapes_graph=context.subclass_of_in_shapes_graph,
             conformance_disallows=context.floor,
+            as_given=True,
         )
 
 
@@ -793,6 +794,7 @@ class _Builder:
                     value=value,
                     subclass_of_in_shapes_graph=self.check_context.subclass_of_in_shapes_graph,
                     conformance_disallows=self.check_context.floor,
+                    as_given=True,
                 )
             except ValueError:
                 continue
@@ -1940,6 +1942,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
                 checked=node is not None and simple,  # offering a value the node would refuse is never wanted
                 subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph,
                 conformance_disallows=setup.floor,
+                as_given=True,
             )
         chosen = selection.get(builder.canonical[path])
         nested_shape = builder.nested_shape(props, chosen.default_widget if chosen is not None else None)
