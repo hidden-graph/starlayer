@@ -1521,6 +1521,15 @@ class StarShacl:
 
         return _dependencies(starting_points, shacl_graph=self.source)
 
+    @documented(group="Find and extract", see="05.12")
+    def path_values(self, focus: Any, path: Any, *, data_graph: Any) -> frozenset[Any]:
+        """The value nodes at the end of ``path`` (a predicate IRI or a path written in the bound shapes graph), followed from ``focus`` through ``data_graph``; see
+        :func:`path_values`. The data graph is read as :meth:`validate` reads it: the processor's ``entailment``, ``rules`` and imports settings apply, and so does the shapes graph's ``sh:entailment``."""
+        from starlayer.shacl.paths import path_values as _path_values
+
+        return _path_values(focus, path, data_graph=data_graph, shacl_graph=self.source, entailment=self._entailment, rules=self._rules_setting(),
+                            imports_loader=self._imports_loader, follow_imports=self._follow_imports)
+
     @documented(group="Build forms and widgets", see="05.12")
     def evaluate_expression(self, expression: Any, focus: Any = None, *, data_graph: Any, scope: Mapping[Any, Any] | None = None) -> list:
         """The nodes ``expression`` of the bound shapes graph gives for ``focus`` over ``data_graph``, in order; see :func:`evaluate_expression`. The data graph is read as given: no

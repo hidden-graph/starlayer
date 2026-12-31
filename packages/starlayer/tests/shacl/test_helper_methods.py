@@ -37,3 +37,14 @@ def test_label_and_expression_methods_match_the_functions():
     assert sh.node_label(ADA, data_graph=graph) == shacl.node_label(ADA, shacl_graph=graph, data_graph=graph)
     assert sh.node_labels([ADA]) == shacl.node_labels([ADA], shacl_graph=graph)
     assert sh.evaluate_expression(ox.Literal("x"), data_graph=graph) == shacl.evaluate_expression(ox.Literal("x"), shacl_graph=graph, data_graph=graph)
+
+
+def test_path_values_method_reads_the_data_under_the_processor_entailment():
+    from starlayer.graph.entailment import ENTAILMENT
+
+    data = StarGraph().parse(data="@prefix ex: <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:a ex:knows ex:b . ex:knows rdfs:subPropertyOf ex:linked .", format="turtle")
+    shapes = StarGraph().parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:property [ sh:path ex:linked ] .", format="turtle")
+    a, linked, b = ox.NamedNode("http://e/a"), ox.NamedNode("http://e/linked"), ox.NamedNode("http://e/b")
+    assert StarShacl(shapes).path_values(a, linked, data_graph=data) == frozenset()
+    assert StarShacl(shapes, entailment=ENTAILMENT.RDFS).path_values(a, linked, data_graph=data) == frozenset({b})
+    assert shacl.path_values(a, linked, data_graph=data, entailment=ENTAILMENT.RDFS) == frozenset({b})
