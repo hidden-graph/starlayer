@@ -96,12 +96,13 @@ def referenced_shapes(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
 
 @documented(see="05.10")
 def rule_dependencies(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
-    """What the rules of ``starting_points`` (one shape or an iterable of them) need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
-    ``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes``, ``sh:declare`` and the ``owl:imports`` of those, transitively),
-    and, for an instance of a rule template, the template and the classes it specialises. Those nodes' own references are followed too.
+    """Everything ``starting_points`` (one shape or an iterable of them) and their rules need to be copied and still run: the shapes
+    ``referenced_shapes`` returns (a rule's ``sh:condition`` included), plus the prefix declarations their SPARQL uses (``sh:prefixes``,
+    ``sh:declare`` and the ``owl:imports`` of those, transitively) and, for an instance of a rule template, the template and the
+    classes it specialises. Those nodes' own references are followed too.
 
-    Named nodes only, starting points not included; with ``referenced_shapes`` it is the set to copy to make shapes and their rules
-    self-contained."""
+    Named nodes only, starting points not included. It is a superset of ``referenced_shapes``: it is the set to copy to make shapes and
+    their rules self-contained."""
     return _engine.rule_dependencies(engine_view(shacl_graph, "shapes graph"), _starting_shapes(starting_points))
 
 

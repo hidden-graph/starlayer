@@ -156,8 +156,8 @@ def referenced_shapes(graph: Any, starting_points: Any) -> set:
 
 
 def rule_dependencies(graph: Any, starting_points: Any) -> set:
-    """What the rules of ``starting_points`` need in order to run, beyond ``referenced_shapes``: the named shapes in a list given to a rule's
-    ``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes`` and ``sh:declare`` values, and the ``owl:imports`` of those, transitively),
+    """Everything ``starting_points`` and their rules need in order to run: what ``referenced_shapes`` returns (a rule's ``sh:condition``
+    included), plus the prefix declarations their SPARQL uses (``sh:prefixes`` and ``sh:declare`` values, and the ``owl:imports`` of those, transitively),
     and, for an instance of a rule template, the template (its class) and the classes it specialises. Each of those nodes' own
     references are followed too. Named nodes only, starting points not included, a blank node comes with the description of the node that holds it."""
     start = set(starting_points)

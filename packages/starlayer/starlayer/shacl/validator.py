@@ -619,7 +619,7 @@ def _rebuild_shacl(shapes: Any, values: dict[str, Any]) -> StarShacl:
     return StarShacl(shapes, **values)
 
 
-@has_help(groups=("Validate and infer", "Build forms and widgets", "Find and extract", "Imports", "Settings", "As data"), default_groups={"refresh_imports": "Imports", "copy": "Settings"})
+@has_help(groups=("Validate and infer", "Build forms and widgets", "Find and extract", "Check and describe shapes", "Imports", "Settings", "As data"), default_groups={"refresh_imports": "Imports", "copy": "Settings"})
 @showable
 class StarShacl:
     """A shapes graph (and optionally a scoring graph and an entailment regime), bound once, to validate, run rules against, or evaluate node
@@ -1468,6 +1468,81 @@ class StarShacl:
         own; without it, the extract is exactly the module's members, and a ``sh:property`` link to a property shape left behind is
         dangling."""
         return _adapter.extract_shapes_graph(self.source, shapes_graph_iri, include_referenced=include_referenced)
+
+    @documented(group="Check and describe shapes", see="05.04")
+    def meta_validate(self, *, add: Iterable[Any] = (), remove: Iterable[Any] = (), full: bool = False) -> ValidationReport:
+        """Checks the bound shapes graph against SHACL's own shapes, or a proposed edit to it (``add``, ``remove``, ``full``) before it is made; see
+        :func:`meta_validate`. The processor's ``meta_shapes_extra``, ``imports_loader`` and ``follow_imports`` are used. Raises ``ShapeError`` kind ``"meta"``
+        when the shapes do not conform."""
+        from starlayer.shacl.meta_shapes import meta_validate as _meta_validate
+
+        return _meta_validate(shacl_graph=self.source, add=add, remove=remove, full=full, meta_shapes_extra=self.meta_shapes_extra or (),
+                              imports_loader=self._imports_loader, follow_imports=self._follow_imports)
+
+    @documented(group="Check and describe shapes", see="05.04")
+    def meta_scope(self, *, add: Iterable[Any] = (), remove: Iterable[Any] = (), full: bool = False) -> Any:
+        """What :meth:`meta_validate` with the same arguments covers and why; see :func:`meta_scope`."""
+        from starlayer.shacl.meta_shapes import meta_scope as _meta_scope
+
+        return _meta_scope(shacl_graph=self.source, add=add, remove=remove, full=full)
+
+    @documented(group="Check and describe shapes", see="05.12")
+    def infer_types(self) -> Any:
+        """The ``rdf:type`` triples the bound shapes graph entails but does not state, as a graph; see :func:`infer_types`."""
+        from starlayer.shacl.shape_types import infer_types as _infer_types
+
+        return _infer_types(shacl_graph=self.source)
+
+    @documented(group="Check and describe shapes", see="05.12")
+    def explain_types(self) -> Any:
+        """The triples :meth:`infer_types` gives, with the reasons for each; see :func:`explain_types`."""
+        from starlayer.shacl.shape_types import explain_types as _explain_types
+
+        return _explain_types(shacl_graph=self.source)
+
+    @documented(group="Find and extract", see="05.12")
+    def shapes_graph_members(self, shapes_graph_iri: Any) -> Any:
+        """The shapes and other elements that belong to the ``sh:ShapesGraph`` named ``shapes_graph_iri`` in the bound shapes graph; see :func:`shapes_graph_members`."""
+        from starlayer.shacl.shapes_graphs import shapes_graph_members as _members
+
+        return _members(shapes_graph_iri, shacl_graph=self.source)
+
+    @documented(group="Find and extract", see="05.10")
+    def referenced_shapes(self, starting_points: Any) -> set[Any]:
+        """The named shapes that ``starting_points`` (one shape or an iterable of them) of the bound shapes graph refer to; see :func:`referenced_shapes`."""
+        from starlayer.shacl.shapes_graphs import referenced_shapes as _referenced
+
+        return _referenced(starting_points, shacl_graph=self.source)
+
+    @documented(group="Find and extract", see="05.10")
+    def rule_dependencies(self, starting_points: Any) -> set[Any]:
+        """Everything ``starting_points`` (one shape or an iterable of them) and their rules need to be copied and still run; see :func:`rule_dependencies`."""
+        from starlayer.shacl.shapes_graphs import rule_dependencies as _dependencies
+
+        return _dependencies(starting_points, shacl_graph=self.source)
+
+    @documented(group="Build forms and widgets", see="05.12")
+    def evaluate_expression(self, expression: Any, focus: Any = None, *, data_graph: Any, scope: Mapping[Any, Any] | None = None) -> list:
+        """The nodes ``expression`` of the bound shapes graph gives for ``focus`` over ``data_graph``, in order; see :func:`evaluate_expression`. The data graph is read as given: no
+        entailment or rules are applied."""
+        from starlayer.shacl.node_expression_api import evaluate_expression as _evaluate
+
+        return _evaluate(expression, focus, shacl_graph=self.source, data_graph=data_graph, scope=scope)
+
+    @documented(group="Build forms and widgets", see="05.09")
+    def node_labels(self, nodes: Any, *, data_graph: Any | None = None) -> dict[Any, Any]:
+        """The label of each of ``nodes`` as the forms label a value; see :func:`node_labels`. The processor's ``languages``, ``label_preference`` and
+        ``subclass_of_in_shapes_graph`` are used."""
+        from starlayer.shacl.form import node_labels as _node_labels
+
+        o = self._options
+        return _node_labels(nodes, shacl_graph=self.source, data_graph=data_graph, languages=o["languages"], label_preference=o["label_preference"],
+                            subclass_of_in_shapes_graph=bool(o["subclass_of_in_shapes_graph"]))
+
+    @documented(group="Build forms and widgets", see="05.09")
+    def node_label(self, node: Any, *, data_graph: Any | None = None) -> Any:
+        """The label of one node; see :func:`node_label` and :meth:`node_labels`."""
+        return self.node_labels([node], data_graph=data_graph)[node]
 
 
 def _install_option_properties() -> None:
