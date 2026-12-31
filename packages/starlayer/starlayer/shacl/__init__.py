@@ -83,7 +83,6 @@ from starlayer.shacl.validator import (
     target_shapes,
     validate,
     validate_each,
-    value_form,
 )
 from starlayer.shacl.value_validation import ValueValidation
 
@@ -143,7 +142,6 @@ __all__ = [
     "target_shapes",
     "candidate_values",
     "Candidates",
-    "value_form",
     "validate_value",
     "ValueValidation",
     "build_form",

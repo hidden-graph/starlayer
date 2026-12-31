@@ -1,4 +1,4 @@
-"""``value_form`` (how a field's value is held) and ``validate_value`` (would a value be accepted for a field of a node)."""
+"""``value_structure`` (how a field's value is held, internal) and ``validate_value`` (would a value be accepted for a field of a node)."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ import pyoxigraph as ox
 import pytest
 from starlayer import starontology
 from starlayer.graph import StarGraph
+from starlayer.shacl._adapter import value_structure
 from starlayer.shacl import (
     ReportResult,
     StarShacl,
     ValueValidation,
     validate_value,
-    value_form,
 )
 from starlayer.shacl.engine.terms import NS, literal
 from starlayer.shacl.meta_shapes import load_meta_shapes_graph
@@ -38,10 +38,10 @@ def g(turtle: str) -> StarGraph:
 
 
 def form(turtle: str, shape=EX.P) -> str:
-    return value_form(shape, shacl_graph=g(turtle))
+    return value_structure(shacl_graph=g(turtle), property_shape=shape)
 
 
-# ---- value_form --------------------------------------------------------------------------------------------------
+# ---- value_structure --------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("body", ["", "sh:nodeKind sh:IRI", "sh:datatype xsd:string ; sh:maxCount 1", "sh:class ex:Animal"])
@@ -124,16 +124,16 @@ def test_an_unknown_or_non_property_shape_is_a_value_error_naming_the_argument()
     with pytest.raises(ValueError, match="property_shape"):
         form("ex:N a sh:NodeShape ; sh:targetClass ex:C .", EX.N)
     with pytest.raises(ValueError, match="property_shape"):
-        value_form(None, shacl_graph=g(""))
+        value_structure(shacl_graph=g(""), property_shape=None)
 
 
-def test_an_rdflib_graph_is_refused_by_value_form():
+def test_an_rdflib_graph_is_refused_by_value_structure():
     rdflib = pytest.importorskip("rdflib")
     with pytest.raises(TypeError, match="from_rdflib"):
-        value_form(EX.P, shacl_graph=rdflib.Graph())
+        value_structure(shacl_graph=rdflib.Graph(), property_shape=EX.P)
 
 
-# ---- value_form on the shapes about shapes ------------------------------------------------------------------------------
+# ---- value_structure on the shapes about shapes ------------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
@@ -158,7 +158,7 @@ def to_term(iri):
     return ox.NamedNode(iri.value if hasattr(iri, "value") else str(iri))
 
 
-# (the shape that owns the property shape, the property, what value_form says, what the workbench's editors.ttl flag says)
+# (the shape that owns the property shape, the property, what value_structure says, what the workbench's editors.ttl flag says)
 # shsh:ShapeShape is the Working Group's and is never edited: its property shape for sh:in has only a maxCount, so the list
 # requirement for sh:in is on stsh:InIsListShape (same target, sh:targetSubjectsOf sh:in).
 AGREE = [
@@ -178,14 +178,14 @@ AGREE = [
 
 
 @pytest.mark.parametrize(("owner", "path", "expected", "flag"), AGREE)
-def test_value_form_of_the_shapes_about_shapes_agrees_with_the_workbench_flag(meta, owner, path, expected, flag):
-    assert value_form(_field(meta, owner, path), shacl_graph=meta) == expected
+def test_value_structure_of_the_shapes_about_shapes_agrees_with_the_workbench_flag(meta, owner, path, expected, flag):
+    assert value_structure(shacl_graph=meta, property_shape=_field(meta, owner, path)) == expected
     assert flag == ("singleOrList" if expected == "single-or-list" else "isList")
 
 
 def test_the_working_groups_property_shape_for_sh_in_still_says_nothing_about_a_list(meta):
     """It is vendored and not edited; the list requirement is the added shape's."""
-    assert value_form(_field(meta, SHSH.ShapeShape, SH["in"]), shacl_graph=meta) == "single"
+    assert value_structure(shacl_graph=meta, property_shape=_field(meta, SHSH.ShapeShape, SH["in"])) == "single"
 
 
 SHAPES_PFX = "@prefix shui: <http://www.w3.org/ns/shacl-ui/> .\n"
@@ -367,8 +367,6 @@ def test_the_methods_match_the_functions_and_use_the_bound_graphs():
     assert processor.validate_value(EX.PetShape, EX.Ann, EX.Rex, data_graph=data).conforms
     other = g(DATA.replace("ex:allergicTo ex:Tom", "ex:allergicTo ex:Rex"))
     assert not processor.validate_value(EX.PetShape, EX.Ann, EX.Rex, data_graph=other).conforms
-    assert processor.value_form(EX.Q) == value_form(EX.Q, shacl_graph=shapes) == "list"
-    assert processor.value_form(EX.PetShape) == "single"
 
 
 def test_the_method_applies_the_processors_severity_floor():

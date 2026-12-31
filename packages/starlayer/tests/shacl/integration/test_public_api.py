@@ -25,7 +25,6 @@ from starlayer.shacl import (
     report_results,
     select_widgets,
     shapes_graph_members,
-    value_form,
 )
 from starlayer.shacl.engine.terms import to_engine
 from starlayer.sparql import check_query
@@ -90,9 +89,8 @@ def test_candidate_values_is_public_and_returns_candidates():
     assert isinstance(found, Candidates) and found.values == (to_engine(EX.a),)
 
 
-def test_value_form_and_check_value_are_public():
+def test_validate_value_is_public():
     shapes = graph("ex:P sh:path ex:p ; sh:class ex:Animal ; sh:minListLength 1 .")
-    assert value_form(EX.P, shacl_graph=shapes) == "list"
     found = validate_value(EX.P, EX.a, EX.b, shacl_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
     assert isinstance(found, ValueValidation) and found.conforms and found.results == ()
 

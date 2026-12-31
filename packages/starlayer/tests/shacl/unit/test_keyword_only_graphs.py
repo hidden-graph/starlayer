@@ -130,7 +130,6 @@ def _calls_with(name):
         "shapes_graph_members": lambda: sh.shapes_graph_members(ox.NamedNode("http://e/M"), **{name: shapes}),
         "referenced_shapes": lambda: sh.referenced_shapes([ox.NamedNode("http://e/S")], **{name: shapes}),
         "rule_dependencies": lambda: sh.rule_dependencies([ox.NamedNode("http://e/S")], **{name: shapes}),
-        "value_form": lambda: sh.value_form(ps, **{name: shapes}),
     }
 
 
@@ -160,7 +159,6 @@ def test_the_functions_that_took_the_shapes_graph_by_position_refuse_it():
         (lambda: sh.meta_validate(shapes), "meta_validate"),
         (lambda: sh.meta_scope(shapes), "meta_scope"),
         (lambda: sh.infer_shacl_types(shapes), "infer_shacl_types"),
-        (lambda: sh.value_form(shapes, ps), "value_form"),
     ]:
         with pytest.raises(TypeError, match=name):
             call()

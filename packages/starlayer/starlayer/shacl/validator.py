@@ -364,16 +364,6 @@ def candidate_values(
 
 
 @documented(see="05.09")
-def value_form(property_shape: Any, *, shacl_graph: Any) -> str:
-    """How the value of the path of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
-    ``"single-or-list"`` (the shape allows either), read from the shape's own constraints: ``sh:node`` / ``sh:and`` to a shape that
-    describes a list (``shsh:ListShape``, ``sh:class rdf:List``, the SHACL 1.2 list constraints), ``sh:or`` / ``sh:xone`` with both kinds
-    of alternative. A form uses it for ``FormField.value_form`` to choose between a single value and a list editor; any application can ask it
-    without a form. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``."""
-    return _adapter.value_form(shacl_graph=shacl_graph, property_shape=property_shape)
-
-
-@documented(see="05.09")
 def validate_value(
     property_shape: Any,
     focus: Any,
@@ -1190,11 +1180,6 @@ class StarShacl:
             imports_loader=self._imports_loader,
             follow_imports=self._follow_imports,
         )
-
-    @documented(group="Build forms and widgets")
-    def value_form(self, property_shape: Any) -> str:
-        """How the value of the path of ``property_shape`` of the bound shapes graph is held; see :func:`value_form`."""
-        return _adapter.value_form(shacl_graph=self._resolve_shacl_graph(False), property_shape=property_shape)
 
     @documented(group="Build forms and widgets")
     def validate_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueValidation:

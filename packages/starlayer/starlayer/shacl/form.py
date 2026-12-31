@@ -4,7 +4,7 @@ A form editor asks for the fields of a node shape: in what order and sections, w
 each value comes from. ``build_form`` answers for the node shape alone (the template, which an application can draw for a new node), and
 ``StarForm.load_data(focus_node)`` answers for a node of the data graph. The answer is assembled from the property shapes' own
 ``sh:name``, ``sh:description``, ``sh:order``, ``sh:group`` and ``sh:defaultValue`` (SHACL Core), ``select_widgets`` and
-``shui:suggestedValues`` (SHACL UI), ``value_form``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``validate_value`` and a
+``shui:suggestedValues`` (SHACL UI), ``value_structure``, the ``sh:values`` and ``sh:defaultValue`` expressions (computed and default values), ``candidate_values``, ``validate_value`` and a
 report the caller passes. No vocabulary of its own is read except StarLayer's ``stsh:formHeldBy`` / ``stsh:formOnlyFor`` / ``stsh:secondary``
 of the ``shacl_shacl_ui`` form shapes.
 
@@ -16,7 +16,7 @@ Rules that hold throughout:
   from a report the caller passes in. The form never validates; ``FormField.validate()`` validates one value when asked.
 - **Property shapes of one node shape with one path are one field** (equal paths by their canonical text, so equal paths merge whatever
   their blank nodes are), with every contributing property shape kept in ``property_shapes`` (none is a witness for the others). Where one
-  value is needed (name, description, order, group, suggested values, the shape ``value_form`` and ``candidates`` read) the first
+  value is needed (name, description, order, group, suggested values, the shape ``value_structure`` and ``candidates`` read) the first
   contributing shape that has one gives it, shapes being ordered by their own ``sh:order`` (none last), then by IRI text. ``min_count`` is
   the largest ``sh:minCount`` and ``max_count`` the smallest ``sh:maxCount`` (the only constraints a form carries: how many boxes and whether the
   field is required; the rest stay in the shapes, reachable through ``property_shapes``), ``required`` is ``min_count`` above 0.
@@ -98,7 +98,7 @@ class FormValue:
     True only for a stored value of an editable field. ``reason`` is None when editable, else the first that holds of ``"role"``
     (the form is a viewer's), ``"path"`` (the field's path is not a predicate or an inverse predicate), or the value's own ``source`` for an inferred, computed or default value.
 
-    ``members`` is for a field whose ``value_form`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
+    ``members`` is for a field whose ``value_structure`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
     (``rdf:nil`` is the empty list) they are its members in the list's own order, else None. ``term`` stays the list head, one value. ``errors`` are the
     results of a report passed to ``load_data`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
     literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says.
@@ -167,7 +167,7 @@ class FormField(WidgetField):
     form, else True when the field has more than one value. ``values`` are in the order stored, inferred, computed, default; inside one
     source IRIs by text, then blank nodes, then literals by lexical form and datatype, then triple terms; none in a blank form.
 
-    ``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
+    ``value_structure`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (the engine's reading of the first shape). ``editable`` is true for
     the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
     of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
     app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``; in the template (no node) they come from the field's own constraints and ``Candidates.checked`` is False;
@@ -184,7 +184,7 @@ class FormField(WidgetField):
     alerts: tuple[FormAlert, ...] = ()
     order: float | None = None
     values: tuple[FormValue, ...] = ()
-    value_form: str = "single"
+    value_structure: str = "single"
     required: bool = False
     min_count: int | None = None
     max_count: int | None = None
@@ -1918,7 +1918,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
             continue  # hidden: in the template only when a node expression settles it, and then left out of the data of a node it hides the field for
         shape = plan.shape(props[0])
         simple = _simple_predicate(shape.path) is not None
-        form = _adapter_value_form(plan, props[0])
+        form = _adapter_value_structure(plan, props[0])
         min_count, max_count = _counts(props, plan)
         computed_mins, computed_maxs = builder.computed_ints(props, SH.minCount), builder.computed_ints(props, SH.maxCount)
         if computed_mins:
@@ -1974,7 +1974,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
                 alerts=builder.alerts(list(props)),
                 order=builder.order_of(props),
                 values=field_values,
-                value_form=form,
+                value_structure=form,
                 required=bool(min_count),
                 min_count=min_count,
                 max_count=max_count,
@@ -2071,7 +2071,7 @@ def _layout(builder: _Builder, shown: list[FormField]) -> tuple:
     return tuple(items)
 
 
-def _adapter_value_form(plan: Plan, property_shape: Any) -> str:
-    from starlayer.shacl.engine.value_form import value_form_in
+def _adapter_value_structure(plan: Plan, property_shape: Any) -> str:
+    from starlayer.shacl.engine.value_structure import value_structure_in
 
-    return value_form_in(plan, property_shape)
+    return value_structure_in(plan, property_shape)

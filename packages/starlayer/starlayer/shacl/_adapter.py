@@ -681,12 +681,12 @@ def candidate_values(
     return Candidates(kind=kind, values=values, closed=closed, entry=entry, checked=checked)
 
 
-def value_form(*, shacl_graph: Any, property_shape: Any) -> str:
-    """``value_form()`` on the engine."""
-    from starlayer.shacl.engine import value_form as engine_value_form
+def value_structure(*, shacl_graph: Any, property_shape: Any) -> str:
+    """How the value of the path of ``property_shape`` is held (``"single"``, ``"list"`` or ``"single-or-list"``), on the engine; internal."""
+    from starlayer.shacl.engine import value_structure as engine_value_structure
 
     _data, shapes, _ont = _normalise(shacl_graph, shacl_graph, None)
-    return engine_value_form.value_form(shapes, property_shape)
+    return engine_value_structure.value_structure(shapes, property_shape)
 
 
 def validate_value(

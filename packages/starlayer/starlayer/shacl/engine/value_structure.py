@@ -1,4 +1,4 @@
-"""``value_form``: how the value of a field is held, read from the property shape's own constraints.
+"""``value_structure``: how the value of a field is held, read from the property shape's own constraints.
 
 A field's value is **one term** or an **RDF list** (a term that heads one). The shapes already say which: a shape requires a list when
 what a value node must conform to describes a list, and it says "one term or a list" with an ``sh:or`` that has both kinds of alternative.
@@ -117,14 +117,14 @@ def _choice(alternatives: list[str]) -> str:
     return LIST if can_list else _NONE
 
 
-def value_form_in(plan: Plan, property_shape: Any) -> str:
-    """``value_form`` on a ``Plan`` the caller already has, so a form of many fields compiles the shapes once."""
+def value_structure_in(plan: Plan, property_shape: Any) -> str:
+    """``value_structure`` on a ``Plan`` the caller already has, so a form of many fields compiles the shapes once."""
     node = to_engine(property_shape)
     _property_shape(plan, node)
     form = _Reader(plan).form(node)
     return SINGLE if form == _NONE else form
 
 
-def value_form(shacl_graph: Any, property_shape: Any) -> str:
+def value_structure(shacl_graph: Any, property_shape: Any) -> str:
     """``"single"``, ``"list"`` or ``"single-or-list"`` for the field of ``property_shape`` (see the module docstring)."""
-    return value_form_in(Plan(shacl_graph=engine_view(shacl_graph, "shapes graph")), property_shape)
+    return value_structure_in(Plan(shacl_graph=engine_view(shacl_graph, "shapes graph")), property_shape)

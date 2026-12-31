@@ -17,7 +17,6 @@ from starlayer.shacl import (
     validate_value,
     select_widgets,
     validate,
-    value_form,
 )
 from starlayer.shacl.engine.terms import NS, literal
 
@@ -72,6 +71,13 @@ def paths(m: StarForm) -> list:
 def shown(m: StarForm) -> list:
     """The paths of the fields that are for the loaded node (not hidden)."""
     return [f.path_term for f in m.data.fields if not f.hidden]
+
+
+
+def _structure(shape, shapes):
+    from starlayer.shacl._adapter import value_structure
+
+    return value_structure(shacl_graph=shapes, property_shape=shape)
 
 
 def test_property_shapes_of_one_node_shape_with_one_path_merge_into_one_field_that_keeps_every_property_shape():
@@ -462,7 +468,7 @@ def test_value_form_and_members_of_a_list_field():
     data = 'ex:x a ex:T ; ex:tags ( "b" "a" ) .'
     m = model(shapes, data, EX.x)
     field = m.field(EX.tags)
-    assert field.value_form == value_form(EX.Tags, shacl_graph=g(shapes)) == "list"
+    assert field.value_structure == _structure(EX.Tags, g(shapes)) == "list"
     (value,) = m.data.field(EX.tags).values
     assert [t.value for t in value.members] == ["b", "a"]  # the list's own order
     assert model(SHAPES, DATA).data.field(EX.age).values[0].members is None

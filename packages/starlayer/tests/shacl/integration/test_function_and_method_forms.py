@@ -14,7 +14,6 @@ from starlayer.shacl import (
     extract_shapes_graph,
     extract_subgraph,
     select_widgets,
-    value_form,
 )
 from starlayer.shacl.engine.terms import NS
 
@@ -109,12 +108,10 @@ def test_candidate_values_method_matches_the_function_and_takes_a_data_graph_for
     assert StarShacl(source=shapes).candidate_values(EX.Pet, data_graph=other).values == (EX.Tom,)
 
 
-def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_graph_for_the_call():
+def test_validate_value_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph("ex:Pet sh:path ex:pet ; sh:class ex:Animal ; sh:maxCount 1 . ex:Tags sh:path ex:tags ; sh:minListLength 1 .")
     data, other = _graph("ex:Ann ex:pet ex:Rex . ex:Rex a ex:Animal . ex:Fern a ex:Plant ."), _graph("ex:Fern a ex:Animal .")
     processor = StarShacl(source=shapes)
-    assert processor.value_form(EX.Tags) == value_form(EX.Tags, shacl_graph=shapes) == "list"
-    assert processor.value_form(EX.Pet) == value_form(EX.Pet, shacl_graph=shapes) == "single"
     expected = validate_value(EX.Pet, EX.Ann, EX.Fern, shacl_graph=shapes, data_graph=data)
     assert not expected.conforms
     assert [r.identity() for r in processor.validate_value(EX.Pet, EX.Ann, EX.Fern, data_graph=data).results] == [r.identity() for r in expected.results]
