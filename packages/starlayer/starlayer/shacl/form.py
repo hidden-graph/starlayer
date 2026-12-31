@@ -614,7 +614,7 @@ class _Builder:
         """``stsh:formHeldBy`` / ``stsh:formOnlyFor`` of a property shape (the ``shacl_shacl_ui`` form shapes). ``formHeldBy``: the field is
         for a node that is a value of ``sh:parameter`` of a node of one of these classes, and for a node nothing holds yet. ``formOnlyFor``:
         the field is for a node of one of these classes. Types are the ``rdf:type`` triples of the data graph and of the inferred triples
-        (``inferred_graph`` and the closure of ``build_form(entailment=)``, whose ``rdfs:subClassOf`` reasoning gives an entailed type); with no entailment there is no subclass reasoning: pass the types a rule set infers (``infer_types``) in ``inferred_graph`` for a node that does not state its type."""
+        (``inferred_graph`` and the closure of ``build_form(entailment=)``, whose ``rdfs:subClassOf`` reasoning gives an entailed type); with no entailment there is no subclass reasoning: pass the types a rule set infers (``infer_shacl_types``) in ``inferred_graph`` for a node that does not state its type."""
         held_by = list(self.shapes.objects(prop, STSH.formHeldBy))
         if held_by:
             graphs = [self.data] + ([self.inferred] if self.inferred is not None else [])

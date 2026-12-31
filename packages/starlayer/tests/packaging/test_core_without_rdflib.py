@@ -241,7 +241,7 @@ def test_rdfs_inference_and_infer_types_run_without_rdflib():
         import sys
         from starlayer import StarGraph
         from starlayer.graph import ENTAILMENT
-        from starlayer.shacl import infer_types, validate
+        from starlayer.shacl import infer_shacl_types, validate
 
         g = StarGraph()
         g.parse(format="turtle", data="@prefix : <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . :A rdfs:subClassOf :B . :x a :A .")
@@ -250,7 +250,7 @@ def test_rdfs_inference_and_infer_types_run_without_rdflib():
         assert any(str(o) == "<http://e/B>" for _s, _p, o in delta.triples()), "subclass typing missing"
         shapes = StarGraph()
         shapes.parse(format="turtle", data="@prefix : <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . :S sh:property [ sh:path :p ; sh:group :G ] .")
-        types = infer_types(shacl_graph=shapes)
+        types = infer_shacl_types(shacl_graph=shapes)
         got = {(s.value, o.value) for s, _p, o in types.triples()}
         assert ("http://e/G", "http://www.w3.org/ns/shacl#PropertyGroup") in got, got
         import starlayer.starontology.manchester as m

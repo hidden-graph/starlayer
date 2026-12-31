@@ -18,7 +18,7 @@ from starlayer.shacl import (
     diff_reports,
     evaluate_expression,
     explain_types,
-    infer_types,
+    infer_shacl_types,
     is_inverse,
     node_expression_functions,
     node_expression_operators,
@@ -75,7 +75,7 @@ def test_the_function_and_operator_lists_name_iris():
 
 def test_infer_types_and_paths_and_members_are_public():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p . ex:a ex:p 1 .")
-    assert (EX.P, RDF.type, SH.PropertyShape) in infer_types(shacl_graph=g)
+    assert (EX.P, RDF.type, SH.PropertyShape) in infer_shacl_types(shacl_graph=g)
     assert path_values(EX.a, EX.p, data_graph=g) == frozenset({to_engine(lit(1))})
     assert is_inverse(g, EX.p) is False
 
@@ -83,7 +83,7 @@ def test_infer_types_and_paths_and_members_are_public():
 def test_explain_types_is_public_and_agrees_with_infer_types():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p .")
     found = explain_types(shacl_graph=g)
-    assert set(found.graph.triples((None, None, None))) == set(infer_types(shacl_graph=g).triples((None, None, None)))
+    assert set(found.graph.triples((None, None, None))) == set(infer_shacl_types(shacl_graph=g).triples((None, None, None)))
     assert {r.kind for r in found.reasons[(EX.P, RDF.type, SH.PropertyShape)]} >= {"rule", "range"}
 
 

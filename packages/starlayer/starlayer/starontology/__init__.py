@@ -472,7 +472,7 @@ _REGISTRY: dict[str, tuple[OntologyInfo, Callable[[], Any]]] = {
                 "SHACL rules for a shapes graph read as data: which nodes are shapes (a target, a constraint parameter, "
                 "the value of a shape-valued parameter, a member of an sh:and/sh:or/sh:xone list) and which kind (node "
                 "shape or property shape, by sh:path), per SHACL 1.2 Core 3.1-3.3. Run with "
-                "starlayer.shacl.shape_types.infer_types(). Applied to a shapes graph, never a data graph, so loading it "
+                "starlayer.shacl.shape_types.infer_shacl_types(). Applied to a shapes graph, never a data graph, so loading it "
                 "never changes what validates."
             ),
             type="shacl",

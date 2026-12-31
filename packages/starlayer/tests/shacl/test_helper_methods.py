@@ -22,7 +22,7 @@ def test_shape_reading_methods_match_the_functions():
     assert sh.referenced_shapes(A) == shacl.referenced_shapes(A, shacl_graph=graph)
     assert sh.rule_dependencies([A]) == shacl.rule_dependencies([A], shacl_graph=graph)
     assert sh.shapes_graph_members(ox.NamedNode("http://e/G")) == shacl.shapes_graph_members(ox.NamedNode("http://e/G"), shacl_graph=graph)
-    assert len(sh.infer_types()) == len(shacl.infer_types(shacl_graph=graph))
+    assert len(sh.infer_shacl_types()) == len(shacl.infer_shacl_types(shacl_graph=graph))
     assert set(sh.explain_types().reasons) == set(shacl.explain_types(shacl_graph=graph).reasons)
 
 

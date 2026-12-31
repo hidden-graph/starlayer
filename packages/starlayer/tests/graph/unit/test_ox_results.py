@@ -2,7 +2,7 @@
 (a plain rdflib graph input is converted; nothing returns an rdflib graph).
 
 Covers every library function that takes a graph and returns one (or a result holding one): SHACL ``validate`` /
-``apply_rules`` / ``evaluate`` / ``extract_subgraph`` / ``derive_conforms_to`` / ``infer_types`` / ``meta_validate``, the
+``apply_rules`` / ``evaluate`` / ``extract_subgraph`` / ``derive_conforms_to`` / ``infer_shacl_types`` / ``meta_validate``, the
 SQE / SRL / Manchester tree and validate functions, and the ``starontology`` getters. The results carry the prefixes of the input and those their IRIs use, not the 29 default bindings of an rdflib graph.
 """
 
@@ -141,10 +141,10 @@ def test_derive_conforms_to():
 
 def test_infer_types_and_meta_validate():
     from starlayer.shacl.meta_shapes import meta_validate
-    from starlayer.shacl.shape_types import infer_types
+    from starlayer.shacl.shape_types import infer_shacl_types
 
-    assert_ox(infer_types(shacl_graph=_ox(SHAPES)))
-    assert_ox(infer_types(shacl_graph=_ox(SHAPES)), max_prefixes=40)
+    assert_ox(infer_shacl_types(shacl_graph=_ox(SHAPES)))
+    assert_ox(infer_shacl_types(shacl_graph=_ox(SHAPES)), max_prefixes=40)
     outcome = meta_validate(shacl_graph=_ox(SHAPES))
     conforms = outcome.conforms
     report = outcome.report_graph

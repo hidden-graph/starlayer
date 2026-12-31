@@ -1487,15 +1487,15 @@ class StarShacl:
         return _meta_scope(shacl_graph=self.source, add=add, remove=remove, full=full)
 
     @documented(group="Check and describe shapes", see="05.12")
-    def infer_types(self) -> Any:
-        """The ``rdf:type`` triples the bound shapes graph entails but does not state, as a graph; see :func:`infer_types`."""
-        from starlayer.shacl.shape_types import infer_types as _infer_types
+    def infer_shacl_types(self) -> Any:
+        """The ``rdf:type`` triples the bound shapes graph entails but does not state, as a graph; see :func:`infer_shacl_types`."""
+        from starlayer.shacl.shape_types import infer_shacl_types as _infer_types
 
         return _infer_types(shacl_graph=self.source)
 
     @documented(group="Check and describe shapes", see="05.12")
     def explain_types(self) -> Any:
-        """The triples :meth:`infer_types` gives, with the reasons for each; see :func:`explain_types`."""
+        """The triples :meth:`infer_shacl_types` gives, with the reasons for each; see :func:`explain_types`."""
         from starlayer.shacl.shape_types import explain_types as _explain_types
 
         return _explain_types(shacl_graph=self.source)

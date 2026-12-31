@@ -1,10 +1,10 @@
-"""explain_types(): infer_types() with the reasons (GitHub issue #170)."""
+"""explain_types(): infer_shacl_types() with the reasons (GitHub issue #170)."""
 
 import json
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import apply_shacl_rules, explain_types, infer_types
+from starlayer.shacl import apply_shacl_rules, explain_types, infer_shacl_types
 from starlayer.shacl.shape_types import TypeReason, TypesExplanation
 from tests.support.terms import RDF, Namespace
 
@@ -64,7 +64,7 @@ def test_the_graph_is_exactly_what_infer_types_returns(ttl: str) -> None:
     graph = _graph(ttl)
     result = explain_types(shacl_graph=graph)
     assert isinstance(result, TypesExplanation)
-    assert _triples(result.graph) == _triples(infer_types(shacl_graph=graph))
+    assert _triples(result.graph) == _triples(infer_shacl_types(shacl_graph=graph))
     assert set(result.reasons) == _triples(result.graph)
 
 

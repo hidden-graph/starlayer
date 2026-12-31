@@ -1,4 +1,4 @@
-"""infer_types() types the node expressions under sh:values, and the argument lists inside them (GitHub issue #22).
+"""infer_shacl_types() types the node expressions under sh:values, and the argument lists inside them (GitHub issue #22).
 
 Before, only the top-level expression of a sh:values had a shape that targeted it; the nested expressions and the cells of the
 argument lists had none, so a tool that finds shapes by target found nothing for them.
@@ -8,7 +8,7 @@ import pytest
 from starlayer import starontology
 from starlayer.graph import StarGraph
 from starlayer.shacl import StarShacl
-from starlayer.shacl.shape_types import infer_types
+from starlayer.shacl.shape_types import infer_shacl_types
 from tests.support.terms import RDF, BlankNode, Namespace
 
 pytest.importorskip("owlrl")
@@ -28,7 +28,7 @@ def _graph(ttl: str) -> StarGraph:
 
 
 def _typed(graph, cls) -> set:
-    return {s for s, _, o in infer_types(shacl_graph=graph) if o == cls}
+    return {s for s, _, o in infer_shacl_types(shacl_graph=graph) if o == cls}
 
 
 EXAMPLE = """
@@ -59,7 +59,7 @@ def test_every_node_under_sh_values_has_a_shape_that_targets_it_once_typed() -> 
     typed = StarGraph()
     for triple in graph:
         typed.add(triple)
-    for triple in infer_types(shacl_graph=graph):
+    for triple in infer_shacl_types(shacl_graph=graph):
         typed.add(triple)
     schema = StarShacl(source=starontology.get_ontology_graph("shacl_shacl"))
     covered = set()

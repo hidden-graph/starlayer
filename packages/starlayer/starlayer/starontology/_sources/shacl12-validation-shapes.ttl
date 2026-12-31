@@ -389,7 +389,7 @@ stsh:PrefixConflictShape
 stsh:OneCustomFunctionCallShape
 	a sh:NodeShape ;
 	rdfs:label "A node expression calls at most one custom function"@en ;
-	sh:targetClass sh:NodeExpression ;     # (typed by infer_types; meta_validate does not infer them, so the expressions that stand where a shape holds one are also targeted)
+	sh:targetClass sh:NodeExpression ;     # (typed by infer_shacl_types; meta_validate does not infer them, so the expressions that stand where a shape holds one are also targeted)
 	sh:targetObjectsOf sh:expression, sh:values, sh:defaultValue, sh:bodyExpression ;
 	sh:severity sh:Violation ;
 	sh:sparql [
@@ -910,7 +910,7 @@ stsh:SelectQueryTextShape
 
 stsh:NodeExpressionShape
 	a sh:NodeShape ;
-	sh:targetClass sh:NodeExpression ;     # typed by starlayer.shacl.shape_types.infer_types (shacl_shacl_rules), GitHub issue #22
+	sh:targetClass sh:NodeExpression ;     # typed by starlayer.shacl.shape_types.infer_shacl_types (shacl_shacl_rules), GitHub issue #22
 	rdfs:label "Well-formed SHACL node expression"@en ;
 	rdfs:comment "Accepts a constant (IRI/literal), sh:this, a blank node carrying a known sh:/shnex: node-expression defining predicate, a blank node structurally shaped like a SHACL Function call or a custom List Parameter Function call, or a call to a declared custom Named Parameter Expression Function. Deliberately shallow beyond that - see rdfs:comment on stsh:NodeExpressionFunctionCallShape and the section header above for the exact scope boundary."@en ;
 	sh:or (

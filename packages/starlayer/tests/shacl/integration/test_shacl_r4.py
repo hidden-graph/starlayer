@@ -15,7 +15,7 @@ from starlayer.shacl import (
 )
 from starlayer.shacl.engine.terms import text
 from starlayer.shacl.engine.xpath_regex import needs_translation, xpath_regex_to_python
-from starlayer.shacl.shape_types import infer_types
+from starlayer.shacl.shape_types import infer_shacl_types
 from tests.support.terms import SH, NamedNode, Namespace
 
 EX = Namespace("http://example.org/")
@@ -64,7 +64,7 @@ def test_extract_subgraph_of_a_deactivated_shape_is_empty():
     assert len(extract_subgraph(data_graph=data, shacl_graph=shapes)) == 0
 
 
-# --- infer_types -------------------------------------------------------------------------------------------------------
+# --- infer_shacl_types -------------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -76,11 +76,11 @@ def test_extract_subgraph_of_a_deactivated_shape_is_empty():
 )
 def test_infer_types_is_idempotent_and_never_types_vocabulary_terms(ttl):
     graph = _graph(P + ttl)
-    first = infer_types(shacl_graph=graph)
+    first = infer_shacl_types(shacl_graph=graph)
     assert len(first) > 0
     for triple in first:
         graph.add(tuple(t for t in triple))
-    assert len(infer_types(shacl_graph=graph)) == 0
+    assert len(infer_shacl_types(shacl_graph=graph)) == 0
     assert not [s for s, _p, _o in first if text(s).startswith(str(SH))]
 
 

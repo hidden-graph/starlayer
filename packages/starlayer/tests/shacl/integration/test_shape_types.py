@@ -1,9 +1,9 @@
-"""infer_types(): the rdf:type triples a shapes graph's structure entails (GitHub issues #24, #27, #28)."""
+"""infer_shacl_types(): the rdf:type triples a shapes graph's structure entails (GitHub issues #24, #27, #28)."""
 
 import pytest
 from starlayer import starontology
 from starlayer.graph import StarGraph
-from starlayer.shacl.shape_types import infer_types
+from starlayer.shacl.shape_types import infer_shacl_types
 from tests.support.terms import RDF, Namespace
 
 pytest.importorskip("owlrl")
@@ -17,7 +17,7 @@ PREFIXES = "@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> 
 def _types(ttl: str) -> set[tuple]:
     graph = StarGraph()
     graph.parse(data=PREFIXES + ttl, format="turtle")
-    return {(s, o) for s, _, o in infer_types(shacl_graph=graph)}
+    return {(s, o) for s, _, o in infer_shacl_types(shacl_graph=graph)}
 
 
 def test_a_shape_with_a_target_and_no_path_is_a_node_shape() -> None:
@@ -73,14 +73,14 @@ def test_the_shapes_graph_is_not_changed() -> None:
     graph = StarGraph()
     graph.parse(data=PREFIXES + "ex:S sh:targetClass ex:C .", format="turtle")
     before = set(graph)
-    infer_types(shacl_graph=graph)
+    infer_shacl_types(shacl_graph=graph)
     assert set(graph) == before
 
 
 def test_the_result_holds_only_rdf_type_triples_in_the_sh_namespace() -> None:
     graph = StarGraph()
     graph.parse(data=PREFIXES + "ex:S sh:targetClass ex:C ; sh:property ex:P . ex:P sh:path ex:p .", format="turtle")
-    result = infer_types(shacl_graph=graph)
+    result = infer_shacl_types(shacl_graph=graph)
     assert len(result) > 0
     assert all(p == RDF.type and o.value.startswith(str(SH)) for _, p, o in result)
 
@@ -101,6 +101,6 @@ def test_an_import_the_file_cannot_resolve_has_no_part_in_the_types() -> None:
     with_import = "ex:G a sh:ShapesGraph ; owl:imports ex:Elsewhere . ex:P sh:path ex:p ; sh:minCount 1 ."
     graph = StarGraph()  # no loader, imports not ignored: a validation of this graph would raise
     graph.parse(data=PREFIXES + "@prefix owl: <http://www.w3.org/2002/07/owl#> . " + with_import, format="turtle")
-    types = {(s, o) for s, _, o in infer_types(shacl_graph=graph)}
+    types = {(s, o) for s, _, o in infer_shacl_types(shacl_graph=graph)}
     assert (EX.P, SH.PropertyShape) in types
     assert types == _types("ex:G a sh:ShapesGraph . ex:P sh:path ex:p ; sh:minCount 1 .")
