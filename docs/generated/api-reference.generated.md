@@ -10,9 +10,9 @@ Generated directly from `tools/kg/codekg/codekg.trig` - every PublicAccess entit
 ### `StarDataset`  _(class)_
 
 The whole store: the default graph and every named graph. ``default_union`` (default True) makes ``triples`` / ``len`` / ``iter`` / SPARQL's default graph the
-union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``).
+union of all graphs, as the engine's graph view does; False restricts them to the default graph (rdflib's ``Dataset``). ``SETTINGS`` names its settings, as for ``StarGraph``.
 
-**Source:** [starlayer.graph.core.StarDataset](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1611-L1855)
+**Source:** [starlayer.graph.core.StarDataset](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1750-L2004)
 
 ---
 
@@ -31,7 +31,7 @@ Create an empty named graph, so it is listed before it holds a triple. Oxigraph'
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.add_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1708-L1712)
+**Source:** [starlayer.graph.core.StarDataset.add_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1847-L1851)
 
 ---
 
@@ -50,7 +50,7 @@ A dataset of the annotation triples ``(reifier, predicate, value)`` of every rei
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.annotations](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1784-L1786)
+**Source:** [starlayer.graph.core.StarDataset.annotations](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1923-L1925)
 
 ---
 
@@ -65,7 +65,7 @@ Remove every quad and every named graph.
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1814-L1818)
+**Source:** [starlayer.graph.core.StarDataset.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1953-L1957)
 
 ---
 
@@ -84,7 +84,7 @@ Remove the triples of one graph (the default graph when ``identifier`` is None) 
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.clear_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1715-L1719)
+**Source:** [starlayer.graph.core.StarDataset.clear_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1854-L1858)
 
 ---
 
@@ -99,7 +99,7 @@ An independent in-memory copy of this dataset, including empty named graphs, pre
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1838-L1845)
+**Source:** [starlayer.graph.core.StarDataset.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1986-L1993)
 
 ---
 
@@ -114,7 +114,7 @@ The dataset's default graph as a ``StarGraph`` (re-made on each access; it share
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarDataset.default_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1745-L1747)
+**Source:** [starlayer.graph.core.StarDataset.default_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1884-L1886)
 
 ---
 
@@ -129,7 +129,7 @@ Whether the default graph is the union of all graphs.
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.core.StarDataset.default_union](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1662-L1664)
+**Source:** [starlayer.graph.core.StarDataset.default_union](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1801-L1803)
 
 ---
 
@@ -150,7 +150,7 @@ named graphs too, the prefixes its data uses, ``default_union``) or from a plain
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.from_rdflib](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1645-L1651)
+**Source:** [starlayer.graph.core.StarDataset.from_rdflib](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1784-L1790)
 
 ---
 
@@ -169,7 +169,7 @@ One graph of the dataset as a ``StarGraph`` (created, empty, if it does not exis
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarDataset.graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1790-L1795)
+**Source:** [starlayer.graph.core.StarDataset.graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1929-L1934)
 
 ---
 
@@ -184,7 +184,7 @@ The names of the named graphs, empty ones included (the default graph is not lis
 
 **Returns:** `list[Any]`
 
-**Source:** [starlayer.graph.core.StarDataset.graph_names](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1803-L1805)
+**Source:** [starlayer.graph.core.StarDataset.graph_names](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1942-L1944)
 
 ---
 
@@ -199,7 +199,7 @@ The default graph, then every named graph (empty ones included).
 
 **Returns:** `list[StarGraph]`
 
-**Source:** [starlayer.graph.core.StarDataset.graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1798-L1800)
+**Source:** [starlayer.graph.core.StarDataset.graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1937-L1939)
 
 ---
 
@@ -218,7 +218,7 @@ Whether ``identifier`` names a graph of the dataset; the default graph always ex
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.core.StarDataset.has_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1808-L1811)
+**Source:** [starlayer.graph.core.StarDataset.has_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1947-L1950)
 
 ---
 
@@ -233,7 +233,7 @@ The names of the named graphs of the store, empty ones included (``graphs()`` ma
 
 **Returns:** `Iterator[Any]`
 
-**Source:** [starlayer.graph.core.StarDataset.named_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1703-L1705)
+**Source:** [starlayer.graph.core.StarDataset.named_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1842-L1844)
 
 ---
 
@@ -252,7 +252,7 @@ Quads matching ``(s, p, o[, graph])`` as ``(s, p, o, graph)`` 4-tuples; graph ``
 
 **Returns:** `Iterator[tuple[Any, Any, Any, Any]]`
 
-**Source:** [starlayer.graph.core.StarDataset.quads](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1676-L1680)
+**Source:** [starlayer.graph.core.StarDataset.quads](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1815-L1819)
 
 ---
 
@@ -271,7 +271,7 @@ A dataset of the ``reifier rdf:reifies <triple term>`` triples of ``reifier`` (o
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.reified_triples](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1774-L1781)
+**Source:** [starlayer.graph.core.StarDataset.reified_triples](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1913-L1920)
 
 ---
 
@@ -293,7 +293,7 @@ came from. ``list(reification.reifiers(ds))`` gives the reifier nodes alone.
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.reifiers](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1768-L1771)
+**Source:** [starlayer.graph.core.StarDataset.reifiers](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1907-L1910)
 
 ---
 
@@ -314,7 +314,7 @@ Without a graph, a union dataset matches in every graph; otherwise only the defa
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.remove](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1733-L1742)
+**Source:** [starlayer.graph.core.StarDataset.remove](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1872-L1881)
 
 ---
 
@@ -333,7 +333,23 @@ Remove a named graph with its triples (the default graph is emptied). ``ox.remov
 
 **Returns:** `StarDataset`
 
-**Source:** [starlayer.graph.core.StarDataset.remove_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1722-L1730)
+**Source:** [starlayer.graph.core.StarDataset.remove_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1861-L1869)
+
+---
+
+<a id="entity-starlayer-graph-core-StarDataset-stored"></a>
+### `StarDataset.stored`  _(method)_
+
+```python
+def stored(self) -> StarDataset
+```
+
+This dataset as it is stored: a view of the same store (a write through either shows in both) with its ``default_union`` that follows no imports, has no loader and
+holds no entailment, so a query, a rule set or a validation that targets it reads only the quads stored here. It shares this dataset's ``prefixes``.
+
+**Returns:** `StarDataset`
+
+**Source:** [starlayer.graph.core.StarDataset.stored](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1977-L1983)
 
 ---
 
@@ -349,7 +365,7 @@ collapse). It is a copy: it can be queried or compared on its own.
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarDataset.to_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1750-L1755)
+**Source:** [starlayer.graph.core.StarDataset.to_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1889-L1894)
 
 ---
 
@@ -357,9 +373,9 @@ collapse). It is a copy: it can be queried or compared on its own.
 ### `StarGraph`  _(class)_
 
 One graph of a store: the default graph (``identifier=None``) or the named graph ``identifier`` (a ``NamedNode``,
-``BlankNode``, or an IRI string).
+``BlankNode``, or an IRI string). ``SETTINGS`` names its settings: ``imports_loader``, ``follow_imports``, ``entailment`` and ``prefixes``.
 
-**Source:** [starlayer.graph.core.StarGraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1473-L1608)
+**Source:** [starlayer.graph.core.StarGraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1602-L1747)
 
 ---
 
@@ -374,7 +390,7 @@ Remove every triple of this graph only; other graphs of the store are untouched.
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarGraph.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1579-L1583)
+**Source:** [starlayer.graph.core.StarGraph.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1708-L1712)
 
 ---
 
@@ -390,7 +406,7 @@ An independent in-memory copy of this graph (same identifier; it follows the map
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarGraph.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1592-L1598)
+**Source:** [starlayer.graph.core.StarGraph.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1730-L1736)
 
 ---
 
@@ -413,7 +429,7 @@ For an rdflib dataset's named graphs use ``StarDataset.from_rdflib``.
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarGraph.from_rdflib](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1504-L1514)
+**Source:** [starlayer.graph.core.StarGraph.from_rdflib](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1633-L1643)
 
 ---
 
@@ -428,7 +444,7 @@ The name of the graph this ``StarGraph`` holds.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.graph.core.StarGraph.identifier](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1517-L1519)
+**Source:** [starlayer.graph.core.StarGraph.identifier](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1646-L1648)
 
 ---
 
@@ -443,7 +459,7 @@ The names of the named graphs of the whole store, this one and the others, empty
 
 **Returns:** `Iterator[Any]`
 
-**Source:** [starlayer.graph.core.StarGraph.named_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1574-L1576)
+**Source:** [starlayer.graph.core.StarGraph.named_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1703-L1705)
 
 ---
 
@@ -458,16 +474,33 @@ Drop this graph from its store with its triples (the default graph is emptied). 
 
 **Returns:** `StarGraph`
 
-**Source:** [starlayer.graph.core.StarGraph.remove_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1564-L1571)
+**Source:** [starlayer.graph.core.StarGraph.remove_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1693-L1700)
+
+---
+
+<a id="entity-starlayer-graph-core-StarGraph-stored"></a>
+### `StarGraph.stored`  _(method)_
+
+```python
+def stored(self) -> StarGraph
+```
+
+This graph as it is stored: a view of the same store (a write through either shows in both) that follows no imports, has no loader and holds no entailment, so
+a query, a rule set or a validation that targets it reads only the triples stored here. It shares this graph's ``prefixes``.
+
+**Returns:** `StarGraph`
+
+**Source:** [starlayer.graph.core.StarGraph.stored](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L1721-L1727)
 
 ---
 
 <a id="entity-starlayer-graph-prefixes-StarPrefixSet"></a>
 ### `StarPrefixSet`  _(class)_
 
-A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names.
+A map of prefix name to namespace IRI that checks what it is given and writes and reads prefixed names. ``SETTINGS`` names its one setting, ``"prefixes"``,
+the constructor argument (the bindings themselves: read them as the mapping). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote.
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L65-L301)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L66-L319)
 
 ---
 
@@ -489,7 +522,7 @@ A prefix that is not a Turtle ``PN_PREFIX`` (``''`` is the empty prefix) or a na
 
 **Returns:** `None`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.bind](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L174-L179)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.bind](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L178-L183)
 
 ---
 
@@ -504,7 +537,7 @@ Remove every binding.
 
 **Returns:** `None`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L142-L144)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L146-L148)
 
 ---
 
@@ -525,7 +558,7 @@ IRI no namespace fits gets a new ``ns1``, ``ns2``, ... prefix, bound here; with 
 
 **Returns:** `tuple[str, str, str]`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.compute_qname](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L239-L247)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.compute_qname](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L243-L251)
 
 ---
 
@@ -540,7 +573,7 @@ An independent, changeable set with the same bindings (also of a read-only view)
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L190-L194)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L194-L198)
 
 ---
 
@@ -559,7 +592,45 @@ The IRI of ``prefix:local``, from this map and then ``DEFAULT_PREFIX_SET``; ``<i
 
 **Returns:** `ox.NamedNode`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.expand_curie](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L250-L252)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.expand_curie](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L254-L256)
+
+---
+
+<a id="entity-starlayer-graph-prefixes-StarPrefixSet-from_dict"></a>
+### `StarPrefixSet.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any) -> StarPrefixSet
+```
+
+The set ``to_dict()`` described: ``{prefix: namespace}``. A value of the wrong type is the constructor's ``TypeError``.
+
+**Parameters:**
+
+- `data: Any`
+
+**Returns:** `StarPrefixSet`
+
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L291-L295)
+
+---
+
+<a id="entity-starlayer-graph-prefixes-StarPrefixSet-from_json"></a>
+### `StarPrefixSet.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str) -> StarPrefixSet
+```
+
+The set ``to_json()`` wrote. Text that is not JSON is ``FormatError`` kind ``"settings"``.
+
+**Parameters:**
+
+- `text: str`
+
+**Returns:** `StarPrefixSet`
+
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L298-L302)
 
 ---
 
@@ -578,7 +649,7 @@ The ``PREFIX p: <namespace>`` lines of this map, each ending with ``separator``:
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.header](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L271-L273)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.header](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L275-L277)
 
 ---
 
@@ -597,7 +668,7 @@ A new map of this one then each of ``others`` in turn; a later map wins a prefix
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.merged](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L197-L204)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.merged](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L201-L208)
 
 ---
 
@@ -616,7 +687,7 @@ The ``Namespace`` of ``prefix``, from this map and then ``DEFAULT_PREFIX_SET``: 
 
 **Returns:** `Any`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L255-L262)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L259-L266)
 
 ---
 
@@ -631,7 +702,7 @@ def namespaces(self) -> Iterator[tuple[str, str]]
 
 **Returns:** `Iterator[tuple[str, str]]`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.namespaces](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L208-L210)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.namespaces](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L212-L214)
 
 ---
 
@@ -650,7 +721,7 @@ One map from the prefixes of ``graphs`` (graphs, views with ``namespaces()``, or
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.of_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L214-L228)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.of_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L218-L232)
 
 ---
 
@@ -670,7 +741,7 @@ Remove a binding and return its namespace; ``default`` when there is none, else 
 
 **Returns:** `Any`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.pop](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L157-L163)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.pop](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L161-L167)
 
 ---
 
@@ -685,7 +756,7 @@ Remove and return the last ``(prefix, namespace)``; ``KeyError`` when the map is
 
 **Returns:** `tuple[str, str]`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.popitem](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L166-L170)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.popitem](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L170-L174)
 
 ---
 
@@ -705,7 +776,7 @@ def qname(self, iri: Any) -> str
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.qname](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L232-L236)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.qname](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L236-L240)
 
 ---
 
@@ -724,7 +795,7 @@ The Turtle form of any term with its IRIs abbreviated by this map and then ``DEF
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.qname_term](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L265-L267)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.qname_term](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L269-L271)
 
 ---
 
@@ -739,7 +810,7 @@ Whether this is the read-only view an object gives of a set it shares (every wri
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.readonly](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L79-L81)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.readonly](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L83-L85)
 
 ---
 
@@ -760,7 +831,7 @@ that has no name to assign to, such as ``DEFAULT_PREFIX_SET``, is given a whole 
 
 **Returns:** `None`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.set_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L147-L154)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.set_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L151-L158)
 
 ---
 
@@ -775,7 +846,7 @@ The cells of ``to_table()`` as CSV text; namespaces are whole, so there is no ``
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L294-L298)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L312-L316)
 
 ---
 
@@ -790,7 +861,7 @@ The bindings as a plain ``{prefix: namespace}`` dict.
 
 **Returns:** `dict[str, str]`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L277-L279)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L281-L283)
 
 ---
 
@@ -809,7 +880,7 @@ The bindings as JSON text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L282-L284)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L286-L288)
 
 ---
 
@@ -824,7 +895,7 @@ The bindings as aligned text, one line for each prefix in the map's order. Names
 
 **Returns:** `str`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L287-L291)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L305-L309)
 
 ---
 
@@ -843,7 +914,7 @@ Remove a binding; true when there was one.
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.unbind](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L182-L187)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.unbind](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L186-L191)
 
 ---
 
@@ -863,7 +934,7 @@ Bind every ``(prefix, namespace)`` of a mapping, pairs or keywords. All are chec
 
 **Returns:** `None`
 
-**Source:** [starlayer.graph.prefixes.StarPrefixSet.update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L134-L139)
+**Source:** [starlayer.graph.prefixes.StarPrefixSet.update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/prefixes.py#L138-L143)
 
 ---
 
@@ -876,12 +947,12 @@ update text, each refusing the other's. :attr:`is_update` says which the text is
 
 ``to_dict()`` and ``to_json()`` report what is bound (every option, ``None`` when unset), to read or log, not to rebuild the query.
 
-The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`text`, :attr:`base` and :attr:`is_update`
-are read-only, and a different text is a new object, made by :meth:`copy`. The parameters in ``SETTABLE`` can be assigned and are
+The text is fixed, since the syntax check and the form (query or update) belong to it: :attr:`source`, :attr:`base` and :attr:`is_update`
+are read-only, and a different text is a new object, made by :meth:`copy`. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (a function is only named there, so it is given back as a keyword). ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are
 checked on assignment as on construction, as ``StarEntailment`` checks its settings; any other name is an ``AttributeError``, so a
 misspelt attribute does not pass silently.
 
-**Source:** [starlayer.sparql.star_query.StarQuery](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L84-L443)
+**Source:** [starlayer.sparql.star_query.StarQuery](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L81-L470)
 
 ---
 
@@ -896,7 +967,7 @@ The base IRI as given, or ``None``.
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.base](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L227-L229)
+**Source:** [starlayer.sparql.star_query.StarQuery.base](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L219-L221)
 
 ---
 
@@ -904,20 +975,21 @@ The base IRI as given, or ``None``.
 ### `StarQuery.check`  _(method)_
 
 ```python
-def check(self, **overrides: Any) -> Any
+def check(self, data_graph: Any=None) -> Any
 ```
 
 ``starlayer.sparql.check_query`` on this object's text with its own parameters, so a caller repeats none of them; never run on the data.
 
-The prefixes that count as declared are the ones the object was created with (``found_prefixes``), with ``prefixes`` replacing the bound one for this call.
+The prefixes that count as declared are the ones the object was created with (``found_prefixes``) and, when ``data_graph`` is given (data for its prefixes, not
+a setting), those the graph binds. Nothing is run on it.
 
 **Parameters:**
 
-- `overrides: Any`
+- `data_graph: Any = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L381-L408)
+**Source:** [starlayer.sparql.star_query.StarQuery.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L422-L443)
 
 ---
 
@@ -925,10 +997,10 @@ The prefixes that count as declared are the ones the object was created with (``
 ### `StarQuery.copy`  _(method)_
 
 ```python
-def copy(self, text: str | None=None, **changes: Any) -> StarQuery
+def copy(self, source: str | None=None, **changes: Any) -> StarQuery
 ```
 
-A new, separately checked ``StarQuery`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
+A new, separately checked ``StarQuery`` with the same parameters but ``source`` and ``changes`` applied: the way to a different text,
 which an object never takes by assignment. The mappings are copied shallowly, so the copy and the original do not share them; the
 bound graph and the entailment object are shared by reference, as they are held by reference anyway. Text of the other form is
 allowed (query to update and back), but a parameter the new text cannot take, an ``entailment`` carried to update
@@ -936,12 +1008,12 @@ text, raises the constructor's ``TypeError`` and is not dropped silently: pass `
 
 **Parameters:**
 
-- `text: str | None = None`
+- `source: str | None = None`
 - `changes: Any`
 
 **Returns:** `StarQuery`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L231-L247)
+**Source:** [starlayer.sparql.star_query.StarQuery.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L223-L239)
 
 ---
 
@@ -953,11 +1025,53 @@ def found_prefixes(self) -> StarPrefixSet
 ```
 
 The prefixes looked up when the object was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
-found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing.
+found in the default prefixes (the graph a run reads is asked when it runs and is not recorded here). The ``prefixes`` given are not in it. A copy: changing it changes nothing.
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.found_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L264-L267)
+**Source:** [starlayer.sparql.star_query.StarQuery.found_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L280-L283)
+
+---
+
+<a id="entity-starlayer-sparql-star_query-StarQuery-from_dict"></a>
+### `StarQuery.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any, **objects: Any) -> StarQuery
+```
+
+The query ``to_dict()`` described. ``custom_functions`` and ``custom_aggregate_functions`` are shown only by name, and an ``entailment`` that holds an ``ont_graph`` or a
+loader that is not a plain ``StarLoader`` only by description: pass them as keywords named as the settings (``custom_functions=``, ``entailment=``) when the dict says they
+were set, else ``FormatError`` kind ``"settings"`` names the setting. An unknown key is the same error; a value of the wrong type is the constructor's error.
+
+**Parameters:**
+
+- `data: Any`
+- `objects: Any`
+
+**Returns:** `StarQuery`
+
+**Source:** [starlayer.sparql.star_query.StarQuery.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L334-L357)
+
+---
+
+<a id="entity-starlayer-sparql-star_query-StarQuery-from_json"></a>
+### `StarQuery.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str, **objects: Any) -> StarQuery
+```
+
+The query ``to_json()`` wrote (see :meth:`from_dict`).
+
+**Parameters:**
+
+- `text: str`
+- `objects: Any`
+
+**Returns:** `StarQuery`
+
+**Source:** [starlayer.sparql.star_query.StarQuery.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L360-L364)
 
 ---
 
@@ -972,7 +1086,7 @@ def is_update(self) -> bool
 
 **Returns:** `bool`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.is_update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L259-L261)
+**Source:** [starlayer.sparql.star_query.StarQuery.is_update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L275-L277)
 
 ---
 
@@ -988,11 +1102,11 @@ assignment here), the object has a ``StarPrefixSet`` of its own (INTERNAL) and t
 text are added to it when the object is made and when it is assigned (a name the set binds already is kept, not replaced). Given a
 ``StarPrefixSet``, the object holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
 it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. A run resolves a prefix in the
-text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the object was made. ``copy()`` holds a shared set as it is and copies an internal one.
+text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one.
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L200-L207)
+**Source:** [starlayer.sparql.star_query.StarQuery.prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L192-L199)
 
 ---
 
@@ -1000,23 +1114,36 @@ text's own ``PREFIX`` lines, then here, then in ``found_prefixes``. An internal 
 ### `StarQuery.query`  _(method)_
 
 ```python
-def query(self, data_graph: Any=None, **overrides: Any) -> Any
+def query(self, data_graph: Any) -> Any
 ```
 
 Run the bound query against ``data_graph``. Update text raises ``ExecutionError`` (kind ``"unsupported"``) naming :meth:`update`.
 
-Any option bound at construction can be overridden for just this
-one call via ``**overrides`` - the bound value itself is never
-changed.
+Every setting is the object's own (``prefixes``, ``base``, ``initBindings``, ``entailment``, ``custom_functions``, ``custom_aggregate_functions``):
+to run with others, assign the property or make a ``copy(...)`` with the change. Naming one here is a ``TypeError``.
 
 **Parameters:**
 
-- `data_graph: Any = None` - The graph to query for this call only, the bound graph being kept; omit it to use the graph bound at construction. A ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither. ``custom_aggregate_functions``, overriding the bound value (or ``StarGraph.query()``'s own default) for this call only. An ``entailment`` replaces the bound one as a whole, settings included. Any other name raises ``TypeError``.
-- `overrides: Any`
+- `data_graph: Any` - The graph to query (required): a ``StarGraph``, a dataset or a bare store. The object holds no graph.
 
-**Returns:** `Any` - Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then ``prefixes`` of the call or the bound set). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
+**Returns:** `Any` - Whatever ``data_graph.query()`` itself returns for this query. A ``Result`` writes IRIs (``to_table``, ``to_csv``, ``to_json``) and a CONSTRUCT or DESCRIBE ``graph`` serializes with the graph's prefixes and, for names it does not bind, this query's (its text's ``PREFIX`` lines, then the object's ``prefixes``). A ``Result`` is written with the graph's prefixes, then the defaults, then the query's.
 
-**Source:** [starlayer.sparql.star_query.StarQuery.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L323-L379)
+**Source:** [starlayer.sparql.star_query.StarQuery.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L376-L420)
+
+---
+
+<a id="entity-starlayer-sparql-star_query-StarQuery-source"></a>
+### `StarQuery.source`  _(method)_
+
+```python
+def source(self) -> str
+```
+
+The SPARQL text as given.
+
+**Returns:** `str`
+
+**Source:** [starlayer.sparql.star_query.StarQuery.source](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L214-L216)
 
 ---
 
@@ -1036,22 +1163,7 @@ Raises:
 
 **Returns:** `str`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.standard_query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L269-L279)
-
----
-
-<a id="entity-starlayer-sparql-star_query-StarQuery-text"></a>
-### `StarQuery.text`  _(method)_
-
-```python
-def text(self) -> str
-```
-
-The SPARQL text as given.
-
-**Returns:** `str`
-
-**Source:** [starlayer.sparql.star_query.StarQuery.text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L222-L224)
+**Source:** [starlayer.sparql.star_query.StarQuery.standard_query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L285-L295)
 
 ---
 
@@ -1059,7 +1171,7 @@ The SPARQL text as given.
 ### `StarQuery.update`  _(method)_
 
 ```python
-def update(self, data_graph: Any=None, **overrides: Any) -> None
+def update(self, data_graph: Any) -> None
 ```
 
 Run the bound SPARQL Update text on ``data_graph``, changing it. Query text raises ``ExecutionError`` (kind
@@ -1067,107 +1179,102 @@ Run the bound SPARQL Update text on ``data_graph``, changing it. Query text rais
 
 **Parameters:**
 
-- `data_graph: Any = None` - The graph to change for this call only, the bound graph being kept; omit it to use the bound one. A ``StarGraph``, a dataset or a bare store. A ``TypeError`` is raised when there is neither. ``StarGraph.update()`` takes, replacing the bound value for this call only. Any other name raises ``TypeError``.
-- `overrides: Any`
+- `data_graph: Any` - The graph to change (required): a ``StarGraph``, a dataset or a bare store.
 
 **Returns:** `None`
 
-**Source:** [starlayer.sparql.star_query.StarQuery.update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L410-L443)
+**Source:** [starlayer.sparql.star_query.StarQuery.update](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/star_query.py#L445-L470)
 
 ---
 
 <a id="entity-starlayer-shacl-validator-StarShacl"></a>
 ### `StarShacl`  _(class)_
 
-A shapes graph (and optionally an ontology graph, a default data graph, a scoring graph and an entailment regime), bound once,
-to validate, run rules against, or evaluate node expressions over any number of data graphs.
+A shapes graph (and optionally a scoring graph and an entailment regime), bound once, to validate, run rules against, or evaluate node
+expressions over any number of data graphs.
 
-Construct one per shapes set (``person_processor = StarShacl(person_shapes)``), then call ``validate`` / ``apply_rules`` /
-``evaluate`` with whatever data graph you are checking. ``select_widgets`` needs no data graph: it chooses SHACL 1.2 UI widgets
-from the shapes graph alone. Shape-driven subgraph extraction is the plain function ``starlayer.shacl.extract_subgraph()``.
+Construct one per shapes set (``person_processor = StarShacl(person_shapes)``), then call ``validate`` / ``apply_shacl_rules`` /
+``evaluate`` with the data graph you are checking. The processor holds no data graph: every call that reads data takes it as an argument.
+``select_widgets`` needs no data graph unless a node or value is given. Shape-driven subgraph extraction is also the plain function
+``starlayer.shacl.extract_subgraph()``.
 
-``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI (``ENTAILMENT.RDFS``) or an iterable of them (the shared default
-object of that regime set), and is the default of every call. The object holds everything that shapes the closure: the regimes, the
-ontology graph, the OWL-Direct ``engine`` and ``timeout``, the ``cache`` mode and the ``imports_loader`` / ``follow_imports`` that resolve
-the ``owl:imports`` of the ONTOLOGY graph (and nothing else). ``validate()``, ``validate_each()``,
-``apply_rules()``, ``evaluate()``, ``target_nodes()`` and the other calls take ``entailment=`` too: a value given on a call REPLACES the
-processor's object as a whole for that call only (nothing is merged, the ontology's imports settings included); ``entailment=None`` means no regime
-and no setting of the call's own, and not giving it means the processor's.
+``SETTINGS`` names the settings: the constructor arguments, which are also what ``copy()`` accepts. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()``
+wrote; the shapes graph, the scoring graph and any other setting that is not plain data are given back as keywords named as the setting (``StarShacl.from_dict(d, source=shapes)``).
 
-**Imports of the shapes graph (#226).** ``follow_imports`` (a bool, ``True`` by default: SHACL asks a processor to follow the ``owl:imports``
-closure of the shapes graph) and ``imports_loader`` are the processor's own, separate from the entailment object's (the ontology) and from the data
-graph's (its own ``follow_imports`` and loader). With ``follow_imports=True`` every ``owl:imports`` of the shapes graph (the data graph's, when a call
-gives no shapes graph and it is its own shapes graph) is loaded by ``imports_loader`` and merged into the shapes, or the call raises
-``ExecutionError`` kind ``"import"`` with the IRIs on ``unresolved``; the built-in ontologies (``sh:``, SHACL UI, SHACL-SHACL, SKOS) need no loader.
-With ``follow_imports=False`` the imports are not read and nothing is raised. Every call that reads the shapes graph takes ``imports_loader=`` and
-``follow_imports=`` (``None``: the processor's) to replace them for that call only. Both are properties and can be assigned; a new value is read
-at the next call. The shapes graph's own ``sh:entailment`` applies in every case
-(SHACL 1.2 Core), on top of whatever regime the object selects, for that run alone: it never changes the object. The entailed copy of the
-data is kept by the object per store and per set of regimes, so every class and call given the same object (``query()``,
-``StarRules``, another processor) shares it, and it stays until the data is written to (the object's ``cache`` as for ``query()``).
+``check()`` says whether the shapes graph holds together (its imports resolve, the meta-SHACL check passes when ``meta_shacl`` is set, the shapes compile) and returns the
+problems as a ``Check``, as ``StarQuery.check()`` does for a query, without validating any data.
 
-**A bad shapes graph is refused when the processor is built.** With a ``shacl_graph``, the constructor reads and compiles the
+Two processors are equal when they hold the same shapes graph object and equal settings (unhashable).
+
+A processor pickles by its settings (the shapes graph and every option, rebuilt through the constructor on load); a callable that Python cannot pickle, such as a
+lambda or local function in a setting, makes it unpicklable.
+
+**Everything that says HOW the processor works is the processor's own** and is not repeated on a call. That is the ``entailment``
+(a ``starlayer.graph.StarEntailment``, or a regime IRI or an iterable of them: the regimes, the ontology graph, the OWL-Direct ``engine`` and
+``timeout`` and the ``imports_loader`` / ``follow_imports`` that resolve the ``owl:imports`` of the ONTOLOGY graph and nothing else), the
+shapes graph's own ``imports_loader`` and ``follow_imports``, the ``scoring_graph`` and ``implemented`` widgets, and every option
+listed below. Each is a constructor argument, a property that can be assigned (checked by the same function as the constructor, and read
+at the next call) and a change of :meth:`copy`; a call takes only what it is ABOUT (the data graph, a node, a shape, a focus, a role, a
+goal). A keyword a call does not take is a ``TypeError``. To run with other settings, assign the property or make a ``copy(...)``.
+Precedence is simply: the built-in default, then the value of the constructor or the property.
+
+**Imports of the processor's graphs (#226).** ``follow_imports`` (a bool, ``True`` by default: SHACL asks a processor to follow the ``owl:imports``
+closure of the shapes graph) and ``imports_loader`` are separate from the entailment object's (the ontology) and from the data
+graph's (its own ``follow_imports`` and loader). They govern every graph the processor holds that can import: the shapes graph, the ``scoring_graph``
+and the ``meta_shapes_extra`` graphs, so one loader serves the whole configuration and the graphs' own loaders are not read. With ``follow_imports=True``
+every ``owl:imports`` of those graphs is loaded by ``imports_loader`` and merged in, or the call raises ``ExecutionError`` kind ``"import"`` with the IRIs
+on ``unresolved``; the built-in ontologies (``sh:``, SHACL UI, SHACL-SHACL, SKOS) need no loader. With ``follow_imports=False`` the imports are not read and nothing
+is raised. The shapes graph's own ``sh:entailment`` applies in every case (SHACL 1.2 Core), on top of whatever regime the object selects, for
+that run alone: it never changes the object. The entailed copy of the data is kept by the object per store and per set of regimes, so every
+class and call given the same object (``query()``, ``StarRules``, another processor) shares it, and it stays until the data is written to.
+
+**A bad shapes graph is refused when the processor is built.** With a ``source``, the constructor reads and compiles the
 shapes (every ``ShapeError`` that reading them can raise, constraint parameters included) and, with ``meta_shacl=True``, runs the
 meta-SHACL check (``ShapeError`` of kind ``"meta"``); ``validate()`` reuses the compiled plan and the check's result. See ``__init__`` for what
-is still found only at evaluation time, for ``owl:imports``, and for a shapes graph that changes afterwards. A processor with no
-shapes graph is not checked. This applies to every use of the processor (``evaluate()``, ``apply_rules()`` and
-``select_widgets()`` included); the module-level ``validate()`` and ``apply_rules()`` still check per call.
+is still found only at evaluation time, for ``owl:imports``, and for a shapes graph that changes afterwards. This applies to every use of the processor; the module-level ``validate()`` and ``apply_shacl_rules()`` check per call.
 
-The options that describe the shapes graph, or are safety limits, are usually the same on every call, so they can be bound at
-construction as defaults (``_CONSTRUCTOR_OPTIONS``); a call passing the same keyword overrides them, including with the value
-that looks like the built-in default (``meta_shacl=False`` beats a constructor ``True``). Precedence, lowest first: built-in
-default, constructor, ``mode=`` preset, call keyword. A preset names only what it changes, so it never undoes a constructor
-value.
+The options (the defaults are in the signature of ``__init__``, and each option reads back its effective value: ``allow_warnings`` and ``allow_infos`` ``False``, ``max_iterations`` 1000, ``max_triples`` 5,000,000; ``None`` is a value only where it is said to be one: ``rules`` and ``max_triples``, where it means no cap):
 
-- ``allow_warnings``, ``allow_infos``: ``validate()`` only (``apply_rules()`` validates nothing and
-  refuses them). ``meta_shacl``, ``subclass_of_in_shapes_graph``: ``validate()`` and
-  ``apply_rules()``. ``subclass_of_in_shapes_graph=True`` (built-in: ``False``) is the SHACL 1.2 Core parameter of that name:
-  ``rdfs:subClassOf`` triples for ``sh:class``, ``sh:targetClass``, implicit class targets and ``sh:rootClass`` are read from
-  the shapes graph as well as the data graph (``rdf:type`` from the data graph only).
-- ``meta_shapes_extra``: how the shapes graph is checked, for ``validate()`` and ``apply_rules()``.
-- ``max_iterations``: ``apply_rules()`` only (built-in: 1000; an ``int``, not negative, zero allowed; ``None`` in the constructor is the default, ``None`` on a call is a ``TypeError``).
-- ``max_triples``: ``apply_rules()`` only (built-in: 5,000,000 inferred triples; ``None`` removes the cap).
+- validation, ``validate()`` and ``validate_each()``: ``rules`` (``None``: run rules when the shapes declare ``sh:entailment``; ``True``: always; ``False``: never), ``abort_on_first``,
+  ``allow_warnings``, ``allow_infos``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``,
+  ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource`` (a named ``sh:ShapesGraph`` module of the shapes graph, also read by the
+  other calls that read the shapes), ``specification_graph``, ``provenance``.
+  ``subclass_of_in_shapes_graph=True`` (built-in: ``False``) is the SHACL 1.2 Core parameter of that name: ``rdfs:subClassOf`` triples for
+  ``sh:class``, ``sh:targetClass``, implicit class targets and ``sh:rootClass`` are read from the shapes graph as well as the data graph.
+- rules, ``apply_shacl_rules()``: ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
+  1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
+  the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
+  options that only describe a validation do not apply to it.
+- ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` and ``explain_widgets()`` with a node or value, ``candidate_values()``, ``validate_value()``), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
+- forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
+  ``suggestions``, ``languages``, ``read_only_graphs``,
+  ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates`` and ``write_graph``.
 
-``target_nodes()`` takes ``subclass_of_in_shapes_graph`` (its default is the constructor's value, a keyword overrides it), since
-it answers what ``validate()`` targets; ``evaluate()``, ``select_widgets()``, ``close_shape()`` and ``extract_shapes_graph()``
-use none of them: they never took these options. An unset ``None`` default is the unbound state; where ``None`` is a real value the parameter's
-default shows as ``<not set>`` (a call's ``entailment``).
-
-**Source:** [starlayer.shacl.validator.StarShacl](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L593-L1422)
+**Source:** [starlayer.shacl.validator.StarShacl](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L615-L1526)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-StarShacl-apply_rules"></a>
-### `StarShacl.apply_rules`  _(method)_
+<a id="entity-starlayer-shacl-validator-StarShacl-apply_shacl_rules"></a>
+### `StarShacl.apply_shacl_rules`  _(method)_
 
 ```python
-def apply_rules(self, data_graph: Any | None=None, include_source_rule_provenance: bool=False, rule_set: Any | None=None, shapes_graph_resource: Any | None=None, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None, **kwargs: Any) -> RulesResult
+def apply_shacl_rules(self, data_graph: Any) -> Any
 ```
 
-Runs the rules of the bound shapes graph over ``data_graph`` (default: the bound one); see :func:`apply_rules`.
-``shapes_graph_resource`` selects a named ``sh:ShapesGraph`` module of the bound shapes graph. The constructor's options
-that rule execution uses are the defaults of the keywords of the same name here; ``allow_warnings`` and ``allow_infos``
-stay defaults of ``validate()`` only. ``entailment`` replaces the processor's object as a whole for
-this call (``None``: none of its own; ``<not set>``: the processor's), for the entailment the rules match over; the
-shapes graph's ``sh:entailment`` applies too. The rules run on the data, the object's ``ont_graph``
-(with what its imports load) and, when the data graph's own ``follow_imports`` is true, its resolved imports, and select their targets from that merged graph (an ontology node can become a focus node, as when the graphs
-are merged by hand); the result holds only triples not in that base. ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the
-processor's setting of the shapes graph's imports for this call only.
+Runs the rules of the bound shapes graph over ``data_graph``; see :func:`apply_shacl_rules`. The processor's ``include_source_rule_provenance``,
+``rule_set``, ``shapes_graph_resource``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``max_iterations`` and ``max_triples``
+are used (``allow_warnings`` and the other options that only describe a validation do not apply), and its ``entailment`` is the one the rules match
+over; the shapes graph's ``sh:entailment`` applies too. The rules run on the data, the object's ``ont_graph`` (with what its imports load) and, when
+the data graph's own ``follow_imports`` is true, its resolved imports, and select their targets from that merged graph (an ontology node can become a
+focus node, as when the graphs are merged by hand); the result holds only triples not in that base.
 
 **Parameters:**
 
-- `data_graph: Any | None = None`
-- `include_source_rule_provenance: bool = False`
-- `rule_set: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
-- `kwargs: Any`
+- `data_graph: Any`
 
-**Returns:** `RulesResult`
+**Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1165-L1195)
+**Source:** [starlayer.shacl.validator.StarShacl.apply_shacl_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1271-L1290)
 
 ---
 
@@ -1175,44 +1282,26 @@ processor's setting of the shapes graph's imports for this call only.
 ### `StarShacl.build_form`  _(method)_
 
 ```python
-def build_form(self, node_shape: Any, *, role: str='editor', data_graph: Any | None=None, scoring_graph: Any | None=None, implemented: Any | None=_UNSET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000, write_graph: Any | None=None, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> StarForm
+def build_form(self, node_shape: Any, *, role: str='editor', data_graph: Any | None=None, inferred_graph: Any | None=None) -> StarForm
 ```
 
-The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (default: the bound one, if there is one) for
-``load_data``; see :func:`build_form`. ``scoring_graph`` defaults to the bound one, ``subclass_of_in_shapes_graph`` to the
-constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` apply to ``StarFormDataField.check`` and ``only_valid``;
-``entailment`` is as for the processor's other calls: it replaces the processor's object as a whole for this call (``None``: no regime and none of the object's settings;
-``<not set>``: the processor's), the shapes graph's ``sh:entailment`` applies either way, and the closure of the data graph is computed here, once, and read as ``inferred_graph`` is
-(``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``).
-``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
+The ``StarForm`` of ``node_shape`` by the bound shapes graph, with ``data_graph`` (optional) for ``load_data`` and ``inferred_graph`` (triples read as
+inferred); see :func:`build_form`. Everything else is the processor's: ``scoring_graph``, ``implemented``, ``suggestions``,
+``languages``, ``read_only_graphs``, ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``,
+``max_candidates``, ``write_graph``, ``subclass_of_in_shapes_graph``, and ``allow_warnings`` / ``allow_infos`` for ``StarFormDataField.validate``. The processor's ``entailment`` and ``rules`` are used (the shapes graph's ``sh:entailment`` applies in addition; what the rules infer is read as inferred), and the closure of the data graph is
+computed here, once, and read as ``inferred_graph`` is (``sh:values`` values are computed over the data, the closure, the ``ont_graph`` and the followed
+imports, as for :meth:`evaluate`; an unresolved ``owl:imports`` raises ``ExecutionError`` of kind ``"import"`` from ``build_form``).
 
 **Parameters:**
 
 - `node_shape: Any`
 - `role: str = 'editor'`
 - `data_graph: Any | None = None`
-- `scoring_graph: Any | None = None`
-- `implemented: Any | None = _UNSET`
-- `suggestions: bool = False`
-- `only_valid: bool = False`
 - `inferred_graph: Any | None = None`
-- `placement: Any | None = None`
-- `subclass_of_in_shapes_graph: bool | None = None`
-- `languages: Any | None = None`
-- `read_only_graphs: Any | None = None`
-- `label_preference: Any | None = None`
-- `default_order: Any | None = None`
-- `default_namespace: str | None = None`
-- `time_zone: str | None = None`
-- `max_candidates: int = 10000`
-- `write_graph: Any | None = None`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
 
 **Returns:** `StarForm`
 
-**Source:** [starlayer.shacl.validator.StarShacl.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1043-L1105)
+**Source:** [starlayer.shacl.validator.StarShacl.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1204-L1235)
 
 ---
 
@@ -1220,49 +1309,63 @@ constructor's value, and the constructor's ``allow_warnings`` / ``allow_infos`` 
 ### `StarShacl.candidate_values`  _(method)_
 
 ```python
-def candidate_values(self, property_shape: Any, *, data_graph: Any | None=None, focus: Any | None=None, only_valid: bool=False, subclass_of_in_shapes_graph: bool | None=None) -> Candidates
+def candidate_values(self, property_shape: Any, *, data_graph: Any, focus: Any | None=None) -> Candidates
 ```
 
-What a form can offer for the field of ``property_shape`` of the bound shapes graph, in ``data_graph`` (default: the bound one);
-see :func:`candidate_values`. ``subclass_of_in_shapes_graph`` defaults to the constructor's value, and ``only_valid`` applies the
-constructor's ``allow_warnings`` / ``allow_infos``.
+The values ``property_shape`` of the bound shapes graph allows for its path, in ``data_graph``; see :func:`candidate_values`. The
+processor's ``entailment``, ``rules`` and imports settings (see the class) and ``subclass_of_in_shapes_graph`` option are used, and its ``allow_warnings`` / ``allow_infos`` decide what is valid. An explicit call asks for candidates, so the processor's ``suggestions`` (whether a form fills them) is not read.
 
 **Parameters:**
 
 - `property_shape: Any`
-- `data_graph: Any | None = None`
+- `data_graph: Any`
 - `focus: Any | None = None`
-- `only_valid: bool = False`
-- `subclass_of_in_shapes_graph: bool | None = None`
 
 **Returns:** `Candidates`
 
-**Source:** [starlayer.shacl.validator.StarShacl.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L986-L1009)
+**Source:** [starlayer.shacl.validator.StarShacl.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1168-L1183)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-StarShacl-check_value"></a>
-### `StarShacl.check_value`  _(method)_
+<a id="entity-starlayer-shacl-validator-StarShacl-check"></a>
+### `StarShacl.check`  _(method)_
 
 ```python
-def check_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any | None=None, subclass_of_in_shapes_graph: bool | None=None) -> ValueCheck
+def check(self, data_graph: Any=None) -> Check
 ```
 
-Whether ``value`` would be accepted for the field of ``property_shape`` of the bound shapes graph, for ``focus`` in
-``data_graph`` (default: the bound one); see :func:`check_value`. The constructor's ``allow_warnings`` / ``allow_infos`` and
-``subclass_of_in_shapes_graph`` apply.
+Says whether the shapes graph holds together, without validating any data, as ``StarQuery.check()`` does for a query: it reads the shapes graph, resolves its
+``owl:imports`` and those of the scoring graph (as ``follow_imports`` and ``imports_loader`` say), runs the meta-SHACL check when ``meta_shacl`` is set and compiles the shapes, and RETURNS what
+it finds instead of raising ``ShapeError`` or ``ExecutionError``. A processor already refused a malformed shapes graph at construction, so this finds what
+happened since (the shapes graph edited in place, an import that cannot be loaded) and what construction leaves for the first ``validate()`` (an
+unresolved ``owl:imports`` with no loader).
+
+``data_graph`` is accepted only so that ``check()`` has the same signature on ``StarQuery``, ``StarRules`` and ``StarShacl``; it is not used.
 
 **Parameters:**
 
-- `property_shape: Any`
-- `focus: Any`
-- `value: Any`
-- `data_graph: Any | None = None`
-- `subclass_of_in_shapes_graph: bool | None = None`
+- `data_graph: Any = None`
 
-**Returns:** `ValueCheck`
+**Returns:** `Check` - A ``Check`` (the result class of the other two checks; ``form`` is ``"SHAPES"``). Each ``Problem`` has a ``kind``: ``"imports"`` (an ``owl:imports`` of the shapes graph, the scoring graph or ``meta_shapes_extra`` that is not resolved; an error, as ``validate()`` and ``select_widgets()`` raise it), ``"meta"`` (one problem for each result of the meta-SHACL check, found with ``meta_shacl``) or ``"compile"`` (a malformed or unsupported shape, path, constraint parameter, query or rule). The severity is ``"error"``. ``ok`` is true exactly when constructing a processor on these shapes and calling ``validate()`` would not raise for the shapes graph.
 
-**Source:** [starlayer.shacl.validator.StarShacl.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1017-L1040)
+**Source:** [starlayer.shacl.validator.StarShacl.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1022-L1069)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-clear_cache"></a>
+### `StarShacl.clear_cache`  _(method)_
+
+```python
+def clear_cache(self) -> StarShacl
+```
+
+Drop what this processor keeps: the compiled plan, the shapes check, the kept results of the rules and what widget selection keeps for the shapes graphs (made again by the next call, which also raises a fault the shapes have acquired) and the
+documents the ``imports_loader`` kept for the closure of the imports of the shapes graph, the scoring graph and ``meta_shapes_extra`` (the loader is asked again; its other documents stay). Its settings are never changed. The entailed copies belong to the ``StarEntailment`` object, shared
+with whatever else holds it: ``entailment.clear_cache()`` drops them. Returns this object.
+
+**Returns:** `StarShacl`
+
+**Source:** [starlayer.shacl.validator.StarShacl.clear_cache](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L972-L989)
 
 ---
 
@@ -1270,41 +1373,44 @@ Whether ``value`` would be accepted for the field of ``property_shape`` of the b
 ### `StarShacl.close_shape`  _(method)_
 
 ```python
-def close_shape(self, shape: Any, *, shapes_graph_resource: Any | None=None, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def close_shape(self, shape: Any) -> Any
 ```
 
-A copy of the whole bound shapes graph in which ``shape`` and the shapes it reaches as a value node's complete
+A copy of the whole bound shapes graph (or its ``shapes_graph_resource``) in which ``shape`` and the shapes it reaches as a value node's complete
 description (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are
 ``sh:closed true``: the strict form an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as
 they are; nothing is removed. See ``shacl.engine.shapes_graphs.close_shape`` for the exact rules. The shapes graph's ``owl:imports`` are
-resolved first, by the processor's ``imports_loader`` / ``follow_imports`` (the call's keywords replace them for this call); no regime is applied, since
-the shapes graph is read as it is, so there is no ``entailment`` argument.
+resolved first, by the processor's ``imports_loader`` / ``follow_imports``; no regime is applied, since
+the shapes graph is read as it is, so there is no ``entailment`` involved.
 
 **Parameters:**
 
 - `shape: Any`
-- `shapes_graph_resource: Any | None = None`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1389-L1408)
+**Source:** [starlayer.shacl.validator.StarShacl.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1438-L1446)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-StarShacl-data_graph"></a>
-### `StarShacl.data_graph`  _(method)_
+<a id="entity-starlayer-shacl-validator-StarShacl-copy"></a>
+### `StarShacl.copy`  _(method)_
 
 ```python
-def data_graph(self) -> Any | None
+def copy(self, **changes: Any) -> StarShacl
 ```
 
-The default data graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``).
+A new processor with the same shapes graph, scoring graph, entailment, imports settings and options, and ``changes`` applied. The graphs and the
+entailment object are shared by reference, as they are held by reference anyway; the other settings are copied. A name that is not a setting is a
+``TypeError``. The new processor reads and checks its shapes as a processor does when it is made.
 
-**Returns:** `Any | None`
+**Parameters:**
 
-**Source:** [starlayer.shacl.validator.StarShacl.data_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L887-L889)
+- `changes: Any`
+
+**Returns:** `StarShacl`
+
+**Source:** [starlayer.shacl.validator.StarShacl.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L782-L801)
 
 ---
 
@@ -1320,7 +1426,7 @@ object of the regime set it named (``None``: no regime).
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.shacl.validator.StarShacl.entailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L752-L755)
+**Source:** [starlayer.shacl.validator.StarShacl.entailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L926-L929)
 
 ---
 
@@ -1328,31 +1434,48 @@ object of the regime set it named (``None``: no regime).
 ### `StarShacl.evaluate`  _(method)_
 
 ```python
-def evaluate(self, data_graph: Any | None=None, *, shapes_graph_resource: Any | None=None, focus_nodes: Any | None=None, properties: Any | None=None, rules_entailment: bool=False, validate: bool=False, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def evaluate(self, data_graph: Any, *, focus_nodes: Any | None=None, properties: Any | None=None, validate: bool=False) -> Any
 ```
 
-Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``
-(default: the bound one); see :func:`evaluate`. ``entailment`` replaces the processor's object as a whole for this call
-(``None``: no regime and no setting of its own; ``<not set>``: the processor's); the shapes graph's ``sh:entailment`` applies either
-way. The graph evaluated holds the data, the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a
-``sh:values`` expression can reach into the ontology. The other options of :meth:`validate` (``allow_warnings`` and so on) are not taken.
-``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
+Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of the bound shapes graph over ``data_graph``; see :func:`evaluate`.
+``focus_nodes`` and ``properties`` say which nodes and properties; ``validate`` gates the values on validation. The processor's ``entailment``,
+``rules`` and ``shapes_graph_resource`` are used; the shapes graph's ``sh:entailment`` applies in addition. The graph evaluated holds the data,
+the object's ``ont_graph`` (with what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, so a ``sh:values``
+expression can reach into the ontology.
 
 **Parameters:**
 
-- `data_graph: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
+- `data_graph: Any`
 - `focus_nodes: Any | None = None`
 - `properties: Any | None = None`
-- `rules_entailment: bool = False`
 - `validate: bool = False`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1198-L1228)
+**Source:** [starlayer.shacl.validator.StarShacl.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1293-L1309)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-evaluate_expression"></a>
+### `StarShacl.evaluate_expression`  _(method)_
+
+```python
+def evaluate_expression(self, expression: Any, focus: Any=None, *, data_graph: Any, scope: Mapping[Any, Any] | None=None) -> list
+```
+
+The nodes ``expression`` of the bound shapes graph gives for ``focus`` over ``data_graph``, in order; see :func:`evaluate_expression`. The data graph is read as given: no
+entailment or rules are applied.
+
+**Parameters:**
+
+- `expression: Any`
+- `focus: Any = None`
+- `data_graph: Any`
+- `scope: Mapping[Any, Any] | None = None`
+
+**Returns:** `list`
+
+**Source:** [starlayer.shacl.validator.StarShacl.evaluate_expression](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1506-L1511)
 
 ---
 
@@ -1360,16 +1483,16 @@ way. The graph evaluated holds the data, the object's ``ont_graph`` (with what i
 ### `StarShacl.explain_widgets`  _(method)_
 
 ```python
-def explain_widgets(self, *, property_shape: Any | None=None, node_shape: Any | None=None, path: Any | None=None, role: str, value_node: Any | None=None, data_graph: Any | None=None, implemented: Any | None=_UNSET, widget: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None) -> Any
+def explain_widgets(self, *, property_shape: Any | None=None, node_shape: Any | None=None, path: Any | None=None, role: str, value_node: Any | None=None, data_graph: Any | None=None, widget: Any | None=None) -> Any
 ```
 
 How :meth:`select_widgets` reaches its answer for one field, a ``property_shape`` or a ``path`` of a ``node_shape`` (every property shape with that
 path): the widgets that matched, in the order selection tries them, and what happened to each, using the bound shapes graph; see
-:func:`starlayer.shacl.explain_widgets`. The bound ``scoring_graph`` is used unless
-one is given, and the bound ``data_graph`` when a ``value_node`` is given and no ``data_graph``.
+:func:`starlayer.shacl.explain_widgets`. The processor's ``scoring_graph``, ``implemented``, ``entailment`` and ``rules`` (as for :meth:`select_widgets`) are used; ``data_graph`` is required when a
+``value_node`` is given, and ``widget`` names the one to explain.
 
 Raises:
-    ValueError: no shapes graph is bound, or a ``value_node`` is given with no data graph available.
+    ValueError: a ``value_node`` is given with no data graph.
 
 **Parameters:**
 
@@ -1379,14 +1502,11 @@ Raises:
 - `role: str`
 - `value_node: Any | None = None`
 - `data_graph: Any | None = None`
-- `implemented: Any | None = _UNSET`
 - `widget: Any | None = None`
-- `scoring_graph: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1344-L1386)
+**Source:** [starlayer.shacl.validator.StarShacl.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1396-L1435)
 
 ---
 
@@ -1411,7 +1531,7 @@ dangling.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShacl.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1411-L1422)
+**Source:** [starlayer.shacl.validator.StarShacl.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1449-L1456)
 
 ---
 
@@ -1419,28 +1539,22 @@ dangling.
 ### `StarShacl.extract_subgraph`  _(method)_
 
 ```python
-def extract_subgraph(self, data_graph: Any | None=None, *, shape: Any | None=None, focus_node: Any | None=None, shapes_graph_resource: Any | None=None, entailment: Any | None=_UNSET, include_targets: bool=True, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def extract_subgraph(self, data_graph: Any, *, shape: Any | None=None, focus_node: Any | None=None) -> Any
 ```
 
-The subgraph of ``data_graph`` (default: the bound one) that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
-processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. ``entailment`` replaces the processor's object as a whole for
-this call (``None``: no regime and no setting of its own; ``<not set>``: the processor's). ``imports_loader`` and ``follow_imports`` (``None``: the
-processor's) replace the processor's setting of the shapes graph's imports for this call only.
+The subgraph of ``data_graph`` that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
+processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. The processor's ``entailment``, ``rules``, ``imports_loader``, ``follow_imports``
+and ``shapes_graph_resource`` are used.
 
 **Parameters:**
 
-- `data_graph: Any | None = None`
+- `data_graph: Any`
 - `shape: Any | None = None`
 - `focus_node: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
-- `entailment: Any | None = _UNSET`
-- `include_targets: bool = True`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1315-L1341)
+**Source:** [starlayer.shacl.validator.StarShacl.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1378-L1393)
 
 ---
 
@@ -1456,7 +1570,66 @@ ontology, else ``ExecutionError`` kind ``"import"``) or not read at all (``False
 
 **Returns:** `bool`
 
-**Source:** [starlayer.shacl.validator.StarShacl.follow_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L779-L782)
+**Source:** [starlayer.shacl.validator.StarShacl.follow_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L953-L956)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-from_dict"></a>
+### `StarShacl.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any, **objects: Any) -> StarShacl
+```
+
+The processor ``to_dict()`` described. The shapes graph and the scoring graph (``to_dict()`` shows their sizes), ``meta_shapes_extra``, ``specification_graph``,
+``write_graph`` (shown by size or name), an ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an
+``imports_loader`` that is not a plain ``StarLoader`` are not plain data: when the dict says one was set, pass it as the keyword named as the setting
+(``source=shapes``), else ``FormatError`` kind ``"settings"`` names it. An unknown key is the same error; a value of the wrong type is the constructor's
+error. The processor reads and checks its shapes as a constructor does.
+
+**Parameters:**
+
+- `data: Any`
+- `objects: Any`
+
+**Returns:** `StarShacl`
+
+**Source:** [starlayer.shacl.validator.StarShacl.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L860-L907)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-from_json"></a>
+### `StarShacl.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str, **objects: Any) -> StarShacl
+```
+
+The processor ``to_json()`` wrote (see :meth:`from_dict`).
+
+**Parameters:**
+
+- `text: str`
+- `objects: Any`
+
+**Returns:** `StarShacl`
+
+**Source:** [starlayer.shacl.validator.StarShacl.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L910-L914)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-implemented"></a>
+### `StarShacl.implemented`  _(method)_
+
+```python
+def implemented(self) -> Any
+```
+
+The widget IRIs the application draws (``EVERY_WIDGET``: every widget; ``None`` or empty: none); the default of the widget calls.
+
+**Returns:** `Any`
+
+**Source:** [starlayer.shacl.validator.StarShacl.implemented](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L774-L776)
 
 ---
 
@@ -1473,7 +1646,127 @@ the next call.
 
 **Returns:** `StarLoader | None`
 
-**Source:** [starlayer.shacl.validator.StarShacl.imports_loader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L763-L767)
+**Source:** [starlayer.shacl.validator.StarShacl.imports_loader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L937-L941)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-infer_shacl_types"></a>
+### `StarShacl.infer_shacl_types`  _(method)_
+
+```python
+def infer_shacl_types(self) -> Any
+```
+
+The ``rdf:type`` triples the bound shapes graph entails but does not state, with the reasons for each, as an ``InferredTypes``; see :func:`infer_shacl_types`.
+
+**Returns:** `Any`
+
+**Source:** [starlayer.shacl.validator.StarShacl.infer_shacl_types](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1469-L1473)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-meta_validate"></a>
+### `StarShacl.meta_validate`  _(method)_
+
+```python
+def meta_validate(self, *, add: Iterable[Any]=(), remove: Iterable[Any]=(), full: bool=False) -> MetaReport
+```
+
+Checks the bound shapes graph against SHACL's own shapes, or a proposed edit to it (``add``, ``remove``, ``full``) before it is made; see
+:func:`meta_validate`. The processor's ``meta_shapes_extra``, ``imports_loader`` and ``follow_imports`` are used. Raises ``ShapeError`` kind ``"meta"``
+when the shapes do not conform.
+
+**Parameters:**
+
+- `add: Iterable[Any] = ()`
+- `remove: Iterable[Any] = ()`
+- `full: bool = False`
+
+**Returns:** `MetaReport`
+
+**Source:** [starlayer.shacl.validator.StarShacl.meta_validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1459-L1466)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-node_label"></a>
+### `StarShacl.node_label`  _(method)_
+
+```python
+def node_label(self, node: Any, *, data_graph: Any | None=None) -> Any
+```
+
+The label of one node; see :func:`node_label` and :meth:`node_labels`.
+
+**Parameters:**
+
+- `node: Any`
+- `data_graph: Any | None = None`
+
+**Returns:** `Any`
+
+**Source:** [starlayer.shacl.validator.StarShacl.node_label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1524-L1526)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-node_labels"></a>
+### `StarShacl.node_labels`  _(method)_
+
+```python
+def node_labels(self, nodes: Any, *, data_graph: Any | None=None) -> dict[Any, Any]
+```
+
+The label of each of ``nodes`` as the forms label a value; see :func:`node_labels`. The processor's ``languages``, ``label_preference`` and
+``subclass_of_in_shapes_graph`` are used.
+
+**Parameters:**
+
+- `nodes: Any`
+- `data_graph: Any | None = None`
+
+**Returns:** `dict[Any, Any]`
+
+**Source:** [starlayer.shacl.validator.StarShacl.node_labels](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1514-L1521)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-path_values"></a>
+### `StarShacl.path_values`  _(method)_
+
+```python
+def path_values(self, focus: Any, path: Any, *, data_graph: Any) -> frozenset[Any]
+```
+
+The value nodes at the end of ``path`` (a predicate IRI or a path written in the bound shapes graph), followed from ``focus`` through ``data_graph``; see
+:func:`path_values`. The data graph is read as :meth:`validate` reads it: the processor's ``entailment``, ``rules`` and imports settings apply, and so does the shapes graph's ``sh:entailment``.
+
+**Parameters:**
+
+- `focus: Any`
+- `path: Any`
+- `data_graph: Any`
+
+**Returns:** `frozenset[Any]`
+
+**Source:** [starlayer.shacl.validator.StarShacl.path_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1497-L1503)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-referenced_shapes"></a>
+### `StarShacl.referenced_shapes`  _(method)_
+
+```python
+def referenced_shapes(self, starting_points: Any) -> set[Any]
+```
+
+The named shapes that ``starting_points`` (one shape or an iterable of them) of the bound shapes graph refer to; see :func:`referenced_shapes`.
+
+**Parameters:**
+
+- `starting_points: Any`
+
+**Returns:** `set[Any]`
+
+**Source:** [starlayer.shacl.validator.StarShacl.referenced_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1483-L1487)
 
 ---
 
@@ -1484,12 +1777,32 @@ the next call.
 def refresh_imports(self) -> StarShacl
 ```
 
-Load the imports of the shapes graph again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
-loader only for an import that is new. Call this when you know the imported documents themselves have changed. Returns this object.
+Load the imports of the shapes graph, the scoring graph and the ``meta_shapes_extra`` graphs again. They are fetched once and kept: a change to the shapes graph merges what was fetched again and asks the
+loader only for an import that is new. Call this when you know the imported documents themselves have changed. It drops the compiled plan too (made again by
+the next call); that is all ``clear_cache()`` does as well. Returns this object.
 
 **Returns:** `StarShacl`
 
-**Source:** [starlayer.shacl.validator.StarShacl.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L791-L798)
+**Source:** [starlayer.shacl.validator.StarShacl.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L965-L969)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-rule_dependencies"></a>
+### `StarShacl.rule_dependencies`  _(method)_
+
+```python
+def rule_dependencies(self, starting_points: Any) -> set[Any]
+```
+
+Everything ``starting_points`` (one shape or an iterable of them) and their rules need to be copied and still run; see :func:`rule_dependencies`.
+
+**Parameters:**
+
+- `starting_points: Any`
+
+**Returns:** `set[Any]`
+
+**Source:** [starlayer.shacl.validator.StarShacl.rule_dependencies](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1490-L1494)
 
 ---
 
@@ -1504,7 +1817,7 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.validator.StarShacl.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L898-L900)
+**Source:** [starlayer.shacl.validator.StarShacl.scoring_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1115-L1117)
 
 ---
 
@@ -1512,15 +1825,15 @@ The scoring graph of ``shui:WidgetScore`` entries, as an Oxigraph-backed graph (
 ### `StarShacl.select_widgets`  _(method)_
 
 ```python
-def select_widgets(self, *, node_shape: Any | None=None, property_shape: Any | None=None, path: Any | None=None, focus_node: Any | None=None, value_node: Any | None=None, role: str, data_graph: Any | None=None, scoring_graph: Any | None=None, shapes_graph_resource: Any | None=None, per: str='node', implemented: Any | None=_UNSET, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> WidgetSelection
+def select_widgets(self, *, node_shape: Any | None=None, property_shape: Any | None=None, path: Any | None=None, focus_node: Any | None=None, value_node: Any | None=None, role: str, data_graph: Any | None=None) -> WidgetSelection
 ```
 
 Chooses a SHACL 1.2 UI widget for each property of the node shape ``node_shape``, or for the one field of it named by ``path`` and/or
 ``property_shape``, using the bound shapes graph.
 
-Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the bound shapes graph, the bound
-``scoring_graph``, the bound ``implemented`` and (when a ``focus_node`` or ``value_node`` is given) the bound ``data_graph``. Each
-can be overridden per call.
+Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the processor's ``scoring_graph`` (a layer added to the W3C widget scores; with
+none bound ``shacl_ui_baseline``), ``implemented`` (the widgets the application draws; default every widget) and ``shapes_graph_resource``. What does not depend on the node is kept
+between calls (``clear_cache()`` drops it), so asking for many nodes of one shape is fast.
 
 **Parameters:**
 
@@ -1530,33 +1843,45 @@ can be overridden per call.
 - `focus_node: Any | None = None` - Optional node whose properties are shown (``ex:alice``). With it, the values it has at the end of each property's path are found in ``data_graph``, and a matcher's ``shui:dataGraphShape`` is checked against each value.
 - `value_node: Any | None = None` - With a ``property_shape``, one value to answer for (it need not be in the data). Not with ``focus_node``.
 - `role: str` - ``"editor"`` or ``"viewer"``.
-- `data_graph: Any | None = None` - The graph holding ``focus_node`` or ``value_node``; the bound one when one of them is given and this is not.
-- `scoring_graph: Any | None = None` - Catalog of ``shui:WidgetScore`` / ``shui:WidgetAcceptMatcher`` entries (a layer added to the W3C widget scores; default: the bound one, and with none bound ``shacl_ui_baseline``).
-- `shapes_graph_resource: Any | None = None` - A named ``sh:ShapesGraph`` module of the bound shapes graph.
-- `per: str = 'node'` - ``"node"`` (the default) or ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish for one node with ``choice.resolve_all(focus_node, data_graph)``.
-- `implemented: Any | None = _UNSET` - The widgets the application draws (default: the constructor's, else every widget); see :func:`starlayer.shacl.select_widgets`.
-- `entailment: Any | None = _UNSET` - The entailment object the values are read under, as for :meth:`evaluate`: it replaces the processor's for this call (``None``: no regime of its own, not given: the processor's), and the shapes graph's ``sh:entailment`` applies either way. The regimes and the reasoner settings matter only when a ``focus_node`` or ``value_node`` is given: the data graph is then the entailed one, so inferred values are values. Its imports settings resolve the ontology graph's imports only.
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
+- `data_graph: Any | None = None` - The graph holding ``focus_node`` or ``value_node``; required when one of them is given.
 
-**Returns:** `WidgetSelection` - A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the ``path`` (as the shapes graph writes it), the ``property_shapes`` with it, ``multi`` (True when ``focus_node`` has more than one value for it, None without a ``focus_node``), ``default_widget`` (the widget that does not depend on a value: the one for a new value, ``None`` for a property that has no widget), ``value_widgets`` (``{value: widget}`` for every value when some value gets another widget) and ``value_dependence`` (``"none"``, ``"same"``, ``"differs"`` or ``"unchecked"``). ``.unimplemented`` and ``.unimplemented_pinned`` list the widgets that matched or were pinned and are not implemented.
+**Returns:** `WidgetSelection`
 
-**Source:** [starlayer.shacl.validator.StarShacl.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1231-L1312)
+**Source:** [starlayer.shacl.validator.StarShacl.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1312-L1375)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-StarShacl-shacl_graph"></a>
-### `StarShacl.shacl_graph`  _(method)_
+<a id="entity-starlayer-shacl-validator-StarShacl-shapes_graph_members"></a>
+### `StarShacl.shapes_graph_members`  _(method)_
 
 ```python
-def shacl_graph(self) -> Any | None
+def shapes_graph_members(self, shapes_graph_iri: Any) -> Any
+```
+
+The shapes and other elements that belong to the ``sh:ShapesGraph`` named ``shapes_graph_iri`` in the bound shapes graph; see :func:`shapes_graph_members`.
+
+**Parameters:**
+
+- `shapes_graph_iri: Any`
+
+**Returns:** `Any`
+
+**Source:** [starlayer.shacl.validator.StarShacl.shapes_graph_members](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1476-L1480)
+
+---
+
+<a id="entity-starlayer-shacl-validator-StarShacl-source"></a>
+### `StarShacl.source`  _(method)_
+
+```python
+def source(self) -> Any
 ```
 
 The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``).
 
-**Returns:** `Any | None`
+**Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.StarShacl.shacl_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L870-L872)
+**Source:** [starlayer.shacl.validator.StarShacl.source](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1097-L1099)
 
 ---
 
@@ -1564,27 +1889,20 @@ The shapes graph, as an Oxigraph-backed graph (``StarGraph`` / ``StarDataset``).
 ### `StarShacl.target_nodes`  _(method)_
 
 ```python
-def target_nodes(self, *, data_graph: Any | None=None, shape: Any, shapes_graph_resource: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> tuple[Any, ...]
+def target_nodes(self, *, data_graph: Any, shape: Any) -> TargetNodes
 ```
 
-The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``validate()`` resolves them.
-``subclass_of_in_shapes_graph`` defaults to the constructor's value (``None``: that value, else ``False``). ``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
-``entailment`` replaces the processor's object as a whole for this call (``None``: no regime and no setting of its own;
-``<not set>``: the processor's); the shapes graph's ``sh:entailment`` applies either way.
+The nodes ``shape`` targets in ``data_graph``, as ``validate()`` resolves them. The processor's ``entailment``, shapes-graph imports settings and
+``subclass_of_in_shapes_graph`` option are used; the shapes graph's ``sh:entailment`` applies in addition, and so does the processor's ``rules`` (see the class).
 
 **Parameters:**
 
-- `data_graph: Any | None = None`
+- `data_graph: Any`
 - `shape: Any`
-- `shapes_graph_resource: Any | None = None`
-- `subclass_of_in_shapes_graph: bool | None = None`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
 
-**Returns:** `tuple[Any, ...]`
+**Returns:** `TargetNodes`
 
-**Source:** [starlayer.shacl.validator.StarShacl.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L934-L958)
+**Source:** [starlayer.shacl.validator.StarShacl.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1138-L1150)
 
 ---
 
@@ -1592,25 +1910,20 @@ The nodes ``shape`` targets in ``data_graph`` (default: the bound one), as ``val
 ### `StarShacl.target_shapes`  _(method)_
 
 ```python
-def target_shapes(self, *, node: Any, data_graph: Any | None=None, shapes_graph_resource: Any | None=None, subclass_of_in_shapes_graph: bool | None=None, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> tuple[Any, ...]
+def target_shapes(self, *, node: Any, data_graph: Any) -> TargetShapes
 ```
 
-The shapes of the bound shapes graph that target ``node`` in ``data_graph`` (default: the bound one); see :func:`target_shapes`. The
-options default to the constructor's values, as for :meth:`target_nodes` (``imports_loader`` and ``follow_imports`` included).
+The shapes of the bound shapes graph that target ``node`` in ``data_graph``; see :func:`target_shapes`. The settings are the processor's, as for
+:meth:`target_nodes`.
 
 **Parameters:**
 
 - `node: Any`
-- `data_graph: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
-- `subclass_of_in_shapes_graph: bool | None = None`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
+- `data_graph: Any`
 
-**Returns:** `tuple[Any, ...]`
+**Returns:** `TargetShapes`
 
-**Source:** [starlayer.shacl.validator.StarShacl.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L961-L983)
+**Source:** [starlayer.shacl.validator.StarShacl.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1153-L1165)
 
 ---
 
@@ -1618,36 +1931,24 @@ options default to the constructor's values, as for :meth:`target_nodes` (``impo
 ### `StarShacl.validate`  _(method)_
 
 ```python
-def validate(self, data_graph: Any | None=None, *, mode: str | ValidationMode | None=None, meta_shapes_extra: Iterable[Any]=_UNSET, data_graph_iri: Any | None=None, shapes_graph_resource: Any | None=None, shapes_graph_iri: Any | None=None, specification_graph: Any | None=None, include_used_configuration: bool=False, build: str | None=None, entailment: Any | None=_UNSET, imports_loader: StarLoader | None=None, follow_imports: bool | None=None, **kwargs: Any) -> ValidationReport
+def validate(self, data_graph: Any) -> ValidationReport
 ```
 
-Validates ``data_graph`` (default: the bound data graph) against the bound shapes graph; see :func:`validate`.
-``imports_loader`` and ``follow_imports`` (``None``: the processor's) replace the processor's setting of the shapes graph's imports for this call only.
+Validates ``data_graph`` against the bound shapes graph; see :func:`validate`. A ``StarDataset`` is read as one graph the way it says: its ``default_union``
+(the union of all its graphs, the default, or its default graph only); ``validate_each()`` validates each graph on its own.
 
-``entailment`` (a ``StarEntailment``, or a regime IRI or an iterable of them) REPLACES the processor's object as a whole for this call:
-``None`` means no regime and none of the object's other settings, ``<not set>`` the processor's. The shapes graph's ``sh:entailment``
-applies in every case, in addition. ``shapes_graph_resource`` validates against a named ``sh:ShapesGraph`` module of the bound shapes graph.
-``meta_shapes_extra`` defaults to the constructor's value (``<not set>``: ``()`` when none was bound); any value given here replaces it.
+Every option is the processor's (``rules``, ``abort_on_first``, ``allow_warnings``, ``allow_infos``,
+``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource``,
+``specification_graph``, ``provenance``), and so are the ``entailment`` and the shapes graph's imports settings; the shapes
+graph's ``sh:entailment`` applies in addition. A keyword here is a ``TypeError``: assign the property or make a ``copy()``.
 
 **Parameters:**
 
-- `data_graph: Any | None = None`
-- `mode: str | ValidationMode | None = None`
-- `meta_shapes_extra: Iterable[Any] = _UNSET`
-- `data_graph_iri: Any | None = None`
-- `shapes_graph_resource: Any | None = None`
-- `shapes_graph_iri: Any | None = None`
-- `specification_graph: Any | None = None`
-- `include_used_configuration: bool = False`
-- `build: str | None = None`
-- `entailment: Any | None = _UNSET`
-- `imports_loader: StarLoader | None = None`
-- `follow_imports: bool | None = None`
-- `kwargs: Any`
+- `data_graph: Any`
 
 **Returns:** `ValidationReport`
 
-**Source:** [starlayer.shacl.validator.StarShacl.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1108-L1152)
+**Source:** [starlayer.shacl.validator.StarShacl.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1238-L1261)
 
 ---
 
@@ -1655,40 +1956,42 @@ applies in every case, in addition. ``shapes_graph_resource`` validates against 
 ### `StarShacl.validate_each`  _(method)_
 
 ```python
-def validate_each(self, dataset: Any | None=None, **kwargs: Any) -> dict[Any, ValidationReport]
+def validate_each(self, dataset: Any) -> dict[Any, ValidationReport]
 ```
 
-Validates each graph of ``dataset`` (default: the bound data graph, which must then be a dataset) with :meth:`validate`; the
-shapes are parsed once for the whole batch. ``dataset`` and the result's keys are as for the module function
-:func:`validate_each`. The keywords of :meth:`validate`, ``entailment`` included, apply to every graph.
+Validates each graph of ``dataset`` (a dataset) with :meth:`validate`; the shapes are parsed once for the whole batch. ``dataset`` and the
+result's keys are as for the module function :func:`validate_each`; every option is the processor's.
 
 **Parameters:**
 
-- `dataset: Any | None = None`
-- `kwargs: Any`
+- `dataset: Any`
 
 **Returns:** `dict[Any, ValidationReport]`
 
-**Source:** [starlayer.shacl.validator.StarShacl.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1155-L1162)
+**Source:** [starlayer.shacl.validator.StarShacl.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1264-L1268)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-StarShacl-value_form"></a>
-### `StarShacl.value_form`  _(method)_
+<a id="entity-starlayer-shacl-validator-StarShacl-validate_value"></a>
+### `StarShacl.validate_value`  _(method)_
 
 ```python
-def value_form(self, property_shape: Any) -> str
+def validate_value(self, property_shape: Any, focus: Any, value: Any, *, data_graph: Any) -> ValueValidation
 ```
 
-How the value of the field of ``property_shape`` of the bound shapes graph is held; see :func:`value_form`.
+Whether ``value`` would be accepted by ``property_shape`` of the bound shapes graph, for ``focus`` in
+``data_graph``; see :func:`validate_value`. The processor's ``allow_warnings`` / ``allow_infos``, ``subclass_of_in_shapes_graph``, ``entailment``, ``rules`` and imports settings apply.
 
 **Parameters:**
 
 - `property_shape: Any`
+- `focus: Any`
+- `value: Any`
+- `data_graph: Any`
 
-**Returns:** `str`
+**Returns:** `ValueValidation`
 
-**Source:** [starlayer.shacl.validator.StarShacl.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1012-L1014)
+**Source:** [starlayer.shacl.validator.StarShacl.validate_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L1186-L1201)
 
 ---
 
@@ -1703,7 +2006,7 @@ What StarLayer exports, by area: each class and function with its one-line summa
 
 **Returns:** `Help`
 
-**Source:** [starlayer.help.help_index](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/help.py#L144-L164)
+**Source:** [starlayer.help.help_index](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/help.py#L163-L183)
 
 ---
 
@@ -1889,7 +2192,7 @@ positional argument, default ``None``) is the HTTP status, set for kind ``"http"
 server that refuses an update is kind ``"http"`` with its 403 or 405). ``context`` (default ``None``) is the URL
 involved, also in the message. Catch ``EndpointError`` and test ``error.kind``; ``reraise_unless`` does the test inside a clause.
 
-**Source:** [starlayer.errors.EndpointError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L238-L264)
+**Source:** [starlayer.errors.EndpointError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L239-L265)
 
 ---
 
@@ -2526,17 +2829,17 @@ and ``iris="full"`` together write what ``to_dict`` returns. (A row has no place
 <a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment"></a>
 ### `StarEntailment`  _(class)_
 
-The regimes to apply, the settings that shape the closure, and the entailed copies made under them.
+The regimes to apply, the settings that shape the closure, and the entailed copies made under them. ``SETTINGS`` names the settings
+(the constructor arguments, which are also what ``copy()`` accepts). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (``ont_graph`` is given back as a keyword).
 
 Settings are mutable, and changing one discards the object's copies (they were made under the old value); ``timeout`` is the one
-exception, since a kept copy does not depend on it. Equality compares the seven settings (a graph or a loader by identity), never the
+exception, since a kept copy does not depend on it. Equality compares the six settings (a graph or a loader by identity), never the
 copies, and the object is unhashable: equal objects do not share copies, so a value hash would mislead. Sharing is by identity: give
 the one object to every caller that should share a closure.
 
 A bare regime or iterable of regimes is the shorthand for an object with no other setting (``resolve``), and is read-only and shared
 per process, so ``query()`` and ``validate()`` on one graph still find one copy. ``engine`` and ``timeout`` apply to OWL-Direct only
-and are ignored for another regime set, so ``regimes`` can be changed without clearing them. The cross-field checks (``cache``, and
-``engine`` with OWL-Direct) run on construction as a whole and again when a view is made, not on each assignment.
+and are ignored for another regime set, so ``regimes`` can be changed without clearing them. The cross-field check (``engine`` with OWL-Direct) run on construction as a whole and again when a view is made, not on each assignment.
 
 ``ont_graph`` is an ontology kept apart from the data and supplied with it. Its triples, and the triples of the ontologies its own
 ``owl:imports`` load (resolved by ``imports_loader``), are merged IN FULL into the base graph for every action: queries (``query()``,
@@ -2544,9 +2847,9 @@ and are ignored for another regime set, so ``regimes`` can be changed without cl
 ``target_nodes``, ``target_shapes``, ``extract_subgraph``, ``select_widgets``). The actions run on the data, the ontology and what the regime
 entails, as if the ontology had been merged into the data graph by hand before the regime was applied: a constraint can be satisfied by a
 triple only the ontology holds, and an ontology node can be validated or targeted. (SHACL Core 6.2 expects the data graph to include the
-ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_rules()`` leave the
+ontology axioms; StarLayer reads the whole supplied ontology, not only its axioms.) ``infer()`` and ``apply_srl_rules()`` leave the
 ontology out of what they return, since they return only triples that are not in the base. A change to the ontology graph discards the
-copy at the next call (``cache="auto"``).
+copy at the next call: a kept copy is reused while the store's write count and the ontology's are unchanged, and made again otherwise (``clear_cache()`` drops the copies at once).
 
 ``follow_imports`` (a bool, ``True`` by default) and ``imports_loader`` govern the ``owl:imports`` of the ``ont_graph`` ONLY: with
 ``True`` the closure of the ontology's imports is loaded by this object's ``imports_loader`` and merged with the ontology (every import must be
@@ -2559,12 +2862,12 @@ object's loader is never asked for them.
 
 A graph that follows its imports keeps its own resolved copy (``graph/followed.py``); the kept copy of this object is built on top of
 it, so the base of every action is the data, the data graph's imports (when it follows them), the ontology and what the regime entails.
-``infer()`` and ``apply_rules()`` results leave all of them out.
+``infer()`` and ``apply_srl_rules()`` results leave all of them out.
 
 ``with_extra_regimes`` is how a shapes graph's ``sh:entailment`` applies for one run without changing the user's settings: a derived
 read-only object whose copies live in the original's cache under their own key.
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L93-L362)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L82-L399)
 
 ---
 
@@ -2584,19 +2887,20 @@ that must stay as it was with none of them (``query()``, a form) does not resolv
 
 **Returns:** `bool`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.adds_to](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L194-L199)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.adds_to](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L188-L193)
 
 ---
 
-<a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment-clear"></a>
-### `StarEntailment.clear`  _(method)_
+<a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment-clear_cache"></a>
+### `StarEntailment.clear_cache`  _(method)_
 
 ```python
-def clear(self, data_graph: Any=None) -> StarEntailment
+def clear_cache(self, data_graph: Any=None) -> StarEntailment
 ```
 
-Discard the copies this object holds for ``data_graph``'s store, or for every store when none is given; the object stays usable. On an
-object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object.
+Drop what this object keeps: the entailed copies it holds for ``data_graph``'s store only, or, when none is given, for every store and the fetched imports of its
+``ont_graph`` as well (as ``refresh_imports()`` does, the loader is asked again). Its settings are never changed and the object stays usable; the next use makes what it
+needs again. On an object made by ``with_extra_regimes`` this clears the original's copies too, since they are held together. Returns the object.
 
 **Parameters:**
 
@@ -2604,7 +2908,7 @@ object made by ``with_extra_regimes`` this clears the original's copies too, sin
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.clear](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L183-L192)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.clear_cache](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L174-L186)
 
 ---
 
@@ -2623,7 +2927,49 @@ A new, writable object with the same settings but ``changes`` applied and no cop
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L289-L294)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L290-L295)
+
+---
+
+<a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment-from_dict"></a>
+### `StarEntailment.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any, **objects: Any) -> StarEntailment
+```
+
+The object ``to_dict()`` described. ``ont_graph`` (a graph) and an ``imports_loader`` that is not a plain ``StarLoader`` are shown only as a description or a name: pass
+them as the keywords ``ont_graph=`` and ``imports_loader=`` when the dict says they were set, else ``FormatError`` kind ``"settings"`` names the setting. An unknown key is
+the same error; a value of the wrong type is the constructor's error.
+
+**Parameters:**
+
+- `data: Any`
+- `objects: Any`
+
+**Returns:** `StarEntailment`
+
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L350-L354)
+
+---
+
+<a id="entity-starlayer-graph-entailment-star_entailment-StarEntailment-from_json"></a>
+### `StarEntailment.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str, **objects: Any) -> StarEntailment
+```
+
+The object ``to_json()`` wrote (see :meth:`from_dict`).
+
+**Parameters:**
+
+- `text: str`
+- `objects: Any`
+
+**Returns:** `StarEntailment`
+
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L357-L361)
 
 ---
 
@@ -2635,12 +2981,12 @@ def refresh_imports(self) -> StarEntailment
 ```
 
 Load the imports of the ``ont_graph`` again. They are fetched once and kept: a change to the ontology graph merges what was fetched again and asks
-the loader only for an import that is new. Call this when you know the imported documents themselves have changed. The entailed copies that
+the loader only for an import that is new. Call this when you know the imported documents themselves have changed. It drops the documents the ``imports_loader`` kept for the closure of the ontology's imports (the loader's other documents stay). The entailed copies that
 depended on the old documents are made again by the next action (they are keyed by the ontology with its imports). Returns this object.
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L201-L208)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L195-L202)
 
 ---
 
@@ -2651,8 +2997,14 @@ depended on the old documents are made again by the next action (they are keyed 
 def view(self, data_graph: Any, *, _report_inconsistent: bool=False) -> Any
 ```
 
-The graph an action reads as its base: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
-that this object keeps (made, found or built for this call alone as ``cache`` says). Every import is resolved first (the data graph's own,
+The graph an action reads as its base, with the entailment the data graph itself holds applied first: a graph that holds a
+``StarEntailment`` (``StarGraph(entailment=)``, ``graph.entailment``) is only ever read as what that object makes of it (its imports,
+its ontology, what its regimes entail), and this object then works over that result, so the base is the data graph's own, then this
+object's. A caller cannot replace or drop what the graph holds; the graph's own ``infer(entailment=)`` is the one call that names another
+for itself. When the graph holds this very object (or the one this was derived from) it is applied once.
+
+What this object makes of the graph as it is read: ``data_graph`` itself when there is nothing to add, else the closed read-only copy of its store
+that this object keeps (made, or found while the store has not been written to since). Every import is resolved first (the data graph's own,
 when it follows them, with its own loader; the ontology's with this object's loader and flags), so an unresolved one raises before any reasoning. An OWL regime
 that finds the data inconsistent raises ``ExecutionError`` of kind ``"inconsistent"``, also from a kept copy, unless
 ``_report_inconsistent`` is true (private: SHACL keeps the ``err:ErrorMessage`` node).
@@ -2669,7 +3021,7 @@ triples its ``owl:imports`` closure loads too, never because of this object), th
 
 **Returns:** `Any`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.view](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L210-L277)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.view](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L204-L224)
 
 ---
 
@@ -2690,7 +3042,7 @@ key (the regime set is part of the key), so it is found again, counted with this
 
 **Returns:** `StarEntailment`
 
-**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.with_extra_regimes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L301-L305)
+**Source:** [starlayer.graph.entailment.star_entailment.StarEntailment.with_extra_regimes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/entailment/star_entailment.py#L302-L306)
 
 ---
 
@@ -2699,10 +3051,17 @@ key (the regime set is part of the key), so it is found again, counted with this
 
 The built-in ``imports_loader``: reads an import from a local file, a ``file:`` URL or an ``http:`` / ``https:`` address.
 
+``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts). ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote.
+Two loaders are equal when they are of the same class and have the same settings (unhashable, since the settings can be assigned).
+
 It is never implicit. Nothing in StarLayer uses it unless it is set as the ``imports_loader`` of the object that owns the imports
 (a graph, a ``StarEntailment``, a ``StarShacl`` or a ``StarRules``); following imports with no loader is the usual
-``ExecutionError`` kind ``"import"``. The loader keeps no state besides its settings (no cache, no connections), is safe to share between
-threads and returns a fresh ``StarGraph`` for every call; the resolver fetches each document once.
+``ExecutionError`` kind ``"import"``. The loader holds no connections and is safe to share between threads, and each call returns a fresh ``StarGraph``. It does keep the
+documents it fetched for the resolver, by IRI, so every object given the same loader object shares them: two graphs that import one IRI fetch it once, and a
+document that is kept has already passed this loader's rules (allow-list, timeout, size limit, scheme), so no rule is got round by loading through one loader and
+reading through another (another loader object has its own documents). They are kept until ``clear_cache()`` (or a change of a setting, or a ``refresh_imports()`` of
+the object that imported them), with no expiry and no bound, are not a setting (not in ``SETTINGS``, ``to_dict()`` or equality), and ``copy()``, pickling and
+``from_dict()`` make a loader that holds none. The resolver fetches each document once.
 
 Settings:
 
@@ -2741,9 +3100,85 @@ document over ``max_bytes``, a parse error); the resolver wraps it as ``Executio
 
 Differences from pySHACL's importer, deliberately: it does not follow imports itself (the resolver does the closure, once per document, ends cycles and
 treats the built-in ontologies as satisfied), so one call reads one document and ``resolve()`` follows the chain (limited by ``max_depth``); a blank-node import described with ``schema:url`` is not supported;
-the allow-list, the timeout, the size limit and the scheme check are there; no cache is kept.
+the allow-list, the timeout, the size limit and the scheme check are there.
 
-**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L61-L350)
+**Source:** [starlayer.graph.star_loader.StarLoader](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L63-L468)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader-clear_cache"></a>
+### `StarLoader.clear_cache`  _(method)_
+
+```python
+def clear_cache(self) -> StarLoader
+```
+
+Drop every document this loader kept (the next object that needs one fetches it again, and results built from them are made again at their next use). The
+settings are never changed. Returns the loader.
+
+**Returns:** `StarLoader`
+
+**Source:** [starlayer.graph.star_loader.StarLoader.clear_cache](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L181-L187)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader-copy"></a>
+### `StarLoader.copy`  _(method)_
+
+```python
+def copy(self, **changes: Any) -> StarLoader
+```
+
+A new loader with the same settings but ``changes`` applied (``allow``, ``timeout``, ``max_bytes``, ``max_depth``, ``base``, ``formats``); the
+original is unchanged. A subclass keeps its class and what it adds. A name that is not a setting is a ``TypeError``, and a value is checked as the
+constructor checks it.
+
+**Parameters:**
+
+- `changes: Any`
+
+**Returns:** `StarLoader`
+
+**Source:** [starlayer.graph.star_loader.StarLoader.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L211-L222)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader-from_dict"></a>
+### `StarLoader.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any) -> StarLoader
+```
+
+The loader ``to_dict()`` described. A dict whose ``type`` is another class (a subclass shows its own name) is ``FormatError`` kind ``"settings"``: build the subclass
+yourself, a dict cannot say what it adds. Unknown keys are the same error; a value of the wrong type is the constructor's error.
+
+**Parameters:**
+
+- `data: Any`
+
+**Returns:** `StarLoader`
+
+**Source:** [starlayer.graph.star_loader.StarLoader.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L227-L237)
+
+---
+
+<a id="entity-starlayer-graph-star_loader-StarLoader-from_json"></a>
+### `StarLoader.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str) -> StarLoader
+```
+
+The loader ``to_json()`` wrote (see :meth:`from_dict`).
+
+**Parameters:**
+
+- `text: str`
+
+**Returns:** `StarLoader`
+
+**Source:** [starlayer.graph.star_loader.StarLoader.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L240-L244)
 
 ---
 
@@ -2751,7 +3186,7 @@ the allow-list, the timeout, the size limit and the scheme check are there; no c
 ### `StarLoader.resolve`  _(method)_
 
 ```python
-def resolve(self, g: Any, *, view: Any=None, malformed: Any=None, loader_name: str='imports_loader', collect: Any=None, documents: dict | None=None, snapshot: Any=None) -> set
+def resolve(self, g: Any, *, view: Any=None, malformed: Any=None, loader_name: str='imports_loader', collect: Any=None) -> set
 ```
 
 Follow ``g``'s ``owl:imports`` transitively with this loader and return the triples that were loaded (the caller merges them as it
@@ -2762,8 +3197,8 @@ are depth 1, theirs 2, and so on, counted along the shortest way a document is r
 what is already satisfied (a subject of ``g`` or of what was loaded so far, a built-in ontology, the ``owl:versionIRI`` of a present ontology).
 ``view`` turns a loader's result into a graph with ``triples(pattern)``, ``malformed`` builds the error for an ``owl:imports`` object that
 is not an IRI, ``loader_name`` is the name of the loader parameter in messages, and with ``collect`` an unresolved import is added there
-(and what was loaded returned) instead of raising. With ``documents`` (a dict the caller keeps, import IRI to document) a document already
-there is not asked for again, and each one loaded is stored there through ``snapshot(document, iri)``.
+(and what was loaded returned) instead of raising. A document this loader already fetched is not asked for again (see the class docstring), and what is
+merged is the kept snapshot of it.
 
 **Parameters:**
 
@@ -2772,12 +3207,10 @@ there is not asked for again, and each one loaded is stored there through ``snap
 - `malformed: Any = None`
 - `loader_name: str = 'imports_loader'`
 - `collect: Any = None`
-- `documents: dict | None = None`
-- `snapshot: Any = None`
 
 **Returns:** `set`
 
-**Source:** [starlayer.graph.star_loader.StarLoader.resolve](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L152-L223)
+**Source:** [starlayer.graph.star_loader.StarLoader.resolve](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/star_loader.py#L278-L341)
 
 ---
 
@@ -2831,7 +3264,7 @@ The ``pyoxigraph.Store`` behind a wrapper, an ``OxigraphGraph`` view, or a bare 
 
 **Returns:** `ox.Store`
 
-**Source:** [starlayer.graph.core.as_store](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L58-L67)
+**Source:** [starlayer.graph.core.as_store](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/graph/core.py#L60-L69)
 
 ---
 
@@ -3075,33 +3508,34 @@ load, and may call again. ``FormatError`` kind ``"owl"`` for an ``owl:imports`` 
 
 [Back to overview](api-overview.generated.md#starlayersparql)
 
-<a id="entity-starlayer-sparql-check-QueryCheck"></a>
-### `QueryCheck`  _(class)_
+<a id="entity-starlayer-sparql-check-Check"></a>
+### `Check`  _(class)_
 
-What ``check_query`` found: the query ``form`` (``None`` when the text does not parse) and every ``problems`` entry. For a rule set
-(``StarRules.check()``) the ``form`` is ``"RULES"``.
+What a check found: the ``form`` and every ``problems`` entry, and ``ok`` when none is an error. ``StarQuery.check()`` and ``check_query`` give the form of the query
+text (``"SELECT"``, ``"ASK"``, ``"CONSTRUCT"``, ``"DESCRIBE"`` or ``"UPDATE"``; ``None`` when the text does not parse), ``StarRules.check()`` gives ``"RULES"`` and
+``StarShacl.check()`` gives ``"SHAPES"``.
 
-**Source:** [starlayer.sparql.check.QueryCheck](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L59-L79)
+**Source:** [starlayer.sparql.check.Check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L60-L81)
 
 ---
 
-<a id="entity-starlayer-sparql-check-QueryCheck-errors"></a>
-### `QueryCheck.errors`  _(method)_
+<a id="entity-starlayer-sparql-check-Check-errors"></a>
+### `Check.errors`  _(method)_
 
 ```python
-def errors(self) -> tuple[QueryProblem, ...]
+def errors(self) -> tuple[Problem, ...]
 ```
 
 The problems that make the text wrong.
 
-**Returns:** `tuple[QueryProblem, ...]`
+**Returns:** `tuple[Problem, ...]`
 
-**Source:** [starlayer.sparql.check.QueryCheck.errors](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L67-L69)
+**Source:** [starlayer.sparql.check.Check.errors](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L69-L71)
 
 ---
 
-<a id="entity-starlayer-sparql-check-QueryCheck-ok"></a>
-### `QueryCheck.ok`  _(method)_
+<a id="entity-starlayer-sparql-check-Check-ok"></a>
+### `Check.ok`  _(method)_
 
 ```python
 def ok(self) -> bool
@@ -3111,37 +3545,38 @@ True when there is no error; warnings do not count.
 
 **Returns:** `bool`
 
-**Source:** [starlayer.sparql.check.QueryCheck.ok](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L77-L79)
+**Source:** [starlayer.sparql.check.Check.ok](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L79-L81)
 
 ---
 
-<a id="entity-starlayer-sparql-check-QueryCheck-warnings"></a>
-### `QueryCheck.warnings`  _(method)_
+<a id="entity-starlayer-sparql-check-Check-warnings"></a>
+### `Check.warnings`  _(method)_
 
 ```python
-def warnings(self) -> tuple[QueryProblem, ...]
+def warnings(self) -> tuple[Problem, ...]
 ```
 
 The problems that leave the text legal.
 
-**Returns:** `tuple[QueryProblem, ...]`
+**Returns:** `tuple[Problem, ...]`
 
-**Source:** [starlayer.sparql.check.QueryCheck.warnings](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L72-L74)
+**Source:** [starlayer.sparql.check.Check.warnings](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L74-L76)
 
 ---
 
-<a id="entity-starlayer-sparql-check-QueryProblem"></a>
-### `QueryProblem`  _(class)_
+<a id="entity-starlayer-sparql-check-Problem"></a>
+### `Problem`  _(class)_
 
-One finding about a query text.
+One finding of a check: about a query text, a rule set or a shapes graph.
 
 ``kind`` is ``"syntax"`` (outside the grammar), ``"prefix"`` (a prefix the text does not declare: a warning when no ``prefixes`` were given, else an error), ``"version"`` (a ``VERSION``
 directive the text contradicts, or an unknown one), ``"engine"`` (Oxigraph rejected it) or ``"shape"``
 (a finding of the ``sqe:`` shapes, such as a variable that is never bound). A rule set (``StarRules.check()``) adds ``"srl"`` (a §4.2
-well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning).
+well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"imports"`` (an ``IMPORTS`` that is not resolved, a warning). A shapes graph (``StarShacl.check()``) has ``"imports"`` (an ``owl:imports`` that is not resolved, an error), ``"meta"`` (a result of the
+meta-SHACL check) and ``"compile"`` (a malformed or unsupported shape).
 ``severity`` is ``"error"`` or ``"warning"``: a warning is legal text that is probably a mistake. ``line`` and ``column`` (1-based) are known for syntax and prefix findings.
 
-**Source:** [starlayer.sparql.check.QueryProblem](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L39-L53)
+**Source:** [starlayer.sparql.check.Problem](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L39-L54)
 
 ---
 
@@ -3150,13 +3585,13 @@ well-formedness condition), ``"plan"`` (the rules cannot be ordered) and ``"impo
 
 §4.1 "Rule set" - ``rules`` + ``data`` blocks + ``imports`` (IRIs of
 other rule sets to inline, §4.5 "Processing Imports"), made from SRL text and bound with the ``entailment`` object that
-:meth:`apply_rules`, :meth:`query`, :meth:`materialize` and :meth:`plan` otherwise take on every call. A "resolved rule
+:meth:`apply_srl_rules`, :meth:`query`, :meth:`materialize` and :meth:`plan` otherwise take on every call. A "resolved rule
 set" (§4.5) is one whose ``imports`` list is empty because every import
 has already been recursively inlined - not modeled as a separate type
 here, just a ``StarRules`` with ``imports == []``.
 
 The text is fixed, as for ``StarQuery``: :attr:`text` and :attr:`base` are read-only, and a different text is a new object, made by
-:meth:`copy`. The parameters in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
+:meth:`copy`. ``from_dict()`` / ``from_json()`` read what ``to_dict()`` / ``to_json()`` wrote (an ontology graph or a loader that is not a plain ``StarLoader`` is given back as a keyword). ``SETTINGS`` names the settings (the constructor arguments, which are also what ``copy()`` accepts); those in ``SETTABLE`` can be assigned and are checked on assignment as on construction; any other name is an
 ``AttributeError``, so a misspelt attribute does not pass silently.
 
 The ``entailment`` object, the graph and the imports settings are held beside the syntax tree and take no part in equality or in the RDF encoding of the tree
@@ -3166,23 +3601,23 @@ of no regime, no loader and ``follow_imports=True``).
 **``IMPORTS`` belong to the rule set (#226).** ``follow_imports`` (``True`` by default) and ``imports_loader`` are the rule set's own, separate from
 the entailment object's (which serves the ontology graph) and from the data graph's. With ``follow_imports=True`` the rule set's ``IMPORTS`` are
 resolved by ``imports_loader`` or the run raises ``ExecutionError`` kind ``"import"`` ("no imports_loader was given" with none); with
-``follow_imports=False`` the ``IMPORTS`` statements are ignored and the rules written in the document run alone. :meth:`apply_rules`, :meth:`query`,
-:meth:`materialize`, :meth:`plan` and :meth:`check` take ``imports_loader=`` and ``follow_imports=`` to replace them for that call only.
+``follow_imports=False`` the ``IMPORTS`` statements are ignored and the rules written in the document run alone. :meth:`apply_srl_rules`, :meth:`query`,
+:meth:`materialize`, :meth:`plan` and :meth:`check` use them as they are; to run with others, assign the property or make a ``copy(...)`` with the change.
 
 Attributes:
     rules: The rule set's rules.
     data: The rule set's DATA blocks.
     imports: IRIs of other rule sets to inline.
 
-**Source:** [starlayer.sparql._srl_ast.StarRules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L498-L1191)
+**Source:** [starlayer.sparql._srl_ast.StarRules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L494-L1217)
 
 ---
 
-<a id="entity-starlayer-sparql-_srl_ast-StarRules-apply_rules"></a>
-### `StarRules.apply_rules`  _(method)_
+<a id="entity-starlayer-sparql-_srl_ast-StarRules-apply_srl_rules"></a>
+### `StarRules.apply_srl_rules`  _(method)_
 
 ```python
-def apply_rules(self, data_graph: Any=None, *, schema: Any | None=None, **overrides: Any)
+def apply_srl_rules(self, data_graph: Any, *, shapes: Any | None=None, **overrides: Any)
 ```
 
 Runs this rule set against ``data_graph`` to a fixpoint and
@@ -3192,9 +3627,9 @@ plumbing underneath this, not a second public path. Imported
 locally since ``srl_eval.py`` itself imports this module, so a
 top-level import here would be circular.
 
-``schema`` is per-call only: it is not bound with the other options, because a bound shapes graph
-would make a plain ``apply_rules()`` return a validated result without the call asking for one. ``entailment``
-defaults to the object bound at construction, and one given here replaces it as a whole for this call only. See
+``shapes`` is per-call only: it is not bound with the other options, because a bound shapes graph
+would make a plain ``apply_srl_rules()`` return a validated result without the call asking for one. ``entailment``
+is the rule set's own. See
 ``docs/design/sparql_srl_object_model_design.md`` for the full design discussion.
 
 The data the rules run on is the closed view of ``graph`` that ``query()`` and SHACL validation also use: with a regime
@@ -3208,11 +3643,11 @@ object's ``follow_imports`` and ``imports_loader``; none is in the result), or o
 
 **Parameters:**
 
-- `data_graph: Any = None` - The graph to run the rule set against; omitted, the graph bound at construction (a ``TypeError`` when there is neither).
-- `schema: Any | None = None` - A ``starlayer.shacl.StarShacl`` instance, or a bare SHACL shapes graph, to validate the inferred result against. A bare shapes graph is wrapped in a throwaway ``StarShacl(shacl_graph=schema)`` first; an already- constructed ``StarShacl`` is used as-is, so its own bound ``entailment`` object is honored too. ``None`` (default) skips validation entirely. ``entailment``: A ``starlayer.graph.StarEntailment``, or an entailment regime IRI or an iterable of them (the same ``ENTAILMENT.*`` vocabulary ``StarShacl``/``StarGraph`` already use; the shared default object of that regime set). Its regimes are applied to ``graph`` before the rule set runs against it - the same "entailment feeds inference" relationship SHACL's own ``sh:entailment``-before-rules already has; no regime runs against ``graph`` unchanged. Omitted, the object bound at construction is used, so ``None`` also switches a bound object off for one call. The object's other settings: ``ont_graph`` (an ontology kept apart from the data; the reasoner reads it and so do the rules, which run on the data, the ontology and what the regime entails, as for ``StarGraph.query()``; its triples are never in the result; its own ``owl:imports`` are resolved too), ``engine`` (``"hermit"`` or ``"rustdl"``, for OWL-Direct only), ``timeout`` (seconds, for OWL-Direct only; ``None`` is the default, 120), ``cache`` (when the closed copy is made again, as for ``query()``) and ``imports_loader`` / ``follow_imports`` (those of the ontology's ``owl:imports`` only: the loader is called with a ``NamedNode`` and returns a graph). ``imports_loader``, ``follow_imports``: the rule set's ``IMPORTS`` for this call (``None``: the rule set's own). The loader is called with a ``NamedNode`` and ``kind="rules"`` when it declares ``kind``, and returns rule-set text or a ``StarRules``; see :func:`starlayer.sparql.srl.resolve_imports`. There is no default loader, because reading a document has security implications; without one, a rule set that has imports is rejected with an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved`` lists the IRIs) or raises (wrapped). ``follow_imports=False`` reads none: the rules of this document alone, its ``IMPORTS`` left out. ``prefixes``: Namespace bindings for a prefix the text uses without declaring: the text's own ``PREFIX`` line comes first, then these, then the prefixes of ``data_graph``. ``base``: The base IRI the text's relative IRIs are resolved with; the text is read again with it.
+- `data_graph: Any` - The graph to run the rule set against (required; the rule set holds none).
+- `shapes: Any | None = None` - A ``starlayer.shacl.StarShacl`` instance, or a bare SHACL shapes graph, to validate the inferred result against. A bare shapes graph is wrapped in a throwaway ``StarShacl(source=shapes)`` first; an already- constructed ``StarShacl`` is used as-is, so its own bound ``entailment`` object is honored too. ``None`` (default) skips validation entirely. The entailment and the imports settings are the object's (``entailment``, ``imports_loader``, ``follow_imports``; set the property or use ``copy(...)``), not a call's. The regimes of the ``entailment`` are applied to ``graph`` before the rule set runs against it, and the object's ``ont_graph`` (an ontology kept apart from the data; its triples are never in the result; its own ``owl:imports`` are resolved too), ``engine``, ``timeout`` and ``cache`` work as for ``StarGraph.query()``. The rule set's ``IMPORTS`` are read with ``imports_loader`` (called with a ``NamedNode`` and ``kind="rules"`` when it declares ``kind``, returning rule-set text or a ``StarRules``; see :func:`starlayer.sparql.srl.resolve_imports`) when ``follow_imports`` is true. There is no default loader, because reading a document has security implications; without one, a rule set that has imports is rejected with an ``ExecutionError`` of kind ``"import"``, as is one whose loader returns ``None`` for an import (``error.unresolved`` lists the IRIs) or raises (wrapped).
 - `overrides: Any`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L987-L1086)
+**Source:** [starlayer.sparql._srl_ast.StarRules.apply_srl_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1019-L1108)
 
 ---
 
@@ -3227,7 +3662,7 @@ The base IRI as given, or ``None``.
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.base](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L682-L684)
+**Source:** [starlayer.sparql._srl_ast.StarRules.base](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L681-L683)
 
 ---
 
@@ -3235,25 +3670,43 @@ The base IRI as given, or ``None``.
 ### `StarRules.check`  _(method)_
 
 ```python
-def check(self, **overrides: Any) -> Any
+def check(self, data_graph: Any=None, **overrides: Any) -> Any
 ```
 
 Checks this rule set the way :meth:`StarQuery.check` checks a query, never running its rules on data: the ``sqe:`` shapes, the §4.2
 well-formedness conditions, whether the rules can be ordered (as :meth:`plan` does) and an ``IMPORTS`` that cannot be resolved. A rule set
 loads any text the grammar accepts, so the text may well have problems; this is where they are listed.
 
-The prefixes are the rule set's own (``prefixes``: its text's, ``prefixes`` and those found when it was made), overridden by a call's ``prefixes``;
-a graph plays no part, since a prefix nothing declared was already refused when the rule set was made. With an ``imports_loader``
-(the rule set's, or the call's) the ``IMPORTS`` are resolved first, so the checks cover the imported rules too, and one the loader cannot
+The prefixes are the rule set's own (``prefixes``: its text's, ``prefixes`` and those found when it was made);
+``data_graph`` (optional, data for its prefixes and not a setting) adds the prefixes it binds, so a prefix looked up in the graph when a run is given one counts as declared. With an ``imports_loader``
+(the rule set's) the ``IMPORTS`` are resolved first, so the checks cover the imported rules too, and one the loader cannot
 provide is a warning, as it is in ``validate_sparql_tree``; ``follow_imports=False`` leaves them out.
 
 **Parameters:**
 
+- `data_graph: Any = None`
 - `overrides: Any`
 
-**Returns:** `Any` - A :class:`~starlayer.sparql.QueryCheck`: ``form`` is ``"RULES"``, ``ok`` is false when there is an error, and each :class:`~starlayer.sparql.QueryProblem` has a ``kind`` of ``"imports"``, ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation order) or ``"shape"`` (any other finding of the ``sqe:`` shapes).
+**Returns:** `Any` - A :class:`~starlayer.sparql.Check`: ``form`` is ``"RULES"``, ``ok`` is false when there is an error, and each :class:`~starlayer.sparql.Problem` has a ``kind`` of ``"imports"``, ``"srl"`` (a §4.2 condition), ``"plan"`` (no evaluation order) or ``"shape"`` (any other finding of the ``sqe:`` shapes).
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L941-L964)
+**Source:** [starlayer.sparql._srl_ast.StarRules.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L966-L989)
+
+---
+
+<a id="entity-starlayer-sparql-_srl_ast-StarRules-clear_cache"></a>
+### `StarRules.clear_cache`  _(method)_
+
+```python
+def clear_cache(self) -> StarRules
+```
+
+Drop what this rule set keeps: the resolved copies (its ``IMPORTS`` inlined, and its text read again with the prefixes a graph gave) and the rules its ``IMPORTS``
+gave, which are read again with ``imports_loader`` (as ``refresh_imports()`` does; a rule set that does not follow its imports or has no loader keeps its rules). Its
+settings and its own text are never changed. Returns this object.
+
+**Returns:** `StarRules`
+
+**Source:** [starlayer.sparql._srl_ast.StarRules.clear_cache](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L733-L739)
 
 ---
 
@@ -3261,22 +3714,22 @@ provide is a warning, as it is in ``validate_sparql_tree``; ``follow_imports=Fal
 ### `StarRules.copy`  _(method)_
 
 ```python
-def copy(self, text: str | None=None, **changes: Any) -> StarRules
+def copy(self, source: str | None=None, **changes: Any) -> StarRules
 ```
 
-A new, separately parsed ``StarRules`` with the same parameters but ``text`` and ``changes`` applied: the way to a different text,
-which an object never takes by assignment. ``base``, ``prefixes``, ``entailment`` and ``data_graph`` can be replaced by name. The ``prefixes``
-mapping is copied shallowly; the bound graph and the entailment object are shared by reference, as they are held by reference anyway.
+A new, separately parsed ``StarRules`` with the same parameters but ``source`` and ``changes`` applied: the way to a different text,
+which an object never takes by assignment. ``base``, ``prefixes``, ``entailment``, ``imports_loader`` and ``follow_imports`` can be replaced by name. The ``prefixes``
+mapping is copied shallowly; the entailment object is shared by reference, as it is held by reference anyway.
 The prefixes found for the old text are carried over, so a copy resolves them as the original did; its imports are read again.
 
 **Parameters:**
 
-- `text: str | None = None`
+- `source: str | None = None`
 - `changes: Any`
 
 **Returns:** `StarRules`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L715-L729)
+**Source:** [starlayer.sparql._srl_ast.StarRules.copy](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L714-L728)
 
 ---
 
@@ -3292,7 +3745,7 @@ object of the regime set it named (``None``: no regime).
 
 **Returns:** `Any`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.entailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L672-L675)
+**Source:** [starlayer.sparql._srl_ast.StarRules.entailment](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L671-L674)
 
 ---
 
@@ -3304,11 +3757,53 @@ def found_prefixes(self) -> StarPrefixSet
 ```
 
 The prefixes looked up when the rule set was made: those the text uses that neither its ``PREFIX`` lines nor ``prefixes`` declare, as
-found in ``data_graph`` and then the default prefixes (those found in ``data_graph`` are also written into an internal ``prefixes``). The ``prefixes`` given are not in it. A copy: changing it changes nothing.
+found in the default prefixes (the graph a call is given is asked when it runs and is not recorded here). The ``prefixes`` given are not in it. A copy: changing it changes nothing.
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.found_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L687-L690)
+**Source:** [starlayer.sparql._srl_ast.StarRules.found_prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L686-L689)
+
+---
+
+<a id="entity-starlayer-sparql-_srl_ast-StarRules-from_dict"></a>
+### `StarRules.from_dict`  _(method)_
+
+```python
+def from_dict(cls, data: Any, **objects: Any) -> StarRules
+```
+
+The rule set ``to_dict()`` described. An ``entailment`` that holds an ``ont_graph`` or a loader that is not a plain ``StarLoader`` and an ``imports_loader`` that is not a
+plain ``StarLoader`` are shown only by description or name: pass them as the keywords ``entailment=`` and ``imports_loader=`` when the dict says they were set, else
+``FormatError`` kind ``"settings"`` names the setting. An unknown key is the same error; a value of the wrong type is the constructor's error.
+
+**Parameters:**
+
+- `data: Any`
+- `objects: Any`
+
+**Returns:** `StarRules`
+
+**Source:** [starlayer.sparql._srl_ast.StarRules.from_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L835-L858)
+
+---
+
+<a id="entity-starlayer-sparql-_srl_ast-StarRules-from_json"></a>
+### `StarRules.from_json`  _(method)_
+
+```python
+def from_json(cls, text: str, **objects: Any) -> StarRules
+```
+
+The rule set ``to_json()`` wrote (see :meth:`from_dict`).
+
+**Parameters:**
+
+- `text: str`
+- `objects: Any`
+
+**Returns:** `StarRules`
+
+**Source:** [starlayer.sparql._srl_ast.StarRules.from_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L861-L865)
 
 ---
 
@@ -3324,7 +3819,7 @@ it was parsed covered only the rules in its own text, until :func:`~starlayer.sp
 
 **Returns:** `bool`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.is_resolved](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L865-L868)
+**Source:** [starlayer.sparql._srl_ast.StarRules.is_resolved](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L891-L894)
 
 ---
 
@@ -3332,22 +3827,22 @@ it was parsed covered only the rules in its own text, until :func:`~starlayer.sp
 ### `StarRules.materialize`  _(method)_
 
 ```python
-def materialize(self, data_graph: Any=None, **overrides: Any)
+def materialize(self, data_graph: Any, **overrides: Any)
 ```
 
 Runs this rule set on ``data_graph`` once and keeps what it derives, as a :class:`~starlayer.sparql.srl.Materialization`.
 
 Where ``query()`` runs the rules each time, a materialization answers any number of goals from the kept triples
-(``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``apply_rules()``. It does
+(``materialization.query(goal)``), and ``materialization.inferred`` is the derived graph, the same as ``apply_srl_rules()``. It does
 not follow changes to ``data_graph`` or to ``ont_graph``: ``stale`` tells you it has gone out of date and ``refresh()`` runs the rules
-again, on the same closed view of the graph that ``apply_rules()`` uses.
+again, on the same closed view of the graph that ``apply_srl_rules()`` uses.
 
 **Parameters:**
 
-- `data_graph: Any = None` - The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
+- `data_graph: Any` - The graph to run the rule set against (required).
 - `overrides: Any`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.materialize](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1121-L1149)
+**Source:** [starlayer.sparql._srl_ast.StarRules.materialize](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1143-L1173)
 
 ---
 
@@ -3365,16 +3860,16 @@ identified by their position in ``self.rules``.
 
 Useful for seeing why a rule fires in a later stratum than another,
 which matters with negation, and for checking that a rule set
-stratifies before running it. ``IMPORTS`` are resolved first or the call raises, as for :meth:`apply_rules`.
+stratifies before running it. ``IMPORTS`` are resolved first or the call raises, as for :meth:`apply_srl_rules`.
 
 **Parameters:**
 
-- `data_graph: Any = None` - A graph whose prefixes declare what the text does not, for this call only; omitted, the bound graph's. Nothing is run on it. The ``entailment`` object is not read (nothing is run, so no regime applies). ``imports_loader`` resolves ``IMPORTS`` first, as for :meth:`apply_rules`, and the plan then covers the imported rules too; ``follow_imports=False`` plans the rules of the document alone. ``prefixes`` and ``base`` are as for :meth:`apply_rules`.
+- `data_graph: Any = None` - A graph whose prefixes declare what the text does not (data for its prefixes, not a setting); optional. Nothing is run on it. The ``entailment`` object is not read (nothing is run, so no regime applies). ``imports_loader`` resolves ``IMPORTS`` first, as for :meth:`apply_srl_rules`, and the plan then covers the imported rules too; ``follow_imports=False`` plans the rules of the document alone. ``prefixes`` and ``base`` are as for :meth:`apply_srl_rules`.
 - `overrides: Any`
 
 **Returns:** `RulePlan` - The :class:`RulePlan`.
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.plan](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L888-L939)
+**Source:** [starlayer.sparql._srl_ast.StarRules.plan](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L914-L964)
 
 ---
 
@@ -3390,11 +3885,11 @@ assignment here), the rule set has a ``StarPrefixSet`` of its own (INTERNAL) and
 text are added to it when the rule set is made and when it is assigned (a name the set binds already is kept, not replaced). Given a
 ``StarPrefixSet``, the rule set holds that very set (SHARED) and this is a read-only view of it (``readonly``) that sees every change made to
 it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the text's lines are not added. The text is read with its own
-``PREFIX`` lines first, then this, then ``found_prefixes``. An internal set also holds the prefixes found in the ``data_graph`` given when the rule set was made. ``copy()`` holds a shared set as it is and copies an internal one.
+``PREFIX`` lines first, then this, then ``found_prefixes``. ``copy()`` holds a shared set as it is and copies an internal one.
 
 **Returns:** `StarPrefixSet`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L630-L637)
+**Source:** [starlayer.sparql._srl_ast.StarRules.prefixes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L629-L636)
 
 ---
 
@@ -3402,22 +3897,22 @@ it; every write through it raises ``ExecutionError`` kind ``"shared"`` and the t
 ### `StarRules.query`  _(method)_
 
 ```python
-def query(self, goal: str, data_graph: Any=None, **overrides: Any) -> Any
+def query(self, goal: str, data_graph: Any, **overrides: Any) -> Any
 ```
 
-Runs :meth:`apply_rules` then returns every match of
+Runs :meth:`apply_srl_rules` then returns every match of
 ``goal`` against ``graph`` union the inferred triples
 (§4.1's ``Query``).
 
 **Parameters:**
 
 - `goal: str` - One triple pattern in SPARQL syntax, such as ``"?who ex:ancestorOf ex:carol"``, to match against the union of ``graph`` and the inferred triples. A prefix is taken from the rule set's own ``PREFIX`` lines first, then ``prefixes``, then the graph's, as for the rules. (A ``TriplePattern`` is accepted too.)
-- `data_graph: Any = None` - The graph to run the rule set against; omitted, the bound graph (a ``TypeError`` when there is neither).
+- `data_graph: Any` - The graph to run the rule set against (required).
 - `overrides: Any`
 
 **Returns:** `Any` - The same kind of ``Result`` as ``StarGraph.query()``. A goal with variables gives a SELECT result: one row per distinct match, the columns the goal's variables in order of first appearance, the rows sorted by the N-Triples text of their terms (rules derive sets, so this is the one reproducible order). A goal with no variable gives an ASK result, true when the triple holds. Terms print with the prefixes the goal was resolved with.
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1151-L1191)
+**Source:** [starlayer.sparql._srl_ast.StarRules.query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L1175-L1217)
 
 ---
 
@@ -3430,12 +3925,30 @@ def refresh_imports(self) -> StarRules
 
 Read the ``IMPORTS`` of this rule set again. They are read once, when the rule set is made, and kept; call this when you know that the imported
 rule sets have changed. The text is parsed again with this rule set's own ``imports_loader``, and the rules, ``DATA`` and ``imports`` of THIS object
-are replaced (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
+are replaced; the documents the loader kept for ``IMPORTS`` (all its rule documents: the nested ``IMPORTS`` of a document are not recorded) are dropped first, so the loader is asked again (a copy would be a second object, and whatever holds this one would keep the old rules). A rule set that does not follow its imports,
 or has no loader, is left as it is. A ``Materialization`` that was already made keeps the rules it ran. Returns this object.
 
 **Returns:** `StarRules`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L733-L744)
+**Source:** [starlayer.sparql._srl_ast.StarRules.refresh_imports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L741-L753)
+
+---
+
+<a id="entity-starlayer-sparql-_srl_ast-StarRules-source"></a>
+### `StarRules.source`  _(method)_
+
+```python
+def source(self) -> str
+```
+
+The text exactly as it was given to the constructor or to ``copy(source=...)``, as ``StarQuery.source`` is. A rule set not made from text
+(one built by ``StarRules._of``, or decoded from an ``sqe:RuleSet`` tree) has none: the rules are written out from the parsed pieces
+instead, with this rule set's ``PREFIX`` declarations and prefixed names, no ``BASE`` (names are already absolute), no comments or layout,
+and the ``IMPORTS`` a loader already inlined as the rules they brought. That text reads back as an equal rule set.
+
+**Returns:** `str`
+
+**Source:** [starlayer.sparql._srl_ast.StarRules.source](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L692-L697)
 
 ---
 
@@ -3453,25 +3966,7 @@ written to any prefix set. Comments and layout are not kept; ``IMPORTS`` stay as
 
 **Returns:** `str`
 
-**Source:** [starlayer.sparql._srl_ast.StarRules.standard_ruleset](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L700-L707)
-
----
-
-<a id="entity-starlayer-sparql-_srl_ast-StarRules-text"></a>
-### `StarRules.text`  _(method)_
-
-```python
-def text(self) -> str
-```
-
-The text exactly as it was given to the constructor or to ``copy(text=...)``, as ``StarQuery.text`` is. A rule set not made from text
-(one built by ``StarRules._of``, or decoded from an ``sqe:RuleSet`` tree) has none: the rules are written out from the parsed pieces
-instead, with this rule set's ``PREFIX`` declarations and prefixed names, no ``BASE`` (names are already absolute), no comments or layout,
-and the ``IMPORTS`` a loader already inlined as the rules they brought. That text reads back as an equal rule set.
-
-**Returns:** `str`
-
-**Source:** [starlayer.sparql._srl_ast.StarRules.text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L693-L698)
+**Source:** [starlayer.sparql._srl_ast.StarRules.standard_ruleset](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/_srl_ast.py#L699-L706)
 
 ---
 
@@ -3479,7 +3974,7 @@ and the ``IMPORTS`` a loader already inlined as the rules they brought. That tex
 ### `check_query`  _(function)_
 
 ```python
-def check_query(text: str, prefixes: Mapping[str, str] | None=None, *, custom_functions: Mapping[Any, Any] | None=None, custom_aggregate_functions: Mapping[Any, Any] | None=None, base: str | None=None) -> QueryCheck
+def check_query(text: str, prefixes: Mapping[str, str] | None=None, *, custom_functions: Mapping[Any, Any] | None=None, custom_aggregate_functions: Mapping[Any, Any] | None=None, base: str | None=None) -> Check
 ```
 
 Check ``text`` as a SPARQL 1.2 query or update: the grammar, its ``VERSION`` directive, the ``sqe:`` shapes and, for a query,
@@ -3499,9 +3994,9 @@ An update, a query with a ``SERVICE`` clause (which would send the request) and 
 - `custom_aggregate_functions: Mapping[Any, Any] | None = None`
 - `base: str | None = None`
 
-**Returns:** `QueryCheck`
+**Returns:** `Check`
 
-**Source:** [starlayer.sparql.check.check_query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L194-L225)
+**Source:** [starlayer.sparql.check.check_query](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/sparql/check.py#L196-L227)
 
 ---
 
@@ -3609,14 +4104,18 @@ Goes through ``starlayer.shacl`` (the native SHACL 1.2 engine): a tree may embed
 <a id="entity-starlayer-shacl-candidates-Candidates"></a>
 ### `Candidates`  _(class)_
 
-What a field can be offered.
+What a property shape allows as values.
 
 ``kind`` is ``"list"`` (a closed list: ``sh:in`` or ``sh:hasValue``), ``"instances"`` (the nodes of ``sh:class`` or ``sh:rootClass``)
 or ``"open"`` (nothing to list: a datatype or node kind only). ``values`` are the terms in a stable order (IRIs by text, then
 blank nodes, then literals by lexical form and datatype), empty for ``"open"``. ``closed`` is True when only a member of ``values``
 is allowed. ``entry`` is what can be typed when it is not closed: the ``sh:datatype`` IRIs, else the ``sh:nodeKind`` IRIs.
 
-**Source:** [starlayer.shacl.candidates.Candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/candidates.py#L20-L31)
+``checked`` is True when each value has been tried on a node: the one rule of every entry point (``candidate_values()`` with a ``focus``, a field of a loaded
+form, a search once a node is loaded), so none would produce a validation result there. False means the values come from the property shape's own constraints alone: no node
+(a call without ``focus``, a form not loaded yet) or a path that cannot be written.
+
+**Source:** [starlayer.shacl.candidates.Candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/candidates.py#L20-L36)
 
 ---
 
@@ -3696,10 +4195,10 @@ is final; ``"unchecked"``: some value may get another widget), in a populated on
 form, else True when the field has more than one value. ``values`` are in the order stored, inferred, computed, default; inside one
 source IRIs by text, then blank nodes, then literals by lexical form and datatype, then triple terms; none in a blank form.
 
-``value_form`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (``value_form()`` of the first shape). ``editable`` is true for
+``value_structure`` is ``"single"``, ``"list"`` or ``"single-or-list"`` (the engine's reading of the first shape). ``editable`` is true for
 the role ``"editor"`` when the path is a predicate or an inverse predicate; a complex path (sequence, alternative, repeat, inverse
 of one) is read through ``path_values`` and its field is included, with every value not editable and the reason ``"path"``, so an
-app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``;
+app that cannot edit it filters on ``editable``. ``candidates`` is None unless the form was built with ``suggestions=True``, and then ``candidate_labels`` is ``{candidate: label}``; in the template (no node) they come from the field's own constraints and ``Candidates.checked`` is False;
 ``nested_form`` is the node shape of the nested form the field shows its values in (``sh:node``, when the field's widget is ``shui:DetailsEditor`` or ``shui:DetailsViewer``), else None, and
 ``multi_widget`` the widget that takes every value of the field at once (a multi widget such as ``shui:ValueTableViewer``: it is also the ``default_widget``), else None.
 ``choices`` are the members of the field's ``sh:in`` (None when it has none) and ``suggested`` the ``shui:suggestedValues`` of the shape, each a :class:`FormChoice` in list order with its label; a member that
@@ -3707,18 +4206,18 @@ the field's constraints would refuse is left out of both (a count such as ``sh:m
 results for this node and path, None of them when no report was passed. ``secondary``: a property shape says ``stsh:secondary
 true``.
 
-**Source:** [starlayer.shacl.form.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L154-L226)
+**Source:** [starlayer.shacl.form.FormField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L154-L227)
 
 ---
 
-<a id="entity-starlayer-shacl-form-FormField-check"></a>
-### `FormField.check`  _(method)_
+<a id="entity-starlayer-shacl-form-FormField-validate"></a>
+### `FormField.validate`  _(method)_
 
 ```python
-def check(self, value: Any) -> ValueCheck
+def validate(self, value: Any) -> ValueValidation
 ```
 
-Whether ``value`` would be accepted for this field of the node: ``check_value()`` on the first contributing property shape,
+Whether ``value`` would be accepted for this field of the node: ``validate_value()`` on the first contributing property shape,
 on demand (nothing is computed up front). A ``ValueError`` for a field with no property shape (one made by hand), and a
 form with no focus node (``load_data`` first).
 
@@ -3726,9 +4225,9 @@ form with no focus node (``load_data`` first).
 
 - `value: Any`
 
-**Returns:** `ValueCheck`
+**Returns:** `ValueValidation`
 
-**Source:** [starlayer.shacl.form.FormField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L207-L226)
+**Source:** [starlayer.shacl.form.FormField.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L207-L227)
 
 ---
 
@@ -3740,7 +4239,7 @@ fields); ``label`` and ``description`` are one literal each, chosen as ``Form.la
 ``items`` its fields and the groups nested in it with ``shui:parentGroup``, in one sequence by order, then label. ``collapsed`` is True for the one
 group that holds the ``stsh:secondary`` fields of the form, last, with no group and no label.
 
-**Source:** [starlayer.shacl.form.FormGroup](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L232-L248)
+**Source:** [starlayer.shacl.form.FormGroup](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L233-L249)
 
 ---
 
@@ -3755,7 +4254,7 @@ The fields of the group and of the groups nested in it, in order.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.FormGroup.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L246-L248)
+**Source:** [starlayer.shacl.form.FormGroup.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L247-L249)
 
 ---
 
@@ -3771,7 +4270,7 @@ list labels were chosen by. ``focus_node`` is None for the template (every field
 they are about; ``node_errors`` are those about the node that no field takes (no ``sh:resultPath``, or a path no field has) and ``form_errors`` those
 about any other focus node.
 
-**Source:** [starlayer.shacl.form.FormTemplate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L286-L329)
+**Source:** [starlayer.shacl.form.FormTemplate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L285-L328)
 
 ---
 
@@ -3786,7 +4285,7 @@ The fields of the form in order, those in groups too.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.FormTemplate.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L313-L315)
+**Source:** [starlayer.shacl.form.FormTemplate.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L312-L314)
 
 ---
 
@@ -3801,7 +4300,7 @@ Every group of the form, the nested ones too, in order.
 
 **Returns:** `tuple[FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.FormTemplate.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L318-L329)
+**Source:** [starlayer.shacl.form.FormTemplate.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L317-L328)
 
 ---
 
@@ -3815,7 +4314,7 @@ One value of a field.
 True only for a stored value of an editable field. ``reason`` is None when editable, else the first that holds of ``"role"``
 (the form is a viewer's), ``"path"`` (the field's path is not a predicate or an inverse predicate), or the value's own ``source`` for an inferred, computed or default value.
 
-``members`` is for a field whose ``value_form`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
+``members`` is for a field whose ``value_structure`` is ``"list"`` or ``"single-or-list"``: when ``term`` heads a well-formed RDF list
 (``rdf:nil`` is the empty list) they are its members in the list's own order, else None. ``term`` stays the list head, one value. ``errors`` are the
 results of a report passed to ``load_data`` that are about this value of the field (``sh:value`` is the term). ``label`` is the label to show for the value, one
 literal (Value Node Labels, ``starlayer.shacl.ui.labels``): a literal is its own text, an IRI or a blank node is labelled from the data as the draft says.
@@ -3838,7 +4337,28 @@ it was found (a short string, default ``None``). ``why`` is the reason without t
 ``col`` (1-based) and ``pos`` (a 0-based offset) are ``None`` unless the code that raised it knew them: they are never read out of
 an engine's message. ``message`` defaults to ``why``.
 
-**Source:** [starlayer.errors.FormatError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L197-L230)
+**Source:** [starlayer.errors.FormatError](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/errors.py#L197-L231)
+
+---
+
+<a id="entity-starlayer-shacl-shape_types-InferredTypes"></a>
+### `InferredTypes`  _(class)_
+
+The result of ``infer_shacl_types()``: ``graph`` holds the new ``rdf:type`` triples, and ``reasons`` maps each of them, as a
+``(node, rdf:type, class)`` tuple, to a list of ``TypeReason`` (all of them, in a fixed order: rules first, then domain, range and subclass reasons,
+each by their terms). ``to_json()`` lists the types sorted, each with its reasons; the graph is shown with ``graph.serialize()``.
+
+**Source:** [starlayer.shacl.shape_types.InferredTypes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L165-L182)
+
+---
+
+<a id="entity-starlayer-shacl-meta_shapes-MetaReport"></a>
+### `MetaReport`  _(class)_
+
+The ``ValidationReport`` of a ``meta_validate()`` that passed, with ``scope``: the ``MetaScope`` of the check (``full``, the focus ``nodes`` it ran on and the ``reasons``),
+the same object a ``ShapeError`` of kind ``"meta"`` carries as its ``scope``.
+
+**Source:** [starlayer.shacl.meta_shapes.MetaReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/meta_shapes.py#L205-L217)
 
 ---
 
@@ -3853,13 +4373,104 @@ of nodes by origin; "new" are subjects the edit declares that the graph did not 
 
 ---
 
+<a id="entity-starlayer-shacl-provenance-ProvenanceReport"></a>
+### `ProvenanceReport`  _(class)_
+
+What a validation did, kept apart from its report: ``report`` (the ``ValidationReport`` it describes, ``report.provenance.report is report``), the names of the
+graphs it used (``data_graph_iri``, ``shapes_graph_iri``; ``None`` when unknown), the ``agent`` (the processor), ``started`` and ``ended`` (timezone-aware UTC
+``datetime``, to the second: when ``validate`` began and when the results were complete) and ``options``, the options in effect.
+
+``graph`` is the results graph in the activity-centric form of the Profiling draft, built on first read: the report's triples and a blank ``sh:ShaclActivity`` that
+``prov:generated`` the report, ``prov:wasAssociatedWith`` the ``sh:ShaclAgent``, ``sh:usedDataGraph`` and ``sh:usedShapesGraph`` for the known names (the inputs typed
+``sh:DataGraph`` and ``sh:ShapesGraph``), ``prov:startedAtTime`` and ``prov:endedAtTime``, each option as a ``slopt:`` property of the activity
+(``urn:starlayer:shacl-engine:option:``), and ``sh:conformsToShapesGraph`` when both names are known and the report conforms. A report is reproducible; the
+record is not, since it holds the times of its run.
+
+**Source:** [starlayer.shacl.provenance.ProvenanceReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/provenance.py#L38-L131)
+
+---
+
+<a id="entity-starlayer-shacl-provenance-ProvenanceReport-graph"></a>
+### `ProvenanceReport.graph`  _(method)_
+
+```python
+def graph(self) -> Any
+```
+
+The results graph: a ``StarGraph`` with the report's triples and the activity (see the class docstring), built on first read and kept.
+
+**Returns:** `Any`
+
+**Source:** [starlayer.shacl.provenance.ProvenanceReport.graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/provenance.py#L71-L91)
+
+---
+
+<a id="entity-starlayer-shacl-provenance-ProvenanceReport-serialize"></a>
+### `ProvenanceReport.serialize`  _(method)_
+
+```python
+def serialize(self, format: str='turtle', **kwargs: Any) -> str
+```
+
+The results graph (``graph``) as text in ``format``, as ``StarGraph.serialize`` writes it.
+
+**Parameters:**
+
+- `format: str = 'turtle'`
+- `kwargs: Any`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.provenance.ProvenanceReport.serialize](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/provenance.py#L115-L117)
+
+---
+
+<a id="entity-starlayer-shacl-provenance-ProvenanceReport-to_dict"></a>
+### `ProvenanceReport.to_dict`  _(method)_
+
+```python
+def to_dict(self) -> dict[str, Any]
+```
+
+``report`` (the report's own ``to_dict()``), ``data_graph`` and ``shapes_graph`` (IRI text or ``None``), ``agent`` (IRI text), ``started`` and ``ended``
+(``2026-12-30T09:15:02Z``) and ``options`` as plain values.
+
+**Returns:** `dict[str, Any]`
+
+**Source:** [starlayer.shacl.provenance.ProvenanceReport.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/provenance.py#L93-L105)
+
+---
+
+<a id="entity-starlayer-shacl-provenance-ProvenanceReport-to_json"></a>
+### `ProvenanceReport.to_json`  _(method)_
+
+```python
+def to_json(self, indent: int | None=2, iris: str='short', prefix_map: bool=False, typed: bool=False) -> str
+```
+
+The record as JSON text: what ``to_dict()`` returns, with the report written as ``ValidationReport.to_json`` writes it (``iris``, ``prefix_map`` and
+``typed`` are its arguments).
+
+**Parameters:**
+
+- `indent: int | None = 2`
+- `iris: str = 'short'`
+- `prefix_map: bool = False`
+- `typed: bool = False`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.provenance.ProvenanceReport.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/provenance.py#L107-L112)
+
+---
+
 <a id="entity-starlayer-shacl-report_results-ReportDiff"></a>
 ### `ReportDiff`  _(class)_
 
 The difference between two validations of the same data: ``added`` results are in the new report only, ``fixed`` ones in the old
 report only, ``unchanged`` ones in both (taken from the new report).
 
-**Source:** [starlayer.shacl.report_results.ReportDiff](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L220-L259)
+**Source:** [starlayer.shacl.report_results.ReportDiff](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L341-L380)
 
 ---
 
@@ -3870,7 +4481,7 @@ report only, ``unchanged`` ones in both (taken from the new report).
 def to_csv(self, iris: str='short', annotations: bool=True, skip_language: bool=False) -> str
 ```
 
-The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationReport.to_csv()``.
+The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns of ``ValidationResults.to_csv()``.
 
 **Parameters:**
 
@@ -3880,7 +4491,7 @@ The cells of ``to_table()`` as CSV text: a ``change`` column, then the columns o
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.report_results.ReportDiff.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L249-L251)
+**Source:** [starlayer.shacl.report_results.ReportDiff.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L370-L372)
 
 ---
 
@@ -3896,7 +4507,7 @@ iris="full")`` writes the same.
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.report_results.ReportDiff.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L228-L231)
+**Source:** [starlayer.shacl.report_results.ReportDiff.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L349-L352)
 
 ---
 
@@ -3919,7 +4530,7 @@ prefix map, and ``typed=True`` with ``iris="full"`` writes what ``to_dict`` retu
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.report_results.ReportDiff.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L239-L242)
+**Source:** [starlayer.shacl.report_results.ReportDiff.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L360-L363)
 
 ---
 
@@ -3931,7 +4542,7 @@ def to_table(self, iris: str='short', annotations: bool=True, skip_language: boo
 ```
 
 The results as aligned text for reading, one line each, with a first column ``change`` that says ``added``, ``fixed`` or ``unchanged``; the other columns are those of
-``ValidationReport.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone.
+``ValidationResults.to_table()``. IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole; ``skip_language=True`` writes a language-tagged value as its text alone.
 
 **Parameters:**
 
@@ -3941,7 +4552,7 @@ The results as aligned text for reading, one line each, with a first column ``ch
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.report_results.ReportDiff.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L244-L247)
+**Source:** [starlayer.shacl.report_results.ReportDiff.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L365-L368)
 
 ---
 
@@ -3957,7 +4568,7 @@ names none. ``messages`` and ``annotations`` are in a stable order. ``details`` 
 not results of the report on their own. ``focus``, ``component`` and ``source_shape`` are ``None`` only for a hand-written
 result that lacks them.
 
-**Source:** [starlayer.shacl.report_results.ReportResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L62-L146)
+**Source:** [starlayer.shacl.report_results.ReportResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L73-L157)
 
 ---
 
@@ -3973,7 +4584,7 @@ result node's label and not the message text.
 
 **Returns:** `tuple`
 
-**Source:** [starlayer.shacl.report_results.ReportResult.identity](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L128-L131)
+**Source:** [starlayer.shacl.report_results.ReportResult.identity](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L139-L142)
 
 ---
 
@@ -3988,7 +4599,7 @@ def severity_name(self) -> str
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.report_results.ReportResult.severity_name](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L124-L126)
+**Source:** [starlayer.shacl.report_results.ReportResult.severity_name](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L135-L137)
 
 ---
 
@@ -4005,7 +4616,7 @@ writes the same.
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.report_results.ReportResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L86-L90)
+**Source:** [starlayer.shacl.report_results.ReportResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L97-L101)
 
 ---
 
@@ -4028,23 +4639,7 @@ entry saying what the ones used stand for; ``typed=True`` and ``iris="full"`` to
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.report_results.ReportResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L118-L121)
-
----
-
-<a id="entity-starlayer-shacl-results-RulesResult"></a>
-### `RulesResult`  _(class)_
-
-Result of ``apply_rules()``: what the rules produced, and nothing else (nothing is validated).
-
-The rules run on an overlay over the caller's data, which is neither copied nor changed.
-
-``inferred_graph`` is strictly the SHACL 1.2 Inference Rules spec's own "inference graph": only the triples rule execution
-produced (shape-attached ``sh:rule``, global ``sh:SPARQLRule`` / ``sh:RuleSet``, and ``sh:sourceRule`` provenance reifiers when
-asked for). It holds neither the base triples nor anything an entailment regime (``sh:entailment`` or ``entailment=``) added:
-entailment only lets the rules match correctly and is never persisted into the result.
-
-**Source:** [starlayer.shacl.results.RulesResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L215-L226)
+**Source:** [starlayer.shacl.report_results.ReportResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L129-L132)
 
 ---
 
@@ -4054,7 +4649,7 @@ entailment only lets the rules match correctly and is never persisted into the r
 What ``StarForm.save()`` (and ``changes()``, which writes nothing) did: ``saved`` (the change was written), ``ok`` (the check allowed it), ``report`` (the validation report
 of the check, None for ``check="none"``), and the triples ``deleted`` and ``inserted``, as ``(subject, predicate, object)`` terms.
 
-**Source:** [starlayer.shacl.save.SaveResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L41-L74)
+**Source:** [starlayer.shacl.save.SaveResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L42-L75)
 
 ---
 
@@ -4070,7 +4665,7 @@ Everything above as plain Python values: whole IRIs and typed literals, the trip
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.save.SaveResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L52-L55)
+**Source:** [starlayer.shacl.save.SaveResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L53-L56)
 
 ---
 
@@ -4093,7 +4688,7 @@ map, and ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.save.SaveResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L71-L74)
+**Source:** [starlayer.shacl.save.SaveResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/save.py#L72-L75)
 
 ---
 
@@ -4105,7 +4700,7 @@ One page of a search: ``values`` (the nodes of this page), ``more`` (another pag
 search) and ``too_short`` (the search reads a remote endpoint and the text is shorter than three characters: nothing was sent). ``search`` and ``language`` are what the result answers, so a front end can drop an answer that no
 longer matches what the user typed.
 
-**Source:** [starlayer.shacl.search.SearchResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L79-L118)
+**Source:** [starlayer.shacl.search.SearchResult](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L80-L119)
 
 ---
 
@@ -4120,7 +4715,7 @@ The result as plain Python values, with whole IRIs and typed literals. ``too_man
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.search.SearchResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L96-L98)
+**Source:** [starlayer.shacl.search.SearchResult.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L97-L99)
 
 ---
 
@@ -4142,7 +4737,7 @@ The result as JSON text for reading: IRIs abbreviated with the prefixes of the g
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.search.SearchResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L114-L118)
+**Source:** [starlayer.shacl.search.SearchResult.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L115-L119)
 
 ---
 
@@ -4151,7 +4746,7 @@ The result as JSON text for reading: IRIs abbreviated with the prefixes of the g
 
 One node a search returns: its ``term``, its ``label`` (one literal, chosen by the form's label and language rules) and, for a literal that has one, its ``language`` tag.
 
-**Source:** [starlayer.shacl.search.SearchValue](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L69-L74)
+**Source:** [starlayer.shacl.search.SearchValue](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/search.py#L70-L75)
 
 ---
 
@@ -4188,9 +4783,9 @@ The form of one node shape: the template (fields, groups, labels, alerts, widget
 graph, and a later ``load_data`` replaces ``data`` (a :class:`StarFormData` already held is unchanged). The template is also read through ``node_shape``,
 ``role``, ``label``, ``alerts``, ``languages``, ``notes``, ``items`` (fields and groups in one sequence), ``fields``, ``groups`` and ``field(path)``; its
 fields hold no values. The form keeps no entailment object: ``build_form(entailment=)`` computed the closure of its data graph once and the form holds the triples it adds
-as inferred triples, as for ``inferred_graph``; a ``data_graph`` given to ``load_data`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with. ``to_json()`` is the whole form (template and data) as JSON text.
+as inferred triples, as for ``inferred_graph``; a ``data_graph`` given to ``load_data`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with. ``to_json()`` is the whole form (template and data) as JSON text. With ``suggestions=True`` the candidates of a field are never a value the loaded node would refuse, so they are tried when ``load_data`` runs and, in ``search()``, for the page returned; the template and a search with no node load only know the field's own constraints.
 
-**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1369-L1745)
+**Source:** [starlayer.shacl.form.StarForm](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1376-L1752)
 
 ---
 
@@ -4205,7 +4800,7 @@ The alerts the node shape declares with ``shui:alert``.
 
 **Returns:** `tuple[FormAlert, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1408-L1410)
+**Source:** [starlayer.shacl.form.StarForm.alerts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1415-L1417)
 
 ---
 
@@ -4226,7 +4821,7 @@ the front end hands back) against what ``load_data`` read, and the check at the 
 
 **Returns:** `SaveResult`
 
-**Source:** [starlayer.shacl.form.StarForm.changes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1643-L1648)
+**Source:** [starlayer.shacl.form.StarForm.changes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1650-L1655)
 
 ---
 
@@ -4241,7 +4836,7 @@ The namespace for the IRIs of new nodes, for a front end to use: the call's, els
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1457-L1459)
+**Source:** [starlayer.shacl.form.StarForm.default_namespace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1464-L1466)
 
 ---
 
@@ -4256,7 +4851,7 @@ The order of the fields and groups that have no ``sh:order``: the call's, else t
 
 **Returns:** `float | None`
 
-**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1451-L1453)
+**Source:** [starlayer.shacl.form.StarForm.default_order](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1458-L1460)
 
 ---
 
@@ -4275,7 +4870,7 @@ The field for ``path``: a ``sh:path`` term or predicate IRI, a field's ``path`` 
 
 **Returns:** `FormField | None`
 
-**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1492-L1494)
+**Source:** [starlayer.shacl.form.StarForm.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1499-L1501)
 
 ---
 
@@ -4290,7 +4885,7 @@ The fields of the template in order, those in groups too.
 
 **Returns:** `tuple[FormField, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1481-L1483)
+**Source:** [starlayer.shacl.form.StarForm.fields](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1488-L1490)
 
 ---
 
@@ -4305,7 +4900,7 @@ Every group of the template, the nested ones too, in order.
 
 **Returns:** `tuple[FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1487-L1489)
+**Source:** [starlayer.shacl.form.StarForm.groups](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1494-L1496)
 
 ---
 
@@ -4320,7 +4915,7 @@ The top level of the form in order: its fields and groups, the groups holding th
 
 **Returns:** `tuple[FormField | FormGroup, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1475-L1477)
+**Source:** [starlayer.shacl.form.StarForm.items](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1482-L1484)
 
 ---
 
@@ -4335,7 +4930,7 @@ The label of the node shape.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1402-L1404)
+**Source:** [starlayer.shacl.form.StarForm.label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1409-L1411)
 
 ---
 
@@ -4350,7 +4945,7 @@ The properties that label a field, a group or a value, in order of preference: t
 
 **Returns:** `tuple[Any, ...] | None`
 
-**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1445-L1447)
+**Source:** [starlayer.shacl.form.StarForm.label_preference](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1452-L1454)
 
 ---
 
@@ -4365,7 +4960,7 @@ The languages labels and texts are chosen in, in order of preference.
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1414-L1416)
+**Source:** [starlayer.shacl.form.StarForm.languages](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1421-L1423)
 
 ---
 
@@ -4404,7 +4999,7 @@ the node belongs to its subject. It is in the form of the top node only. Togethe
 
 **Returns:** `StarFormData`
 
-**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1498-L1529)
+**Source:** [starlayer.shacl.form.StarForm.load_data](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1505-L1536)
 
 ---
 
@@ -4419,7 +5014,7 @@ The most candidates a search considers once its text has narrowed the list; more
 
 **Returns:** `int`
 
-**Source:** [starlayer.shacl.form.StarForm.max_candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1433-L1435)
+**Source:** [starlayer.shacl.form.StarForm.max_candidates](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1440-L1442)
 
 ---
 
@@ -4435,7 +5030,7 @@ in the same map, and the form's own shape needs no entry (its template is this o
 
 **Returns:** `dict[Any, FormTemplate]`
 
-**Source:** [starlayer.shacl.form.StarForm.nested_forms](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1426-L1429)
+**Source:** [starlayer.shacl.form.StarForm.nested_forms](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1433-L1436)
 
 ---
 
@@ -4450,7 +5045,7 @@ The node shape the form is built for.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1390-L1392)
+**Source:** [starlayer.shacl.form.StarForm.node_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1397-L1399)
 
 ---
 
@@ -4465,7 +5060,7 @@ What was left out or ignored while the form was built (a note for each).
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1420-L1422)
+**Source:** [starlayer.shacl.form.StarForm.notes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1427-L1429)
 
 ---
 
@@ -4492,7 +5087,7 @@ already covers it with one. Their values are the subjects, and a triple that poi
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarForm.other_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1532-L1568)
+**Source:** [starlayer.shacl.form.StarForm.other_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1539-L1575)
 
 ---
 
@@ -4507,7 +5102,7 @@ The graphs whose triples cannot be edited: the call's, else the configuration's 
 
 **Returns:** `tuple[Any, ...]`
 
-**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1469-L1471)
+**Source:** [starlayer.shacl.form.StarForm.read_only_graphs](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1476-L1478)
 
 ---
 
@@ -4522,7 +5117,7 @@ Build the template again, widgets included, after the shapes graph or the scorin
 
 **Returns:** `None`
 
-**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1626-L1633)
+**Source:** [starlayer.shacl.form.StarForm.refresh](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1633-L1640)
 
 ---
 
@@ -4537,7 +5132,7 @@ The role of the form: ``"editor"`` or ``"viewer"``.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1396-L1398)
+**Source:** [starlayer.shacl.form.StarForm.role](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1403-L1405)
 
 ---
 
@@ -4552,7 +5147,7 @@ Which field plays each role of ``shui:propertyRole``: ``{role: field}`` (``shui:
 
 **Returns:** `dict[Any, FormField]`
 
-**Source:** [starlayer.shacl.form.StarForm.roles](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1439-L1441)
+**Source:** [starlayer.shacl.form.StarForm.roles](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1446-L1448)
 
 ---
 
@@ -4564,7 +5159,7 @@ def save(self, data: Any | None=None, *, check: str='node') -> SaveResult
 ```
 
 Check the changes of ``data`` and write them to the data graph; see ``starlayer.shacl.save`` for the steps. ``saved`` is False, with the report, when the check refuses the change (it adds a
-result that blocks conformance); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure.
+result that blocks conformance); the check reads the stored data with the form's inferred triples, so a value valid only through entailment or a rule is accepted, and is then written as a stored triple like any other (only the data graph is ever written); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure.
 
 **Parameters:**
 
@@ -4573,7 +5168,7 @@ result that blocks conformance); a triple to delete that has gone since ``load_d
 
 **Returns:** `SaveResult`
 
-**Source:** [starlayer.shacl.form.StarForm.save](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1651-L1663)
+**Source:** [starlayer.shacl.form.StarForm.save](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1658-L1670)
 
 ---
 
@@ -4605,7 +5200,7 @@ field is in. A path that is not a field of the form is a ``ValueError``. See ``s
 
 **Returns:** `SearchResult`
 
-**Source:** [starlayer.shacl.form.StarForm.search](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1682-L1701)
+**Source:** [starlayer.shacl.form.StarForm.search](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1689-L1708)
 
 ---
 
@@ -4620,7 +5215,7 @@ The time zone for new ``xsd:dateTime`` values: the call's, else the configuratio
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1463-L1465)
+**Source:** [starlayer.shacl.form.StarForm.time_zone](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1470-L1472)
 
 ---
 
@@ -4635,7 +5230,7 @@ The whole form (template and data) as plain Python values, with whole IRIs and t
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1718-L1720)
+**Source:** [starlayer.shacl.form.StarForm.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1725-L1727)
 
 ---
 
@@ -4657,7 +5252,7 @@ The whole form (template and data) as JSON text for reading: IRIs abbreviated wi
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1742-L1745)
+**Source:** [starlayer.shacl.form.StarForm.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1749-L1752)
 
 ---
 
@@ -4672,7 +5267,7 @@ The graph a save writes new triples to: the call's ``write_graph`` of ``build_fo
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarForm.write_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1637-L1639)
+**Source:** [starlayer.shacl.form.StarForm.write_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1644-L1646)
 
 ---
 
@@ -4683,7 +5278,7 @@ The data of one node for a ``StarForm``: ``focus_node``, its ``label``, the ``sh
 order), ``node_errors`` (results about the node that no field takes), ``form_errors`` (results about any other focus node) and ``notes``. A later
 ``load_data`` does not change a data object already held: the StarForm replaces its ``data`` with a new one.
 
-**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1280-L1325)
+**Source:** [starlayer.shacl.form.StarFormData](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1287-L1332)
 
 ---
 
@@ -4702,7 +5297,7 @@ The data of the field for ``path`` (see :meth:`StarForm.field`); None when there
 
 **Returns:** `StarFormDataField | None`
 
-**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1295-L1297)
+**Source:** [starlayer.shacl.form.StarFormData.field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1302-L1304)
 
 ---
 
@@ -4717,7 +5312,7 @@ The data as plain Python values, with whole IRIs and typed literals. ``to_json(t
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1299-L1301)
+**Source:** [starlayer.shacl.form.StarFormData.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1306-L1308)
 
 ---
 
@@ -4739,7 +5334,7 @@ The data as JSON text for reading: IRIs abbreviated with the prefixes of the gra
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1323-L1325)
+**Source:** [starlayer.shacl.form.StarFormData.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1330-L1332)
 
 ---
 
@@ -4750,9 +5345,10 @@ What one node gives one field of a ``StarForm``: ``values`` (each a :class:`Form
 ``multi`` (more than one value), ``errors`` (the report's results about this field), ``hidden`` (always False: a field that is not for the node is left out of the data; the key is there for the format of guide 05.07.1.4) and ``read_only`` (``shui:readOnly`` of the field's shapes or group, settled for this node). Everything that does not depend
 on the node (name, description, order, group, counts, alerts, the default widget) stays in the template. ``widget_for(value)`` is the widget of one value
 (the answer says whether it was listed or is the field's default) and ``check(value)`` whether a value would be accepted for this node, as
-:meth:`FormField.check` says.
+:meth:`FormField.validate` says. ``candidates`` (with ``suggestions=True``) have each been tried on the node, so none of them would produce a validation result (``Candidates.checked``; a value that replaces
+the one already stored at ``sh:maxCount`` is valid and stays); a field whose path is not a predicate or an inverse predicate cannot be tried and is unchecked.
 
-**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1125-L1275)
+**Source:** [starlayer.shacl.form.StarFormDataField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1131-L1282)
 
 ---
 
@@ -4772,26 +5368,7 @@ Add a value to the field and return it: a term, or a number, a boolean or text m
 
 **Returns:** `FormValue`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.add_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1211-L1219)
-
----
-
-<a id="entity-starlayer-shacl-form-StarFormDataField-check"></a>
-### `StarFormDataField.check`  _(method)_
-
-```python
-def check(self, value: Any) -> ValueCheck
-```
-
-Whether ``value`` would be accepted for this field of the node (``FormField.check``).
-
-**Parameters:**
-
-- `value: Any`
-
-**Returns:** `ValueCheck`
-
-**Source:** [starlayer.shacl.form.StarFormDataField.check](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1271-L1275)
+**Source:** [starlayer.shacl.form.StarFormDataField.add_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1218-L1226)
 
 ---
 
@@ -4806,7 +5383,7 @@ def choices(self) -> tuple[FormChoice, ...] | None
 
 **Returns:** `tuple[FormChoice, ...] | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.choices](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1188-L1190)
+**Source:** [starlayer.shacl.form.StarFormDataField.choices](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1195-L1197)
 
 ---
 
@@ -4821,7 +5398,7 @@ The parameters (``sh:minCount``, ``sh:maxCount``, ``sh:in``) that a node express
 
 **Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.computed](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1194-L1196)
+**Source:** [starlayer.shacl.form.StarFormDataField.computed](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1201-L1203)
 
 ---
 
@@ -4836,7 +5413,7 @@ The widget of the field when no value is consulted, as in the template.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.default_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1152-L1154)
+**Source:** [starlayer.shacl.form.StarFormDataField.default_widget](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1159-L1161)
 
 ---
 
@@ -4851,7 +5428,7 @@ def max_count(self) -> int | None
 
 **Returns:** `int | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.max_count](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1176-L1178)
+**Source:** [starlayer.shacl.form.StarFormDataField.max_count](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1183-L1185)
 
 ---
 
@@ -4866,7 +5443,7 @@ def min_count(self) -> int | None
 
 **Returns:** `int | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.min_count](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1170-L1172)
+**Source:** [starlayer.shacl.form.StarFormDataField.min_count](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1177-L1179)
 
 ---
 
@@ -4881,7 +5458,7 @@ The label of the field, as in the template.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.name](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1146-L1148)
+**Source:** [starlayer.shacl.form.StarFormDataField.name](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1153-L1155)
 
 ---
 
@@ -4900,7 +5477,7 @@ Take a value away (a ``FormValue``, its term, or the text or number it was made 
 
 **Returns:** `None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.remove_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1235-L1241)
+**Source:** [starlayer.shacl.form.StarFormDataField.remove_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1242-L1248)
 
 ---
 
@@ -4921,7 +5498,7 @@ Replace one value by another, in the same place, and return the new one.
 
 **Returns:** `FormValue`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.replace_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1244-L1252)
+**Source:** [starlayer.shacl.form.StarFormDataField.replace_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1251-L1259)
 
 ---
 
@@ -4936,7 +5513,7 @@ def required(self) -> bool
 
 **Returns:** `bool`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.required](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1182-L1184)
+**Source:** [starlayer.shacl.form.StarFormDataField.required](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1189-L1191)
 
 ---
 
@@ -4955,7 +5532,26 @@ Make the stored values of the field exactly ``values`` (terms, or numbers, boole
 
 **Returns:** `None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.set_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1255-L1261)
+**Source:** [starlayer.shacl.form.StarFormDataField.set_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1262-L1268)
+
+---
+
+<a id="entity-starlayer-shacl-form-StarFormDataField-validate"></a>
+### `StarFormDataField.validate`  _(method)_
+
+```python
+def validate(self, value: Any) -> ValueValidation
+```
+
+Whether ``value`` would be accepted for this field of the node (``FormField.validate``).
+
+**Parameters:**
+
+- `value: Any`
+
+**Returns:** `ValueValidation`
+
+**Source:** [starlayer.shacl.form.StarFormDataField.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1278-L1282)
 
 ---
 
@@ -4970,7 +5566,7 @@ def value_dependence(self) -> str | None
 
 **Returns:** `str | None`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1158-L1160)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_dependence](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1165-L1167)
 
 ---
 
@@ -4985,7 +5581,7 @@ def value_widgets(self) -> dict
 
 **Returns:** `dict`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1164-L1166)
+**Source:** [starlayer.shacl.form.StarFormDataField.value_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1171-L1173)
 
 ---
 
@@ -5004,7 +5600,25 @@ def widget_for(self, value: Any) -> Any
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1264-L1268)
+**Source:** [starlayer.shacl.form.StarFormDataField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1271-L1275)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-TargetNodes"></a>
+### `TargetNodes`  _(class)_
+
+The nodes a shape targets, as ``target_nodes()`` returns them; ``to_table()`` has one column, ``node``.
+
+**Source:** [starlayer.shacl.report_results.TargetNodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L326-L329)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-TargetShapes"></a>
+### `TargetShapes`  _(class)_
+
+The shapes that target a node, as ``target_shapes()`` returns them; ``to_table()`` has one column, ``shape``.
+
+**Source:** [starlayer.shacl.report_results.TargetShapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L333-L336)
 
 ---
 
@@ -5023,7 +5637,7 @@ One reason a type is inferred. ``kind`` is one of:
 
 The sub-property and sub-class steps are named by ``axiom`` and ``via_class``, not listed as a chain.
 
-**Source:** [starlayer.shacl.shape_types.TypeReason](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L127-L175)
+**Source:** [starlayer.shacl.shape_types.TypeReason](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L112-L160)
 
 ---
 
@@ -5038,18 +5652,7 @@ A readable one-line form of the reason.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.shape_types.TypeReason.text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L149-L159)
-
----
-
-<a id="entity-starlayer-shacl-shape_types-TypesExplanation"></a>
-### `TypesExplanation`  _(class)_
-
-The result of ``explain_types()``: ``graph`` holds exactly the triples ``infer_types()`` returns, and ``reasons`` maps each of them, as a
-``(node, rdf:type, class)`` tuple, to a list of ``TypeReason`` (all of them, in a fixed order: rules first, then domain, range and subclass reasons,
-each by their terms). ``to_json()`` lists the types sorted, each with its reasons; the graph is shown with ``graph.serialize()``.
-
-**Source:** [starlayer.shacl.shape_types.TypesExplanation](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L180-L197)
+**Source:** [starlayer.shacl.shape_types.TypeReason.text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L134-L144)
 
 ---
 
@@ -5060,18 +5663,19 @@ StarLayer's object holding the whole outcome of ``validate()``: ``conforms``, th
 (``report_graph``) and as text (``report_text``), and ``diagnostics``. An individual result inside the report is an
 ``sh:ValidationResult`` node in ``report_graph``, not an instance of this class.
 
-``data_graph`` is only populated when the call used ``inplace=True``
-(the ``"rules"`` mode's own default) - the caller's own data graph,
-mutated with any in-place changes decoded back; ``None`` otherwise,
-not an error. ``diagnostics`` is an ``ExecutionDiagnostics``.
+``data_graph_iri`` and ``shapes_graph_iri`` are the names of the graphs this validation used (an IRI, or ``None`` when unknown): for the shapes graph the IRI of the ``shapes_graph_resource`` module, else the ``shapes_graph_iri`` setting, else the graph's own identifier (the data graph: ``data_graph_iri``, else the identifier). They are attributes only: the report graph holds the Core
+``sh:ValidationReport`` and nothing else. ``provenance`` is ``None`` unless the processor's ``provenance`` setting is on; then it is a ``ProvenanceReport`` (the activity-centric
+record, whose ``report`` is this report).
+
+``validate()`` never changes the data graph. ``diagnostics`` is an ``ExecutionDiagnostics``.
 
 ``report_text`` is built on first read (it costs about as much as the validation itself on small data, and most callers only read
 ``conforms`` or the report graph); it may be passed to the constructor as a string or as a function that returns one. A lazily
 built text describes the graphs as they are when it is first read. ``report_graph`` and ``diagnostics`` may likewise be passed as a
-function; ``validate()`` does, and writes the graph when it is first read (or in the call, with ``build="graph"``), so a caller
+function; ``validate()`` does, and writes the graph when it is first read, so a caller
 that never reads it never pays for it. The report graph is the same either way and is written once.
 
-**Source:** [starlayer.shacl.results.ValidationReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L50-L209)
+**Source:** [starlayer.shacl.results.ValidationReport](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L52-L210)
 
 ---
 
@@ -5086,7 +5690,7 @@ Top-level results per severity name, in severity order and only for severities p
 
 **Returns:** `dict[str, int]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.counts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L195-L201)
+**Source:** [starlayer.shacl.results.ValidationReport.counts](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L196-L202)
 
 ---
 
@@ -5094,7 +5698,7 @@ Top-level results per severity name, in severity order and only for severities p
 ### `ValidationReport.deduplicated`  _(method)_
 
 ```python
-def deduplicated(self) -> tuple[ReportResult, ...]
+def deduplicated(self) -> ValidationResults
 ```
 
 ``results`` without a result that repeats an earlier one (same focus, path, value, component, source shape, severity and
@@ -5102,9 +5706,9 @@ messages). A property shape that several shapes targeting the same node share is
 targeting shape; a mistake inside a nested ``sh:node`` / ``sh:memberShape`` is reported once, as ``sh:detail``, not as
 a top-level result for each level.
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.results.ValidationReport.deduplicated](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L204-L209)
+**Source:** [starlayer.shacl.results.ValidationReport.deduplicated](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L205-L210)
 
 ---
 
@@ -5119,7 +5723,7 @@ The ``ExecutionDiagnostics`` of the run (``report_triples`` counts the report gr
 
 **Returns:** `ExecutionDiagnostics | None`
 
-**Source:** [starlayer.shacl.results.ValidationReport.diagnostics](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L113-L119)
+**Source:** [starlayer.shacl.results.ValidationReport.diagnostics](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L132-L138)
 
 ---
 
@@ -5127,7 +5731,7 @@ The ``ExecutionDiagnostics`` of the run (``report_triples`` counts the report gr
 ### `ValidationReport.for_field`  _(method)_
 
 ```python
-def for_field(self, node: Any, path: Any) -> tuple[ReportResult, ...]
+def for_field(self, node: Any, path: Any) -> ValidationResults
 ```
 
 The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI matches a result whose path is that IRI).
@@ -5137,9 +5741,9 @@ The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI 
 - `node: Any`
 - `path: Any`
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.results.ValidationReport.for_field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L183-L186)
+**Source:** [starlayer.shacl.results.ValidationReport.for_field](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L184-L187)
 
 ---
 
@@ -5147,7 +5751,7 @@ The results about ``node`` whose ``sh:resultPath`` is the term ``path`` (an IRI 
 ### `ValidationReport.for_node`  _(method)_
 
 ```python
-def for_node(self, node: Any) -> tuple[ReportResult, ...]
+def for_node(self, node: Any) -> ValidationResults
 ```
 
 The results whose focus node is ``node``.
@@ -5156,9 +5760,9 @@ The results whose focus node is ``node``.
 
 - `node: Any`
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.results.ValidationReport.for_node](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L177-L180)
+**Source:** [starlayer.shacl.results.ValidationReport.for_node](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L178-L181)
 
 ---
 
@@ -5166,7 +5770,7 @@ The results whose focus node is ``node``.
 ### `ValidationReport.node_level`  _(method)_
 
 ```python
-def node_level(self, node: Any) -> tuple[ReportResult, ...]
+def node_level(self, node: Any) -> ValidationResults
 ```
 
 The results about ``node`` itself: its focus is ``node`` and they have no ``sh:resultPath``.
@@ -5175,9 +5779,9 @@ The results about ``node`` itself: its focus is ``node`` and they have no ``sh:r
 
 - `node: Any`
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.results.ValidationReport.node_level](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L189-L192)
+**Source:** [starlayer.shacl.results.ValidationReport.node_level](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L190-L193)
 
 ---
 
@@ -5192,7 +5796,7 @@ The ``sh:ValidationReport`` as a graph, written on first read and kept.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.results.ValidationReport.report_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L103-L109)
+**Source:** [starlayer.shacl.results.ValidationReport.report_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L122-L128)
 
 ---
 
@@ -5207,7 +5811,7 @@ The validation report as text, built on first read and cached.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.report_text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L123-L129)
+**Source:** [starlayer.shacl.results.ValidationReport.report_text](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L142-L148)
 
 ---
 
@@ -5215,37 +5819,15 @@ The validation report as text, built on first read and cached.
 ### `ValidationReport.results`  _(method)_
 
 ```python
-def results(self) -> tuple[ReportResult, ...]
+def results(self) -> ValidationResults
 ```
 
-The top-level results of ``report_graph``, most severe first (see ``report_results``); read once.
+The top-level results of ``report_graph``, most severe first (see ``report_results``); read once. A ``ValidationResults`` (a tuple that writes itself as a table, CSV or
+JSON: ``report.results.to_table()``).
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.results.ValidationReport.results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L132-L134)
-
----
-
-<a id="entity-starlayer-shacl-results-ValidationReport-to_csv"></a>
-### `ValidationReport.to_csv`  _(method)_
-
-```python
-def to_csv(self, iris: str='short', annotations: bool=True, skip_language: bool=False) -> str
-```
-
-The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
-IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
-a language-tagged value is written ``"text"@lang`` unless ``skip_language=True``.
-
-**Parameters:**
-
-- `iris: str = 'short'`
-- `annotations: bool = True`
-- `skip_language: bool = False`
-
-**Returns:** `str`
-
-**Source:** [starlayer.shacl.results.ValidationReport.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L164-L168)
+**Source:** [starlayer.shacl.results.ValidationReport.results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L151-L154)
 
 ---
 
@@ -5262,7 +5844,7 @@ writes them. ``to_json(typed=True, iris="full")`` writes the same.
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L136-L140)
+**Source:** [starlayer.shacl.results.ValidationReport.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L156-L160)
 
 ---
 
@@ -5285,21 +5867,32 @@ The report as JSON text for reading, IRIs abbreviated with the prefixes of the r
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L152-L155)
+**Source:** [starlayer.shacl.results.ValidationReport.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L172-L175)
 
 ---
 
-<a id="entity-starlayer-shacl-results-ValidationReport-to_table"></a>
-### `ValidationReport.to_table`  _(method)_
+<a id="entity-starlayer-shacl-report_results-ValidationResults"></a>
+### `ValidationResults`  _(class)_
+
+The results of a validation as a ``tuple`` of ``ReportResult``, most severe first: what ``ValidationReport.results``, ``for_node()``, ``node_level()``,
+``for_field()``, ``deduplicated()`` and ``report_results()`` return. Indexing, iteration, ``len``, equality and pickling are a tuple's (a slice is a plain
+tuple). It writes itself as a table, CSV or JSON, so ``report.for_node(x).to_table()`` is the table of those results; a collection with no results gives the header
+only. IRIs are abbreviated with the prefixes of the report graph the results were read from.
+
+**Source:** [starlayer.shacl.report_results.ValidationResults](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L230-L274)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-ValidationResults-to_csv"></a>
+### `ValidationResults.to_csv`  _(method)_
 
 ```python
-def to_table(self, iris: str='short', annotations: bool=True, skip_language: bool=False) -> str
+def to_csv(self, iris: str='short', annotations: bool=True, skip_language: bool=False) -> str
 ```
 
-The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
-severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
-(``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
-``skip_language=True`` writes its text alone.
+The cells of ``to_table()`` as CSV text: a header line, then one line for each result (several messages or annotation values in a cell are joined by ``;``).
+IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole, and ``annotations=False`` leaves the annotation columns out;
+a language-tagged value is written ``"text"@lang`` unless ``skip_language=True``.
 
 **Parameters:**
 
@@ -5309,49 +5902,91 @@ severe first (a blank cell where a result has no path or value), then a column f
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.results.ValidationReport.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/results.py#L157-L162)
+**Source:** [starlayer.shacl.report_results.ValidationResults.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L264-L268)
 
 ---
 
-<a id="entity-starlayer-shacl-value_check-ValueCheck"></a>
-### `ValueCheck`  _(class)_
+<a id="entity-starlayer-shacl-report_results-ValidationResults-to_dict"></a>
+### `ValidationResults.to_dict`  _(method)_
 
-What ``check_value()`` found for one value of one field.
+```python
+def to_dict(self) -> list[dict[str, Any]]
+```
+
+The results as a list of ``ReportResult.to_dict`` dicts. ``to_json(typed=True, iris="full")`` writes the same.
+
+**Returns:** `list[dict[str, Any]]`
+
+**Source:** [starlayer.shacl.report_results.ValidationResults.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L241-L243)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-ValidationResults-to_json"></a>
+### `ValidationResults.to_json`  _(method)_
+
+```python
+def to_json(self, indent: int | None=2, iris: str='short', prefix_map: bool=False, typed: bool=False) -> str
+```
+
+The results as a JSON list for reading, IRIs abbreviated with the prefixes of the report graph. With ``prefix_map=True`` the JSON is an object
+``{"prefixes": ..., "results": [...]}`` (a list has no place for the map). ``typed=True`` and ``iris="full"`` together write what ``to_dict`` returns.
+
+**Parameters:**
+
+- `indent: int | None = 2`
+- `iris: str = 'short'`
+- `prefix_map: bool = False`
+- `typed: bool = False`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.report_results.ValidationResults.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L251-L255)
+
+---
+
+<a id="entity-starlayer-shacl-report_results-ValidationResults-to_table"></a>
+### `ValidationResults.to_table`  _(method)_
+
+```python
+def to_table(self, iris: str='short', annotations: bool=True, skip_language: bool=False) -> str
+```
+
+The results as aligned text for reading, one line for each: its severity, focus node, path, value, constraint component and message, most
+severe first (a blank cell where a result has no path or value), then a column for each property the results carry as a ``sh:resultAnnotation``
+(``annotations=False`` leaves them out). IRIs are abbreviated with the prefixes of the report graph; ``iris="full"`` writes them whole. A language-tagged value is written ``"text"@lang``;
+``skip_language=True`` writes its text alone. No results give the header only.
+
+**Parameters:**
+
+- `iris: str = 'short'`
+- `annotations: bool = True`
+- `skip_language: bool = False`
+
+**Returns:** `str`
+
+**Source:** [starlayer.shacl.report_results.ValidationResults.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L257-L262)
+
+---
+
+<a id="entity-starlayer-shacl-value_validation-ValueValidation"></a>
+### `ValueValidation`  _(class)_
+
+What ``validate_value()`` found for one value of one property shape.
 
 ``conforms`` is the validation's own rule (the severity floor included). ``results`` are the top-level results of validating the
-focus node against the property shape given, as ``ReportResult``s, most severe first.
+focus node against the property shape given, as a ``ValidationResults`` of ``ReportResult``, most severe first (``check.results.to_table()`` writes them).
 
 This is that property shape only: its own constraints and what it reaches (``sh:node``, ``sh:or``, nested property shapes). It is
 not the shapes-about-shapes layer, so a value this shape accepts but that is not, for example, a valid regular expression is
 accepted here; the regex and SPARQL-text checks of ``meta_validate`` are separate shapes (``stsh:RegexShape``,
 ``stsh:SPARQLQueryTextShape``) and answer a different question, whether the shapes graph being edited is well formed.
 
-**Source:** [starlayer.shacl.value_check.ValueCheck](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L23-L64)
+**Source:** [starlayer.shacl.value_validation.ValueValidation](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_validation.py#L21-L48)
 
 ---
 
-<a id="entity-starlayer-shacl-value_check-ValueCheck-to_csv"></a>
-### `ValueCheck.to_csv`  _(method)_
-
-```python
-def to_csv(self, iris: str='short', skip_language: bool=False) -> str
-```
-
-The cells of ``to_table()`` as CSV text; a check that conforms has only the header line.
-
-**Parameters:**
-
-- `iris: str = 'short'`
-- `skip_language: bool = False`
-
-**Returns:** `str`
-
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L52-L54)
-
----
-
-<a id="entity-starlayer-shacl-value_check-ValueCheck-to_dict"></a>
-### `ValueCheck.to_dict`  _(method)_
+<a id="entity-starlayer-shacl-value_validation-ValueValidation-to_dict"></a>
+### `ValueValidation.to_dict`  _(method)_
 
 ```python
 def to_dict(self) -> dict[str, Any]
@@ -5361,12 +5996,12 @@ def to_dict(self) -> dict[str, Any]
 
 **Returns:** `dict[str, Any]`
 
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L37-L39)
+**Source:** [starlayer.shacl.value_validation.ValueValidation.to_dict](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_validation.py#L35-L37)
 
 ---
 
-<a id="entity-starlayer-shacl-value_check-ValueCheck-to_json"></a>
-### `ValueCheck.to_json`  _(method)_
+<a id="entity-starlayer-shacl-value_validation-ValueValidation-to_json"></a>
+### `ValueValidation.to_json`  _(method)_
 
 ```python
 def to_json(self, indent: int | None=2, iris: str='short', prefix_map: bool=False, typed: bool=False) -> str
@@ -5384,28 +6019,7 @@ map, and ``typed=True`` with ``iris="full"`` writes what ``to_dict`` returns.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L61-L64)
-
----
-
-<a id="entity-starlayer-shacl-value_check-ValueCheck-to_table"></a>
-### `ValueCheck.to_table`  _(method)_
-
-```python
-def to_table(self, iris: str='short', skip_language: bool=False) -> str
-```
-
-The results as aligned text for reading, with the columns of ``ValidationReport.to_table()``; a check that conforms has only the header. IRIs are abbreviated with the
-prefixes of the report graph; ``iris="full"`` writes them whole.
-
-**Parameters:**
-
-- `iris: str = 'short'`
-- `skip_language: bool = False`
-
-**Returns:** `str`
-
-**Source:** [starlayer.shacl.value_check.ValueCheck.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_check.py#L47-L50)
+**Source:** [starlayer.shacl.value_validation.ValueValidation.to_json](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/value_validation.py#L45-L48)
 
 ---
 
@@ -5414,7 +6028,7 @@ prefixes of the report graph; ``iris="full"`` writes them whole.
 
 What :meth:`WidgetField.widget_for` returns: the ``widget`` and whether the value was ``listed`` in ``value_widgets`` (else it is the default).
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetAnswer](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L114-L118)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetAnswer](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L120-L124)
 
 ---
 
@@ -5430,7 +6044,7 @@ One test a candidate meets in selection. ``rule_type`` is ``shui:WidgetScore`` f
 without a value). ``holds`` is the result of the test as selection decides it (with no value, an accept matcher with no shape condition
 holds, and a score whose only condition is a data shape does not).
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetCondition](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1150-L1166)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetCondition](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1237-L1253)
 
 ---
 
@@ -5457,7 +6071,7 @@ to check. ``value_widgets`` is empty except for ``"differs"``. In ``"same"``, ``
 value that was not checked: it may be another widget once the value is known, which a ``value_node=`` call answers. :meth:`widget_for` reads one
 value.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L124-L164)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetField](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L130-L170)
 
 ---
 
@@ -5478,14 +6092,14 @@ provisional (anything else: ask again with ``value_node=``).
 
 **Returns:** `WidgetAnswer`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L153-L159)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetField.widget_for](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L159-L165)
 
 ---
 
 <a id="entity-starlayer-shacl-ui-widget_selection-WidgetSelection"></a>
 ### `WidgetSelection`  _(class)_
 
-What :func:`select_widgets` returns: ``{path text: WidgetField}`` (with ``per="shape"``, ``{path text: WidgetChoice}``) in form order (``sh:order``,
+What :func:`select_widgets` returns: ``{path text: WidgetField}`` in form order (``sh:order``,
 none last, then the first ``sh:name``, then the path), one entry for each ``sh:path`` of the node shape, and what the application is told.
 The key is the canonical text of the path, the Turtle of the shapes graph with full IRIs: ``<http://example.org/name>``,
 ``( <http://example.org/address> <http://example.org/city> )`` or ``[ sh:inversePath <http://example.org/knows> ]``, so paths that are equal give one key, however their blank nodes
@@ -5504,7 +6118,7 @@ which pins were dropped, which property shape a widget matched for, and where in
 This is the draft's "the implementation MUST report this to the application" for a widget that matches and is not implemented. A property for
 which no implemented widget matches has ``None`` as its ``default_widget``; with ``unimplemented`` empty too, no widget matched it at all.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L788-L895)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L880-L984)
 
 ---
 
@@ -5524,7 +6138,7 @@ The value for ``key``, or ``default`` when there is none.
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.get](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L869-L874)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.get](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L958-L963)
 
 ---
 
@@ -5544,7 +6158,7 @@ The cells of ``to_table()`` as CSV text (``(any value)`` is the marker for the w
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L818-L823)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L910-L915)
 
 ---
 
@@ -5557,7 +6171,6 @@ def to_table(self, iris: str='short') -> str
 
 The widgets as aligned text for reading: one line for each field and value, ``(any value)`` for the widget that does not depend on a value
 and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes them whole.
-A ``per="shape"`` result is not rows of this kind (``ValueError``).
 
 **Parameters:**
 
@@ -5565,7 +6178,7 @@ A ``per="shape"`` result is not rows of this kind (``ValueError``).
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L825-L831)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetSelection.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L917-L922)
 
 ---
 
@@ -5577,7 +6190,7 @@ that path), ``named`` the widgets they pin, ``value_node`` the value traced (``N
 the widgets that matched, in the order selection tries them. ``selected`` is the widget :func:`select_widgets` chooses for that value, ``None`` when
 no candidate is selected.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1199-L1236)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1286-L1323)
 
 ---
 
@@ -5592,7 +6205,7 @@ The widget the selection chose, or ``None`` when no candidate was selected.
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.selected](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1213-L1215)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.selected](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1300-L1302)
 
 ---
 
@@ -5611,7 +6224,7 @@ The cells of ``to_table()`` as CSV text.
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1217-L1221)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.to_csv](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1304-L1308)
 
 ---
 
@@ -5631,7 +6244,7 @@ IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes t
 
 **Returns:** `str`
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1223-L1228)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTrace.to_table](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1310-L1315)
 
 ---
 
@@ -5652,23 +6265,23 @@ only when ``widget=`` asks about a widget that did not match. ``conditions`` are
 shapes of a path pin more than one widget the first is the pin and the others are listed with ``outcome`` ``"dropped"``: another pin came first, so
 nothing else was tried for them.
 
-**Source:** [starlayer.shacl.ui.widget_selection.WidgetTraceCandidate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1172-L1193)
+**Source:** [starlayer.shacl.ui.widget_selection.WidgetTraceCandidate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1259-L1280)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-apply_rules"></a>
-### `apply_rules`  _(function)_
+<a id="entity-starlayer-shacl-validator-apply_shacl_rules"></a>
+### `apply_shacl_rules`  _(function)_
 
 ```python
-def apply_rules(data_graph: Any, shacl_graph: Any | None=None, include_source_rule_provenance: bool=False, rule_set: Any | None=None, **kwargs: Any) -> RulesResult
+def apply_shacl_rules(*, data_graph: Any, shacl_graph: Any | None=None, include_source_rule_provenance: bool=False, rule_set: Any | None=None, **kwargs: Any) -> Any
 ```
 
 Executes the SHACL rules of ``shacl_graph`` over ``data_graph`` until nothing new is inferred, and returns what they inferred.
 
 The rules run on an overlay over the data, so a rule sees what another inferred and ``data_graph`` is not copied or changed.
-Nothing is validated: to check the outcome, call ``validate(data_graph, shacl_graph, rules=True)`` (the rules, then a
+Nothing is validated: to check the outcome, call ``validate(data_graph=..., shacl_graph=..., rules=True)`` (the rules, then a
 validation of the data with what they inferred, against the same shapes), or validate the data together with
-``result.inferred_graph`` against any shapes you choose (they need not be the shapes that hold the rules).
+the returned graph against any shapes you choose (they need not be the shapes that hold the rules).
 
 Covers ``sh:TripleRule`` and ``sh:SPARQLRule`` (shape-attached, in rule sets, or global) and ``sh:sourceRule`` provenance.
 
@@ -5677,12 +6290,12 @@ Covers ``sh:TripleRule`` and ``sh:SPARQLRule`` (shape-attached, in rule sets, or
 - `data_graph: Any` - The data the rules run over: an Oxigraph-backed graph.
 - `shacl_graph: Any | None = None` - The shapes graph holding the rules; ``None`` reads them from ``data_graph``.
 - `include_source_rule_provenance: bool = False` - Record, for every inferred triple, a reifier ``_:r rdf:reifies <<( s p o )>>`` with ``_:r sh:sourceRule <rule>`` (Inference Rules section 9).
-- `rule_set: Any | None = None` - Run only the rules of this ``sh:RuleSet`` (an IRI, or an iterable of IRIs). rules match over, together with the shapes graph's own ``sh:entailment``, and, in the same object, the ontology graph, the reasoner's ``engine``, ``timeout`` and ``cache`` and the ``imports_loader`` / ``follow_imports`` of the ontology's imports), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, as for :func:`validate`), ``subclass_of_in_shapes_graph`` (also for the rules' class targets), ``meta_shacl`` and the named ``meta_shapes_extra``, and the rule limits ``max_iterations`` (default 1000: more iterations than that without reaching a fixpoint raise an ``ExecutionError`` of kind ``"limit"``) and ``max_triples`` (default 5,000,000: more inferred triples than that raise an ``ExecutionError`` of kind ``"limit"``; an inferred triple costs about 1.3-1.9 KB, so a million is about 1.3 GB; ``None`` removes the cap; a non-int or negative value is refused). An option that only describes a validation (``allow_warnings``, ``allow_infos``, ``abort_on_first``, ``include_used_configuration``, ``rules``, ...) is a ``TypeError`` naming ``validate()``. On a ``StarShacl`` the constructor's values of the options above are the defaults, and a keyword here overrides them; its validation defaults are not applied.
+- `rule_set: Any | None = None` - Run only the rules of this ``sh:RuleSet`` (an IRI, or an iterable of IRIs). rules match over, together with the shapes graph's own ``sh:entailment``, and, in the same object, the ontology graph, the reasoner's ``engine`` and ``timeout`` and the ``imports_loader`` / ``follow_imports`` of the ontology's imports), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, as for :func:`validate`), ``subclass_of_in_shapes_graph`` (also for the rules' class targets), ``meta_shacl`` and the named ``meta_shapes_extra``, and the rule limits ``max_iterations`` (default 1000: more iterations than that without reaching a fixpoint raise an ``ExecutionError`` of kind ``"limit"``) and ``max_triples`` (default 5,000,000: more inferred triples than that raise an ``ExecutionError`` of kind ``"limit"``; an inferred triple costs about 1.3-1.9 KB, so a million is about 1.3 GB; ``None`` removes the cap; a non-int or negative value is refused). An option that only describes a validation (``allow_warnings``, ``allow_infos``, ``abort_on_first``, ``provenance``, ...) is a ``TypeError`` naming ``validate()``. ``rules`` is accepted and ignored: this call is what runs the rules, so there is nothing for the setting to switch (it is the processor setting the other methods use to decide whether to run them). On a ``StarShacl`` the constructor's values of the options above are the defaults, and a keyword here overrides them; its validation defaults are not applied.
 - `kwargs: Any`
 
-**Returns:** `RulesResult` - A ``RulesResult``: ``inferred_graph`` holds only the triples the rules produced (and the ``sh:sourceRule`` reifiers).
+**Returns:** `Any` - The graph of inferred triples: only what the rules produced (and the ``sh:sourceRule`` reifiers), no base triples.
 
-**Source:** [starlayer.shacl.validator.apply_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L222-L266)
+**Source:** [starlayer.shacl.validator.apply_shacl_rules](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L221-L267)
 
 ---
 
@@ -5690,7 +6303,7 @@ Covers ``sh:TripleRule`` and ``sh:SPARQLRule`` (shape-attached, in rule sets, or
 ### `build_form`  _(function)_
 
 ```python
-def build_form(*, node_shape: Any, shapes_graph: Any, data_graph: Any | None=None, scoring_graph: Any | None=None, role: str='editor', implemented: Any=EVERY_WIDGET, suggestions: bool=False, only_valid: bool=False, inferred_graph: Any | None=None, placement: Any | None=None, subclass_of_in_shapes_graph: bool=False, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000, write_graph: Any | None=None, entailment: Any=None, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> StarForm
+def build_form(*, node_shape: Any, shacl_graph: Any, data_graph: Any | None=None, scoring_graph: Any | None=None, role: str='editor', implemented: Any=EVERY_WIDGET, suggestions: bool=False, inferred_graph: Any | None=None, subclass_of_in_shapes_graph: bool=False, languages: Any | None=None, read_only_graphs: Any | None=None, label_preference: Any | None=None, default_order: Any | None=None, default_namespace: str | None=None, time_zone: str | None=None, max_candidates: int=10000, write_graph: Any | None=None, entailment: Any=None, rules: bool | None=None, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> StarForm
 ```
 
 The ``StarForm`` of ``node_shape``: its fields with widgets (the template), and, once ``load_data(node)`` has run, the values of a node and where each value comes from (``form.data``).
@@ -5700,7 +6313,7 @@ application chooses the node shape. The template has every field in order and se
 ``value_dependence`` (whether the values of a node can change the widget), and no values. ``form.load_data(focus_node)`` reads a node of ``data_graph`` (given here, or to ``load_data``) into ``form.data``: values with their source and editability, the widget of
 each value where they can differ and, with ``report=``, the ``errors``. A join of answers StarLayer already gives, with no
 vocabulary of its own. The data graph may suggest (stored values, candidates) but never decides validity: ``errors`` come only from a
-``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``StarFormDataField.check(value)`` validates one
+``report`` you pass (a ``ValidationReport`` or a report graph), and nothing is validated here; ``StarFormDataField.validate(value)`` validates one
 value on demand once data is loaded.
 
 ``role``: ``"editor"`` or ``"viewer"`` (SHACL UI). ``languages`` is a language tag or an ordered list of them for the labels, descriptions and alerts of the form (label and
@@ -5721,20 +6334,21 @@ the shapes graph: a stored value that only these graphs hold is not editable (re
 as SHACL UI says: a hidden field is not in the form, a read-only one is, with ``read_only`` set and its values not editable (reason ``"read_only"``); a node expression is
 settled when a node is loaded.
 ``scoring_graph`` (a layer added to the W3C widget scores, as for ``select_widgets``; ``None``: ``shacl_ui_baseline``) and ``implemented`` (the widget IRIs the app can draw) are those of ``select_widgets``. ``suggestions=True`` fills
-``FormField.candidates`` with ``candidate_values`` (never by default: it costs; with ``only_valid=True`` they are tried on the node, so they
-come with ``load_data``); ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
-(``RulesResult.inferred_graph``): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
+``FormField.candidates`` with ``candidate_values`` (never by default: it costs). Offering a value that would make the node fail is never wanted, so once a node is loaded every candidate has been
+tried on it and ``Candidates.checked`` is True; in the blank form, and for a field whose path is not a predicate or an inverse predicate, the candidates come from the field's own constraints alone and ``checked`` is False.
+``search()`` tries the nodes of the page it returns. ``shui:suggestedValues`` are always in ``suggested``. ``inferred_graph`` is a graph of derived triples
+(what ``apply_shacl_rules()`` returns): a value found only there has source ``"inferred"``; stored values come from ``data_graph`` alone.
 ``entailment`` (a regime IRI such as ``ENTAILMENT.RDFS``, an iterable of them, a ``StarEntailment``, or None for none) lets the form view the entailed graph: the closure of ``data_graph``
 (with the regimes its shapes graph declares with ``sh:entailment``) is computed once, here, and the triples it adds that ``data_graph`` does not store are handed to the form exactly as ``inferred_graph`` is
 (merged with it when both are given): they select fields by class (an entailed ``rdf:type``, so ``rdfs:subClassOf`` is reasoned over), their values are shown with source ``"inferred"`` and are not editable, and ``sh:values`` /
 ``sh:defaultValue`` are computed over the data, the closure, the object's ``ont_graph`` (and what its imports load) and, when the data graph's own ``follow_imports`` is true, its imports, the way ``evaluate()`` computes them, so an expression can reach into the ontology; those triples are read as inferred ones (a value found only there is ``"inferred"``). Stored values stay ``"stored"`` and editable; editing writes the stored data only, never an entailed triple. The closure is the kept copy of the
 ``StarEntailment`` (shared with ``validate()`` and ``query()`` given the same object), and its ``owl:imports`` rules apply: an unresolved import raises ``ExecutionError`` of kind ``"import"`` from ``build_form()``.
+``rules`` is the setting of :func:`validate`: the rules the shapes graph selects run over the data and the closure, and the triples they infer are handed to the form as the closure's are (source ``"inferred"``, not editable, read by ``sh:values`` and the widgets).
 ``imports_loader`` and ``follow_imports`` are those of the shapes graph's ``owl:imports`` when the closure is computed (``None``: followed, with the given loader; read only
 when the data graph is entailed, as the closure is), as for :func:`validate`.
 The form keeps no entailment: ``load_data()`` and ``search()`` read as they do for ``inferred_graph``, and a ``data_graph`` given to ``load_data()`` that differs from the one the form was built on is read as it is, with the inferred triples the form was built with.
 With no ``entailment`` and no ``sh:entailment`` in the shapes graph, the form is what it was before this option.
-``placement`` is a callable ``field -> sort key`` that replaces the Core ordering of fields within a section and of the sections (the
-section of the first field in key order comes first); the default is the Core rule: ungrouped fields first by their ``sh:order``, then
+The order is the Core rule: ungrouped fields first by their ``sh:order``, then
 groups by the group's ``sh:order`` (``shui:defaultOrder`` when it has none, then last), then fields by their own order, ties by ``sh:name``
 text then path text.
 
@@ -5745,15 +6359,13 @@ graphs or terms are a ``TypeError`` naming ``StarGraph.from_rdflib``.
 **Parameters:**
 
 - `node_shape: Any`
-- `shapes_graph: Any`
+- `shacl_graph: Any`
 - `data_graph: Any | None = None`
 - `scoring_graph: Any | None = None`
 - `role: str = 'editor'`
 - `implemented: Any = EVERY_WIDGET`
 - `suggestions: bool = False`
-- `only_valid: bool = False`
 - `inferred_graph: Any | None = None`
-- `placement: Any | None = None`
 - `subclass_of_in_shapes_graph: bool = False`
 - `languages: Any | None = None`
 - `read_only_graphs: Any | None = None`
@@ -5764,12 +6376,13 @@ graphs or terms are a ``TypeError`` naming ``StarGraph.from_rdflib``.
 - `max_candidates: int = 10000`
 - `write_graph: Any | None = None`
 - `entailment: Any = None`
+- `rules: bool | None = None`
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool | None = None`
 
 **Returns:** `StarForm`
 
-**Source:** [starlayer.shacl.validator.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L390-L486)
+**Source:** [starlayer.shacl.validator.build_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L403-L498)
 
 ---
 
@@ -5777,58 +6390,33 @@ graphs or terms are a ``TypeError`` naming ``StarGraph.from_rdflib``.
 ### `candidate_values`  _(function)_
 
 ```python
-def candidate_values(shapes_graph: Any, property_shape: Any, data_graph: Any, *, focus: Any | None=None, only_valid: bool=False, subclass_of_in_shapes_graph: bool=False) -> Candidates
+def candidate_values(property_shape: Any, *, shacl_graph: Any, data_graph: Any, focus: Any | None=None, entailment: Any | None=None, rules: bool | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Candidates
 ```
 
-What a form can offer for the field of ``property_shape``: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
-nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. Constraints that name values intersect;
-``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`.
+The values a property shape allows for its path: the values its constraints name (``sh:in``, ``sh:hasValue``) or the
+nodes of its ``sh:class`` / ``sh:rootClass``, subclasses included, as a ``Candidates``. A form uses it to fill ``FormField.candidates``
+and ``StarForm.search()`` to narrow them; any application can call it without a form. Constraints that name values intersect;
+``sh:or`` unites its alternatives; ``subclass_of_in_shapes_graph`` is as for :func:`validate`. ``data_graph`` is read as :func:`target_nodes`
+reads it (``entailment``, the shapes graph's ``sh:entailment``, ``rules``, ``imports_loader`` and ``follow_imports``), so the instances of a class include the entailed and inferred ones.
 
-With ``only_valid=True`` (it needs ``focus``) each candidate is tried as the only value of the property of ``focus``, on a
-scratch copy of the data, and kept when ``property_shape`` then conforms; the property's path must be a predicate or an inverse
-predicate. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shapes_graph``.
+With a ``focus`` the candidates are tried on that node (``Candidates.checked``): a value that makes ``property_shape`` fail there is left out, so
+the path must be a predicate or an inverse predicate. Without one they come from the shape's own constraints. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shacl_graph``.
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `property_shape: Any`
+- `shacl_graph: Any`
 - `data_graph: Any`
 - `focus: Any | None = None`
-- `only_valid: bool = False`
+- `entailment: Any | None = None`
+- `rules: bool | None = None`
 - `subclass_of_in_shapes_graph: bool = False`
+- `imports_loader: StarLoader | None = None`
+- `follow_imports: bool | None = None`
 
 **Returns:** `Candidates`
 
-**Source:** [starlayer.shacl.validator.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L328-L351)
-
----
-
-<a id="entity-starlayer-shacl-validator-check_value"></a>
-### `check_value`  _(function)_
-
-```python
-def check_value(shapes_graph: Any, property_shape: Any, focus: Any, value: Any, data_graph: Any, *, subclass_of_in_shapes_graph: bool=False) -> ValueCheck
-```
-
-Whether ``value`` would be accepted for the field of ``property_shape`` of ``focus``, as a ``ValueCheck``.
-
-On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
-against ``property_shape`` only (as ``candidate_values(only_valid=True)`` does); ``data_graph`` is not changed. ``value`` is one
-pyoxigraph term (a list is a term the caller built). The property's path must be a predicate or an inverse predicate, else a
-``ValueError``; so it is for a ``property_shape`` that is not a property shape of ``shapes_graph``.
-
-**Parameters:**
-
-- `shapes_graph: Any`
-- `property_shape: Any`
-- `focus: Any`
-- `value: Any`
-- `data_graph: Any`
-- `subclass_of_in_shapes_graph: bool = False`
-
-**Returns:** `ValueCheck`
-
-**Source:** [starlayer.shacl.validator.check_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L364-L386)
+**Source:** [starlayer.shacl.validator.candidate_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L333-L364)
 
 ---
 
@@ -5836,10 +6424,10 @@ pyoxigraph term (a list is a term the caller built). The property's path must be
 ### `close_shape`  _(function)_
 
 ```python
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def close_shape(shape: Any, *, shacl_graph: Any, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
 ```
 
-A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
+A copy of the whole ``shacl_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
 (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
 an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the
 same name of ``StarShacl`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
@@ -5849,74 +6437,31 @@ is, so no regime applies and there is no ``entailment`` argument.
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `shape: Any`
+- `shacl_graph: Any`
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.shapes_graphs.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L99-L112)
+**Source:** [starlayer.shacl.shapes_graphs.close_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L110-L123)
 
 ---
 
-<a id="entity-starlayer-shacl-profiling-profiles-declared_conformance_profile"></a>
-### `declared_conformance_profile`  _(function)_
+<a id="entity-starlayer-shacl-profiling-profiles-declared_conformance_profiles"></a>
+### `declared_conformance_profiles`  _(function)_
 
 ```python
-def declared_conformance_profile() -> Any
+def declared_conformance_profiles() -> tuple[str, ...]
 ```
 
-A fresh copy of starlayer.shacl's self-declared SHACL 1.2
-conformance statement (S3) - the starlayer.shacl resource in the
-library's one conformance file. Parses the bundled asset fresh on every
-call rather than caching - matching this project's convention
-elsewhere (see starontology/__init__.py::_file_graph) of never
-sharing one mutable graph object across callers.
+The IRIs of the SHACL 1.2 profiles and specifications ``starlayer.shacl`` declares conformance to (``dcterms:conformsTo`` of its own resource in the library's
+profiles document), sorted. ``starlayer.shacl.DECLARED_CONFORMANCE_PROFILES`` is this, read once. The document also holds the reasons (``rdfs:comment``),
+which ``starontology.get_conformance_profiles()`` returns.
 
-**Returns:** `Any` - A fresh ``StarGraph`` containing the bundled conformance statement.
+**Returns:** `tuple[str, ...]`
 
-**Source:** [starlayer.shacl.profiling.profiles.declared_conformance_profile](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/profiling/profiles.py#L103-L119)
-
----
-
-<a id="entity-starlayer-shacl-profiling-profiles-derive_conforms_to"></a>
-### `derive_conforms_to`  _(function)_
-
-```python
-def derive_conforms_to(report_graph: Any, *, data_graph: Any | None=None, shapes_graph: Any | None=None, specification_graph: Any | None=None, conforms_only: bool=False) -> Any
-```
-
-Derive ``sh:conformsToShapesGraph`` triples from a validation report, per
-SHACL 1.2 Profiling S5.7.
-
-Only conforming reports (``sh:conforms true``) produce a
-``sh:conformsToShapesGraph`` triple, matching the rule's own WHERE clause - a
-non-conformant report derives nothing.
-
-If ``specification_graph`` is given, the S5.8 rule also runs
-once the first has fired, additionally deriving ``dcterms:conformsTo``
-triples to whatever ``shapes_graph`` is declared a profile of (the S5.8
-rule), and also - StarLayer's extension - to the ``prof:Profile`` that
-lists ``shapes_graph`` as a ``role:validation`` resource and to every
-specification or profile that profile ``prof:isProfileOf``, however
-many steps up. This is not the same relationship
-``declared_conformance_profile()`` records (that one is *this
-library's* own conformance to named SHACL 1.2 feature profiles, a
-different resource than ``shapes_graph``) - pass a graph relating
-``shapes_graph`` itself to whatever it profiles.
-
-**Parameters:**
-
-- `report_graph: Any` - A plain SHACL validation report graph (e.g. ``ValidationReport.report_graph``). Read, never mutated.
-- `data_graph: Any | None = None` - The data graph as an RDF resource - an IRI or IRI-like string, using whatever identity scheme the caller's application already uses (a dataset-catalog IRI, a named-graph IRI - there is no single right default). Optional: if the report was produced by ``validate(..., data_graph_iri=..., shapes_graph_resource=...)``, the matching ``sh:usedDataGraph`` triple is already on the report's ``sh:ShaclActivity`` and is read from there when this is omitted.
-- `shapes_graph: Any | None = None` - The shapes graph as an RDF resource, same optionality and fallback as ``data_graph`` (read from the report's activity ``sh:usedShapesGraph`` when omitted).
-- `specification_graph: Any | None = None` - A graph relating ``shapes_graph`` to what it profiles - either ``prof:isProfileOf`` on ``shapes_graph`` itself, or a ``prof:Profile`` that lists it as a ``role:validation`` ``prof:hasResource`` artifact (e.g. ``starontology.get_conformance_profiles()``) - to additionally derive ``dcterms:conformsTo`` triples via S5.8's second rule (see above). Read, never mutated. ``None`` (the default) skips this second rule entirely.
-- `conforms_only: bool = False` - If ``True``, the returned graph contains *only* the ``sh:conformsToShapesGraph``/``dcterms:conformsTo`` triples themselves, not ``report_graph`` - useful when a caller only cares about the conformance claims, e.g. to merge into a dataset catalog entry that has no reason to reference a SHACL validation report at all. If ``False`` (the default), the returned graph is ``report_graph`` merged with whatever got newly derived - a self-contained, immediately printable/serializable result.
-
-**Returns:** `Any` - A new ``StarGraph``. ``report_graph``/``specification_graph`` are read, never mutated.
-
-**Source:** [starlayer.shacl.profiling.profiles.derive_conforms_to](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/profiling/profiles.py#L147-L269)
+**Source:** [starlayer.shacl.profiling.profiles.declared_conformance_profiles](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/profiling/profiles.py#L102-L109)
 
 ---
 
@@ -6004,7 +6549,7 @@ Raises:
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.derive.derive_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/derive.py#L801-L926)
+**Source:** [starlayer.shacl.derive.derive_shape](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/derive.py#L802-L927)
 
 ---
 
@@ -6030,7 +6575,7 @@ whose blank nodes keep their labels.
 
 **Returns:** `ReportDiff`
 
-**Source:** [starlayer.shacl.report_results.diff_reports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L332-L345)
+**Source:** [starlayer.shacl.report_results.diff_reports](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L453-L466)
 
 ---
 
@@ -6038,7 +6583,7 @@ whose blank nodes keep their labels.
 ### `evaluate`  _(function)_
 
 ```python
-def evaluate(data_graph: Any, shacl_graph: Any | None=None, *, entailment: Any | None=None, focus_nodes: Any | None=None, properties: Any | None=None, rules_entailment: bool=False, validate: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def evaluate(*, data_graph: Any, shacl_graph: Any | None=None, entailment: Any | None=None, focus_nodes: Any | None=None, properties: Any | None=None, rules: bool | None=None, validate: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
 ```
 
 Computes the ``sh:values`` / ``sh:defaultValue`` virtual properties of ``shacl_graph`` and returns a shape-driven subgraph.
@@ -6052,17 +6597,17 @@ demand.
 
 - `data_graph: Any` - The RDF data to evaluate over.
 - `shacl_graph: Any | None = None` - The shapes graph; ``None`` reads the shapes from ``data_graph``.
-- `entailment: Any | None = None` - As for :func:`validate`: a ``StarEntailment`` (regimes, ontology graph, ``OWL-Direct`` engine and timeout, ``cache``, imports settings), or a regime IRI or an iterable of them. Applied together with the shapes graph's own ``sh:entailment`` before evaluating.
+- `entailment: Any | None = None` - As for :func:`validate`: a ``StarEntailment`` (regimes, ontology graph, ``OWL-Direct`` engine and timeout, imports settings), or a regime IRI or an iterable of them. Applied together with the shapes graph's own ``sh:entailment`` before evaluating.
 - `focus_nodes: Any | None = None` - Restrict evaluation to these focus nodes (``None``: every node the shapes target).
 - `properties: Any | None = None` - Restrict evaluation to property shapes with one of these ``sh:path`` IRIs (``None``: all).
-- `rules_entailment: bool = False` - Also run the rules the shapes graph names in ``sh:entailment`` first.
+- `rules: bool | None = None` - As for :func:`validate`: whether the rules run first (``None``: when the shapes graph declares ``sh:entailment``).
 - `validate: bool = False` - Make the evaluation conformance-gated, like ``extract_subgraph()``: the values for a focus node are computed only when the node conforms to the shape that targets it, checked as ``validate()`` does (computed ``sh:values`` values included; a deactivated shape is skipped). A node that does not conform contributes nothing; a node several shapes target contributes the values of the shapes it conforms to, a value computed twice once. Off by default: evaluation is then a lens that needs no conformance and costs no validation. To see why a node was left out, run ``validate()``; its report is the explanation.
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool | None = None`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.validator.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L167-L218)
+**Source:** [starlayer.shacl.validator.evaluate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L166-L217)
 
 ---
 
@@ -6070,12 +6615,12 @@ demand.
 ### `evaluate_expression`  _(function)_
 
 ```python
-def evaluate_expression(shapes_graph: Any, data_graph: Any, expression: Any, focus: Any=None, *, scope: Mapping[Any, Any] | None=None) -> list
+def evaluate_expression(expression: Any, focus: Any=None, *, shacl_graph: Any, data_graph: Any, scope: Mapping[Any, Any] | None=None) -> list
 ```
 
 The nodes ``expression`` gives for ``focus`` over ``data_graph``, in order.
 
-``shapes_graph`` holds the expression and what it refers to (shapes, declared functions). ``scope`` binds variables
+``shacl_graph`` holds the expression and what it refers to (shapes, declared functions). ``scope`` binds variables
 (``shnex:var "name"``) by name to a term or a list of terms, and the arguments of a function call by position (``0``, ``1``,
 ...); ``focusNode`` is the focus node unless given. An expression that has an evaluation failure raises
 an ``ExecutionError`` of kind ``"expression"`` (SHACL 1.2 Node Expressions 3.2). A ``sh:targetNode`` expression is evaluated with the shape as the focus node
@@ -6084,10 +6629,10 @@ are all pyoxigraph terms (no rdflib needed), and as rdflib / StarLayer terms as 
 
 **Parameters:**
 
-- `shapes_graph: Any`
-- `data_graph: Any`
 - `expression: Any`
 - `focus: Any = None`
+- `shacl_graph: Any`
+- `data_graph: Any`
 - `scope: Mapping[Any, Any] | None = None`
 
 **Returns:** `list`
@@ -6096,49 +6641,18 @@ are all pyoxigraph terms (no rdflib needed), and as rdflib / StarLayer terms as 
 
 ---
 
-<a id="entity-starlayer-shacl-shape_types-explain_types"></a>
-### `explain_types`  _(function)_
-
-```python
-def explain_types(shapes_graph: Any) -> TypesExplanation
-```
-
-``infer_types()`` with the reasons: the new ``rdf:type`` triples of ``shapes_graph`` as ``.graph`` (the same triples, whatever the graph says)
-and, in ``.reasons``, for each of them every ``TypeReason`` found, never one picked among several.
-
-- **Rules**: every rule of ``shacl_shacl_rules`` whose output, in the run that reached the fixpoint, contains the triple is a ``"rule"`` reason,
-  also a rule that produced it after another had added it, and a rule that produced a type the RDFS step had already entailed. A rule that did
-  not run again because nothing it reads changed did not derive anything new; its earlier output counts.
-- **The vocabulary** (and any axiom in the file), found afterwards for each inferred type ``(n, rdf:type, C)``: a triple about ``n`` in the file (or, for a node the vocabulary also describes, in the vocabulary)
-  whose predicate, or a super-property of it, has an ``rdfs:domain`` (``n`` the subject) or ``rdfs:range`` (``n`` the object) that is ``C`` or a
-  subclass of ``C`` (``"domain"``, ``"range"``); and a type ``n`` already has, stated or inferred, that is a subclass of ``C`` (``"subclass"``).
-  The domains of ``sh:name``, ``sh:description`` and ``sh:order`` are left out, as in ``infer_types()``.
-
-A triple with no reason would be a gap in this explanation, not in the types: it stays in ``.graph`` with an empty list. The engine and the
-types are the ones ``infer_types()`` uses; ``shapes_graph`` is left unchanged.
-
-**Parameters:**
-
-- `shapes_graph: Any`
-
-**Returns:** `TypesExplanation`
-
-**Source:** [starlayer.shacl.shape_types.explain_types](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L230-L260)
-
----
-
 <a id="entity-starlayer-shacl-ui-widget_selection-explain_widgets"></a>
 ### `explain_widgets`  _(function)_
 
 ```python
-def explain_widgets(*, property_shape: Any | None=None, node_shape: Any | None=None, path: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, value_node: Any | None=None, data_graph: Any | None=None, implemented: Any=EVERY_WIDGET, widget: Any | None=None) -> WidgetTrace
+def explain_widgets(*, property_shape: Any | None=None, node_shape: Any | None=None, path: Any | None=None, shacl_graph: Any, scoring_graph: Any | None=None, role: Role, value_node: Any | None=None, data_graph: Any | None=None, implemented: Any=EVERY_WIDGET, widget: Any | None=None, entailment: Any=None, rules: bool | None=None, imports_loader: StarLoader | None=None, follow_imports: bool=True) -> WidgetTrace
 ```
 
 How :func:`select_widgets` reaches its answer for one field in ``role``: the widgets that matched, in the order selection tries them, with what
 happened to each, for a report or a debugging session. The field is a path of a node shape, named as for :func:`select_widgets`: ``node_shape=``
 with ``path=`` (a result key, a field's ``path`` text, a ``sh:path`` term or a predicate IRI) or ``property_shape=`` (one of its ``sh:property``
 values), or both when they agree; every property shape of the node shape with that ``sh:path`` is in the trace. ``value_node``,
-``data_graph`` and ``implemented`` mean what they mean for :func:`select_widgets` for that field and value, and ``WidgetTrace.selected`` is its answer.
+``data_graph``, ``entailment``, ``rules`` and ``implemented`` mean what they mean for :func:`select_widgets` for that field and value (the data graph is read entailed, with what the rules infer), and ``WidgetTrace.selected`` is its answer.
 
 Selection runs in three steps: a score's own conditions decide whether a widget *matches* (for each property shape of the field, and a widget that
 matches more than one is listed once for each); a matched widget goes through its accept matcher (``"rejected"`` if not) and then the ``implemented``
@@ -6146,7 +6660,8 @@ list (``"unimplemented"`` if not); the first that passes both is ``"selected"``.
 ``"matched"``: its accept matcher and the implemented list were never tried. A widget that does not match is not listed. A pin comes first; when
 the shapes of the path pin several widgets, only the first is the pin and the others are ``"dropped"``. ``widget=`` (an IRI) shows only the entries
 for that widget, and, when none matched, one ``"not matched"`` entry with the conditions that failed, to answer "why not this one?". A widget known
-only as the other role is not a candidate. ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"``, for a shape that is not in the shapes
+only as the other role is not a candidate. The ``owl:imports`` of the shapes graph and the scoring graph are read as for :func:`select_widgets` (``imports_loader`` and ``follow_imports``; an import that is not
+resolved is an ``ExecutionError`` kind ``"import"``). ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"``, for a shape that is not in the shapes
 graph, for a ``path`` no property shape of the ``node_shape`` has, for a ``property_shape`` that is not on the ``node_shape`` or whose path is not
 ``path``, for a call without a ``node_shape`` and a ``path`` or ``property_shape``, and for a ``value_node`` with no ``data_graph``.
 
@@ -6155,17 +6670,21 @@ graph, for a ``path`` no property shape of the ``node_shape`` has, for a ``prope
 - `property_shape: Any | None = None`
 - `node_shape: Any | None = None`
 - `path: Any | None = None`
-- `shapes_graph: Any`
+- `shacl_graph: Any`
 - `scoring_graph: Any | None = None`
 - `role: Role`
 - `value_node: Any | None = None`
 - `data_graph: Any | None = None`
 - `implemented: Any = EVERY_WIDGET`
 - `widget: Any | None = None`
+- `entailment: Any = None`
+- `rules: bool | None = None`
+- `imports_loader: StarLoader | None = None`
+- `follow_imports: bool = True`
 
 **Returns:** `WidgetTrace`
 
-**Source:** [starlayer.shacl.ui.widget_selection.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1240-L1329)
+**Source:** [starlayer.shacl.ui.widget_selection.explain_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1327-L1434)
 
 ---
 
@@ -6173,23 +6692,23 @@ graph, for a ``path`` no property shape of the ``node_shape`` has, for a ``prope
 ### `extract_shapes_graph`  _(function)_
 
 ```python
-def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool=False) -> Any | None
+def extract_shapes_graph(shapes_graph_iri: Any, *, shacl_graph: Any, include_referenced: bool=False) -> Any | None
 ```
 
 The ``sh:ShapesGraph`` named ``shapes_graph_iri`` as a standalone graph (its members, with their blank-node closures and the declared
-prefixes), or ``None`` when ``shapes_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the
+prefixes), or ``None`` when ``shacl_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the
 members reference, so it can be validated on its own. The method of the same name of ``StarShacl`` does this on its bound shapes
 graph.
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `shapes_graph_iri: Any`
+- `shacl_graph: Any`
 - `include_referenced: bool = False`
 
 **Returns:** `Any | None`
 
-**Source:** [starlayer.shacl.shapes_graphs.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L116-L126)
+**Source:** [starlayer.shacl.shapes_graphs.extract_shapes_graph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L127-L137)
 
 ---
 
@@ -6197,7 +6716,7 @@ graph.
 ### `extract_subgraph`  _(function)_
 
 ```python
-def extract_subgraph(data_graph: Any, shacl_graph: Any | None=None, *, shape: Any | None=None, focus_node: Any | None=None, entailment: Any | None=None, include_targets: bool=True, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> Any
+def extract_subgraph(*, data_graph: Any, shacl_graph: Any | None=None, shape: Any | None=None, focus_node: Any | None=None, entailment: Any | None=None, imports_loader: StarLoader | None=None, follow_imports: bool | None=None, rules: bool | None=None) -> Any
 ```
 
 Returns the subgraph covered by one shape+focus_node pair, or by
@@ -6227,81 +6746,46 @@ docstring's entailment section for the full design.
 - `shape: Any | None = None` - Restrict to this one shape's own entry point(s). Omit to consider every (non-deactivated) shape in ``shacl_graph``.
 - `focus_node: Any | None = None` - Restrict to this one focus node. Omit to discover every real target of each candidate shape (declared and implicit targets).
 - `entailment: Any | None = None` - A ``StarEntailment``, or an ``ENTAILMENT.*`` regime IRI or an iterable of them (the shared default object of that regime set). The object carries the ontology graph feeding entailment, the OWL-Direct reasoner and its time limit, when the kept entailed copy is made again, and the ``imports_loader`` / ``follow_imports`` that resolve the ontology graph's ``owl:imports`` only.
-- `include_targets: bool = True` - Also return the triples that make each focus node a target of its shape (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` / ``sh:targetObjectsOf``: the triples with that predicate). The Shape Fragments paper includes them (the shape is conjoined with its target), and without them the fragment no longer says why its nodes were chosen: validating it against the same shapes treats those nodes as no longer targeted and passes vacuously. ``sh:targetNode`` has no such triple. Default ``True``.
 - `imports_loader: StarLoader | None = None` - The loader of the shapes graph's ``owl:imports`` (the data graph's when it is its own shapes graph); no other loader stands in for it. An import not resolved is ``ExecutionError`` kind ``"import"``.
 - `follow_imports: bool | None = None` - Whether the shapes graph's ``owl:imports`` are followed (``None``: true, with ``imports_loader``); false reads none and raises nothing. The data graph's imports are its own (its ``follow_imports`` and ``imports_loader``).
+- `rules: bool | None = None` - As for :func:`validate`: whether the rules run first (``None``: when the shapes graph declares ``sh:entailment``). What they infer is read, like an entailed triple, and never extracted.
 
-**Returns:** `Any` - A new graph - the union of every conforming ``(shape, focus_node)`` pair's own extraction. Empty (never ``None``) if nothing conforms.
+**Returns:** `Any` - A new graph - the union of every conforming ``(shape, focus_node)`` pair's own extraction, with the triples that make each focus node a target of its shape (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` / ``sh:targetObjectsOf``: the triples with that predicate; ``sh:targetNode`` has none). The Shape Fragments paper includes them (the shape is conjoined with its target): without them the fragment no longer says why its nodes were chosen, and validating it against the same shapes passes vacuously. Empty (never ``None``) if nothing conforms.
 
-**Source:** [starlayer.shacl.subgraph_extraction.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/subgraph_extraction.py#L122-L193)
+**Source:** [starlayer.shacl.subgraph_extraction.extract_subgraph](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/subgraph_extraction.py#L121-L192)
 
 ---
 
-<a id="entity-starlayer-shacl-shape_types-infer_types"></a>
-### `infer_types`  _(function)_
+<a id="entity-starlayer-shacl-shape_types-infer_shacl_types"></a>
+### `infer_shacl_types`  _(function)_
 
 ```python
-def infer_types(shapes_graph: Any) -> Any
+def infer_shacl_types(*, shacl_graph: Any) -> InferredTypes
 ```
 
-The ``rdf:type`` triples ``shapes_graph``'s structure entails and it does not already state, as an ``StarGraph``.
-
-``shapes_graph`` is read as data and left unchanged. Its ``owl:imports`` are not resolved, whatever the graph's own import settings: the types
+The ``rdf:type`` triples the structure of ``shacl_graph`` entails and it does not already state, as an ``InferredTypes``: ``.graph`` holds the new triples (a
+``StarGraph``) and ``.reasons`` maps each of them to every ``TypeReason`` found, never one picked among several. It types every construct SHACL
+gives a class, not only shapes: rules, shapes graph modules, constraint components, node expressions and the cells of the lists in them.
+``shacl_graph`` is read as data and left unchanged. Its ``owl:imports`` are not resolved, whatever the graph's own import settings: the types
 of the file's own nodes do not depend on what it imports, and a file that names an import it cannot resolve is still typed.
-``explain_types()`` gives the same triples with the reasons.
+
+- **Rules**: every rule of ``shacl_shacl_rules`` whose output, in the run that reached the fixpoint, contains the triple is a ``"rule"`` reason,
+  also a rule that produced it after another had added it, and a rule that produced a type the RDFS step had already entailed. A rule that did
+  not run again because nothing it reads changed did not derive anything new; its earlier output counts.
+- **The vocabulary** (and any axiom in the file), found afterwards for each inferred type ``(n, rdf:type, C)``: a triple about ``n`` in the file (or, for a node the vocabulary also describes, in the vocabulary)
+  whose predicate, or a super-property of it, has an ``rdfs:domain`` (``n`` the subject) or ``rdfs:range`` (``n`` the object) that is ``C`` or a
+  subclass of ``C`` (``"domain"``, ``"range"``); and a type ``n`` already has, stated or inferred, that is a subclass of ``C`` (``"subclass"``).
+  The domains of ``sh:name``, ``sh:description`` and ``sh:order`` are left out, as in ``infer_shacl_types()``.
+
+A triple with no reason would be a gap in the explanation, not in the types: it stays in ``.graph`` with an empty list.
 
 **Parameters:**
 
-- `shapes_graph: Any`
+- `shacl_graph: Any`
 
-**Returns:** `Any`
+**Returns:** `InferredTypes`
 
-**Source:** [starlayer.shacl.shape_types.infer_types](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L56-L63)
-
----
-
-<a id="entity-starlayer-shacl-paths-is_inverse"></a>
-### `is_inverse`  _(function)_
-
-```python
-def is_inverse(shapes_graph: Any, path: Any) -> bool
-```
-
-Whether ``path`` is an inverse path (``[ sh:inversePath <p> ]``) at its top level. A sequence or alternative that contains
-one is not.
-
-**Parameters:**
-
-- `shapes_graph: Any`
-- `path: Any`
-
-**Returns:** `bool`
-
-**Source:** [starlayer.shacl.paths.is_inverse](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/paths.py#L34-L38)
-
----
-
-<a id="entity-starlayer-shacl-meta_shapes-meta_scope"></a>
-### `meta_scope`  _(function)_
-
-```python
-def meta_scope(shapes_graph: Any, *, add: Iterable[Any]=(), remove: Iterable[Any]=(), full: bool=False) -> MetaScope
-```
-
-What ``meta_validate`` with the same arguments covers and why, as a ``MetaScope``: ``full`` (the edit is one that other nodes
-inherit from, ``full=True`` was passed, or no edit was given), the focus ``nodes`` and ``reasons``. It does not validate or copy
-anything (a few milliseconds on thousands of shapes), so an editor can show it next to a valid result, which has no error to carry it.
-
-**Parameters:**
-
-- `shapes_graph: Any`
-- `add: Iterable[Any] = ()`
-- `remove: Iterable[Any] = ()`
-- `full: bool = False`
-
-**Returns:** `MetaScope`
-
-**Source:** [starlayer.shacl.meta_shapes.meta_scope](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/meta_shapes.py#L238-L250)
+**Source:** [starlayer.shacl.shape_types.infer_shacl_types](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shape_types.py#L215-L247)
 
 ---
 
@@ -6309,10 +6793,10 @@ anything (a few milliseconds on thousands of shapes), so an editor can show it n
 ### `meta_validate`  _(function)_
 
 ```python
-def meta_validate(shapes_graph: Any, *, add: Iterable[Any]=(), remove: Iterable[Any]=(), full: bool=False, meta_shapes_extra: Iterable[Any]=()) -> ValidationReport
+def meta_validate(*, shacl_graph: Any, add: Iterable[Any]=(), remove: Iterable[Any]=(), full: bool=False, meta_shapes_extra: Iterable[Any]=(), imports_loader: Any=None, follow_imports: bool | None=None) -> ValidationReport
 ```
 
-Validate ``shapes_graph`` against the meta-shapes graph (see ``load_meta_shapes_graph``) with the engine.
+Validate ``shacl_graph`` against the meta-shapes graph (see ``load_meta_shapes_graph``) with the engine.
 
 Returns a conforming ``ValidationReport`` (the object ``validate()`` returns, not iterable: read ``conforms``, ``report_graph``,
 ``report_text`` by name) and raises ``ShapeError`` (kind ``"meta"``) (message starting "The shapes graph is not valid SHACL",
@@ -6321,57 +6805,31 @@ shapes graph does not conform. There is no way to tolerate a violation or a warn
 processor's ``allow_warnings`` / ``allow_infos`` say (those are for the data validation), because the W3C SHACL-for-SHACL says to deactivate
 a Warning shape if a use case needs the construct, not to ignore it; pySHACL's meta check is strict too. An Info result is a note, not a
 defect (for example, that StarLayer provides no custom rule processor): it never makes the shapes graph invalid and is in the report. The results of every severity are in the
-error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes. The report graph is
+error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes, and their ``owl:imports`` are followed (``follow_imports``, true when ``None``) with ``imports_loader``, as a
+processor does for its own settings; an import that is not resolved is an ``ExecutionError`` of kind ``"import"``. The report graph is
 a ``StarGraph``.
 
 ``add`` and ``remove`` (triples) propose an edit that is checked before it is made: the check runs on the graph as it would be
-after the edit and ``shapes_graph`` is not changed. The library chooses the extent itself, a fraction of a second against seconds
+after the edit and ``shacl_graph`` is not changed. The library chooses the extent itself, a fraction of a second against seconds
 for a large graph: the nodes the edit touches, their inline blank nodes and the shapes that refer to them, or the whole graph when
 the edit can change what other nodes mean (prefix declarations, components, rule templates, the type of an existing node).
 ``full=True`` overrides that choice and checks the whole graph as it would be after the edit; a narrow check is for use between
-edits, and the full check is the one to run before the shapes are saved or published. ``meta_scope`` says what an edit covers.
+edits, and the full check is the one to run before the shapes are saved or published. The report's ``scope`` (a ``MetaScope``) says what the check covered
+and why: ``full``, the focus ``nodes`` and the ``reasons``; the ``scope`` of a ``ShapeError`` of kind ``"meta"`` says the same for a failed check.
 
 **Parameters:**
 
-- `shapes_graph: Any`
+- `shacl_graph: Any`
 - `add: Iterable[Any] = ()`
 - `remove: Iterable[Any] = ()`
 - `full: bool = False`
 - `meta_shapes_extra: Iterable[Any] = ()`
+- `imports_loader: Any = None`
+- `follow_imports: bool | None = None`
 
 **Returns:** `ValidationReport`
 
-**Source:** [starlayer.shacl.meta_shapes.meta_validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/meta_shapes.py#L203-L234)
-
----
-
-<a id="entity-starlayer-shacl-node_expression_api-node_expression_functions"></a>
-### `node_expression_functions`  _(function)_
-
-```python
-def node_expression_functions() -> list[str]
-```
-
-The SPARQL functions and operators a node expression can call (``[ sparql:concat ( ... ) ]``), as IRIs, sorted.
-
-**Returns:** `list[str]`
-
-**Source:** [starlayer.shacl.node_expression_api.node_expression_functions](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/node_expression_api.py#L61-L65)
-
----
-
-<a id="entity-starlayer-shacl-node_expression_api-node_expression_operators"></a>
-### `node_expression_operators`  _(function)_
-
-```python
-def node_expression_operators() -> list[str]
-```
-
-The SHACL node expression operators (``shnex:filterShape``, ``shnex:pathValues``, ``shnex:if``, ...), as IRIs, sorted.
-
-**Returns:** `list[str]`
-
-**Source:** [starlayer.shacl.node_expression_api.node_expression_operators](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/node_expression_api.py#L69-L73)
+**Source:** [starlayer.shacl.meta_shapes.meta_validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/meta_shapes.py#L225-L260)
 
 ---
 
@@ -6379,21 +6837,21 @@ The SHACL node expression operators (``shnex:filterShape``, ``shnex:pathValues``
 ### `node_label`  _(function)_
 
 ```python
-def node_label(shapes_graph: Any, node: Any, data_graph: Any | None=None, **options: Any) -> Any
+def node_label(node: Any, *, shacl_graph: Any, data_graph: Any | None=None, **options: Any) -> Any
 ```
 
-The label of one node: ``node_labels(shapes_graph, [node], data_graph, **options)[node]``. Many nodes are cheaper through ``node_labels``.
+The label of one node: ``node_labels([node], shacl_graph=..., data_graph=..., **options)[node]``. Many nodes are cheaper through ``node_labels``.
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `node: Any`
+- `shacl_graph: Any`
 - `data_graph: Any | None = None`
 - `options: Any`
 
 **Returns:** `Any`
 
-**Source:** [starlayer.shacl.form.node_label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1084-L1086)
+**Source:** [starlayer.shacl.form.node_label](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1090-L1092)
 
 ---
 
@@ -6401,12 +6859,12 @@ The label of one node: ``node_labels(shapes_graph, [node], data_graph, **options
 ### `node_labels`  _(function)_
 
 ```python
-def node_labels(shapes_graph: Any, nodes: Any, data_graph: Any | None=None, *, languages: Any=None, label_preference: Any=None, subclass_of_in_shapes_graph: bool=False) -> dict[Any, Any]
+def node_labels(nodes: Any, *, shacl_graph: Any, data_graph: Any | None=None, languages: Any=None, label_preference: Any=None, subclass_of_in_shapes_graph: bool=False) -> dict[Any, Any]
 ```
 
 The label of each of ``nodes`` as ``{node: Literal}``, by the SHACL UI Value Node Label rules the forms use for the value of a field: a literal is itself;
 else the values of the path of a ``shui:LabelRole`` property shape of a node shape that targets the node (a computed ``sh:values`` too); else the label properties
-(``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shapes_graph``; else the local name of an IRI; a blank node is its contents as
+(``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shacl_graph``; else the local name of an IRI; a blank node is its contents as
 Turtle writes them. ONE literal each, in the language chosen as ``build_form`` chooses it (``languages=`` and ``label_preference=`` mean what they mean there, and
 the ``shui:Configuration`` of the shapes graph is read the same way). It is for the nodes a list, a tree or a picker names with no form open for them;
 the node a form is about and the values of its fields are labelled by the form (``StarFormData.label``, ``FormValue.label``). A node may be given as an
@@ -6414,8 +6872,8 @@ engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `nodes: Any`
+- `shacl_graph: Any`
 - `data_graph: Any | None = None`
 - `languages: Any = None`
 - `label_preference: Any = None`
@@ -6423,7 +6881,7 @@ engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind
 
 **Returns:** `dict[Any, Any]`
 
-**Source:** [starlayer.shacl.form.node_labels](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1020-L1080)
+**Source:** [starlayer.shacl.form.node_labels](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/form.py#L1026-L1086)
 
 ---
 
@@ -6431,24 +6889,30 @@ engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind
 ### `path_values`  _(function)_
 
 ```python
-def path_values(data_graph: Any, focus: Any, path: Any, shapes_graph: Any | None=None) -> frozenset[Any]
+def path_values(focus: Any, path: Any, *, data_graph: Any, shacl_graph: Any | None=None, entailment: Any=None, rules: bool | None=None, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> frozenset[Any]
 ```
 
 The value nodes at the end of ``path``, followed from ``focus`` through ``data_graph``, as pyoxigraph terms.
 
-``path`` is a predicate IRI or the root of a path expression written in ``shapes_graph`` (default: ``data_graph``).
-Repetition paths stop on a cycle. Raises ``ShapeError`` for a path expression that is malformed.
+``path`` is a predicate IRI or the root of a path expression written in ``shacl_graph`` (default: ``data_graph``). The data graph is read as
+``validate()`` reads it: under ``entailment`` and the shapes graph's ``sh:entailment``, with what the shapes' rules infer when ``rules`` says so
+and the ``owl:imports`` resolved (``imports_loader``, ``follow_imports``); with none of them it is read as it stands. Repetition paths stop on a
+cycle. Raises ``ShapeError`` for a path expression that is malformed. The method of the same name of ``StarShacl`` uses the processor's own settings.
 
 **Parameters:**
 
-- `data_graph: Any`
 - `focus: Any`
 - `path: Any`
-- `shapes_graph: Any | None = None`
+- `data_graph: Any`
+- `shacl_graph: Any | None = None`
+- `entailment: Any = None`
+- `rules: bool | None = None`
+- `imports_loader: StarLoader | None = None`
+- `follow_imports: bool | None = None`
 
 **Returns:** `frozenset[Any]`
 
-**Source:** [starlayer.shacl.paths.path_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/paths.py#L21-L30)
+**Source:** [starlayer.shacl.paths.path_values](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/paths.py#L24-L46)
 
 ---
 
@@ -6456,11 +6920,11 @@ Repetition paths stop on a cycle. Raises ``ShapeError`` for a path expression th
 ### `referenced_shapes`  _(function)_
 
 ```python
-def referenced_shapes(graph: Any, starting_points: Any) -> set[Any]
+def referenced_shapes(starting_points: Any, *, shacl_graph: Any) -> set[Any]
 ```
 
-The named shapes that ``starting_points`` refer to, directly or through further shapes: what a self-contained
-extract must also hold (GitHub issue #19).
+The named shapes that ``starting_points`` (one shape or an iterable of them) refer to, directly or through further shapes: what a
+self-contained extract must also hold (GitHub issue #19).
 
 Follows ``sh:node``, ``sh:property``, ``sh:not``, ``sh:qualifiedValueShape``, ``sh:reifierShape``, ``sh:someValue``,
 ``sh:memberShape`` and the shapes in the lists of ``sh:and``, ``sh:or`` and ``sh:xone``. Blank nodes are walked through
@@ -6469,12 +6933,12 @@ Cycles are fine.
 
 **Parameters:**
 
-- `graph: Any`
 - `starting_points: Any`
+- `shacl_graph: Any`
 
 **Returns:** `set[Any]`
 
-**Source:** [starlayer.shacl.shapes_graphs.referenced_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L75-L84)
+**Source:** [starlayer.shacl.shapes_graphs.referenced_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L85-L94)
 
 ---
 
@@ -6482,7 +6946,7 @@ Cycles are fine.
 ### `report_results`  _(function)_
 
 ```python
-def report_results(report_graph: Any) -> tuple[ReportResult, ...]
+def report_results(report_graph: Any) -> ValidationResults
 ```
 
 The top-level results of every ``sh:ValidationReport`` in ``report_graph`` (its ``sh:result`` values), most severe first, then by
@@ -6496,9 +6960,9 @@ and are not listed here.
 
 - `report_graph: Any`
 
-**Returns:** `tuple[ReportResult, ...]`
+**Returns:** `ValidationResults`
 
-**Source:** [starlayer.shacl.report_results.report_results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L184-L198)
+**Source:** [starlayer.shacl.report_results.report_results](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/report_results.py#L195-L209)
 
 ---
 
@@ -6506,24 +6970,25 @@ and are not listed here.
 ### `rule_dependencies`  _(function)_
 
 ```python
-def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]
+def rule_dependencies(starting_points: Any, *, shacl_graph: Any) -> set[Any]
 ```
 
-What the rules of ``starting_points`` need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
-``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes``, ``sh:declare`` and the ``owl:imports`` of those, transitively),
-and, for an instance of a rule template, the template and the classes it specialises. Those nodes' own references are followed too.
+Everything ``starting_points`` (one shape or an iterable of them) and their rules need to be copied and still run: the shapes
+``referenced_shapes`` returns (a rule's ``sh:condition`` included), plus the prefix declarations their SPARQL uses (``sh:prefixes``,
+``sh:declare`` and the ``owl:imports`` of those, transitively) and, for an instance of a rule template, the template and the
+classes it specialises. Those nodes' own references are followed too.
 
-Named nodes only, starting points not included; with ``referenced_shapes`` it is the set to copy to make shapes and their rules
-self-contained.
+Named nodes only, starting points not included. It is a superset of ``referenced_shapes``: it is the set to copy to make shapes and
+their rules self-contained.
 
 **Parameters:**
 
-- `graph: Any`
 - `starting_points: Any`
+- `shacl_graph: Any`
 
 **Returns:** `set[Any]`
 
-**Source:** [starlayer.shacl.shapes_graphs.rule_dependencies](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L88-L95)
+**Source:** [starlayer.shacl.shapes_graphs.rule_dependencies](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/shapes_graphs.py#L98-L106)
 
 ---
 
@@ -6531,7 +6996,7 @@ self-contained.
 ### `select_widgets`  _(function)_
 
 ```python
-def select_widgets(*, node_shape: Any | None=None, property_shape: Any | None=None, path: Any | None=None, focus_node: Any | None=None, value_node: Any | None=None, data_graph: Any | None=None, shapes_graph: Any, scoring_graph: Any | None=None, role: Role, per: Literal['node', 'shape']='node', implemented: Any=EVERY_WIDGET, entailment: Any=None, imports_loader: StarLoader | None=None, follow_imports: bool=True) -> WidgetSelection
+def select_widgets(*, node_shape: Any | None=None, property_shape: Any | None=None, path: Any | None=None, focus_node: Any | None=None, value_node: Any | None=None, data_graph: Any | None=None, shacl_graph: Any, scoring_graph: Any | None=None, role: Role, implemented: Any=EVERY_WIDGET, entailment: Any=None, rules: bool | None=None, imports_loader: StarLoader | None=None, follow_imports: bool=True) -> WidgetSelection
 ```
 
 Select the ``shui:editor`` / ``shui:viewer`` widget for each field of ``node_shape`` (its own ``sh:property`` list), or for one field of it, for
@@ -6557,7 +7022,7 @@ every value, and otherwise it is empty and ``default_widget`` serves every value
 "focus node" for a data condition: for ``ex:alice ex:name "Alice"`` the literal ``"Alice"``, not ``ex:alice``. ``result[path].multi``
 is True when the focus node has more than one value for the property, False for one or none, and None without a ``focus_node``.
 A field's values are found as validation sees them (the path values, plus ``sh:values`` outputs, plus ``sh:defaultValue`` outputs when there are none). The
-data graph is entailed first when a ``focus_node`` or ``value_node`` is given and ``entailment`` names a regime (the shapes graph's own ``sh:entailment`` applies too), so inferred values are values; otherwise it is read as given.
+data graph is entailed first when a ``focus_node`` or ``value_node`` is given and ``entailment`` names a regime (the shapes graph's own ``sh:entailment`` applies too, and ``rules`` is the setting of ``validate()``), so inferred values are values; otherwise it is read as given.
 ``value_node`` (with a ``path`` or ``property_shape`` and a ``data_graph``, and no ``focus_node``) asks about one value that need not be in the
 data, for example one being typed; the answer is definite for that value: ``value_dependence`` is ``"differs"`` and ``value_widgets`` has it when its
 widget is not ``default_widget``, ``"same"`` when it is, ``"none"`` when no data condition applies. ``focus_node`` or ``value_node`` without a ``data_graph`` raises
@@ -6579,7 +7044,7 @@ widget is not ``default_widget``, ``"same"`` when it is, ``"none"`` when no data
    every layer.
 
 With no value a ``shui:WidgetAcceptMatcher`` is decided by its ``shui:shapesGraphShape`` alone, and accepts when it has none (Accept Function);
-a ``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function). ``data_graph``, ``shapes_graph`` and
+a ``shui:WidgetScore`` with only a data condition still rejects its widget (Matcher Function). ``data_graph``, ``shacl_graph`` and
 ``scoring_graph`` may be the same object: the draft asks for separate *roles*, not separate graphs. ``scoring_graph`` is optional: a graph or a list / tuple of graphs, merged in that order
 as layers on top of the W3C scores: the W3C widgets and scores (``shacl_ui_widgets``) are always in the catalog, with no ``scoring_graph`` the layer is
 ``shacl_ui_baseline``, and an empty graph adds nothing (it does not turn scoring off; a ``shui:editor`` / ``shui:viewer`` a shape pins still wins).
@@ -6594,14 +7059,13 @@ property with only viewers in the catalog gets ``None`` for ``role="editor"`` (G
 widget that it does not implement": a widget outside it is never chosen, and the walk goes on to the next-ranked one. Not giving it means
 every widget is implemented; ``None`` or an empty collection means none is.
 
-**``per="shape"``** (GitHub issue #14) answers once per property shape instead of once per node, for a UI that shows many nodes of the same
-shape. The values of the result are :class:`WidgetChoice`; the expensive checks (a condition's ``shui:shapesGraphShape``) are done once,
-and ``choice.resolve_all(focus_node, data_graph)`` gives the :class:`WidgetField` of one node (``choice.resolve(value_node, data_graph)``
-the widget of one value). ``choice.needs_data`` False means one answer (``choice.widget_without_data``) serves every value. ``focus_node``,
-``value_node`` and ``data_graph`` are not accepted with ``per="shape"``.
+**Speed.** What does not depend on the node (the ``shui:shapesGraphShape`` conditions, the order of the candidates, the widgets that are not implemented) is kept with
+the shapes graph's store for the scoring graph, the role and ``implemented`` it was made for, and used again by the next call, so a UI that asks for
+many nodes of one shape pays for it once; a write to the shapes graph or the scoring graph made through the package drops it (``StarShacl.clear_cache()`` does too).
+Only the conditions that read the node's data are checked for each node.
 
 **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are followed when ``follow_imports`` is true (the default), with
-``imports_loader`` (the shapes graph's own loader: no other stands in for it; the imported triples count as part of each graph), and not read,
+the one ``imports_loader`` for both (a processor's, so its whole configuration is read with one loader; the graphs' own loaders are not read; the imported triples count as part of each graph), and not read,
 with nothing raised, when it is false. Those of ``data_graph`` are its own (checked when its own ``follow_imports`` is true, with its own
 loader), and those of the ``entailment`` object's ontology graph its own (``StarEntailment.follow_imports`` / ``imports_loader``); an import
 that is not resolved raises ``ExecutionError`` kind ``"import"``.
@@ -6614,18 +7078,18 @@ that is not resolved raises ``ExecutionError`` kind ``"import"``.
 - `focus_node: Any | None = None`
 - `value_node: Any | None = None`
 - `data_graph: Any | None = None`
-- `shapes_graph: Any`
+- `shacl_graph: Any`
 - `scoring_graph: Any | None = None`
 - `role: Role`
-- `per: Literal['node', 'shape'] = 'node'`
 - `implemented: Any = EVERY_WIDGET`
 - `entailment: Any = None`
+- `rules: bool | None = None`
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool = True`
 
 **Returns:** `WidgetSelection`
 
-**Source:** [starlayer.shacl.ui.widget_selection.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L962-L1144)
+**Source:** [starlayer.shacl.ui.widget_selection.select_widgets](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/ui/widget_selection.py#L1073-L1231)
 
 ---
 
@@ -6633,20 +7097,20 @@ that is not resolved raises ``ExecutionError`` kind ``"import"``.
 ### `shapes_graph_members`  _(function)_
 
 ```python
-def shapes_graph_members(graph: Any, shapes_graph: Any) -> frozenset[Any] | None
+def shapes_graph_members(shapes_graph_iri: Any, *, shacl_graph: Any) -> frozenset[Any] | None
 ```
 
-The elements that belong to ``shapes_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports`` (see the module
+The elements that belong to the ``sh:ShapesGraph`` ``shapes_graph_iri`` of ``shacl_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports`` (see the module
 docstring): every kind of element, not only shapes (a property group or a constraint component says ``rdfs:isDefinedBy`` too).
 
-``None`` when ``shapes_graph`` is not typed ``sh:Graph``, one of its roles or a declared subclass in ``graph``: not every graph
+``None`` when ``shapes_graph_iri`` is not typed ``sh:Graph``, one of its roles or a declared subclass in ``shacl_graph``: not every graph
 declares this optional metadata, and a mistyped IRI should not look like an empty module. The graph nodes themselves are not
-members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a graph in ``graph`` (see ``module_nodes``).
+members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a graph in ``shacl_graph`` (see ``module_nodes``).
 
 **Parameters:**
 
-- `graph: Any`
-- `shapes_graph: Any`
+- `shapes_graph_iri: Any`
+- `shacl_graph: Any`
 
 **Returns:** `frozenset[Any] | None`
 
@@ -6658,16 +7122,16 @@ members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a 
 ### `target_nodes`  _(function)_
 
 ```python
-def target_nodes(*, data_graph: Any, shacl_graph: Any | None=None, shape: Any, entailment: Any | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> tuple[Any, ...]
+def target_nodes(*, data_graph: Any, shacl_graph: Any | None=None, shape: Any, entailment: Any | None=None, rules: bool | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> TargetNodes
 ```
 
-The nodes ``shape`` targets in ``data_graph``, in declaration order and without duplicates: the nodes ``validate()``
+The nodes ``shape`` targets in ``data_graph``, as a ``TargetNodes`` (a tuple that also writes itself as a table, CSV or JSON), in declaration order and without duplicates: the nodes ``validate()``
 reports on for that shape (``sh:targetNode``, including a node expression, ``sh:targetClass`` with subclasses,
 ``sh:targetSubjectsOf``, ``sh:targetObjectsOf``, ``sh:targetWhere``, data-graph ``sh:shape`` and implicit class targets).
 
 ``shacl_graph=None`` reads the shapes from ``data_graph``. The shapes graph's own ``sh:entailment`` and ``entailment`` (as for
 :func:`validate`: a ``StarEntailment``, or a regime IRI or an iterable of them) are applied first, over the data graph and the object's ontology
-graph, without changing either. ``imports_loader`` and ``follow_imports`` are those of the shapes graph's ``owl:imports`` as for :func:`validate`
+graph, without changing either. ``rules`` is the setting of :func:`validate` (the rules' inferred triples are read), so these are the nodes it reports on. ``imports_loader`` and ``follow_imports`` are those of the shapes graph's ``owl:imports`` as for :func:`validate`
 (``None``: followed, with the given loader); the object's are the ontology's. ``subclass_of_in_shapes_graph=True``
 reads the ``rdfs:subClassOf`` triples of ``sh:targetClass`` and implicit class targets from the shapes graph too, as the option of that name
 does in :func:`validate`.
@@ -6678,13 +7142,14 @@ does in :func:`validate`.
 - `shacl_graph: Any | None = None`
 - `shape: Any`
 - `entailment: Any | None = None`
+- `rules: bool | None = None`
 - `subclass_of_in_shapes_graph: bool = False`
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool | None = None`
 
-**Returns:** `tuple[Any, ...]`
+**Returns:** `TargetNodes`
 
-**Source:** [starlayer.shacl.validator.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L270-L298)
+**Source:** [starlayer.shacl.validator.target_nodes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L271-L301)
 
 ---
 
@@ -6692,10 +7157,10 @@ does in :func:`validate`.
 ### `target_shapes`  _(function)_
 
 ```python
-def target_shapes(*, data_graph: Any, shacl_graph: Any | None=None, node: Any, entailment: Any | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> tuple[Any, ...]
+def target_shapes(*, data_graph: Any, shacl_graph: Any | None=None, node: Any, entailment: Any | None=None, rules: bool | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> TargetShapes
 ```
 
-The shapes that target ``node`` in ``data_graph``: the shapes ``validate()`` checks it against, so the reverse of
+The shapes that target ``node`` in ``data_graph``, as a ``TargetShapes`` (a tuple that also writes itself as a table, CSV or JSON): the shapes ``validate()`` checks it against, so the reverse of
 :func:`target_nodes` (``node in target_nodes(shape=s)`` exactly when ``s in target_shapes(node=node)``). A deactivated shape is not
 included. ``shacl_graph=None`` reads the shapes from ``data_graph``, and the other options are those of :func:`target_nodes`. A
 form-building application uses this to pick the shapes of a node.
@@ -6706,13 +7171,14 @@ form-building application uses this to pick the shapes of a node.
 - `shacl_graph: Any | None = None`
 - `node: Any`
 - `entailment: Any | None = None`
+- `rules: bool | None = None`
 - `subclass_of_in_shapes_graph: bool = False`
 - `imports_loader: StarLoader | None = None`
 - `follow_imports: bool | None = None`
 
-**Returns:** `tuple[Any, ...]`
+**Returns:** `TargetShapes`
 
-**Source:** [starlayer.shacl.validator.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L302-L324)
+**Source:** [starlayer.shacl.validator.target_shapes](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L305-L329)
 
 ---
 
@@ -6720,28 +7186,27 @@ form-building application uses this to pick the shapes of a node.
 ### `validate`  _(function)_
 
 ```python
-def validate(data_graph: Any, shacl_graph: Any | None=None, *, mode: str | ValidationMode | None=None, meta_shapes_extra: Iterable[Any]=(), data_graph_iri: Any | None=None, shapes_graph_resource: Any | None=None, shapes_graph_iri: Any | None=None, specification_graph: Any | None=None, include_used_configuration: bool=False, build: str | None=None, **kwargs: Any) -> ValidationReport
+def validate(*, data_graph: Any, shacl_graph: Any | None=None, meta_shapes_extra: Iterable[Any]=(), data_graph_iri: Any | None=None, shapes_graph_resource: Any | None=None, shapes_graph_iri: Any | None=None, specification_graph: Any | None=None, provenance: bool=False, **kwargs: Any) -> ValidationReport
 ```
 
-Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``.
+Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``. Every argument is a keyword, so the data graph and the shapes graph
+cannot be swapped or passed by position: ``validate(data_graph=data, shacl_graph=shapes)``; a positional argument is a ``TypeError``.
 
 **Parameters:**
 
-- `data_graph: Any` - The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a ``pyoxigraph.Store``. It is never changed unless ``inplace=True``.
+- `data_graph: Any` - The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a ``pyoxigraph.Store``. It is never changed. A dataset is read as ONE graph, the way it says: by its ``default_union`` (the union of all its graphs, the default, or its default graph only); a dataset given as ``shacl_graph`` or ``ont_graph`` is still its union.
 - `shacl_graph: Any | None = None` - The shapes graph. ``None`` reads the shapes from ``data_graph`` itself.
-- `mode: str | ValidationMode | None = None` - A named preset of options (``"validation"``, ``"rules"`` or ``"debug"``); any of its options can be overridden per call through ``**kwargs``.
-- `meta_shapes_extra: Iterable[Any] = ()` - Extra graphs for the shapes-about-shapes check when ``meta_shacl=True``. to the graph's own identifier when that is an IRI.
+- `meta_shapes_extra: Iterable[Any] = ()` - Extra graphs for the shapes-about-shapes check when ``meta_shacl=True``. to the graph's own identifier when that is an IRI; ``shapes_graph_iri`` is ignored when ``shapes_graph_resource`` is given.
 - `data_graph_iri: Any | None = None`
-- `shapes_graph_resource: Any | None = None` - Validate against a named ``sh:ShapesGraph`` module of ``shacl_graph`` (its IRI becomes ``sh:usedShapesGraph``), or, for an IRI that is not a module of it, only tag the report with that IRI.
+- `shapes_graph_resource: Any | None = None` - Validate against a named ``sh:ShapesGraph`` module of ``shacl_graph``; an IRI that is not a module of it is a ``ValueError``, so a typo cannot validate against everything. The module's IRI names the shapes graph (``sh:usedShapesGraph``), ahead of ``shapes_graph_iri``.
 - `shapes_graph_iri: Any | None = None`
 - `specification_graph: Any | None = None` - Lets Profiling derive ``dcterms:conformsTo`` from the derived ``sh:conformsToShapesGraph``.
-- `include_used_configuration: bool = False` - Also record the options in effect (``sh:usedConfiguration`` on that activity).
-- `build: str | None = None` - What to write in this call. ``None`` (the default): the results only; the report graph is written when ``report_graph`` is first read, and the text when ``report_text`` is. ``"graph"``: write the graph now. ``"text"``: write the graph and the text now (the text's provenance lines come from the graph). Ask for what you know you will read; the graph and the text are the same either way. What the report holds is collected in this call whichever is asked for, so a graph written later never reads the shapes or the data graph again. are overridden by the same keyword here): ``entailment``, ``inplace``, ``meta_shacl``, ``rules`` (None: run rules when the shapes declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``, ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets, ``sh:rootClass`` and ``shnex:instancesOf`` from the shapes graph as well as the data graph, ``rdf:type`` from the data graph only), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, below). An unknown option is a ``TypeError``; ``engine``, ``timeout``, ``cache`` and ``ont_graph`` are unknown here, since they are settings of the ``entailment`` object. ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI such as ``ENTAILMENT.RDFS`` or an iterable of them (the shared default object of that regime set). The object holds the regimes, the ontology graph (its triples, and those of the ontologies it imports, are part of the graph validated, as if merged into ``data_graph`` by hand: a constraint a triple only the ontology holds satisfies passes, and an ontology node can be targeted and validated; ``data_graph`` itself is not changed), the ``engine`` (``"hermit"`` or ``"rustdl"``) and ``timeout`` of the ``OWL-Direct`` regime, ``cache`` (when the entailed copy it keeps is made again) and the ``imports_loader`` and ``follow_imports`` (``True`` by default) that govern the ``owl:imports`` of the ONTOLOGY graph only (see ``StarEntailment``). There are three owners of imports, each with its own switch and its own loader (the loader is called with the IRI as a ``NamedNode`` and, when it declares ``kind``, ``kind="graph"``), and no loader stands in for another. The SHAPES graph's imports (the data graph's, when ``shacl_graph`` is ``None``) are followed when the ``follow_imports`` keyword of this call is true (``None``: true; SHACL asks a processor to follow them) with its ``imports_loader`` keyword, and not read, with nothing raised, when it is false. The ontology graph's are the ``entailment`` object's. The DATA graph's imports are its own: they are part of the graph validated when ``data_graph.follow_imports`` is true (read with the data graph's own ``imports_loader``) and are not read, with or without a regime, otherwise. Every import read is resolved before the run starts, and every one must end up a subject of the graph, or the call raises one error that lists them all: ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs): no loader, a loader that returns ``None`` or a graph without the IRI, and a loader that raises (wrapped) are all that error. An import of an ontology StarLayer has built in (``sh:``, SHACL UI, SHACL-SHACL, SKOS) needs no loader; an ``owl:imports`` object that is not an IRI is a ``ShapeError``. The shapes graph and ontology graph are extended with what they import. The entailed copy is the one the object keeps for the store, shared with every call and class given that object. The ``sh:entailment`` of the shapes graph adds its regimes for the run alone and never changes the object.
+- `provenance: bool = False` - ``True`` also records what this validation did, apart from the report: ``report.provenance`` is then a ``ProvenanceReport`` (the graphs it used, the agent, the options in effect, the start and end times, and the activity-centric results graph of the Profiling draft). The report graph is the Core ``sh:ValidationReport`` either way. are overridden by the same keyword here): ``entailment``, ``meta_shacl``, ``rules`` (None: run rules when the shapes declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``, ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets, ``sh:rootClass`` and ``shnex:instancesOf`` from the shapes graph as well as the data graph, ``rdf:type`` from the data graph only), ``imports_loader`` and ``follow_imports`` (the shapes graph's ``owl:imports``, below). An unknown option is a ``TypeError``; ``engine``, ``timeout`` and ``ont_graph`` are unknown here, since they are settings of the ``entailment`` object. ``entailment`` is a ``starlayer.graph.StarEntailment``, or a regime IRI such as ``ENTAILMENT.RDFS`` or an iterable of them (the shared default object of that regime set). The object holds the regimes, the ontology graph (its triples, and those of the ontologies it imports, are part of the graph validated, as if merged into ``data_graph`` by hand: a constraint a triple only the ontology holds satisfies passes, and an ontology node can be targeted and validated; ``data_graph`` itself is not changed), the ``engine`` (``"hermit"`` or ``"rustdl"``) and ``timeout`` of the ``OWL-Direct`` regime and the ``imports_loader`` and ``follow_imports`` (``True`` by default) that govern the ``owl:imports`` of the ONTOLOGY graph only (see ``StarEntailment``). There are three owners of imports, each with its own switch and its own loader (the loader is called with the IRI as a ``NamedNode`` and, when it declares ``kind``, ``kind="graph"``), and no loader stands in for another. The SHAPES graph's imports (the data graph's, when ``shacl_graph`` is ``None``) are followed when the ``follow_imports`` keyword of this call is true (``None``: true; SHACL asks a processor to follow them) with its ``imports_loader`` keyword, and not read, with nothing raised, when it is false; the same pair reads the imports of the ``meta_shapes_extra`` graphs of the call. The ontology graph's are the ``entailment`` object's. The DATA graph's imports are its own: they are part of the graph validated when ``data_graph.follow_imports`` is true (read with the data graph's own ``imports_loader``) and are not read, with or without a regime, otherwise. Every import read is resolved before the run starts, and every one must end up a subject of the graph, or the call raises one error that lists them all: ``ExecutionError`` kind ``"import"`` (``error.unresolved`` lists the IRIs): no loader, a loader that returns ``None`` or a graph without the IRI, and a loader that raises (wrapped) are all that error. An import of an ontology StarLayer has built in (``sh:``, SHACL UI, SHACL-SHACL, SKOS) needs no loader; an ``owl:imports`` object that is not an IRI is a ``ShapeError``. The shapes graph and ontology graph are extended with what they import. The entailed copy is the one the object keeps for the store, shared with every call and class given that object. The ``sh:entailment`` of the shapes graph adds its regimes for the run alone and never changes the object.
 - `kwargs: Any`
 
-**Returns:** `ValidationReport` - A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarGraph``) and ``report_text``, ``data_graph`` (the caller's graph when ``inplace=True``, else ``None``) and ``diagnostics``.
+**Returns:** `ValidationReport` - A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarGraph``), ``report_text`` and ``diagnostics``. The report graph and the text are written when first read.
 
-**Source:** [starlayer.shacl.validator.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L40-L120)
+**Source:** [starlayer.shacl.validator.validate](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L44-L118)
 
 ---
 
@@ -6749,7 +7214,7 @@ Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``V
 ### `validate_each`  _(function)_
 
 ```python
-def validate_each(dataset: Any, shacl_graph: Any | None=None, **kwargs: Any) -> dict[Any, ValidationReport]
+def validate_each(*, dataset: Any, shacl_graph: Any | None=None, **kwargs: Any) -> dict[Any, ValidationReport]
 ```
 
 Validates each graph of ``dataset`` on its own against the same ``shacl_graph``; the shapes are parsed once
@@ -6757,7 +7222,7 @@ for the whole batch. ``kwargs`` are those of :func:`validate`.
 
 The result is keyed by graph name, plus ``None`` for the default graph when it holds any triples. Only a ``StarDataset``
 (or a ``pyoxigraph.Store``) is taken, so every graph has a name to be reported under; validating the dataset *as a whole* is
-:func:`validate`, which sees the union of its graphs.
+:func:`validate`, which reads the dataset as one graph the way it says (its ``default_union``).
 
 **Parameters:**
 
@@ -6767,29 +7232,40 @@ The result is keyed by graph name, plus ``None`` for the default graph when it h
 
 **Returns:** `dict[Any, ValidationReport]`
 
-**Source:** [starlayer.shacl.validator.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L150-L163)
+**Source:** [starlayer.shacl.validator.validate_each](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L148-L162)
 
 ---
 
-<a id="entity-starlayer-shacl-validator-value_form"></a>
-### `value_form`  _(function)_
+<a id="entity-starlayer-shacl-validator-validate_value"></a>
+### `validate_value`  _(function)_
 
 ```python
-def value_form(shapes_graph: Any, property_shape: Any) -> str
+def validate_value(property_shape: Any, focus: Any, value: Any, *, shacl_graph: Any, data_graph: Any, entailment: Any | None=None, rules: bool | None=None, subclass_of_in_shapes_graph: bool=False, imports_loader: StarLoader | None=None, follow_imports: bool | None=None) -> ValueValidation
 ```
 
-How the value of the field of ``property_shape`` is held: ``"single"`` (one term), ``"list"`` (the value must be an RDF list) or
-``"single-or-list"`` (the shape allows either), read from the shape's own constraints: ``sh:node`` / ``sh:and`` to a shape that
-describes a list (``shsh:ListShape``, ``sh:class rdf:List``, the SHACL 1.2 list constraints), ``sh:or`` / ``sh:xone`` with both kinds
-of alternative. A ``ValueError`` for a ``property_shape`` that is not a property shape of ``shapes_graph``.
+Whether ``value`` would be accepted by ``property_shape`` for ``focus``, as a ``ValueValidation``. A form's ``StarFormDataField.validate()`` uses it;
+any application can validate one value this way without a form.
+
+On a scratch copy of ``data_graph`` ``value`` replaces the current values of the property of ``focus``, and ``focus`` is validated
+against ``property_shape`` only (as ``candidate_values()`` does with a ``focus``); ``data_graph`` is read as :func:`candidate_values` reads it, and is not changed. ``value`` is one
+pyoxigraph term (a list is a term the caller built). The property's path must be a predicate or an inverse predicate, else a
+``ValueError``; so it is for a ``property_shape`` that is not a property shape of ``shacl_graph``.
 
 **Parameters:**
 
-- `shapes_graph: Any`
 - `property_shape: Any`
+- `focus: Any`
+- `value: Any`
+- `shacl_graph: Any`
+- `data_graph: Any`
+- `entailment: Any | None = None`
+- `rules: bool | None = None`
+- `subclass_of_in_shapes_graph: bool = False`
+- `imports_loader: StarLoader | None = None`
+- `follow_imports: bool | None = None`
 
-**Returns:** `str`
+**Returns:** `ValueValidation`
 
-**Source:** [starlayer.shacl.validator.value_form](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L355-L360)
+**Source:** [starlayer.shacl.validator.validate_value](https://github.com/hidden-graph/starlayer/blob/shacl-engine/packages/starlayer/starlayer/shacl/validator.py#L368-L399)
 
 ---
