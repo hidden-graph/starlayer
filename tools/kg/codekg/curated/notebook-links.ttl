@@ -532,12 +532,10 @@ nl:05.12-0cd16b52 a slkg:NotebookExample ;
 nl:05.12-5839b261 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;
     slkg:cellId "5839b261" ;
-    slkg:cellHash "420521538de44426" ;
-    slkg:reviewedOn "2026-12-30"^^xsd:date ;
-    rdfs:comment "Evaluates node expressions for a focus node and lists the functions and operators an expression can call." ;
-    slkg:demonstratesIdentifier
-        "starlayer.shacl.node_expression_api.evaluate_expression",
-        "starlayer.shacl.node_expression_api.node_expression_functions" .
+    slkg:cellHash "3cf1ed320ff1508f" ;
+    slkg:reviewedOn "2026-12-31"^^xsd:date ;
+    rdfs:comment "Evaluates node expressions for a focus node, and shows the constants that list the functions and operators an expression can call." ;
+    slkg:demonstratesIdentifier "starlayer.shacl.node_expression_api.evaluate_expression" .
 
 nl:05.12-55975daa a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.12-building-on-shacl.ipynb" ;

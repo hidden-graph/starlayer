@@ -18,8 +18,8 @@ from starlayer.shacl import (
     diff_reports,
     evaluate_expression,
     infer_shacl_types,
-    node_expression_functions,
-    node_expression_operators,
+    NODE_EXPRESSION_FUNCTIONS,
+    NODE_EXPRESSION_OPERATORS,
     path_values,
     report_results,
     select_widgets,
@@ -63,9 +63,9 @@ def test_evaluate_expression_binds_variables_from_the_scope():
     assert evaluate_expression(var, EX.a, shacl_graph=shapes, data_graph=graph(""), scope={"x": [lit(1), lit(2)]}) == [lit(1), lit(2)]
 
 
-def test_the_function_and_operator_lists_name_iris():
-    functions, operators = node_expression_functions(), node_expression_operators()
-    assert "http://www.w3.org/ns/sparql#concat" in functions and functions == sorted(functions)
+def test_the_function_and_operator_constants_name_iris():
+    functions, operators = NODE_EXPRESSION_FUNCTIONS, NODE_EXPRESSION_OPERATORS
+    assert "http://www.w3.org/ns/sparql#concat" in functions and list(functions) == sorted(functions)
     assert "http://www.w3.org/ns/shacl-node-expr#pathValues" in operators
     assert not set(functions) & set(operators)
 

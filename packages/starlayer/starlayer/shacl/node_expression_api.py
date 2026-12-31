@@ -12,7 +12,7 @@ from starlayer.help import documented
 from collections.abc import Mapping
 from typing import Any
 
-__all__ = ["evaluate_expression", "node_expression_functions", "node_expression_operators"]
+__all__ = ["NODE_EXPRESSION_FUNCTIONS", "NODE_EXPRESSION_OPERATORS", "evaluate_expression"]
 
 _SPARQL_NS = "http://www.w3.org/ns/sparql#"
 _SHNEX_NS = "http://www.w3.org/ns/shacl-node-expr#"
@@ -57,17 +57,14 @@ def evaluate_expression(
     return list(nodes)
 
 
-@documented(see="05.06")
-def node_expression_functions() -> list[str]:
-    """The SPARQL functions and operators a node expression can call (``[ sparql:concat ( ... ) ]``), as IRIs, sorted."""
+def _names(namespace: str) -> tuple[str, ...]:
     from starlayer.shacl.engine.component_table import operator_rows
 
-    return sorted(row["operator"] for row in operator_rows() if row["namespace"] == "sparql")
+    return tuple(sorted(row["operator"] for row in operator_rows() if row["namespace"] == namespace))
 
 
-@documented(see="05.06")
-def node_expression_operators() -> list[str]:
-    """The SHACL node expression operators (``shnex:filterShape``, ``shnex:pathValues``, ``shnex:if``, ...), as IRIs, sorted."""
-    from starlayer.shacl.engine.component_table import operator_rows
+#: The SPARQL functions and operators a node expression can call (``[ sparql:concat ( ... ) ]``), as IRIs, sorted: what the engine implements. The same for every call.
+NODE_EXPRESSION_FUNCTIONS: tuple[str, ...] = _names("sparql")
 
-    return sorted(row["operator"] for row in operator_rows() if row["namespace"] == "shnex")
+#: The SHACL node expression operators (``shnex:filterShape``, ``shnex:pathValues``, ``shnex:if``, ...), as IRIs, sorted: what the engine implements. The same for every call.
+NODE_EXPRESSION_OPERATORS: tuple[str, ...] = _names("shnex")
