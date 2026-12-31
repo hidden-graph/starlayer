@@ -366,3 +366,73 @@ def test_a_save_result_is_its_flags_triples_and_report_as_dict_and_json():
     assert json.loads(result.to_json())["inserted"] == [["ex:ada", "ex:email", "ada@lovelace.example.com"]]
     assert json.loads(result.to_json(typed=True, iris="full")) == whole
     assert form.changes(check="none").to_dict()["report"] is None
+
+
+# --- the check reads the stored data plus the inferred triples the form was built with
+
+ANIMAL_SHAPES = """
+ex:OwnerShape a sh:NodeShape ; sh:targetClass ex:Owner ; sh:property ex:OPet .
+ex:OPet sh:path ex:pet ; sh:name "Pet" ; sh:class ex:Animal .
+"""
+ANIMAL_DATA = "ex:ann a ex:Owner . ex:rex ex:barks true . ex:barks rdfs:domain ex:Animal . ex:rock a ex:Rock ."
+
+
+def owner(shapes=ANIMAL_SHAPES, data=ANIMAL_DATA, **options):
+    store = g(data)
+    form = build_form(node_shape=EX.OwnerShape, shacl_graph=g(shapes), data_graph=store, **options)
+    form.load_data(EX.ann)
+    return form, store
+
+
+def test_a_value_valid_only_through_entailment_is_saved_and_written_as_a_stored_triple():
+    from starlayer.graph.entailment import ENTAILMENT
+
+    form, data = owner(entailment=ENTAILMENT.RDFS)
+    form.data.field("ex:pet").add_value(EX.rex)
+    result = form.save()
+    assert result.saved and result.ok
+    assert list(data.triples((EX.ann, EX.pet, EX.rex)))  # written to the data graph
+    assert not list(data.triples((EX.rex, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), EX.Animal)))  # nothing inferred is written
+
+
+def test_without_entailment_the_same_value_is_refused_as_before():
+    form, data = owner()
+    form.data.field("ex:pet").add_value(EX.rex)
+    result = form.save()
+    assert not result.saved and not result.ok
+    assert not list(data.triples((EX.ann, EX.pet, None)))
+
+
+def test_a_value_that_fails_even_with_the_inferred_triples_is_refused():
+    from starlayer.graph.entailment import ENTAILMENT
+
+    form, data = owner(entailment=ENTAILMENT.RDFS)
+    form.data.field("ex:pet").add_value(EX.rock)
+    assert not form.save().saved
+    assert not list(data.triples((EX.ann, EX.pet, None)))
+
+
+RULE_SHAPES = ANIMAL_SHAPES.replace("ex:Animal", "ex:Person") + """
+ex:Infer a sh:NodeShape ; sh:targetClass ex:Emp ; sh:rule [ a sh:TripleRule ; sh:predicate rdf:type ; sh:object ex:Person ] .
+"""
+RULE_DATA = "ex:ann a ex:Owner . ex:bob a ex:Emp ."
+
+
+def test_a_value_valid_only_through_a_rule_is_saved_when_rules_are_on_and_refused_when_off():
+    form, data = owner(RULE_SHAPES, RULE_DATA, rules=True)
+    form.data.field("ex:pet").add_value(EX.bob)
+    assert form.save().saved
+    assert list(data.triples((EX.ann, EX.pet, EX.bob)))
+    assert not list(data.triples((EX.bob, ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), EX.Person)))
+    form, data = owner(RULE_SHAPES, RULE_DATA, rules=False)
+    form.data.field("ex:pet").add_value(EX.bob)
+    assert not form.save().saved
+
+
+def test_saving_a_value_that_is_only_inferred_writes_it_as_a_stored_triple():
+    form, data = person(inferred_graph=g('ex:ada ex:nick "inf" .'))
+    nick = form.data.field("ex:nick")
+    nick.add_value("inf")  # the value exists only inferred: it is added as a stored one
+    result = form.save()
+    assert result.saved and [t[2].value for t in result.inserted] == ["inf"]
+    assert "inf" in values_of(data, EX.nick)

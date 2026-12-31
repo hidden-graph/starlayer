@@ -1657,7 +1657,7 @@ class StarForm:
     @documented(group="Load, search and save")
     def save(self, data: Any | None = None, *, check: str = "node") -> SaveResult:
         """Check the changes of ``data`` and write them to the data graph; see ``starlayer.shacl.save`` for the steps. ``saved`` is False, with the report, when the check refuses the change (it adds a
-        result that blocks conformance); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure."""
+        result that blocks conformance); the check reads the stored data with the form's inferred triples, so a value valid only through entailment or a rule is accepted, and is then written as a stored triple like any other (only the data graph is ever written); a triple to delete that has gone since ``load_data`` is an ``ExecutionError`` of kind ``"conflict"``. Nothing is written for a refusal or a failure."""
         plan = self._plan(data, check)
         ok, report = _save.run_check(self, check, plan)
         if not ok:

@@ -6,7 +6,8 @@ reaches the data graph until ``save()``, which does these steps and stops at the
 1. **Works out the change**: the values of each field now, against the stored values ``load_data`` read, give the triples to delete and to insert, for the node and for the
    nodes of its nested forms. A value that is not editable, and a field that is not, cannot be changed (``ValueError``). Removing a value that is a blank node takes the node's
    own triples with it; removing an IRI value takes only the link.
-2. **Checks the change** as ``check`` says, on a ``PendingView`` (the data as it would be, never copied or written): ``"node"`` validates the focus node and the nodes of its
+2. **Checks the change** as ``check`` says, on a ``PendingView`` of what the form reads: the stored data plus the inferred triples the form was built with (as ``load_data`` and
+   ``search`` read them, so a value valid only through entailment or a rule passes). The view is the data as it would be, never copied or written, and nothing inferred is ever written: ``"node"`` validates the focus node and the nodes of its
    nested forms against every shape that targets them and the form's own shape; ``"graph"`` validates the whole graph; ``"none"`` checks nothing. The change is refused only for
    a result it adds, one that the same check of the data as it is did not have and that blocks conformance (``conformance_disallows`` of the processor).
 3. **Checks that nothing moved**: every triple to delete is still in the data (``ExecutionError`` kind ``"conflict"``).
@@ -160,6 +161,20 @@ def _key(result: Any) -> tuple:
     return (result.focus, canonical_path_text(result.path) if result.path is not None else None, result.value if result.has_value else None, result.component, result.shape, result.severity)
 
 
+def read_data(form: Any) -> Any:
+    """The data the check reads as it is: the stored data with the form's inferred triples laid over it (an overlay, not a copy), so the check agrees with what ``load_data``,
+    ``search`` and ``StarFormDataField.check`` accept; the stored data alone when the form has no inferred triples."""
+    from starlayer.shacl.engine.rules import InferredView
+
+    setup = form._setup
+    if setup.inferred is None:
+        return setup.data
+    view = InferredView(setup.data)
+    for triple in setup.inferred.triples((None, None, None)):
+        view.add(triple)
+    return view if view.inferred_count() else setup.data
+
+
 def _node_results(form: Any, view: Any, nodes: list[tuple[Any, Any]]) -> list:
     """The results of the focus nodes of the change against every shape that targets them and the node shape of their form, in ``view``."""
     from starlayer.shacl.engine import api
@@ -193,11 +208,12 @@ def run_check(form: Any, level: str, plan: _Plan) -> tuple[bool, Any]:
     from starlayer.shacl.results import ValidationReport
 
     setup = form._setup
-    view = PendingView(setup.data, plan.inserted, plan.deleted)
+    current = read_data(form)
+    view = PendingView(current, plan.inserted, plan.deleted)
     if level == "node":
-        before, after = _node_results(form, setup.data, plan.nodes), _node_results(form, view, plan.nodes)
+        before, after = _node_results(form, current, plan.nodes), _node_results(form, view, plan.nodes)
     else:
-        before, after = _graph_results(form, setup.data), _graph_results(form, view)
+        before, after = _graph_results(form, current), _graph_results(form, view)
     known = {_key(r) for r in before}
     added = [r for r in after if _key(r) not in known]
     ok = conforms(added, setup.floor)
