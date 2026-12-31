@@ -164,7 +164,8 @@ def test_evaluate_rules_entailment_matches_the_old_function() -> None:
         new = new_evaluate(g(data), g(RULES_SHAPES), rules=flag)
         assert set(new) == set(old)
     assert set(new_evaluate(g(data), g(RULES_SHAPES), rules=True))
-    assert not set(new_evaluate(g(data), g(RULES_SHAPES)))
+    assert not set(new_evaluate(g(data), g(RULES_SHAPES), rules=False))
+    assert set(new_evaluate(g(data), g(RULES_SHAPES)))  # None: the shapes graph declares sh:entailment sh:RulesEntailment, so the rules run as in validate()
 
 
 def test_evaluate_ont_graph_is_visible_to_entailment_only() -> None:

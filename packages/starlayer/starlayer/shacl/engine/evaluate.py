@@ -45,7 +45,7 @@ def evaluate(
     entailment: Any = None,
     focus_nodes: Iterable[Any] | None = None,
     properties: Iterable[Any] | None = None,
-    rules: bool = False,
+    rules: bool | None = None,
     validate: bool = False,
     plan: Plan | None = None,
     imports_loader: StarLoader | None = None,
@@ -54,27 +54,23 @@ def evaluate(
     """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
 
     ``entailment`` (a ``StarEntailment``, or a regime or iterable of them) and the shapes graph's ``sh:entailment`` regimes close the data graph
-    first (the object's ontology graph and what its imports load are read as part of the data, as are the data graph's imports when the data graph's own ``follow_imports`` is true: targets, conformance gates and node expressions all read that one graph, so an ontology node can become a focus node, as when the graphs are merged by hand); entailed triples count as stored triples. ``rules_entailment`` also runs the rules the
-    shapes graph's ``sh:entailment`` selects, before evaluating. ``focus_nodes`` restricts evaluation to those nodes (the
+    first (the object's ontology graph and what its imports load are read as part of the data, as are the data graph's imports when the data graph's own ``follow_imports`` is true: targets, conformance gates and node expressions all read that one graph, so an ontology node can become a focus node, as when the graphs are merged by hand); entailed triples count as stored triples. ``rules`` is the setting of ``validate()``: the rules are run before evaluating when it says so. ``focus_nodes`` restricts evaluation to those nodes (the
     shapes' targets are still resolved over the whole data graph); ``properties`` to property shapes whose ``sh:path`` is one
     of those predicates. ``validate`` makes the evaluation conformance-gated (module docstring). Returns a new graph (an
     ``StarGraph``) with the data graph's prefixes. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each by its owner; ``imports_loader``
     and ``follow_imports`` are those of the shapes graph's imports).
     """
     from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
+    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports, rules_step
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(data_graph, shapes, entailment=settings)
-    if rules:
-        from starlayer.shacl.engine.rules import apply_rules, entailment_selection
-
-        active, sets = entailment_selection(shapes)
-        if active:
-            view = apply_rules(view, shapes, rule_sets=sets or None).view
+    ruled = rules_step(view, shapes, rules)
+    if ruled is not None:
+        view = ruled.view
 
     plan = plan if plan is not None else Plan(shapes_graph=shapes)
     ctx = Context(data=view, plan=plan)

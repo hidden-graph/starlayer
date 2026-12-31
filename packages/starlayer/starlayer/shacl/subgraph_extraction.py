@@ -129,6 +129,7 @@ def extract_subgraph(
     include_targets: bool = True,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
+    rules: bool | None = None,
 ) -> Any:
     """Returns the subgraph covered by one shape+focus_node pair, or by
     every real entry point a whole shapes graph declares.
@@ -166,6 +167,8 @@ def extract_subgraph(
             An import not resolved is ``ExecutionError`` kind ``"import"``.
         follow_imports: Whether the shapes graph's ``owl:imports`` are followed (``None``: true, with ``imports_loader``); false reads none and raises nothing.
             The data graph's imports are its own (its ``follow_imports`` and ``imports_loader``).
+        rules: As for :func:`validate`: whether the rules run first (``None``: when the shapes graph declares ``sh:entailment``). What they infer is read, like an entailed
+            triple, and never extracted.
         include_targets: Also return the triples that make each focus node a target of its shape
             (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` /
             ``sh:targetObjectsOf``: the triples with that predicate). The Shape Fragments paper includes them
@@ -190,4 +193,5 @@ def extract_subgraph(
         include_targets=include_targets,
         imports_loader=imports_loader,
         follow_imports=follow_imports,
+        rules=rules,
     )

@@ -55,8 +55,7 @@ class ValidationReport:
     (``report_graph``) and as text (``report_text``), and ``diagnostics``. An individual result inside the report is an
     ``sh:ValidationResult`` node in ``report_graph``, not an instance of this class.
 
-    ``data_graph_iri`` and ``shapes_graph_iri`` are the names of the graphs this validation used (an IRI, or ``None`` when unknown): from the ``data_graph_iri`` /
-    ``shapes_graph_iri`` setting, else the IRI of the ``shapes_graph_resource`` module, else the graph's own identifier. They are attributes only: the report graph holds the Core
+    ``data_graph_iri`` and ``shapes_graph_iri`` are the names of the graphs this validation used (an IRI, or ``None`` when unknown): for the shapes graph the IRI of the ``shapes_graph_resource`` module, else the ``shapes_graph_iri`` setting, else the graph's own identifier (the data graph: ``data_graph_iri``, else the identifier). They are attributes only: the report graph holds the Core
     ``sh:ValidationReport`` and nothing else. ``provenance`` is ``None`` unless the processor's ``provenance`` setting is on; then it is a ``ProvenanceReport`` (the activity-centric
     record, whose ``report`` is this report).
 

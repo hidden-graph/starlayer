@@ -205,9 +205,11 @@ def validate(
 ) -> Outcome:
     """Validate ``data_graph`` against ``shapes_graph`` (default: the data graph itself).
 
-    ``rules``: ``None`` runs the inference rules first when the shapes graph declares ``sh:entailment``; ``True`` runs the
-    default rule set; ``False`` never. Rules never modify ``data_graph``; validation then runs on data plus inferred
-    triples, and the ``RuleResult`` is on ``Outcome.rule_result``.
+    ``rules`` is the one setting every method that reads a data graph follows (``target_nodes``, ``target_shapes``, ``evaluate``,
+    ``extract_subgraph``, ``build_form``, ``select_widgets``), so they all see the data this call checks: ``None`` runs the inference rules
+    first when the shapes graph declares ``sh:entailment`` (the draft's default); ``True`` always; ``False`` never. Rules never modify
+    ``data_graph``; the run is on data plus inferred triples, and the ``RuleResult`` is on ``Outcome.rule_result``. The result is kept
+    for the data view and shapes graph as they are (the way the entailed copy is), so a second call does not run the rules again.
 
     ``entailment`` (a ``StarEntailment``, or a W3C entailment regime IRI such as ``ENTAILMENT.RDFS`` or an iterable of them, which stands for the
     shared default object of that regime set; not a name like ``"rdfs"``) and ``sh:entailment`` declared in the shapes
@@ -218,7 +220,7 @@ def validate(
 
     Names and provenance: ``data_graph_iri`` / ``shapes_graph_iri`` name the graphs (each falls back to the graph's own ``identifier`` when that is an IRI).
     ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against; an IRI that is not a module of it is a ``ValueError``,
-    so a typo cannot validate against everything. The module's IRI is the shapes graph's name unless ``shapes_graph_iri`` is given. It needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
+    so a typo cannot validate against everything. The module's IRI is the shapes graph's name; ``shapes_graph_iri`` is used only when no resource is given. It needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
     the run and its start and end times are on ``Outcome.provenance``, from which ``starlayer.shacl.provenance`` writes the activity-centric results graph of the
     Profiling draft (``specification_graph`` lets its ``dcterms:conformsTo`` rule fire as well).
 
@@ -268,6 +270,7 @@ def validate(
     from starlayer.shacl.engine.entailment import (
         resolve_data_view,
         resolve_run_imports,
+        rules_step,
     )
 
     cache_key = (id(shapes_graph), shapes_graph_resource) if plan_cache is not None and shapes_graph is not None else None
@@ -304,25 +307,16 @@ def validate(
     if shapes_graph_resource is not None:
         from starlayer.shacl.engine.modules import resolve_shapes_resource
 
-        shapes, resolved = resolve_shapes_resource(shapes, shapes_graph_resource)
-        if shapes_graph_iri is None:
-            shapes_graph_iri = resolved
+        shapes, shapes_graph_iri = resolve_shapes_resource(shapes, shapes_graph_resource)  # the module's IRI names the shapes graph
     elif shapes_graph_iri is None:
         shapes_graph_iri = shapes_identity
     if shapes is None:
         shapes = data_graph
     conformance_disallows = to_engine(conformance_disallows)
     data_graph = resolve_data_view(data_graph, shapes, entailment=settings)
-    rule_result = None
-    if rules is not False:
-        from starlayer.shacl.engine.rules import apply_rules, entailment_selection
-
-        active, sets = entailment_selection(shapes) if rules is None else (True, None)
-        if active:
-            rule_result = apply_rules(
-                data_graph, shapes, rule_sets=sets or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph
-            )
-            data_graph = rule_result.view
+    rule_result = rules_step(data_graph, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    if rule_result is not None:
+        data_graph = rule_result.view
     stats: dict = {}
     if plan is None and prebuilt_plan is not None and _same_graph(prebuilt_plan.shapes_graph, shapes):
         plan = prebuilt_plan
@@ -436,7 +430,7 @@ def validate_each(
         from starlayer.shacl.engine.modules import resolve_shapes_resource
 
         shapes, resolved = resolve_shapes_resource(shapes, resource)
-        shapes_iri = shapes_iri if shapes_iri is not None else resolved
+        shapes_iri = resolved
     elif shapes_iri is None:
         shapes_iri = shapes_identity
     shared = Plan(shapes_graph=shapes)
@@ -452,6 +446,7 @@ def target_nodes(
     shape: Any,
     *,
     entailment: Any = None,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -459,18 +454,20 @@ def target_nodes(
     """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
     order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``entailment`` (a
     ``StarEntailment``, or a regime or iterable of them) and of the shapes graph's own ``sh:entailment`` is applied first, over the data and the
-    object's ontology graph, without changing either.
+    object's ontology graph, without changing either; ``rules`` is the setting of :func:`validate`, so the nodes are those it reports on.
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
     The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for :func:`validate` (``imports_loader`` and ``follow_imports``
     are those of the shapes graph's imports)."""
     from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
+    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports, rules_step
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(data_graph, shapes, entailment=settings)
+    ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    data = data if ruled is None else ruled.view
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     return list(context.shape_focus(plan.shape(to_engine(shape))))
@@ -482,6 +479,7 @@ def target_shapes(
     node: Any,
     *,
     entailment: Any = None,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -490,13 +488,15 @@ def target_shapes(
     :func:`target_nodes`. A deactivated shape is left out. In shapes graph order (the order of ``Plan.all_shape_nodes``), as engine
     (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``; the options are those of :func:`target_nodes`."""
     from starlayer.graph.entailment import star_entailment
-    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports
+    from starlayer.shacl.engine.entailment import resolve_data_view, resolve_run_imports, rules_step
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
     shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(data_graph, shapes, entailment=settings)
+    ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    data = data if ruled is None else ruled.view
     plan = Plan(shapes_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     wanted = to_engine(node)

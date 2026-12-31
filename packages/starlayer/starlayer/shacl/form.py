@@ -900,27 +900,36 @@ def _data_view(data_graph: Any, shapes: Any) -> Any:
     return engine_view(data, "data graph", data=True)
 
 
-def _with_entailed(data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
+def _with_entailed(
+    data: Any, shapes: Any, inferred: Any, entailment: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None,
+    rules: bool | None = False, subclass_of_in_shapes_graph: bool = False,
+) -> Any:
     """``inferred`` (the caller's inferred triples, or None) together with the triples the closure of ``data`` under ``entailment`` (plus the regimes
-    the shapes graph declares with ``sh:entailment``) adds to it: the triples the data graph does not store. Those include the ``ont_graph`` with what its
+    the shapes graph declares with ``sh:entailment``) adds to it, and those the shapes graph's rules infer over that closure when ``rules`` says they run
+    (``rules_step``: the triples the data graph does not store). Those include the ``ont_graph`` with what its
     imports load, and the data graph's imports when the data graph's own ``follow_imports`` is true, so a ``sh:values`` expression is computed as ``evaluate()``
-    computes it. With no regime, no ``ont_graph`` and no followed import the caller's ``inferred`` is returned as it is and no import is read.
+    computes it. With no regime, no ``ont_graph``, no followed import and no rules to run the caller's ``inferred`` is returned as it is. The shapes graph's imports are read
+    (as ``validate()`` reads them) unless ``rules`` is false and no regime applies.
     Unresolved ``owl:imports`` raise ``ExecutionError`` of kind ``"import"`` here, in ``build_form``."""
     from starlayer.graph import StarGraph
     from starlayer.shacl.engine.entailment import (
         entailed_view,
         resolve_run_imports,
+        rules_step,
         run_settings,
     )
 
     settings = run_settings(entailment, shapes)
-    if not settings.adds_to(data):
+    adds = settings.adds_to(data)
+    if not adds and rules is False:
         return inferred
     resolved = resolve_run_imports(data, shapes, settings, imports_loader=imports_loader, follow_imports=follow_imports)
-    closed = entailed_view(data, run_settings(entailment, resolved if resolved is not None else shapes))
-    if closed is data:
-        return inferred
-    extra = set(closed.triples((None, None, None))) - set(data.triples((None, None, None)))
+    shapes_read = resolved if resolved is not None else shapes
+    closed = entailed_view(data, run_settings(entailment, shapes_read)) if adds else data
+    extra = set(closed.triples((None, None, None))) - set(data.triples((None, None, None))) if closed is not data else set()
+    ruled = rules_step(closed, shapes_read, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    if ruled is not None:
+        extra |= set(ruled.inferred)
     if not extra:
         return inferred
     out = StarGraph()
@@ -953,6 +962,7 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any = None,
     entailment: Any = None,
+    rules: bool | None = None,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> StarForm:
@@ -972,7 +982,7 @@ def build_form(
     data_view = engine_view(_data, "data graph", data=True) if data_graph is not None else None
     inferred = engine_view(inferred_graph, "inferred graph") if inferred_graph is not None else None
     if data_view is not None:
-        inferred = _with_entailed(data_view, shapes_g, inferred, entailment, imports_loader, follow_imports)
+        inferred = _with_entailed(data_view, shapes_g, inferred, entailment, imports_loader, follow_imports, rules, subclass_of_in_shapes_graph)
     setup = _Setup(
         shapes=shapes_g,
         data=data_view,
@@ -1860,6 +1870,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
             node_shape=host, shapes_graph=shapes_g, scoring_graph=setup.scoring_graph, role=role, implemented=setup.implemented,
             focus_node=node, data_graph=builder.data if node is not None else None,
             imports_loader=setup.imports_loader, follow_imports=setup.follow_imports,  # the shapes graph's imports, as the form was built with
+            rules=False,  # the form's data already holds what the rules inferred (``_with_entailed``)
         )
 
     # values of the fields

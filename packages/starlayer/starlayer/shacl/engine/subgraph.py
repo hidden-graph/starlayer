@@ -30,7 +30,7 @@ from starlayer.shacl.engine import (
 from starlayer.shacl.engine.components.core_shape_based import _boolean, _siblings
 from starlayer.shacl.engine.components.core_value import is_expression_value
 from starlayer.shacl.engine.dynamic import LISTED, SCALAR
-from starlayer.shacl.engine.entailment import resolve_data_view
+from starlayer.shacl.engine.entailment import resolve_data_view, rules_step
 from starlayer.shacl.engine.executor import Context
 from starlayer.shacl.engine.expressions import evaluate_expression
 from starlayer.shacl.engine.paths import parse_path
@@ -485,6 +485,7 @@ def extract_subgraph(
     include_targets: bool = True,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
+    rules: bool | None = None,
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 
@@ -496,7 +497,8 @@ def extract_subgraph(
     ``shape`` / ``focus_node`` and ``ValueError`` for a shape that is not in the shapes graph, ``ShapeError`` for SHACL Advanced Features
     constructs SHACL 1.2 no longer defines (``sh:target``, ``sh:SPARQLTarget``, ``sh:SPARQLFunction``) and ``TypeError`` for a
     ``StarDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each by its owner; ``imports_loader``
-    and ``follow_imports`` are those of the shapes graph's imports).
+    and ``follow_imports`` are those of the shapes graph's imports). ``rules`` is the setting of ``validate()``: what the rules infer is read, as
+    entailed triples are, and never extracted.
     """
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:  # a bare str is not a term (an rdflib ``URIRef`` is a str subclass)
@@ -518,6 +520,8 @@ def extract_subgraph(
     shape, focus_node = to_engine(shape), to_engine(focus_node)
     plan = Plan(shapes_graph=shapes)
     view = resolve_data_view(data_graph, shapes, entailment=settings)
+    ruled = rules_step(view, shapes, rules)
+    view = view if ruled is None else ruled.view
     ex = _Extractor(view, plan)
 
     if shape is not None:

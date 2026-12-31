@@ -111,7 +111,7 @@ def test_apply_rules_on_such_a_shapes_graph_does_not_run_the_rules_twice_over() 
 
 
 class TestEvaluateWithRulesEntailment:
-    """GitHub issue #177: ``evaluate(rules=True)`` runs the rules ``sh:entailment`` names first; off by default."""
+    """GitHub issue #177: ``evaluate()`` follows ``rules`` as ``validate()`` does: the rules ``sh:entailment`` names run first when it is ``True``, and when it is ``None`` (the default) and the shapes graph declares them."""
 
     @staticmethod
     def _evaluate(**kwargs):
@@ -132,8 +132,11 @@ class TestEvaluateWithRulesEntailment:
         data.parse(data=PREFIXES + 'ex:n ex:name "Nina" .', format="turtle")
         return evaluate(data_graph=data, shacl_graph=shapes, **kwargs)
 
-    def test_off_by_default_the_rules_are_not_run(self) -> None:
-        assert not list(self._evaluate().triples((EX.n, EX.name, None)))
+    def test_off_when_false_the_rules_are_not_run(self) -> None:
+        assert not list(self._evaluate(rules=False).triples((EX.n, EX.name, None)))
+
+    def test_by_default_the_declared_rules_run(self) -> None:
+        assert [text(o) for o in self._evaluate().objects(EX.n, EX.name)] == ["Nina"]
 
     def test_with_the_flag_a_target_that_depends_on_an_inferred_triple_is_seen(self) -> None:
         result = self._evaluate(rules=True)
@@ -156,6 +159,8 @@ class TestEvaluateWithRulesEntailment:
         data.parse(data=PREFIXES + 'ex:n ex:name "Nina" .', format="turtle")
         schema = StarShacl(source=shapes)
 
+        assert list(schema.evaluate(data).triples((EX.n, EX.name, None)))  # None: declared
+        schema.rules = False
         assert not list(schema.evaluate(data).triples((EX.n, EX.name, None)))
         schema.rules = True
         assert list(schema.evaluate(data).triples((EX.n, EX.name, None)))

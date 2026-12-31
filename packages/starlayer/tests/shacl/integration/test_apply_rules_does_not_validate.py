@@ -52,7 +52,6 @@ REMOVED = {
     "provenance": True,
     "data_graph_iri": "http://example.org/d",
     "inplace": True,
-    "rules": True,
 }
 
 

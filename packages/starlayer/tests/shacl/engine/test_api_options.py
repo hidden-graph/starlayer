@@ -139,7 +139,7 @@ def test_shapes_graph_resource_not_a_module_is_a_value_error() -> None:
     assert "tag" in str(once.value)
 
 
-def test_shapes_graph_iri_names_the_graph_and_wins_over_the_module_iri() -> None:
+def test_the_module_iri_names_the_graph_and_wins_over_shapes_graph_iri() -> None:
     data = "ex:a ex:x 1 ."
     m1, name = URIRef(EX + "M1"), URIRef(EX + "name")
 
@@ -149,12 +149,13 @@ def test_shapes_graph_iri_names_the_graph_and_wins_over_the_module_iri() -> None
 
     assert used(new_validate(g(data), g(MODULES), shapes_graph_resource=m1)) == {m1}
     named = new_validate(g(data), g(MODULES), shapes_graph_resource=m1, shapes_graph_iri=name)
-    assert named.conforms is True and used(named) == {name}
+    assert named.conforms is True and used(named) == {m1}  # the resource wins, shapes_graph_iri is ignored
+    assert used(new_validate(g(data), g(MODULES), shapes_graph_iri=name)) == {name}  # no resource: shapes_graph_iri
     assert m1 not in used(new_validate(g(data), g(MODULES)))  # resource None: unchanged
     each = new_validate_each([g(data), g(data)], g(MODULES), shapes_graph_resource=m1)
     assert [used(o) for o in each.values()] == [{m1}, {m1}]
     each = new_validate_each([g(data)], g(MODULES), shapes_graph_resource=m1, shapes_graph_iri=name)
-    assert [used(o) for o in each.values()] == [{name}]
+    assert [used(o) for o in each.values()] == [{m1}]
 
 
 def test_shapes_graph_resource_needs_a_shapes_graph() -> None:

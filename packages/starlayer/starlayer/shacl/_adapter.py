@@ -429,10 +429,12 @@ def _rule_set_iris(rule_set: Any) -> list[Any] | None:
     return [ox.NamedNode(m) if type(m) is str else to_engine(m) for m in members]  # a plain string is an IRI
 
 
-# The keywords ``apply_shacl_rules()`` takes besides its named parameters: what rule execution still uses. ``rules`` / ``advanced`` /
-# ``debug`` / ``inplace`` are not among them (the rules always run, on an overlay, and nothing is validated or written back).
+# The keywords ``apply_shacl_rules()`` takes besides its named parameters: what rule execution still uses. ``advanced`` / ``debug`` /
+# ``inplace`` are not among them (nothing is validated or written back). ``rules`` is accepted and ignored: the call is what runs the
+# rules, so there is nothing for the setting to switch.
 RULES_OPTIONS = frozenset(
     {
+        "rules",
         "entailment",
         "subclass_of_in_shapes_graph",
         "meta_shacl",
@@ -567,7 +569,7 @@ def evaluate(
     entailment: Any,
     focus_nodes: Any,
     properties: Any,
-    rules: bool,
+    rules: bool | None,
     validate: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -599,6 +601,7 @@ def extract_subgraph(
     include_targets: bool,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
+    rules: bool | None = None,
 ) -> Any:
     """``extract_subgraph()`` on the engine (an ``StarGraph``)."""
     from starlayer.shacl.engine.subgraph import extract_subgraph as engine_extract
@@ -612,6 +615,7 @@ def extract_subgraph(
         include_targets=include_targets,
         imports_loader=imports_loader,
         follow_imports=follow_imports,
+        rules=rules,
     )
 
 
@@ -627,6 +631,7 @@ def target_nodes(
     shacl_graph: Any,
     shape: Any,
     entailment: Any,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -635,7 +640,7 @@ def target_nodes(
     from starlayer.shacl.engine import api
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
-    return TargetNodes(prefixes=_prefixes_of(data_graph), items=api.target_nodes(data, shapes, shape, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
+    return TargetNodes(prefixes=_prefixes_of(data_graph), items=api.target_nodes(data, shapes, shape, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
 
 
 def target_shapes(
@@ -644,6 +649,7 @@ def target_shapes(
     shacl_graph: Any,
     node: Any,
     entailment: Any,
+    rules: bool | None = None,
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -652,7 +658,7 @@ def target_shapes(
     from starlayer.shacl.engine import api
 
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
-    return TargetShapes(prefixes=_prefixes_of(data_graph), items=api.target_shapes(data, shapes, node, entailment=entailment, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
+    return TargetShapes(prefixes=_prefixes_of(data_graph), items=api.target_shapes(data, shapes, node, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports))
 
 
 def candidate_values(

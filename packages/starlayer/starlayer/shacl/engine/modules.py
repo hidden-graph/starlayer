@@ -86,12 +86,12 @@ def extract_module(shapes: Any, module: Any) -> Any | None:
 
 def resolve_shapes_resource(shapes: Any, resource: Any) -> tuple[Any, Any]:
     """``(the module as a graph, its IRI)``. A resource that is not a module of ``shapes`` is a ``ValueError``: it would otherwise validate
-    against everything while looking like a selection. The IRI names the shapes graph unless ``shapes_graph_iri`` is given."""
+    against everything while looking like a selection. The IRI names the shapes graph in the report, ahead of any ``shapes_graph_iri``."""
     if shapes is None:
         raise ValueError("shapes_graph_resource= needs a shapes graph to check against")
     shapes = engine_view(shapes, "shapes graph")
     iri = URIRef(resource) if type(resource) is str else to_engine(resource)
     extracted = extract_module(shapes, iri)
     if extracted is None:
-        raise ValueError(f"{resource!r} is not typed `a sh:ShapesGraph` in the shapes graph (shapes_graph_resource=). To name the shapes graph in the report, pass shapes_graph_iri=.")
+        raise ValueError(f"{resource!r} is not typed `a sh:ShapesGraph` in the shapes graph (shapes_graph_resource=). To only name the shapes graph in the report, pass shapes_graph_iri= without shapes_graph_resource=.")
     return extracted, iri

@@ -228,7 +228,7 @@ def _as_ox_graph(value: Any) -> Any:
     dataset, ``None`` as an empty graph. An rdflib graph is a ``TypeError``."""
     if value is None:
         return StarGraph()
-    if isinstance(value, (StarGraph, StarDataset)):
+    if isinstance(value, (StarGraph, StarDataset)) or getattr(value, "engine_terms", False):  # (an engine view: what ``rules_step`` returns)
         return value
     if isinstance(value, ox.Store):
         return StarDataset(store=value)
@@ -992,6 +992,7 @@ def select_widgets(
     per: Literal["node", "shape"] = "node",
     implemented: Any = EVERY_WIDGET,
     entailment: Any = None,
+    rules: bool | None = None,
     imports_loader: StarLoader | None = None,
     follow_imports: bool = True,
 ) -> WidgetSelection:
@@ -1018,7 +1019,7 @@ def select_widgets(
     "focus node" for a data condition: for ``ex:alice ex:name "Alice"`` the literal ``"Alice"``, not ``ex:alice``. ``result[path].multi``
     is True when the focus node has more than one value for the property, False for one or none, and None without a ``focus_node``.
     A field's values are found as validation sees them (the path values, plus ``sh:values`` outputs, plus ``sh:defaultValue`` outputs when there are none). The
-    data graph is entailed first when a ``focus_node`` or ``value_node`` is given and ``entailment`` names a regime (the shapes graph's own ``sh:entailment`` applies too), so inferred values are values; otherwise it is read as given.
+    data graph is entailed first when a ``focus_node`` or ``value_node`` is given and ``entailment`` names a regime (the shapes graph's own ``sh:entailment`` applies too, and ``rules`` is the setting of ``validate()``), so inferred values are values; otherwise it is read as given.
     ``value_node`` (with a ``path`` or ``property_shape`` and a ``data_graph``, and no ``focus_node``) asks about one value that need not be in the
     data, for example one being typed; the answer is definite for that value: ``value_dependence`` is ``"differs"`` and ``value_widgets`` has it when its
     widget is not ``default_widget``, ``"same"`` when it is, ``"none"`` when no data condition applies. ``focus_node`` or ``value_node`` without a ``data_graph`` raises
@@ -1094,9 +1095,11 @@ def select_widgets(
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
     if data_graph is not None and (focus_node is not None or value_node is not None):
-        from starlayer.shacl.engine.entailment import resolve_data_view
+        from starlayer.shacl.engine.entailment import resolve_data_view, rules_step
 
         data_graph = resolve_data_view(_as_ox_graph(data_graph), shapes, entailment=settings)
+        ruled = rules_step(data_graph, shapes, rules)
+        data_graph = data_graph if ruled is None else ruled.view
     data_view = _as_ox_graph(data_graph) if data_graph is not None else None  # (its prefixes name the paths the shapes graph has none for)
     properties = _fields_scope(shapes, b.shape, property_shape, path, data_view)
     batch = _ConformanceBatch(properties, base_graph=shapes, shapes_graph=scoring)

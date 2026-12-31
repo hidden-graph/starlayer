@@ -23,6 +23,9 @@ one entry, ``OWL-Direct`` too: the entailments of every regime in the set, the o
 
 from __future__ import annotations
 
+import threading
+import weakref
+from collections import OrderedDict
 from collections.abc import Iterable
 from typing import Any
 
@@ -132,6 +135,69 @@ def entailed_view(data_graph: Any, entailment: Any = None) -> Any:
     return settings.view(data_graph, _report_inconsistent=report)
 
 
+# --- the rules step -------------------------------------------------------------------------------------------------------------
+#
+# ``sh:entailment`` names regimes AND rules; the regimes close the data (``resolve_data_view``) and the rules then add what they infer.
+# Every method that reads the data as ``validate()`` does takes this one step, so the ``rules`` setting means the same in each.
+
+_RULES_KEPT = 8  # results kept per data view's store
+_rules_lock = threading.RLock()
+_rules_holders: weakref.WeakSet = weakref.WeakSet()  # the store versions that hold results, for ``clear_rules_cache``
+
+
+def rules_step(data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_in_shapes_graph: bool = False) -> Any:
+    """The ``RuleResult`` of the rules of ``shapes`` over ``data_view`` (its ``view`` is the data view plus what the rules inferred), or ``None``
+    when they do not run: ``rules=False`` never runs them, ``None`` runs them only when the shapes graph declares ``sh:entailment``
+    (``rules.entailment_selection``), ``True`` always. ``data_view`` is what ``resolve_data_view`` returned: the rules read the entailed data.
+
+    The result is kept with the store of ``data_view`` and returned again while neither it nor the shapes graph's store has been written to
+    through this package (the stamp ``StarEntailment.view`` uses), for the same rule sets and ``subclass_of_in_shapes_graph``, so a second call
+    on unchanged data does not run the rules again. A view that has no store is not kept. A failed run raises and is not kept."""
+    if rules is False:
+        return None
+    from starlayer.shacl.engine import rules as engine_rules
+
+    active, sets = engine_rules.entailment_selection(shapes) if rules is None else (True, None)
+    if not active:
+        return None
+    sets = tuple(sets or ())
+    data_store, shapes_store = getattr(data_view, "store", None), getattr(shapes, "store", None)
+    if data_store is None or shapes_store is None:
+        return engine_rules.apply_rules(data_view, shapes, rule_sets=sets or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    from starlayer.graph.execution import union
+
+    data_version, shapes_version = union.version_of(data_store), union.version_of(shapes_store)
+    key = (
+        getattr(data_view, "default_union", None), getattr(data_view, "identifier", None),
+        getattr(shapes, "default_union", None), getattr(shapes, "identifier", None), id(shapes_version), sets, subclass_of_in_shapes_graph,
+    )
+    stamps = (data_version.stamp(), shapes_version.stamp())  # taken before the rules run: a write that lands during them leaves the result stale
+    with _rules_lock:
+        entries = data_version.rules
+        hit = entries.get(key) if entries is not None else None
+        if hit is not None and hit[0] == stamps and hit[1]() is shapes_version:
+            entries.move_to_end(key)
+            return hit[2]
+    result = engine_rules.apply_rules(data_view, shapes, rule_sets=list(sets) or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    with _rules_lock:
+        if data_version.rules is None:
+            data_version.rules = OrderedDict()
+            _rules_holders.add(data_version)
+        data_version.rules[key] = (stamps, weakref.ref(shapes_version), result)
+        data_version.rules.move_to_end(key)
+        while len(data_version.rules) > _RULES_KEPT:
+            data_version.rules.popitem(last=False)
+    return result
+
+
+def clear_rules_cache() -> None:
+    """Drop every kept result of ``rules_step`` (they are made again by the next call)."""
+    with _rules_lock:
+        for version in list(_rules_holders):
+            version.rules = None
+        _rules_holders.clear()
+
+
 def declared_regimes(shapes: Any) -> frozenset:
     """The entailment regime IRIs named by ``sh:entailment`` in ``shapes`` (rules entailment and rule sets excluded). An IRI
     that is neither a regime nor ``sh:RulesEntailment`` nor a ``sh:RuleSet`` raises ``ExecutionError`` of kind ``"unsupported"``
@@ -159,4 +225,6 @@ def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: 
     return entailed_view(data_graph, run_settings(entailment, shapes))
 
 
-__all__ = ["declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "run_settings"]
+__all__ = [
+    "clear_rules_cache", "declared_regimes", "entailed_view", "normalise_regimes", "ontology_graph", "resolve_data_view", "resolve_run_imports", "rules_step", "run_settings",
+]

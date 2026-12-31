@@ -307,7 +307,7 @@ class TestValidateShapesGraph:
       identity - there's only one fact here, so there's no second,
       separately-overridable value for it.
     - Otherwise (decided 2026-12-30): a ValueError. The IRI that only names
-      the shapes graph is shapes_graph_iri=, which wins over a module's IRI.
+      the shapes graph is shapes_graph_iri=, used only when no module is given.
     - With no bound shacl_graph at all: raises - there's no evidence
       either way about what shapes_graph should mean, and silently
       falling back to "just a tag" would let the report claim
@@ -351,7 +351,7 @@ class TestValidateShapesGraph:
         with pytest.raises(ValueError, match="NotRegistered"):
             validate_each(dataset=dataset_of([_company()]), shacl_graph=_two_module_graph(), shapes_graph_resource=EX.NotRegistered)
 
-    def test_the_module_iri_names_the_shapes_graph_unless_shapes_graph_iri_is_given(self) -> None:
+    def test_the_module_iri_names_the_shapes_graph_ahead_of_shapes_graph_iri(self) -> None:
         acme = StarGraph()
         acme.parse(data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle")
         module = StarShacl(source=_two_module_graph(), meta_shacl=False, shapes_graph_resource=EX.ModuleB).validate(data_graph=acme)
@@ -359,7 +359,9 @@ class TestValidateShapesGraph:
         both = StarShacl(
             source=_two_module_graph(), meta_shacl=False, shapes_graph_resource=EX.ModuleB, shapes_graph_iri="http://example.org/named"
         ).validate(data_graph=acme)
-        assert both.shapes_graph_iri.value == "http://example.org/named"  # the explicit name wins over the module's IRI
+        assert both.shapes_graph_iri == EX.ModuleB  # the module's IRI wins over shapes_graph_iri
+        tag = StarShacl(source=_two_module_graph(), meta_shacl=False, shapes_graph_iri="http://example.org/named").validate(data_graph=acme)
+        assert tag.shapes_graph_iri.value == "http://example.org/named"
         plain = StarShacl(source=_two_module_graph(), meta_shacl=False).validate(data_graph=acme)
         assert plain.shapes_graph_iri != EX.ModuleB
 
