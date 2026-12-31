@@ -497,7 +497,7 @@ def apply_shacl_rules(
 
 def rules_with_all_sources(*, data_graph: Any, shacl_graph: Any, options: dict[str, Any]) -> Any:
     """The engine's ``RuleResult`` of the rules of ``shacl_graph`` over ``data_graph``, its ``source_rules`` holding EVERY rule whose output
-    contains each inferred triple (``apply_shacl_rules()`` records only the rule that added it). Internal: ``shape_types.explain_types``."""
+    contains each inferred triple (``apply_shacl_rules()`` records only the rule that added it). Internal: ``shape_types.infer_shacl_types``."""
     result, _data = _run_rules(
         data_graph=data_graph, shacl_graph=shacl_graph, include_source_rule_provenance=False, all_source_rules=True, rule_set=None, options=options
     )

@@ -49,9 +49,8 @@ from starlayer.shacl.results import ValidationReport
 from starlayer.shacl.save import SaveResult
 from starlayer.shacl.search import SearchResult, SearchValue
 from starlayer.shacl.shape_types import (
+    InferredTypes,
     TypeReason,
-    TypesExplanation,
-    explain_types,
     infer_shacl_types,
 )
 from starlayer.shacl.shapes_graphs import (
@@ -106,7 +105,7 @@ def __getattr__(name: str):
 # Everything an application needs is importable from here: apps do not reach into submodules (a need to is a missing
 # public component). Processing modes: validate / validate_each / apply_shacl_rules / evaluate / extract_subgraph, with the
 # result classes (ValidationReport), StarShacl and target_nodes. Shapes graphs: close_shape, extract_shapes_graph. Shapes graph
-# introspection: infer_shacl_types, explain_types, shapes_graph_members, path_values, is_inverse.
+# introspection: infer_shacl_types, shapes_graph_members, path_values, is_inverse.
 # Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
@@ -177,8 +176,7 @@ __all__ = [
     "node_expression_functions",
     "node_expression_operators",
     "infer_shacl_types",
-    "explain_types",
-    "TypesExplanation",
+    "InferredTypes",
     "TypeReason",
     "shapes_graph_members",
     "referenced_shapes",

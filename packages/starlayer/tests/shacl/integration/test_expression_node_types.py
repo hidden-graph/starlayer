@@ -28,7 +28,7 @@ def _graph(ttl: str) -> StarGraph:
 
 
 def _typed(graph, cls) -> set:
-    return {s for s, _, o in infer_shacl_types(shacl_graph=graph) if o == cls}
+    return {s for s, _, o in infer_shacl_types(shacl_graph=graph).graph if o == cls}
 
 
 EXAMPLE = """
@@ -59,7 +59,7 @@ def test_every_node_under_sh_values_has_a_shape_that_targets_it_once_typed() -> 
     typed = StarGraph()
     for triple in graph:
         typed.add(triple)
-    for triple in infer_shacl_types(shacl_graph=graph):
+    for triple in infer_shacl_types(shacl_graph=graph).graph:
         typed.add(triple)
     schema = StarShacl(source=starontology.get_ontology_graph("shacl_shacl"))
     covered = set()

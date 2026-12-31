@@ -125,7 +125,6 @@ def _calls_with(name):
         "meta_validate": lambda: sh.meta_validate(**{name: shapes}),
         "meta_scope": lambda: sh.meta_scope(**{name: shapes}),
         "infer_shacl_types": lambda: sh.infer_shacl_types(**{name: shapes}),
-        "explain_types": lambda: sh.explain_types(**{name: shapes}),
         "close_shape": lambda: sh.close_shape(ox.NamedNode("http://e/S"), **{name: shapes}),
         "extract_shapes_graph": lambda: sh.extract_shapes_graph(ox.NamedNode("http://e/M"), **{name: shapes}),
         "shapes_graph_members": lambda: sh.shapes_graph_members(ox.NamedNode("http://e/M"), **{name: shapes}),
@@ -161,7 +160,6 @@ def test_the_functions_that_took_the_shapes_graph_by_position_refuse_it():
         (lambda: sh.meta_validate(shapes), "meta_validate"),
         (lambda: sh.meta_scope(shapes), "meta_scope"),
         (lambda: sh.infer_shacl_types(shapes), "infer_shacl_types"),
-        (lambda: sh.explain_types(shapes), "explain_types"),
         (lambda: sh.value_form(shapes, ps), "value_form"),
     ]:
         with pytest.raises(TypeError, match=name):

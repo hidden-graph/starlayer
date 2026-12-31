@@ -93,7 +93,7 @@ def test_a_node_that_holds_prefix_declarations_is_inferred_to_be_a_prefix_set():
     from tests.support.terms import RDF
 
     shapes = Graph().parse(data=PRE + 'ex:Prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/" ] .', format="turtle")
-    inferred = infer_shacl_types(shacl_graph=shapes)
+    inferred = infer_shacl_types(shacl_graph=shapes).graph
     assert (NamedNode("http://example.org/Prefixes"), RDF.type, NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#PrefixSet")) in inferred
     assert (NamedNode("http://example.org/Prefixes"), RDF.type, NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#PrefixSet")) not in shapes, "inferred, not written"
 
