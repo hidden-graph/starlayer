@@ -123,8 +123,8 @@ nl:05.02-22edd3bd a slkg:NotebookExample ;
 nl:05.08-442768db a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.08-shacl-inference-rules.ipynb" ;
     slkg:cellId "442768db" ;
-    slkg:cellHash "7959c4e3f6f286af" ;
-    slkg:reviewedOn "2026-12-26"^^xsd:date ;
+    slkg:cellHash "cae32b8c571d1c08" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Runs sh:rule rules with apply_shacl_rules() and materializes the inferred triples." ;
     slkg:demonstratesIdentifier
         "starlayer.shacl.validator.StarShacl.apply_shacl_rules" .
