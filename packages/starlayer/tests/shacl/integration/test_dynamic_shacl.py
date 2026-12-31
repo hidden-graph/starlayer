@@ -115,7 +115,7 @@ def test_a_shape_with_no_expression_keeps_plain_parameters():
     from starlayer.shacl.engine.executor import constraints_of
     from starlayer.shacl.engine.plan import Plan
 
-    plan = Plan(shapes_graph=engine_view(shape("sh:minCount 1 ; sh:pattern \"a\" ; sh:minInclusive 1"), "shapes graph")).compile()
+    plan = Plan(shacl_graph=engine_view(shape("sh:minCount 1 ; sh:pattern \"a\" ; sh:minInclusive 1"), "shapes graph")).compile()
     kinds = {type(present) for _s, present, *_ in constraints_of(plan, _property_shape(plan))}
     assert Dynamic not in kinds and kinds <= {dict}
 
@@ -124,7 +124,7 @@ def test_a_shape_with_one_pays_for_that_parameter_only():
     from starlayer.shacl.engine.executor import constraints_of
     from starlayer.shacl.engine.plan import Plan
 
-    plan = Plan(shapes_graph=engine_view(shape(f"sh:minCount 1 ; sh:minInclusive {COMPUTED}"), "shapes graph")).compile()
+    plan = Plan(shacl_graph=engine_view(shape(f"sh:minCount 1 ; sh:minInclusive {COMPUTED}"), "shapes graph")).compile()
     found = {s.iri.value.rsplit("#", 1)[-1]: type(p) for s, p, *_ in constraints_of(plan, _property_shape(plan))}
     assert found["MinInclusiveConstraintComponent"] is Dynamic and found["MinCountConstraintComponent"] is dict
 
@@ -289,7 +289,7 @@ def _form(shapes_ttl: str, data_ttl: str, node: str | None):
     from starlayer.graph.rdflib_bridge import foreign_to_engine
     from starlayer.shacl import build_form
 
-    form = build_form(node_shape=foreign_to_engine(URIRef("http://example.org/PS")), shapes_graph=graph(shapes_ttl), data_graph=graph(data_ttl))
+    form = build_form(node_shape=foreign_to_engine(URIRef("http://example.org/PS")), shacl_graph=graph(shapes_ttl), data_graph=graph(data_ttl))
     if node is not None:
         form = form.load_data(foreign_to_engine(URIRef(node)))
     return form

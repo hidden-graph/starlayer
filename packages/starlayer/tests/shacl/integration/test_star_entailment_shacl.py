@@ -277,7 +277,7 @@ def _form_values(ent):
     from starlayer.shacl import build_form
 
     shapes = g2("ex:S a sh:NodeShape ; sh:property ex:F . ex:F sh:path ex:feature ; sh:values [ shnex:pathValues ( rdf:type ex:hasFeature ) ] .")
-    form = build_form(node_shape=ox.NamedNode(EX + "S"), shapes_graph=shapes, data_graph=cat(), entailment=ent)
+    form = build_form(node_shape=ox.NamedNode(EX + "S"), shacl_graph=shapes, data_graph=cat(), entailment=ent)
     form.load_data(ox.NamedNode(EX + "myCat"))
     return [v.term for v in form.data.field(ox.NamedNode(EX + "feature")).values]
 

@@ -96,7 +96,7 @@ def sensitive_constraints(plan: Any) -> list[str]:
             if _is_affected_literal(v):
                 found.add("hasValue")
         for head in params.get(SH["in"], ()):
-            if any(_is_affected_literal(v) for v in _list_members(plan.shapes_graph, head)):
+            if any(_is_affected_literal(v) for v in _list_members(plan.shacl_graph, head)):
                 found.add("in")
         for dt in params.get(SH.datatype, ()):
             if isinstance(dt, ox.NamedNode) and dt.value in AFFECTED_DATATYPES:

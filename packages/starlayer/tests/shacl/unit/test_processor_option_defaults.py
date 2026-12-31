@@ -243,7 +243,7 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
         with pytest.raises(TypeError):
             call()
     changed = p.copy(max_iterations=7, allow_warnings=True)
-    assert (changed.max_iterations, changed.allow_warnings, p.max_iterations, p.allow_warnings) == (7, True, 3, None)
+    assert (changed.max_iterations, changed.allow_warnings, p.max_iterations, p.allow_warnings) == (7, True, 3, False)
     with pytest.raises(TypeError, match="no setting"):
         p.copy(nonsense=1)
     for name, value in (("max_candidates", -1), ("allow_warnings", "yes"), ("max_iterations", "3")):
@@ -260,3 +260,38 @@ def test_every_option_shows_in_to_dict_and_repr() -> None:
     shown = p.to_dict()
     assert set(_OPTION_DEFAULTS) <= set(shown) and shown["allow_warnings"] is True
     assert "allow_warnings" in repr(p) and "per" not in shown
+
+
+# ---- the defaults read back as the real defaults -------------------------------------------------------------------------------------------
+
+
+def test_the_defaults_read_back_as_the_effective_values():
+    from starlayer.shacl.engine.rules import DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES
+
+    p = StarShacl(StarGraph())
+    assert (p.allow_warnings, p.allow_infos, p.rules, p.max_iterations, p.max_triples) == (False, False, None, DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES)
+    assert (DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES) == (1000, 5_000_000)
+    shown = p.to_dict()
+    assert (shown["allow_warnings"], shown["allow_infos"], shown["rules"], shown["max_iterations"], shown["max_triples"]) == (False, False, None, 1000, 5_000_000)
+
+
+def test_the_effective_defaults_round_trip_and_copy():
+    s = StarGraph()
+    p = StarShacl(s)
+    again = StarShacl.from_dict(p.to_dict(), source=s)
+    assert again == p and again.to_dict() == p.to_dict()
+    assert p.copy() == p and p.copy(max_iterations=7).max_iterations == 7
+    assert p == StarShacl(s, allow_warnings=False, max_iterations=1000, max_triples=5_000_000)
+    assert p == StarShacl(s, allow_warnings=None, allow_infos=None, max_iterations=None)  # None reads as the default for these
+
+
+def test_no_cap_is_still_representable():
+    s = StarGraph()
+    p = StarShacl(s, max_triples=None)
+    assert p.max_triples is None and p.to_dict()["max_triples"] == "no cap"
+    again = StarShacl.from_dict(p.to_dict(), source=s)
+    assert again.max_triples is None and again == p and p != StarShacl(s)
+    assert p.copy().max_triples is None and p.copy(max_triples=5).max_triples == 5
+    q = StarShacl(s)
+    q.max_triples = None
+    assert q.max_triples is None

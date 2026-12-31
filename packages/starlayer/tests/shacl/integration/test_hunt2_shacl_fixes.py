@@ -80,13 +80,13 @@ def test_rule_set_accepts_an_iterable_of_rule_sets():
         "ex:R2 a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:q2 ; sh:object 2 . "
         "ex:S sh:rule ex:R1, ex:R2 ."
     )
-    shapes_graph = _graph(shapes)
+    shacl_graph = _graph(shapes)
     for rule_set, predicates in [
         (EX("RS1"), {EX("q1")}),
         ([EX("RS1"), EX("RS2")], {EX("q1"), EX("q2")}),
         ((EX("RS2"),), {EX("q2")}),
     ]:
-        result = shacl.apply_shacl_rules(data_graph=_graph("ex:a ex:z 0 ."), shacl_graph=shapes_graph, rule_set=rule_set, meta_shacl=False)
+        result = shacl.apply_shacl_rules(data_graph=_graph("ex:a ex:z 0 ."), shacl_graph=shacl_graph, rule_set=rule_set, meta_shacl=False)
         assert {p for _s, p, _o in result} == predicates
 
 
@@ -164,6 +164,6 @@ def test_inverse_of_a_composite_path_matches_sparql(sparql_path, shacl_path, foc
         format="turtle",
     )
     root = next(shapes.objects(NamedNode("http://e/S"), NamedNode("http://www.w3.org/ns/shacl#path")))
-    got = {str(v) for v in path_values(NamedNode("http://e/" + focus), root, data_graph=data, shapes_graph=shapes)}
+    got = {str(v) for v in path_values(NamedNode("http://e/" + focus), root, data_graph=data, shacl_graph=shapes)}
     expected = {str(r[0]) for r in oracle.query(f"PREFIX : <http://e/> SELECT ?v {{ :{focus} {sparql_path} ?v }}")}
     assert got == expected

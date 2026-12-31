@@ -17,7 +17,7 @@ P = (
 def _check(shapes_ttl: str) -> None:
     shapes = Graph()
     shapes.parse(data=P + shapes_ttl, format="turtle")
-    meta_validate(shapes)
+    meta_validate(shacl_graph=shapes)
 
 
 def _prop(body: str) -> str:

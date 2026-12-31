@@ -233,10 +233,10 @@ class Words:
         """``fallback=False``: a term of one graph uses only that graph's prefixes (the report graph's own messages). ``full``: every IRI is
         written whole as ``<iri>`` (a result message is stored data and carries no prefix map; ``ValidationResults.to_table()`` abbreviates)."""
         self.data_graph = data if isinstance(data, _View) else _View(data, shapes if fallback else None)
-        self.shapes_graph = shapes if isinstance(shapes, _View) else _View(shapes, data if fallback else None)
+        self.shacl_graph = shapes if isinstance(shapes, _View) else _View(shapes, data if fallback else None)
         if full:
             self.data_graph = _View(self.data_graph.primary, self.data_graph.fallback, True)
-            self.shapes_graph = _View(self.shapes_graph.primary, self.shapes_graph.fallback, True)
+            self.shacl_graph = _View(self.shacl_graph.primary, self.shacl_graph.fallback, True)
 
     def data(self, node: Any) -> str:
         """A data term (a value, a focus node, a member of a list)."""
@@ -252,7 +252,7 @@ class Words:
     def expectation(self, component: str, term: Any) -> str:
         """What one parameter value of sh:class, sh:datatype or sh:nodeKind asks of a value, as the tail of ``Value x should ...``;
         a list is a union (``one of``)."""
-        shapes = self.shapes_graph
+        shapes = self.shacl_graph
         computed = type(term) is computed_list_type()
         is_list = computed or (isinstance(term, ox.BlankNode) and (term, RDF.first, None) in shapes.primary)
         members = list(term) if computed else _list_items(shapes, term) if is_list else [term]
@@ -269,21 +269,21 @@ class Words:
 
     def shape(self, node: Any) -> str:
         """A shapes-graph term (a shape, a class, a parameter value)."""
-        return stringify_node(self.shapes_graph, node) if isinstance(node, ox.BlankNode) else plain_term(self.shapes_graph, node)
+        return stringify_node(self.shacl_graph, node) if isinstance(node, ox.BlankNode) else plain_term(self.shacl_graph, node)
 
     def path(self, node: Any) -> str:
         """A property path as SPARQL writes it (``ex:p``, ``^ex:p``, ``ex:p/ex:q``, ``ex:p|ex:q``, ``ex:p*``)."""
         from starlayer.shacl.engine.paths import parse_path
 
         try:
-            return self._path(parse_path(self.shapes_graph.primary, node))
+            return self._path(parse_path(self.shacl_graph.primary, node))
         except Exception:  # noqa: BLE001  (a rendering is never worth failing for)
             return self.shape(node)
 
     def _path(self, p: Path, outer: str = "") -> str:
         from starlayer.shacl.engine.paths import path_text
 
-        return path_text(p, lambda iri: plain_term(self.shapes_graph, iri), outer)
+        return path_text(p, lambda iri: plain_term(self.shacl_graph, iri), outer)
 
     def on(self, path: Any) -> str:
         """`` for ex:p`` for a path term, ``""`` for none."""
@@ -302,7 +302,7 @@ def generic_message(r: Result, shapes: Any, data: Any) -> str | None:
     expected value or limit; ``None`` where the component's own message is kept. Conventions: ``shacl/CLAUDE.md``."""
     name = _component_name(r.component)
     words = Words(data, shapes, fallback=isinstance(data, _View), full=True)
-    shapes, data = words.shapes_graph, words.data_graph
+    shapes, data = words.shacl_graph, words.data_graph
     sn, dn = words.shape, words.data
     path = r.path.node if r.path is not None and r.path.node is not None else None
     on_path = words.on(path)

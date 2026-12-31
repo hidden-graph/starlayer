@@ -195,7 +195,7 @@ def test_diff_reports_counts_a_repeated_result_once():
 def test_report_results_of_a_meta_shacl_error_and_of_meta_validate_with_two_datatypes():
     shapes = graph('ex:S sh:select "not sparql" . ex:T sh:path ex:p ; sh:datatype xsd:integer, xsd:string .')
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     results = report_results(raised.value.report_graph)
     assert results and (to_engine(EX.S), to_engine(SH.select)) in [(r.focus, r.path) for r in results]
     assert any(r.focus == to_engine(EX.T) for r in results)
@@ -287,11 +287,11 @@ def test_a_report_says_which_severities_count_against_conformance_and_allow_opti
         "ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:n ; sh:minCount 1 ; sh:severity sh:Info ] ;"
         " sh:property [ sh:path ex:m ; sh:minCount 1 ; sh:severity sh:Warning ] ."
     )
-    shapes_graph = graph(shapes)
+    shacl_graph = graph(shapes)
     data = graph("ex:a a ex:C .")
-    assert validate(data_graph=data, shacl_graph=shapes_graph).to_dict()["conformance_disallows"] == ["Violation", "Warning", "Info"]
-    assert validate(data_graph=data, shacl_graph=shapes_graph, allow_infos=True).to_dict()["conformance_disallows"] == ["Violation", "Warning"]
-    assert validate(data_graph=data, shacl_graph=shapes_graph, allow_warnings=True).to_dict()["conformance_disallows"] == ["Violation"]
+    assert validate(data_graph=data, shacl_graph=shacl_graph).to_dict()["conformance_disallows"] == ["Violation", "Warning", "Info"]
+    assert validate(data_graph=data, shacl_graph=shacl_graph, allow_infos=True).to_dict()["conformance_disallows"] == ["Violation", "Warning"]
+    assert validate(data_graph=data, shacl_graph=shacl_graph, allow_warnings=True).to_dict()["conformance_disallows"] == ["Violation"]
 
 
 def test_prefixes_and_typed_are_options_of_a_result_and_a_report():

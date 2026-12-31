@@ -20,7 +20,7 @@ def _problems(ttl: str) -> str:
     graph = Graph()
     graph.parse(data=PREFIXES + ttl, format="turtle")
     try:
-        report = meta_validate(graph)
+        report = meta_validate(shacl_graph=graph)
     except ShapeError as error:
         return str(error)
     assert report.conforms, "expected the shapes to be refused"

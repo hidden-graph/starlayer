@@ -305,7 +305,7 @@ class TestCustomFunctionMetaShaclWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -328,7 +328,7 @@ class TestCustomFunctionMetaShaclWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -351,7 +351,7 @@ class TestCustomFunctionMetaShaclWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
 
 class TestCustomFunctionAmbiguity:

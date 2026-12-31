@@ -87,7 +87,7 @@ class Shape:
 class Plan:
     """A shapes graph plus its lazily built ``Shape`` objects and constraint components."""
 
-    shapes_graph: Any
+    shacl_graph: Any
     _cache: dict[Term, Shape] = field(default_factory=dict)
     _components: list | None = None
     _parameters_checked: bool = False  # ``check_declared_parameters`` has run
@@ -97,8 +97,8 @@ class Plan:
         """Normalise the shapes graph to an engine-term view and refuse one using unsupported constructs.
 
         The refused constructs are sh:target, sh:SPARQLTarget, sh:SPARQLTargetType and sh:SPARQLFunction."""
-        self.shapes_graph = engine_view(self.shapes_graph, "shapes graph")  # the seam: rdflib / StarLayer graphs get an engine-term view
-        reject_removed_constructs(self.shapes_graph)
+        self.shacl_graph = engine_view(self.shacl_graph, "shapes graph")  # the seam: rdflib / StarLayer graphs get an engine-term view
+        reject_removed_constructs(self.shacl_graph)
 
     def components(self) -> list:
         """Built-in components plus the SPARQL-based constraint components declared in the shapes graph (built once)."""
@@ -118,9 +118,9 @@ class Plan:
 
             extra = {p for spec in self.components() for p in spec.predicates}
             try:
-                self._cache[node] = build_shape(self.shapes_graph, node, extra)
+                self._cache[node] = build_shape(self.shacl_graph, node, extra)
             except ShapeError as error:
-                raise add_where(error, self.shapes_graph, node) from None
+                raise add_where(error, self.shacl_graph, node) from None
         return self._cache[node]
 
     def compile(self) -> Plan:
@@ -156,9 +156,9 @@ class Plan:
                     used.setdefault(node, set()).add(spec.iri)
                 if spec.check is not None and type(present) is not Dynamic:  # (a computed parameter is checked when it is computed)
                     try:
-                        queue.extend(spec.check(self.shapes_graph, shape, present) or ())
+                        queue.extend(spec.check(self.shacl_graph, shape, present) or ())
                     except ShapeError as error:
-                        raise add_where(error, self.shapes_graph, node) from None
+                        raise add_where(error, self.shacl_graph, node) from None
         self.check_declared_parameters(used)
         return self
 
@@ -210,7 +210,7 @@ class Plan:
         """The shape nodes the shapes graph declares, by shape type or by having a target, without duplicates."""
         from starlayer.shacl.engine.builder import declared_shape_nodes
 
-        return declared_shape_nodes(self.shapes_graph)
+        return declared_shape_nodes(self.shacl_graph)
 
 
 def is_shape_type(graph: Any, node: Term) -> bool:

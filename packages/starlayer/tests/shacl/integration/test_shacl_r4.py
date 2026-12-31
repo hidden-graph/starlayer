@@ -76,11 +76,11 @@ def test_extract_subgraph_of_a_deactivated_shape_is_empty():
 )
 def test_infer_types_is_idempotent_and_never_types_vocabulary_terms(ttl):
     graph = _graph(P + ttl)
-    first = infer_types(graph)
+    first = infer_types(shacl_graph=graph)
     assert len(first) > 0
     for triple in first:
         graph.add(tuple(t for t in triple))
-    assert len(infer_types(graph)) == 0
+    assert len(infer_types(shacl_graph=graph)) == 0
     assert not [s for s, _p, _o in first if text(s).startswith(str(SH))]
 
 

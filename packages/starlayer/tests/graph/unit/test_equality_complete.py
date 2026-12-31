@@ -52,7 +52,6 @@ def test_processors_on_the_same_shapes_graph_and_settings_are_equal():
     assert StarShacl(s) == StarShacl(s)
     assert StarShacl(s, abort_on_first=True, entailment="http://www.w3.org/ns/entailment/RDFS") == StarShacl(
         s, abort_on_first=True, entailment="http://www.w3.org/ns/entailment/RDFS")
-    assert StarShacl() == StarShacl()
 
 
 def test_each_setting_makes_processors_differ():

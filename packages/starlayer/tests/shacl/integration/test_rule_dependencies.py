@@ -34,7 +34,7 @@ def _graph():
 
 
 def test_the_conditions_in_a_list_the_prefix_sets_and_the_template_are_found():
-    found = rule_dependencies(_graph(), [EX.Person])
+    found = rule_dependencies([EX.Person], shacl_graph=_graph())
     assert {EX.OldEnough, EX.Registered, EX.RegShape} <= found  # the condition list, and the shape it refers to
     assert {EX.Prefixes, EX.MorePrefixes} <= found  # prefixes, and what they import
     assert {EX.AgeTemplate, EX.BaseTemplate} <= found  # the template of a rule, and the class it specialises
@@ -44,20 +44,20 @@ def test_the_conditions_in_a_list_the_prefix_sets_and_the_template_are_found():
 
 def test_it_is_a_superset_of_referenced_shapes():
     g = _graph()
-    assert referenced_shapes(g, [EX.Person]) <= rule_dependencies(g, [EX.Person])
+    assert referenced_shapes([EX.Person], shacl_graph=g) <= rule_dependencies([EX.Person], shacl_graph=g)
 
 
 def test_a_shape_without_rules_has_the_shapes_it_refers_to_only():
     g = _graph()
-    assert rule_dependencies(g, [EX.Registered]) == {EX.RegShape}
-    assert rule_dependencies(g, [EX.Unrelated]) == set()
+    assert rule_dependencies([EX.Registered], shacl_graph=g) == {EX.RegShape}
+    assert rule_dependencies([EX.Unrelated], shacl_graph=g) == set()
 
 
 def test_starting_points_are_not_part_of_the_result_and_a_cycle_ends():
     g = _graph()
     g.add((EX.RegShape, EX.also, EX.Registered))
     g.parse(data="@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:RegShape sh:node ex:Registered .", format="turtle")
-    found = rule_dependencies(g, [EX.Registered, EX.RegShape])
+    found = rule_dependencies([EX.Registered, EX.RegShape], shacl_graph=g)
     assert EX.Registered not in found and EX.RegShape not in found
 
 
@@ -78,5 +78,5 @@ def test_a_blank_node_rule_is_followed_like_a_named_one():
     g = StarGraph()
     g.parse(data=INLINE, format="turtle")
     wanted = {EX.G, EX.P, EX.Cond, EX.CondProp}
-    assert wanted <= rule_dependencies(g, [EX.S])
-    assert wanted | {EX.R} == rule_dependencies(g, [EX.S2])
+    assert wanted <= rule_dependencies([EX.S], shacl_graph=g)
+    assert wanted | {EX.R} == rule_dependencies([EX.S2], shacl_graph=g)

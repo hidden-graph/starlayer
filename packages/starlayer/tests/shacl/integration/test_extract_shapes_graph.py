@@ -168,10 +168,11 @@ def test_returns_none_for_an_unknown_iri() -> None:
     assert schema.extract_shapes_graph(EX.NotRegistered) is None
 
 
-def test_raises_without_a_bound_shacl_graph() -> None:
-    schema = StarShacl()
-    with pytest.raises(ValueError, match="extract_shapes_graph"):
-        schema.extract_shapes_graph(EX.ModuleA)
+def test_a_processor_cannot_be_made_without_a_shacl_graph() -> None:
+    with pytest.raises(TypeError, match="source"):
+        StarShacl()  # type: ignore[call-arg]
+    with pytest.raises(TypeError, match="source"):
+        StarShacl(None)
 
 
 def test_does_not_mutate_the_original_shacl_graph() -> None:
@@ -300,7 +301,7 @@ class TestValidateShapesGraph:
     dated entry for why keeping them independently settable was a real
     correctness gap, not just a naming one):
 
-    - If shapes_graph names a real `a sh:ShapesGraph` module within the
+    - If shacl_graph names a real `a sh:ShapesGraph` module within the
       bound shacl_graph: that module is what gets validated against
       (a convenience wrapping extract_shapes_graph() + validate()
       together), and its own IRI becomes the report's sh:usedShapesGraph
@@ -309,7 +310,7 @@ class TestValidateShapesGraph:
     - Otherwise (decided 2026-12-30): a ValueError. The IRI that only names
       the shapes graph is shapes_graph_iri=, used only when no module is given.
     - With no bound shacl_graph at all: raises - there's no evidence
-      either way about what shapes_graph should mean, and silently
+      either way about what shacl_graph should mean, and silently
       falling back to "just a tag" would let the report claim
       sh:usedShapesGraph for a run that validated against nothing at all
       (pyshacl trivially "conforms" against a None shapes graph)."""
@@ -371,12 +372,8 @@ class TestValidateShapesGraph:
         should mean - still raises, since pyshacl trivially "conforms"
         against a None shapes graph and a silent tag-only fallback here
         would let the report falsely claim a module was used."""
-        schema = StarShacl()
-        data = StarGraph()
         with pytest.raises(ValueError, match="shapes_graph_resource="):
-            schema.shapes_graph_resource = EX.ModuleB
-            schema.meta_shacl = False
-            schema.validate(data_graph=data)
+            validate(data_graph=StarGraph(), shacl_graph=None, shapes_graph_resource=EX.ModuleB, meta_shacl=False)
 
     def test_does_not_mutate_or_replace_the_bound_shacl_graph(self) -> None:
         original = _two_module_graph()

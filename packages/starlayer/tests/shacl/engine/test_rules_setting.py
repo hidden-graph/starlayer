@@ -82,9 +82,9 @@ def test_the_module_functions_take_the_same_setting(rules, declared, runs):
     assert (not validate(data_graph=g(BARE), shacl_graph=shapes, rules=rules).conforms) is runs
     got = evaluate_function(data_graph=data, shacl_graph=shapes, rules=rules, properties=[EX.tag])
     assert any(o.value == "r" for o in got.objects(EX.bob, EX.tag)) is runs
-    field = select_widgets(node_shape=EX.Infer, shapes_graph=shapes, role="editor", focus_node=EX.bob, data_graph=data, rules=rules)[str(EX.tag)]
+    field = select_widgets(node_shape=EX.Infer, shacl_graph=shapes, role="editor", focus_node=EX.bob, data_graph=data, rules=rules)[str(EX.tag)]
     assert bool(field.multi) is runs
-    form = build_form(node_shape=EX.Infer, shapes_graph=shapes, data_graph=data, rules=rules)
+    form = build_form(node_shape=EX.Infer, shacl_graph=shapes, data_graph=data, rules=rules)
     form.load_data(EX.bob)
     assert (("r", "inferred") in [(v.term.value, v.source) for v in form.data.field(EX.tag).values]) is runs
 

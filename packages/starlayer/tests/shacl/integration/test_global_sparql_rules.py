@@ -72,7 +72,7 @@ def test_global_rule_discovered_from_data_graph_itself_when_shacl_graph_is_none(
         format="turtle",
     )
 
-    result = StarShacl(meta_shacl=False).apply_shacl_rules(data_graph=data_with_embedded_rule)
+    result = StarShacl(data_with_embedded_rule, meta_shacl=False).apply_shacl_rules(data_graph=data_with_embedded_rule)
 
     assert (EX.Caren, EX.friend, EX.Bob) in result
     assert (EX.Debbie, EX.friend, EX.Caren) in result

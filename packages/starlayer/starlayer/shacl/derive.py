@@ -682,7 +682,7 @@ def _template_target(template: Any, shape: Any, include_subclasses: bool) -> _Ta
 
 def _copy_template_shape(template: Any, shape: Any, working: Any) -> None:
     """Copy into ``working`` the template shape ``shape`` and what it references."""
-    for node in [shape, *sorted(referenced_shapes(template, [shape]), key=_sort_key)]:
+    for node in [shape, *sorted(referenced_shapes([shape], shacl_graph=template), key=_sort_key)]:
         template.cbd(node, target_graph=working)
     _copy_declarations(template, working)
 

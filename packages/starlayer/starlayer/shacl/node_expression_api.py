@@ -23,13 +23,13 @@ def evaluate_expression(
     expression: Any,
     focus: Any = None,
     *,
-    shapes_graph: Any,
+    shacl_graph: Any,
     data_graph: Any,
     scope: Mapping[Any, Any] | None = None,
 ) -> list:
     """The nodes ``expression`` gives for ``focus`` over ``data_graph``, in order.
 
-    ``shapes_graph`` holds the expression and what it refers to (shapes, declared functions). ``scope`` binds variables
+    ``shacl_graph`` holds the expression and what it refers to (shapes, declared functions). ``scope`` binds variables
     (``shnex:var "name"``) by name to a term or a list of terms, and the arguments of a function call by position (``0``, ``1``,
     ...); ``focusNode`` is the focus node unless given. An expression that has an evaluation failure raises
     an ``ExecutionError`` of kind ``"expression"`` (SHACL 1.2 Node Expressions 3.2). A ``sh:targetNode`` expression is evaluated with the shape as the focus node
@@ -44,7 +44,7 @@ def evaluate_expression(
         to_engine,
     )
 
-    plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
+    plan = Plan(shacl_graph=engine_view(shacl_graph, "shapes graph"))
     ctx = Context(data=engine_view(data_graph, "data graph", data=True), plan=plan)
 
     def bound(value: Any) -> Any:

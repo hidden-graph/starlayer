@@ -57,7 +57,7 @@ def _is_rest_star(path: Any) -> bool:
 class _Reader:
     def __init__(self, plan: Plan) -> None:
         self.plan = plan
-        self.shapes = plan.shapes_graph
+        self.shapes = plan.shacl_graph
 
     def _lists(self, heads: Any) -> list[list]:
         found = (rdf_list(self.shapes, head) if not isinstance(head, Literal) else None for head in heads)
@@ -125,6 +125,6 @@ def value_form_in(plan: Plan, property_shape: Any) -> str:
     return SINGLE if form == _NONE else form
 
 
-def value_form(shapes_graph: Any, property_shape: Any) -> str:
+def value_form(shacl_graph: Any, property_shape: Any) -> str:
     """``"single"``, ``"list"`` or ``"single-or-list"`` for the field of ``property_shape`` (see the module docstring)."""
-    return value_form_in(Plan(shapes_graph=engine_view(shapes_graph, "shapes graph")), property_shape)
+    return value_form_in(Plan(shacl_graph=engine_view(shacl_graph, "shapes graph")), property_shape)

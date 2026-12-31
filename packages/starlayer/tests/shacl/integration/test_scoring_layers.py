@@ -26,7 +26,7 @@ def _graph(ttl: str) -> StarGraph:
 
 
 def _editors(scoring_graph=None) -> dict:
-    out = select_widgets(node_shape=EX.S, shapes_graph=_graph(SHAPES), scoring_graph=scoring_graph, role="editor")
+    out = select_widgets(node_shape=EX.S, shacl_graph=_graph(SHAPES), scoring_graph=scoring_graph, role="editor")
     return {f.path: f.default_widget for f in out.values()}
 
 
@@ -71,15 +71,15 @@ def test_a_layer_that_scores_above_the_w3c_wins() -> None:
 
 def test_a_pinned_widget_still_wins_over_the_scores() -> None:
     shapes = _graph(SHAPES + "ex:Age shui:editor shui:TextFieldEditor .")
-    out = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=StarGraph(), role="editor")
+    out = select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=StarGraph(), role="editor")
     assert out["<http://example.org/age>"].default_widget == SHUI.TextFieldEditor
 
 
 def test_the_scores_in_the_shapes_graph_are_a_layer_too() -> None:
     shapes = _graph(SHAPES + "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 40 .")
-    out = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=shapes, role="editor")
+    out = select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=shapes, role="editor")
     assert {f.default_widget for f in out.values()} == {SHUI.TextFieldEditor}
-    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Age, shapes_graph=shapes, scoring_graph=shapes, role="editor")
+    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Age, shacl_graph=shapes, scoring_graph=shapes, role="editor")
     assert trace.selected == SHUI.TextFieldEditor
 
 

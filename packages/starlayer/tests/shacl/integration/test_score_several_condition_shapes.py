@@ -35,7 +35,7 @@ def _g(ttl: str) -> StarGraph:
 
 
 def _pick(prop, **kw):
-    return select_widget(property_shape=prop, shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor", **kw)
+    return select_widget(property_shape=prop, shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor", **kw)
 
 
 def test_every_shapes_graph_shape_of_a_score_must_hold() -> None:
@@ -45,10 +45,10 @@ def test_every_shapes_graph_shape_of_a_score_must_hold() -> None:
 
 
 def test_explain_widgets_agrees_with_selection() -> None:
-    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Plain, shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor")
+    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Plain, shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor")
     assert trace.selected == SHUI.TextFieldEditor
     assert SHUI.IRIEditor not in [c.widget for c in trace.candidates]
-    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Iri, shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor")
+    trace = explain_widgets(node_shape=EX.S, property_shape=EX.Iri, shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES), role="editor")
     assert trace.selected == SHUI.IRIEditor
 
 
@@ -63,7 +63,7 @@ NUMBERS = PREFIXES + "ex:n ex:a 5 ; ex:b 50 ; ex:c 5.5 ."
 def test_every_data_graph_shape_of_a_score_must_hold() -> None:
     shapes = _g(PREFIXES + "ex:S a sh:NodeShape ; sh:property [ sh:path ex:a ], [ sh:path ex:b ], [ sh:path ex:c ] .")
     data = _g(NUMBERS)
-    out = select_widgets(node_shape=EX.S, focus_node=EX.n, data_graph=data, shapes_graph=shapes, scoring_graph=_g(DATA_SCORES), role="editor")
+    out = select_widgets(node_shape=EX.S, focus_node=EX.n, data_graph=data, shacl_graph=shapes, scoring_graph=_g(DATA_SCORES), role="editor")
     picked = {f.path: f.widget_for(v).widget for f, v in zip(out.values(), (ox.Literal("5", datatype=ox.NamedNode('http://www.w3.org/2001/XMLSchema#integer')), ox.Literal("50", datatype=ox.NamedNode('http://www.w3.org/2001/XMLSchema#integer')), ox.Literal("5.5", datatype=ox.NamedNode('http://www.w3.org/2001/XMLSchema#decimal'))))}
     assert picked["ex:a"] == SHUI.NumberFieldEditor  # integer and at most 10
     assert picked["ex:b"] == SHUI.TextFieldEditor  # integer but over 10

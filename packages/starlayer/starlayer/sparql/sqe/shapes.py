@@ -6,7 +6,7 @@ since ``sqe:Filter``/``sqe:Bind`` reference ``spexpr:ExpressionShape`` by name
 graph being validated against, not just its ontology class for RDFS reasoning.
 Nothing here imports or loads ``salg``.
 
-No public ``ontology_graph()``/``shapes_graph()`` of its own - same choice
+No public ``ontology_graph()``/``shacl_graph()`` of its own - same choice
 ``srl.py`` already made ("to avoid two paths to the same two graphs"; see
 that module's own comment) and the same reason Manchester doesn't have
 them either (`starontology.get_ontology_graph("sqe_owl")`/`"sqe_shacl"`
@@ -55,7 +55,7 @@ def _entailed_copy(data_graph: Any) -> Any:
 def _shapes_graph() -> Any:
     """The ``StarGraph`` combining ``sqe:``'s own shapes with the shared expression shapes (``spexpr:``; see
     ``..expr_validation``), built once: validation never changes its shapes graph. Nothing here comes from ``salg:``."""
-    from ..expr_validation import shapes_graph as spexpr_shapes_graph
+    from ..expr_validation import shacl_graph as spexpr_shapes_graph
 
     g = spexpr_shapes_graph()
     g.parse(data=SHAPES_TURTLE, format="turtle")

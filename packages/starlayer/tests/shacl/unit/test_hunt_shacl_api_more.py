@@ -95,7 +95,7 @@ def test_a_data_graph_used_as_its_own_shapes_graph_follows_the_processors_follow
     with pytest.raises(ExecutionError):
         validate(data_graph=data, follow_imports=True)  # followed by default, and no loader
     assert validate(data_graph=data, imports_loader=as_test_loader(lambda iri: g(_IMPORTED_SHAPE))).conforms is False
-    processor = StarShacl(follow_imports=False)
+    processor = StarShacl(data, follow_imports=False)  # the data graph is its own shapes graph
     assert processor.validate(data).conforms is True
     processor.follow_imports = True
     processor.imports_loader = as_test_loader(lambda iri: g(_IMPORTED_SHAPE))
@@ -295,5 +295,5 @@ def test_widget_only_a_matcher_mentions_still_gets_the_default_score():
     ui = "@prefix shui: <http://www.w3.org/ns/shacl-ui/> . "
     shapes = g(ui + "ex:N a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ; shui:editor ex:W .")
     scoring = g(ui + "ex:M a shui:WidgetAcceptMatcher ; shui:widget ex:W .")
-    result = select_widgets(node_shape=ox.NamedNode("http://e/N"), shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    result = select_widgets(node_shape=ox.NamedNode("http://e/N"), shacl_graph=shapes, scoring_graph=scoring, role="editor")
     assert result[ox.NamedNode("http://e/P")].default_widget == ox.NamedNode("http://e/W")

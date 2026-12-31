@@ -51,28 +51,28 @@ def graph_nodes(graph: Any) -> list[Any]:
     return sorted({s for t in types for s in graph.subjects(RDF.type, t)}, key=text)
 
 
-def module_nodes(graph: Any, shapes_graph: Any) -> set[Any]:
-    """``shapes_graph`` and every ``sh:Graph`` it imports (see ``graph_nodes``), transitively, among the nodes already in ``graph``.
+def module_nodes(graph: Any, shacl_graph: Any) -> set[Any]:
+    """``shacl_graph`` and every ``sh:Graph`` it imports (see ``graph_nodes``), transitively, among the nodes already in ``graph``.
 
     Raises ``ValueError`` when an ``owl:imports`` target is not typed as a ``sh:Graph`` in ``graph``: a shapes graph that
     imports another is asserting a dependency, so a missing one is an error, not something to skip. Fetch it first with
     ``resolve_imports()`` on a graph with its own ``imports_loader``."""
-    return _engine.module_nodes(engine_view(graph, "graph"), to_engine(shapes_graph))
+    return _engine.module_nodes(engine_view(graph, "graph"), to_engine(shacl_graph))
 
 
 @documented(see="05.12")
-def shapes_graph_members(graph: Any, shapes_graph: Any) -> frozenset[Any] | None:
-    """The elements that belong to ``shapes_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports`` (see the module
+def shapes_graph_members(shapes_graph_iri: Any, *, shacl_graph: Any) -> frozenset[Any] | None:
+    """The elements that belong to the ``sh:ShapesGraph`` ``shapes_graph_iri`` of ``shacl_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports`` (see the module
     docstring): every kind of element, not only shapes (a property group or a constraint component says ``rdfs:isDefinedBy`` too).
 
-    ``None`` when ``shapes_graph`` is not typed ``sh:Graph``, one of its roles or a declared subclass in ``graph``: not every graph
+    ``None`` when ``shapes_graph_iri`` is not typed ``sh:Graph``, one of its roles or a declared subclass in ``shacl_graph``: not every graph
     declares this optional metadata, and a mistyped IRI should not look like an empty module. The graph nodes themselves are not
-    members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a graph in ``graph`` (see ``module_nodes``)."""
-    return _engine.shapes_graph_members(engine_view(graph, "graph"), to_engine(shapes_graph))
+    members. Raises ``ValueError`` for an ``owl:imports`` target that is not such a graph in ``shacl_graph`` (see ``module_nodes``)."""
+    return _engine.shapes_graph_members(engine_view(shacl_graph, "shapes graph"), to_engine(shapes_graph_iri))
 
 
 @documented(see="05.10")
-def referenced_shapes(graph: Any, starting_points: Any) -> set[Any]:
+def referenced_shapes(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
     """The named shapes that ``starting_points`` refer to, directly or through further shapes: what a self-contained
     extract must also hold (GitHub issue #19).
 
@@ -81,23 +81,23 @@ def referenced_shapes(graph: Any, starting_points: Any) -> set[Any]:
     but not returned (they come with a shape's concise bounded description); a starting point is not part of the result.
     Cycles are fine.
     """
-    return _engine.referenced_shapes(engine_view(graph, "graph"), [to_engine(n) for n in starting_points])
+    return _engine.referenced_shapes(engine_view(shacl_graph, "shapes graph"), [to_engine(n) for n in starting_points])
 
 
 @documented(see="05.10")
-def rule_dependencies(graph: Any, starting_points: Any) -> set[Any]:
+def rule_dependencies(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
     """What the rules of ``starting_points`` need to run, beyond ``referenced_shapes``: the shapes in a list given to a rule's
     ``sh:condition``, the prefix declarations their SPARQL uses (``sh:prefixes``, ``sh:declare`` and the ``owl:imports`` of those, transitively),
     and, for an instance of a rule template, the template and the classes it specialises. Those nodes' own references are followed too.
 
     Named nodes only, starting points not included; with ``referenced_shapes`` it is the set to copy to make shapes and their rules
     self-contained."""
-    return _engine.rule_dependencies(engine_view(graph, "graph"), [to_engine(n) for n in starting_points])
+    return _engine.rule_dependencies(engine_view(shacl_graph, "shapes graph"), [to_engine(n) for n in starting_points])
 
 
 @documented(see="05.11")
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
-    """A copy of the whole ``shapes_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
+def close_shape(shape: Any, *, shacl_graph: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
+    """A copy of the whole ``shacl_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
     an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the
     same name of ``StarShacl`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
@@ -108,19 +108,19 @@ def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | N
     from starlayer.shacl.normalization import normalize_to_starlayer_graph
 
     return _adapter.close_shape(
-        normalize_to_starlayer_graph(shapes_graph, name="shapes_graph"), shape, imports_loader=imports_loader, follow_imports=follow_imports
+        normalize_to_starlayer_graph(shacl_graph, name="shacl_graph"), shape, imports_loader=imports_loader, follow_imports=follow_imports
     )
 
 
 @documented(see="05.10")
-def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
+def extract_shapes_graph(shapes_graph_iri: Any, *, shacl_graph: Any, include_referenced: bool = False) -> Any | None:
     """The ``sh:ShapesGraph`` named ``shapes_graph_iri`` as a standalone graph (its members, with their blank-node closures and the declared
-    prefixes), or ``None`` when ``shapes_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the
+    prefixes), or ``None`` when ``shacl_graph`` has no such resource. With ``include_referenced=True`` the extract also holds every shape the
     members reference, so it can be validated on its own. The method of the same name of ``StarShacl`` does this on its bound shapes
     graph."""
     from starlayer.shacl import _adapter
     from starlayer.shacl.normalization import normalize_to_starlayer_graph
 
     return _adapter.extract_shapes_graph(
-        normalize_to_starlayer_graph(shapes_graph, name="shapes_graph"), shapes_graph_iri, include_referenced=include_referenced
+        normalize_to_starlayer_graph(shacl_graph, name="shacl_graph"), shapes_graph_iri, include_referenced=include_referenced
     )

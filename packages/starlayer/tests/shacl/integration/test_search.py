@@ -36,7 +36,7 @@ def customers(extra: int = 0) -> str:
 
 
 def order_form(shapes: str = SHAPES, data: str | None = None, extra: int = 0, **options):
-    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(shapes), data_graph=g(data if data is not None else customers(extra)), **options)
+    form = build_form(node_shape=EX.OrderShape, shacl_graph=g(shapes), data_graph=g(data if data is not None else customers(extra)), **options)
     form.load_data(EX.order1)
     return form
 
@@ -93,7 +93,7 @@ def test_the_default_limit_is_a_hundred():
 
 def test_without_a_class_or_list_every_literal_of_the_datatype_is_a_candidate_and_a_constraint_that_reads_the_node_is_tried():
     shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:code ; sh:datatype xsd:string ; sh:pattern '^[A-Z]{3}$' ."
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g('ex:a ex:code "ABC", "xyz", "QRS" . ex:b ex:age 5 . ex:b ex:name "Bob" .'))
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=g('ex:a ex:code "ABC", "xyz", "QRS" . ex:b ex:age 5 . ex:b ex:name "Bob" .'))
     form.load_data(EX.a)
     found = form.search("ex:code")
     assert sorted(v.term.value for v in found.values) == ["ABC", "QRS"]  # strings that match the pattern; the integer is not a string, "Bob" and "xyz" fail it
@@ -104,7 +104,7 @@ def test_sh_in_names_the_starting_list_and_the_other_constraints_of_the_path_nar
         "ex:S a sh:NodeShape ; sh:property ex:A, ex:B . ex:A sh:path ex:level ; sh:in ( ex:low ex:mid ex:high ) . "
         "ex:B sh:path ex:level ; sh:class ex:Level ."
     )
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g("ex:low a ex:Level . ex:mid a ex:Level . ex:high a ex:Other . ex:x a ex:Level ."))
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=g("ex:low a ex:Level . ex:mid a ex:Level . ex:high a ex:Other . ex:x a ex:Level ."))
     form.load_data(EX.x)
     assert sorted(v.term for v in form.search("ex:level").values) == [EX.low, EX.mid]  # in the list AND an ex:Level, the shapes of one path all hold
 
@@ -143,7 +143,7 @@ def test_the_kept_list_is_dropped_when_another_node_is_loaded_on_refresh_and_whe
     real = search_module._candidates
     monkeypatch.setattr(search_module, "_candidates", lambda *a, **k: built.append(1) or real(*a, **k))
     data = g(customers())
-    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), data_graph=data)
+    form = build_form(node_shape=EX.OrderShape, shacl_graph=g(SHAPES), data_graph=data)
     form.load_data(EX.order1)
     form.search("ex:customer")
     form.search("ex:customer")
@@ -171,7 +171,7 @@ MESSAGES = (
 
 
 def _messages(**options):
-    form = build_form(node_shape=EX.M, shapes_graph=g(MESSAGES), data_graph=g(MESSAGES), **options)
+    form = build_form(node_shape=EX.M, shacl_graph=g(MESSAGES), data_graph=g(MESSAGES), **options)
     form.load_data(EX.inbox)
     return form
 
@@ -212,7 +212,7 @@ ex:ada a ex:Employee ; rdfs:label "Ada Lovelace" . ex:alan a ex:Employee ; rdfs:
 
 
 def test_the_same_path_in_a_nested_form_has_its_own_candidates_and_the_names_may_be_prefixed():
-    form = build_form(node_shape=EX.ProjectShape, shapes_graph=g(PROJECT), data_graph=g(PROJECT))
+    form = build_form(node_shape=EX.ProjectShape, shacl_graph=g(PROJECT), data_graph=g(PROJECT))
     form.load_data("ex:apollo")
     assert labels(form.search("ex:teamMember")) == ["Ada Lovelace", "Alan Turing", "Grace Hopper"]  # the project's own field: any employee
     nested = form.search("ex:teamMember", nested_form="ex:TaskShape", nested_node="ex:design")
@@ -221,7 +221,7 @@ def test_the_same_path_in_a_nested_form_has_its_own_candidates_and_the_names_may
 
 
 def test_a_search_with_no_node_loaded_still_lists_the_candidates():
-    form = build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), data_graph=g(customers()))
+    form = build_form(node_shape=EX.OrderShape, shacl_graph=g(SHAPES), data_graph=g(customers()))
     assert form.data is None and form.search("ex:customer").total == 7
 
 
@@ -237,16 +237,16 @@ def test_a_bad_call_is_a_value_error_that_says_what_is_wrong():
     with pytest.raises(ValueError, match="search must be text"):
         form.search("ex:customer", 5)
     with pytest.raises(ValueError, match="needs a data graph"):
-        build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES)).search("ex:customer")
+        build_form(node_shape=EX.OrderShape, shacl_graph=g(SHAPES)).search("ex:customer")
     with pytest.raises(ValueError, match="max_candidates"):
-        build_form(node_shape=EX.OrderShape, shapes_graph=g(SHAPES), max_candidates=0)
+        build_form(node_shape=EX.OrderShape, shacl_graph=g(SHAPES), max_candidates=0)
 
 
 # --- shui:searchQuery (guide 05.07.2.13.2) -------------------------------------------------------------------------------
 
 
 def loaded(shapes: str, data: str, node, shape, **options):
-    form = build_form(node_shape=shape, shapes_graph=g(shapes), data_graph=g(data), **options)
+    form = build_form(node_shape=shape, shacl_graph=g(shapes), data_graph=g(data), **options)
     form.load_data(node)
     return form
 
@@ -387,7 +387,7 @@ def test_a_nested_field_whose_sh_in_is_a_node_expression_offers_the_nodes_the_ex
         "sh:in ( ex:ada ex:grace ) .",
         "sh:in [ <http://www.w3.org/ns/shacl-node-expr#pathValues> ( [ sh:inversePath ex:task ] ex:teamMember ) ] .",
     )  # the guide's example: from the task back to its project, then to the project's team
-    form = build_form(node_shape=EX.ProjectShape, shapes_graph=g(shapes), data_graph=g(shapes))
+    form = build_form(node_shape=EX.ProjectShape, shacl_graph=g(shapes), data_graph=g(shapes))
     form.load_data("ex:apollo")
     assert labels(form.search("ex:teamMember", nested_form="ex:TaskShape", nested_node="ex:design")) == ["Ada Lovelace", "Grace Hopper"]
     assert labels(form.search("ex:teamMember")) == ["Ada Lovelace", "Alan Turing", "Grace Hopper"]
@@ -403,7 +403,7 @@ def friend_data(n: int) -> str:
 def test_search_on_a_loaded_node_tries_only_the_pages_asked_for_and_never_offers_a_refused_node(monkeypatch):
     from starlayer.shacl import _adapter
 
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(200)))
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(200)))
     form.load_data(EX.alice)
     tried = []
     real = _adapter.check_value
@@ -420,6 +420,6 @@ def test_search_on_a_loaded_node_tries_only_the_pages_asked_for_and_never_offers
 
 
 def test_search_with_no_node_loaded_is_not_tried_on_a_node():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(20)))
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(FRIEND_SHAPES), data_graph=g(friend_data(20)))
     result = form.search("ex:friend")
     assert result.total == 21 and EX.p0 in [v.term for v in result.values]

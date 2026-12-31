@@ -29,7 +29,7 @@ def catalog() -> list:
 
 
 def pick(shapes, catalog, form: str, predicate: str, role: str = "editor", **kwargs) -> str | None:
-    result = select_widgets(node_shape=NamedNode(STSH + form), shapes_graph=shapes, scoring_graph=catalog, role=role, **kwargs)
+    result = select_widgets(node_shape=NamedNode(STSH + form), shacl_graph=shapes, scoring_graph=catalog, role=role, **kwargs)
     (field,) = (f for f in result.values() if str(f.path).strip("<>") == predicate)
     return field.default_widget.value.removeprefix(STSH).removeprefix(SHUI) if field.default_widget is not None else None
 

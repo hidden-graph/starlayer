@@ -98,10 +98,10 @@ def _choices(shapes, catalog, role, node_shape=EX.S, implemented=None, shift=Tru
 def test_each_node_gets_the_widget_the_reference_algorithm_gives(shapes, data, catalog_name, role) -> None:
     catalog = above_w3c(_graph(CATALOGS[catalog_name]))
     side, scoring = _side(shapes, catalog)
-    reference = uws._ConformanceBatch([EX.Note, EX.Age, EX.Title, EX.Pinned], base_graph=shapes, shapes_graph=scoring)
+    reference = uws._ConformanceBatch([EX.Note, EX.Age, EX.Title, EX.Pinned], base_graph=shapes, shacl_graph=scoring)
     for _round in range(2):  # (the second round reads what the first one kept)
         for node in (EX.a, EX.b, EX.c):
-            result = select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role=role, shift=False)
+            result = select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shacl_graph=shapes, scoring_graph=catalog, role=role, shift=False)
             for prop in (EX.Note, EX.Age, EX.Title, EX.Pinned):
                 field = result[prop]
                 assert field.default_widget == uws._select((prop,), None, None, shapes, scoring, role, reference), (catalog_name, role, prop)
@@ -133,21 +133,21 @@ def test_a_widget_the_shape_pins_wins_over_the_catalogs_score_for_it_whatever_it
     choice = _choices(shapes, catalog, "editor")[EX.Pinned]
     assert choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
     assert not choice.needs_data and choice.resolve(EX.b, data) == SHUI.TextAreaEditor
-    assert select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
 
 
 def test_a_widget_the_shape_pins_wins_over_a_higher_score_of_another_widget(shapes) -> None:
     catalog = _graph(PREFIXES + "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 1000 .")
     choice = _choices(shapes, catalog, "editor")[EX.Pinned]
     assert choice.candidates[0].widget == SHUI.TextAreaEditor and not choice.needs_data
-    assert select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
 
 
 def test_the_default_widget_score_of_the_earlier_draft_is_gone(shapes) -> None:
     """The draft of 30 November 2026 has no default score for a pinned widget; ``shui:defaultWidgetScore`` changes nothing."""
     catalog = _graph(PREFIXES + "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score 50 .")
     configured = _graph(SHAPES + "\nex:config a shui:Configuration ; shui:defaultWidgetScore -1 .")
-    assert select_widget(property_shape=EX.Pinned, shapes_graph=configured, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
+    assert select_widget(property_shape=EX.Pinned, shacl_graph=configured, scoring_graph=catalog, role="editor") == SHUI.TextAreaEditor
     assert not hasattr(uws, "default_widget_score") and not hasattr(uws, "DEFAULT_WIDGET_SCORE")
 
 
@@ -180,7 +180,7 @@ class _Counter:
 
 def _ask(shapes, catalog, data, node=EX.a, role="editor", **extra):
     """(the catalog is already above the W3C's, so the wrapper does not make a new one on every call)"""
-    return select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role=role, shift=False, **extra)
+    return select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shacl_graph=shapes, scoring_graph=catalog, role=role, shift=False, **extra)
 
 
 @pytest.fixture()
@@ -299,7 +299,7 @@ def test_explain_widgets_keeps_the_shape_conditions_it_validated(fresh, monkeypa
     calls = []
     real = uws._conforming_nodes
     monkeypatch.setattr(uws, "_conforming_nodes", lambda *a, **k: (calls.append(1) if k.get("base_graph") is shapes else None, real(*a, **k))[1])  # (only the shape conditions)
-    ask = dict(node_shape=EX.S, property_shape=EX.Note, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+    ask = dict(node_shape=EX.S, property_shape=EX.Note, shacl_graph=shapes, scoring_graph=catalog, role="editor")
     first = explain_widgets(**ask)  # (it asks about every score, not only down to the first one that needs no data, so it may add to what is kept)
     calls.clear()
     assert explain_widgets(**ask) == first and calls == []
@@ -314,7 +314,7 @@ def test_the_kept_entries_per_store_are_bounded(fresh) -> None:
 
 
 def test_per_is_an_unknown_option(shapes) -> None:
-    kw = {"node_shape": EX.S, "shapes_graph": shapes, "role": "editor"}
+    kw = {"node_shape": EX.S, "shacl_graph": shapes, "role": "editor"}
     with pytest.raises(TypeError):
         select_widgets(per="shape", **kw)
     with pytest.raises(TypeError):

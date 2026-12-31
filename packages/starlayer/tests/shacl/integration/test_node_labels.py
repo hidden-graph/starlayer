@@ -29,7 +29,7 @@ def text(literal) -> str:
 
 
 def test_a_node_is_labelled_by_the_value_node_label_rules_of_the_draft():
-    found = node_labels([EX + "ada", EX + "bob", EX + "cy", EX + "plain"], shapes_graph=SHAPES, data_graph=DATA)
+    found = node_labels([EX + "ada", EX + "bob", EX + "cy", EX + "plain"], shacl_graph=SHAPES, data_graph=DATA)
     assert text(found[EX + "ada"]) == "Ada", "the first language of the list: English"
     assert text(found[EX + "bob"]) == "Bobby", "the shui:LabelRole property shape of the shape that targets it"
     assert text(found[EX + "cy"]) == "cy", "targeted, but the role's path has no value: the local name"
@@ -37,21 +37,21 @@ def test_a_node_is_labelled_by_the_value_node_label_rules_of_the_draft():
 
 
 def test_languages_and_the_label_preference_are_the_calls_as_in_build_form():
-    assert node_label(EX + "ada", shapes_graph=SHAPES, data_graph=DATA, languages=["fr"]).language == "fr"
-    assert text(node_label(EX + "ada", shapes_graph=SHAPES, data_graph=DATA, languages=[""])) == "Ada plain"
-    assert text(node_label(EX + "NamedShape", shapes_graph=SHAPES)) == "Label of the shape", "rdfs:label by default for a value"
-    assert text(node_label(EX + "NamedShape", shapes_graph=SHAPES, label_preference=[SH.name])) == "Named shape"
+    assert node_label(EX + "ada", shacl_graph=SHAPES, data_graph=DATA, languages=["fr"]).language == "fr"
+    assert text(node_label(EX + "ada", shacl_graph=SHAPES, data_graph=DATA, languages=[""])) == "Ada plain"
+    assert text(node_label(EX + "NamedShape", shacl_graph=SHAPES)) == "Label of the shape", "rdfs:label by default for a value"
+    assert text(node_label(EX + "NamedShape", shacl_graph=SHAPES, label_preference=[SH.name])) == "Named shape"
 
 
 def test_the_configuration_of_the_shapes_graph_is_read_as_the_form_reads_it():
     configured = graph(
         """ex:Config a shui:Configuration ; shui:labelPreference ( sh:name rdfs:label ) . ex:NamedShape sh:name "Named shape" ; rdfs:label "Label of the shape" ."""
     )
-    assert text(node_label(EX + "NamedShape", shapes_graph=configured)) == "Named shape"
+    assert text(node_label(EX + "NamedShape", shacl_graph=configured)) == "Named shape"
 
 
 def test_a_node_may_be_given_as_text_in_any_of_the_three_ways():
-    found = node_labels([EX + "ada", "<" + EX + "ada>", "ex:ada"], shapes_graph=SHAPES, data_graph=DATA)
+    found = node_labels([EX + "ada", "<" + EX + "ada>", "ex:ada"], shacl_graph=SHAPES, data_graph=DATA)
     assert {text(v) for v in found.values()} == {"Ada"}
 
 
@@ -59,17 +59,17 @@ def test_a_blank_node_is_its_contents_and_a_literal_is_itself():
     from starlayer.shacl.engine.terms import Literal
 
     holder = next(iter(DATA.objects(__import__("pyoxigraph").NamedNode(EX + "box"), __import__("pyoxigraph").NamedNode(EX + "holds"))))
-    assert "London" in text(node_label(holder, shapes_graph=SHAPES, data_graph=DATA))
-    assert text(node_label(Literal("plain words"), shapes_graph=SHAPES, data_graph=DATA)) == "plain words"
+    assert "London" in text(node_label(holder, shacl_graph=SHAPES, data_graph=DATA))
+    assert text(node_label(Literal("plain words"), shacl_graph=SHAPES, data_graph=DATA)) == "plain words"
 
 
 def test_the_label_is_the_one_the_form_gives_the_node_and_its_values():
     forms = graph("""ex:BobForm a sh:NodeShape ; sh:property [ sh:path ex:friend ] .""")
     data = graph("""ex:bob ex:friend ex:ada . ex:ada rdfs:label "Ada"@en . ex:bob rdfs:label "Bob" .""")
-    loaded = build_form(node_shape=EX + "BobForm", shapes_graph=forms, data_graph=data).load_data(EX + "bob")
+    loaded = build_form(node_shape=EX + "BobForm", shacl_graph=forms, data_graph=data).load_data(EX + "bob")
     value = next(v for f in loaded.fields if f.path_term is not None for v in f.values if v.term == __import__("pyoxigraph").NamedNode(EX + "ada"))
-    assert node_label(EX + "ada", shapes_graph=forms, data_graph=data) == value.label
-    assert node_label(EX + "bob", shapes_graph=forms, data_graph=data) == loaded.label
+    assert node_label(EX + "ada", shacl_graph=forms, data_graph=data) == value.label
+    assert node_label(EX + "bob", shacl_graph=forms, data_graph=data) == loaded.label
 
 
 # ---- the path text of a field --------------------------------------------------------------------------------------------------------
@@ -81,20 +81,20 @@ FORM_DATA = graph('ex:a ex:name "A" .')
 
 
 def test_a_path_the_shapes_graph_has_no_prefix_for_takes_the_data_graphs():
-    with_data = build_form(node_shape=EX + "S", shapes_graph=FORM_SHAPES, data_graph=FORM_DATA)
+    with_data = build_form(node_shape=EX + "S", shacl_graph=FORM_SHAPES, data_graph=FORM_DATA)
     assert [f.path for f in with_data.fields] == ["ex:name"]
-    without = build_form(node_shape=EX + "S", shapes_graph=FORM_SHAPES)
+    without = build_form(node_shape=EX + "S", shacl_graph=FORM_SHAPES)
     assert [f.path for f in without.fields] == ["<http://example.org/name>"], "no data graph: the shapes graph's prefixes alone"
 
 
 def test_a_field_path_text_still_finds_the_field_and_the_widgets_of_select_widgets():
-    form = build_form(node_shape=EX + "S", shapes_graph=FORM_SHAPES, data_graph=FORM_DATA)
+    form = build_form(node_shape=EX + "S", shacl_graph=FORM_SHAPES, data_graph=FORM_DATA)
     text_of_path = form.fields[0].path
     assert form.field(text_of_path) is form.fields[0]
     node_shape = __import__("pyoxigraph").NamedNode(EX + "S")
-    chosen = select_widgets(node_shape=node_shape, path=text_of_path, shapes_graph=FORM_SHAPES, data_graph=FORM_DATA, role="editor")
+    chosen = select_widgets(node_shape=node_shape, path=text_of_path, shacl_graph=FORM_SHAPES, data_graph=FORM_DATA, role="editor")
     assert [field.path for field in chosen.values()] == [text_of_path], "the same text in the form and in the widgets, which is what the guide says"
-    assert [f.path for f in select_widgets(node_shape=node_shape, shapes_graph=FORM_SHAPES, role="editor").values()] == ["<http://example.org/name>"]
+    assert [f.path for f in select_widgets(node_shape=node_shape, shacl_graph=FORM_SHAPES, role="editor").values()] == ["<http://example.org/name>"]
 
 
 # ---- a shape is named by the shapes graph's shui:Configuration, not by roles of the companion graph (GitHub issue #12) -------------------
@@ -113,7 +113,7 @@ def _named(extra: str = "", companion: bool = False) -> list[str]:
     shapes = graph(SHAPE_NODES + extra)
     if companion:
         shapes = shapes + starontology.get_ontology_graph("shacl_shacl_ui")
-    found = node_labels(SHAPE_KEYS, shapes_graph=shapes, data_graph=shapes)
+    found = node_labels(SHAPE_KEYS, shacl_graph=shapes, data_graph=shapes)
     return [text(found[key]) for key in SHAPE_KEYS]
 
 

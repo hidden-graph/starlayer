@@ -149,7 +149,7 @@ BAD_SHAPES = "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:minCo
 def test_a_shapes_graph_that_conforms_is_checked_without_writing_a_report_graph(writes) -> None:
     from starlayer.shacl import meta_validate
 
-    report = meta_validate(graph(OK_SHAPES))
+    report = meta_validate(shacl_graph=graph(OK_SHAPES))
     assert report.conforms is True and writes == []
     written = report.report_graph
     assert len(writes) == 1 and report.report_graph is written and len(written) > 0
@@ -161,7 +161,7 @@ def test_the_error_for_a_shapes_graph_that_does_not_conform_carries_its_report_g
     from starlayer.shacl import meta_validate
 
     with pytest.raises(ShapeError) as error:
-        meta_validate(graph(BAD_SHAPES))
+        meta_validate(shacl_graph=graph(BAD_SHAPES))
     assert error.value.kind == "meta" and len(writes) == 1 and any(error.value.report_graph.subjects(None, SH.ValidationResult))
     assert error.value.problems and "Conforms: False" in error.value.report_text
 
@@ -172,5 +172,5 @@ def test_the_scoped_meta_check_is_lazy_too(writes) -> None:
 
     shapes = graph(OK_SHAPES)
     added = [(ox.NamedNode("http://example.org/S"), SH.deactivated, boolean(True))]
-    assert meta_scope(shapes, add=added).nodes
-    assert meta_validate(shapes, add=added).conforms is True and writes == []
+    assert meta_scope(shacl_graph=shapes, add=added).nodes
+    assert meta_validate(shacl_graph=shapes, add=added).conforms is True and writes == []

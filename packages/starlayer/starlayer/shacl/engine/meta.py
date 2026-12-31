@@ -99,7 +99,7 @@ def _bound(graph: Any) -> dict[str, str]:
     return StarPrefixSet.of_graphs(graph).to_dict()
 
 
-def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str], meta_prefixes: dict[str, str] | None = None) -> tuple[str, ...]:
+def _problems(shacl_graph: Any, results: list, prefixes: dict[str, str], meta_prefixes: dict[str, str] | None = None) -> tuple[str, ...]:
     """One line per result. A whole IRI in a message is written as a prefixed name, with the prefixes of the shapes graph first and then
     those of the meta-shapes (``shsh:``)."""
     from starlayer.graph.qnames import JsonTerms
@@ -111,7 +111,7 @@ def _problems(shapes_graph: Any, results: list, prefixes: dict[str, str], meta_p
         sev = iri_text(r.severity).rsplit("#", 1)[-1]
         component = iri_text(r.component).rsplit("#", 1)[-1].removesuffix("ConstraintComponent")
         msg = terms.text("; ".join(text(m) for m in r.messages)) or "violates sh:" + component[:1].lower() + component[1:]
-        where = describe(shapes_graph, r.focus, prefixes)
+        where = describe(shacl_graph, r.focus, prefixes)
         prop = ", " + short(r.path, prefixes) if r.path is not None else ""
         out.append(("" if sev == "Violation" else sev + ": ") + where + prop + ": " + msg)
     return tuple(out)
@@ -222,7 +222,7 @@ def _combined_meta(extras: tuple, parameter_shapes: Any) -> tuple[Any, dict]:
 
 
 def meta_validate(
-    shapes_graph: Any,
+    shacl_graph: Any,
     *,
     extra: Iterable[Any] = (),
     engine_validate: Callable[..., Any] | None = None,
@@ -237,11 +237,11 @@ def meta_validate(
     imports_loader: Any = None,
     follow_imports: bool | None = None,
 ) -> MetaResult:
-    """Validate ``shapes_graph`` against the SHACL-SHACL meta-shapes with the native engine.
+    """Validate ``shacl_graph`` against the SHACL-SHACL meta-shapes with the native engine.
 
     ``extra``: further graphs added to the meta-shapes (``meta_shapes_extra``). ``engine_validate``: replacement for the
     engine's ``validate`` (same signature; tests). Returns a ``MetaResult``; call ``raise_if_invalid()`` for the old
-    preflight's raise. ``shapes_graph`` is never modified.
+    preflight's raise. ``shacl_graph`` is never modified.
 
     The ``owl:imports`` of the extra graphs are the processor's, read like the shapes graph's: followed when ``follow_imports`` is true (``None``: true) with
     ``imports_loader`` (an unresolved one is an ``ExecutionError`` of kind ``"import"``), not read when it is false.
@@ -264,14 +264,14 @@ def meta_validate(
     if real_engine:
         from starlayer.shacl.engine.api import validate as engine_validate
 
-    prefixes = dict(getattr(shapes_graph, "prefixes", None) or {})
-    shapes_graph = engine_view(shapes_graph, "shapes graph")
-    scope, adds, removes = compute_scope(shapes_graph, add=add, remove=remove, nodes=nodes, with_dependents=with_dependents,
+    prefixes = dict(getattr(shacl_graph, "prefixes", None) or {})
+    shacl_graph = engine_view(shacl_graph, "shapes graph")
+    scope, adds, removes = compute_scope(shacl_graph, add=add, remove=remove, nodes=nodes, with_dependents=with_dependents,
                                          prefixes=prefixes)
     if full and not scope.full:
         scope = _forced_full(scope)
     scoped = nodes is not None or bool(adds) or bool(removes)
-    shapes_graph = after_edit(shapes_graph, adds, removes)
+    shacl_graph = after_edit(shacl_graph, adds, removes)
 
     extras = tuple(meta_shapes_extra if meta_shapes_extra is not None else extra)
     if extras:
@@ -281,7 +281,7 @@ def meta_validate(
         problems = ImportProblems()
         extras = resolve_extra_graphs(extras, imports_loader, True if follow_imports is None else bool(follow_imports), collect=problems)
         problems.raise_if_any()
-    parameter_shapes = parameter_value_shapes(shapes_graph)
+    parameter_shapes = parameter_value_shapes(shacl_graph)
     reuse = not extras and len(parameter_shapes) == 0 and real_engine
     if reuse:
         meta, kwargs = _static_meta_graph(), {"plan_cache": _static_meta_plans}
@@ -298,14 +298,14 @@ def meta_validate(
     disallows = SH.Violation if allow_warnings else SH.Warning
     if scoped and not scope.full:
         kwargs["focus_filter"] = frozenset(scope.nodes)
-    outcome = engine_validate(shapes_graph, meta, conformance_disallows=disallows, rules=False,
+    outcome = engine_validate(shacl_graph, meta, conformance_disallows=disallows, rules=False,
                               meta_shacl=False, follow_imports=False, **kwargs)
     result = MetaResult(
         conforms=outcome.conforms,
         report_graph=lambda: outcome.report_graph,  # (written when a caller reads it: a shapes graph that conforms never is)
         report_text=_report_text(outcome.conforms, outcome.results),
         results=outcome.results,
-        problems=_problems(shapes_graph, outcome.results, prefixes, _bound(meta) if outcome.results else None),
+        problems=_problems(shacl_graph, outcome.results, prefixes, _bound(meta) if outcome.results else None),
         scope=scope,
         diagnostics=lambda: getattr(outcome, "diagnostics", None),
     )
@@ -321,7 +321,7 @@ def _forced_full(scope: Any) -> Any:
 
 
 def meta_scope(
-    shapes_graph: Any,
+    shacl_graph: Any,
     *,
     add: Iterable[Any] = (),
     remove: Iterable[Any] = (),
@@ -334,8 +334,8 @@ def meta_scope(
     graph has is full, because other nodes' checks can depend on it."""
     from starlayer.shacl.engine.meta_scope import compute_scope
 
-    prefixes = dict(getattr(shapes_graph, "prefixes", None) or {})
-    scope = compute_scope(engine_view(shapes_graph, "shapes graph"), add=add, remove=remove, nodes=nodes,
+    prefixes = dict(getattr(shacl_graph, "prefixes", None) or {})
+    scope = compute_scope(engine_view(shacl_graph, "shapes graph"), add=add, remove=remove, nodes=nodes,
                           with_dependents=with_dependents, prefixes=prefixes)[0]
     return _forced_full(scope) if full and not scope.full else scope
 

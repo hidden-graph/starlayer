@@ -74,7 +74,7 @@ def _ontology_view(ont_graph: Any) -> Any:
     return [tuple(to_engine(x) for x in t) for t in ont_graph]
 
 
-def run_settings(entailment: Any = None, shapes_graph: Any = None) -> Any:
+def run_settings(entailment: Any = None, shacl_graph: Any = None) -> Any:
     """The ``StarEntailment`` one run applies: ``entailment`` as it is (an object) or as its shared default (a regime or an iterable of
     them, ``None`` for none), made into a derived read-only snapshot only when the run needs it: the regimes the shapes graph declares with
     ``sh:entailment`` are added (for this run alone: the user's object never changes), and an ``ont_graph`` the engine reads in another form
@@ -87,7 +87,7 @@ def run_settings(entailment: Any = None, shapes_graph: Any = None) -> Any:
         viewed = _ontology_view(ont)
         if viewed is not ont:
             changes["ont_graph"] = viewed
-    declared = declared_regimes(shapes_graph) if shapes_graph is not None else frozenset()
+    declared = declared_regimes(shacl_graph) if shacl_graph is not None else frozenset()
     extra = {text(r) for r in declared} - settings.regimes
     if not changes and not extra:
         return settings
@@ -101,7 +101,7 @@ def ontology_graph(settings: Any) -> Any:
     return ont if ont is not None and hasattr(ont, "triples") else None
 
 
-def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
+def resolve_run_imports(data_graph: Any, shacl_graph: Any, settings: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """The ``owl:imports`` of the data, shapes and ontology graphs of a run, resolved or raising once (``imports.resolve_inputs``). The shapes
     graph's (or, with no shapes graph, the data graph's, read as shapes) are the processor's: ``follow_imports`` (``None``: true) and its own
     ``imports_loader``. The ontology graph's are the settings' (``StarEntailment.follow_imports`` / ``imports_loader``); the data graph's own are
@@ -110,7 +110,7 @@ def resolve_run_imports(data_graph: Any, shapes_graph: Any, settings: Any, *, im
     from starlayer.shacl.engine.imports import resolve_inputs
 
     shapes, _ontology = resolve_inputs(
-        data_graph, shapes_graph, ontology_graph(settings), imports_loader=imports_loader, follow_imports=True if follow_imports is None else follow_imports,
+        data_graph, shacl_graph, ontology_graph(settings), imports_loader=imports_loader, follow_imports=True if follow_imports is None else follow_imports,
         ontology_loader=settings.imports_loader, ontology_follow=settings.follow_imports,
     )
     return shapes
@@ -215,27 +215,27 @@ def declared_regimes(shapes: Any) -> frozenset:
     return frozenset(out)
 
 
-def resolve_data_view(data_graph: Any, shapes_graph: Any = None, *, entailment: Any = None) -> Any:
+def resolve_data_view(data_graph: Any, shacl_graph: Any = None, *, entailment: Any = None) -> Any:
     """The data view ``validate`` should run on: ``data_graph`` closed under the regimes of ``entailment`` (a ``StarEntailment``, or a regime
     IRI or an iterable of them; names such as ``'rdfs'`` are not accepted) plus those the shapes graph declares with ``sh:entailment``.
     ``data_graph`` itself when there is no regime, no ontology graph and no followed import. The set of regimes is part of the cache key
     (``StarEntailment.view``); the ontology graph is part of the base, as for ``entailed_view``."""
     data_graph = engine_view(data_graph, data=True)
-    shapes = engine_view(shapes_graph) if shapes_graph is not None else data_graph
+    shapes = engine_view(shacl_graph) if shacl_graph is not None else data_graph
     return entailed_view(data_graph, run_settings(entailment, shapes))
 
 
 def read_data(
-    data_graph: Any, shapes_graph: Any, *, entailment: Any = None, rules: bool | None = None, subclass_of_in_shapes_graph: bool = False,
+    data_graph: Any, shacl_graph: Any, *, entailment: Any = None, rules: bool | None = None, subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None, follow_imports: bool | None = None,
 ) -> tuple[Any, Any]:
     """``(data, shapes)``: the data graph as ``validate`` reads it (imports resolved, closed under the regimes, plus what the rules infer) and the
-    shapes graph with its imports. ``shapes_graph=None`` reads the shapes from the data graph. Nothing is written to either graph."""
+    shapes graph with its imports. ``shacl_graph=None`` reads the shapes from the data graph. Nothing is written to either graph."""
     from starlayer.graph.entailment import star_entailment
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
+    shapes = resolve_run_imports(data_graph, shacl_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     data = resolve_data_view(data_graph, shapes, entailment=settings)
     ruled = rules_step(data, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)

@@ -416,7 +416,7 @@ class _Builder:
         data = self.data
         self.labels = Labels(shapes, self.data, languages, label_preference)
         self.labels.compute = self.compute_values
-        self.plan = Plan(shapes_graph=shapes)
+        self.plan = Plan(shacl_graph=shapes)
         self.ctx = Context(data=data, plan=self.plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
         self.check_context = _CheckContext(data, shapes, node, subclass_of_in_shapes_graph, floor)
         self.notes: list[str] = []
@@ -942,7 +942,7 @@ def _with_entailed(
 def build_form(
     *,
     node_shape: Any,
-    shapes_graph: Any,
+    shacl_graph: Any,
     data_graph: Any | None = None,
     scoring_graph: Any | None = None,
     role: str = "editor",
@@ -972,7 +972,7 @@ def build_form(
     _validate_settings(default_order, default_namespace, time_zone)
     if isinstance(max_candidates, bool) or not isinstance(max_candidates, int) or max_candidates < 1:
         raise ValueError("max_candidates must be a whole number of at least 1, got " + repr(max_candidates))
-    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
+    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shacl_graph, shacl_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
     node_shape = _as_term(node_shape, shapes_g)
     if not any(True for _ in shapes_g.triples((node_shape, None, None))):
@@ -1026,7 +1026,7 @@ def _validate_settings(default_order: Any, default_namespace: Any, time_zone: An
 def node_labels(
     nodes: Any,
     *,
-    shapes_graph: Any,
+    shacl_graph: Any,
     data_graph: Any | None = None,
     languages: Any = None,
     label_preference: Any = None,
@@ -1034,7 +1034,7 @@ def node_labels(
 ) -> dict[Any, Any]:
     """The label of each of ``nodes`` as ``{node: Literal}``, by the SHACL UI Value Node Label rules the forms use for the value of a field: a literal is itself;
     else the values of the path of a ``shui:LabelRole`` property shape of a node shape that targets the node (a computed ``sh:values`` too); else the label properties
-    (``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shapes_graph``; else the local name of an IRI; a blank node is its contents as
+    (``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shacl_graph``; else the local name of an IRI; a blank node is its contents as
     Turtle writes them. ONE literal each, in the language chosen as ``build_form`` chooses it (``languages=`` and ``label_preference=`` mean what they mean there, and
     the ``shui:Configuration`` of the shapes graph is read the same way). It is for the nodes a list, a tree or a picker names with no form open for them;
     the node a form is about and the values of its fields are labelled by the form (``StarFormData.label``, ``FormValue.label``). A node may be given as an
@@ -1042,7 +1042,7 @@ def node_labels(
     from starlayer.graph import StarGraph
     from starlayer.shacl import _adapter
 
-    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shapes_graph, shapes_graph, None)
+    _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shacl_graph, shacl_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
     data = engine_view(_data, "data graph", data=True) if data_graph is not None else None
     labels = Labels(shapes_g, data, languages, label_preference)
@@ -1050,7 +1050,7 @@ def node_labels(
 
     def context() -> Context:
         if "ctx" not in lazy:
-            lazy["plan"] = Plan(shapes_graph=shapes_g)
+            lazy["plan"] = Plan(shacl_graph=shapes_g)
             lazy["ctx"] = Context(data=data if data is not None else StarGraph(), plan=lazy["plan"], subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
         return lazy["ctx"]
 
@@ -1087,9 +1087,9 @@ def node_labels(
 
 
 @documented(see="05.09")
-def node_label(node: Any, *, shapes_graph: Any, data_graph: Any | None = None, **options: Any) -> Any:
-    """The label of one node: ``node_labels([node], shapes_graph=..., data_graph=..., **options)[node]``. Many nodes are cheaper through ``node_labels``."""
-    return node_labels([node], shapes_graph=shapes_graph, data_graph=data_graph, **options)[node]
+def node_label(node: Any, *, shacl_graph: Any, data_graph: Any | None = None, **options: Any) -> Any:
+    """The label of one node: ``node_labels([node], shacl_graph=..., data_graph=..., **options)[node]``. Many nodes are cheaper through ``node_labels``."""
+    return node_labels([node], shacl_graph=shacl_graph, data_graph=data_graph, **options)[node]
 
 
 def _as_term(value: Any, *graphs: Any) -> Any:
@@ -1334,7 +1334,7 @@ class StarFormData:
 
 def _graph_prefixes(words: Any) -> dict[str, str]:
     """The prefixes of the data graph and the shapes graph of ``words`` (the data graph's first)."""
-    return {**_prefixes(words.shapes_graph.primary), **_prefixes(words.data_graph.primary)}
+    return {**_prefixes(words.shacl_graph.primary), **_prefixes(words.data_graph.primary)}
 
 
 def _term_text(words: Any, term: Any) -> Any:
@@ -1864,7 +1864,7 @@ def _assemble(setup: _Setup, node: Any | None, report: Any | None, locked: bool 
     selection = {}
     if contributing:
         selection = select_widgets(
-            node_shape=host, shapes_graph=shapes_g, scoring_graph=setup.scoring_graph, role=role, implemented=setup.implemented,
+            node_shape=host, shacl_graph=shapes_g, scoring_graph=setup.scoring_graph, role=role, implemented=setup.implemented,
             focus_node=node, data_graph=builder.data if node is not None else None,
             imports_loader=setup.imports_loader, follow_imports=setup.follow_imports,  # the shapes graph's imports, as the form was built with
             rules=False,  # the form's data already holds what the rules inferred (``_with_entailed``)

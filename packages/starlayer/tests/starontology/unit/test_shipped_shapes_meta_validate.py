@@ -32,7 +32,7 @@ def test_shipped_shapes_graph_passes_meta_shacl(name: str) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
-            outcome = meta_validate(graph)
+            outcome = meta_validate(shacl_graph=graph)
             conforms = outcome.conforms
             report_text = outcome.report_text
         except Exception as exc:  # meta_validate raises on a malformed shapes graph
@@ -53,4 +53,4 @@ def test_the_check_does_reject_a_malformed_shapes_graph() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with pytest.raises(Exception, match="MetaSHACL"):
-            meta_validate(graph)
+            meta_validate(shacl_graph=graph)

@@ -89,7 +89,7 @@ class TestMetaShapesAcceptTargetNodeExpression:
         from starlayer.shacl.meta_shapes import meta_validate
 
         try:
-            meta_validate(g(shapes_text))
+            meta_validate(shacl_graph=g(shapes_text))
         except ShapeError as error:
             reraise_unless(error, "meta")
             return False

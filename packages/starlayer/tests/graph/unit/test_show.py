@@ -68,10 +68,10 @@ def test_an_alignment_leaves_its_graph_out_and_lists_the_pairs():
 def test_candidates_and_widget_selection_and_form_parts_are_shown():
     shapes = g('ex:P a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PN, ex:PK . ex:PN sh:path ex:name ; sh:datatype xsd:string ; sh:minCount 1 . ex:PK sh:path ex:kind ; sh:in ("a" "b") .')
     data = g('ex:ada a ex:Person ; ex:name "Ada" .')
-    assert agrees(candidate_values(node("PK"), shapes_graph=shapes, data_graph=data)) == {"kind": "list", "values": [{"value": "a"}, {"value": "b"}], "closed": True, "entry": []}
-    selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    assert agrees(candidate_values(node("PK"), shacl_graph=shapes, data_graph=data)) == {"kind": "list", "values": [{"value": "a"}, {"value": "b"}], "closed": True, "entry": []}
+    selection = select_widgets(node_shape=node("P"), shacl_graph=shapes, scoring_graph=BASELINE(), role="editor")
     assert len(agrees(selection)) == 2
-    form = build_form(node_shape=node("P"), shapes_graph=shapes, data_graph=data)
+    form = build_form(node_shape=node("P"), shacl_graph=shapes, data_graph=data)
     form.load_data(node("ada"))
     field = form.fields[0]
     assert agrees(field)["property_shapes"] == [EX + "PK"] and json.loads(field.to_json())["property_shapes"] == ["<http://example.org/PK>"]
@@ -81,7 +81,7 @@ def test_candidates_and_widget_selection_and_form_parts_are_shown():
 def test_a_form_its_data_and_a_search_are_whole_in_to_dict_and_abbreviated_in_to_json():
     shapes = g('ex:P a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PN . ex:PN sh:path ex:name ; sh:datatype xsd:string .')
     data = g('ex:ada a ex:Person ; ex:name "Ada" .')
-    form = build_form(node_shape=node("P"), shapes_graph=shapes, data_graph=data)
+    form = build_form(node_shape=node("P"), shacl_graph=shapes, data_graph=data)
     form.load_data(node("ada"))
     whole = agrees(form)
     assert whole["data"]["focus_node"] == EX + "ada" and whole["shape"] == EX + "P"
@@ -106,7 +106,7 @@ def test_a_processor_and_an_endpoint_write_their_settings_and_never_the_credenti
     whole = agrees(processor)
     assert whole["graphs"]["source"] == 2 and "data_graph" not in whole["graphs"]
     assert whole["entailment"]["regimes"] == ["http://www.w3.org/ns/entailment/RDFS"] and whole["implemented"] == "every widget"
-    assert whole["allow_warnings"] is True and whole["allow_infos"] is None and whole["max_triples"] == "no cap"
+    assert whole["allow_warnings"] is True and whole["allow_infos"] is False and whole["max_triples"] == "no cap"
 
 
 def test_a_namespace_and_an_error_write_themselves_and_an_endpoint_says_its_headers_are_omitted():
@@ -141,11 +141,11 @@ def test_a_widget_selection_and_a_trace_are_tables():
     from starlayer.shacl import explain_widgets
 
     shapes = g("@prefix shui: <http://www.w3.org/ns/shacl-ui/> . ex:P a sh:NodeShape ; sh:property [ sh:path ex:name ; sh:datatype xsd:string ] , [ sh:path ex:birthday ; sh:datatype xsd:date ] .")
-    selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    selection = select_widgets(node_shape=node("P"), shacl_graph=shapes, scoring_graph=BASELINE(), role="editor")
     lines = selection.to_table().splitlines()
     assert lines[0].split() == ["path", "value", "widget"] and lines[2].split()[:2] == ["ex:birthday", "(any"]
     assert "shui:DatePickerEditor" in selection.to_table() and "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_table(iris="full")
-    trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shacl_graph=shapes, scoring_graph=BASELINE(), role="editor")
     rows = [line.split() for line in trace.to_table().splitlines()]
     assert rows[0] == ["widget", "score", "outcome"] and rows[2] == ["shui:DatePickerEditor", "10", "selected"]  # (the W3C score for a date: the baseline adds none)
     with pytest.raises(TypeError):  # a table has no place for the prefix map
@@ -159,11 +159,11 @@ def test_a_widget_selection_and_a_trace_write_the_cells_of_their_tables_as_csv()
     from starlayer.shacl import explain_widgets
 
     shapes = g("@prefix shui: <http://www.w3.org/ns/shacl-ui/> . ex:P a sh:NodeShape ; sh:property [ sh:path ex:birthday ; sh:datatype xsd:date ] .")
-    selection = select_widgets(node_shape=node("P"), shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    selection = select_widgets(node_shape=node("P"), shacl_graph=shapes, scoring_graph=BASELINE(), role="editor")
     rows = list(csv.reader(io.StringIO(selection.to_csv())))
     assert rows[0] == ["path", "value", "widget"] and rows[1] == ["ex:birthday", "(any value)", "shui:DatePickerEditor"]
     assert "http://www.w3.org/ns/shacl-ui/DatePickerEditor" in selection.to_csv(iris="full")
-    trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shapes_graph=shapes, scoring_graph=BASELINE(), role="editor")
+    trace = explain_widgets(node_shape=node("P"), path="ex:birthday", shacl_graph=shapes, scoring_graph=BASELINE(), role="editor")
     assert list(csv.reader(io.StringIO(trace.to_csv())))[:2] == [["widget", "score", "outcome"], ["shui:DatePickerEditor", "10", "selected"]]
     with pytest.raises(TypeError):  # a CSV has no place for the prefix map
         trace.to_csv(prefix_map=True)
@@ -188,11 +188,11 @@ def test_a_processor_shows_every_option_and_names_a_loader_by_its_qualname():
     def loader(iri):
         return None
 
-    whole = agrees(StarShacl())
+    whole = agrees(StarShacl(StarGraph()))
     assert set(SLOPT_NAMES) <= set(whole) and whole["entailment"]["imports_loader"] is None and whole["implemented"] == "every widget"
     assert whole["follow_imports"] is True and whole["imports_loader"] is None  # the processor's own: the shapes graph's imports
     assert whole["entailment"]["regimes"] == [] and all(whole[name] is None for name in ("meta_shacl", "meta_shapes_extra"))
     assert not {"engine", "timeout", "cache", "ont_graph"} & set(whole)  # the object's settings are nested under entailment
-    assert whole["graphs"] == {"source": None, "scoring_graph": None}
-    loaded = agrees(StarShacl(entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
+    assert whole["graphs"] == {"source": 0, "scoring_graph": None}
+    loaded = agrees(StarShacl(StarGraph(), entailment=StarEntailment(imports_loader=as_test_loader(loader), timeout=3), implemented=None))
     assert loaded["entailment"]["imports_loader"] == "FakeLoader" and loaded["entailment"]["timeout"] == 3 and loaded["implemented"] is None

@@ -69,7 +69,7 @@ def _eval(entry: ManifestEntry) -> None:
     }
     result = next(entry.graph.objects(entry.iri, MF.result))
     args = (
-        Context(data=graph, plan=Plan(shapes_graph=graph)),
+        Context(data=graph, plan=Plan(shacl_graph=graph)),
         expr,
         focus,
         scope,

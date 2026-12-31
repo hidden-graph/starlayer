@@ -53,7 +53,7 @@ _FILES = _graph_files()
 
 def _plan_of(path: Path) -> Plan | None:
     try:
-        return Plan(shapes_graph=load_document(path))
+        return Plan(shacl_graph=load_document(path))
     except Exception:  # noqa: BLE001  (fixtures the Turtle parser cannot read are covered by the W3C parse-health test)
         return None
 
@@ -150,7 +150,7 @@ def test_rebuilt_plan_validates_like_the_original():
     for entry in _ENTRIES:
         data, shapes = _g(entry, SHT.dataGraph), _g(entry, SHT.shapesGraph)
         try:
-            plan = Plan(shapes_graph=shapes)
+            plan = Plan(shacl_graph=shapes)
             rebuilt = plan_from_json(json.loads(json.dumps(plan_to_json(plan))))
         except Exception:  # noqa: BLE001  (a malformed shapes graph: the original fails at validation too)
             continue
@@ -201,7 +201,7 @@ ex:Rule a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:p ; sh:object ex:
 def _plan_from_text(text: str) -> Plan:
     g = StarGraph()
     g.parse(data=text, format="turtle")
-    return Plan(shapes_graph=g)
+    return Plan(shacl_graph=g)
 
 
 def test_reachable_shapes_and_sections():
@@ -221,8 +221,8 @@ def test_reachable_shapes_and_sections():
 def test_from_json_with_given_graph_and_version_check():
     plan = _plan_from_text(SHAPES_TTL)
     obj = plan_to_json(plan)
-    back = plan_from_json(obj, shapes_graph=plan.shapes_graph)
-    assert back.shapes_graph is plan.shapes_graph
+    back = plan_from_json(obj, shacl_graph=plan.shacl_graph)
+    assert back.shacl_graph is plan.shacl_graph
     with pytest.raises(ShapeError, check=lambda e: e.kind == "compile", match="format_version"):
         plan_from_json({**obj, "format_version": 999})
 
@@ -277,7 +277,7 @@ def test_table_flags():
     assert rows["SPARQLConstraintComponent"]["needs"]["sparql"] is True
     assert rows["NotConstraintComponent"]["needs"]["conforms"] is True
     assert rows["MinCountConstraintComponent"]["needs"] == {
-        "graph": True, "shapes_graph": False, "sparql": False, "conforms": False, "cross_focus": False,
+        "graph": True, "shacl_graph": False, "sparql": False, "conforms": False, "cross_focus": False,
     }  # fmt: skip
     assert sum(r["needs"]["cross_focus"] for r in rows.values()) == 1
 

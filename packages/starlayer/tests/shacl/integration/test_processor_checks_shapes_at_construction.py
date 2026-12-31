@@ -203,7 +203,9 @@ def test_assigning_a_bad_shapes_graph_is_checked_and_leaves_the_processor_unchan
         processor.source = g(STRUCTURAL["node shape with sh:path"])
     assert processor.validate(g(DATA)).conforms  # still the first shapes graph
     processor.source = g(VALID)
-    processor.source = None
+    with pytest.raises(TypeError, match="source"):
+        processor.source = None
+    assert processor.validate(g(DATA)).conforms
 
 
 # --- (e) per-call meta_shacl on a processor built without it ---------------------------------------------------------------
@@ -277,9 +279,12 @@ def test_a_valid_shapes_graph_constructs_and_validates_as_before() -> None:
     assert report.conforms == StarShacl(source=g(VALID)).validate(failing).conforms
 
 
-def test_a_processor_with_no_shapes_graph_is_fine() -> None:
-    processor = StarShacl()
-    assert processor.source is None
-    processor.source = g(VALID)
-    assert processor.validate(g(DATA)).conforms
-    StarShacl(meta_shacl=True)
+def test_a_processor_with_no_shapes_graph_is_refused() -> None:
+    for call in (lambda: StarShacl(), lambda: StarShacl(None), lambda: StarShacl(source=None), lambda: StarShacl(meta_shacl=True)):
+        with pytest.raises(TypeError, match="source"):
+            call()
+    processor = StarShacl(g(VALID))
+    with pytest.raises(TypeError, match="source"):
+        processor.copy(source=None)
+    with pytest.raises(TypeError, match="source"):
+        processor.source = None

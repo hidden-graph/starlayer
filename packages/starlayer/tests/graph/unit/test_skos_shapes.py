@@ -319,4 +319,4 @@ def test_form_shapes_conform_to_the_meta_shapes():
     assert conforms, text
     from starlayer.shacl.meta_shapes import meta_validate
 
-    meta_validate(shapes)
+    meta_validate(shacl_graph=shapes)

@@ -25,7 +25,7 @@ def test_evaluate_expression_gives_pyoxigraph_terms_without_rdflib():
         from starlayer.shacl import evaluate_expression
         sg = StarGraph(); sg.parse(data="@prefix : <http://e/> . @prefix sparql: <http://www.w3.org/ns/sparql#> . :s :x [ sparql:concat ( 'a' 'b' ) ] .", format="turtle")
         e = next(sg.objects(ox.NamedNode("http://e/s"), ox.NamedNode("http://e/x")))
-        out = evaluate_expression(e, ox.NamedNode("http://e/f"), shapes_graph=sg, data_graph=StarGraph())
+        out = evaluate_expression(e, ox.NamedNode("http://e/f"), shacl_graph=sg, data_graph=StarGraph())
         assert out == [ox.Literal("ab")], out
         """
     )

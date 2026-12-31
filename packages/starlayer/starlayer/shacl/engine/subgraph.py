@@ -198,7 +198,7 @@ class _Extractor:
     def __init__(self, data: Any, plan: Plan) -> None:
         self.data = data
         self.plan = plan
-        self.shapes = plan.shapes_graph
+        self.shapes = plan.shacl_graph
         self.ctx = Context(data=data, plan=plan)
         self._recorder = RecordingGraph(data)
         self._record_ctx = Context(data=self._recorder, plan=plan, memoize=False)  # computes sh:values / sh:defaultValue, noting what it reads
@@ -517,7 +517,7 @@ def extract_subgraph(
     shapes = resolve_run_imports(data_graph, shacl_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     shape, focus_node = to_engine(shape), to_engine(focus_node)
-    plan = Plan(shapes_graph=shapes)
+    plan = Plan(shacl_graph=shapes)
     view = resolve_data_view(data_graph, shapes, entailment=settings)
     ruled = rules_step(view, shapes, rules)
     view = view if ruled is None else ruled.view

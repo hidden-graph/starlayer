@@ -36,7 +36,7 @@ ex:x a ex:Sub ; ex:name "Al" ; ex:label "Stored" .
 
 
 def form(entailment=None, data=DATA, **options):
-    return build_form(node_shape=EX.S, shapes_graph=g(SHAPES), data_graph=g(data), entailment=entailment, **options)
+    return build_form(node_shape=EX.S, shacl_graph=g(SHAPES), data_graph=g(data), entailment=entailment, **options)
 
 
 def seen(f, path):
@@ -72,7 +72,7 @@ def test_sh_values_is_computed_over_the_closure():
 
 def test_edits_write_the_stored_data_and_never_an_entailed_triple():
     data = g(DATA)
-    f = build_form(node_shape=EX.S, shapes_graph=g(SHAPES), data_graph=data, entailment=RDFS)
+    f = build_form(node_shape=EX.S, shacl_graph=g(SHAPES), data_graph=data, entailment=RDFS)
     f.load_data(EX.x)
     field = f.data.field(EX.label)
     with pytest.raises(ValueError):
@@ -132,7 +132,7 @@ def test_a_shorthand_regime_and_a_star_entailment_with_an_ontology_graph():
 def test_an_unresolved_import_raises_from_build_form_only_for_a_graph_that_follows_its_imports():
     data = "ex:o a owl:Ontology ; owl:imports ex:missing . ex:x a ex:Sub ."
     with pytest.raises(ExecutionError) as caught:
-        build_form(node_shape=EX.S, shapes_graph=g(SHAPES), data_graph=g(data, follow_imports=True), entailment=StarEntailment(RDFS))
+        build_form(node_shape=EX.S, shacl_graph=g(SHAPES), data_graph=g(data, follow_imports=True), entailment=StarEntailment(RDFS))
     assert caught.value.kind == "import"
     form(StarEntailment(RDFS), data=data).load_data(EX.x)  # not followed: nothing is read, nothing is raised
     form(None, data=data)
@@ -143,7 +143,7 @@ def test_with_nothing_entailed_the_form_is_the_same_with_and_without_the_regime(
     shapes = SHAPES.replace("stsh:formOnlyFor ex:T", "").replace("ex:Label, ex:Kind,", "ex:Label,")  # RDFS entails rdfs:Resource as a type of everything
 
     def dump(entailment):
-        f = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g(data), entailment=entailment)
+        f = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=g(data), entailment=entailment)
         f.load_data(EX.x)
         return f.to_json()
 

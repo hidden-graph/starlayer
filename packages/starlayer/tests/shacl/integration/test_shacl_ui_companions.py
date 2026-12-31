@@ -61,11 +61,11 @@ def shacl_shacl() -> Graph:
 def test_the_overlay_is_a_well_formed_shapes_graph_alone_and_with_shacl_shacl(overlay, shacl_shacl) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        meta_validate(overlay)
+        meta_validate(shacl_graph=overlay)
         merged = Graph()
         merged += shacl_shacl
         merged += overlay
-        meta_validate(merged)
+        meta_validate(shacl_graph=merged)
 
 
 def test_loading_the_overlay_never_changes_what_validates(overlay) -> None:
@@ -76,10 +76,10 @@ def test_loading_the_overlay_never_changes_what_validates(overlay) -> None:
     bad.parse(data=prefixes + 'ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount "x" ] .', format="turtle")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        assert meta_validate(good).conforms and meta_validate(good, meta_shapes_extra=[overlay]).conforms
+        assert meta_validate(shacl_graph=good).conforms and meta_validate(shacl_graph=good, meta_shapes_extra=[overlay]).conforms
         for extra in ((), (overlay,)):
             with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-                meta_validate(bad, meta_shapes_extra=extra)
+                meta_validate(shacl_graph=bad, meta_shapes_extra=extra)
 
 
 def test_the_overlay_defines_its_property_groups(overlay) -> None:
@@ -124,7 +124,7 @@ def stacked(baseline, scores) -> Graph:
 def test_the_scores_layer_is_well_formed(scores, shacl_shacl) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        meta_validate(scores)
+        meta_validate(shacl_graph=scores)
     assert StarShacl(source=shacl_shacl, follow_imports=False).validate(data_graph=scores).conforms
 
 
@@ -159,7 +159,7 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
     shape = NamedNode("http://www.w3.org/ns/shacl-shacl#ShapeShape")
 
     def by_path(scoring):
-        widgets = without_value(select_widgets(node_shape=shape, shapes_graph=shacl_shacl, scoring_graph=scoring, role="editor"))
+        widgets = without_value(select_widgets(node_shape=shape, shacl_graph=shacl_shacl, scoring_graph=scoring, role="editor"))
         return {next(shacl_shacl.objects(prop, SH.path)): widget for prop, widget in widgets.items()}
 
     generic, with_layer = by_path(baseline), by_path(stacked)
@@ -178,11 +178,11 @@ def test_the_layer_gives_a_form_for_editing_a_shape(shacl_shacl, baseline, stack
 
 def test_the_layer_does_not_touch_other_shapes_or_viewers(shapes, baseline, stacked) -> None:
     for role in ("editor", "viewer"):
-        assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=stacked, role=role)) == without_value(select_widgets(
-            node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role
+        assert without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=stacked, role=role)) == without_value(select_widgets(
+            node_shape=EX.S, shacl_graph=shapes, scoring_graph=baseline, role=role
         ))
     shacl_shape = NamedNode("http://www.w3.org/ns/shacl-shacl#ShapeShape")
-    viewers = without_value(select_widgets(node_shape=shacl_shape, shapes_graph=_onto("shacl_shacl"), scoring_graph=stacked, role="viewer"))
+    viewers = without_value(select_widgets(node_shape=shacl_shape, shacl_graph=_onto("shacl_shacl"), scoring_graph=stacked, role="viewer"))
     assert all(widget is None or _ox(widget) in uws._BUILTIN_VIEWERS for widget in viewers.values())
 
 
@@ -190,7 +190,7 @@ def test_the_layer_does_not_touch_other_shapes_or_viewers(shapes, baseline, stac
 def test_the_baseline_is_a_well_formed_shapes_graph(baseline) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        meta_validate(baseline)
+        meta_validate(shacl_graph=baseline)
 
 
 def test_the_baseline_scores_are_well_formed_widget_scores(baseline, shacl_shacl) -> None:
@@ -254,17 +254,17 @@ def shapes() -> StarGraph:
 
 def test_one_baseline_catalog_serves_both_roles(shapes, baseline) -> None:
     for role, expected in (("editor", EDITORS), ("viewer", VIEWERS)):
-        got = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=baseline, role=role))
+        got = without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=baseline, role=role))
         assert got == expected, role
 
 
 def test_a_widget_a_shape_names_wins_over_the_baseline(shapes, baseline) -> None:
-    assert select_widget(property_shape=EX.pinned, shapes_graph=shapes, scoring_graph=baseline, role="editor") == SHUI.RichTextEditor
+    assert select_widget(property_shape=EX.pinned, shacl_graph=shapes, scoring_graph=baseline, role="editor") == SHUI.RichTextEditor
 
 
 def test_with_an_empty_scoring_graph_the_w3c_scores_still_apply(shapes) -> None:
-    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", scoring_graph=StarGraph()))[EX.age] == SHUI.NumberFieldEditor  # an empty graph is no extra layer: the W3C scores still apply
+    assert without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, role="editor", scoring_graph=StarGraph()))[EX.age] == SHUI.NumberFieldEditor  # an empty graph is no extra layer: the W3C scores still apply
 
 
 def test_without_a_scoring_graph_the_baseline_is_used(shapes) -> None:
-    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor"))[EX.age] is not None
+    assert without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, role="editor"))[EX.age] is not None

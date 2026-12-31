@@ -54,23 +54,23 @@ def _copy(graph: Any) -> Any:
 
 
 @documented(see="05.12")
-def infer_types(shapes_graph: Any) -> Any:
-    """The ``rdf:type`` triples ``shapes_graph``'s structure entails and it does not already state, as an ``StarGraph``.
+def infer_types(*, shacl_graph: Any) -> Any:
+    """The ``rdf:type`` triples ``shacl_graph``'s structure entails and it does not already state, as an ``StarGraph``.
 
-    ``shapes_graph`` is read as data and left unchanged. Its ``owl:imports`` are not resolved, whatever the graph's own import settings: the types
+    ``shacl_graph`` is read as data and left unchanged. Its ``owl:imports`` are not resolved, whatever the graph's own import settings: the types
     of the file's own nodes do not depend on what it imports, and a file that names an import it cannot resolve is still typed.
     ``explain_types()`` gives the same triples with the reasons.
     """
-    return _pipeline(shapes_graph, explain=False)[0]
+    return _pipeline(shacl_graph, explain=False)[0]
 
 
-def _pipeline(shapes_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple, Any]:
+def _pipeline(shacl_graph: Any, *, explain: bool) -> tuple[Any, Any, Any, tuple, Any]:
     """``(result, data, combined, source_rules, rules)``: the new types, the shapes graph read as data, that graph with the vocabulary (its domains and
     ranges as ``infer_types`` uses them) and, with ``explain``, every ``(triple, rule node, ...)`` a rule produced (else ``()``)."""
     from starlayer import starontology
     from starlayer.shacl.validator import apply_shacl_rules
 
-    data = _copy(engine_view(shapes_graph, "shapes graph"))
+    data = _copy(engine_view(shacl_graph, "shapes graph"))
 
     # 1. RDFS entailment over the shapes graph and the SHACL vocabulary; keep the new sh: types of nodes in the shapes graph.
     vocabulary = _copy(starontology.get_ontology_graph("shacl_vocabulary"))
@@ -228,8 +228,8 @@ def _rdfs_reasons(node: Any, cls: Any, combined: Any, types_of_node: Iterable[An
 
 
 @documented(see="05.12")
-def explain_types(shapes_graph: Any) -> TypesExplanation:
-    """``infer_types()`` with the reasons: the new ``rdf:type`` triples of ``shapes_graph`` as ``.graph`` (the same triples, whatever the graph says)
+def explain_types(*, shacl_graph: Any) -> TypesExplanation:
+    """``infer_types()`` with the reasons: the new ``rdf:type`` triples of ``shacl_graph`` as ``.graph`` (the same triples, whatever the graph says)
     and, in ``.reasons``, for each of them every ``TypeReason`` found, never one picked among several.
 
     - **Rules**: every rule of ``shacl_shacl_rules`` whose output, in the run that reached the fixpoint, contains the triple is a ``"rule"`` reason,
@@ -241,8 +241,8 @@ def explain_types(shapes_graph: Any) -> TypesExplanation:
       The domains of ``sh:name``, ``sh:description`` and ``sh:order`` are left out, as in ``infer_types()``.
 
     A triple with no reason would be a gap in this explanation, not in the types: it stays in ``.graph`` with an empty list. The engine and the
-    types are the ones ``infer_types()`` uses; ``shapes_graph`` is left unchanged."""
-    result, data, combined, sources, rules = _pipeline(shapes_graph, explain=True)
+    types are the ones ``infer_types()`` uses; ``shacl_graph`` is left unchanged."""
+    result, data, combined, sources, rules = _pipeline(shacl_graph, explain=True)
     rule_shape = {rule: shape for shape, _p, rule in rules.triples((None, SH.rule, None))}
     by_rule: dict[tuple, list[TypeReason]] = {}
     for triple, rule_node, *_rest in sources:

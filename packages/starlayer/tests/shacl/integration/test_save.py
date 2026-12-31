@@ -35,7 +35,7 @@ DATA = 'ex:ada a ex:Person ; ex:name "Ada Lovelace" ; ex:email "ada@example.com"
 
 def person(data: StarGraph | None = None, shapes: str = SHAPES, **options):
     data = data if data is not None else g(DATA)
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=data, **options)
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(shapes), data_graph=data, **options)
     form.load_data(EX.ada)
     return form, data
 
@@ -130,7 +130,7 @@ def test_a_value_that_only_a_read_only_graph_holds_cannot_be_removed_and_a_new_v
     ds.graph(EX.own.value).parse(data=PFX + 'ex:ada a ex:Person ; ex:name "Ada" ; ex:nick "mine" .', format="turtle")
     ds.graph(EX.hr.value).parse(data=PFX + 'ex:ada ex:nick "from hr" .', format="turtle")
     shapes = SHAPES + "ex:Config a shui:Configuration ; shui:readOnlyGraph ( ex:hr ) . "
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=ds, write_graph=EX.own.value)
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(shapes), data_graph=ds, write_graph=EX.own.value)
     form.load_data(EX.ada)
     nick = form.data.field("ex:nick")
     assert {v.term.value: v.editable for v in nick.values} == {"mine": True, "from hr": False}
@@ -198,7 +198,7 @@ def test_removing_a_blank_node_value_takes_its_contents_with_it_and_removing_an_
 def test_an_inverse_path_edit_writes_the_triple_the_other_way_round():
     shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path [ sh:inversePath ex:knows ] ; sh:nodeKind sh:IRI ."
     data = g("ex:ada ex:name 'Ada' . ex:bob ex:knows ex:ada .")
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=data)
     form.load_data(EX.ada)
     form.data.field("[ sh:inversePath ex:knows ]").add_value(EX.cy)
     assert form.save().saved and (EX.cy, EX.knows, EX.ada) in data
@@ -210,7 +210,7 @@ def test_the_whole_graph_check_finds_what_the_node_check_cannot_a_change_that_br
     ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:memberOf ; sh:nodeKind sh:IRI ] .
     """
     data = g("ex:sales a ex:Dept . ex:ada a ex:Person ; ex:memberOf ex:sales .")
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(shapes), data_graph=data)
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(shapes), data_graph=data)
     form.load_data(EX.ada)
     form.data.field("ex:memberOf").set_values([])
     assert form.changes(check="node").ok  # Ada herself is fine
@@ -223,7 +223,7 @@ def test_the_whole_graph_check_finds_what_the_node_check_cannot_a_change_that_br
 def test_the_check_sees_a_literal_as_the_store_would_hold_it():
     shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:level ; sh:in ( 1 2 ) ."
     data = g("ex:a ex:x 1 .")
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=data)
     form.load_data(EX.a)
     form.data.field("ex:level").add_value(ox.Literal("+2", datatype=XSD.integer))  # stored as "2"
     result = form.save()
@@ -244,7 +244,7 @@ def test_the_front_end_may_hand_back_the_json_of_the_data():
 
 def test_python_values_become_terms_of_the_datatype_the_field_asks_for():
     shapes = "ex:S a sh:NodeShape ; sh:property ex:A, ex:B, ex:C . ex:A sh:path ex:age ; sh:datatype xsd:integer . ex:B sh:path ex:friend ; sh:class ex:P . ex:C sh:path ex:flag ; sh:datatype xsd:boolean ."
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=g("ex:a ex:age 1 . ex:bob a ex:P ."))
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=g("ex:a ex:age 1 . ex:bob a ex:P ."))
     form.load_data(EX.a)
     assert form.data.field("ex:age").add_value("42").term == ox.Literal("42", datatype=XSD.integer)  # text, for a field of integers
     assert form.data.field("ex:age").add_value(7).term == ox.Literal("7", datatype=XSD.integer)
@@ -253,7 +253,7 @@ def test_python_values_become_terms_of_the_datatype_the_field_asks_for():
 
 
 def test_a_bad_call_is_a_value_error():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA))
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(SHAPES), data_graph=g(DATA))
     with pytest.raises(ValueError, match="no data"):
         form.save()
     form.load_data(EX.ada)
@@ -276,7 +276,7 @@ def test_a_blank_node_can_be_the_focus_node_of_a_form_and_its_values_are_saved()
     shapes = "ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ."
     data = g('_:b ex:name "before" .')
     blank = next(iter(data.triples((None, EX.name, None))))[0]
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=data)
     form.load_data(blank)
     form.data.field("ex:name").set_values(["after"])
     assert form.changes().deleted == ((blank, EX.name, ox.Literal("before")),)
@@ -288,7 +288,7 @@ def test_a_dataset_with_two_editable_graphs_takes_a_deleted_triple_out_of_each_g
     for name in ("a", "b"):
         ds.graph(EX[name].value).parse(data=PFX + 'ex:ada a ex:Person ; ex:name "Ada" ; ex:nick "shared" .', format="turtle")
     ds.graph(EX.b.value).parse(data=PFX + 'ex:ada ex:nick "only b" .', format="turtle")
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=ds, write_graph=EX.a.value)
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(SHAPES), data_graph=ds, write_graph=EX.a.value)
     form.load_data(EX.ada)
     nick = form.data.field("ex:nick")
     nick.remove_value("shared")
@@ -300,7 +300,7 @@ def test_a_dataset_with_two_editable_graphs_takes_a_deleted_triple_out_of_each_g
 
 
 def test_an_inferred_value_cannot_be_removed_and_is_not_part_of_what_a_save_compares():
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=g(DATA), inferred_graph=g('ex:ada ex:nick "inferred" .'))
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(SHAPES), data_graph=g(DATA), inferred_graph=g('ex:ada ex:nick "inferred" .'))
     form.load_data(EX.ada)
     nick = form.data.field("ex:nick")
     assert {v.term.value: (v.source, v.editable) for v in nick.values} == {"ada": ("stored", True), "inferred": ("inferred", False)}
@@ -318,7 +318,7 @@ def test_json_from_the_front_end_makes_nodes_for_a_field_of_nodes_and_tagged_lit
         "ex:B sh:path ex:bio ; sh:datatype rdf:langString ."
     )
     data = g('ex:ada ex:friend ex:bob ; ex:bio "Hello"@en . ex:bob a ex:P . ex:cy a ex:P .')
-    form = build_form(node_shape=EX.S, shapes_graph=g(shapes), data_graph=data)
+    form = build_form(node_shape=EX.S, shacl_graph=g(shapes), data_graph=data)
     form.load_data(EX.ada)
     edited = json.loads(form.data.to_json())
     fields = {f["path"]: f for f in edited["fields"]}
@@ -347,7 +347,7 @@ def test_checking_a_change_does_not_scan_the_graph_so_it_stays_fast_on_a_larger_
 
     rows = "".join(f'ex:p{i} a ex:Person ; ex:name "Person {i}" ; ex:email "p{i}@example.com" .\n' for i in range(5000))
     data = g(rows)
-    form = build_form(node_shape=EX.PersonShape, shapes_graph=g(SHAPES), data_graph=data)
+    form = build_form(node_shape=EX.PersonShape, shacl_graph=g(SHAPES), data_graph=data)
     form.load_data(EX.p5)
     form.data.field("ex:email").replace_value("p5@example.com", "five@example.com")
     started = time.perf_counter()

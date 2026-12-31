@@ -65,16 +65,16 @@ def test_a_list_still_works():
 
 
 def test_candidates_with_a_focus_node_come_from_the_expression_and_without_one_name_nothing():
-    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, (), checked=True)
-    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.build).values == (EX.cy,)
-    assert candidate_values(EX.MemberShape, shapes_graph=EXPRESSION_SHAPES, data_graph=DATA) == Candidates("open", (), False, ())
+    assert candidate_values(EX.MemberShape, shacl_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.design) == Candidates("list", (EX.ada, EX.bob), True, (), checked=True)
+    assert candidate_values(EX.MemberShape, shacl_graph=EXPRESSION_SHAPES, data_graph=DATA, focus=EX.build).values == (EX.cy,)
+    assert candidate_values(EX.MemberShape, shacl_graph=EXPRESSION_SHAPES, data_graph=DATA) == Candidates("open", (), False, ())
 
 
 def test_candidates_of_a_list_do_not_need_a_focus_node():
-    assert candidate_values(EX.MemberShape, shapes_graph=LIST_SHAPES, data_graph=DATA).values == (EX.ada, EX.bob)
+    assert candidate_values(EX.MemberShape, shacl_graph=LIST_SHAPES, data_graph=DATA).values == (EX.ada, EX.bob)
 
 
 def test_the_meta_check_accepts_an_expression_and_refuses_a_plain_value():
-    assert meta_validate(EXPRESSION_SHAPES).conforms
+    assert meta_validate(shacl_graph=EXPRESSION_SHAPES).conforms
     with pytest.raises(ShapeError):
-        meta_validate(g("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ex:a ] ."))
+        meta_validate(shacl_graph=g("ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:in ex:a ] ."))

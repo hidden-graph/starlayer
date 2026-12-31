@@ -39,7 +39,7 @@ def _clash_message(ctx, props, focus, others, shared) -> str:
     data = wd.data
     names = sorted(data(o) for o in others)
     parts = [
-        f"{plain_term(wd.shapes_graph, p)} {' '.join(sorted(map(data, vals))) if vals else '(none)'}"  # str-ok: text
+        f"{plain_term(wd.shacl_graph, p)} {' '.join(sorted(map(data, vals))) if vals else '(none)'}"  # str-ok: text
         for p, vals in zip(props, shared)
     ]
     noun = "value" if len(props) == 1 and len(shared[0]) == 1 else "values"

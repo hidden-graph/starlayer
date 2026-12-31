@@ -38,7 +38,7 @@ def ev(ttl_expr: str, data: str = "", focus=None, bindings=None):
     expr = next(g.objects(EX.root, EX.expr))
     bindings = {k: (v if isinstance(v, list) else [v]) for k, v in (bindings or {}).items()}
     out = evaluate_expression(
-        Context(data=g, plan=Plan(shapes_graph=g)), expr, focus, bindings
+        Context(data=g, plan=Plan(shacl_graph=g)), expr, focus, bindings
     )
     return list(out)
 

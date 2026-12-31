@@ -66,7 +66,7 @@ def test_ui_baseline_treats_dirlangstring_like_langstring():
              "[ sh:path :b ; sh:datatype rdf:dirLangString ] .", format="turtle")
     sh_path = ox.NamedNode("http://www.w3.org/ns/shacl#path")
     for role, expected in (("viewer", "LangStringViewer"), ("editor", "TextFieldWithLangEditor")):
-        r = select_widgets(node_shape=ox.NamedNode("http://e/S"), shapes_graph=sg,
+        r = select_widgets(node_shape=ox.NamedNode("http://e/S"), shacl_graph=sg,
                            scoring_graph=so.get_ontology_graph("shacl_ui_baseline"), role=role)
         out = {next(sg.objects(f.property_shapes[0], sh_path)).value[-1]: str(f.default_widget).rstrip(">").rsplit("/", 1)[-1] for f in r.values()}
         assert out == {"a": expected, "b": expected}

@@ -87,7 +87,7 @@ def no_violation(text: str) -> bool:
     from starlayer.shacl import ShapeError
 
     try:
-        meta_validate(parse(text))
+        meta_validate(shacl_graph=parse(text))
     except ShapeError as error:
         reraise_unless(error, "meta")
         return not any(severity != SH.Warning and severity != SH.Info for severity in error.report_graph.objects(None, SH.resultSeverity))
@@ -98,7 +98,7 @@ def accepted(text: str) -> bool:
     from starlayer.shacl import ShapeError
 
     try:
-        return bool(meta_validate(parse(text)).conforms)
+        return bool(meta_validate(shacl_graph=parse(text)).conforms)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return False
@@ -343,7 +343,7 @@ def scoring() -> Graph:
 
 @pytest.mark.parametrize("name", sorted(FORMS))
 def test_select_widgets_gives_every_form_an_editor_for_each_field(ui, scoring, name) -> None:
-    widgets = without_value(select_widgets(node_shape=STSH[name], shapes_graph=ui, scoring_graph=scoring, role="editor"))
+    widgets = without_value(select_widgets(node_shape=STSH[name], shacl_graph=ui, scoring_graph=scoring, role="editor"))
     assert len(widgets) == len(fields(ui, name)), "a widget for every field"
     by_path = {next(ui.objects(prop, SH.path)): widget.value.rsplit("/", 1)[-1] for prop, widget in widgets.items()}
     assert by_path[RDF.type] == "IRIEditor"

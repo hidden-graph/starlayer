@@ -32,7 +32,7 @@ def _meta(path: str, predicate: str) -> tuple[bool, str]:
         format="turtle",
     )
     try:
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         text = outcome.report_text
     except ShapeError as error:  # meta_validate raises when the shapes graph is not well formed

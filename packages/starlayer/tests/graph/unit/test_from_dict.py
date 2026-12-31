@@ -151,11 +151,17 @@ def test_a_processor_round_trips_by_its_description_and_its_shapes_graph():
         assert again.to_dict() == p.to_dict() and again == p and again.source is not None
 
 
-def test_a_default_processor_and_one_with_no_shapes_round_trip():
-    assert StarShacl.from_dict(StarShacl().to_dict()).to_dict() == StarShacl().to_dict()
-    assert StarShacl.from_dict(StarShacl().to_dict()) == StarShacl()
+def test_a_default_processor_round_trips_and_a_dict_with_no_shapes_graph_is_refused():
     s = shapes()
+    assert StarShacl.from_dict(StarShacl(s).to_dict(), source=s).to_dict() == StarShacl(s).to_dict()
+    assert StarShacl.from_dict(StarShacl(s).to_dict(), source=s) == StarShacl(s)
     assert StarShacl.from_json(StarShacl(s).to_json(), source=s) == StarShacl(s)
+    for data in (StarShacl(s).to_dict(), {}, {"graphs": {"source": None, "scoring_graph": None}}):
+        with pytest.raises(FormatError, match="source=") as caught:
+            StarShacl.from_dict(data)
+        assert caught.value.kind == "settings" and caught.value.context == "source"
+    with pytest.raises(TypeError, match="source"):
+        StarShacl.from_dict(StarShacl(s).to_dict(), source=None)
 
 
 def test_a_processor_with_graphs_needs_them_as_keywords():
@@ -171,28 +177,30 @@ def test_a_processor_with_graphs_needs_them_as_keywords():
 
 def test_a_processor_with_object_options_needs_them_as_keywords():
     extra = StarGraph()
-    p = StarShacl(meta_shapes_extra=[extra], specification_graph=StarGraph(), write_graph=StarGraph())
+    s = shapes()
+    p = StarShacl(s, meta_shapes_extra=[extra], specification_graph=StarGraph(), write_graph=StarGraph())
     for name in ("meta_shapes_extra", "specification_graph", "write_graph"):
-        data = {**StarShacl().to_dict(), name: p.to_dict()[name]}
+        data = {**StarShacl(s).to_dict(), name: p.to_dict()[name]}
         with pytest.raises(FormatError, match=f"{name}="):
-            StarShacl.from_dict(data)
-    again = StarShacl.from_dict(p.to_dict(), meta_shapes_extra=[extra], specification_graph=p.specification_graph, write_graph=p.write_graph)
+            StarShacl.from_dict(data, source=s)
+    again = StarShacl.from_dict(p.to_dict(), source=s, meta_shapes_extra=[extra], specification_graph=p.specification_graph, write_graph=p.write_graph)
     assert again.meta_shapes_extra == (extra,)
 
 
 def test_a_processor_with_a_nested_entailment_object_or_another_loader():
     held = StarEntailment(RDFS, ont_graph=StarGraph())
-    p = StarShacl(entailment=held, imports_loader=FakeLoader(double))
+    s = shapes()
+    p = StarShacl(s, entailment=held, imports_loader=FakeLoader(double))
     with pytest.raises(FormatError, match="imports_loader="):
-        StarShacl.from_dict(p.to_dict(), entailment=held)
+        StarShacl.from_dict(p.to_dict(), source=s, entailment=held)
     with pytest.raises(FormatError, match="entailment="):
-        StarShacl.from_dict(p.to_dict(), imports_loader=p.imports_loader)
-    assert StarShacl.from_dict(p.to_dict(), entailment=held, imports_loader=p.imports_loader) == p
+        StarShacl.from_dict(p.to_dict(), source=s, imports_loader=p.imports_loader)
+    assert StarShacl.from_dict(p.to_dict(), source=s, entailment=held, imports_loader=p.imports_loader) == p
 
 
 # ---- the three error cases, for every class ------------------------------------------------------------------------------------
 
-CLASSES = [(StarEntailment, StarEntailment()), (StarQuery, StarQuery("ASK {}")), (StarRules, StarRules(RULES)), (StarShacl, StarShacl()), (StarLoader, StarLoader())]
+CLASSES = [(StarEntailment, StarEntailment()), (StarQuery, StarQuery("ASK {}")), (StarRules, StarRules(RULES)), (StarShacl, StarShacl(shapes())), (StarLoader, StarLoader())]
 
 
 @pytest.mark.parametrize("cls,obj", CLASSES, ids=lambda x: getattr(x, "__name__", ""))
@@ -212,7 +220,7 @@ def test_an_unknown_keyword_and_a_dict_of_the_wrong_type_are_type_errors(cls, ob
 
 def test_a_value_of_the_wrong_type_is_the_constructors_type_error():
     with pytest.raises(TypeError):
-        StarShacl.from_dict({**StarShacl().to_dict(), "abort_on_first": "yes"})
+        StarShacl.from_dict({**StarShacl(shapes()).to_dict(), "abort_on_first": "yes"}, source=shapes())
     with pytest.raises(TypeError):
         StarRules.from_dict({**StarRules(RULES).to_dict(), "follow_imports": "yes"})
     with pytest.raises(TypeError):
@@ -239,7 +247,7 @@ def test_a_dict_with_no_text_is_a_settings_format_error():
 def test_to_json_writes_whole_iris_so_from_json_reads_it():
     q = StarQuery("SELECT * WHERE { ?s ?p ?o }", initBindings={"s": ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")})
     assert json.loads(q.to_json())["initBindings"]["s"] == "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
-    p = StarShacl(implemented=[ox.NamedNode("http://www.w3.org/ns/shacl-ui#TextFieldEditor")])
+    p = StarShacl(shapes(), implemented=[ox.NamedNode("http://www.w3.org/ns/shacl-ui#TextFieldEditor")])
     assert json.loads(p.to_json())["implemented"] == ["http://www.w3.org/ns/shacl-ui#TextFieldEditor"]
 
 

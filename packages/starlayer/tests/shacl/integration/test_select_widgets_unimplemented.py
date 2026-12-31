@@ -49,7 +49,7 @@ def _g(ttl):
 
 @pytest.fixture
 def graphs():
-    return {"shapes_graph": _g(SHAPES), "scoring_graph": _g(SCORES)}
+    return {"shacl_graph": _g(SHAPES), "scoring_graph": _g(SCORES)}
 
 
 def test_without_implemented_nothing_changes_and_nothing_is_listed(graphs):
@@ -83,14 +83,14 @@ def test_nothing_implemented_selects_nothing_and_lists_what_matched(graphs):
 
 
 def test_no_matching_widget_has_none_and_an_empty_list_when_every_widget_is_implemented():
-    result = select_widgets(property_shape=EX.Note, role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(PREFIXES))
+    result = select_widgets(property_shape=EX.Note, role="editor", shacl_graph=_g(SHAPES), scoring_graph=_g(PREFIXES))
     assert result[EX.Note].default_widget == TEXT_FIELD  # not None: an empty layer leaves the W3C scores, which give a string property the text field
     assert _own(result.unimplemented) == ()
 
 
 def test_a_widget_the_shape_pins_is_listed_apart_and_is_not_exempt():
     shapes = _g(SHAPES + " ex:Note shui:editor shui:TextAreaEditor .")
-    result = select_widgets(property_shape=EX.Note, role="editor", shapes_graph=shapes, scoring_graph=_g(SCORES), implemented=[TEXT_FIELD])
+    result = select_widgets(property_shape=EX.Note, role="editor", shacl_graph=shapes, scoring_graph=_g(SCORES), implemented=[TEXT_FIELD])
     assert result[EX.Note].default_widget == TEXT_FIELD
     assert result.unimplemented_pinned == (TEXT_AREA,)
     assert TEXT_AREA in _own(result.unimplemented)  # it is also a score of the catalog, and matches there
@@ -101,7 +101,7 @@ def test_the_accept_matcher_is_not_run_for_the_list():
         shui:RichTextEditor a shui:Widget .
         [] a shui:WidgetAcceptMatcher ; shui:widget shui:RichTextEditor ; shui:shapesGraphShape ex:Never .
         ex:Never a sh:NodeShape ; sh:property [ sh:path sh:path ; sh:hasValue ex:neverThere ] ."""
-    result = select_widgets(property_shape=EX.Note, role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(scores), implemented=[TEXT_FIELD])
+    result = select_widgets(property_shape=EX.Note, role="editor", shacl_graph=_g(SHAPES), scoring_graph=_g(scores), implemented=[TEXT_FIELD])
     assert RICH_TEXT in _own(result.unimplemented)  # refused by its accept matcher, still matched by its score
     assert result[EX.Note].default_widget == TEXT_FIELD
 
@@ -125,7 +125,7 @@ SCORES_ON_VALUE = PREFIXES + """
 
 def test_a_data_condition_counts_only_when_some_value_meets_it():
     data = _g(DATA)
-    common = dict(role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_ON_VALUE), implemented=[TEXT_FIELD])
+    common = dict(role="editor", shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES_ON_VALUE), implemented=[TEXT_FIELD])
     # ex:a has a long note, ex:b a short one: the text area matches only for ex:a
     assert SUB_CLASS in select_widgets(property_shape=EX.Note, focus_node=EX.a, data_graph=data, **common).unimplemented
     assert SUB_CLASS not in select_widgets(property_shape=EX.Note, focus_node=EX.b, data_graph=data, **common).unimplemented
@@ -135,7 +135,7 @@ def test_a_data_condition_counts_only_when_some_value_meets_it():
 
 def test_the_kept_part_lists_the_widgets_that_may_match_and_each_node_is_decided():
     data = _g(DATA)
-    common = dict(node_shape=EX.S, role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT), implemented=[TEXT_FIELD])
+    common = dict(node_shape=EX.S, role="editor", shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT), implemented=[TEXT_FIELD])
     assert SUB_CLASS in select_widgets(**common).unimplemented
     for _ in range(2):  # (the second round reads what the first one kept)
         for node in (EX.b, EX.a):
@@ -148,7 +148,7 @@ def test_the_kept_part_lists_the_widgets_that_may_match_and_each_node_is_decided
 
 
 def test_a_value_gets_no_widget_when_nothing_implemented_matches():
-    field = select_widgets(node_shape=EX.S, role="editor", property_shape=EX.Note, shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
+    field = select_widgets(node_shape=EX.S, role="editor", property_shape=EX.Note, shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
                            implemented=[], focus_node=EX.a, data_graph=_g(DATA))[EX.Note]
     assert field.default_widget is None and all(widget is None for widget in field.value_widgets.values())
 
@@ -184,7 +184,7 @@ def test_a_processor_binds_implemented_and_a_call_overrides_it() -> None:
 
 def test_none_and_an_empty_list_both_mean_nothing_is_implemented() -> None:
     shapes, scores = _g(SHAPES), _g(SCORES)
-    common = dict(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scores, role="editor")
+    common = dict(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=scores, role="editor")
     assert select_widget(**common) == RICH_TEXT  # not given: every widget
     assert select_widget(implemented=None, **common) is None
     assert select_widget(implemented=[], **common) is None
@@ -206,7 +206,7 @@ def test_a_field_needs_a_node_shape_and_the_value_rules(graphs):
 def test_a_value_that_is_not_in_the_data_is_answered_and_has_an_entry_when_its_widget_differs():
     row = select_widgets(
         property_shape=EX.Note, value_node=ox.Literal("a note that is a good deal longer than twenty characters"), data_graph=_g(DATA),
-        role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT.replace("SubClassEditor", "TextAreaEditor")),
+        role="editor", shacl_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT.replace("SubClassEditor", "TextAreaEditor")),
     )[EX.Note]
     assert row.multi is None
     assert row.default_widget == TEXT_FIELD

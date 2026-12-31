@@ -24,7 +24,7 @@ def normalize_to_starlayer_graph(value: Any, *, name: str, force_default_union: 
     from starlayer.graph.core import StarDataset, StarGraph
 
     if value is None:
-        raise TypeError(f"{name} must be a graph (StarGraph, StarDataset or rdflib.Graph). Got None.")
+        raise TypeError(f"{name} must be a StarGraph or a StarDataset (an rdflib graph is refused: convert it with StarGraph.from_rdflib). Got None.")
     if isinstance(value, StarDataset):
         if force_default_union and not value.default_union:
             return StarDataset(store=value.store, prefixes=value.prefixes,
@@ -41,7 +41,7 @@ def normalize_to_starlayer_graph(value: Any, *, name: str, force_default_union: 
     except TypeError as exc:
         if not hasattr(value, "triples"):
             raise TypeError(
-                f"{name} must be a StarGraph, StarDataset, StarGraph or rdflib.Graph. Got {type(value).__name__}."
+                f"{name} must be a StarGraph or a StarDataset (an rdflib graph is refused: convert it with StarGraph.from_rdflib). Got {type(value).__name__}."
             ) from exc
         raise
 

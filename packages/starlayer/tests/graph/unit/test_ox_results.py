@@ -133,19 +133,19 @@ def test_derive_conforms_to():
     from starlayer.shacl.profiling.profiles import derive_conforms_to
 
     report = validate(data_graph=_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
-    got = derive_conforms_to(report, data_graph="http://example.org/d", shapes_graph="http://example.org/s")
+    got = derive_conforms_to(report, data_graph="http://example.org/d", shacl_graph="http://example.org/s")
     assert_ox(got)
     old = validate(data_graph=_ox(DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Thing")), shacl_graph=_ox(SHAPES)).report_graph
-    assert_ox(derive_conforms_to(old, data_graph="http://example.org/d", shapes_graph="http://example.org/s"), max_prefixes=40)
+    assert_ox(derive_conforms_to(old, data_graph="http://example.org/d", shacl_graph="http://example.org/s"), max_prefixes=40)
 
 
 def test_infer_types_and_meta_validate():
     from starlayer.shacl.meta_shapes import meta_validate
     from starlayer.shacl.shape_types import infer_types
 
-    assert_ox(infer_types(_ox(SHAPES)))
-    assert_ox(infer_types(_ox(SHAPES)), max_prefixes=40)
-    outcome = meta_validate(_ox(SHAPES))
+    assert_ox(infer_types(shacl_graph=_ox(SHAPES)))
+    assert_ox(infer_types(shacl_graph=_ox(SHAPES)), max_prefixes=40)
+    outcome = meta_validate(shacl_graph=_ox(SHAPES))
     conforms = outcome.conforms
     report = outcome.report_graph
     assert isinstance(conforms, bool)
@@ -170,7 +170,7 @@ def test_declared_conformance_profile_and_expr_validation_getters():
     from starlayer.sparql import expr_validation
 
     assert_ox(declared_conformance_profile(), max_prefixes=15)
-    assert_ox(expr_validation.shapes_graph(), max_prefixes=15)
+    assert_ox(expr_validation.shacl_graph(), max_prefixes=15)
     assert_ox(expr_validation.ontology_graph(), max_prefixes=15)
 
 

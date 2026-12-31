@@ -167,7 +167,7 @@ def _node_results(form: Any, view: Any, nodes: list[tuple[Any, Any]]) -> list:
     from starlayer.shacl.engine.plan import Plan
 
     setup = form._setup
-    plan = Plan(shapes_graph=setup.shapes)
+    plan = Plan(shacl_graph=setup.shapes)
     ctx = Context(data=view, plan=plan, subclass_of_in_shapes_graph=setup.subclass_of_in_shapes_graph)
     results: list = []
     for node, shape in nodes:

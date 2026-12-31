@@ -179,7 +179,7 @@ def test_build_form_reads_the_imports():
     shapes = turtle("ex:F a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:feature ; sh:values [ shnex:pathValues ( rdf:type ex:hasFeature ) ] .")
 
     def values(data):
-        form = build_form(node_shape=n("F"), shapes_graph=shapes, data_graph=data)
+        form = build_form(node_shape=n("F"), shacl_graph=shapes, data_graph=data)
         form.load_data(n("myCat"))
         return [v.term for v in form.data.field(n("feature")).values]
 
@@ -190,9 +190,9 @@ def test_build_form_reads_the_imports():
 def test_select_widgets_reads_the_imports_and_a_missing_loader_is_the_import_error():
     shapes = turtle("ex:F a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:feature .")
     plain = turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .")
-    select_widgets(node_shape=n("F"), focus_node=n("myCat"), data_graph=plain, shapes_graph=shapes, role="editor")
+    select_widgets(node_shape=n("F"), focus_node=n("myCat"), data_graph=plain, shacl_graph=shapes, role="editor")
     with pytest.raises(ExecutionError) as caught:
-        select_widgets(node_shape=n("F"), focus_node=n("myCat"), data_graph=turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", follow_imports=True), shapes_graph=shapes, role="editor")
+        select_widgets(node_shape=n("F"), focus_node=n("myCat"), data_graph=turtle(f"<{EX}data> owl:imports <{EX}lib> . ex:myCat a ex:Mammal .", follow_imports=True), shacl_graph=shapes, role="editor")
     assert caught.value.kind == "import"
 
 

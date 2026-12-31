@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 def evaluate(
     data_graph: Any,
-    shapes_graph: Any = None,
+    shacl_graph: Any = None,
     *,
     entailment: Any = None,
     focus_nodes: Iterable[Any] | None = None,
@@ -51,7 +51,7 @@ def evaluate(
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Any:
-    """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shapes_graph`` (default: ``data_graph``) over ``data_graph``.
+    """Evaluate ``sh:values`` / ``sh:defaultValue`` of ``shacl_graph`` (default: ``data_graph``) over ``data_graph``.
 
     ``entailment`` (a ``StarEntailment``, or a regime or iterable of them) and the shapes graph's ``sh:entailment`` regimes close the data graph
     first (the object's ontology graph and what its imports load are read as part of the data, as are the data graph's imports when the data graph's own ``follow_imports`` is true: targets, conformance gates and node expressions all read that one graph, so an ontology node can become a focus node, as when the graphs are merged by hand); entailed triples count as stored triples. ``rules`` is the setting of ``validate()``: the rules are run before evaluating when it says so. ``focus_nodes`` restricts evaluation to those nodes (the
@@ -65,14 +65,14 @@ def evaluate(
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     settings = star_entailment.resolve(entailment)
-    shapes = resolve_run_imports(data_graph, shapes_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
+    shapes = resolve_run_imports(data_graph, shacl_graph, settings, imports_loader=imports_loader, follow_imports=follow_imports)
     shapes = shapes if shapes is not None else data_graph
     view = resolve_data_view(data_graph, shapes, entailment=settings)
     ruled = rules_step(view, shapes, rules)
     if ruled is not None:
         view = ruled.view
 
-    plan = plan if plan is not None else Plan(shapes_graph=shapes)
+    plan = plan if plan is not None else Plan(shacl_graph=shapes)
     ctx = Context(data=view, plan=plan)
     wanted_focus = None if focus_nodes is None else frozenset(to_engine(n) for n in focus_nodes)
     wanted_predicates = None if properties is None else frozenset(to_engine(p) for p in properties)

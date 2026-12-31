@@ -83,11 +83,11 @@ def _is_graph_node(graph: Any, node: Any) -> bool:
     return any(t in types for t in graph.objects(node, RDF.type))
 
 
-def module_nodes(graph: Any, shapes_graph: Any) -> set:
-    """``shapes_graph`` and every ``sh:Graph`` it imports, transitively, among the nodes of ``graph``. ``ShapeError`` when an
+def module_nodes(graph: Any, shacl_graph: Any) -> set:
+    """``shacl_graph`` and every ``sh:Graph`` it imports, transitively, among the nodes of ``graph``. ``ShapeError`` when an
     ``owl:imports`` target is not a ``sh:Graph`` in ``graph``."""
-    nodes = {shapes_graph}
-    pending = [shapes_graph]
+    nodes = {shacl_graph}
+    pending = [shacl_graph]
     while pending:
         current = pending.pop()
         for imported in graph.objects(current, OWL.imports):
@@ -104,13 +104,13 @@ def module_nodes(graph: Any, shapes_graph: Any) -> set:
     return nodes
 
 
-def shapes_graph_members(graph: Any, shapes_graph: Any) -> frozenset | None:
-    """Elements of ``shapes_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports``; ``None`` if it is not a
+def shapes_graph_members(graph: Any, shacl_graph: Any) -> frozenset | None:
+    """Elements of ``shacl_graph`` by ``rdfs:member``, ``rdfs:isDefinedBy`` or ``owl:imports``; ``None`` if it is not a
     ``sh:Graph`` (or role) in ``graph``."""
-    if not _is_graph_node(graph, shapes_graph):
+    if not _is_graph_node(graph, shacl_graph):
         return None
     members: set = set()
-    for node in module_nodes(graph, shapes_graph):
+    for node in module_nodes(graph, shacl_graph):
         members.update(graph.objects(node, RDFS.member))
         members.update(graph.subjects(RDFS.isDefinedBy, node))
     return frozenset(members)
@@ -210,27 +210,27 @@ def rule_dependencies(graph: Any, starting_points: Any) -> set:
     return found - start
 
 
-def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
-    """The ``sh:ShapesGraph`` module ``shapes_graph_iri`` of ``shapes_graph`` as a new standalone graph; ``None`` when the
+def extract_shapes_graph(shacl_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool = False) -> Any | None:
+    """The ``sh:ShapesGraph`` module ``shapes_graph_iri`` of ``shacl_graph`` as a new standalone graph; ``None`` when the
     IRI is not typed ``sh:ShapesGraph`` there. ``include_referenced=True`` also copies the named shapes the members refer
     to, transitively, so the result validates on its own. ``ShapeError`` for an unresolvable ``owl:imports``; ``ValueError`` when
-    ``shapes_graph`` is ``None``. The input is never changed."""
-    if shapes_graph is None:
+    ``shacl_graph`` is ``None``. The input is never changed."""
+    if shacl_graph is None:
         raise ValueError("extract_shapes_graph() needs a shapes graph")
-    shapes_graph = engine_view(shapes_graph, "shapes graph")
+    shacl_graph = engine_view(shacl_graph, "shapes graph")
     shapes_graph_iri = to_engine(shapes_graph_iri)
-    members = shapes_graph_members(shapes_graph, shapes_graph_iri)
+    members = shapes_graph_members(shacl_graph, shapes_graph_iri)
     if members is None:
         return None
-    result = new_graph(shapes_graph)
+    result = new_graph(shacl_graph)
     seen: set = set()
-    for node in module_nodes(shapes_graph, shapes_graph_iri):
-        copy_cbd(shapes_graph, result, node, seen)
+    for node in module_nodes(shacl_graph, shapes_graph_iri):
+        copy_cbd(shacl_graph, result, node, seen)
     for member in members:
-        copy_cbd(shapes_graph, result, member, seen)
+        copy_cbd(shacl_graph, result, member, seen)
     if include_referenced:
-        for shape in referenced_shapes(shapes_graph, members) - set(members):
-            copy_cbd(shapes_graph, result, shape, seen)
+        for shape in referenced_shapes(shacl_graph, members) - set(members):
+            copy_cbd(shacl_graph, result, shape, seen)
     return result
 
 
@@ -272,24 +272,24 @@ def _property_shape_predicates(graph: Any, prop: Any) -> set:
     return found
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
-    """A copy of ``shapes_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and
+def close_shape(shacl_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
+    """A copy of ``shacl_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and
     not read with false; the copy then holds the imported shapes too) in which ``shape`` and the shapes it reaches through ``sh:node``,
     ``sh:qualifiedValueShape`` and the members of ``sh:and`` / ``sh:or`` / ``sh:xone`` are ``sh:closed true`` with no
     ``sh:ignoredProperties`` of their own, except what ``extract_subgraph`` adds: ``rdf:type`` where a class target,
     ``sh:class`` or class-typed shape is involved, and the predicates of ``sh:targetSubjectsOf``. Shapes reached only
     through ``sh:property`` are walked but not closed (they do not describe their value nodes' complete property set).
     Within an ``sh:and`` / ``sh:or`` / ``sh:xone`` group the members' property paths are let through the siblings. The
-    input is never changed. ``ValueError`` when ``shapes_graph`` is ``None``."""
-    if shapes_graph is None:
+    input is never changed. ``ValueError`` when ``shacl_graph`` is ``None``."""
+    if shacl_graph is None:
         raise ValueError("close_shape() needs a bound shapes graph")
     from starlayer.shacl.engine.imports import resolve_imports
 
-    shapes_graph = resolve_imports(engine_view(shapes_graph, "shapes graph"), imports_loader, True if follow_imports is None else follow_imports)
+    shacl_graph = resolve_imports(engine_view(shacl_graph, "shapes graph"), imports_loader, True if follow_imports is None else follow_imports)
     shape = to_engine(shape)
-    result = new_graph(shapes_graph)
-    result.imports_loader = getattr(shapes_graph, "imports_loader", None)
-    result.extend(list(shapes_graph.triples((None, None, None))))
+    result = new_graph(shacl_graph)
+    result.imports_loader = getattr(shacl_graph, "imports_loader", None)
+    result.extend(list(shacl_graph.triples((None, None, None))))
 
     to_close: set = set()
     visited: set = set()

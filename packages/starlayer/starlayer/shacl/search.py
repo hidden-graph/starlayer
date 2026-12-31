@@ -295,7 +295,7 @@ def _candidates(form: Any, field: Any, focus: Any, search: str, language: str | 
         from starlayer.shacl.engine.plan import Plan
         from starlayer.shacl.form import _COUNT_COMPONENTS, _simple_predicate
 
-        plan = Plan(shapes_graph=shapes)
+        plan = Plan(shacl_graph=shapes)
         scratch = focus if focus is not None else ox.BlankNode()
 
         def acceptable(term: Any) -> bool:

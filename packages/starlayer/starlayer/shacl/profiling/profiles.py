@@ -148,7 +148,7 @@ def derive_conforms_to(
     report_graph: Any,
     *,
     data_graph: Any | None = None,
-    shapes_graph: Any | None = None,
+    shacl_graph: Any | None = None,
     specification_graph: Any | None = None,
     conforms_only: bool = False,
 ) -> Any:
@@ -161,15 +161,15 @@ def derive_conforms_to(
 
     If ``specification_graph`` is given, the S5.8 rule also runs
     once the first has fired, additionally deriving ``dcterms:conformsTo``
-    triples to whatever ``shapes_graph`` is declared a profile of (the S5.8
+    triples to whatever ``shacl_graph`` is declared a profile of (the S5.8
     rule), and also - StarLayer's extension - to the ``prof:Profile`` that
-    lists ``shapes_graph`` as a ``role:validation`` resource and to every
+    lists ``shacl_graph`` as a ``role:validation`` resource and to every
     specification or profile that profile ``prof:isProfileOf``, however
     many steps up. This is not the same relationship
     ``declared_conformance_profile()`` records (that one is *this
     library's* own conformance to named SHACL 1.2 feature profiles, a
-    different resource than ``shapes_graph``) - pass a graph relating
-    ``shapes_graph`` itself to whatever it profiles.
+    different resource than ``shacl_graph``) - pass a graph relating
+    ``shacl_graph`` itself to whatever it profiles.
 
     Args:
         report_graph: A plain SHACL validation report graph (e.g.
@@ -184,11 +184,11 @@ def derive_conforms_to(
             the graph's name, the matching ``sh:usedDataGraph`` triple is
             already on its ``sh:ShaclActivity`` and is read from there when
             this is omitted.
-        shapes_graph: The shapes graph as an RDF resource, same
+        shacl_graph: The shapes graph as an RDF resource, same
             optionality and fallback as ``data_graph`` (read from the
             report's activity ``sh:usedShapesGraph`` when omitted).
-        specification_graph: A graph relating ``shapes_graph`` to what it
-            profiles - either ``prof:isProfileOf`` on ``shapes_graph``
+        specification_graph: A graph relating ``shacl_graph`` to what it
+            profiles - either ``prof:isProfileOf`` on ``shacl_graph``
             itself, or a ``prof:Profile`` that lists it as a
             ``role:validation`` ``prof:hasResource`` artifact (e.g.
             ``starontology.get_conformance_profiles()``) - to
@@ -210,7 +210,7 @@ def derive_conforms_to(
 
     Raises:
         ValueError: If ``report_graph`` has no ``sh:ValidationReport``
-            node, or if a graph identity (``data_graph``/``shapes_graph``)
+            node, or if a graph identity (``data_graph``/``shacl_graph``)
             is neither supplied nor recoverable from the report.
     """
     if hasattr(report_graph, "graph") and hasattr(report_graph, "report"):  # a ProvenanceReport: its results graph
@@ -230,16 +230,16 @@ def derive_conforms_to(
                 "data_graph not supplied and the report's sh:ShaclActivity has no sh:usedDataGraph - "
                 "pass data_graph= explicitly, or re-run validate(..., data_graph_iri=...)."
             )
-    if shapes_graph is None:
-        shapes_graph = next((o for va in activities for o in report_graph.objects(va, _SH_usedShapesGraph)), None)
-        if shapes_graph is None:
+    if shacl_graph is None:
+        shacl_graph = next((o for va in activities for o in report_graph.objects(va, _SH_usedShapesGraph)), None)
+        if shacl_graph is None:
             raise ValueError(
-                "shapes_graph not supplied and the report's sh:ShaclActivity has no sh:usedShapesGraph - "
-                "pass shapes_graph= explicitly, or re-run validate(..., shapes_graph_iri=...)."
+                "shacl_graph not supplied and the report's sh:ShaclActivity has no sh:usedShapesGraph - "
+                "pass shacl_graph= explicitly, or re-run validate(..., shapes_graph_iri=...)."
             )
 
     data_graph_iri = _iri(data_graph)
-    shapes_graph_iri = _iri(shapes_graph)
+    shapes_graph_iri = _iri(shacl_graph)
 
     # scratch is pure internal working state, never returned or exposed to the caller
     scratch = new_graph()

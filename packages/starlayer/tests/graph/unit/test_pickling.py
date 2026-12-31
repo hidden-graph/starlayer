@@ -99,11 +99,11 @@ def test_a_processor_keeps_the_unset_and_every_widget_markers():
 
     again = roundtrip(StarShacl(graph(SHAPES)))
     assert again.implemented is EVERY_WIDGET
-    assert again._options["max_triples"] is StarShacl(graph(SHAPES))._options["max_triples"]
+    assert again.max_triples == StarShacl(graph(SHAPES)).max_triples == 5_000_000
 
 
-def test_a_processor_without_shapes_round_trips():
-    assert roundtrip(StarShacl()).source is None
+def test_a_processor_with_an_empty_shapes_graph_round_trips():
+    assert len(roundtrip(StarShacl(graph(""))).source) == 0
 
 
 def test_a_processor_that_holds_a_lambda_is_unpicklable():

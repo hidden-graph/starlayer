@@ -51,22 +51,22 @@ _SPARQL_STRUCTURE_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
 
 
-def parameter_value_shapes(shapes_graph: Any) -> Any:
+def parameter_value_shapes(shacl_graph: Any) -> Any:
     """Shapes that check what a shapes graph gives for the parameters of its constraint components, as an ``StarGraph``.
 
     SPARQL Extensions 4.2.1: "Shapes that do not conform with the constraints declared for the parameters are ill-formed." A parameter
     of a ``sh:ConstraintComponent`` is a property shape (``sh:datatype``, ``sh:nodeKind``, ``sh:class``, ``sh:in``, ...) for the values a
     shape gives that property. This returns a graph holding each such parameter as a property shape that targets the subjects of its
-    ``sh:path``, so validating ``shapes_graph`` against it (alone or added to the meta-shapes) reports a shape whose value for the property
+    ``sh:path``, so validating ``shacl_graph`` against it (alone or added to the meta-shapes) reports a shape whose value for the property
     breaks the parameter's own constraints, for example text given for an ``xsd:integer`` parameter. The engine does not check this: a
     query comparing text with a number silently finds nothing.
 
     Only a parameter whose path is an IRI is used; the parameter's own triples (and what hangs from its blank nodes) are copied, so the
-    returned graph shares no blank node with ``shapes_graph`` beyond the parameter's own label.
+    returned graph shares no blank node with ``shacl_graph`` beyond the parameter's own label.
     """
     from starlayer.shacl.engine.sparql_support import is_true
 
-    shapes_graph = engine_view(shapes_graph, "shapes graph")
+    shacl_graph = engine_view(shacl_graph, "shapes graph")
     out: list[tuple[Any, Any, Any]] = []
 
     def copy_constraints(parameter: Any) -> None:
@@ -76,7 +76,7 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
             if node in seen:
                 continue
             seen.add(node)
-            for s_, p_, o_ in shapes_graph.triples((node, None, None)):
+            for s_, p_, o_ in shacl_graph.triples((node, None, None)):
                 if p_ in (SH.optional, SH.keyParameter, SH.name, SH.description, SH.order, SH.group):
                     continue  # (what a parameter says about itself, not a constraint on its values)
                 out.append((s_, p_, o_))
@@ -85,11 +85,11 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
         out.append((parameter, RDF.type, SH.PropertyShape))
 
     def iri_paths(parameter: Any) -> list[Any]:
-        return [p for p in shapes_graph.objects(parameter, SH.path) if isinstance(p, ox.NamedNode)]
+        return [p for p in shacl_graph.objects(parameter, SH.path) if isinstance(p, ox.NamedNode)]
 
-    components = set(shapes_graph.subjects(RDF.type, SH.ConstraintComponent))
+    components = set(shacl_graph.subjects(RDF.type, SH.ConstraintComponent))
     for component in components:
-        for parameter in shapes_graph.objects(component, SH.parameter):
+        for parameter in shacl_graph.objects(component, SH.parameter):
             paths = iri_paths(parameter)
             if len(paths) != 1:
                 continue
@@ -99,11 +99,11 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
     # A rule template (Inference Rules 12): its instances give each parameter as a property. The values must satisfy the parameter's own
     # constraints (a violation); an instance takes one value of each (a violation) and needs one of each required parameter (a warning: an
     # instance is typed before its values are given, so a missing value must not refuse the edit that is half way there).
-    for template in set(shapes_graph.subjects(RDF.type, SH.SPARQLRuleTemplate)):
+    for template in set(shacl_graph.subjects(RDF.type, SH.SPARQLRuleTemplate)):
         instance_shape = ox.BlankNode()
         out.append((instance_shape, RDF.type, SH.NodeShape))
         out.append((instance_shape, SH.targetClass, template))
-        for parameter in shapes_graph.objects(template, SH.parameter):
+        for parameter in shacl_graph.objects(template, SH.parameter):
             paths = iri_paths(parameter)
             if len(paths) != 1:
                 continue
@@ -114,7 +114,7 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
             out.append((at_most, SH.path, paths[0]))
             out.append((at_most, SH.maxCount, integer(1)))
             out.append((at_most, SH.message, ox.Literal(f"An instance of {text(template)} takes one value of {text(paths[0])}.", language="en")))
-            if not any(isinstance(v, ox.Literal) and is_true(v) for v in shapes_graph.objects(parameter, SH.optional)):
+            if not any(isinstance(v, ox.Literal) and is_true(v) for v in shacl_graph.objects(parameter, SH.optional)):
                 required = ox.BlankNode()
                 out.append((instance_shape, SH.property, required))
                 out.append((required, SH.path, paths[0]))
@@ -124,8 +124,8 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
 
     # A template's query is run with each parameter bound as a variable named after the local name of its path; $this is the focus node. A variable
     # the query builds a triple from that neither the parameters nor its own pattern bind is never bound, so the rule infers nothing (a warning).
-    for template in sorted(set(shapes_graph.subjects(RDF.type, SH.SPARQLRuleTemplate)), key=text):
-        unbound = _template_unbound_variables(shapes_graph, template)
+    for template in sorted(set(shacl_graph.subjects(RDF.type, SH.SPARQLRuleTemplate)), key=text):
+        unbound = _template_unbound_variables(shacl_graph, template)
         if unbound:
             warn = ox.BlankNode()
             out.append((warn, RDF.type, SH.NodeShape))
@@ -141,16 +141,16 @@ def parameter_value_shapes(shapes_graph: Any) -> Any:
     return result
 
 
-def _template_unbound_variables(shapes_graph: Any, template: Any) -> list[str]:
+def _template_unbound_variables(shacl_graph: Any, template: Any) -> list[str]:
     """The variables a rule template's ``sh:construct`` builds triples from that nothing binds: not a parameter (its path's local name), not ``this``, and not in
     the query's own pattern. Empty when the query does not parse (that is reported elsewhere) or the template has no single query."""
     from starlayer.sparql.parse_sparql import _pattern_vars, _term_vars
 
-    texts = [t.value for t in shapes_graph.objects(template, SH.construct) if isinstance(t, ox.Literal)]
+    texts = [t.value for t in shacl_graph.objects(template, SH.construct) if isinstance(t, ox.Literal)]
     if len(texts) != 1:
         return []
     try:
-        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in StarPrefixSet.of_graphs(shapes_graph).items() if p}, **_collect_query_prefixes(shapes_graph, template)})
+        ast = _parse_embedded_query(texts[0], {**{p: ns for p, ns in StarPrefixSet.of_graphs(shacl_graph).items() if p}, **_collect_query_prefixes(shacl_graph, template)})
         if ast.kind != "ConstructQuery":
             return []
         used_vars: set = set()
@@ -162,7 +162,7 @@ def _template_unbound_variables(shapes_graph: Any, template: Any) -> list[str]:
     except Exception:  # noqa: BLE001 - a query that cannot be read is reported by sparql_query_problems
         return []
     local = lambda iri: re.split(r"[#/]", text(iri))[-1]  # noqa: E731
-    parameters = {local(path) for parameter in shapes_graph.objects(template, SH.parameter) for path in shapes_graph.objects(parameter, SH.path)}
+    parameters = {local(path) for parameter in shacl_graph.objects(template, SH.parameter) for path in shacl_graph.objects(parameter, SH.path)}
     return sorted(used - bound - parameters - {"this"})
 
 
@@ -201,8 +201,8 @@ def load_meta_shapes_graph(meta_shapes_extra: Iterable[Any] = ()) -> Any:
 
 @documented(see="05.04")
 def meta_validate(
-    shapes_graph: Any,
     *,
+    shacl_graph: Any,
     add: Iterable[Any] = (),
     remove: Iterable[Any] = (),
     full: bool = False,
@@ -210,7 +210,7 @@ def meta_validate(
     imports_loader: Any = None,
     follow_imports: bool | None = None,
 ) -> ValidationReport:
-    """Validate ``shapes_graph`` against the meta-shapes graph (see ``load_meta_shapes_graph``) with the engine.
+    """Validate ``shacl_graph`` against the meta-shapes graph (see ``load_meta_shapes_graph``) with the engine.
 
     Returns a conforming ``ValidationReport`` (the object ``validate()`` returns, not iterable: read ``conforms``, ``report_graph``,
     ``report_text`` by name) and raises ``ShapeError`` (kind ``"meta"``) (message starting "The shapes graph is not valid SHACL",
@@ -224,7 +224,7 @@ def meta_validate(
     a ``StarGraph``.
 
     ``add`` and ``remove`` (triples) propose an edit that is checked before it is made: the check runs on the graph as it would be
-    after the edit and ``shapes_graph`` is not changed. The library chooses the extent itself, a fraction of a second against seconds
+    after the edit and ``shacl_graph`` is not changed. The library chooses the extent itself, a fraction of a second against seconds
     for a large graph: the nodes the edit touches, their inline blank nodes and the shapes that refer to them, or the whole graph when
     the edit can change what other nodes mean (prefix declarations, components, rule templates, the type of an existing node).
     ``full=True`` overrides that choice and checks the whole graph as it would be after the edit; a narrow check is for use between
@@ -232,7 +232,7 @@ def meta_validate(
     from starlayer.shacl.engine.meta import meta_validate as engine_meta_validate
     from starlayer.shacl.results import ValidationReport
 
-    result = engine_meta_validate(shapes_graph, extra=meta_shapes_extra, add=add, remove=remove, full=full,
+    result = engine_meta_validate(shacl_graph, extra=meta_shapes_extra, add=add, remove=remove, full=full,
                                 imports_loader=imports_loader, follow_imports=follow_imports)
     result.raise_if_invalid()
     return ValidationReport(True, lambda: result.report_graph, result.report_text, diagnostics=lambda: result.diagnostics)
@@ -240,8 +240,8 @@ def meta_validate(
 
 @documented(see="05.04")
 def meta_scope(
-    shapes_graph: Any,
     *,
+    shacl_graph: Any,
     add: Iterable[Any] = (),
     remove: Iterable[Any] = (),
     full: bool = False,
@@ -251,10 +251,10 @@ def meta_scope(
     anything (a few milliseconds on thousands of shapes), so an editor can show it next to a valid result, which has no error to carry it."""
     from starlayer.shacl.engine.meta import meta_scope as engine_meta_scope
 
-    return engine_meta_scope(shapes_graph, add=add, remove=remove, full=full)
+    return engine_meta_scope(shacl_graph, add=add, remove=remove, full=full)
 
 
-def _collect_query_prefixes(shapes_graph: Any, query_node: Any) -> dict[str, str]:
+def _collect_query_prefixes(shacl_graph: Any, query_node: Any) -> dict[str, str]:
     """Resolve the prefix map a ``sh:select``/``sh:ask``/``sh:construct``
     query at ``query_node`` would actually see at real execution time -
     the engine's own
@@ -270,7 +270,7 @@ def _collect_query_prefixes(shapes_graph: Any, query_node: Any) -> dict[str, str
     from starlayer.shacl.engine.sparql_support import prefixes_of
 
     try:
-        prefixes.update(prefixes_of(shapes_graph, query_node))
+        prefixes.update(prefixes_of(shacl_graph, query_node))
     except ShapeError:  # a malformed declaration is reported by the meta-shapes, not here
         pass
     return prefixes
@@ -295,17 +295,17 @@ _SHACL_PREBOUND_VARIABLE_NAMES = frozenset({"this", "value", "PATH", "currentSha
 _VALIDATOR_PREDICATES = (SH.validator, SH.nodeValidator, SH.propertyValidator)
 
 
-def _declared_parameter_names(shapes_graph: Any, query_node: Any) -> frozenset[str]:
+def _declared_parameter_names(shacl_graph: Any, query_node: Any) -> frozenset[str]:
     """The variables the engine pre-binds for ``query_node`` because its owner declares ``sh:parameter``s (SHACL-SPARQL, constraint
     components: each parameter's path local name): the parameters of a component that has the node as a validator, and the node's own
     (a rule template). Only the owner's: another component's parameters are not bound."""
     owners = [query_node]
     for predicate in _VALIDATOR_PREDICATES:
-        owners.extend(shapes_graph.subjects(predicate, query_node))
+        owners.extend(shacl_graph.subjects(predicate, query_node))
     names: set[str] = set()
     for owner in owners:
-        for parameter in shapes_graph.objects(owner, SH.parameter):
-            for path in shapes_graph.objects(parameter, SH.path):
+        for parameter in shacl_graph.objects(owner, SH.parameter):
+            for path in shacl_graph.objects(parameter, SH.path):
                 if isinstance(path, ox.NamedNode):
                     names.add(re.split(r"[#/]", path.value)[-1])
     return frozenset(names)
@@ -374,33 +374,33 @@ _RESTRICTIONS: dict[tuple[str, Any], tuple[tuple[str, ...], bool, bool]] = {
 _SUBCLASS_OF = ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf")
 
 
-def _is_deactivated(shapes_graph: Any, node: Any) -> bool:
-    return any(isinstance(d, ox.Literal) and d.datatype == XSD.boolean and d.value in ("true", "1") for d in shapes_graph.objects(node, SH.deactivated))
+def _is_deactivated(shacl_graph: Any, node: Any) -> bool:
+    return any(isinstance(d, ox.Literal) and d.datatype == XSD.boolean and d.value in ("true", "1") for d in shacl_graph.objects(node, SH.deactivated))
 
 
-def query_context(shapes_graph: Any, node: Any) -> str:
+def query_context(shacl_graph: Any, node: Any) -> str:
     """Where the query held by ``node`` is run, which says what the engine refuses in it: ``"inactive"`` (``sh:deactivated true``, never run), ``"constraint"``
     (the value of ``sh:sparql`` of a shape that is not deactivated), ``"validator"`` (of a constraint component), ``"rule"`` (a rule of a shape that is not
     deactivated, or a template with such a rule), ``"global-rule"`` (a rule no shape holds), ``"expression"`` (a blank node something refers to: a node expression)
     or ``"none"``. ``stsh:SPARQLQueryTextShape`` works this out in SPARQL; the two are kept the same by ``tests/shacl/integration/test_meta_sparql_restrictions.py``."""
-    if _is_deactivated(shapes_graph, node):
+    if _is_deactivated(shacl_graph, node):
         return "inactive"
-    if any(not _is_deactivated(shapes_graph, shape) for shape in shapes_graph.subjects(SH.sparql, node)):
+    if any(not _is_deactivated(shacl_graph, shape) for shape in shacl_graph.subjects(SH.sparql, node)):
         return "constraint"
-    if any(next(iter(shapes_graph.subjects(predicate, node)), None) is not None for predicate in _VALIDATOR_PREDICATES):
+    if any(next(iter(shacl_graph.subjects(predicate, node)), None) is not None for predicate in _VALIDATOR_PREDICATES):
         return "validator"
     classes, queue = {node}, [node]
     while queue:
-        for sub in shapes_graph.subjects(_SUBCLASS_OF, queue.pop()):
+        for sub in shacl_graph.subjects(_SUBCLASS_OF, queue.pop()):
             if sub not in classes:
                 classes.add(sub)
                 queue.append(sub)
-    rules = {node} | {rule for cls in classes for rule in shapes_graph.subjects(RDF.type, cls)}
-    if any(not _is_deactivated(shapes_graph, shape) for rule in rules for shape in shapes_graph.subjects(SH.rule, rule)):
+    rules = {node} | {rule for cls in classes for rule in shacl_graph.subjects(RDF.type, cls)}
+    if any(not _is_deactivated(shacl_graph, shape) for rule in rules for shape in shacl_graph.subjects(SH.rule, rule)):
         return "rule"
-    if SH.SPARQLRule in set(shapes_graph.objects(node, RDF.type)) or len(rules) > 1:
+    if SH.SPARQLRule in set(shacl_graph.objects(node, RDF.type)) or len(rules) > 1:
         return "global-rule"
-    if isinstance(node, ox.BlankNode) and next(iter(shapes_graph.triples((None, None, node))), None) is not None:
+    if isinstance(node, ox.BlankNode) and next(iter(shacl_graph.triples((None, None, node))), None) is not None:
         return "expression"
     return "none"
 
@@ -457,16 +457,16 @@ def sparql_text_problem(predicate: Any, query_text: str, prefixes: dict[str, str
     return restriction_problem(header + query_text, prebound, pre_binding=pre_binding, require_this=require_this)
 
 
-def sparql_query_problems(shapes_graph: Any) -> Iterator[tuple[Any, Any, str]]:
+def sparql_query_problems(shacl_graph: Any) -> Iterator[tuple[Any, Any, str]]:
     """Each defect of an embedded query as ``(the node that holds it, sh:select/sh:ask/sh:construct/shui:searchQuery, what is wrong)``, read straight from
     the graph with ``sparql_text_problem``. ``meta_validate`` gets the same defects from the ``shacl_shacl_starlayer`` shapes; this is for a tool that has no report to read."""
-    shapes_graph = engine_view(shapes_graph, "shapes graph")
+    shacl_graph = engine_view(shacl_graph, "shapes graph")
     for predicate in _QUERY_FORMS:
-        for query_node, text_literal in shapes_graph.subject_objects(predicate):
+        for query_node, text_literal in shacl_graph.subject_objects(predicate):
             if not isinstance(text_literal, ox.Literal) or not (text_literal.language or text_literal.datatype == XSD.string):
                 continue  # not xsd:string - already caught by the meta-shapes structural check
             # Only sh:declare / sh:prefixes, as the engine does: a prefix the file merely binds (@prefix) is not resolved at run time.
-            problem = sparql_text_problem(predicate, text_literal.value, _collect_query_prefixes(shapes_graph, query_node),
-                                          _declared_parameter_names(shapes_graph, query_node), query_context(shapes_graph, query_node))
+            problem = sparql_text_problem(predicate, text_literal.value, _collect_query_prefixes(shacl_graph, query_node),
+                                          _declared_parameter_names(shacl_graph, query_node), query_context(shacl_graph, query_node))
             if problem:
                 yield query_node, predicate, problem

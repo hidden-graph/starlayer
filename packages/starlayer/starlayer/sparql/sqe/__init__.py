@@ -11,7 +11,7 @@ This package holds the vocabulary (``sqe.SQE``) and the pieces behind the public
 the text with ``StarGraph.query()``) and ``validate_sparql_tree`` (SHACL, then each tree that conforms is written out as text and read back with the library's own parser; nothing is run). ``to_text.render_sqe_tree`` and ``shapes.validate_tree`` are the pieces
 those two call.
 
-No separate ``ontology_graph()``/``shapes_graph()`` of its own either -
+No separate ``ontology_graph()``/``shacl_graph()`` of its own either -
 same choice ``srl.py``/`starontology.manchester` already made, to avoid
 two paths to the same two graphs. Get them directly:
 ``starontology.get_ontology_graph("sqe_owl")``/``"sqe_shacl"``.

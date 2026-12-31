@@ -33,14 +33,16 @@ def test_the_old_keyword_names_are_errors():
     with pytest.raises(TypeError):
         StarShacl(shacl_graph=StarGraph())  # type: ignore[call-arg]
     with pytest.raises(TypeError):
-        StarShacl().copy(shacl_graph=StarGraph())
+        StarShacl(StarGraph()).copy(shacl_graph=StarGraph())
 
 
 def test_a_processor_holds_its_shapes_graph_as_source():
     shapes = StarGraph()
     p = StarShacl(shapes)
     assert p.source is not None and len(p.source) == 0 and not hasattr(p, "shacl_graph")
-    assert StarShacl(source=shapes) == p and p.copy(source=None).source is None
+    assert StarShacl(source=shapes) == p
+    with pytest.raises(TypeError, match="source"):
+        p.copy(source=None)
     assert "source" in StarShacl.SETTINGS and "shacl_graph" not in StarShacl.SETTINGS
     assert p.to_dict()["graphs"] == {"source": 0, "scoring_graph": None}
     assert "source" in repr(p)
@@ -48,7 +50,7 @@ def test_a_processor_holds_its_shapes_graph_as_source():
     assert p.source is not None
 
 
-def test_the_module_functions_keep_shacl_graph():
+def test_the_module_functions_take_shacl_graph():
     from starlayer.shacl import validate
 
     assert validate(data_graph=StarGraph(), shacl_graph=StarGraph()).conforms

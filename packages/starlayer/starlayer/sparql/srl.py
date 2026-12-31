@@ -43,7 +43,7 @@ private steps of those two, not an API):
 The functions that read SRL text as a tree, write a tree as text and validate it are the ones that cover SPARQL and Update too
 (``starlayer.sparql``: ``sparql_to_tree``, ``tree_to_sparql``, ``validate_sparql_tree``); this module holds the SRL halves
 (the shapes that check a rule-set tree are the ``sqe:`` ones in ``sqe_shapes.ttl``, run by ``validate_sparql_tree``; the ordering check
-that shapes cannot say lives here as ``_rule_set_problems``: the decode, the text round trip and the ordering). There is no public ``ontology_graph()``/``shapes_graph()`` here (same
+that shapes cannot say lives here as ``_rule_set_problems``: the decode, the text round trip and the ordering). There is no public ``ontology_graph()``/``shacl_graph()`` here (same
 decision ``starontology.manchester`` makes for ``manch:``): the raw graphs are ``starontology.get_ontology_graph("sqe_owl")`` /
 ``get_ontology_graph("sqe_shacl")``, one pair for queries, updates and rule sets.
 
@@ -61,7 +61,7 @@ sibling files:
   from here (``srl.StarRules``, etc.) - one real path to those two, not two -
   same "no two paths to the same graphs" reasoning ``validate_sparql_tree()``'s
   own docstring note above already applies to ``ontology_graph()``/
-  ``shapes_graph()``. The rest (``_Rule``/``_Data``/``_FilterElement``/
+  ``shacl_graph()``. The rest (``_Rule``/``_Data``/``_FilterElement``/
   ``_AssignmentElement``/``_NegationElement``) are private: no public
   function or method requires any of them directly (``TriplePattern`` is
   still re-exported, but ``StarRules.query()`` takes its goal as SPARQL text, so a caller does not need it) - the only way a caller would touch one is by walking

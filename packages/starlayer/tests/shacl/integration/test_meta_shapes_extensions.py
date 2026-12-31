@@ -388,7 +388,7 @@ def test_data_graph_owl_imports_without_ontology_type_is_an_info_note_that_does_
         """,
         format="turtle",
     )
-    outcome = meta_validate(shapes)
+    outcome = meta_validate(shacl_graph=shapes)
     assert outcome.conforms is True
     assert "Info" in outcome.report_text
     _validate(_TRIVIAL_DATA, "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:MyDataGraph a sh:DataGraph ; owl:imports ex:Other .", follow_imports=False)
@@ -682,7 +682,7 @@ def test_meta_validate_reads_the_stored_file_and_the_library_has_no_build_code()
     assert not hasattr(ms, "load_wg_shapes")
     shapes = Graph()
     shapes.parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . <urn:s> a sh:NodeShape .", format="turtle")
-    outcome = ms.meta_validate(shapes)
+    outcome = ms.meta_validate(shacl_graph=shapes)
     conforms = outcome.conforms
     assert conforms
 
@@ -705,7 +705,7 @@ def test_meta_validate_raises_meta_shacl_error_with_expected_message() -> None:
         format="turtle",
     )
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as exc_info:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     assert "does not validate against the SHACL shapes for shapes (MetaSHACL)" in str(exc_info.value)
     assert exc_info.value.problems == ("the property shape of ex:S: violates sh:xone", "the property shape of ex:S, sh:path: Needs at least 1 value, found 0")
 
@@ -735,7 +735,7 @@ class TestSparqlWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -750,7 +750,7 @@ class TestSparqlWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
 
 class TestRuleWellFormedness:
@@ -764,7 +764,7 @@ class TestRuleWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -779,7 +779,7 @@ class TestRuleWellFormedness:
             """,
             format="turtle",
         )
-        assert meta_validate(shapes).conforms is True
+        assert meta_validate(shacl_graph=shapes).conforms is True
 
     def test_triple_rule_with_two_objects_is_rejected(self) -> None:
         shapes = Graph()
@@ -792,7 +792,7 @@ class TestRuleWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_valid_sparql_rule_passes(self) -> None:
         shapes = Graph()
@@ -804,7 +804,7 @@ class TestRuleWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -819,7 +819,7 @@ class TestRuleWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
 
 def _triple_rule_shape(obj_expr: str, *, prefix: str = _RULES_PREFIX_SHNEX) -> str:
@@ -889,7 +889,7 @@ class TestNodeExpressionWellFormedness:
     def test_recognized_node_expression_forms_pass(self, label, obj_expr) -> None:
         shapes = Graph()
         shapes.parse(data=_triple_rule_shape(obj_expr), format="turtle")
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True, label
 
@@ -906,7 +906,7 @@ class TestNodeExpressionWellFormedness:
             ),
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -923,7 +923,7 @@ class TestNodeExpressionWellFormedness:
         shapes = Graph()
         shapes.parse(data=_triple_rule_shape(obj_expr), format="turtle")
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_real_function_call_fixture_still_works_end_to_end(self) -> None:
         # Not just meta-validation - a function-call shape (modelled on
@@ -972,7 +972,7 @@ class TestConditionWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1000,7 +1000,7 @@ class TestConditionWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1029,7 +1029,7 @@ class TestConditionWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1046,7 +1046,7 @@ class TestConditionWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1063,7 +1063,7 @@ class TestConstraintComponentWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1078,7 +1078,7 @@ class TestConstraintComponentWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_validator_missing_ask_is_rejected(self) -> None:
         shapes = Graph()
@@ -1092,7 +1092,7 @@ class TestConstraintComponentWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_component_with_no_validator_form_at_all_is_rejected(self) -> None:
         """pySHACL's own make_validator_for_shape raises "Cannot select a
@@ -1111,7 +1111,7 @@ class TestConstraintComponentWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_component_with_node_validator_only_still_passes(self) -> None:
         """Confirms the at-least-one-validator check is a genuine OR, not
@@ -1127,7 +1127,7 @@ class TestConstraintComponentWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1159,7 +1159,7 @@ class TestShuiWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+        outcome = meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1174,7 +1174,7 @@ class TestShuiWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+            meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
 
     def test_valid_shui_property_role_passes(self) -> None:
         shapes = Graph()
@@ -1186,7 +1186,7 @@ class TestShuiWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+        outcome = meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1201,7 +1201,7 @@ class TestShuiWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+            meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
 
     def test_valid_shui_widget_score_passes(self) -> None:
         """stsh:WidgetScoreShape (starontology.trig, 2026-10-16) -
@@ -1217,7 +1217,7 @@ class TestShuiWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+        outcome = meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1231,7 +1231,7 @@ class TestShuiWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+            meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
 
     def test_shui_widget_score_missing_widget_is_rejected(self) -> None:
         shapes = Graph()
@@ -1243,7 +1243,7 @@ class TestShuiWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+            meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
 
 
 class TestSparqlPrefixesWellFormedness:
@@ -1269,7 +1269,7 @@ class TestSparqlPrefixesWellFormedness:
             """,
             format="turtle",
         )
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         assert conforms is True
 
@@ -1285,7 +1285,7 @@ class TestSparqlPrefixesWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
     def test_declare_prefix_wrong_datatype_is_rejected(self) -> None:
         shapes = Graph()
@@ -1300,7 +1300,7 @@ class TestSparqlPrefixesWellFormedness:
             format="turtle",
         )
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
 
 
 class TestSparqlQueryTextValidation:
@@ -1538,7 +1538,7 @@ class TestShapesGraphFormCoverage:
         shapes = Graph()
         shapes.parse(data=self._PREFIX + body, format="turtle")
         try:
-            return meta_validate(shapes).conforms
+            return meta_validate(shacl_graph=shapes).conforms
         except ShapeError as error:
             reraise_unless(error, "meta")
             return False
@@ -1562,13 +1562,13 @@ class TestShapesGraphFormCoverage:
         shapes = Graph()
         shapes.parse(data=self._PREFIX + "ex:S a sh:NodeShape ; rdfs:isDefinedBy ex:G1, ex:G2 .", format="turtle")
         with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-            meta_validate(shapes)
+            meta_validate(shacl_graph=shapes)
         assert (None, NamedNode("http://www.w3.org/ns/shacl#resultSeverity"), NamedNode("http://www.w3.org/ns/shacl#Warning")) in error.value.report_graph
 
     def test_one_defining_graph_gives_no_warning(self) -> None:
         shapes = Graph()
         shapes.parse(data=self._PREFIX + "ex:S a sh:NodeShape ; rdfs:isDefinedBy ex:G1 .", format="turtle")
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         report_graph = outcome.report_graph
         assert (None, NamedNode("http://www.w3.org/ns/shacl#resultSeverity"), None) not in report_graph
 
@@ -1726,7 +1726,7 @@ _UI = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/sha
 def _ui_check(ttl: str):
     shapes = Graph()
     shapes.parse(data=_UI + ttl, format="turtle")
-    return meta_validate(shapes, meta_shapes_extra=[_shui_ui_graph()])
+    return meta_validate(shacl_graph=shapes, meta_shapes_extra=[_shui_ui_graph()])
 
 
 @pytest.mark.parametrize(
@@ -1949,7 +1949,7 @@ def _warnings(body: str) -> list[str]:
     shapes = Graph()
     shapes.parse(data="@prefix sparql: <http://www.w3.org/ns/sparql#> . " + _PREFIXES + body, format="turtle")
     try:
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         report_graph = outcome.report_graph
         assert conforms is True
@@ -2056,7 +2056,7 @@ def test_a_source_rule_that_is_not_an_iri_is_a_warning_not_an_error() -> None:
 
     sh = Namespace("http://www.w3.org/ns/shacl#")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     report = error.value.report_graph
     assert len(list(report.subjects(RDF.type, sh.ValidationResult))) == 1
     assert (None, sh.resultSeverity, sh.Warning) in report
@@ -2070,7 +2070,7 @@ def test_a_rule_that_names_a_rule_processor_is_an_info_note_because_this_engine_
     shapes = Graph()
     shapes.parse(data=_APPENDIX_A_PREFIXES + "ex:R a sh:TripleRule ; sh:ruleProcessor 'SRL 1.2' .", format="turtle")
 
-    outcome = meta_validate(shapes)
+    outcome = meta_validate(shacl_graph=shapes)
     assert outcome.conforms is True
     report = outcome.report_graph
     assert len(list(report.subjects(RDF.type, sh.ValidationResult))) == 1
@@ -2101,7 +2101,7 @@ def _template_results(instances: str):
     shapes = Graph()
     shapes.parse(data=_TEMPLATE + instances, format="turtle")
     try:
-        outcome = meta_validate(shapes)
+        outcome = meta_validate(shacl_graph=shapes)
         conforms = outcome.conforms
         report = outcome.report_graph
     except ShapeError as error:
@@ -2199,7 +2199,7 @@ def _meta_sources(body: str) -> set[str]:
     shapes = Graph()
     shapes.parse(data=_ENGINE_PREFIXES + body, format="turtle")
     try:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return {s.value.rsplit("#", 1)[-1] for s in error.report_graph.objects(None, SH.sourceShape)}
@@ -2245,7 +2245,7 @@ def test_the_message_of_a_literal_shape_reference_names_the_predicate() -> None:
     shapes = Graph()
     shapes.parse(data=_ENGINE_PREFIXES + "ex:S a sh:NodeShape ; sh:not 7 .", format="turtle")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta", match=r"sh:not refers to a shape, an IRI or a blank node, but 7 is a literal"):
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
 
 
 @pytest.mark.parametrize(

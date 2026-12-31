@@ -1,6 +1,6 @@
 """SHACL 1.2 Inference Rules (editor's draft ``shacl12-inference-rules``), native engine.
 
-``apply_rules(data_graph, shapes_graph, ...)`` runs the rules of the shapes graph over the data graph and returns a
+``apply_rules(data_graph, shacl_graph, ...)`` runs the rules of the shapes graph over the data graph and returns a
 ``RuleResult``: the inferred triples and an ``InferredView`` (the data graph plus the inferred triples as an overlay).
 The caller's data graph is never modified.
 
@@ -436,7 +436,7 @@ class _Run:
         self.now = '"' + datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ") + '"^^<http://www.w3.org/2001/XMLSchema#dateTime>'
         self.view = view
         self.plan = plan
-        self.shapes = plan.shapes_graph
+        self.shapes = plan.shacl_graph
         self.max_iterations = max_iterations
         self.max_triples = max_triples
         self.done_once: set = set()  # (rule, focus) of run-once rules already executed
@@ -992,27 +992,29 @@ def _rule_context(rule: Any) -> str:
 # The cap on the triples one rule run may infer (``max_triples``; ``None`` removes it). A triple inferred costs about 1.3-1.9 KB and
 # 35 microseconds (measured: a million triples took about 1.3 GB and 35 s), so this default is about 7-9 GB and 3 minutes at the limit.
 DEFAULT_MAX_TRIPLES = 5_000_000
+# The cap on the rounds one rule run may take before it must have reached a fixpoint (``max_iterations``).
+DEFAULT_MAX_ITERATIONS = 1000
 
 
 def apply_rules(
     data_graph: Any,
-    shapes_graph: Any = None,
+    shacl_graph: Any = None,
     *,
     rule_sets: Iterable[Term] | None = None,
-    max_iterations: int = 1000,
+    max_iterations: int = DEFAULT_MAX_ITERATIONS,
     max_triples: int | None = DEFAULT_MAX_TRIPLES,
     raise_on_failure: bool = True,
     source_rules: bool = False,
     all_source_rules: bool = False,
     subclass_of_in_shapes_graph: bool = False,
 ) -> RuleResult:
-    """Run the rules of ``shapes_graph`` (default: ``data_graph`` itself) over ``data_graph``.
+    """Run the rules of ``shacl_graph`` (default: ``data_graph`` itself) over ``data_graph``.
 
     ``rule_sets``: IRIs of ``sh:RuleSet`` instances to run (with the sets they include); ``None`` runs the default rule set,
     every rule of the shapes graph. A failing rule fails the whole rule set: the error (``ShapeError`` for a wrong rules graph, an ``ExecutionError`` (kind ``"rule"`` for a failure of the rule itself; ``"limit"`` for ``max_iterations`` or ``max_triples``; an expression that fails inside a rule keeps its own kind ``"expression"`` or ``"limit"`` (depth), with the rule as ``context``) when running failed) is raised, or with
     ``raise_on_failure=False`` returned in ``RuleResult.failures`` (``inferred`` is then what was derived so far)."""
     data_graph = engine_view(data_graph, "data graph", data=True)  # the term-model boundary: rdflib / StarLayer graphs in, a StarGraph copy inside
-    shapes = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
+    shapes = engine_view(shacl_graph, "shapes graph") if shacl_graph is not None else data_graph
     rule_sets = None if rule_sets is None else [to_engine(s) for s in rule_sets]
     for chosen in rule_sets or ():  # a name that selects nothing is a mistake, not an empty rule set (a declared set with no rules is fine)
         if (chosen, RDF.type, SH.RuleSet) not in shapes:
@@ -1020,7 +1022,7 @@ def apply_rules(
                 f"rule_set {text(chosen)}: no sh:RuleSet with this IRI in the shapes graph", kind="compile", context="rule_set"
             )
     view = new_overlay(data_graph)
-    plan = Plan(shapes_graph=shapes)
+    plan = Plan(shacl_graph=shapes)
     run = _Run(view, plan, max_iterations, max_triples)
     if source_rules or all_source_rules:
         run.source_rules = []
@@ -1073,13 +1075,13 @@ def apply_rules(
     )
 
 
-def validate_with_rules(data_graph: Any, shapes_graph: Any = None, *, rules: bool | None = None, **options: Any) -> Any:
+def validate_with_rules(data_graph: Any, shacl_graph: Any = None, *, rules: bool | None = None, **options: Any) -> Any:
     """``validate()`` on the evaluation graph (data plus inferred triples). ``rules=None``: run rules when the shapes graph
     declares ``sh:entailment`` (``sh:RulesEntailment`` or rule-set IRIs); ``True`` runs the default rule set; ``False``
     skips. Returns ``(outcome, rule_result_or_None)``; the data graph is not modified."""
     from starlayer.shacl.engine.api import validate
 
-    shapes = shapes_graph if shapes_graph is not None else data_graph
+    shapes = shacl_graph if shacl_graph is not None else data_graph
     sets: list[Term] | None = None
     active = bool(rules)
     if rules is None:

@@ -52,7 +52,7 @@ def expression_shapes_turtle() -> str:
     )
 
 
-def shapes_graph() -> Any:
+def shacl_graph() -> Any:
     """A fresh ``StarGraph`` of the ``spexpr:`` shapes: the stored ``spexpr_shacl`` plus the generated per-builtin
     shapes and the shared ``tree:`` shapes for ordered children. Callers get their own copy, because a shapes graph may be modified while validating."""
     from starlayer.graph.core import StarGraph

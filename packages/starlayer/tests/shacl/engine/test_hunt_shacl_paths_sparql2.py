@@ -37,7 +37,7 @@ def G(text: str) -> StarGraph:
 def ev(expr_ttl, data="", focus=None, bindings=None):
     g = G("ex:root ex:expr " + expr_ttl + " . " + data)
     expr = next(g.objects(EX.root, EX.expr))
-    return list(evaluate_expression(Context(data=g, plan=Plan(shapes_graph=g)), expr, focus, bindings))
+    return list(evaluate_expression(Context(data=g, plan=Plan(shacl_graph=g)), expr, focus, bindings))
 
 
 def _fragment_conforms(shapes: str, data: str) -> None:
@@ -158,7 +158,7 @@ def test_custom_sparql_function_blank_node_argument_is_an_error():
 def test_scope_variable_named_this_fails():
     g = G('ex:root ex:expr [ sh:select "SELECT ?r WHERE { BIND($this AS ?r) }" ] .')
     expr = next(g.objects(EX.root, EX.expr))
-    ctx = Context(data=g, plan=Plan(shapes_graph=g))
+    ctx = Context(data=g, plan=Plan(shacl_graph=g))
     with pytest.raises((ExecutionError, ShapeError)):
         list(evaluate_expression(ctx, expr, EX.f, {"this": [ox.Literal("5", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer"))]}))
 
@@ -166,7 +166,7 @@ def test_scope_variable_named_this_fails():
 def test_scope_variable_invalid_varname_is_a_failure_not_value_error():
     g = G('ex:root ex:expr [ sh:select "SELECT ?r WHERE { BIND(1 AS ?r) }" ] .')
     expr = next(g.objects(EX.root, EX.expr))
-    ctx = Context(data=g, plan=Plan(shapes_graph=g))
+    ctx = Context(data=g, plan=Plan(shacl_graph=g))
     with pytest.raises((ExecutionError, ShapeError)):
         list(evaluate_expression(ctx, expr, EX.f, {"a b": [ox.Literal("5")]}))
 

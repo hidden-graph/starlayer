@@ -135,7 +135,7 @@ def test_select_widgets_gives_a_property_shape_form_its_widgets(ui) -> None:
     for name in ("shacl_ui_baseline", "shacl_shacl_ui_scores"):
         for triple in _onto(name):
             scoring.add(triple)
-    widgets = without_value(select_widgets(node_shape=STSH.PropertyShapeForm, shapes_graph=ui, scoring_graph=scoring, role="editor"))
+    widgets = without_value(select_widgets(node_shape=STSH.PropertyShapeForm, shacl_graph=ui, scoring_graph=scoring, role="editor"))
     by_path = {next(ui.objects(prop, sh("path"))): widget.value.rsplit("/", 1)[-1] for prop, widget in widgets.items()}
     assert by_path[sh("minCount")] == "NumberFieldEditor"
     assert by_path[sh("nodeKind")] == "EnumSelectEditor"
@@ -154,7 +154,7 @@ def test_sh_expression_is_a_field_of_both_shape_forms_with_the_details_editor(ui
         field = fields_of(ui, form)[sh("expression")]
         assert (field, sh("maxCount"), None) not in ui
         assert (field, sh("group"), STSH.CompositionGroup) in ui
-        widgets = without_value(select_widgets(node_shape=form, shapes_graph=ui, scoring_graph=scoring, role="editor"))
+        widgets = without_value(select_widgets(node_shape=form, shacl_graph=ui, scoring_graph=scoring, role="editor"))
         assert widgets[field].value.rsplit("/", 1)[-1] == "DetailsEditor"
 
 
@@ -166,9 +166,9 @@ def test_the_forms_change_nothing_about_what_validates(ui, shacl_shacl) -> None:
     prefixes = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
     good.parse(data=prefixes + "ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .", format="turtle")
     bad.parse(data=prefixes + 'ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount "x" ] .', format="turtle")
-    assert meta_validate(good, meta_shapes_extra=[ui]).conforms
+    assert meta_validate(shacl_graph=good, meta_shapes_extra=[ui]).conforms
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        meta_validate(bad, meta_shapes_extra=[ui])
+        meta_validate(shacl_graph=bad, meta_shapes_extra=[ui])
 
 
 def test_uncommon_predicates_are_marked_secondary_on_the_node_shape_form_only(ui) -> None:
@@ -283,7 +283,7 @@ def test_every_field_set_to_a_value_its_constraints_allow_still_validates(ui, fo
             graph = Graph()
             graph.parse(data=_PREFIXES + f"{base} {EXTRA.get(predicate, '')} {subject} {predicate} {value} .", format="turtle")
             try:
-                meta_validate(graph)
+                meta_validate(shacl_graph=graph)
             except ShapeError as error:
                 reraise_unless(error, "meta")
                 bad.append((predicate, value, str(error).splitlines()[0][:100]))

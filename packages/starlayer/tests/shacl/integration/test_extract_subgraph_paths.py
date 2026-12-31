@@ -127,7 +127,7 @@ def test_path_values_agree_with_sparql_property_paths(case) -> None:
 
     plain = graph.to_rdflib()
     expected = {foreign_to_engine(row[0]) for row in plain.query(f"PREFIX : <http://e/> SELECT DISTINCT ?o WHERE {{ :n0 {sparql} ?o }}")}
-    assert {t for t in path_values(E.n0, path_node, data_graph=graph, shapes_graph=shapes)} == expected, (path, sparql, data)
+    assert {t for t in path_values(E.n0, path_node, data_graph=graph, shacl_graph=shapes)} == expected, (path, sparql, data)
 
 
 @pytest.mark.parametrize(
@@ -152,4 +152,4 @@ def test_a_repeated_complex_path_is_followed(path, sparql, data) -> None:
     plain = graph.to_rdflib()
     expected = {foreign_to_engine(row[0]) for row in plain.query(f"PREFIX : <http://e/> SELECT DISTINCT ?o WHERE {{ :n0 {sparql} ?o }}")}
     assert len(expected) >= 1
-    assert {t for t in path_values(E.n0, path_node, data_graph=graph, shapes_graph=shapes)} == expected
+    assert {t for t in path_values(E.n0, path_node, data_graph=graph, shacl_graph=shapes)} == expected

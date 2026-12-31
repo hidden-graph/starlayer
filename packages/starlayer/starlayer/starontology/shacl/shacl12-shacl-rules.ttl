@@ -6,7 +6,7 @@
 # sh:or or sh:xone). 3.2 and 3.3 split them: a shape that is the subject of sh:path is a property shape, any other a node shape.
 # Declaring the type is only recommended, so most hand-written shapes graphs carry none.
 #
-# Run them with starlayer.shacl.shape_types.infer_types(), or directly: apply_rules(shapes_graph, shacl_graph=<this graph>);
+# Run them with starlayer.shacl.shape_types.infer_types(), or directly: apply_rules(shacl_graph, shacl_graph=<this graph>);
 # the returned graph is the new triples only. They are rules for a shapes graph as data, never applied to a data
 # graph: loading this graph beside shacl_shacl does not change what validates. Layer 0 decides what is a shape, layer 1 which kind.
 #

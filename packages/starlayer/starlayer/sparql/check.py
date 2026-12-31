@@ -60,7 +60,7 @@ class Problem:
 class Check:
     """What a check found: the ``form`` and every ``problems`` entry, and ``ok`` when none is an error. ``StarQuery.check()`` and ``check_query`` give the form of the query
     text (``"SELECT"``, ``"ASK"``, ``"CONSTRUCT"``, ``"DESCRIBE"`` or ``"UPDATE"``; ``None`` when the text does not parse), ``StarRules.check()`` gives ``"RULES"`` and
-    ``StarShacl.check()`` gives ``"SHAPES"`` (``None`` when the processor has no shapes graph)."""
+    ``StarShacl.check()`` gives ``"SHAPES"``."""
 
     form: str | None
     problems: tuple[Problem, ...] = ()

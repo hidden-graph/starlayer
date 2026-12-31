@@ -49,11 +49,11 @@ def _explains(trace) -> bool:
 
 def _function_reads(kind: str, shapes, data, **settings) -> bool:
     prop, other = (EX.FriendP, EX.bob) if kind == "rules" else (EX.PetP, EX.rex)
-    shapes_graph = shapes
-    got = candidate_values(prop, shapes_graph=shapes_graph, data_graph=data, **settings)
-    checked = check_value(prop, EX.alice if kind == "rules" else EX.owner, other, shapes_graph=shapes_graph, data_graph=data, **settings).conforms
+    shacl_graph = shapes
+    got = candidate_values(prop, shacl_graph=shacl_graph, data_graph=data, **settings)
+    checked = check_value(prop, EX.alice if kind == "rules" else EX.owner, other, shacl_graph=shacl_graph, data_graph=data, **settings).conforms
     traced = explain_widgets(
-        node_shape=EX.Form, property_shape=prop, shapes_graph=shapes_graph, scoring_graph=shapes_graph, role="editor", value_node=other, data_graph=data,
+        node_shape=EX.Form, property_shape=prop, shacl_graph=shacl_graph, scoring_graph=shacl_graph, role="editor", value_node=other, data_graph=data,
         widget=SHUI.RichTextEditor, **settings,
     )
     assert (other in got.values) is checked is _explains(traced)  # the three agree
@@ -96,29 +96,29 @@ def test_the_methods_apply_the_processors_entailment():
 def test_a_checked_candidate_is_tried_on_the_entailed_node_and_nothing_is_written_to_the_data_graph():
     shapes, data = g(RDFS_SHAPES), g(RDFS_DATA)
     before = set(data.triples((None, None, None)))
-    got = candidate_values(EX.PetP, shapes_graph=shapes, data_graph=data, focus=EX.owner, entailment=ENTAILMENT.RDFS)
+    got = candidate_values(EX.PetP, shacl_graph=shapes, data_graph=data, focus=EX.owner, entailment=ENTAILMENT.RDFS)
     assert got.checked and EX.rex in got.values
-    check_value(EX.PetP, EX.owner, EX.rex, shapes_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)
+    check_value(EX.PetP, EX.owner, EX.rex, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)
     assert set(data.triples((None, None, None))) == before
 
 
 def test_a_form_search_and_check_read_what_build_form_inferred():
     shapes, data = g(RDFS_SHAPES), g(RDFS_DATA)
-    form = build_form(node_shape=EX.Form, shapes_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS, suggestions=True)
+    form = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS, suggestions=True)
     form.load_data(EX.owner)
     assert [v.term for v in form.search(EX.pet).values] == [EX.rex]  # rex is an Animal only by entailment
     assert form.data.field(EX.pet).check(EX.rex).conforms
-    plain = build_form(node_shape=EX.Form, shapes_graph=shapes, data_graph=data, suggestions=True)
+    plain = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data, suggestions=True)
     plain.load_data(EX.owner)
     assert plain.search(EX.pet).values == () and not plain.data.field(EX.pet).check(EX.rex).conforms
 
 
 def test_a_form_search_reads_what_the_rules_inferred():
     shapes, data = g(RULES + DECLARED), g(RULES_DATA)
-    form = build_form(node_shape=EX.Form, shapes_graph=shapes, data_graph=data)
+    form = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data)
     form.load_data(EX.alice)
     assert {v.term for v in form.search(EX.friend).values} == {EX.alice, EX.bob}
-    off = build_form(node_shape=EX.Form, shapes_graph=shapes, data_graph=data, rules=False)
+    off = build_form(node_shape=EX.Form, shacl_graph=shapes, data_graph=data, rules=False)
     off.load_data(EX.alice)
     assert {v.term for v in off.search(EX.friend).values} == {EX.alice}
 

@@ -75,7 +75,7 @@ class Context:
     @property
     def shapes(self) -> Any:
         """The plan's shapes graph, as an engine term view."""
-        return self.plan.shapes_graph
+        return self.plan.shacl_graph
 
     def superclasses_of(self, cls: Term) -> Iterator[Term]:
         """The direct ``rdfs:subClassOf`` objects of ``cls``: in the data view, and with ``subclass_of_in_shapes_graph`` in the
@@ -164,7 +164,7 @@ class Context:
         if shape.node not in self._focus_cache:
             self._focus_cache[shape.node] = focus_nodes(
                 self.data,
-                self.plan.shapes_graph,
+                self.plan.shacl_graph,
                 shape.targets,
                 self.conforms,
                 lambda expr, shape_node=shape.node: self.target_expression(expr, shape_node),
@@ -236,7 +236,7 @@ def validate_shape_at(ctx: Context, shape: Shape, focus: Term) -> list[Result]:
         try:
             return _validate_shape_at(ctx, shape, focus)
         except (ShapeError, ExecutionError) as error:
-            raise add_where(error, ctx.plan.shapes_graph, shape.node) from None
+            raise add_where(error, ctx.plan.shacl_graph, shape.node) from None
     finally:
         ctx._depth -= 1
 
@@ -283,14 +283,14 @@ def constraints_of(plan: Any, shape: Shape) -> list:
             triples = [(p, v) for p, vs in present.items() for v in vs]
             if any(_deactivated(shape, p, v) for p, v in triples):
                 continue
-            out.append((spec, mark(plan.shapes_graph, present), *_effective(spec, shape, triples)))
+            out.append((spec, mark(plan.shacl_graph, present), *_effective(spec, shape, triples)))
             continue
         (pred,) = spec.predicates
         groups: dict = {}
         for v in present[pred]:
             if not _deactivated(shape, pred, v):
                 groups.setdefault(_effective(spec, shape, [(pred, v)]), []).append(v)
-        out.extend((spec, mark(plan.shapes_graph, {pred: tuple(vs)}), *eff) for eff, vs in groups.items())
+        out.extend((spec, mark(plan.shacl_graph, {pred: tuple(vs)}), *eff) for eff, vs in groups.items())
     return out
 
 

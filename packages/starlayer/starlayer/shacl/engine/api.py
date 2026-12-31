@@ -168,7 +168,7 @@ def _same_graph(a: Any, b: Any) -> bool:
 
 def validate(
     data_graph: Any,
-    shapes_graph: Any = None,
+    shacl_graph: Any = None,
     *,
     conformance_disallows: Any = None,
     rules: bool | None = None,
@@ -192,7 +192,7 @@ def validate(
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> Outcome:
-    """Validate ``data_graph`` against ``shapes_graph`` (default: the data graph itself).
+    """Validate ``data_graph`` against ``shacl_graph`` (default: the data graph itself).
 
     ``rules`` is the one setting every method that reads a data graph follows (``target_nodes``, ``target_shapes``, ``evaluate``,
     ``extract_subgraph``, ``build_form``, ``select_widgets``), so they all see the data this call checks: ``None`` runs the inference rules
@@ -207,8 +207,8 @@ def validate(
     the same object). An ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. The call never modifies ``data_graph``.
 
     Names and provenance: ``data_graph_iri`` / ``shapes_graph_iri`` name the graphs (each falls back to the graph's own ``identifier`` when that is an IRI).
-    ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against; an IRI that is not a module of it is a ``ValueError``,
-    so a typo cannot validate against everything. The module's IRI is the shapes graph's name; ``shapes_graph_iri`` is used only when no resource is given. It needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
+    ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shacl_graph`` to validate against; an IRI that is not a module of it is a ``ValueError``,
+    so a typo cannot validate against everything. The module's IRI is the shapes graph's name; ``shapes_graph_iri`` is used only when no resource is given. It needs an explicit ``shacl_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
     the run and its start and end times are on ``Outcome.provenance``, from which ``starlayer.shacl.provenance`` writes the activity-centric results graph of the
     Profiling draft (``specification_graph`` lets its ``dcterms:conformsTo`` rule fire as well).
 
@@ -223,11 +223,11 @@ def validate(
     stands in for another. ``imports_resolved=True`` says the shapes and ontology graphs were resolved
     already (``validate_each``): only the data graph's imports are read.
 
-    ``plan``: a ``Plan`` already built over ``shapes_graph`` (used by ``validate_each`` to parse the shapes once); it
+    ``plan``: a ``Plan`` already built over ``shacl_graph`` (used by ``validate_each`` to parse the shapes once); it
     must belong to the shapes graph actually validated against.
 
     ``plan_cache``: a dict a caller keeps across calls (the adapter's ``validate_each``); the Plan built over an explicit
-    ``shapes_graph`` is stored under ``(id(shapes_graph), shapes_graph_resource)`` and reused by later calls with the same
+    ``shacl_graph`` is stored under ``(id(shacl_graph), shapes_graph_resource)`` and reused by later calls with the same
     shapes graph object (the caller must keep that object alive and unchanged).
 
     ``prebuilt_plan``: a (compiled) ``Plan`` the caller built over its own shapes graph, before imports and module selection. Unlike
@@ -261,13 +261,13 @@ def validate(
         rules_step,
     )
 
-    cache_key = (id(shapes_graph), shapes_graph_resource) if plan_cache is not None and shapes_graph is not None else None
+    cache_key = (id(shacl_graph), shapes_graph_resource) if plan_cache is not None and shacl_graph is not None else None
     if plan is None and cache_key is not None:
         plan = plan_cache.get(cache_key)
     # the term-model boundary: the inputs are StarGraphs (an rdflib graph is a TypeError); engine terms inside
     original_data = data_graph
     data_graph = engine_view(data_graph, "data graph", data=True)
-    shapes = engine_view(shapes_graph, "shapes graph")
+    shapes = engine_view(shacl_graph, "shapes graph")
     settings = star_entailment.resolve(entailment)  # the regimes, the ontology graph, the engine and the imports settings of this run
     # ``owl:imports`` of the data graph, the shapes graph (the data graph when there is no shapes graph) and the ontology graph are read
     # from their owners (``imports.resolve_inputs``, the rule of ``starlayer.graph.imports``) or the call raises; an owner with ``follow_imports``
@@ -306,10 +306,10 @@ def validate(
     if rule_result is not None:
         data_graph = rule_result.view
     stats: dict = {}
-    if plan is None and prebuilt_plan is not None and _same_graph(prebuilt_plan.shapes_graph, shapes):
+    if plan is None and prebuilt_plan is not None and _same_graph(prebuilt_plan.shacl_graph, shapes):
         plan = prebuilt_plan
     if plan is None:
-        plan = Plan(shapes_graph=shapes)
+        plan = Plan(shacl_graph=shapes)
         if cache_key is not None:
             plan_cache[cache_key] = plan
     plan.check_declared_parameters()  # (once per plan: an ill-formed parameter value of a declared component is a ShapeError, issue 194)
@@ -372,21 +372,21 @@ def validate(
 
 def validate_each(
     data_graphs: Iterable[Any],
-    shapes_graph: Any = None,
+    shacl_graph: Any = None,
     **kwargs: Any,
 ) -> dict[int, Outcome]:
     """Validate each of ``data_graphs`` independently against the same shapes graph; returns ``{index: Outcome}``.
 
-    ``kwargs`` are those of :func:`validate`. With an explicit ``shapes_graph`` the imports, the meta-SHACL preflight, the
+    ``kwargs`` are those of :func:`validate`. With an explicit ``shacl_graph`` the imports, the meta-SHACL preflight, the
     ``shapes_graph_resource`` selection and the shape parsing happen once and are shared by every graph. Without one, each
     data graph doubles as its own shapes graph, as in :func:`validate`.
     """
     graphs = list(data_graphs)
-    if shapes_graph is None or not graphs:
+    if shacl_graph is None or not graphs:
         return {i: validate(g, None, **kwargs) for i, g in enumerate(graphs)}
     from starlayer.graph.entailment import star_entailment
 
-    shapes = engine_view(shapes_graph, "shapes graph")  # converted once for the whole batch
+    shapes = engine_view(shacl_graph, "shapes graph")  # converted once for the whole batch
     settings = star_entailment.resolve(kwargs.get("entailment"))
     shapes_iri = kwargs.pop("shapes_graph_iri", None)
     shapes_identity = _identity_of(shapes)
@@ -417,7 +417,7 @@ def validate_each(
         shapes_iri = resolved
     elif shapes_iri is None:
         shapes_iri = shapes_identity
-    shared = Plan(shapes_graph=shapes)
+    shared = Plan(shacl_graph=shapes)
     return {
         i: validate(g, shapes, shapes_graph_iri=shapes_iri, plan=shared, **kwargs)
         for i, g in enumerate(graphs)
@@ -426,7 +426,7 @@ def validate_each(
 
 def target_nodes(
     data_graph: Any,
-    shapes_graph: Any,
+    shacl_graph: Any,
     shape: Any,
     *,
     entailment: Any = None,
@@ -436,7 +436,7 @@ def target_nodes(
     follow_imports: bool | None = None,
 ) -> list:
     """The focus nodes ``shape`` targets in ``data_graph`` (the nodes ``validate`` reports on for that shape), in target
-    order and without duplicates, as engine (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``. The entailment of ``entailment`` (a
+    order and without duplicates, as engine (pyoxigraph) terms. ``shacl_graph=None`` reads the shapes from ``data_graph``. The entailment of ``entailment`` (a
     ``StarEntailment``, or a regime or iterable of them) and of the shapes graph's own ``sh:entailment`` is applied first, over the data and the
     object's ontology graph, without changing either; ``rules`` is the setting of :func:`validate`, so the nodes are those it reports on.
     ``subclass_of_in_shapes_graph`` reads ``rdfs:subClassOf`` for ``sh:targetClass`` (and implicit class targets) from the shapes graph too.
@@ -444,15 +444,15 @@ def target_nodes(
     are those of the shapes graph's imports)."""
     from starlayer.shacl.engine.entailment import read_data
 
-    data, shapes = read_data(data_graph, shapes_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
-    plan = Plan(shapes_graph=shapes)
+    data, shapes = read_data(data_graph, shacl_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
+    plan = Plan(shacl_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     return list(context.shape_focus(plan.shape(to_engine(shape))))
 
 
 def target_shapes(
     data_graph: Any,
-    shapes_graph: Any,
+    shacl_graph: Any,
     node: Any,
     *,
     entailment: Any = None,
@@ -463,11 +463,11 @@ def target_shapes(
 ) -> list:
     """The shapes that target ``node`` in ``data_graph``: the shapes ``validate`` checks the node against, the reverse of
     :func:`target_nodes`. A deactivated shape is left out. In shapes graph order (the order of ``Plan.all_shape_nodes``), as engine
-    (pyoxigraph) terms. ``shapes_graph=None`` reads the shapes from ``data_graph``; the options are those of :func:`target_nodes`."""
+    (pyoxigraph) terms. ``shacl_graph=None`` reads the shapes from ``data_graph``; the options are those of :func:`target_nodes`."""
     from starlayer.shacl.engine.entailment import read_data
 
-    data, shapes = read_data(data_graph, shapes_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
-    plan = Plan(shapes_graph=shapes)
+    data, shapes = read_data(data_graph, shacl_graph, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
+    plan = Plan(shacl_graph=shapes)
     context = Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     wanted = to_engine(node)
     found = []

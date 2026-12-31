@@ -84,4 +84,4 @@ def test_referenced_shapes_function_ignores_blank_nodes_and_the_starting_points(
     graph.parse(
         data=SHAPES + "ex:Holder a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:node ex:OrA ] .", format="turtle"
     )
-    assert referenced_shapes(graph, {EX.Holder}) == {EX.OrA}
+    assert referenced_shapes({EX.Holder}, shacl_graph=graph) == {EX.OrA}

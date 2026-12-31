@@ -54,16 +54,16 @@ def expr(turtle: str):
 
 def test_evaluate_expression_calls_a_sparql_function_and_follows_a_path():
     shapes, concat = expr('[ sparql:concat ( "a" "b" ) ]')
-    assert evaluate_expression(concat, EX.a, shapes_graph=shapes, data_graph=graph("")) == [lit("ab")]
+    assert evaluate_expression(concat, EX.a, shacl_graph=shapes, data_graph=graph("")) == [lit("ab")]
 
     shapes, via = expr("[ shnex:pathValues ex:p ]")
-    assert set(evaluate_expression(via, EX.a, shapes_graph=shapes, data_graph=graph("ex:a ex:p 1, 2 ."))) == {lit(1), lit(2)}
+    assert set(evaluate_expression(via, EX.a, shacl_graph=shapes, data_graph=graph("ex:a ex:p 1, 2 ."))) == {lit(1), lit(2)}
 
 
 def test_evaluate_expression_binds_variables_from_the_scope():
     shapes, var = expr('[ shnex:var "x" ]')
-    assert evaluate_expression(var, EX.a, shapes_graph=shapes, data_graph=graph(""), scope={"x": lit("v")}) == [lit("v")]
-    assert evaluate_expression(var, EX.a, shapes_graph=shapes, data_graph=graph(""), scope={"x": [lit(1), lit(2)]}) == [lit(1), lit(2)]
+    assert evaluate_expression(var, EX.a, shacl_graph=shapes, data_graph=graph(""), scope={"x": lit("v")}) == [lit("v")]
+    assert evaluate_expression(var, EX.a, shacl_graph=shapes, data_graph=graph(""), scope={"x": [lit(1), lit(2)]}) == [lit(1), lit(2)]
 
 
 def test_the_function_and_operator_lists_name_iris():
@@ -75,32 +75,32 @@ def test_the_function_and_operator_lists_name_iris():
 
 def test_infer_types_and_paths_and_members_are_public():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p . ex:a ex:p 1 .")
-    assert (EX.P, RDF.type, SH.PropertyShape) in infer_types(g)
+    assert (EX.P, RDF.type, SH.PropertyShape) in infer_types(shacl_graph=g)
     assert path_values(EX.a, EX.p, data_graph=g) == frozenset({to_engine(lit(1))})
     assert is_inverse(g, EX.p) is False
 
 
 def test_explain_types_is_public_and_agrees_with_infer_types():
     g = graph("ex:S sh:property ex:P . ex:P sh:path ex:p .")
-    found = explain_types(g)
-    assert set(found.graph.triples((None, None, None))) == set(infer_types(g).triples((None, None, None)))
+    found = explain_types(shacl_graph=g)
+    assert set(found.graph.triples((None, None, None))) == set(infer_types(shacl_graph=g).triples((None, None, None)))
     assert {r.kind for r in found.reasons[(EX.P, RDF.type, SH.PropertyShape)]} >= {"rule", "range"}
 
 
 def test_candidate_values_is_public_and_returns_candidates():
-    found = candidate_values(EX.P, shapes_graph=graph("ex:P sh:path ex:p ; sh:hasValue ex:a ."), data_graph=graph(""))
+    found = candidate_values(EX.P, shacl_graph=graph("ex:P sh:path ex:p ; sh:hasValue ex:a ."), data_graph=graph(""))
     assert isinstance(found, Candidates) and found.values == (to_engine(EX.a),)
 
 
 def test_value_form_and_check_value_are_public():
     shapes = graph("ex:P sh:path ex:p ; sh:class ex:Animal ; sh:minListLength 1 .")
-    assert value_form(shapes, EX.P) == "list"
-    found = check_value(EX.P, EX.a, EX.b, shapes_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
+    assert value_form(EX.P, shacl_graph=shapes) == "list"
+    found = check_value(EX.P, EX.a, EX.b, shacl_graph=graph("ex:P sh:path ex:p ; sh:nodeKind sh:IRI ."), data_graph=graph(""))
     assert isinstance(found, ValueCheck) and found.conforms and found.results == ()
 
 
 def test_build_form_is_public_and_returns_a_star_form_that_loads_data():
-    blank = build_form(node_shape=EX.S, shapes_graph=graph("ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ."), data_graph=graph("ex:a ex:p 1 ."))
+    blank = build_form(node_shape=EX.S, shacl_graph=graph("ex:S a sh:NodeShape ; sh:property ex:P . ex:P sh:path ex:p ."), data_graph=graph("ex:a ex:p 1 ."))
     m = blank.load_data(EX.a)
     assert isinstance(blank, StarForm) and blank.data is m and isinstance(m, StarFormData) and [f.path_term for f in m.fields] == [to_engine(EX.p)]
 
@@ -117,7 +117,7 @@ def test_the_meta_check_is_the_one_call_for_what_is_wrong_with_a_shapes_graph():
 
     assert not hasattr(shacl, "sparql_query_problems") and not hasattr(shacl, "parameter_value_shapes")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(graph('ex:S sh:select "not sparql" .'))
+        meta_validate(shacl_graph=graph('ex:S sh:select "not sparql" .'))
     report = raised.value.report_graph
     results = [(r, next(iter(report.objects(r, SH.focusNode)), None), next(iter(report.objects(r, SH.resultPath)), None))
                for r in report.subjects(RDF.type, SH.ValidationResult)]
@@ -216,8 +216,8 @@ def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
 
     assert MetaScope.__dataclass_params__.frozen and callable(meta_scope)
     assert {"full", "nodes", "reasons"} <= set(MetaScope.__dataclass_fields__)
-    assert list(inspect.signature(meta_validate).parameters) == ["shapes_graph", "add", "remove", "full", "meta_shapes_extra", "imports_loader", "follow_imports"]
-    assert list(inspect.signature(meta_scope).parameters) == ["shapes_graph", "add", "remove", "full"]
+    assert list(inspect.signature(meta_validate).parameters) == ["shacl_graph", "add", "remove", "full", "meta_shapes_extra", "imports_loader", "follow_imports"]
+    assert list(inspect.signature(meta_scope).parameters) == ["shacl_graph", "add", "remove", "full"]
     assert CONFORMANCE is conformance.CONFORMANCE
 
 

@@ -206,7 +206,7 @@ def declared_components(plan: Plan) -> list[ComponentSpec]:
     component with no validator still gets a spec, whose check reports nothing. Raises ShapeError on a malformed
     parameter declaration, including one whose parameters are all optional.
     """
-    graph = plan.shapes_graph
+    graph = plan.shacl_graph
     comps: dict = {}
     for cls in _subclass_closure(graph, SH.ConstraintComponent):
         for comp in graph.subjects(RDF.type, cls):
@@ -236,7 +236,7 @@ def check_parameter_counts(plan: Plan, used: dict) -> None:
     naming the shape, the component and the parameter. ``used`` is the one ``check_parameter_values`` takes."""
     from starlayer.shacl.engine.naming import describe
 
-    graph = plan.shapes_graph
+    graph = plan.shacl_graph
     for node, comps in used.items():
         for comp in comps:
             params = _parameters(graph, comp)
@@ -265,7 +265,7 @@ def check_parameter_values(plan: Plan, used: dict) -> None:
     from starlayer.shacl.engine.terms import text
     from starlayer.shacl.meta_shapes import parameter_value_shapes
 
-    graph = plan.shapes_graph
+    graph = plan.shacl_graph
     comps = set().union(*used.values())
     owner: dict = {}  # parameter node -> (component, predicate)
     for comp in comps:

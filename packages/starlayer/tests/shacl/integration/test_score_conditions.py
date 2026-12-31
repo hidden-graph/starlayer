@@ -37,7 +37,7 @@ def shapes() -> StarGraph:
 
 
 def _pick(shapes, catalog, prop, **kwargs):
-    return select_widget(property_shape=prop, shapes_graph=shapes, scoring_graph=_graph(catalog), role="editor", **kwargs)
+    return select_widget(property_shape=prop, shacl_graph=shapes, scoring_graph=_graph(catalog), role="editor", **kwargs)
 
 
 def test_a_condition_on_a_score_applies_to_that_score_only(shapes) -> None:
@@ -90,5 +90,5 @@ def test_a_condition_on_the_value_node_needs_a_value_node(shapes) -> None:
 
 
 def test_select_widgets_applies_score_conditions_to_every_property(shapes) -> None:
-    result = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=_graph(BASE), role="editor"))
+    result = without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=_graph(BASE), role="editor"))
     assert result == {EX.Age: SHUI.NumberFieldEditor, EX.Note: SHUI.TextFieldEditor}

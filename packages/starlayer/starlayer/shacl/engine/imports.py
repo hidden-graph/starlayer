@@ -1,6 +1,6 @@
 """``owl:imports`` resolution of a shapes graph (SHACL 1.2 Core): the generic rule of ``starlayer.graph.imports`` (``resolve_or_raise``).
 
-``resolve_imports(shapes_graph, imports_loader, follow_imports)`` returns the graph to validate against. The caller's graph is
+``resolve_imports(shacl_graph, imports_loader, follow_imports)`` returns the graph to validate against. The caller's graph is
 never modified: the result is the caller's graph itself when nothing is added (a ``StarGraph``), else a new ``StarGraph`` (a copy of the caller's triples plus the imported ones).
 
 The shapes graph's imports belong to the SHACL processor (#226, stage 2): ``follow_imports`` (``StarShacl.follow_imports``, ``True`` by
@@ -54,20 +54,20 @@ def _imports_of(graph: Any, imports_loader: Loader | None, collect: ImportProble
     )
 
 
-def resolve_imports(shapes_graph: Any, imports_loader: Loader | None = None, follow_imports: bool = True, *,
+def resolve_imports(shacl_graph: Any, imports_loader: Loader | None = None, follow_imports: bool = True, *,
                     collect: ImportProblems | None = None) -> Any:
     """The shapes graph extended with its ``owl:imports`` closure (see the module docstring). Never mutates its input. ``follow_imports=False``
     returns the shapes graph as it is, loading and checking nothing. With ``collect`` an unresolved import is gathered there instead of raised
     (``resolve_inputs``)."""
-    shapes_graph = engine_view(shapes_graph, "shapes graph")
+    shacl_graph = engine_view(shacl_graph, "shapes graph")
     if not follow_imports:
-        return shapes_graph
-    imported = _imports_of(shapes_graph, imports_loader, collect)
-    delta = [t for t in imported if t not in shapes_graph]
+        return shacl_graph
+    imported = _imports_of(shacl_graph, imports_loader, collect)
+    delta = [t for t in imported if t not in shacl_graph]
     if not delta:
-        return shapes_graph
-    result = new_graph(shapes_graph)
-    result.extend(list(shapes_graph.triples((None, None, None))))
+        return shacl_graph
+    result = new_graph(shacl_graph)
+    result.extend(list(shacl_graph.triples((None, None, None))))
     result.extend(delta)
     return result
 
@@ -99,11 +99,11 @@ def resolve_extra_graphs(extras: Any, imports_loader: Loader | None = None, foll
 
 
 def resolve_inputs(
-    data_graph: Any, shapes_graph: Any = None, ont_graph: Any = None, *, imports_loader: Loader | None = None,
+    data_graph: Any, shacl_graph: Any = None, ont_graph: Any = None, *, imports_loader: Loader | None = None,
     follow_imports: bool = True, ontology_loader: Loader | None = None, ontology_follow: bool = True,
 ) -> tuple[Any, Any]:
     """The ``owl:imports`` a run reads, resolved or raising (``ExecutionError`` kind ``"import"``): ``(shapes, ont)``. All are resolved before the
-    call raises, once, with every unresolved IRI on ``error.unresolved``. ``shapes`` is ``shapes_graph`` extended with its imports (the shapes
+    call raises, once, with every unresolved IRI on ``error.unresolved``. ``shapes`` is ``shacl_graph`` extended with its imports (the shapes
     graph's import closure is part of the shapes), followed when ``follow_imports`` is true with ``imports_loader`` (the processor's own pair); with
     no shapes graph the data graph is its own shapes graph and its imports are resolved AS SHAPES by the same pair, whatever the data graph's own
     ``follow_imports`` and loader (``None`` is returned when that adds nothing). ``ont`` is ``ont_graph`` with its imports, read with
@@ -115,9 +115,9 @@ def resolve_inputs(
 
     data_graph = engine_view(data_graph, "data graph", data=True)
     problems = ImportProblems()
-    src = engine_view(shapes_graph, "shapes graph") if shapes_graph is not None else data_graph
+    src = engine_view(shacl_graph, "shapes graph") if shacl_graph is not None else data_graph
     resolved = resolve_imports(src, imports_loader, follow_imports, collect=problems)
-    shapes = resolved if shapes_graph is not None else (resolved if resolved is not src else None)
+    shapes = resolved if shacl_graph is not None else (resolved if resolved is not src else None)
     ont = engine_view(ont_graph, "ontology graph") if ont_graph is not None else None
     ont_extra = ontology_imports(ont, ontology_loader, follow=ontology_follow, collect=problems)
     if ont is not None and ont_extra:

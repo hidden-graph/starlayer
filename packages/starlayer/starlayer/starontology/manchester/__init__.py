@@ -67,7 +67,7 @@ which is a real, independently-useful object other code consumes directly,
 ``Document`` only ever existed as a decode artifact of this module's own
 text renderer.
 
-**No public ``ontology_graph()``/``shapes_graph()`` here** (removed
+**No public ``ontology_graph()``/``shacl_graph()`` here** (removed
 2026-10-03, matching the same decision for ``srl:``) - a caller who wants
 the raw ``manch:`` ontology/shapes graphs themselves can already get them
 from ``starontology`` directly instead: ``get_ontology_graph(
@@ -1283,7 +1283,7 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
     enumerating every concrete tag by name, the same reasoning ``salg:``'s
     own shapes use for SPARQL.
 
-    No public ``ontology_graph()``/``shapes_graph()`` here - get those
+    No public ``ontology_graph()``/``shacl_graph()`` here - get those
     two graphs directly from ``starontology`` instead:
     ``get_ontology_graph("manchester_owl")`` /
     ``get_ontology_graph("manchester_shacl")``. This function needs no

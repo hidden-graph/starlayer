@@ -27,7 +27,9 @@ def test_from_import_warns():
     with pytest.warns(DeprecationWarning, match=MESSAGE):
         from starlayer.shacl import StarShaclSchema
     assert issubclass(StarShaclSchema, StarShacl)
-    assert isinstance(StarShacl(), StarShaclSchema)
+    from starlayer.graph import StarGraph
+
+    assert isinstance(StarShacl(StarGraph()), StarShaclSchema)
 
 
 def test_alias_is_not_in_all_but_the_new_name_is():

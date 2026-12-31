@@ -37,7 +37,7 @@ def _deactivate(shape_iri: str) -> Graph:
 
 def _problems(shapes: Graph, **kwargs) -> tuple[str, ...]:
     try:
-        meta_validate(shapes, **kwargs)
+        meta_validate(shacl_graph=shapes, **kwargs)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return error.problems
@@ -47,7 +47,7 @@ def _problems(shapes: Graph, **kwargs) -> tuple[str, ...]:
 def _results(shapes: Graph, **kwargs):
     """The (severity, focus, value, message) of every result of the check, from the report graph."""
     try:
-        report = meta_validate(shapes, **kwargs).report_graph
+        report = meta_validate(shacl_graph=shapes, **kwargs).report_graph
     except ShapeError as error:
         reraise_unless(error, "meta")
         report = error.report_graph
@@ -90,7 +90,7 @@ def test_language_range_check_is_what_rejects_it():
 
 def test_language_range_violation_is_in_the_report_text():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(_lang_shapes('"e n"'))
+        meta_validate(shacl_graph=_lang_shapes('"e n"'))
     assert RANGE_MESSAGE in raised.value.report_text
     assert "Violation" in raised.value.report_text
 
@@ -157,7 +157,7 @@ def test_a_subject_in_the_shacl_namespace_is_not_checked():
 def test_unknown_term_is_a_warning_and_a_warning_makes_the_shapes_graph_invalid():
     shapes = _graph("ex:S a sh:NodeShape ; sh:minCountt 1 .")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     assert _problems(shapes) == ("Warning: ex:S: sh:minCountt is not a term of the SHACL vocabulary",)
 
 

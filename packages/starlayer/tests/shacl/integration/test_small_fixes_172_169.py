@@ -68,16 +68,16 @@ ex:Loose rdfs:isDefinedBy ex:Nowhere .
     ],
 )
 def test_members_of_any_graph_role(graph_node, members) -> None:
-    assert shapes_graph_members(_graph(ROLES), graph_node) == frozenset(OX[m.value.rsplit('/', 1)[-1]] for m in members)
+    assert shapes_graph_members(graph_node, shacl_graph=_graph(ROLES)) == frozenset(OX[m.value.rsplit('/', 1)[-1]] for m in members)
 
 
 def test_a_node_with_no_graph_type_still_has_no_members() -> None:
-    assert shapes_graph_members(_graph(ROLES), EX.Loose) is None
+    assert shapes_graph_members(EX.Loose, shacl_graph=_graph(ROLES)) is None
 
 
 def test_an_import_of_an_untyped_node_still_raises() -> None:
     with pytest.raises(ShapeError, match="not typed"):
-        shapes_graph_members(_graph("ex:G a sh:DataGraph ; owl:imports ex:Untyped ."), EX.G)
+        shapes_graph_members(EX.G, shacl_graph=_graph("ex:G a sh:DataGraph ; owl:imports ex:Untyped ."))
 
 
 def test_graph_nodes_lists_every_role_and_shapes_graphs_stays_shapes_only() -> None:

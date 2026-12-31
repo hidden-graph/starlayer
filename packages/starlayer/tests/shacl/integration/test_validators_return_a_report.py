@@ -84,7 +84,7 @@ def test_the_report_cannot_be_unpacked_or_indexed(validator, build):
 
 
 def test_meta_validate_returns_a_conforming_report_for_valid_shapes():
-    report = meta_validate(_shapes(SHAPES.replace(" ; sh:minCount 1 .", " .")))
+    report = meta_validate(shacl_graph=_shapes(SHAPES.replace(" ; sh:minCount 1 .", " .")))
     assert isinstance(report, ValidationReport)
     assert report.conforms is True and "Conforms: True" in report.report_text
     assert report.results == ()
@@ -96,7 +96,7 @@ def test_meta_validate_returns_a_conforming_report_for_valid_shapes():
 
 def test_meta_validate_still_raises_for_invalid_shapes_with_the_same_problems():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-        meta_validate(_shapes(SHAPES))  # sh:minCount on a node shape: a misplaced constraint
+        meta_validate(shacl_graph=_shapes(SHAPES))  # sh:minCount on a node shape: a misplaced constraint
     problems = error.value.problems
     assert problems and str(error.value).startswith("The shapes graph is not valid SHACL")
     assert error.value.report_text and error.value.report_graph is not None and error.value.scope is not None

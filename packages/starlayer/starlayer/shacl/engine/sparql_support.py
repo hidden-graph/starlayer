@@ -73,7 +73,7 @@ def prefixes_for(plan: Plan, holder: Term) -> dict[str, str]:
     """The prefix map for a query whose ``sh:prefixes`` lives on ``holder`` (cached per plan)."""
     key = ("prefixes", holder)
     if key not in plan.sparql_cache:
-        plan.sparql_cache[key] = prefixes_of(plan.shapes_graph, holder)
+        plan.sparql_cache[key] = prefixes_of(plan.shacl_graph, holder)
     return plan.sparql_cache[key]
 
 
@@ -732,7 +732,7 @@ def eval_node_expression(ctx: Any, expr: Term, focus: Term | None, scope: Mappin
     from starlayer.shacl.engine.expressions import scope_nodes
 
     plan = ctx.plan
-    graph = plan.shapes_graph
+    graph = plan.shacl_graph
     bindings = {}
     for key, value in (scope or {}).items():
         name = _scope_variable(key)

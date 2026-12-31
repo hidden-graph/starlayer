@@ -32,9 +32,9 @@ def built(monkeypatch):
     nodes: list = []
     real = builder.build_shape
 
-    def counting(shapes_graph, node, *args, **kwargs):
+    def counting(shacl_graph, node, *args, **kwargs):
         nodes.append(node)
-        return real(shapes_graph, node, *args, **kwargs)
+        return real(shacl_graph, node, *args, **kwargs)
 
     monkeypatch.setattr(builder, "build_shape", counting)
     return nodes

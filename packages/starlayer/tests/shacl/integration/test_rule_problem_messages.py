@@ -23,7 +23,7 @@ def messages(turtle: str) -> list[str]:
     """The messages of every result of the shapes about shapes (with the template and parameter shapes) over ``turtle``."""
     shapes = Graph().parse(data=PRE + turtle, format="turtle")
     try:
-        outcome = meta_validate(shapes, meta_shapes_extra=[parameter_value_shapes(shapes)])
+        outcome = meta_validate(shacl_graph=shapes, meta_shapes_extra=[parameter_value_shapes(shapes)])
         text = outcome.report_text
     except ShapeError as exc:  # a violation makes the shapes graph invalid; the report is in the message
         reraise_unless(exc, "meta")
@@ -93,7 +93,7 @@ def test_a_node_that_holds_prefix_declarations_is_inferred_to_be_a_prefix_set():
     from tests.support.terms import RDF
 
     shapes = Graph().parse(data=PRE + 'ex:Prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/" ] .', format="turtle")
-    inferred = infer_types(shapes)
+    inferred = infer_types(shacl_graph=shapes)
     assert (NamedNode("http://example.org/Prefixes"), RDF.type, NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#PrefixSet")) in inferred
     assert (NamedNode("http://example.org/Prefixes"), RDF.type, NamedNode("https://github.com/hidden-graph/starlayer/ns/shacl#PrefixSet")) not in shapes, "inferred, not written"
 
@@ -126,7 +126,7 @@ def shapes_of(turtle: str) -> Graph:
 
 def test_every_sparql_defect_and_every_meta_shape_violation_is_in_one_error():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(shapes_of(TWO_DEFECTS_AND_A_VIOLATION))
+        meta_validate(shacl_graph=shapes_of(TWO_DEFECTS_AND_A_VIOLATION))
     problems_found = raised.value.problems
     assert len(problems_found) == 3, problems_found
     assert sum("sh:datatype" in line for line in problems_found) == 1
@@ -138,7 +138,7 @@ def test_every_sparql_defect_and_every_meta_shape_violation_is_in_one_error():
 
 def test_the_sparql_problems_name_the_node_and_the_predicate_like_the_others():
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(shapes_of(TWO_DEFECTS_AND_A_VIOLATION))
+        meta_validate(shacl_graph=shapes_of(TWO_DEFECTS_AND_A_VIOLATION))
     lines = [line for line in raised.value.problems if "SPARQL" in line or "CONSTRUCT" in line]
     assert any(line.startswith("the sh:sparql of the property shape of ex:T for ex:p, sh:select: ") for line in lines), lines
     assert any(line.startswith("the sh:rule of ex:T, sh:construct: ") for line in lines), lines
@@ -148,7 +148,7 @@ def test_the_sparql_problems_name_the_node_and_the_predicate_like_the_others():
 def test_a_shapes_graph_with_only_sparql_defects_is_a_meta_shacl_error():
     shapes = shapes_of('ex:C sh:select "SELECT WHERE {{{" .\nex:D sh:ask "not sparql at all" .')
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     assert len(raised.value.problems) == 2
     assert sorted(line.split(": ")[0] for line in raised.value.problems) == ["ex:C, sh:select", "ex:D, sh:ask"]
     assert not isinstance(raised.value, ValueError)
@@ -161,7 +161,7 @@ def test_a_shapes_graph_with_only_sparql_defects_is_a_meta_shacl_error():
 ])
 def test_ask_construct_and_search_query_defects_are_reported_too(turtle, fragment):
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as raised:
-        meta_validate(shapes_of(turtle))
+        meta_validate(shacl_graph=shapes_of(turtle))
     assert any(fragment in line for line in raised.value.problems), raised.value.problems
 
 
@@ -183,7 +183,7 @@ def test_validate_with_meta_shacl_reports_the_sparql_defects_with_the_other_prob
 def test_sound_shapes_with_sound_queries_pass():
     shapes = shapes_of('ex:C sh:select "SELECT $this WHERE { $this ?p ?o }" .\nex:R a sh:SPARQLRule ; sh:prefixes ex:P ; sh:construct "CONSTRUCT { $this ex:q 1 } WHERE { }" .\n'
                        'ex:P sh:declare [ sh:prefix "ex" ; sh:namespace "http://example.org/" ] .')
-    outcome = meta_validate(shapes)
+    outcome = meta_validate(shacl_graph=shapes)
     conforms = outcome.conforms
     assert conforms
 
@@ -200,7 +200,7 @@ TWO_DATATYPES = 'ex:S sh:property [ sh:path ex:a ; sh:datatype "x" ], [ sh:path 
 def _failure(turtle: str) -> ShapeError:
     shapes = Graph().parse(data=PRE_S + turtle, format="turtle")
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as caught:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     return caught.value
 
 
@@ -258,7 +258,7 @@ def test_the_error_carries_the_report_graph_the_engine_built():
 
 def test_a_sound_graph_returns_a_report_without_results():
     shapes = Graph().parse(data=PRE_S + 'ex:S sh:select "SELECT ?this WHERE { ?this a ?c }" .', format="turtle")
-    outcome = meta_validate(shapes)
+    outcome = meta_validate(shacl_graph=shapes)
     conforms = outcome.conforms
     report = outcome.report_graph
     assert conforms is True

@@ -28,7 +28,7 @@ from starlayer.shacl.engine.text import result_messages
 
 def check_value(
     data_graph: Any,
-    shapes_graph: Any,
+    shacl_graph: Any,
     property_shape: Any,
     focus: Any,
     value: Any,
@@ -38,7 +38,7 @@ def check_value(
 ) -> tuple[bool, Any]:
     """``(conforms, report_graph)`` of ``property_shape`` at ``focus`` with ``value`` as the field's only value."""
     data = engine_view(data_graph, "data graph", data=True)
-    plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
+    plan = Plan(shacl_graph=engine_view(shacl_graph, "shapes graph"))
     node, focus, value = to_engine(property_shape), to_engine(focus), to_engine(value)
     shape = _property_shape(plan, node)
     triple = _link(shape, focus, value)  # a path that cannot be written is refused before any work
@@ -51,6 +51,6 @@ def check_value(
     ctx = Context(data=scratch, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
     results = validate_shape_at(ctx, shape, focus)
     report = build_report(
-        results, plan.shapes_graph, scratch, conformance_disallows, messages_for=lambda r: result_messages(r, plan.shapes_graph, scratch)
+        results, plan.shacl_graph, scratch, conformance_disallows, messages_for=lambda r: result_messages(r, plan.shacl_graph, scratch)
     )
     return conforms(results, conformance_disallows), report

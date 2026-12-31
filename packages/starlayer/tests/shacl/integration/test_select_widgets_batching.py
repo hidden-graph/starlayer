@@ -72,14 +72,14 @@ def graphs():
 
 def test_each_property_gets_the_widget_expected_by_hand(graphs):
     shapes, catalog = graphs
-    assert without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor")) == EXPECTED
+    assert without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=catalog, role="editor")) == EXPECTED
 
 
 def test_batched_answers_equal_one_property_at_a_time(graphs):
     shapes, catalog = graphs
-    batched = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor"))
+    batched = without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=catalog, role="editor"))
     single = {
-        prop: select_widget(property_shape=prop, shapes_graph=shapes, scoring_graph=catalog, role="editor")
+        prop: select_widget(property_shape=prop, shacl_graph=shapes, scoring_graph=catalog, role="editor")
         for prop in EXPECTED
     }
     assert batched == single
@@ -96,7 +96,7 @@ def test_each_matcher_shape_is_asked_once_and_no_full_validation_runs(graphs, mo
 
     monkeypatch.setattr(ui_widget_selection, "_conforming_nodes", counting)
     monkeypatch.setattr("starlayer.shacl.validator.validate", lambda *a, **k: pytest.fail("a conformance question must not run a full validate()"))
-    without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor"))
+    without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=catalog, role="editor"))
     w3c = starontology.get_ontology_graph("shacl_ui_widgets")  # (always in the catalog: the shapes its scores and matchers name are asked too)
     matcher_shapes = 6 + len(set(w3c.objects(None, SHUI.shapesGraphShape)))
     assert len(calls) <= matcher_shapes  # was one per (property, matcher) check: 7 properties x up to 6 matchers
@@ -109,7 +109,7 @@ def test_a_wrong_batch_answer_would_be_noticed(graphs, monkeypatch):
     monkeypatch.setattr(
         ui_widget_selection, "_conforming_nodes", lambda nodes, shape, **_: frozenset(nodes)
     )
-    wrong = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=catalog, role="editor"))
+    wrong = without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, scoring_graph=catalog, role="editor"))
     assert wrong != EXPECTED
 
 
@@ -118,6 +118,6 @@ def test_a_data_matcher_with_a_focus_node_still_works(graphs):
     data = StarGraph()
     data.parse(data="@prefix ex: <http://example.org/> . ex:alice ex:age 3 .", format="turtle")
     result = select_widgets(
-        node_shape=EX.S, focus_node=EX.alice, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor"
+        node_shape=EX.S, focus_node=EX.alice, data_graph=data, shacl_graph=shapes, scoring_graph=catalog, role="editor"
     )
     assert {row.property_shapes[0]: row.default_widget for row in result.values()} == EXPECTED

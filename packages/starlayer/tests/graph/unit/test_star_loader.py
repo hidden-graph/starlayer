@@ -429,7 +429,7 @@ def test_only_a_star_loader_is_an_imports_loader(tmp_path):
     with pytest.raises(TypeError, match="StarLoader"):
         StarEntailment(imports_loader=lambda iri: None)
     with pytest.raises(TypeError, match="StarLoader"):
-        StarShacl(imports_loader=lambda iri: None)
+        StarShacl(StarGraph(), imports_loader=lambda iri: None)
     with pytest.raises(TypeError, match="StarLoader"):
         StarRules("RULE { ?x ?p ?y } WHERE { ?x ?p ?y }", imports_loader=lambda iri: None)
 

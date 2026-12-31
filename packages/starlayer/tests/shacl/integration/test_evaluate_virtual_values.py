@@ -250,7 +250,9 @@ class TestBasicComputation:
         so the result is simply empty, not an error."""
         data = StarGraph()
         data.parse(data="@prefix ex: <http://example.org/> . ex:alice a ex:Person .", format="turtle")
-        result = StarShacl(source=None).evaluate(data_graph=data)
+        from starlayer.shacl import evaluate
+
+        result = evaluate(data_graph=data)  # the module function reads the shapes from the data graph; a processor always has its own
         assert set(result) == set()
 
 
@@ -566,7 +568,7 @@ class TestShapesGraphIsNotModified:
         data, _ = self._graphs()
         data.parse(data=self._SHAPES, format="turtle")
         before = set(data)
-        StarShacl().evaluate(data_graph=data)
+        StarShacl(data).evaluate(data_graph=data)
         assert set(data) == before
 
 

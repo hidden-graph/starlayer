@@ -99,7 +99,7 @@ def test_the_reads_of_the_expression_are_the_rules_reads():
 
     def reads(deactivated: str):
         shapes = graph(global_rule(deactivated))
-        run = rules_module._Run(rules_module.new_overlay(graph("")), Plan(shapes_graph=shapes), 10, None)
+        run = rules_module._Run(rules_module.new_overlay(graph("")), Plan(shacl_graph=shapes), 10, None)
         return run._reads_of(rules_module.read_rule(shapes, rules_module.all_rule_nodes(shapes)[0]))
 
     assert reads("[ shnex:pathValues ex:stop ; shnex:focusNode ex:a ]") == (frozenset({rules_module.URIRef(EX + "stop")}), False)

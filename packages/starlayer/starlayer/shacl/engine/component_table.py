@@ -9,7 +9,7 @@ and ``_OPERATOR_META`` below; a row with no annotation has ``"annotated": false`
 ``needs`` flags (per component):
 
 * ``graph``: reads the data graph through the five-method interface (every component).
-* ``shapes_graph``: reads RDF lists or other shapes-graph structure through the term store, not only ``Shape`` fields.
+* ``shacl_graph``: reads RDF lists or other shapes-graph structure through the term store, not only ``Shape`` fields.
 * ``sparql``: needs a SPARQL engine with pre-binding (SHACL SPARQL Appendix A).
 * ``conforms``: recurses into other shapes (``Context.conforms``).
 * ``cross_focus``: needs state across focus nodes (``sh:uniqueValuesFor``: the focus nodes of the whole shape).
@@ -44,7 +44,7 @@ def _c(scope, required, optional=(), *, shapes=False, sparql=False, conforms=Fal
         "scope": scope,
         "required": tuple(required),
         "optional": tuple(optional),
-        "needs": {"graph": True, "shapes_graph": shapes, "sparql": sparql, "conforms": conforms, "cross_focus": cross},
+        "needs": {"graph": True, "shacl_graph": shapes, "sparql": sparql, "conforms": conforms, "cross_focus": cross},
         "clause": clause,
         "note": note,
     }
@@ -275,7 +275,7 @@ def component_table() -> dict[str, Any]:
             "sparql_based_components": (
                 "Declared per shapes graph as sh:ConstraintComponent with sh:parameter and a validator; read by "
                 "components.sparql_components.declared_components (SPARQL-Related Features 4). Required parameters are the "
-                "non-optional ones; needs: graph, shapes_graph, sparql."
+                "non-optional ones; needs: graph, shacl_graph, sparql."
             ),
             "custom_functions": "sh:ListParameterExpressionFunction / sh:NamedParameterExpressionFunction declared in the shapes graph; see expressions._custom_functions.",
         },

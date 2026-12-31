@@ -134,16 +134,16 @@ def _check_infer(entry: ManifestEntry, new_graph, known_failures) -> None:
         pytest.xfail(known_failures[entry_key])
 
     data_graph = _resolve_action_graph(entry, SHT.dataGraph, new_graph)
-    shapes_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
+    shacl_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
     if next(entry.graph.objects(entry.iri, MF.result), None) == SHT.Failure:  # rule processing must fail (an unknown rule type, a bad rule)
         with pytest.raises((ShapeError, ExecutionError)):  # a rules graph that is wrong, or a rule that fails while running
-            StarShacl(source=shapes_graph, meta_shacl=False).apply_shacl_rules(data_graph=data_graph)
+            StarShacl(source=shacl_graph, meta_shacl=False).apply_shacl_rules(data_graph=data_graph)
         return
     expected = _expected_triples(entry)
 
     before = set(data_graph.triples((None, None, None)))
 
-    validator = StarShacl(source=shapes_graph)
+    validator = StarShacl(source=shacl_graph)
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data_graph)
 

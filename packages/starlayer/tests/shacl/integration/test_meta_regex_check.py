@@ -45,7 +45,7 @@ def _engine_rejects(shapes: Graph) -> bool:
 
 def _error(shapes: Graph) -> ShapeError | None:
     try:
-        meta_validate(shapes)
+        meta_validate(shacl_graph=shapes)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return error
@@ -110,7 +110,7 @@ def test_the_flags_of_the_same_node_are_used():
 
 
 def test_a_valid_pattern_gives_no_result():
-    assert meta_validate(_one(r"^[a-z]+\d*$", "i")).conforms is True
+    assert meta_validate(shacl_graph=_one(r"^[a-z]+\d*$", "i")).conforms is True
 
 
 def test_the_result_is_an_ordinary_sparql_constraint_result():

@@ -23,7 +23,7 @@ def _declarations(*pairs: tuple[str, str]) -> str:
 def _problems(ttl: str) -> tuple[str, ...]:
     """The problems that make the shapes graph invalid; empty when it is valid."""
     try:
-        meta_validate(Graph().parse(data=PRE + ttl, format="turtle"))
+        meta_validate(shacl_graph=Graph().parse(data=PRE + ttl, format="turtle"))
     except ShapeError as error:
         assert error.kind == "meta"
         return tuple(error.problems)
@@ -31,7 +31,7 @@ def _problems(ttl: str) -> tuple[str, ...]:
 
 
 def _report(ttl: str) -> str:
-    return meta_validate(Graph().parse(data=PRE + ttl, format="turtle")).report_text
+    return meta_validate(shacl_graph=Graph().parse(data=PRE + ttl, format="turtle")).report_text
 
 
 A = '"http://one.example/"^^xsd:anyURI'

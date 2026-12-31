@@ -64,4 +64,5 @@ def test_a_query_is_equal_by_value_and_unhashable():
 def test_a_processor_is_equal_by_its_shapes_graph_and_settings():
     from starlayer.shacl import StarShacl
 
-    assert StarShacl() == StarShacl() and StarShacl.__hash__ is None
+    s = StarGraph()
+    assert StarShacl(s) == StarShacl(s) and StarShacl.__hash__ is None

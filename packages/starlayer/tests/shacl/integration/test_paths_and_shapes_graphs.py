@@ -48,7 +48,7 @@ def _path(ttl: str):
 )
 def test_each_path_form_from_a_path_written_in_another_graph(path, expected) -> None:
     shapes, root = _path(path)
-    assert {t for t in path_values(EX.a, root, data_graph=DATA, shapes_graph=shapes)} == frozenset(expected)
+    assert {t for t in path_values(EX.a, root, data_graph=DATA, shacl_graph=shapes)} == frozenset(expected)
 
 
 def test_a_path_in_the_data_graph_itself_needs_no_shapes_graph() -> None:
@@ -59,14 +59,14 @@ def test_a_path_in_the_data_graph_itself_needs_no_shapes_graph() -> None:
 
 def test_a_repetition_path_stops_on_a_cycle() -> None:
     shapes, root = _path("[ sh:oneOrMorePath ex:p ]")
-    assert {t for t in path_values(EX.b, root, data_graph=DATA, shapes_graph=shapes)} == frozenset({EX.a, EX.b, EX.c})
+    assert {t for t in path_values(EX.b, root, data_graph=DATA, shacl_graph=shapes)} == frozenset({EX.a, EX.b, EX.c})
 
 
 def test_an_unrecognized_blank_node_path_raises() -> None:
     shapes = _graph("ex:S sh:path [ ex:nonsense ex:p ] .")
     root = shapes.value(EX.S, SH_PATH)
     with pytest.raises(ShapeError):
-        path_values(EX.a, root, data_graph=DATA, shapes_graph=shapes)
+        path_values(EX.a, root, data_graph=DATA, shacl_graph=shapes)
 
 
 def test_is_inverse_is_true_only_for_a_top_level_inverse_path() -> None:
@@ -100,38 +100,38 @@ def test_a_graph_with_no_shapes_graph_lists_none() -> None:
 
 
 def test_members_by_all_three_mechanisms() -> None:
-    members = shapes_graph_members(_graph(PACKAGED), EX.G1)
+    members = shapes_graph_members(EX.G1, shacl_graph=_graph(PACKAGED))
     assert members == frozenset({OX.ByMember, OX.ByDefinition, OX.Imported})
 
 
 def test_a_module_without_imports_has_only_its_own_members() -> None:
-    assert shapes_graph_members(_graph(PACKAGED), EX.G2) == frozenset({OX.Imported})
-    assert shapes_graph_members(_graph(PACKAGED), EX.G3) == frozenset({OX.Other})
+    assert shapes_graph_members(EX.G2, shacl_graph=_graph(PACKAGED)) == frozenset({OX.Imported})
+    assert shapes_graph_members(EX.G3, shacl_graph=_graph(PACKAGED)) == frozenset({OX.Other})
 
 
 def test_a_shape_in_no_module_is_in_no_membership() -> None:
     graph = _graph(PACKAGED)
-    assert all(OX.Loose not in shapes_graph_members(graph, g) for g in shapes_graphs(graph))
+    assert all(OX.Loose not in shapes_graph_members(g, shacl_graph=graph) for g in shapes_graphs(graph))
 
 
 def test_an_iri_that_is_not_a_shapes_graph_gives_none_not_empty() -> None:
-    assert shapes_graph_members(_graph(PACKAGED), EX.Nope) is None
-    assert shapes_graph_members(_graph(PACKAGED), EX.Loose) is None
+    assert shapes_graph_members(EX.Nope, shacl_graph=_graph(PACKAGED)) is None
+    assert shapes_graph_members(EX.Loose, shacl_graph=_graph(PACKAGED)) is None
 
 
 def test_an_import_that_is_not_a_local_shapes_graph_raises() -> None:
     with pytest.raises(ShapeError, match="owl:imports"):
-        shapes_graph_members(_graph("ex:G1 a sh:ShapesGraph ; owl:imports ex:Missing ."), EX.G1)
+        shapes_graph_members(EX.G1, shacl_graph=_graph("ex:G1 a sh:ShapesGraph ; owl:imports ex:Missing ."))
 
 
 def test_an_import_cycle_terminates() -> None:
     graph = _graph("ex:A a sh:ShapesGraph ; owl:imports ex:B ; rdfs:member ex:x . ex:B a sh:ShapesGraph ; owl:imports ex:A ; rdfs:member ex:y .")
-    assert shapes_graph_members(graph, EX.A) == frozenset({OX.x, OX.y})
+    assert shapes_graph_members(EX.A, shacl_graph=graph) == frozenset({OX.x, OX.y})
 
 
 def test_extract_shapes_graph_agrees_with_the_members() -> None:
     graph = _graph(PACKAGED)
     extracted = StarShacl(source=graph).extract_shapes_graph(EX.G1)
-    for member in shapes_graph_members(graph, EX.G1):
+    for member in shapes_graph_members(EX.G1, shacl_graph=graph):
         assert (member, None, None) in extracted
     assert (EX.Loose, None, None) not in extracted and (EX.Other, None, None) not in extracted

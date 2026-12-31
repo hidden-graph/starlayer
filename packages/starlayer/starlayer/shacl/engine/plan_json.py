@@ -402,7 +402,7 @@ def plan_to_json(plan: Plan, *, shapes: Iterable[Term] | None = None) -> dict:
     node); shapes reachable from the roots are included either way."""
     from starlayer.shacl.engine.rules import all_rule_nodes, entailment_selection
 
-    graph = plan.shapes_graph
+    graph = plan.shacl_graph
     declared = list(plan.all_shape_nodes())
     roots = list(shapes) if shapes is not None else list(declared)
     built: dict[Term, Shape] = {}
@@ -451,7 +451,7 @@ def plan_to_json(plan: Plan, *, shapes: Iterable[Term] | None = None) -> dict:
 
 @dataclass
 class SerializedPlan(Plan):
-    """A ``Plan`` rebuilt from JSON: shapes come from the file (not the shapes graph); ``shapes_graph`` is the term store
+    """A ``Plan`` rebuilt from JSON: shapes come from the file (not the shapes graph); ``shacl_graph`` is the term store
     (or the graph the caller passed). Shapes not in the file are built lazily from the graph, as in ``Plan``."""
 
     declared: list = field(default_factory=list)
@@ -471,19 +471,19 @@ class SerializedPlan(Plan):
         return list(self.declared)
 
 
-def plan_from_json(obj: dict, shapes_graph: Any = None) -> Plan:
-    """Rebuild a plan. With ``shapes_graph=None`` an ``StarGraph`` is filled from the ``graph`` term store; else the
+def plan_from_json(obj: dict, shacl_graph: Any = None) -> Plan:
+    """Rebuild a plan. With ``shacl_graph=None`` an ``StarGraph`` is filled from the ``graph`` term store; else the
     given graph is used for expressions, lists and SPARQL nodes (it must be the graph the plan was built from)."""
     version = obj.get("format_version")
     if version != FORMAT_VERSION:
         raise ShapeError(f"unsupported plan format_version {version!r} (this reader reads {FORMAT_VERSION})", kind="compile")
-    if shapes_graph is None:
+    if shacl_graph is None:
         from starlayer.shacl.engine.graphs import new_graph
 
-        shapes_graph = new_graph()
-        shapes_graph.extend([(term_from_json(s), term_from_json(p), term_from_json(o)) for s, p, o in obj["graph"]])
+        shacl_graph = new_graph()
+        shacl_graph.extend([(term_from_json(s), term_from_json(p), term_from_json(o)) for s, p, o in obj["graph"]])
     plan = SerializedPlan(
-        shapes_graph=shapes_graph,
+        shacl_graph=shacl_graph,
         declared=[term_from_json(t) for t in obj["declared"]],
         errors={term_from_json(e["node"]): e["message"] for e in obj["errors"]},
         rules=obj["rules"],
@@ -512,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("shapes", help="shapes graph file (Turtle 1.2 by default)")
     ap.add_argument("--indent", type=int, default=None, help="pretty-print with this indent")
     args = ap.parse_args(argv)
-    plan = Plan(shapes_graph=load_shapes_graph(args.shapes))
+    plan = Plan(shacl_graph=load_shapes_graph(args.shapes))
     json.dump(plan_to_json(plan), sys.stdout, indent=args.indent, ensure_ascii=False)
     sys.stdout.write("\n")
     return 0

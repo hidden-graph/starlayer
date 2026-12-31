@@ -149,7 +149,7 @@ class _Reader:
 
 
 def _property_shape(plan: Plan, node: Any) -> Shape:
-    shapes = plan.shapes_graph
+    shapes = plan.shacl_graph
     if node is None or not any(True for _ in shapes.triples((node, None, None))):
         raise ValueError(f"property_shape {text(node) if node is not None else None!r} is not a node of the shapes graph")
     shape = plan.shape(node)
@@ -170,7 +170,7 @@ def _link(shape: Shape, focus: Any, value: Any) -> tuple:
 
 def candidates(
     data_graph: Any,
-    shapes_graph: Any,
+    shacl_graph: Any,
     property_shape: Any,
     *,
     focus: Any = None,
@@ -182,7 +182,7 @@ def candidates(
     if checked and focus is None:
         raise ValueError("checked=True needs a focus node to try the candidates on")
     data = engine_view(data_graph, "data graph", data=True)
-    plan = Plan(shapes_graph=engine_view(shapes_graph, "shapes graph"))
+    plan = Plan(shacl_graph=engine_view(shacl_graph, "shapes graph"))
     node, focus = to_engine(property_shape), to_engine(focus)
     shape = _property_shape(plan, node)
     reader = _Reader(Context(data=data, plan=plan, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph), focus)

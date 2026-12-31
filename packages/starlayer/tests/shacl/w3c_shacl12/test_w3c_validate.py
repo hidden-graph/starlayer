@@ -102,10 +102,10 @@ def _check_validate(entry: ManifestEntry, new_graph, known_failures, strict_bugs
         pytest.xfail(STORE_NORMALIZATION[entry_key])
 
     data_graph = _resolve_action_graph(entry, SHT.dataGraph, new_graph)
-    shapes_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
+    shacl_graph = _resolve_action_graph(entry, SHT.shapesGraph, new_graph)
     expected = next(entry.graph.objects(entry.iri, MF.result))
 
-    validator = StarShacl(source=shapes_graph)
+    validator = StarShacl(source=shacl_graph)
 
     # advanced=True enables pySHACL's SHACL-AF ("advanced features") mode -
     # sh:expression/sh:rule and friends are otherwise silently never invoked

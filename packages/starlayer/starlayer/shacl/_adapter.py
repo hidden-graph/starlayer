@@ -233,7 +233,7 @@ class CheckedShapes:
         from starlayer.shacl.engine.plan import Plan
 
         fingerprint = self._fingerprint(shapes)
-        plan = Plan(shapes_graph=shapes if resolved is None else resolved).compile()
+        plan = Plan(shacl_graph=shapes if resolved is None else resolved).compile()
         self.fingerprint, self.plan = fingerprint, plan
 
     def plan_for(self, shapes: Any) -> Any:
@@ -732,17 +732,17 @@ def build_form(**options: Any) -> Any:
     return build(**options)
 
 
-def extract_shapes_graph(shapes_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool) -> Any:
+def extract_shapes_graph(shacl_graph: Any, shapes_graph_iri: Any, *, include_referenced: bool) -> Any:
     """``StarShacl.extract_shapes_graph`` on the engine."""
     from starlayer.shacl.engine.shapes_graphs import (
         extract_shapes_graph as engine_extract,
     )
 
-    return engine_extract(shapes_graph, shapes_graph_iri, include_referenced=include_referenced)
+    return engine_extract(shacl_graph, shapes_graph_iri, include_referenced=include_referenced)
 
 
-def close_shape(shapes_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
+def close_shape(shacl_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
     """``StarShacl.close_shape`` on the engine: the shapes graph's imports settings only (no regime applies to a shapes graph read as it is)."""
     from starlayer.shacl.engine.shapes_graphs import close_shape as engine_close
 
-    return engine_close(shapes_graph, shape, imports_loader=imports_loader, follow_imports=follow_imports)
+    return engine_close(shacl_graph, shape, imports_loader=imports_loader, follow_imports=follow_imports)

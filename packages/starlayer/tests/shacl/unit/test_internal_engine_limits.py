@@ -105,7 +105,7 @@ def test_the_default_depth_limit_is_500_through_public_validate() -> None:
 
 def test_max_iterations_stays_public_with_default_1000() -> None:
     data = linear_chain(10)  # one hop per iteration
-    assert inspect.signature(StarShacl).parameters["max_iterations"].default is None
+    assert inspect.signature(StarShacl).parameters["max_iterations"].default == 1000
     assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes())) > 0  # built-in 1000, converges
     with raises_kind("limit", match="fixpoint within 3 iterations: raise max_iterations="):
         apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=3)

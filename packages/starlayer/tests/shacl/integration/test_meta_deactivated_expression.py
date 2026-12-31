@@ -38,7 +38,7 @@ def _rule(deactivated: str) -> str:
 
 def _conforms(ttl: str) -> bool:
     try:
-        return meta_validate(_graph(ttl)).conforms
+        return meta_validate(shacl_graph=_graph(ttl)).conforms
     except ShapeError:
         return False
 

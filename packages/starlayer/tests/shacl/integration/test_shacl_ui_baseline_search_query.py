@@ -23,7 +23,7 @@ def _shapes(extra: str) -> StarGraph:
 
 def _pick(extra: str):
     return select_widget(
-        property_shape=EX.P, shapes_graph=_shapes(extra), scoring_graph=starontology.get_ontology_graph("shacl_ui_baseline"), role="editor"
+        property_shape=EX.P, shacl_graph=_shapes(extra), scoring_graph=starontology.get_ontology_graph("shacl_ui_baseline"), role="editor"
     )
 
 

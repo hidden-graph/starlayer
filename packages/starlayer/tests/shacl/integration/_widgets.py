@@ -47,14 +47,14 @@ def scored_by(scoring_graph, widgets) -> tuple:
 def _with_node(kw: dict) -> dict:
     """``kw`` with a ``node_shape`` when it names a ``property_shape`` and none: the node shape that has it, else a synthetic one added to the graph."""
     if kw.get("node_shape") is None and kw.get("property_shape") is not None:
-        shapes, shape = kw["shapes_graph"], kw["property_shape"]
+        shapes, shape = kw["shacl_graph"], kw["property_shape"]
         owners = list(shapes.subjects(SH.property, shape))
         if not owners:
             shapes.add((_NODE, SH.property, shape))
             owners = [_NODE]
         kw = {**kw, "node_shape": owners[0]}
     shift = kw.pop("shift", True)  # shift=False: a test of a real catalog (the baseline, the shacl_shacl layer), which keeps its own scores
-    if shift and kw.get("scoring_graph") is not None and kw.get("scoring_graph") is not kw.get("shapes_graph"):
+    if shift and kw.get("scoring_graph") is not None and kw.get("scoring_graph") is not kw.get("shacl_graph"):
         kw = {**kw, "scoring_graph": above_w3c(kw["scoring_graph"])}
     return kw
 
@@ -72,10 +72,10 @@ def without_value(widgets):
     return {row.property_shapes[0]: row.default_widget for row in widgets.values()}
 
 
-def select_widget(*, property_shape, value_node=None, data_graph=None, shapes_graph, scoring_graph=None, role, implemented=EVERY_WIDGET, shift=True, **extra):
+def select_widget(*, property_shape, value_node=None, data_graph=None, shacl_graph, scoring_graph=None, role, implemented=EVERY_WIDGET, shift=True, **extra):
     """The widget of one property shape for one value (the field's ``default_widget`` without one): what ``select_widgets`` gives for it."""
     row = select_widgets(
-        property_shape=property_shape, value_node=value_node, data_graph=data_graph, shapes_graph=shapes_graph,
+        property_shape=property_shape, value_node=value_node, data_graph=data_graph, shacl_graph=shacl_graph,
         scoring_graph=scoring_graph, role=role, implemented=implemented, shift=shift, **extra,
     )[property_shape]
     return row.value_widgets.get(value_node, row.default_widget) if value_node is not None else row.default_widget

@@ -59,7 +59,7 @@ def test_extract_subgraph_method_takes_a_data_graph_for_the_call():
 
 def test_close_shape_function_matches_the_method():
     shapes = _graph(SHAPES)
-    closed = close_shape(shapes, EX.PersonShape)
+    closed = close_shape(EX.PersonShape, shacl_graph=shapes)
     by_method = StarShacl(source=shapes).close_shape(EX.PersonShape)
     assert _named(closed) == _named(by_method) and len(closed) == len(by_method)
     assert any(p.value.endswith("#closed") for _, p, _ in closed.triples((EX.PersonShape, None, None)))
@@ -71,9 +71,9 @@ MODULES = SHAPES + " ex:Module a sh:ShapesGraph ; rdfs:member ex:PersonShape ."
 
 def test_extract_shapes_graph_function_matches_the_method():
     shapes = _graph(MODULES)
-    module = extract_shapes_graph(shapes, EX.Module)
+    module = extract_shapes_graph(EX.Module, shacl_graph=shapes)
     assert module is not None and _triples(module) == _triples(StarShacl(source=shapes).extract_shapes_graph(EX.Module))
-    assert extract_shapes_graph(shapes, EX.NoSuchModule) is None
+    assert extract_shapes_graph(EX.NoSuchModule, shacl_graph=shapes) is None
 
 
 WIDGET_SHAPES = "ex:S a sh:NodeShape ; sh:property ex:Note, ex:Pinned . ex:Note sh:path ex:note ; sh:datatype xsd:string . ex:Pinned sh:path ex:pinned ; shui:editor shui:TextAreaEditor ."
@@ -83,7 +83,7 @@ SCORING = "[] a shui:WidgetScore ; shui:widget shui:TextFieldEditor ; shui:score
 @pytest.mark.parametrize("property_shape", [EX.Note, EX.Pinned])
 def test_select_widgets_method_matches_the_function(property_shape):
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = select_widgets(node_shape=EX.S, property_shape=property_shape, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    expected = select_widgets(node_shape=EX.S, property_shape=property_shape, shacl_graph=shapes, scoring_graph=scoring, role="editor")
     got = StarShacl(source=shapes, scoring_graph=scoring).select_widgets(node_shape=EX.S, property_shape=property_shape, role="editor")
     assert got == expected and got.unimplemented == expected.unimplemented
     assert expected[property_shape].default_widget is not None
@@ -91,20 +91,19 @@ def test_select_widgets_method_matches_the_function(property_shape):
 
 def test_explain_widgets_method_matches_the_function():
     shapes, scoring = _graph(WIDGET_SHAPES), _graph(SCORING)
-    expected = explain_widgets(node_shape=EX.S, property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    expected = explain_widgets(node_shape=EX.S, property_shape=EX.Note, shacl_graph=shapes, scoring_graph=scoring, role="editor")
     assert StarShacl(source=shapes, scoring_graph=scoring).explain_widgets(node_shape=EX.S, property_shape=EX.Note, role="editor") == expected
 
 
-@pytest.mark.parametrize("call", ["select_widgets", "explain_widgets"])
-def test_the_widget_methods_need_a_bound_shapes_graph(call):
-    with pytest.raises(ValueError, match="source"):
-        getattr(StarShacl(), call)(node_shape=EX.S, property_shape=EX.Note, role="editor")
+def test_a_processor_needs_a_shapes_graph_for_the_widget_methods_too():
+    with pytest.raises(TypeError, match="source"):
+        StarShacl(None)
 
 
 def test_candidate_values_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph("ex:Pet sh:path ex:pet ; sh:class ex:Animal .")
     data, other = _graph("ex:Rex a ex:Animal ."), _graph("ex:Tom a ex:Animal . ex:Fern a ex:Plant .")
-    expected = candidate_values(EX.Pet, shapes_graph=shapes, data_graph=data)
+    expected = candidate_values(EX.Pet, shacl_graph=shapes, data_graph=data)
     assert StarShacl(source=shapes).candidate_values(EX.Pet, data_graph=data) == expected
     assert expected.values == (EX.Rex,)
     assert StarShacl(source=shapes).candidate_values(EX.Pet, data_graph=other).values == (EX.Tom,)
@@ -114,9 +113,9 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
     shapes = _graph("ex:Pet sh:path ex:pet ; sh:class ex:Animal ; sh:maxCount 1 . ex:Tags sh:path ex:tags ; sh:minListLength 1 .")
     data, other = _graph("ex:Ann ex:pet ex:Rex . ex:Rex a ex:Animal . ex:Fern a ex:Plant ."), _graph("ex:Fern a ex:Animal .")
     processor = StarShacl(source=shapes)
-    assert processor.value_form(EX.Tags) == value_form(shapes, EX.Tags) == "list"
-    assert processor.value_form(EX.Pet) == value_form(shapes, EX.Pet) == "single"
-    expected = check_value(EX.Pet, EX.Ann, EX.Fern, shapes_graph=shapes, data_graph=data)
+    assert processor.value_form(EX.Tags) == value_form(EX.Tags, shacl_graph=shapes) == "list"
+    assert processor.value_form(EX.Pet) == value_form(EX.Pet, shacl_graph=shapes) == "single"
+    expected = check_value(EX.Pet, EX.Ann, EX.Fern, shacl_graph=shapes, data_graph=data)
     assert not expected.conforms
     assert [r.identity() for r in processor.check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=data).results] == [r.identity() for r in expected.results]
     assert StarShacl(source=shapes).check_value(EX.Pet, EX.Ann, EX.Fern, data_graph=other).conforms
@@ -125,7 +124,7 @@ def test_value_form_and_check_value_methods_match_the_functions_and_take_a_data_
 def test_build_form_method_matches_the_function_and_takes_a_data_graph_for_the_call():
     shapes = _graph(SHAPES)
     data, other = _graph(DATA), _graph('ex:bob a ex:Person ; ex:name "Bob" .')
-    expected = build_form(node_shape=EX.PersonShape, shapes_graph=shapes, data_graph=data).load_data(EX.alice)
+    expected = build_form(node_shape=EX.PersonShape, shacl_graph=shapes, data_graph=data).load_data(EX.alice)
     assert StarShacl(source=shapes).build_form(EX.PersonShape, data_graph=data).load_data(EX.alice).to_dict() == expected.to_dict()
     assert [v.term.value for v in expected.field(EX.name).values] == ["Alice"]
     assert [v.term.value for v in StarShacl(source=shapes).build_form(EX.PersonShape, data_graph=other).load_data(EX.bob).field(EX.name).values] == ["Bob"]

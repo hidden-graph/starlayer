@@ -45,7 +45,7 @@ def graphs():
 
 def _trace(graphs, shape, **kw):
     shapes, scoring, data = graphs
-    return explain_widgets(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor", **kw)
+    return explain_widgets(property_shape=shape, shacl_graph=shapes, scoring_graph=scoring, role="editor", **kw)
 
 
 def _own(trace):
@@ -97,7 +97,7 @@ def test_a_widget_the_shape_pins_comes_first_and_no_score_ranks_above_it(graphs)
     ]
     assert trace.candidates[0].score is None
     shapes, scoring, _ = graphs
-    bare = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=_graph(PREFIXES), role="editor")
+    bare = explain_widgets(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=_graph(PREFIXES), role="editor")
     assert [(c.widget, c.score, c.pinned, c.outcome) for c in bare.candidates] == [(SHUI.TextAreaEditor, None, True, "selected")]
     assert not hasattr(trace, "default_score")
 
@@ -106,12 +106,12 @@ def test_a_pinned_widget_an_accept_matcher_rejects_falls_through_to_the_scores(g
     shapes, _, _ = graphs
     scoring = _graph(SCORING + """
         [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:shapesGraphShape ex:Num .""")
-    trace = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    trace = explain_widgets(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=scoring, role="editor")
     pinned = trace.candidates[0]
     assert pinned.pinned and pinned.outcome == "rejected" and pinned.stopped_at == "accept"
     assert [c.rule_type for c in pinned.conditions] == [SHUI.WidgetAcceptMatcher] and pinned.conditions[0].holds is False
     assert [(c.widget, c.outcome) for c in trace.candidates[1:]] == [(SHUI.TextFieldEditor, "selected")]
-    assert trace.selected == SHUI.TextFieldEditor == select_widget(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+    assert trace.selected == SHUI.TextFieldEditor == select_widget(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=scoring, role="editor")
 
 
 def test_an_accept_matcher_with_only_a_data_condition_accepts_without_a_value(graphs):
@@ -119,9 +119,9 @@ def test_an_accept_matcher_with_only_a_data_condition_accepts_without_a_value(gr
     scoring = _graph(PREFIXES + """
         [] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .
         ex:Long a sh:NodeShape ; sh:minLength 20 .""")
-    pinned = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor").candidates[0]
+    pinned = explain_widgets(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=scoring, role="editor").candidates[0]
     assert pinned.outcome == "selected" and pinned.conditions[0].rule_type == SHUI.WidgetAcceptMatcher and pinned.conditions[0].holds is True
-    short = explain_widgets(property_shape=EX.Pinned, shapes_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT, data_graph=data)
+    short = explain_widgets(property_shape=EX.Pinned, shacl_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT, data_graph=data)
     assert short.candidates[0].outcome == "rejected" and short.candidates[0].conditions[0].data_holds is False
 
 
@@ -148,7 +148,7 @@ def test_widget_shows_only_that_widget_and_a_widget_that_did_not_match_says_why(
 def test_the_selected_candidate_is_what_select_widget_picks(graphs, shape, value, implemented):
     shapes, scoring, data = graphs
     given = {"value_node": value, "data_graph": data} if value is not None else {}
-    chosen = select_widget(property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, role="editor", implemented=implemented, **given)
+    chosen = select_widget(property_shape=shape, shacl_graph=shapes, scoring_graph=scoring, role="editor", implemented=implemented, **given)
     trace = _trace(graphs, shape, implemented=implemented, **given)
     assert trace.selected == chosen
     assert [c.outcome for c in trace.candidates].count("selected") == (0 if chosen is None else 1)
@@ -156,10 +156,10 @@ def test_the_selected_candidate_is_what_select_widget_picks(graphs, shape, value
 
 def test_the_viewer_role_and_errors(graphs):
     shapes, scoring, _ = graphs
-    assert explain_widgets(property_shape=EX.Age, shapes_graph=shapes, scoring_graph=scoring, role="viewer").role == "viewer"
+    assert explain_widgets(property_shape=EX.Age, shacl_graph=shapes, scoring_graph=scoring, role="viewer").role == "viewer"
     with pytest.raises(ValueError, match="role"):
-        explain_widgets(property_shape=EX.Age, shapes_graph=shapes, scoring_graph=scoring, role="reader")
+        explain_widgets(property_shape=EX.Age, shacl_graph=shapes, scoring_graph=scoring, role="reader")
     with pytest.raises(ValueError, match="not a subject"):
-        explain_widgets(node_shape=EX.Missing, path=EX.age, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        explain_widgets(node_shape=EX.Missing, path=EX.age, shacl_graph=shapes, scoring_graph=scoring, role="editor")
     with pytest.raises(ValueError, match="data_graph"):
-        explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT)
+        explain_widgets(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=scoring, role="editor", value_node=SHORT)

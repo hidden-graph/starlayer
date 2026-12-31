@@ -142,7 +142,7 @@ def test_condition_is_part_of_the_plan_json() -> None:
     from starlayer.shacl.engine.plan_json import plan_from_json, plan_to_json
 
     graph = _g(ADULT + "ex:V a sh:NodeShape ; sh:targetClass ex:Person ; sh:condition ex:AdultShape .")
-    plan = Plan(shapes_graph=graph)
+    plan = Plan(shacl_graph=graph)
     obj = plan_to_json(plan)
     by_node = {s["node"]["v"]: s for s in obj["shapes"]}
     assert [c["v"] for c in by_node["http://example.org/V"]["conditions"]] == ["http://example.org/AdultShape"]

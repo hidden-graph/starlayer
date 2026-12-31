@@ -29,7 +29,7 @@ def shapes(name: str) -> Graph:
 
 def meta_answer(name: str) -> bool:
     try:
-        return bool(meta_validate(shapes(name)).conforms)
+        return bool(meta_validate(shacl_graph=shapes(name)).conforms)
     except ShapeError as error:
         reraise_unless(error, "meta")
         return False
@@ -68,7 +68,7 @@ def test_a_call_option_does_not_relax_the_check_either(name) -> None:
 def test_a_warning_raises_with_the_prefixed_problem_and_the_result_in_the_report(name) -> None:
     severity = INVALID[name]
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-        meta_validate(shapes(name))
+        meta_validate(shacl_graph=shapes(name))
     assert error.value.problems and all(p.startswith(f"{severity}: ") for p in error.value.problems)
     import pyoxigraph as ox
 
@@ -77,19 +77,19 @@ def test_a_warning_raises_with_the_prefixed_problem_and_the_result_in_the_report
 
 
 def test_an_info_note_is_in_the_report_and_does_not_invalidate() -> None:
-    outcome = meta_validate(shapes("info only"))
+    outcome = meta_validate(shacl_graph=shapes("info only"))
     assert outcome.conforms is True
     assert "Info" in outcome.report_text
 
 
 def test_the_warning_names_the_unknown_term() -> None:
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta") as error:
-        meta_validate(shapes("warning only"))
+        meta_validate(shacl_graph=shapes("warning only"))
     assert error.value.problems == ("Warning: ex:S: sh:minCountt is not a term of the SHACL vocabulary",)
 
 
 def test_a_valid_graph_returns_a_conforming_report() -> None:
-    outcome = meta_validate(shapes("valid"))
+    outcome = meta_validate(shacl_graph=shapes("valid"))
     conforms = outcome.conforms
     report = outcome.report_graph
     text = outcome.report_text
@@ -99,7 +99,7 @@ def test_a_valid_graph_returns_a_conforming_report() -> None:
 @pytest.mark.parametrize("option", ["allow_warnings", "allow_infos"])
 def test_meta_validate_has_no_way_to_tolerate_a_severity(option) -> None:
     with pytest.raises(TypeError):
-        meta_validate(shapes("warning only"), **{option: True})
+        meta_validate(shacl_graph=shapes("warning only"), **{option: True})
 
 
 def test_the_scoped_form_is_strict_too() -> None:
@@ -112,4 +112,4 @@ def test_the_scoped_form_is_strict_too() -> None:
     bad = (s, ox.NamedNode("http://www.w3.org/ns/shacl#minCountt"), ox.Literal("1", datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#integer")))
     assert isinstance(base, StarGraph)
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        meta_validate(base, add=[bad])
+        meta_validate(shacl_graph=base, add=[bad])

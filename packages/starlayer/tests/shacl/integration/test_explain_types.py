@@ -42,7 +42,7 @@ def _triples(graph) -> set:
 
 
 def _reasons(ttl: str, node, cls) -> list[TypeReason]:
-    return explain_types(_graph(ttl)).reasons[(node, RDF.type, cls)]
+    return explain_types(shacl_graph=_graph(ttl)).reasons[(node, RDF.type, cls)]
 
 
 def _kinds(reasons) -> set:
@@ -62,9 +62,9 @@ def _kinds(reasons) -> set:
 )
 def test_the_graph_is_exactly_what_infer_types_returns(ttl: str) -> None:
     graph = _graph(ttl)
-    result = explain_types(graph)
+    result = explain_types(shacl_graph=graph)
     assert isinstance(result, TypesExplanation)
-    assert _triples(result.graph) == _triples(infer_types(graph))
+    assert _triples(result.graph) == _triples(infer_types(shacl_graph=graph))
     assert set(result.reasons) == _triples(result.graph)
 
 
@@ -136,7 +136,7 @@ def test_apply_rules_provenance_still_records_only_triples_the_rules_added() -> 
 
 def test_a_node_with_sh_path_only_and_a_value_of_sh_property() -> None:
     graph = _graph("ex:Only sh:path ex:o . ex:S sh:property ex:Inner . ex:Inner sh:minCount 1 .")
-    reasons = explain_types(graph).reasons
+    reasons = explain_types(shacl_graph=graph).reasons
     only = reasons[(EX.Only, RDF.type, SH.PropertyShape)]
     assert {"rule", "domain"} <= _kinds(only)
     assert not any(r.kind == "range" for r in only)
@@ -146,13 +146,13 @@ def test_a_node_with_sh_path_only_and_a_value_of_sh_property() -> None:
 
 
 def test_the_domain_removed_for_sh_name_gives_no_reason() -> None:
-    result = explain_types(_graph("ex:G sh:name 'g' ; sh:order 1 ."))
+    result = explain_types(shacl_graph=_graph("ex:G sh:name 'g' ; sh:order 1 ."))
     assert (EX.G, RDF.type, SH.Shape) not in result.reasons
 
 
 def test_two_runs_give_the_same_reasons_in_the_same_order() -> None:
     graph = _graph(REALISTIC)
-    first, second = explain_types(graph), explain_types(graph)
+    first, second = explain_types(shacl_graph=graph), explain_types(shacl_graph=graph)
     assert list(first.reasons) == list(second.reasons) or set(first.reasons) == set(second.reasons)
     for triple in first.reasons:
         assert [r.text for r in first.reasons[triple]] == [r.text for r in second.reasons[triple]]
@@ -160,20 +160,20 @@ def test_two_runs_give_the_same_reasons_in_the_same_order() -> None:
 
 
 def test_every_inferred_type_of_a_realistic_shapes_graph_has_a_reason() -> None:
-    result = explain_types(_graph(REALISTIC))
+    result = explain_types(shacl_graph=_graph(REALISTIC))
     assert len(result.reasons) > 15
     assert [t for t, reasons in result.reasons.items() if not reasons] == []
 
 
 def test_every_rule_of_the_rule_set_is_exercised_and_explained() -> None:
     """Over the realistic graph at least eight of the eleven rules of shacl_shacl_rules explain a type."""
-    result = explain_types(_graph(REALISTIC))
+    result = explain_types(shacl_graph=_graph(REALISTIC))
     used = {r.rule_shape for reasons in result.reasons.values() for r in reasons if r.kind == "rule"}
     assert len(used) >= 8
 
 
 def test_to_json_is_json_and_reads_as_terms() -> None:
-    result = explain_types(_graph(REALISTIC))
+    result = explain_types(shacl_graph=_graph(REALISTIC))
     parsed = json.loads(result.to_json())
     assert {"node", "type", "reasons"} <= set(parsed["types"][0])
     kinds = {r["kind"] for t in parsed["types"] for r in t["reasons"]}
@@ -187,7 +187,7 @@ def test_to_json_is_json_and_reads_as_terms() -> None:
 def test_the_graph_given_is_not_changed() -> None:
     graph = _graph(REALISTIC)
     before = _triples(graph)
-    explain_types(graph)
+    explain_types(shacl_graph=graph)
     assert _triples(graph) == before
 
 
@@ -195,5 +195,5 @@ def test_the_graph_given_is_not_changed() -> None:
 def test_the_shipped_shapes_graphs_have_no_type_without_a_reason(name: str) -> None:
     from starlayer import starontology
 
-    result = explain_types(starontology.get_ontology_graph(name))
+    result = explain_types(shacl_graph=starontology.get_ontology_graph(name))
     assert [t for t, reasons in result.reasons.items() if not reasons] == []

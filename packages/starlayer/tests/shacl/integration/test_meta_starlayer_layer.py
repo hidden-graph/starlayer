@@ -35,7 +35,7 @@ def sources(report) -> set:
 
 def meta_report(shapes: Graph, extra=()):
     try:
-        return meta_validate(shapes, meta_shapes_extra=extra).report_graph
+        return meta_validate(shacl_graph=shapes, meta_shapes_extra=extra).report_graph
     except ShapeError as error:
         reraise_unless(error, "meta")
         return error.report_graph
@@ -93,7 +93,7 @@ def test_deactivating_the_shape_gives_no_result_so_the_shape_does_the_work(body,
 
 
 def test_the_layer_does_not_change_what_meta_validate_says_of_a_sound_graph():
-    outcome = meta_validate(graph(EX_PREFIX + 'ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern "^a+$" ; sh:flags "i" ] ; '
+    outcome = meta_validate(shacl_graph=graph(EX_PREFIX + 'ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:pattern "^a+$" ; sh:flags "i" ] ; '
                                                    'sh:sparql [ sh:prefixes ex:P ; sh:select "SELECT $this WHERE { $this a ex:Q }" ] .'))
     conforms = outcome.conforms
     assert conforms
@@ -102,7 +102,7 @@ def test_the_layer_does_not_change_what_meta_validate_says_of_a_sound_graph():
 def test_the_layer_passes_its_own_check():
     layer = Graph()
     layer.extend(list(starontology._load_private("shacl_shacl_starlayer").triples((None, None, None))))
-    assert meta_validate(layer).conforms
+    assert meta_validate(shacl_graph=layer).conforms
 
 
 # --- the functions -------------------------------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@ def test_a_function_with_a_non_string_argument_gives_no_value():
 
 def query_problems(body: str) -> list[str]:
     try:
-        meta_validate(graph(body))
+        meta_validate(shacl_graph=graph(body))
     except ShapeError as error:
         reraise_unless(error, "meta")
         return [line for line in error.problems if "sh:select" in line or "sh:ask" in line or "sh:construct" in line]
@@ -214,7 +214,7 @@ def engine_text(body: str) -> str | None:
 
 def meta_lines(body: str) -> list[str]:
     try:
-        meta_validate(Graph().parse(data=HEAD + body, format="turtle"))
+        meta_validate(shacl_graph=Graph().parse(data=HEAD + body, format="turtle"))
     except ShapeError as error:
         reraise_unless(error, "meta")
         return list(error.problems)

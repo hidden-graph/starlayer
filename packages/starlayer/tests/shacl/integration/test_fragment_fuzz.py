@@ -396,12 +396,12 @@ _NESTED_CLOSED = (
     ids=["not-closed", "xone-closed", "not-closed-ignoring-type", "not-closed-complex-path", "xone-nested-closed"],
 )
 def test_a_violated_closed_shape_is_evidence(shapes, data, offending) -> None:
-    shapes_graph, data_graph = _graph(shapes), _graph(data)
-    assert _conforms(data_graph, shapes_graph)
-    fragment = _extract(data_graph, shapes_graph)
+    shacl_graph, data_graph = _graph(shapes), _graph(data)
+    assert _conforms(data_graph, shacl_graph)
+    fragment = _extract(data_graph, shacl_graph)
     for triple in _graph(offending + " ."):
         assert triple in fragment
-    assert _conforms(fragment, shapes_graph)
+    assert _conforms(fragment, shacl_graph)
 
 
 def test_a_closed_shape_in_a_positive_context_adds_nothing_else() -> None:

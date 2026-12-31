@@ -31,7 +31,7 @@ def graph(body: str) -> Graph:
 
 
 def ui_check(body: str):
-    return meta_validate(graph(body), meta_shapes_extra=[starontology.get_ontology_graph("shacl_shacl_ui")])
+    return meta_validate(shacl_graph=graph(body), meta_shapes_extra=[starontology.get_ontology_graph("shacl_shacl_ui")])
 
 
 def problems(body: str) -> str:
@@ -55,7 +55,7 @@ def _model(node, form):
     for name in ("shacl_shacl_ui", "shacl_shacl"):
         shapes.extend(list(starontology.get_ontology_graph(name).triples((None, None, None))))
     data = graph("ex:P a sh:PropertyShape ; sh:path ex:p ; sh:severity sh:Warning ; sh:datatype xsd:string . ex:Q a sh:Parameter ; sh:path ex:q ; sh:datatype xsd:string .")
-    star_form = build_form(node_shape=form, shapes_graph=shapes, data_graph=data)
+    star_form = build_form(node_shape=form, shacl_graph=shapes, data_graph=data)
     star_form.load_data(node)
     return star_form
 
@@ -70,13 +70,13 @@ def test_a_form_offers_the_five_severities_and_the_datatypes():
 def test_the_node_shape_form_offers_them_too():
     shapes = Graph()
     shapes.extend(list(starontology.get_ontology_graph("shacl_shacl_ui").triples((None, None, None))))
-    model = build_form(node_shape=STSH.NodeShapeForm, shapes_graph=shapes, data_graph=graph("ex:N a sh:NodeShape ; sh:severity sh:Info ."))
+    model = build_form(node_shape=STSH.NodeShapeForm, shacl_graph=shapes, data_graph=graph("ex:N a sh:NodeShape ; sh:severity sh:Info ."))
     model.load_data(EX.N)
     assert local(model.field(SH.severity).suggested) == ["Violation", "Warning", "Info", "Debug", "Trace"]
 
 
 def test_the_suggestions_do_not_constrain():
-    outcome = meta_validate(graph("ex:S a sh:NodeShape ; sh:severity ex:Loud . ex:T a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:datatype ex:MyType ] ."),
+    outcome = meta_validate(shacl_graph=graph("ex:S a sh:NodeShape ; sh:severity ex:Loud . ex:T a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:datatype ex:MyType ] ."),
                                               meta_shapes_extra=[starontology.get_ontology_graph("shacl_shacl_ui")])
     conforms = outcome.conforms
     assert conforms
@@ -87,13 +87,13 @@ def test_the_suggestions_do_not_constrain():
 @pytest.mark.parametrize("value", ["sh:BlankNode", "sh:IRI", "sh:Literal", "sh:BlankNodeOrIRI", "sh:BlankNodeOrLiteral", "sh:IRIOrLiteral", "sh:TripleTerm",
                                    "( sh:IRI sh:Literal )"])
 def test_a_node_kind_of_the_set_passes(value):
-    assert meta_validate(graph("ex:S a sh:NodeShape ; sh:nodeKind " + value + " .")).conforms
+    assert meta_validate(shacl_graph=graph("ex:S a sh:NodeShape ; sh:nodeKind " + value + " .")).conforms
 
 
 @pytest.mark.parametrize("value", ["ex:Weird", "sh:Violation", "'IRI'", "( sh:IRI ex:Weird )"])
 def test_a_node_kind_outside_the_set_is_reported(value):
     with pytest.raises(ShapeError, check=lambda e: e.kind == "meta"):
-        meta_validate(graph("ex:S a sh:NodeShape ; sh:nodeKind " + value + " ."))
+        meta_validate(shacl_graph=graph("ex:S a sh:NodeShape ; sh:nodeKind " + value + " ."))
 
 
 def test_the_form_lists_the_seven_node_kinds():

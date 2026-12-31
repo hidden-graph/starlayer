@@ -195,11 +195,11 @@ def test_extract_subgraph_resolves_the_shapes_graph():
 
 
 def test_close_shape_resolves_the_shapes_graph_and_holds_the_imported_shapes():
-    closed = close_shape(shapes_importing(), EX.PersonShape, imports_loader=as_test_loader(lib_shapes()))
+    closed = close_shape(EX.PersonShape, shacl_graph=shapes_importing(), imports_loader=as_test_loader(lib_shapes()))
     assert (EX.PersonShape, SH.closed, None) in closed or any(True for _ in closed.triples((EX.PersonShape, SH.closed, None)))
     with pytest.raises(ExecutionError):
-        close_shape(shapes_importing(), EX.PersonShape)
-    assert not any(True for _ in close_shape(shapes_importing(), EX.PersonShape, follow_imports=False).triples((EX.PersonShape, SH.targetClass, None)))  # not followed: the imported shape is not there
+        close_shape(EX.PersonShape, shacl_graph=shapes_importing())
+    assert not any(True for _ in close_shape(EX.PersonShape, shacl_graph=shapes_importing(), follow_imports=False).triples((EX.PersonShape, SH.targetClass, None)))  # not followed: the imported shape is not there
     processor = StarShacl(shapes_importing(), imports_loader=as_test_loader(lib_shapes()))
     assert any(True for _ in processor.close_shape(EX.PersonShape).triples((EX.PersonShape, SH.closed, None)))
     assert any(True for _ in StarShacl(shapes_importing(), imports_loader=as_test_loader(lib_shapes())).close_shape(EX.PersonShape).triples((EX.PersonShape, SH.closed, None)))
@@ -209,10 +209,10 @@ def test_select_widgets_resolves_the_shapes_graph():
     lib = Loader({LIB: graph("""<http://example.org/lib> a owl:Ontology .
         ex:S a sh:NodeShape ; sh:property ex:p1 . ex:p1 sh:path ex:name .""")})
     shapes = shapes_importing()
-    assert set(without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", imports_loader=as_test_loader(lib)))) == {EX.p1}
+    assert set(without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes, role="editor", imports_loader=as_test_loader(lib)))) == {EX.p1}
     with pytest.raises(ExecutionError):
-        without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor"))
-    got = without_value(select_widgets(node_shape=EX.S, shapes_graph=shapes_importing(), role="editor", imports_loader=as_test_loader(lib)))
+        without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes_importing(), role="editor"))
+    got = without_value(select_widgets(node_shape=EX.S, shacl_graph=shapes_importing(), role="editor", imports_loader=as_test_loader(lib)))
     assert set(got) == {EX.p1}
     processor = StarShacl(shapes_importing(), imports_loader=as_test_loader(lib))
     assert set(without_value(processor.select_widgets(node_shape=EX.S, role="editor"))) == {EX.p1}
@@ -251,7 +251,7 @@ def _dataset():
 def _build_form(shapes, **kw):
     from starlayer.shacl import build_form
 
-    return build_form(node_shape=EX.S, shapes_graph=shapes, data_graph=data(), **kw)
+    return build_form(node_shape=EX.S, shacl_graph=shapes, data_graph=data(), **kw)
 
 
 def _function_calls() -> dict:
@@ -265,8 +265,8 @@ def _function_calls() -> dict:
         "target_nodes": lambda shapes, **kw: target_nodes(data_graph=data(), shacl_graph=shapes, shape=EX.S, **kw),
         "target_shapes": lambda shapes, **kw: target_shapes(data_graph=data(), shacl_graph=shapes, node=EX.alice, **kw),
         "extract_subgraph": lambda shapes, **kw: extract_subgraph(data_graph=data(), shacl_graph=shapes, **kw),
-        "select_widgets": lambda shapes, **kw: select_widgets(node_shape=EX.S, shapes_graph=shapes, role="editor", **kw),
-        "close_shape": lambda shapes, **kw: close_shape(shapes, EX.S, **kw),
+        "select_widgets": lambda shapes, **kw: select_widgets(node_shape=EX.S, shacl_graph=shapes, role="editor", **kw),
+        "close_shape": lambda shapes, **kw: close_shape(EX.S, shacl_graph=shapes, **kw),
         "build_form": _build_form,
     }
 

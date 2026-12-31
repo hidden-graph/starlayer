@@ -181,7 +181,7 @@ class Labels:
             return value
         if self.roles_used:
             for node_shape in node_shapes:
-                for prop in property_shapes_for_role(node_shape=node_shape, role=LABEL_ROLE, shapes_graph=self.shapes):
+                for prop in property_shapes_for_role(node_shape=node_shape, role=LABEL_ROLE, shacl_graph=self.shapes):
                     node = path_of(self.shapes, prop)
                     if node is None:
                         continue

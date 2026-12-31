@@ -103,18 +103,18 @@ def test_declared_conformance_profile_returns_independent_copies() -> None:
 def test_derive_conforms_to_from_conformant_report_produces_the_triple() -> None:
     report = _conformant_report(conforms=True)
     data_graph = NamedNode("urn:test:data")
-    shapes_graph = NamedNode("urn:test:shapes")
+    shacl_graph = NamedNode("urn:test:shapes")
 
     # Adversarial check per this repo's testing discipline: the triple must
     # not already be sitting in the input report, otherwise the assertion
     # below wouldn't actually be exercising derive_conforms_to.
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) not in report
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) not in report
 
-    derived = derive_conforms_to(report, data_graph=data_graph, shapes_graph=shapes_graph)
+    derived = derive_conforms_to(report, data_graph=data_graph, shacl_graph=shacl_graph)
 
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) in derived
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) in derived
     # The input report itself must not be mutated.
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) not in report
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) not in report
 
 
 def test_derive_conforms_to_from_non_conformant_report_derives_no_conforms_to() -> None:
@@ -122,7 +122,7 @@ def test_derive_conforms_to_from_non_conformant_report_derives_no_conforms_to() 
     # Profiling term any more and is never written.
     report = _conformant_report(conforms=False)
 
-    derived = derive_conforms_to(report, data_graph="urn:test:data", shapes_graph="urn:test:shapes")
+    derived = derive_conforms_to(report, data_graph="urn:test:data", shacl_graph="urn:test:shapes")
 
     assert list(derived.objects(NamedNode("urn:test:data"), SH.conformsToShapesGraph)) == []
     assert not any(True for _ in derived.triples((None, SH.validationReport, None)))
@@ -132,7 +132,7 @@ def test_derive_conforms_to_raises_without_validation_report_node() -> None:
     empty_report = Graph()
 
     with pytest.raises(ValueError):
-        derive_conforms_to(empty_report, data_graph="urn:test:data", shapes_graph="urn:test:shapes")
+        derive_conforms_to(empty_report, data_graph="urn:test:data", shacl_graph="urn:test:shapes")
 
 
 def test_derive_conforms_to_raises_when_no_graph_iri_available() -> None:
@@ -168,23 +168,23 @@ def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
 def test_derive_conforms_to_with_specification_graph_derives_dcterms_conforms_to() -> None:
     report = _conformant_report(conforms=True)
     data_graph = NamedNode("urn:test:data")
-    shapes_graph = NamedNode("urn:test:shapes")
+    shacl_graph = NamedNode("urn:test:shapes")
     specification = NamedNode("urn:test:some-specification")
 
     spec_graph = Graph()
-    spec_graph.add((shapes_graph, PROF.isProfileOf, specification))
+    spec_graph.add((shacl_graph, PROF.isProfileOf, specification))
 
     # Adversarial check: confirm the second-rule derivation genuinely
     # depends on specification_graph being passed, not something that
     # would fall out of the first rule alone.
-    without_spec = derive_conforms_to(report, data_graph=data_graph, shapes_graph=shapes_graph)
+    without_spec = derive_conforms_to(report, data_graph=data_graph, shacl_graph=shacl_graph)
     assert (data_graph, DCTERMS.conformsTo, specification) not in without_spec
 
     with_spec = derive_conforms_to(
-        report, data_graph=data_graph, shapes_graph=shapes_graph, specification_graph=spec_graph
+        report, data_graph=data_graph, shacl_graph=shacl_graph, specification_graph=spec_graph
     )
 
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) in with_spec
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) in with_spec
     assert (data_graph, DCTERMS.conformsTo, specification) in with_spec
 
 
@@ -192,36 +192,36 @@ def test_default_result_is_report_graph_merged_with_new_triples() -> None:
     report = _conformant_report(conforms=True)
     report_node = NamedNode("urn:test:report")
     data_graph = NamedNode("urn:test:data")
-    shapes_graph = NamedNode("urn:test:shapes")
+    shacl_graph = NamedNode("urn:test:shapes")
 
-    merged = derive_conforms_to(report, data_graph=data_graph, shapes_graph=shapes_graph)
+    merged = derive_conforms_to(report, data_graph=data_graph, shacl_graph=shacl_graph)
 
     # Everything report_graph already had is still there...
     assert (report_node, RDF.type, SH.ValidationReport) in merged
     assert (report_node, SH.conforms, lit(True)) in merged
     # ...plus the newly derived triple; sh:validationReport was dropped from
     # the Profiling draft and is never written.
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) in merged
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) in merged
     assert not any(True for _ in merged.triples((None, SH.validationReport, None)))
     assert not any(True for _ in merged.triples((None, SH.conformsTo, None)))
 
     # report_graph itself is still never mutated, merged or not.
-    assert (data_graph, SH.conformsToShapesGraph, shapes_graph) not in report
+    assert (data_graph, SH.conformsToShapesGraph, shacl_graph) not in report
 
 
 def test_conforms_only_true_returns_only_the_conformsto_triples() -> None:
     report = _conformant_report(conforms=True)
     data_graph = NamedNode("urn:test:data")
-    shapes_graph = NamedNode("urn:test:shapes")
+    shacl_graph = NamedNode("urn:test:shapes")
     specification = NamedNode("urn:test:some-specification")
 
     spec_graph = Graph()
-    spec_graph.add((shapes_graph, PROF.isProfileOf, specification))
+    spec_graph.add((shacl_graph, PROF.isProfileOf, specification))
 
     conforms_only = derive_conforms_to(
         report,
         data_graph=data_graph,
-        shapes_graph=shapes_graph,
+        shacl_graph=shacl_graph,
         specification_graph=spec_graph,
         conforms_only=True,
     )
@@ -229,7 +229,7 @@ def test_conforms_only_true_returns_only_the_conformsto_triples() -> None:
     # Exactly the two conformance triples - nothing else, not even
     # report_graph's own pre-existing triples.
     assert set(conforms_only) == {
-        (data_graph, SH.conformsToShapesGraph, shapes_graph),
+        (data_graph, SH.conformsToShapesGraph, shacl_graph),
         (data_graph, DCTERMS.conformsTo, specification),
     }
 
@@ -245,7 +245,7 @@ def test_derive_conforms_to_reads_the_validation_activity_form_of_the_draft() ->
     report.add((activity, SH.usedShapesGraph, other_shapes))
     report.add((activity, NamedNode("http://www.w3.org/ns/prov#generated"), NamedNode("urn:test:report")))
 
-    derived = derive_conforms_to(report, data_graph="urn:test:data", shapes_graph="urn:test:shapes", conforms_only=True)
+    derived = derive_conforms_to(report, data_graph="urn:test:data", shacl_graph="urn:test:shapes", conforms_only=True)
 
     assert (other_data, SH.conformsToShapesGraph, other_shapes) in derived
 
@@ -257,7 +257,7 @@ def test_derive_conforms_to_ignores_the_names_on_the_report_node() -> None:
     report.add((node, SH.usedDataGraph, NamedNode("urn:test:old-data")))
     report.add((node, SH.usedShapesGraph, NamedNode("urn:test:old-shapes")))
 
-    derived = derive_conforms_to(report, data_graph="urn:test:data", shapes_graph="urn:test:shapes", conforms_only=True)
+    derived = derive_conforms_to(report, data_graph="urn:test:data", shacl_graph="urn:test:shapes", conforms_only=True)
 
     assert (NamedNode("urn:test:old-data"), SH.conformsToShapesGraph, NamedNode("urn:test:old-shapes")) not in derived
     with pytest.raises(ValueError):

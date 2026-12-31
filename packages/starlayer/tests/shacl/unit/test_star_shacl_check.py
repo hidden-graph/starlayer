@@ -35,9 +35,9 @@ def test_a_good_shapes_graph_is_ok():
     assert isinstance(result, Check) and result.form == "SHAPES" and result.ok and result.problems == ()
 
 
-def test_a_processor_without_shapes_is_ok_and_has_no_form():
-    result = StarShacl().check()
-    assert result.ok and result.form is None
+def test_an_empty_shapes_graph_is_ok():
+    result = StarShacl(graph("")).check()
+    assert result.ok and result.form == "SHAPES"
 
 
 def test_a_shape_made_malformed_after_construction_is_a_compile_problem_not_an_exception():

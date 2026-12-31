@@ -71,10 +71,10 @@ def test_scoring_graph_import_is_not_read_when_the_processor_does_not_follow(sha
 
 def test_module_functions_apply_the_loader_to_the_scoring_graph(shapes, scoring, loader) -> None:
     with pytest.raises(ExecutionError, check=lambda e: e.kind == "import"):
-        explain_widgets(node_shape=NODE, path=NAME, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    kwargs = dict(node_shape=NODE, shapes_graph=shapes, scoring_graph=scoring, role="editor")
+        explain_widgets(node_shape=NODE, path=NAME, shacl_graph=shapes, scoring_graph=scoring, role="editor")
+    kwargs = dict(node_shape=NODE, shacl_graph=shapes, scoring_graph=scoring, role="editor")
     assert default_widget(select_widgets(**kwargs, imports_loader=loader)) == TEXT_AREA
-    trace = explain_widgets(node_shape=NODE, path=NAME, shapes_graph=shapes, scoring_graph=scoring, role="editor", imports_loader=loader)
+    trace = explain_widgets(node_shape=NODE, path=NAME, shacl_graph=shapes, scoring_graph=scoring, role="editor", imports_loader=loader)
     assert any(c.widget == TEXT_AREA for c in trace.candidates)
     select_widgets(**kwargs, follow_imports=False)
 
@@ -113,3 +113,30 @@ def test_refresh_imports_asks_the_loader_again_for_the_other_graphs(shapes, scor
     (tmp_path / "scores.ttl").write_text(PRE + "<http://example.org/lib/scores> a owl:Ontology .\n")
     processor.refresh_imports()
     assert default_widget(processor.select_widgets(node_shape=NODE, role="editor")) != TEXT_AREA
+
+
+# check() and build_form() read the scoring graph's imports as select_widgets() does ----------------------------------
+
+
+def test_check_reports_an_unresolved_scoring_graph_import_as_an_imports_problem(shapes, scoring, loader) -> None:
+    problems = StarShacl(source=shapes, scoring_graph=scoring).check().problems
+    assert [p.kind for p in problems] == ["imports"] and LIB + "scores" in problems[0].message
+    assert StarShacl(source=shapes, scoring_graph=scoring, imports_loader=loader).check().ok
+    assert StarShacl(source=shapes, scoring_graph=scoring, follow_imports=False).check().ok
+    assert StarShacl(source=shapes, scoring_graph=scoring).check().ok is False
+
+
+def test_build_form_reads_the_scoring_graph_imports_with_the_processors_settings(shapes, scoring, loader) -> None:
+    from starlayer.shacl import build_form
+
+    def widget(form):
+        return form.field(NAME).default_widget if hasattr(form, "field") else next(f for f in form.fields if f.path_term == NAME).default_widget
+
+    with pytest.raises(ExecutionError, check=lambda e: e.kind == "import" and ox.NamedNode(LIB + "scores") in e.unresolved):
+        StarShacl(source=shapes, scoring_graph=scoring).build_form(NODE)
+    with pytest.raises(ExecutionError, check=lambda e: e.kind == "import"):
+        build_form(node_shape=NODE, shacl_graph=shapes, scoring_graph=scoring)
+    assert widget(StarShacl(source=shapes, scoring_graph=scoring, imports_loader=loader).build_form(NODE)) == TEXT_AREA
+    assert widget(build_form(node_shape=NODE, shacl_graph=shapes, scoring_graph=scoring, imports_loader=loader)) == TEXT_AREA
+    assert widget(StarShacl(source=shapes, scoring_graph=scoring, follow_imports=False).build_form(NODE)) != TEXT_AREA
+    assert widget(build_form(node_shape=NODE, shacl_graph=shapes, scoring_graph=scoring, follow_imports=False)) != TEXT_AREA

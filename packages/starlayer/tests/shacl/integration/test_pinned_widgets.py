@@ -45,12 +45,12 @@ def data():
 
 
 def _select(shapes, scoring, **kw):
-    return select_widget(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(scoring), role="editor", **kw)
+    return select_widget(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=_graph(scoring), role="editor", **kw)
 
 
 def test_a_pinned_widget_wins_over_every_score(shapes):
     assert _select(shapes, SCORES) == SHUI.TextAreaEditor
-    assert select_widget(property_shape=EX.Note, shapes_graph=shapes, role="editor") == SHUI.TextAreaEditor, "no catalog: the pinned widget"
+    assert select_widget(property_shape=EX.Note, shacl_graph=shapes, role="editor") == SHUI.TextAreaEditor, "no catalog: the pinned widget"
 
 
 def test_a_pinned_widget_the_shape_condition_of_its_matcher_rejects_falls_back_to_the_scores(shapes):
@@ -70,7 +70,7 @@ def test_the_data_condition_of_a_pinned_widgets_matcher_decides_for_each_node(sh
 
 
 def test_a_pinned_widget_the_application_does_not_implement_is_listed_and_the_scores_decide(shapes):
-    result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor",
+    result = select_widgets(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=_graph(SCORES), role="editor",
                             implemented=[SHUI.TextFieldEditor, SHUI.TextFieldWithLangEditor])
     assert result[EX.Note].default_widget == SHUI.TextFieldWithLangEditor
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
@@ -78,7 +78,7 @@ def test_a_pinned_widget_the_application_does_not_implement_is_listed_and_the_sc
 
 
 def test_nothing_implemented_lists_the_pinned_widget_apart_from_the_scored_ones(shapes):
-    result = select_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor", implemented=[SHUI.IRIEditor])
+    result = select_widgets(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=_graph(SCORES), role="editor", implemented=[SHUI.IRIEditor])
     assert result[EX.Note].default_widget is None
     assert result.unimplemented_pinned == (SHUI.TextAreaEditor,)
     assert scored_by(_graph(SCORES), result.unimplemented) == (SHUI.TextFieldEditor, SHUI.TextFieldWithLangEditor)  # (the W3C widgets it also scores are unimplemented too)
@@ -94,14 +94,14 @@ def test_a_pinned_widget_with_a_data_condition_is_decided_for_each_node(shapes, 
     assert choice.widget_without_data == SHUI.TextAreaEditor
     for node in (EX.long, EX.short):
         for _ in range(2):  # (the second call reads what the first one kept)
-            field = select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")[EX.Note]
+            field = select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shacl_graph=shapes, scoring_graph=scoring, role="editor")[EX.Note]
             assert field.default_widget == SHUI.TextAreaEditor
             values = {v: choice.resolve(v, data) for v in data.objects(node, EX.note)}
             assert all(field.widget_for(v).widget == w for v, w in values.items())
 
 
 def test_the_trace_agrees_with_the_choice(shapes):
-    trace = explain_widgets(property_shape=EX.Note, shapes_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
+    trace = explain_widgets(property_shape=EX.Note, shacl_graph=shapes, scoring_graph=_graph(SCORES), role="editor")
     assert [(c.widget, c.pinned) for c in trace.candidates][0] == (SHUI.TextAreaEditor, True)
     assert next(c.widget for c in trace.candidates if c.outcome != "rejected") == _select(shapes, SCORES)
 
