@@ -74,7 +74,6 @@ PEOPLE_SHAPES = (
 
 CASES = {
     "journal entry pair": (JE_DATA, JE_SHAPE, {"shape": EX.JEShape, "focus_node": EX.je1}),
-    "journal entry no targets": (JE_DATA, JE_SHAPE, {"shape": EX.JEShape, "focus_node": EX.je1, "include_targets": False}),
     "journal entry non conforming": ("ex:je2 a ex:JournalEntry .", JE_SHAPE, {"shape": EX.JEShape, "focus_node": EX.je2}),
     "sequence path": (
         'ex:alice ex:employee ex:bob ; ex:unrelated "noise" . ex:bob ex:name "Bob" ; ex:secret "shh" .',

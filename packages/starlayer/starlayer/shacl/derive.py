@@ -44,6 +44,7 @@ from starlayer.shacl.engine import xsd_values
 from starlayer.shacl.engine.terms import engine_view, to_engine
 from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.shapes_graphs import referenced_shapes
+from starlayer.shacl import _adapter
 from starlayer.shacl.validator import validate
 from typing import TYPE_CHECKING
 
@@ -582,7 +583,7 @@ def _violated_values(
     for keep in values:
         probe = view.empty_like() if hasattr(view, "empty_like") else type(view)()
         probe.extend(t for t in view.triples((None, None, None)) if not (t[0] == source and t[1] == pred and t[2] != keep))
-        report = validate(data_graph=data, shacl_graph=probe, follow_imports=False, build="graph").report_graph
+        report = _adapter.validate(data_graph=data, shacl_graph=probe, options={"follow_imports": False}, build="graph").report_graph
         if any(v["component"] == component and v["source_shape"] == source for v in _iter_violations(report)):
             broken.append(keep)
     return broken or values
@@ -714,7 +715,7 @@ def _derive_with_template(
 
     specs = Plan(working).components()
     changes = _Changes()
-    detect = validate(data_graph=data, shacl_graph=_check_view(working, data, shape_node, target), follow_imports=False, build="graph")
+    detect = _adapter.validate(data_graph=data, shacl_graph=_check_view(working, data, shape_node, target), options={"follow_imports": False}, build="graph")
     seen: set[tuple[Any, Any]] = set()
     violations = sorted(
         (v for v in _iter_violations(detect.report_graph) if v["source_shape"] is not None and v["component"] is not None),

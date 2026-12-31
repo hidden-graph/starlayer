@@ -1330,7 +1330,6 @@ def validate_manchester_tree(tree_graph: Any) -> ValidationReport:
         False,
         _preflight_report(problems, result.report_graph),
         _preflight_text(problems, "" if result.conforms else result.report_text),
-        data_graph=result.data_graph,
         diagnostics=result.diagnostics,
     )
 

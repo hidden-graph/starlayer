@@ -31,10 +31,11 @@ def test_rule_iteration_reaches_fixed_point() -> None:
     # The draft's rule iteration runs the rules to a fixpoint: a -> d needs a
     # second round (a-b-c, b-c-d first give a-c and b-d, then a-d).
     data_iterative = _build_reach_graph()
-    validator.mode = "rules"
-    _ = validator.validate(data_graph=data_iterative)
+    before = set(data_iterative)
+    inferred = validator.apply_shacl_rules(data_graph=data_iterative)
 
-    assert (EX.a, EX.reach, EX.d) in data_iterative
+    assert (EX.a, EX.reach, EX.d) in inferred
+    assert set(data_iterative) == before  # the data graph is never changed
 
 
 def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
@@ -86,14 +87,11 @@ def test_rule_iteration_converges_on_non_cyclic_multi_branch_diamond() -> None:
 
     validator = StarShacl(source=shapes)
     validator.meta_shacl = False
-    validator.mode = "rules"
-    _ = validator.validate(
-        data_graph=data
-    )
+    inferred = validator.apply_shacl_rules(data_graph=data)
 
-    a_reaches = {o for _, _, o in data.triples((EX.a, EX.reach, None))}
+    a_reaches = {o for _, _, o in data.triples((EX.a, EX.reach, None))} | {o for _, _, o in inferred.triples((EX.a, EX.reach, None))}
     assert a_reaches == {EX.b, EX.c, EX.d}
-    assert len(list(data.triples((EX.a, EX.reach, EX.d)))) == 1
+    assert len(list(inferred.triples((EX.a, EX.reach, EX.d)))) == 1
 
 
 def _build_linear_chain(length: int) -> StarGraph:

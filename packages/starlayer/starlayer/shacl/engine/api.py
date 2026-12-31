@@ -51,13 +51,12 @@ class _Pending:
 class Outcome:
     """The value returned by ``validate()`` and ``validate_each()``.
 
-    ``report_graph`` is written when it is first read (``validate(build="graph")`` writes it at once): what a caller does with the results
+    ``report_graph`` is written when it is first read (``build="graph"`` writes it at once): what a caller does with the results
     does not wait for a graph it never reads. The graph is the same either way, and it is written once, so edits to it stay."""
 
     conforms: bool
     results: list[Result]
     rule_result: Any = None
-    data_graph: Any = None  # the caller's data graph with the inferred triples added, when ``inplace=True``
     recursion_revisits: int = 0  # recursive (shape, node) re-entries during the run (diagnostics)
     warnings: tuple[str, ...] = ()  # diagnostics of this run, e.g. the lexical-fidelity warning (``fidelity.py``)
     _report_graph: Any = field(default=None, repr=False)  # the graph, or a ``_Pending`` that writes it
@@ -72,7 +71,6 @@ class Outcome:
         report_graph: Any,
         results: list[Result],
         rule_result: Any = None,
-        data_graph: Any = None,
         recursion_revisits: int = 0,
         warnings: tuple[str, ...] = (),
         _text_inputs: Any = None,
@@ -81,7 +79,6 @@ class Outcome:
         self.conforms = conforms
         self.results = results
         self.rule_result = rule_result
-        self.data_graph = data_graph
         self.recursion_revisits = recursion_revisits
         self.warnings = warnings
         self._report_graph = report_graph
@@ -133,7 +130,7 @@ class Outcome:
         ``report_triples`` is the size of the report graph. ``recursion_revisits`` counts recursive re-entries."""
         from starlayer.shacl.results import ExecutionDiagnostics
 
-        return ExecutionDiagnostics(report_triples=len(self.report_graph), recursion_revisits=self.recursion_revisits, inplace_data_triples=len(self.data_graph) if self.data_graph is not None else 0)
+        return ExecutionDiagnostics(report_triples=len(self.report_graph), recursion_revisits=self.recursion_revisits)
 
 
 def _identity_of(graph: Any) -> Any:
@@ -169,13 +166,6 @@ def _same_graph(a: Any, b: Any) -> bool:
     return all(getattr(a, name, None) == getattr(b, name, None) for name in ("default_union", "identifier"))
 
 
-def _write_back(view: Any, original: Any) -> None:
-    """``inplace=True``: add the triples of ``view`` (the data plus the inferred and entailed triples) that ``original`` lacks."""
-    triples = list(view.triples((None, None, None)))
-    original = engine_view(original) if isinstance(original, ox.Store) else original
-    original.extend([t for t in triples if t not in original])
-
-
 def validate(
     data_graph: Any,
     shapes_graph: Any = None,
@@ -189,7 +179,6 @@ def validate(
     specification_graph: Any = None,
     abort_on_first: bool = False,
     max_validation_depth: int | None = DEFAULT_MAX_VALIDATION_DEPTH,
-    inplace: bool = False,
     meta_shacl: Any = None,
     imports_resolved: bool = False,
     meta_shapes_extra: Any = (),
@@ -215,8 +204,7 @@ def validate(
     shared default object of that regime set; not a name like ``"rdfs"``) and ``sh:entailment`` declared in the shapes
     graph run the entailment closure first (see ``entailment.py``). Every other setting (the ontology graph, ``engine``, ``timeout``, ``cache``,
     the imports loader and flag) is the object's. The entailed copy is the one the object keeps for the store (shared with every class given
-    the same object). An ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. Neither modifies ``data_graph`` unless ``inplace=True``, which then adds the inferred and entailed triples to it
-    (returned as ``Outcome.data_graph``).
+    the same object). An ``ExecutionError`` of kind ``"inconsistent"``, ``"timeout"`` or ``"inference"`` from the reasoner propagates. The call never modifies ``data_graph``.
 
     Names and provenance: ``data_graph_iri`` / ``shapes_graph_iri`` name the graphs (each falls back to the graph's own ``identifier`` when that is an IRI).
     ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against; an IRI that is not a module of it is a ``ValueError``,
@@ -352,7 +340,6 @@ def validate(
             "rules": rules,
             "entailment": [ox.NamedNode(r) for r in sorted(settings.regimes)] or None,
             "conformanceDisallows": conformance_disallows,
-            "inplace": inplace,
             "subclassOfInShapesGraph": subclass_of_in_shapes_graph,
             "followImports": shapes_follow,
             **({"followDataImports": True} if follows(original_data) else {}),
@@ -366,15 +353,12 @@ def validate(
     def write_graph() -> Any:
         return write_report(content)
 
-    if inplace and data_graph is not original_data:
-        _write_back(data_graph, original_data)
     outcome = Outcome(
         conforms=conforms(results, conformance_disallows),
         report_graph=_Pending(write_graph),
         results=results,
         rule_result=rule_result,
         warnings=tuple(run_warnings),
-        data_graph=original_data if inplace else None,
         recursion_revisits=stats.get("recursion_revisits", 0),
         _text_inputs=(shapes, data_graph, data_graph_iri, shapes_graph_iri),
     )

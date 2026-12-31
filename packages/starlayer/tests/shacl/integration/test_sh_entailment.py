@@ -71,8 +71,7 @@ class TestValidateRespectsShEntailment:
         # in place unconditionally, silently breaking the "validation"
         # profile's own documented never-mutate-the-caller's-data
         # guarantee - confirmed live (len(data) grew after a plain
-        # validate() call) before apply_entailment() gained its own
-        # inplace= parameter.
+        # validate() call) before that was fixed.
         shapes = _shapes()
         shapes.add((EX.EmployeeShape, SH.entailment, ENTAILMENT.RDFS))
         data = _data()

@@ -1510,8 +1510,8 @@ class TestSparqlQueryStructureValidation:
 
     def test_meta_shacl_is_off_by_default(self) -> None:
         # The preflight is a development-time check on the shapes graph, so a
-        # plain validate() does not run it (every preset in validation_modes.py
-        # sets meta_shacl=False); ask for it with meta_shacl=True.
+        # plain validate() does not run it (meta_shacl is off unless asked
+        # for); ask for it with meta_shacl=True.
         data = Graph()
         data.parse(data=_RULES_PREFIX + "ex:alice ex:email ex:bob .", format="turtle")
         shapes = self._shapes_with_sparql_constraint(self._UNBOUND_VAR_SELECT)

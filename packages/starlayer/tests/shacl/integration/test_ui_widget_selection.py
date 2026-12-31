@@ -539,24 +539,12 @@ def test_multi_says_whether_the_node_has_more_than_one_value_whatever_the_widget
     )
     assert again[EX.NameProp].multi is True and not again[EX.NameProp].value_widgets  # no value entries, still flagged
     assert again[EX.NoteProp].multi is False  # none
-    # per shape, the same flag
-    choices = select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
-    assert choices[EX.NameProp].resolve_all(EX.p, two_names).multi is True
 
 
 def test_multi_is_unknown_without_a_focus_node() -> None:
     shapes, catalog = _graph(_LENGTH_SHAPES), _graph(_LENGTH_CATALOG)
     result = select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, scoring_graph=catalog, role="editor")
     assert result[EX.NoteProp].multi is None
-
-
-def test_a_per_shape_choice_gives_the_same_answers_for_one_node() -> None:
-    shapes, catalog, data = _graph(_LENGTH_SHAPES), _graph(_LENGTH_CATALOG), _graph(_LENGTH_DATA)
-    direct = select_widgets(
-        node_shape=EX.PersonShape, focus_node=EX.p, data_graph=data, shapes_graph=shapes, scoring_graph=catalog, role="editor",
-    )
-    choices = select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, scoring_graph=catalog, role="editor", per="shape")
-    assert {prop: choice.resolve_all(EX.p, data) for prop, choice in choices.items()} == direct
 
 
 def test_a_literal_value_is_a_value_node_for_select_widget() -> None:
@@ -596,12 +584,13 @@ def test_a_field_carries_its_shapes_and_path_and_is_keyed_by_the_canonical_path_
     assert (bio.default_widget, bio.value_dependence, bio.value_widgets) == (None, "unchecked", {})  # no widget; the W3C scores read the value, so with none given the default is provisional
 
 
-def test_a_per_shape_choice_has_the_same_keys_and_path() -> None:
+def test_a_result_for_a_node_has_the_same_keys_and_path_as_one_without() -> None:
     shapes = _graph(_FIELD_SHAPES)
     data = _graph('@prefix ex: <http://example.org/> . ex:p ex:bio "a", "b" .')
-    choices = select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor", per="shape")
+    assert list(select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor")) == [_key(EX.bio), _key(EX.zip), _key(EX.nick), _key(EX.name)]
+    choices = select_widgets(node_shape=EX.PersonShape, focus_node=EX.p, data_graph=data, shapes_graph=shapes, role="editor")
     assert list(choices) == [_key(EX.bio), _key(EX.zip), _key(EX.nick), _key(EX.name)]
-    field = choices[EX.Bio].resolve_all(EX.p, data)
+    field = choices[EX.Bio]
     assert (field.property_shapes, field.path, field.multi) == ((EX.Bio,), "ex:bio", True)
 
 
@@ -699,9 +688,6 @@ def test_a_default_value_counts_as_a_value_of_the_field() -> None:
     assert [v.value for v in evaluated.value_widgets] == ["Nobody"] and evaluated.value_widgets[ox.Literal("Nobody")] == SHUI.TextFieldEditor
     with pytest.raises(TypeError):
         select_widgets(values="given", **common)  # a field's values are always those validation sees
-    # a per-shape choice reads its values the same way
-    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=shapes, role="editor", per="shape")[_key(EX.name)]
-    assert [v.value for v in choice.resolve_all(EX.a, data).value_widgets] == ["Nobody"]
 
 
 def test_a_processor_reads_the_values_under_its_entailment_regime() -> None:
@@ -739,8 +725,6 @@ def test_paths_that_are_equal_are_one_field_whatever_their_blank_nodes_are() -> 
     # the path as the shapes graph writes it, with its prefixes: the full-IRI key read back to what the shapes graph shows
     assert result[sequence].path == "( ex:a ex:b )" and result[inverse].path == "[ sh:inversePath ex:knows ]"
     assert result[_key(EX.bio)].path == "ex:bio"
-    per_shape = select_widgets(node_shape=EX.PersonShape, shapes_graph=shapes, role="editor", per="shape")
-    assert per_shape[sequence].path == "( ex:a ex:b )"
     # the keys sort by name and then by their canonical text, not by the label of a blank node
     assert keys == sorted(keys, key=lambda k: (k not in (_key(EX.bio), _key(EX.zip)), k)) or keys[:2] == [_key(EX.bio), _key(EX.zip)]
 

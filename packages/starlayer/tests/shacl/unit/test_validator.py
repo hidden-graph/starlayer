@@ -611,16 +611,17 @@ class TestInputsAndHelpers:
         data = self._graph("@prefix ex: <http://example.org/> . ex:alice a ex:Person . ex:bob a ex:Person .")
         assert {n for n in schema.target_nodes(data_graph=data, shape=EX.S)} == {EX.alice, EX.bob}
 
-    def test_inplace_adds_the_inferred_triples_to_the_callers_graph(self) -> None:
+    def test_validate_never_adds_the_inferred_triples_to_the_callers_graph(self) -> None:
         shapes = self._graph(
             "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
             "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:rule ex:R . "
             "ex:R a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://example.org/seen> true } WHERE { }' ."
         )
         data = self._graph("@prefix ex: <http://example.org/> . ex:alice a ex:Person .")
-        result = validate(data_graph=data, shacl_graph=shapes, mode="rules", meta_shacl=False)
-        assert result.data_graph is data
-        assert (EX.alice, EX.seen, lit(True)) in data
+        before = set(data)
+        validate(data_graph=data, shacl_graph=shapes, rules=True, meta_shacl=False)
+        assert set(data) == before
+        assert (EX.alice, EX.seen, lit(True)) not in data
 
     def test_apply_rules_stops_a_runaway_rule_at_max_iterations(self) -> None:
         from starlayer.shacl import apply_shacl_rules

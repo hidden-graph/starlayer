@@ -29,7 +29,6 @@ from starlayer.shacl.normalization import normalize_to_starlayer_graph
 from starlayer.shacl.report_results import TargetNodes, TargetShapes
 from starlayer.shacl.results import ValidationReport
 from starlayer.shacl.ui.widget_selection import EVERY_WIDGET, WidgetSelection
-from starlayer.shacl.validation_modes import ValidationMode
 from starlayer.shacl.value_check import ValueCheck
 from typing import TYPE_CHECKING
 
@@ -44,14 +43,12 @@ def validate(
     *,
     data_graph: Any,
     shacl_graph: Any | None = None,
-    mode: str | ValidationMode | None = None,
     meta_shapes_extra: Iterable[Any] = (),
     data_graph_iri: Any | None = None,
     shapes_graph_resource: Any | None = None,
     shapes_graph_iri: Any | None = None,
     specification_graph: Any | None = None,
     provenance: bool = False,
-    build: str | None = None,
     **kwargs: Any,
 ) -> ValidationReport:
     """Validates ``data_graph`` against ``shacl_graph`` per SHACL 1.2 and returns a ``ValidationReport``. Every argument is a keyword, so the data graph and the shapes graph
@@ -59,11 +56,9 @@ def validate(
 
     Args:
         data_graph: The RDF data to validate: a ``StarGraph`` / ``StarDataset`` (used as it is) or a
-            ``pyoxigraph.Store``. It is never changed unless ``inplace=True``. A dataset is read as ONE graph, the way it says: by its ``default_union`` (the union
+            ``pyoxigraph.Store``. It is never changed. A dataset is read as ONE graph, the way it says: by its ``default_union`` (the union
             of all its graphs, the default, or its default graph only); a dataset given as ``shacl_graph`` or ``ont_graph`` is still its union.
         shacl_graph: The shapes graph. ``None`` reads the shapes from ``data_graph`` itself.
-        mode: A named preset of options (``"validation"``, ``"rules"`` or ``"debug"``); any of its options can be overridden per
-            call through ``**kwargs``.
         meta_shapes_extra: Extra graphs for the shapes-about-shapes check when ``meta_shacl=True``.
         data_graph_iri, shapes_graph_iri: Recorded as ``sh:usedDataGraph`` / ``sh:usedShapesGraph`` on the ``sh:ShaclActivity`` that generated the report; each defaults
             to the graph's own identifier when that is an IRI; ``shapes_graph_iri`` is ignored when ``shapes_graph_resource`` is given.
@@ -73,13 +68,8 @@ def validate(
         specification_graph: Lets Profiling derive ``dcterms:conformsTo`` from the derived ``sh:conformsToShapesGraph``.
         provenance: ``True`` also records what this validation did, apart from the report: ``report.provenance`` is then a ``ProvenanceReport`` (the graphs it used, the agent, the
             options in effect, the start and end times, and the activity-centric results graph of the Profiling draft). The report graph is the Core ``sh:ValidationReport`` either way.
-        build: What to write in this call. ``None`` (the default): the results only; the report graph is written when ``report_graph`` is first
-            read, and the text when ``report_text`` is. ``"graph"``: write the graph now. ``"text"``: write the graph and the text now (the
-            text does not need the graph). Ask for what you know you will read; the graph and the text are the same either
-            way. What the report holds is collected in this call whichever is asked for, so a graph written later never reads the shapes
-            or the data graph again.
         **kwargs: Option overrides (a ``StarShacl``'s ``allow_warnings`` / ``allow_infos`` can also be bound at construction and
-            are overridden by the same keyword here): ``entailment``, ``inplace``, ``meta_shacl``, ``rules`` (None: run rules when the shapes
+            are overridden by the same keyword here): ``entailment``, ``meta_shacl``, ``rules`` (None: run rules when the shapes
             declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``,
             ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's
             optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets,
@@ -109,14 +99,13 @@ def validate(
             call and class given that object. The ``sh:entailment`` of the shapes graph adds its regimes for the run alone and never changes the object.
 
     Returns:
-        A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarGraph``) and ``report_text``, ``data_graph`` (the caller's graph when
-        ``inplace=True``, else ``None``) and ``diagnostics``.
+        A ``ValidationReport``: ``conforms``, ``report_graph`` (an ``StarGraph``), ``report_text`` and ``diagnostics``. The report graph and the
+        text are written when first read.
     """
     return _adapter.validate(
         data_graph=data_graph,
         shacl_graph=shacl_graph,
         entailment=kwargs.get("entailment"),
-        mode=mode,
         options=kwargs,
         meta_shapes_extra=meta_shapes_extra,
         data_graph_iri=data_graph_iri,
@@ -124,7 +113,6 @@ def validate(
         shapes_graph_resource=shapes_graph_resource,
         specification_graph=specification_graph,
         provenance=provenance,
-        build=build,
     )
 
 
@@ -557,25 +545,24 @@ _UNSET: Any = _Unset()
 # - the named parameter of ``validate()`` and ``apply_shacl_rules()`` that says how the shapes graph is read;
 # - the limit of rule execution (``apply_shacl_rules()`` only).
 # ``apply_shacl_rules()`` takes the ``_RULES_DEFAULTS`` among them: the options that only describe a validation stay out.
-# Precedence, lowest first: built-in default, constructor, ``mode=`` preset, keyword on the call.
+# Precedence, lowest first: built-in default, constructor, keyword on the call.
 # The regimes, the ontology graph, the reasoner's engine and timeout and the imports settings are not among them: they are
 # the settings of the one ``StarEntailment`` the processor holds (``entailment``), which is the processor's alone: a call cannot replace it.
 #: every option of a processor that is not one of its graphs, its entailment or its shapes graph's imports: name -> the built-in value (``None``: not set;
 #: ``_UNSET`` for ``max_triples``, where ``None`` is a real value: no cap). Each is a constructor argument, a property and a change of ``copy()``.
 _OPTION_DEFAULTS: dict[str, Any] = {
-    "mode": None, "rules": None, "inplace": None, "abort_on_first": None, "abort_on_error": None,
+    "rules": None, "abort_on_first": None,
     "allow_warnings": None, "allow_infos": None, "meta_shacl": None, "meta_shapes_extra": None, "subclass_of_in_shapes_graph": None,
     "data_graph_iri": None, "shapes_graph_iri": None, "shapes_graph_resource": None, "specification_graph": None,
-    "provenance": False, "build": None,
+    "provenance": False,
     "include_source_rule_provenance": False, "rule_set": None, "max_iterations": None, "max_triples": _UNSET,
-    "include_targets": True,
-    "per": "node", "suggestions": False, "only_valid": False, "languages": None, "read_only_graphs": None, "label_preference": None,
+    "suggestions": False, "only_valid": False, "languages": None, "read_only_graphs": None, "label_preference": None,
     "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "placement": None, "write_graph": None,
 }
-_FLAGS = frozenset({"rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
-                    "provenance", "include_source_rule_provenance", "include_targets", "suggestions", "only_valid"})
+_FLAGS = frozenset({"rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
+                    "provenance", "include_source_rule_provenance", "suggestions", "only_valid"})
 #: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_shacl_rules()`` does
-_VALIDATE_OVERRIDES = ("rules", "inplace", "abort_on_first", "abort_on_error", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
+_VALIDATE_OVERRIDES = ("rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
 _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_extra", "max_iterations", "max_triples")
 
 
@@ -595,20 +582,12 @@ def _check_option(name: str, value: Any) -> Any:
     elif name == "max_candidates":
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"max_candidates must be a non-negative int, not {value!r}")
-    elif name == "per":
-        if value not in ("node", "shape"):
-            raise ValueError(f"per must be 'node' or 'shape', not {value!r}")
-    elif name == "mode":
-        if value is not None:
-            from starlayer.shacl.validation_modes import resolve_mode_options
-
-            resolve_mode_options(value, overrides={}, defaults=None)  # an unknown mode is refused here, as a call refuses it
     return value
 
 
 # The processor options that ``validate(provenance=True)`` also records, under these ``slopt:`` names, and the fields of the
 # processor's ``StarEntailment`` that it records. A test checks every name here against what a run records, so the two views cannot drift
-# apart. The rest of the recorded names are per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows, inplace); the rest of
+# apart. The rest of the recorded names are per call (abortOnFirst, maxValidationDepth, rules, conformanceDisallows); the rest of
 # the settings below are not recorded. ``entailment`` is recorded under the same name; ``engine`` and ``timeout`` only when OWL-Direct is
 # in effect (they do nothing for another regime). The processor's own imports settings are the shapes graph's: ``follow_imports`` as ``followImports`` and
 # ``imports_loader`` as ``shapesGraphLoader`` (recorded when one was set, not which).
@@ -680,21 +659,19 @@ class StarShacl:
 
     The options (each ``None`` means not set, the built-in default applies; the defaults of the others are in the signature of ``__init__``):
 
-    - validation, ``validate()`` and ``validate_each()``: ``mode`` (a preset of the others, see ``ValidationMode``; an option set here wins over the preset),
-      ``rules`` (``None``: run rules when the shapes declare ``sh:entailment``; ``True``: always; ``False``: never), ``inplace``, ``abort_on_first``,
-      ``abort_on_error``, ``allow_warnings``, ``allow_infos``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``,
+    - validation, ``validate()`` and ``validate_each()``: ``rules`` (``None``: run rules when the shapes declare ``sh:entailment``; ``True``: always; ``False``: never), ``abort_on_first``,
+      ``allow_warnings``, ``allow_infos``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``,
       ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource`` (a named ``sh:ShapesGraph`` module of the shapes graph, also read by the
-      other calls that read the shapes), ``specification_graph``, ``provenance`` and ``build``.
+      other calls that read the shapes), ``specification_graph``, ``provenance``.
       ``subclass_of_in_shapes_graph=True`` (built-in: ``False``) is the SHACL 1.2 Core parameter of that name: ``rdfs:subClassOf`` triples for
       ``sh:class``, ``sh:targetClass``, implicit class targets and ``sh:rootClass`` are read from the shapes graph as well as the data graph.
     - rules, ``apply_shacl_rules()``: ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.
-    - ``extract_subgraph()``: ``include_targets``.
     - ``rules`` is read by every method that reads a data graph (``validate()``, ``validate_each()``, ``evaluate()``, ``target_nodes()``, ``target_shapes()``, ``extract_subgraph()``, ``build_form()``, ``select_widgets()`` with a node or value), so they all see the same data: the data plus what the rules infer. ``apply_shacl_rules()`` ignores it, since that call is what runs the rules.
     - forms and widgets: ``implemented`` (the widget IRIs the application draws; not given: every widget; ``None`` or empty: none), ``scoring_graph``,
-      ``per`` (``"node"`` or ``"shape"``, how ``select_widgets()`` answers), ``suggestions``, ``only_valid``, ``languages``, ``read_only_graphs``,
+      ``suggestions``, ``only_valid``, ``languages``, ``read_only_graphs``,
       ``label_preference``, ``default_order``, ``default_namespace``, ``time_zone``, ``max_candidates``, ``placement`` and ``write_graph``.
     """
 
@@ -712,11 +689,8 @@ class StarShacl:
         entailment: Any | None = None,
         imports_loader: StarLoader | None = None,
         follow_imports: bool = True,
-        mode: str | ValidationMode | None = None,
         rules: bool | None = None,
-        inplace: bool | None = None,
         abort_on_first: bool | None = None,
-        abort_on_error: bool | None = None,
         allow_warnings: bool | None = None,
         allow_infos: bool | None = None,
         meta_shacl: bool | None = None,
@@ -727,13 +701,10 @@ class StarShacl:
         shapes_graph_resource: Any | None = None,
         specification_graph: Any | None = None,
         provenance: bool = False,
-        build: str | None = None,
         include_source_rule_provenance: bool = False,
         rule_set: Any | None = None,
         max_iterations: int | None = None,
         max_triples: int | None = _UNSET,  # type: ignore[assignment]
-        include_targets: bool = True,
-        per: str = "node",
         suggestions: bool = False,
         only_valid: bool = False,
         languages: Any | None = None,
@@ -788,12 +759,12 @@ class StarShacl:
         self.follow_imports = follow_imports
         self._options: dict[str, Any] = dict(_OPTION_DEFAULTS)
         given = dict(
-            mode=mode, rules=rules, inplace=inplace, abort_on_first=abort_on_first, abort_on_error=abort_on_error, allow_warnings=allow_warnings,
+            rules=rules, abort_on_first=abort_on_first, allow_warnings=allow_warnings,
             allow_infos=allow_infos, meta_shacl=meta_shacl, meta_shapes_extra=meta_shapes_extra, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph,
             data_graph_iri=data_graph_iri, shapes_graph_iri=shapes_graph_iri, shapes_graph_resource=shapes_graph_resource,
-            specification_graph=specification_graph, provenance=provenance, build=build,
+            specification_graph=specification_graph, provenance=provenance,
             include_source_rule_provenance=include_source_rule_provenance, rule_set=rule_set, max_iterations=max_iterations, max_triples=max_triples,
-            include_targets=include_targets, per=per, suggestions=suggestions, only_valid=only_valid,
+            suggestions=suggestions, only_valid=only_valid,
             languages=languages, read_only_graphs=read_only_graphs, label_preference=label_preference, default_order=default_order,
             default_namespace=default_namespace, time_zone=time_zone, max_candidates=max_candidates, placement=placement, write_graph=write_graph,
         )
@@ -1001,7 +972,7 @@ class StarShacl:
 
     @documented(group="Imports")
     def clear_cache(self) -> StarShacl:
-        """Drop what this processor keeps: the compiled plan, the shapes check and the kept results of the rules (made again by the next call, which also raises a fault the shapes have acquired) and the
+        """Drop what this processor keeps: the compiled plan, the shapes check, the kept results of the rules and what widget selection keeps for the shapes graphs (made again by the next call, which also raises a fault the shapes have acquired) and the
         documents the ``imports_loader`` kept for the closure of the imports of the shapes graph, the scoring graph and ``meta_shapes_extra`` (the loader is asked again; its other documents stay). Its settings are never changed. The entailed copies belong to the ``StarEntailment`` object, shared
         with whatever else holds it: ``entailment.clear_cache()`` drops them. Returns this object."""
         from starlayer.graph.imports import clear_cached_imports
@@ -1009,6 +980,9 @@ class StarShacl:
         from starlayer.shacl.engine.entailment import clear_rules_cache
 
         clear_rules_cache()  # the kept results of the rules (``rules_step``)
+        from starlayer.shacl.ui.widget_selection import clear_widget_cache
+
+        clear_widget_cache()  # what widget selection keeps for the shapes graphs
         clear_cached_imports(self.source, self._imports_loader)
         for held in (self.scoring_graph, *(g for g in (self.meta_shapes_extra or ()) if hasattr(g, "_version"))):  # the other graphs the loader serves
             if held is not None and hasattr(held, "triples"):
@@ -1097,10 +1071,8 @@ class StarShacl:
         return {name: value for name, value in values.items() if value is not _UNSET and (value is not None or name == "max_triples")}
 
     def _rules_setting(self) -> bool | None:
-        """The ``rules`` setting every method reads: the option, or the ``mode`` preset's when the option is not set (as ``validate()`` resolves it)."""
-        from starlayer.shacl.validation_modes import resolve_mode_options
-
-        return resolve_mode_options(self._options["mode"], overrides=self._set_options(("rules",))).get("rules")
+        """The ``rules`` option, which every method that reads a data graph passes on, so they all see the same data."""
+        return self._options["rules"]
 
     def _conformance_disallows(self) -> Any:
         return _adapter.conformance_disallows_for(self._options["allow_warnings"], self._options["allow_infos"])
@@ -1268,9 +1240,9 @@ class StarShacl:
         """Validates ``data_graph`` against the bound shapes graph; see :func:`validate`. A ``StarDataset`` is read as one graph the way it says: its ``default_union``
         (the union of all its graphs, the default, or its default graph only); ``validate_each()`` validates each graph on its own.
 
-        Every option is the processor's (``mode``, ``rules``, ``inplace``, ``abort_on_first``, ``abort_on_error``, ``allow_warnings``, ``allow_infos``,
+        Every option is the processor's (``rules``, ``abort_on_first``, ``allow_warnings``, ``allow_infos``,
         ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``, ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource``,
-        ``specification_graph``, ``provenance``, ``build``), and so are the ``entailment`` and the shapes graph's imports settings; the shapes
+        ``specification_graph``, ``provenance``), and so are the ``entailment`` and the shapes graph's imports settings; the shapes
         graph's ``sh:entailment`` applies in addition. A keyword here is a ``TypeError``: assign the property or make a ``copy()``."""
         if _lo.enabled():
             _lo.record(self, "validate", data_graph)
@@ -1279,7 +1251,6 @@ class StarShacl:
             data_graph=data_graph,
             shacl_graph=self.source,
             entailment=self._entailment,
-            mode=o["mode"],
             options={**self._set_options(_VALIDATE_OVERRIDES), "imports_loader": self._imports_loader, "follow_imports": self._follow_imports},
             meta_shapes_extra=o["meta_shapes_extra"] or (),
             data_graph_iri=o["data_graph_iri"],
@@ -1287,7 +1258,6 @@ class StarShacl:
             shapes_graph_resource=o["shapes_graph_resource"],
             specification_graph=o["specification_graph"],
             provenance=o["provenance"],
-            build=o["build"],
             checked=self._checked,
         )
 
@@ -1355,9 +1325,8 @@ class StarShacl:
         ``property_shape``, using the bound shapes graph.
 
         Delegates to :func:`starlayer.shacl.select_widgets`; this method supplies the processor's ``scoring_graph`` (a layer added to the W3C widget scores; with
-        none bound ``shacl_ui_baseline``), ``implemented`` (the widgets the application draws; default every widget), ``per`` (``"node"``, the default, or
-        ``"shape"``: with ``"shape"`` the answer is once per property shape, a ``WidgetChoice`` each, to finish for one node with
-        ``choice.resolve_all(focus_node, data_graph)``) and ``shapes_graph_resource``.
+        none bound ``shacl_ui_baseline``), ``implemented`` (the widgets the application draws; default every widget) and ``shapes_graph_resource``. What does not depend on the node is kept
+        between calls (``clear_cache()`` drops it), so asking for many nodes of one shape is fast.
 
         Args:
             node_shape: A ``sh:NodeShape`` of the shapes graph; its ``sh:property`` values are walked.
@@ -1374,7 +1343,7 @@ class StarShacl:
         values. The processor's ``imports_loader`` and ``follow_imports`` govern the shapes graph's (and the scoring graph's) ``owl:imports``.
 
         Returns:
-            A ``WidgetSelection``, ``{path text: WidgetField}`` in form order (or ``{path text: WidgetChoice}``). Each ``WidgetField`` has the
+            A ``WidgetSelection``, ``{path text: WidgetField}`` in form order Each ``WidgetField`` has the
             ``path`` (as the shapes graph writes it), the ``property_shapes`` with it, ``multi`` (True when ``focus_node`` has more than one
             value for it, None without a ``focus_node``), ``default_widget`` (the widget that does not depend on a value: the one for a new value,
             ``None`` for a property that has no widget), ``value_widgets`` (``{value: widget}`` for every value when some value gets another widget) and ``value_dependence`` (``"none"``, ``"same"``, ``"differs"`` or ``"unchecked"``). ``.unimplemented`` and
@@ -1401,7 +1370,6 @@ class StarShacl:
             shapes_graph=shapes_graph,
             scoring_graph=self.scoring_graph,
             role=role,  # type: ignore[arg-type]
-            per=self._options["per"],  # type: ignore[arg-type]
             implemented=self._implemented,
             entailment=self._entailment,
             rules=self._rules_setting(),
@@ -1412,8 +1380,8 @@ class StarShacl:
     @documented(group="Find and extract", see="05.11")
     def extract_subgraph(self, data_graph: Any, *, shape: Any | None = None, focus_node: Any | None = None) -> Any:
         """The subgraph of ``data_graph`` that ``shape`` and ``focus_node`` cover, using the bound shapes graph and the
-        processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. The processor's ``entailment``, ``rules``, ``imports_loader``, ``follow_imports``,
-        ``include_targets`` and ``shapes_graph_resource`` are used."""
+        processor's ontology graph; see :func:`starlayer.shacl.extract_subgraph`. The processor's ``entailment``, ``rules``, ``imports_loader``, ``follow_imports``
+        and ``shapes_graph_resource`` are used."""
         from starlayer.shacl.subgraph_extraction import extract_subgraph
 
         return extract_subgraph(
@@ -1422,7 +1390,6 @@ class StarShacl:
             shape=shape,
             focus_node=focus_node,
             entailment=self._entailment,
-            include_targets=self._options["include_targets"],
             imports_loader=self._imports_loader,
             follow_imports=self._follow_imports,
             rules=self._rules_setting(),

@@ -482,7 +482,6 @@ def extract_subgraph(
     shape: Any | None = None,
     focus_node: Any | None = None,
     entailment: Any | None = None,
-    include_targets: bool = True,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
     rules: bool | None = None,
@@ -492,8 +491,8 @@ def extract_subgraph(
     Same signature and return contract as ``starlayer.shacl.extract_subgraph``: a new ``StarGraph`` that is the
     union of every conforming pair's extraction, empty (never ``None``) when nothing conforms. ``shacl_graph`` defaults to
     ``data_graph``. ``shape`` alone: that shape's own targets; ``focus_node`` alone: every shape that targets the node;
-    both: that pair, whether or not the shape targets the node. ``include_targets`` adds the triples that make each
-    focus node a target (class membership, subjects-of / objects-of triples). Raises ``TypeError`` for a ``str``
+    both: that pair, whether or not the shape targets the node. The triples that make each
+    focus node a target are always added (class membership, subjects-of / objects-of triples). Raises ``TypeError`` for a ``str``
     ``shape`` / ``focus_node`` and ``ValueError`` for a shape that is not in the shapes graph, ``ShapeError`` for SHACL Advanced Features
     constructs SHACL 1.2 no longer defines (``sh:target``, ``sh:SPARQLTarget``, ``sh:SPARQLFunction``) and ``TypeError`` for a
     ``StarDataset`` as the data graph. The ``owl:imports`` of the data, shapes and ontology graphs are resolved as for ``validate()`` (each by its owner; ``imports_loader``
@@ -546,8 +545,7 @@ def extract_subgraph(
             if not ex.conforms(node, focus):
                 continue
             found |= ex.extract(sobj, focus)
-            if include_targets:
-                found |= ex.target_triples(sobj, focus)
+            found |= ex.target_triples(sobj, focus)
 
     from starlayer.shacl.engine.graphs import new_graph
 

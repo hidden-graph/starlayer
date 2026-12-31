@@ -244,7 +244,7 @@ def test_the_options_the_agent_and_the_regime_print_as_prefixed_names() -> None:
 def test_the_configuration_records_every_option_in_effect_with_its_default() -> None:
     result = StarShacl(source=_shapes(), provenance=True).validate(data_graph=_valid_data())
     assert _options(result.provenance.graph) == {
-        "abortOnFirst": "false", "inplace": "false", "maxValidationDepth": "500",
+        "abortOnFirst": "false", "maxValidationDepth": "500",
         "subclassOfInShapesGraph": "false", "followImports": "true", "metaShacl": "false",
     }
 

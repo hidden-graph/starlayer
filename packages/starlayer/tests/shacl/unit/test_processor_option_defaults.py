@@ -1,5 +1,5 @@
 """``StarShacl`` constructor defaults for the options that describe the shapes graph or are safety limits:
-``meta_shacl``, ``meta_shapes_extra``, ``follow_imports``, ``imports_loader``, ``max_iterations``, ``max_triples``. Precedence, lowest first: built-in default, constructor, ``mode=`` preset, call keyword."""
+``meta_shacl``, ``meta_shapes_extra``, ``follow_imports``, ``imports_loader``, ``max_iterations``, ``max_triples``. Precedence, lowest first: built-in default, constructor, call keyword."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 from starlayer.errors import ExecutionError, reraise_unless
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import ShapeError, StarShacl
+from starlayer.shacl import ShapeError, StarShacl, validate
 from tests.shacl.integration._shape_loader import load_shape
 from tests.support.datasets import dataset_of
 from tests.support.errors import raises_kind
@@ -56,12 +56,6 @@ def meta_fails(p: StarShacl, **kw) -> bool:
 
 
 
-def test_presets_name_only_what_they_change() -> None:
-    from starlayer.shacl.validation_modes import get_mode
-
-    assert get_mode("validation").options == {}
-    assert get_mode("rules").options == {"rules": True, "inplace": True}
-    assert get_mode("debug").options == {"debug": True}
 
 
 
@@ -220,13 +214,15 @@ def test_meta_shacl_is_checked_at_construction_and_at_assignment() -> None:
     assert not meta_fails(p)
 
 
-@pytest.mark.parametrize("mode", ["validation", "rules", "debug"])
-def test_a_mode_is_an_option_and_an_unknown_one_is_refused(mode: str) -> None:
-    p = StarShacl(g(PLAIN_SHAPES), mode=mode, meta_shacl=True)
-    assert p.mode == mode and p.meta_shacl is True
-    assert p.validate(g(DATA)) is not None
-    with pytest.raises(ValueError):
-        StarShacl(g(PLAIN_SHAPES), mode="no-such-mode")
+@pytest.mark.parametrize("removed", ["mode", "inplace", "abort_on_error", "build", "include_targets"])
+def test_a_removed_option_is_an_unknown_option(removed: str) -> None:
+    with pytest.raises(TypeError):
+        StarShacl(g(PLAIN_SHAPES), **{removed: True})
+    assert removed not in StarShacl.SETTINGS
+    with pytest.raises(TypeError):
+        StarShacl(g(PLAIN_SHAPES)).copy(**{removed: True})
+    with pytest.raises(TypeError):
+        validate(data_graph=g(DATA), shacl_graph=g(PLAIN_SHAPES), **{removed: True})
 
 
 def test_a_call_takes_no_option_and_copy_changes_one() -> None:
@@ -238,8 +234,8 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
         lambda: p.apply_shacl_rules(g(DATA), max_iterations=3),
         lambda: p.apply_shacl_rules(g(DATA), rule_set=None),
         lambda: p.evaluate(g(DATA), rules=True),
-        lambda: p.extract_subgraph(g(DATA), include_targets=False),
-        lambda: p.select_widgets(role="editor", per="shape"),
+        lambda: p.extract_subgraph(g(DATA), rules=True),
+        lambda: p.select_widgets(role="editor", implemented=[]),
         lambda: p.build_form(shape, languages=["en"]),
         lambda: p.target_nodes(data_graph=g(DATA), shape=shape, subclass_of_in_shapes_graph=True),
         lambda: p.close_shape(shape, shapes_graph_resource=None),
@@ -250,7 +246,7 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
     assert (changed.max_iterations, changed.allow_warnings, p.max_iterations, p.allow_warnings) == (7, True, 3, None)
     with pytest.raises(TypeError, match="no setting"):
         p.copy(nonsense=1)
-    for name, value in (("max_candidates", -1), ("per", "both"), ("allow_warnings", "yes"), ("max_iterations", "3")):
+    for name, value in (("max_candidates", -1), ("allow_warnings", "yes"), ("max_iterations", "3")):
         with pytest.raises((TypeError, ValueError)):
             setattr(p, name, value)  # the checks of the constructor run on assignment
         with pytest.raises((TypeError, ValueError)):
@@ -260,7 +256,7 @@ def test_a_call_takes_no_option_and_copy_changes_one() -> None:
 def test_every_option_shows_in_to_dict_and_repr() -> None:
     from starlayer.shacl.validator import _OPTION_DEFAULTS
 
-    p = StarShacl(g(PLAIN_SHAPES), allow_warnings=True, per="shape")
+    p = StarShacl(g(PLAIN_SHAPES), allow_warnings=True)
     shown = p.to_dict()
-    assert set(_OPTION_DEFAULTS) <= set(shown) and shown["allow_warnings"] is True and shown["per"] == "shape"
-    assert "allow_warnings" in repr(p) and "per" in repr(p)
+    assert set(_OPTION_DEFAULTS) <= set(shown) and shown["allow_warnings"] is True
+    assert "allow_warnings" in repr(p) and "per" not in shown

@@ -59,6 +59,11 @@ def _extract(shapes: str, data: str = DATA, node=EX.a, **kwargs):
     return extract_subgraph(data_graph=_g(data), shacl_graph=_g(shapes), shape=EX.S, focus_node=node, **kwargs)
 
 
+def _predicates(result) -> set[ox.NamedNode]:
+    """The predicates of the triples the expressions read: the target triples (``rdf:type`` of the focus node) are always in the fragment and left out."""
+    return {p for _s, p, _o in result if p != ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")}
+
+
 def _stored(result, *predicates) -> set[tuple]:
     return {(s, p, o) for s, p, o in result if p in predicates}
 
@@ -136,9 +141,9 @@ class TestEveryExpressionFormReadsAreInTheFragment:
     @pytest.mark.parametrize("predicate", ["sh:values", "sh:defaultValue"])
     def test_reads_are_in_the_fragment(self, label, expr, expected_predicates, predicate) -> None:
         shapes = _shapes_for(expr, predicate=predicate)
-        result = _extract(shapes, include_targets=False)
+        result = _extract(shapes)
         data = _g(DATA)
-        assert {p for _s, p, _o in result} == expected_predicates, label
+        assert _predicates(result) == expected_predicates, label
         assert all(t in data for t in result)  # only real, stored triples
         assert not _stored(result, EX.virtual)
 
@@ -154,10 +159,10 @@ class TestDefaultValue:
     def test_default_value_reads_are_included_only_when_it_is_used(self) -> None:
         shapes = _shapes_for("[ shnex:pathValues ex:first ]", predicate="sh:defaultValue")
         # no stored ex:virtual: the default is computed, so ex:first is read
-        assert {p for _s, p, _o in _extract(shapes, include_targets=False)} == {EX.first}
+        assert _predicates(_extract(shapes)) == {EX.first}
         # a stored ex:virtual value wins: the default is not evaluated, nothing is read for it
         data = DATA + 'ex:a ex:virtual "stored" .'
-        assert {p for _s, p, _o in _extract(shapes, data, include_targets=False)} == {EX.virtual}
+        assert _predicates(_extract(shapes, data)) == {EX.virtual}
 
 
 class TestCustomFunction:
@@ -172,8 +177,8 @@ class TestCustomFunction:
         shapes = self.FUNCTION + _shapes_for(
             "[ ex:spacedConcat ( [ shnex:pathValues ex:first ] [ shnex:pathValues ( ex:child ex:name ) ] ) ]"
         )
-        result = _extract(shapes, include_targets=False)
-        assert {p for _s, p, _o in result} == {EX.first, EX.child, EX.name}
+        result = _extract(shapes)
+        assert _predicates(result) == {EX.first, EX.child, EX.name}
         assert _stored(evaluate(data_graph=extract_subgraph(data_graph=_g(DATA), shacl_graph=_g(shapes), shape=EX.S, focus_node=EX.a), shacl_graph=_g(shapes)), EX.virtual) == {
             (EX.a, EX.virtual, next(iter(_stored(evaluate(data_graph=_g(DATA), shacl_graph=_g(shapes)), EX.virtual)))[2])
         }
@@ -187,7 +192,7 @@ class TestCustomFunction:
             """
             + _shapes_for('[ ex:readsLast ( "Dr " ) ]')
         )
-        assert {p for _s, p, _o in _extract(shapes, include_targets=False)} == {EX.last}
+        assert _predicates(_extract(shapes)) == {EX.last}
 
 
 class TestFragmentIsMoreThanTheReads:
@@ -198,13 +203,13 @@ class TestFragmentIsMoreThanTheReads:
         ex:Virt a sh:PropertyShape ; sh:path ex:virtual ; sh:values [ shnex:pathValues ex:child ] ;
           sh:property [ sh:path ex:name ; sh:minCount 1 ] .
         """
-        result = _extract(shapes, include_targets=False)
+        result = _extract(shapes)
         assert _stored(result, EX.name) == {(EX.c1, EX.name, next(iter(_g(DATA).objects(EX.c1, EX.name))))}
         assert _stored(result, EX.child)
 
     def test_a_shape_without_computed_values_is_unchanged(self) -> None:
         shapes = "ex:S a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:first ; sh:minCount 1 ] ."
-        assert {p for _s, p, _o in _extract(shapes, include_targets=False)} == {EX.first}
+        assert _predicates(_extract(shapes)) == {EX.first}
 
 
 class TestConformanceInsideAnExpression:

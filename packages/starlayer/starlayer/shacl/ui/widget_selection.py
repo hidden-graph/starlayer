@@ -29,6 +29,9 @@ from __future__ import annotations
 
 from starlayer.help import documented, has_help
 
+import threading
+import weakref
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NamedTuple
 
@@ -268,10 +271,6 @@ class _Boundary:
     def out(term: Any) -> Any:
         return term
 
-    @staticmethod
-    def choice_out(choice: WidgetChoice) -> WidgetChoice:
-        return choice
-
 
 _CATALOGS: dict[str, Any] = {}
 _GROUPS: list = []  # (key, the graphs, their merge), the last few groups
@@ -391,6 +390,99 @@ class _ConformanceBatch:
                 self._nodes, shape, base_graph=self._base_graph, shapes_graph=self._shapes_graph, context=self._context
             )
         return node in self._conforming[shape]
+
+
+# ---- what depends on the shapes and the scoring graph alone ---------------------------------------------------------------
+#
+# Choosing widgets for one node repeats, for every node of a shape, the checks that do not read the node: whether a property shape meets a score's or a
+# matcher's ``shui:shapesGraphShape`` (a validation each), which widgets are candidates and in which order, which are not implemented. That part is kept
+# with the shapes graph's store (``StoreVersion.widgets``, as ``rules_step`` keeps the rules' results) and read again by every call and every
+# node, so a UI that asks for many nodes of a shape pays for it once. Only the conditions that read a node's data are checked for each node.
+
+_WIDGETS_KEPT = 8  # entries kept per shapes store: one for each scoring graph (and shapes graph view) it was asked with
+_FIELDS_KEPT = 512  # field answers kept in one entry, for every role and ``implemented`` set
+_widgets_lock = threading.RLock()
+_widgets_holders: weakref.WeakSet = weakref.WeakSet()  # the store versions that hold entries, for ``clear_widget_cache``
+
+
+@dataclass(frozen=True)
+class _FieldPlan:
+    """The answer for one field (the property shapes of one path) that does not depend on a node: the widget with no value, the candidates
+    (:class:`WidgetChoice`), and the widgets that matched and are not implemented."""
+
+    default_widget: Any
+    choice: WidgetChoice
+    unimplemented: tuple[tuple[Any, tuple], ...]  # (widget, data checks) of each candidate whose widget ``implemented`` lacks
+    pinned: tuple[Any, ...]  # the pin that ``implemented`` lacks
+
+
+class _ShapeSide:
+    """The kept part of widget selection for one shapes graph and one scoring graph (``_shape_side``). Valid while the write counts it was made at hold:
+    the entry is replaced when either graph is written to through the package; the scoring graph is the catalog ``_catalog`` composed, which is never
+    changed after it is made, and is held here so that its ``id`` is not reused."""
+
+    __slots__ = ("batches", "fields", "scoring", "stamps")
+
+    def __init__(self, stamps: Any, scoring: Any) -> None:
+        self.stamps = stamps
+        self.scoring = scoring
+        self.batches: dict[Any, _ConformanceBatch] = {}
+        self.fields: dict[Any, _FieldPlan] = {}
+
+    def batch(self, shapes: Any, node_shape: Any) -> _ConformanceBatch:
+        """The conformance answers for the property shapes of ``node_shape``: one plan over the scoring graph and each (condition shape, property shape) answer once."""
+        batch = self.batches.get(node_shape)
+        if batch is None:
+            batch = self.batches[node_shape] = _ConformanceBatch(list(shapes.objects(node_shape, SH.property)), base_graph=shapes, shapes_graph=self.scoring)
+        return batch
+
+    def field(self, props: tuple, shapes: Any, role: str, available: frozenset | None, batch: _ConformanceBatch) -> _FieldPlan:
+        key = (role, available, props)
+        plan = self.fields.get(key)
+        if plan is None:
+            plan = _build_field_plan(props, shapes, self.scoring, role, available, batch)
+            if len(self.fields) >= _FIELDS_KEPT:
+                self.fields.clear()
+            self.fields[key] = plan
+        return plan
+
+
+def _shape_side(shapes: Any, scoring: Any) -> _ShapeSide:
+    """The kept :class:`_ShapeSide` of ``shapes`` and ``scoring``. The key is the shapes graph (the graph or dataset view and its name) and the identity of the scoring
+    catalog; the entry lives with the shapes graph's store and is dropped when the write count of that store or of the scoring graph differs
+    (a write on a raw store reference is not seen: the rule of ``graph/execution/union.py``). A graph with no store is not kept."""
+    store = getattr(shapes, "store", None)
+    if store is None:
+        return _ShapeSide(None, scoring)
+    from starlayer.graph.execution import union
+
+    version = union.version_of(store)
+    scoring_version = getattr(scoring, "_version", None)
+    stamps = (version.stamp(), None if scoring_version is None else scoring_version.stamp())
+    key = (getattr(shapes, "default_union", None), getattr(shapes, "identifier", None), id(scoring))
+    with _widgets_lock:
+        entries = version.widgets
+        hit = entries.get(key) if entries is not None else None
+        if hit is not None and hit.scoring is scoring and hit.stamps == stamps:
+            entries.move_to_end(key)
+            return hit
+        side = _ShapeSide(stamps, scoring)
+        if entries is None:
+            version.widgets = entries = OrderedDict()
+            _widgets_holders.add(version)
+        entries[key] = side
+        entries.move_to_end(key)
+        while len(entries) > _WIDGETS_KEPT:
+            entries.popitem(last=False)
+    return side
+
+
+def clear_widget_cache() -> None:
+    """Drop everything ``_shape_side`` keeps (made again by the next call)."""
+    with _widgets_lock:
+        for version in list(_widgets_holders):
+            version.widgets = None
+        _widgets_holders.clear()
 
 
 def _find_matcher(widget: Any, scoring_graph: Any) -> Any | None:
@@ -635,7 +727,7 @@ class WidgetCandidate:
 
 @dataclass(frozen=True)
 class WidgetChoice:
-    """The answer for one field (one ``sh:path``, the ``property_shapes`` that share it), computed once and good for every value of that field.
+    """The answer for one field (one ``sh:path``, the ``property_shapes`` that share it), computed once (``_FieldPlan``) and good for every node and value of that field.
 
     ``candidates`` are in rank order and end at the first one that needs no data (nothing below it can win), so the
     list is short. The shape conditions (``shui:shapesGraphShape``) are already settled, which is the expensive part;
@@ -646,10 +738,7 @@ class WidgetChoice:
 
     property_shapes: tuple
     candidates: tuple[WidgetCandidate, ...]
-    path: str = ""
-    _shapes_graph: Any = field(default=None, repr=False, compare=False)
     _scoring_graph: Any = field(default=None, repr=False, compare=False)
-    _role: str = field(default="", repr=False, compare=False)
 
     @property
     def needs_data(self) -> bool:
@@ -669,18 +758,6 @@ class WidgetChoice:
         """The widget for one value node: see :func:`check_data_matchers`."""
         return check_data_matchers(self, value_node=value_node, data_graph=data_graph)
 
-    def resolve_all(self, focus_node: Any, data_graph: Any) -> WidgetField:
-        """The widgets for the values ``focus_node`` has at the end of this property shape's path in ``data_graph``, as
-        :func:`select_widgets` gives them for one property: ``default_widget`` is the widget that does not depend on a value
-        (``widget_without_data``), and when this choice needs data each value node is checked: ``value_dependence`` and ``value_widgets`` say whether one got another widget. ``multi`` says whether the node has more than one value."""
-        nodes = _values_of(self.property_shapes, _term_in(focus_node), data_graph, self._shapes_graph)
-        out = WidgetField(property_shapes=self.property_shapes, path=self.path, multi=len(nodes) > 1, default_widget=self.widget_without_data)
-        if self.needs_data:
-            _set_value_widgets(out, {value: self.resolve(value, data_graph) for value in nodes})
-        else:
-            out.value_dependence = "none"
-        return out
-
 
 def _set_value_widgets(field: WidgetField, found: dict) -> None:
     """Record the widgets of the checked values of ``field``: ``"differs"`` with all of them when one is not ``field.default_widget``, else ``"same"``."""
@@ -691,9 +768,8 @@ def _set_value_widgets(field: WidgetField, found: dict) -> None:
 
 
 def check_data_matchers(choice: WidgetChoice, *, value_node: Any, data_graph: Any) -> ox.NamedNode | None:
-    """Finish a per-shape choice for one value node: the first candidate whose data conditions hold for ``value_node`` in
-    ``data_graph``. Gives the same widget as ``select_widgets(value_node=...)``, but validates only the few
-    conditions that read data (GitHub issue #14)."""
+    """Finish a choice for one value node: the first candidate whose data conditions hold for ``value_node`` in
+    ``data_graph``. Only the conditions that read data are validated (GitHub issue #14)."""
     value_node = _term_in(value_node)
     for candidate in choice.candidates:
         if all(
@@ -730,7 +806,7 @@ def _candidate(widget: Any, score: float | None, score_node: Any, matcher: Any, 
 
 def _choice_for_path(
     property_shapes: tuple, *, shapes_graph: Any, scoring_graph: Any, role: str, batch: _ConformanceBatch | None,
-    implemented: frozenset | None = None, data: Any | None = None,
+    implemented: frozenset | None = None,
 ) -> WidgetChoice:
     """The :class:`WidgetChoice` of the field the ``property_shapes`` (one path) make up: the first pin, then the scores of every shape pooled."""
 
@@ -773,10 +849,7 @@ def _choice_for_path(
     return WidgetChoice(
         property_shapes=property_shapes,
         candidates=tuple(candidates),
-        path=_prefixed(shapes_graph, property_shapes[0], data),
-        _shapes_graph=shapes_graph,
         _scoring_graph=scoring_graph,
-        _role=role,
     )
 
 
@@ -805,7 +878,7 @@ def _value_nodes(property_shape: Any, focus_node: Any, data_graph: Any, shapes_g
 @has_help
 @showable
 class WidgetSelection(dict):
-    """What :func:`select_widgets` returns: ``{path text: WidgetField}`` (with ``per="shape"``, ``{path text: WidgetChoice}``) in form order (``sh:order``,
+    """What :func:`select_widgets` returns: ``{path text: WidgetField}`` in form order (``sh:order``,
     none last, then the first ``sh:name``, then the path), one entry for each ``sh:path`` of the node shape, and what the application is told.
     The key is the canonical text of the path, the Turtle of the shapes graph with full IRIs: ``<http://example.org/name>``,
     ``( <http://example.org/address> <http://example.org/city> )`` or ``[ sh:inversePath <http://example.org/knows> ]``, so paths that are equal give one key, however their blank nodes
@@ -843,8 +916,7 @@ class WidgetSelection(dict):
 
     def to_table(self, iris: str = "short") -> str:
         """The widgets as aligned text for reading: one line for each field and value, ``(any value)`` for the widget that does not depend on a value
-        and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes them whole.
-        A ``per="shape"`` result is not rows of this kind (``ValueError``)."""
+        and a line for each value that has a widget of its own. IRIs are written with the prefixes of the shapes graph; ``iris="full"`` writes them whole."""
         from starlayer.graph.show import table_text
 
         return table_text(*self._table_rows(iris, "a table"))
@@ -861,8 +933,6 @@ class WidgetSelection(dict):
 
         rows: list[list[str]] = []
         for entry in self.values():
-            if not isinstance(entry, WidgetField):
-                raise ValueError("to_table() needs the result of select_widgets() for each field, not per='shape'")
             if entry.value_dependence != "differs":
                 rows.append([entry.path, "(any value)", name(entry.default_widget)])
             rows += [[entry.path, shown(value), name(widget)] for value, widget in entry.value_widgets.items()]
@@ -902,7 +972,7 @@ class WidgetSelection(dict):
         name = _Namer(self._text)
         entries = []
         for key, row in self.items():
-            body = _field_text(row, name, "        ") if isinstance(row, WidgetField) else repr(row)
+            body = _field_text(row, name, "        ")
             entries.append(f"        {key}: {body}")
 
         def many(widgets: tuple) -> str:
@@ -914,37 +984,59 @@ class WidgetSelection(dict):
         )
 
 
-def _unimplemented_widgets(
-    property_shapes: tuple, *, shapes_graph: Any, scoring_graph: Any, role: str, batch: _ConformanceBatch | None,
-    implemented: frozenset | None, value_nodes: Any = (), data_graph: Any = None,
-) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
-    """``(scored, pinned)``: the widgets that match a score of one of the ``property_shapes`` and the pin of the path, which ``implemented`` lacks.
-    ``value_nodes`` (when there are any) decide a score's data condition: it holds for some value."""
+def _unimplemented_candidates(
+    property_shapes: tuple, *, shapes_graph: Any, scoring_graph: Any, role: str, batch: _ConformanceBatch | None, implemented: frozenset | None,
+) -> tuple[tuple[tuple[Any, tuple], ...], tuple[Any, ...]]:
+    """``(scored, pinned)``: ``(widget, data checks)`` of each candidate of one of the ``property_shapes`` whose widget ``implemented`` lacks, and the pin of the
+    path when it lacks that too. Nothing here reads a node; ``_unimplemented_widgets`` applies the data checks."""
     if implemented is None:
         return (), ()
     pins = [widget for shape in property_shapes for widget in _pinned(shape, shapes_graph, role)]
     pinned = tuple(widget for widget in pins[:1] if widget not in implemented)
-    scored: set[Any] = set()
+    found: dict[tuple, None] = {}
     ranked = _ranked_scores(shapes_graph, scoring_graph, role)
     for shape in property_shapes:
         for score, widget, score_node in ranked:
-            if widget in implemented or widget in scored:
+            if widget in implemented:
                 continue
             candidate = _candidate(
                 widget, score, score_node, None, property_shape=shape, shapes_graph=shapes_graph, scoring_graph=scoring_graph, batch=batch
             )
-            if candidate is None:
-                continue
-            if candidate.data_checks and value_nodes and not any(
-                all(
-                    _data_condition_holds(_term_in(node), value_node=value, data_graph=data_graph, scoring_graph=scoring_graph)
-                    for node, _decidable in candidate.data_checks
-                )
-                for value in value_nodes
-            ):
-                continue
-            scored.add(widget)
-    return tuple(sorted(scored, key=lambda w: w.value)), pinned
+            if candidate is not None:
+                found[(widget, candidate.data_checks)] = None
+    return tuple(found), pinned
+
+
+def _unimplemented_widgets(plan: _FieldPlan, *, scoring_graph: Any, value_nodes: Any = (), data_graph: Any = None) -> tuple[Any, ...]:
+    """The widgets that match a score of one of the field's property shapes and that ``implemented`` lacks, in IRI order. ``value_nodes`` (when there are any) decide a score's
+    data condition: it holds for some value."""
+    scored: set[Any] = set()
+    for widget, checks in plan.unimplemented:
+        if widget in scored:
+            continue
+        if checks and value_nodes and not any(
+            all(
+                _data_condition_holds(_term_in(node), value_node=value, data_graph=data_graph, scoring_graph=scoring_graph)
+                for node, _decidable in checks
+            )
+            for value in value_nodes
+        ):
+            continue
+        scored.add(widget)
+    return tuple(sorted(scored, key=lambda w: w.value))
+
+
+def _build_field_plan(
+    props: tuple, shapes: Any, scoring: Any, role: str, available: frozenset | None, batch: _ConformanceBatch
+) -> _FieldPlan:
+    """The part of the answer for the field ``props`` that no node changes (the expensive part, kept by :class:`_ShapeSide`)."""
+    scored, pinned = _unimplemented_candidates(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available)
+    return _FieldPlan(
+        default_widget=_select(props, None, None, shapes, scoring, role, batch, available),
+        choice=_choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available),
+        unimplemented=scored,
+        pinned=pinned,
+    )
 
 
 def _has_path(shapes: Any, shape: Any, path: Any, data: Any | None = None) -> bool:
@@ -989,7 +1081,6 @@ def select_widgets(
     shapes_graph: Any,
     scoring_graph: Any | None = None,
     role: Role,
-    per: Literal["node", "shape"] = "node",
     implemented: Any = EVERY_WIDGET,
     entailment: Any = None,
     rules: bool | None = None,
@@ -1056,11 +1147,10 @@ def select_widgets(
     widget that it does not implement": a widget outside it is never chosen, and the walk goes on to the next-ranked one. Not giving it means
     every widget is implemented; ``None`` or an empty collection means none is.
 
-    **``per="shape"``** (GitHub issue #14) answers once per property shape instead of once per node, for a UI that shows many nodes of the same
-    shape. The values of the result are :class:`WidgetChoice`; the expensive checks (a condition's ``shui:shapesGraphShape``) are done once,
-    and ``choice.resolve_all(focus_node, data_graph)`` gives the :class:`WidgetField` of one node (``choice.resolve(value_node, data_graph)``
-    the widget of one value). ``choice.needs_data`` False means one answer (``choice.widget_without_data``) serves every value. ``focus_node``,
-    ``value_node`` and ``data_graph`` are not accepted with ``per="shape"``.
+    **Speed.** What does not depend on the node (the ``shui:shapesGraphShape`` conditions, the order of the candidates, the widgets that are not implemented) is kept with
+    the shapes graph's store for the scoring graph, the role and ``implemented`` it was made for, and used again by the next call, so a UI that asks for
+    many nodes of one shape pays for it once; a write to the shapes graph or the scoring graph made through the package drops it (``StarShacl.clear_cache()`` does too).
+    Only the conditions that read the node's data are checked for each node.
 
     **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are followed when ``follow_imports`` is true (the default), with
     the one ``imports_loader`` for both (a processor's, so its whole configuration is read with one loader; the graphs' own loaders are not read; the imported triples count as part of each graph), and not read,
@@ -1068,8 +1158,6 @@ def select_widgets(
     loader), and those of the ``entailment`` object's ontology graph its own (``StarEntailment.follow_imports`` / ``imports_loader``); an import
     that is not resolved raises ``ExecutionError`` kind ``"import"``.
     """
-    if per not in ("node", "shape"):
-        raise ValueError("per must be 'node' or 'shape'")
     if role not in ("editor", "viewer"):
         raise ValueError(f"role must be 'editor' or 'viewer', got {role!r}")
     if node_shape is None:
@@ -1080,8 +1168,6 @@ def select_widgets(
         raise ValueError("give a focus_node (the values are found in the data) or a value_node (one value), not both")
     if (focus_node is not None or value_node is not None) and data_graph is None:
         raise ValueError("focus_node and value_node need a data_graph to find or check values against their shui:dataGraphShape")
-    if per == "shape" and (focus_node is not None or value_node is not None or data_graph is not None):
-        raise ValueError("per='shape' answers for the shape; pass the node to choice.resolve_all(focus_node, data_graph)")
     b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
     from starlayer.graph.entailment import star_entailment
     from starlayer.graph.followed import followed
@@ -1102,7 +1188,8 @@ def select_widgets(
         data_graph = data_graph if ruled is None else ruled.view
     data_view = _as_ox_graph(data_graph) if data_graph is not None else None  # (its prefixes name the paths the shapes graph has none for)
     properties = _fields_scope(shapes, b.shape, property_shape, path, data_view)
-    batch = _ConformanceBatch(properties, base_graph=shapes, shapes_graph=scoring)
+    side = _shape_side(shapes, scoring)
+    batch = side.batch(shapes, b.shape)
     available = _implemented_in(implemented)
     value = _term_in(value_node)
     default = default_order(shapes)
@@ -1119,37 +1206,26 @@ def select_widgets(
 
     for _sort, key, props, path in fields:
         nodes: list[Any] = []
-        if per == "shape":
-            result[b.out(key)] = b.choice_out(
-                _choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available, data=data_view)
-            )
-        else:
-            widgets = WidgetField(
-                property_shapes=tuple(b.out(p) for p in props), path=_prefixed(shapes, props[0], data_view),
-                default_widget=b.out(_select(props, None, None, shapes, scoring, role, batch, available)),
-            )
-            choice = _choice_for_path(props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available)
-            if not choice.needs_data:
-                widgets.value_dependence = "none"  # no data condition applies: the default is final for every value
-            if b.focus_node is not None:
-                nodes = _values_of(props, b.focus_node, data_graph, shapes)
-                widgets.multi = len(nodes) > 1
-                if choice.needs_data:
-                    _set_value_widgets(
-                        widgets, {b.out(found): b.out(_select(props, found, data_graph, shapes, scoring, role, batch, available)) for found in nodes}
-                    )
-            elif value is not None:
-                nodes = [value]
-                if choice.needs_data:
-                    _set_value_widgets(widgets, {b.out(value): b.out(_select(props, value, data_graph, shapes, scoring, role, batch, available))})
-            widgets._text = text
-            result[b.out(key)] = widgets
-        scored, pinned = _unimplemented_widgets(
-            props, shapes_graph=shapes, scoring_graph=scoring, role=role, batch=batch, implemented=available,
-            value_nodes=nodes, data_graph=data_graph,
+        plan = side.field(props, shapes, role, available, batch)
+        widgets = WidgetField(
+            property_shapes=tuple(b.out(p) for p in props), path=_prefixed(shapes, props[0], data_view), default_widget=b.out(plan.default_widget),
         )
-        scored_all.update(scored)
-        pinned_all.update(pinned)
+        choice = plan.choice
+        if not choice.needs_data:
+            widgets.value_dependence = "none"  # no data condition applies: the default is final for every value
+        if b.focus_node is not None:
+            nodes = _values_of(props, b.focus_node, data_graph, shapes)
+            widgets.multi = len(nodes) > 1
+            if choice.needs_data:
+                _set_value_widgets(widgets, {b.out(found): b.out(choice.resolve(found, data_graph)) for found in nodes})
+        elif value is not None:
+            nodes = [value]
+            if choice.needs_data:
+                _set_value_widgets(widgets, {b.out(value): b.out(choice.resolve(value, data_graph))})
+        widgets._text = text
+        result[b.out(key)] = widgets
+        scored_all.update(_unimplemented_widgets(plan, scoring_graph=scoring, value_nodes=nodes, data_graph=data_graph))
+        pinned_all.update(plan.pinned)
     result.unimplemented = tuple(sorted(scored_all, key=lambda w: w.value))
     result.unimplemented_pinned = tuple(sorted(pinned_all, key=lambda w: w.value))
     return result
@@ -1286,13 +1362,15 @@ def explain_widgets(
     available = _implemented_in(implemented)
     only = None if widget is None else (ox.NamedNode(widget) if isinstance(widget, str) else _term_in(widget))
 
+    batch = _shape_side(shapes, scoring).batch(shapes, b.shape)  # the shape conditions are answered once, as for select_widgets
+
     def common(shape: Any) -> dict:
-        return {"property_shape": shape, "value_node": b.focus_node, "data_graph": data_graph, "shapes_graph": shapes, "scoring_graph": scoring}
+        return {"property_shape": shape, "value_node": b.focus_node, "data_graph": data_graph, "shapes_graph": shapes, "scoring_graph": scoring, "batch": batch}
 
     def condition(rule_type: Any, node: Any, holds: bool, shape: Any) -> WidgetCondition:
         shape_condition = next(iter(_condition_shapes(scoring, node, SHUI.shapesGraphShape)), None)  # several: the first in a fixed order is shown, ``shape_holds`` is for all
         data_condition = next(iter(_condition_shapes(scoring, node, SHUI.dataGraphShape)), None)
-        shape_holds = _shape_condition_holds(node, property_shape=shape, shapes_graph=shapes, scoring_graph=scoring) if shape_condition is not None else None
+        shape_holds = _shape_condition_holds(node, property_shape=shape, shapes_graph=shapes, scoring_graph=scoring, batch=batch) if shape_condition is not None else None
         data_holds = None
         if data_condition is not None and b.focus_node is not None:
             data_holds = _data_condition_holds(node, value_node=b.focus_node, data_graph=data_graph, scoring_graph=scoring)

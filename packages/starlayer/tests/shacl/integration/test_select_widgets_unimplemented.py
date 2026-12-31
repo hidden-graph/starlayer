@@ -133,20 +133,24 @@ def test_a_data_condition_counts_only_when_some_value_meets_it():
     assert SUB_CLASS in select_widgets(property_shape=EX.Note, **common).unimplemented
 
 
-def test_per_shape_lists_the_widgets_that_may_match_and_decides_each_node():
+def test_the_kept_part_lists_the_widgets_that_may_match_and_each_node_is_decided():
     data = _g(DATA)
-    result = select_widgets(node_shape=EX.S, role="editor", per="shape", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
-                            implemented=[TEXT_FIELD])
-    assert SUB_CLASS in result.unimplemented
-    choice = result[EX.Note]
-    assert choice.resolve(EX.b, data) == TEXT_FIELD
-    assert choice.resolve(EX.a, data) == TEXT_FIELD  # the long note would get the sub class editor, which is not implemented
+    common = dict(node_shape=EX.S, role="editor", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT), implemented=[TEXT_FIELD])
+    assert SUB_CLASS in select_widgets(**common).unimplemented
+    for _ in range(2):  # (the second round reads what the first one kept)
+        for node in (EX.b, EX.a):
+            result = select_widgets(focus_node=node, data_graph=data, **common)
+            assert result[EX.Note].widget_for(next(iter(data.objects(node, EX.note)))).widget == TEXT_FIELD  # the long note would get the sub class editor, which is not implemented
+    on_value = {**common, "scoring_graph": _g(SCORES_ON_VALUE)}  # (a condition that reads the value itself)
+    for _ in range(2):
+        assert SUB_CLASS in select_widgets(focus_node=EX.a, data_graph=data, **on_value).unimplemented
+        assert SUB_CLASS not in select_widgets(focus_node=EX.b, data_graph=data, **on_value).unimplemented
 
 
-def test_per_shape_resolve_gives_none_when_nothing_implemented_matches():
-    choice = select_widgets(node_shape=EX.S, role="editor", per="shape", shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
-                            implemented=[])[EX.Note]
-    assert choice.resolve(EX.a, _g(DATA)) is None
+def test_a_value_gets_no_widget_when_nothing_implemented_matches():
+    field = select_widgets(node_shape=EX.S, role="editor", property_shape=EX.Note, shapes_graph=_g(SHAPES), scoring_graph=_g(SCORES_DATA_DEPENDENT),
+                           implemented=[], focus_node=EX.a, data_graph=_g(DATA))[EX.Note]
+    assert field.default_widget is None and all(widget is None for widget in field.value_widgets.values())
 
 
 def test_a_processor_binds_implemented_and_a_call_overrides_it() -> None:

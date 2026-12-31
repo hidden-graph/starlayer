@@ -84,14 +84,20 @@ def test_nothing_implemented_lists_the_pinned_widget_apart_from_the_scored_ones(
     assert scored_by(_graph(SCORES), result.unimplemented) == (SHUI.TextFieldEditor, SHUI.TextFieldWithLangEditor)  # (the W3C widgets it also scores are unimplemented too)
 
 
-def test_per_shape_agrees_with_per_node_for_a_pinned_widget_with_a_data_condition(shapes, data):
+def test_a_pinned_widget_with_a_data_condition_is_decided_for_each_node(shapes, data):
     scoring = _graph(SCORES + LONG + "[] a shui:WidgetAcceptMatcher ; shui:widget shui:TextAreaEditor ; shui:dataGraphShape ex:Long .")
-    choice = select_widgets(node_shape=EX.S, shapes_graph=shapes, scoring_graph=scoring, role="editor", per="shape")[EX.Note]
+    from starlayer.shacl.ui import widget_selection as uws
+
+    side = uws._shape_side(shapes, uws._catalog(scoring))
+    choice = side.field((EX.Note,), shapes, "editor", None, side.batch(shapes, EX.S)).choice
     assert choice.needs_data and choice.candidates[0].widget == SHUI.TextAreaEditor and choice.candidates[0].score is None
-    for node in (EX.long, EX.short):
-        expected = select_widget(property_shape=EX.Note, value_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")
-        assert choice.resolve(node, data) == expected
     assert choice.widget_without_data == SHUI.TextAreaEditor
+    for node in (EX.long, EX.short):
+        for _ in range(2):  # (the second call reads what the first one kept)
+            field = select_widgets(node_shape=EX.S, focus_node=node, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")[EX.Note]
+            assert field.default_widget == SHUI.TextAreaEditor
+            values = {v: choice.resolve(v, data) for v in data.objects(node, EX.note)}
+            assert all(field.widget_for(v).widget == w for v, w in values.items())
 
 
 def test_the_trace_agrees_with_the_choice(shapes):

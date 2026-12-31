@@ -137,11 +137,11 @@ def test_a_repeated_validation_gives_the_same_report_and_follows_a_change():
     assert validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms
 
 
-def test_inplace_adds_the_inferred_triples_and_the_next_call_sees_them():
+def test_validate_does_not_add_the_entailed_triples_and_the_next_call_still_sees_them():
     shapes = g("ex:S a sh:NodeShape ; sh:targetClass ex:Person .")
     d = data()
-    validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS, inplace=True)
-    assert ox.NamedNode(EX + "Person") in types_of(d, "a")
+    validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS)
+    assert ox.NamedNode(EX + "Person") not in types_of(d, "a")
     assert validate(data_graph=d, shacl_graph=shapes, entailment=ENTAILMENT.RDFS).conforms
 
 

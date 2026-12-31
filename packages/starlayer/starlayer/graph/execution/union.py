@@ -32,7 +32,7 @@ class StoreVersion:
     """The writes made through the wrapper to one store (a ``pyoxigraph.Store`` takes no attribute and no weak reference, so the count
     is kept here, one object for every wrapper of the store). It holds the store, so the store's ``id`` is not reused while it lives."""
 
-    __slots__ = ("__weakref__", "entailments", "followed", "imports", "n", "rewritten", "rules", "store")
+    __slots__ = ("__weakref__", "entailments", "followed", "imports", "n", "rewritten", "rules", "store", "widgets")
 
     def __init__(self, store: ox.Store) -> None:
         self.store = store
@@ -47,6 +47,8 @@ class StoreVersion:
         self.followed: Any = None
         #: the results of the SHACL rules over views of this store (``shacl/engine/entailment.py``, ``rules_step``); made on first use
         self.rules: Any = None
+        #: what widget selection keeps for this store as the shapes graph (``shacl/ui/widget_selection.py``, ``_shape_side``); made on first use
+        self.widgets: Any = None
 
     def stamp(self) -> tuple[int, int]:
         """A value that differs after any write to this store, and after a write that did not say which store it was."""

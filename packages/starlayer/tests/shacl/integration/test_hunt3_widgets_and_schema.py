@@ -57,7 +57,6 @@ def test_catalog_rule_violated_by_other_node_does_not_veto_single_path():
     kw = {"shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
     assert select_widget(property_shape=EX.p1, **kw) == SHUI.NumberFieldEditor
     assert without_value(select_widgets(node_shape=EX.S, **kw))[EX.p1] == SHUI.NumberFieldEditor
-    assert select_widgets(node_shape=EX.S, per="shape", **kw)[EX.p1].widget_without_data == SHUI.NumberFieldEditor
 
 
 def test_data_condition_ignores_unrelated_shapes_and_nonconforming_data():
@@ -75,8 +74,9 @@ def test_data_condition_ignores_unrelated_shapes_and_nonconforming_data():
     kw = {"property_shape": EX.pa, "shapes_graph": shapes, "scoring_graph": scoring, "role": "editor"}
     assert select_widget(value_node=EX.bob, data_graph=data, **kw) == SHUI.IRIEditor
     shapes.add((EX.PersonShape, SH.property, EX.pa))
-    choice = select_widgets(node_shape=EX.PersonShape, per="shape", shapes_graph=shapes, scoring_graph=scoring, role="editor")
-    assert choice[EX.pa].resolve(EX.bob, data) == SHUI.IRIEditor
+    for _ in range(2):  # (the second call reads what the first one kept)
+        field = select_widgets(node_shape=EX.PersonShape, property_shape=EX.pa, value_node=EX.bob, data_graph=data, shapes_graph=shapes, scoring_graph=scoring, role="editor")[EX.pa]
+        assert field.widget_for(EX.bob).widget == SHUI.IRIEditor
     other = graph("ex:rob a ex:Robot .")
     assert select_widget(value_node=EX.rob, data_graph=other, **kw) == SHUI.TextFieldEditor
 

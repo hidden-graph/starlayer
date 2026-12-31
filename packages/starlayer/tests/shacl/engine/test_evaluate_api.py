@@ -294,7 +294,7 @@ def test_diagnostics() -> None:
     d = out.diagnostics
     assert d.report_triples == len(out.report_graph) > 0
     assert d.encode_graph_calls == d.decode_graph_calls == d.encoded_triple_terms == d.decoded_triple_terms == 0
-    assert d.recursion_revisits == 0 and d.inplace_data_triples == 0
+    assert d.recursion_revisits == 0
     old = old_validate(data_graph=g("ex:a a ex:T ."), shacl_graph=g(SHAPES), meta_shacl=False, follow_imports=False).diagnostics
     assert type(d) is type(old)
 

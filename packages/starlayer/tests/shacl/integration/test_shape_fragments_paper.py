@@ -160,7 +160,8 @@ def test_the_fragment_holds_the_target_triples() -> None:
     shapes = ":S sh:targetClass :paper ; sh:property [ sh:path :auth ; sh:minCount 1 ] ."
     data = ":p1 a :paper ; :auth :Anne ."
     assert (E.p1, RDF.type, E.paper) in _fragment(shapes, data)
-    assert (E.p1, RDF.type, E.paper) not in _fragment(shapes, data, include_targets=False)
+    with pytest.raises(TypeError):
+        _fragment(shapes, data, include_targets=False)  # always included: the option is gone
 
 
 def test_a_class_target_includes_the_subclass_chain_that_makes_the_node_a_member() -> None:
@@ -188,7 +189,7 @@ def test_an_objects_of_target_includes_the_triples_pointing_at_the_node() -> Non
 def test_a_node_target_has_no_target_triple() -> None:
     shapes = ":S sh:targetNode :a ; sh:property [ sh:path :name ; sh:minCount 1 ] ."
     data = ':a a :T ; :name "A" .'
-    assert _fragment(shapes, data) == _fragment(shapes, data, include_targets=False) == {(E.a, E.name, _lit("A"))}
+    assert _fragment(shapes, data) == {(E.a, E.name, _lit("A"))}
 
 
 def _lit(value: str):

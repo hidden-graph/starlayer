@@ -8,6 +8,7 @@ include every satisfying candidate rather than picking an arbitrary one,
 and only real stored triples are ever included).
 """
 
+import pytest
 from starlayer.graph import StarGraph
 from starlayer.shacl import StarShacl, extract_subgraph
 from starlayer.shacl.engine.terms import RDF, text
@@ -78,20 +79,15 @@ class TestBasicExtractionAndAcceptanceTest:
         assert "100" in serialized  # amount
         assert "acct1" in serialized  # account
 
-    def test_extracted_subgraph_passes_the_closed_shape_acceptance_test(self) -> None:
-        """Traversal alone (``include_targets=False``): nothing the shape does not mention, so the strict closed shape
-        accepts it as it stands."""
-        result = self._extract(include_targets=False)
-        assert _closes(result, self.CLOSED_SHAPE) is True
-
-    def test_with_the_target_triples_only_rdf_type_is_added(self) -> None:
-        """By default the fragment also holds the triple that makes the node a target (``a ex:JournalEntry``), so the
-        closed shape must let ``rdf:type`` through, and nothing else."""
+    def test_the_target_triples_are_always_in_the_fragment_and_only_rdf_type_is_added(self) -> None:
+        """The fragment holds the triple that makes the node a target (``a ex:JournalEntry``), so the strict closed shape
+        must let ``rdf:type`` through, and nothing else."""
         result = self._extract()
+        assert any(p == RDF_TYPE for _, p, _ in result)
         assert _closes(result, self.CLOSED_SHAPE) is False
         assert _closes(result, self.CLOSED_SHAPE_ALLOWING_TYPE) is True
-        extra = set(self._extract()) - set(self._extract(include_targets=False))
-        assert {p for _, p, _ in extra} == {RDF_TYPE}
+        with pytest.raises(TypeError):
+            self._extract(include_targets=False)
 
     def test_non_conforming_focus_node_gives_no_subgraph(self) -> None:
         from tests.support.terms import Namespace

@@ -72,13 +72,6 @@ def test_apply_rules_does_not_apply_the_constructor_defaults() -> None:
     assert len(p.copy(allow_warnings=True).apply_shacl_rules(g(DATA))) == 0  # an option that only describes a validation is held, and not used here
 
 
-@pytest.mark.parametrize("mode", ["validation", "rules", "debug"])
-def test_mode_preset_does_not_reset_it(mode: str) -> None:
-    p = proc("sh:Warning", allow_warnings=True)
-    assert conforms(p, mode=mode)
-    assert not conforms(p, mode=mode, allow_warnings=False)
-
-
 def test_unknown_constructor_keyword_is_a_type_error() -> None:
     with pytest.raises(TypeError):
         StarShacl(g(shapes("sh:Warning")), allow_warning=True)  # type: ignore[call-arg]

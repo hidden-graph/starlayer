@@ -35,8 +35,7 @@ def _number_literal(value: float) -> ox.Literal:
     return ox.Literal(str(value), datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#decimal"))
 
 
-# The keywords ``validate()`` takes besides its named parameters: the option presets of
-# ``validation_modes`` and their per-call overrides. ``rules`` is the engine's own switch (``None``: run rules only when the shapes
+# The keywords ``validate()`` takes besides its named parameters. ``rules`` is the engine's own switch (``None``: run rules only when the shapes
 # declare ``sh:entailment``; ``True``: always; ``False``: never). ``advanced`` is deprecated (``advanced=False`` meant ``rules=False``,
 # ``advanced=True`` nothing); ``debug`` is accepted and ignored.
 VALIDATE_OPTIONS = frozenset(
@@ -44,12 +43,10 @@ VALIDATE_OPTIONS = frozenset(
         "advanced",
         "rules",
         "debug",
-        "inplace",
         "meta_shacl",
         "allow_warnings",
         "allow_infos",
         "abort_on_first",
-        "abort_on_error",
         "entailment",
         "subclass_of_in_shapes_graph",
         "imports_loader",
@@ -90,14 +87,12 @@ def conformance_disallows_for(allow_warnings: Any, allow_infos: Any) -> Any:
 
 
 def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
-    """Map the resolved option dict (mode preset plus overrides) to ``shacl.engine.validate`` keywords. ``rules`` passes through
-    (``None``: run rules only when the shapes graph declares ``sh:entailment``, the draft's default; ``True``: always, as the
-    ``"rules"`` preset does; ``False``: never). The deprecated ``advanced`` warns; ``advanced=False`` means ``rules=False`` unless
+    """Map the resolved option dict (the processor's options plus the call's overrides) to ``shacl.engine.validate`` keywords. ``rules`` passes through
+    (``None``: run rules only when the shapes graph declares ``sh:entailment``, the draft's default; ``True``: always; ``False``: never). The deprecated ``advanced`` warns; ``advanced=False`` means ``rules=False`` unless
     ``rules`` is also given, which then wins."""
     out: dict[str, Any] = {}
     out["conformance_disallows"] = conformance_disallows_for(options.get("allow_warnings"), options.get("allow_infos"))
-    out["inplace"] = bool(options.get("inplace"))
-    out["abort_on_first"] = bool(options.get("abort_on_first") or options.get("abort_on_error"))
+    out["abort_on_first"] = bool(options.get("abort_on_first"))
     if options.get("subclass_of_in_shapes_graph"):
         out["subclass_of_in_shapes_graph"] = True
     out.update(shapes_imports_kwargs(options))
@@ -285,7 +280,6 @@ def validate(
     data_graph: Any,
     shacl_graph: Any,
     entailment: Any = None,
-    mode: Any = None,
     options: dict[str, Any],
     option_defaults: dict[str, Any] | None = None,
     meta_shapes_extra: Any = (),
@@ -294,29 +288,27 @@ def validate(
     shapes_graph_resource: Any = None,
     specification_graph: Any = None,
     provenance: bool = False,
-    build: str | None = None,
+    build: str | None = None,  # internal: write the report graph ("graph") or graph and text ("text") in the call; the public calls never pass it
     checked: CheckedShapes | None = None,
     engine_limits: dict[str, Any] | None = None,
 ) -> Any:
     """``validate()`` on the engine: a ``ValidationReport``. ``options`` is the caller's ``**kwargs`` (option overrides);
     ``entailment`` is the keyword of ``validate()``, or the processor's bound object.
-    ``option_defaults`` are a processor's constructor options: below the ``mode`` preset, which is below ``options``.
+    ``option_defaults`` are a processor's constructor options: below ``options``.
     ``checked`` is a processor's ``CheckedShapes``: its compiled plan and meta-SHACL result are reused for its shapes graph.
     ``engine_limits`` are engine parameters the public functions do not take (``max_validation_depth``), for callers inside
     the package that validate their own shapes (:func:`validate_bounded`)."""
     from starlayer.graph.entailment import star_entailment
     from starlayer.shacl.engine import api
     from starlayer.shacl.results import ValidationReport
-    from starlayer.shacl.validation_modes import resolve_mode_options
 
     reject_unknown_options(options)
-    resolved = resolve_mode_options(mode, overrides=options, defaults=option_defaults)
+    resolved = {**(option_defaults or {}), **options}
     entailment = resolved.get("entailment", entailment) if "entailment" in options else entailment
     settings = star_entailment.resolve(entailment)
     engine_kwargs = translate_validate_options(resolved)
     engine_kwargs.update(engine_limits or {})
 
-    original = data_graph
     data, shapes, _ont = _normalise(data_graph, shacl_graph, None)
     cache = _PLAN_CACHE.get()
     if cache is not None and shacl_graph is not None:
@@ -356,17 +348,11 @@ def validate(
     )
     floor = engine_kwargs.get("conformance_disallows")
     outcome.after_report_graph(lambda graph: _annotate_conformance_disallows(graph, floor))  # (when the graph is written: now if it was asked for)
-    out_data = None
-    if engine_kwargs.get("inplace"):
-        out_data = original
-        if data is not original:  # a graph was converted (or a Store wrapped): write the inferred triples back
-            api._write_back(data, original)
     info = outcome.provenance
     report = ValidationReport(
         conforms=outcome.conforms,
         report_graph=lambda: outcome.report_graph,
         report_text=lambda: outcome.report_text,
-        data_graph=out_data,
         diagnostics=lambda: outcome.diagnostics,
         data_graph_iri=info["data_graph_iri"],
         shapes_graph_iri=info["shapes_graph_iri"],
@@ -430,7 +416,7 @@ def _rule_set_iris(rule_set: Any) -> list[Any] | None:
 
 
 # The keywords ``apply_shacl_rules()`` takes besides its named parameters: what rule execution still uses. ``advanced`` / ``debug`` /
-# ``inplace`` are not among them (nothing is validated or written back). ``rules`` is accepted and ignored: the call is what runs the
+# are not among them (nothing is validated or written back). ``rules`` is accepted and ignored: the call is what runs the
 # rules, so there is nothing for the setting to switch.
 RULES_OPTIONS = frozenset(
     {
@@ -449,7 +435,7 @@ RULES_OPTIONS = frozenset(
 # Keywords of ``validate()`` that ``apply_shacl_rules()`` refuses with a message that says so (the closed-set ``TypeError`` otherwise).
 _VALIDATE_ONLY = (
     VALIDATE_OPTIONS
-    | {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "specification_graph", "provenance", "build"}
+    | {"data_graph_iri", "shapes_graph_iri", "shapes_graph_resource", "specification_graph", "provenance"}
 ) - RULES_OPTIONS
 
 
@@ -598,7 +584,6 @@ def extract_subgraph(
     shape: Any,
     focus_node: Any,
     entailment: Any,
-    include_targets: bool,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
     rules: bool | None = None,
@@ -612,7 +597,6 @@ def extract_subgraph(
         shape=shape,
         focus_node=focus_node,
         entailment=entailment,
-        include_targets=include_targets,
         imports_loader=imports_loader,
         follow_imports=follow_imports,
         rules=rules,

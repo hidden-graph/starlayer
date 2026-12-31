@@ -144,7 +144,7 @@ def test_a_rule_set_with_another_loader_or_an_ontology_graph_needs_the_objects()
 
 def test_a_processor_round_trips_by_its_description_and_its_shapes_graph():
     s = shapes()
-    p = StarShacl(s, abort_on_first=True, entailment=RDFS, imports_loader=StarLoader(timeout=3), follow_imports=False, max_triples=None, languages=["en"], per="shape",
+    p = StarShacl(s, abort_on_first=True, entailment=RDFS, imports_loader=StarLoader(timeout=3), follow_imports=False, max_triples=None, languages=["en"],
                   data_graph_iri=ox.NamedNode("http://e/d"), read_only_graphs=[ox.NamedNode("http://e/g")], implemented=[ox.NamedNode("http://e/w")],
                   label_preference=[ox.NamedNode("http://www.w3.org/2000/01/rdf-schema#label")], rule_set=ox.NamedNode("http://e/rs"), max_candidates=7, suggestions=True)
     for again in (StarShacl.from_dict(p.to_dict(), source=s), StarShacl.from_json(p.to_json(), source=s)):

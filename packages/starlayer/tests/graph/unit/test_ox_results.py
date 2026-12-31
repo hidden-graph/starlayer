@@ -74,12 +74,13 @@ def test_validate_with_a_bare_store():
     assert_ox(validate(data_graph=store, shacl_graph=_ox(SHAPES)).report_graph)
 
 
-def test_validate_inplace_keeps_the_callers_graph():
+def test_validate_leaves_the_callers_graph_alone():
     from starlayer.shacl import validate
 
     data = _ox(DATA)
-    result = validate(data_graph=data, shacl_graph=_ox(SHAPES), inplace=True)
-    assert result.data_graph is data
+    before = set(data)
+    result = validate(data_graph=data, shacl_graph=_ox(SHAPES))
+    assert set(data) == before
     assert_ox(result.report_graph)
 
 

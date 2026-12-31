@@ -1,4 +1,4 @@
-"""The report graph is written when it is first read (or in the call, with ``build="graph"``), is the same either way, and never reads the
+"""The report graph is written when it is first read (or in the call, with the engine's ``build="graph"``), is the same either way, and never reads the
 shapes or the data graph after the call."""
 
 from __future__ import annotations
@@ -99,11 +99,11 @@ def test_the_public_report_is_lazy_and_the_conformance_floor_is_in_the_graph_whe
     assert len(done) == 1 and report.report_graph is written
     top = next(iter(written.subjects(None, SH.ValidationReport)))
     assert (top, SH.conformanceDisallows, SH.Violation) in written and (top, SH.conformanceDisallows, SH.Warning) in written
-    eager = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
-    assert isomorphic(written, eager.report_graph)
+    again = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
+    assert isomorphic(written, again.report_graph)
 
 
-def test_the_public_build_options(writes, monkeypatch) -> None:
+def test_the_public_report_writes_the_graph_and_the_text_when_first_read(writes, monkeypatch) -> None:
     texts: list = []
     from starlayer.shacl.engine import text as text_module
 
@@ -111,18 +111,19 @@ def test_the_public_build_options(writes, monkeypatch) -> None:
     monkeypatch.setattr(text_module, "report_text", lambda *a, **k: texts.append(1) or original(*a, **k))
     public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
     assert writes == [] and texts == []
-    public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
+    report = public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES))
+    _ = report.report_graph
     assert len(writes) == 1 and texts == []
-    public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="text")
-    assert len(writes) == 2 and len(texts) == 1
-    StarShacl(source=graph(SHAPES), build="graph").validate(graph(DATA))
-    assert len(writes) == 3
-    with pytest.raises(ValueError, match="build must be"):
-        public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="x")
+    _ = report.report_text
+    assert len(texts) == 1
 
 
-def test_apply_rules_does_not_take_build() -> None:
-    with pytest.raises(TypeError, match="validate"):
+def test_build_is_not_a_public_option() -> None:
+    with pytest.raises(TypeError, match="build"):
+        public_validate(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
+    with pytest.raises(TypeError):
+        StarShacl(source=graph(SHAPES), build="graph")
+    with pytest.raises(TypeError, match="build"):
         apply_shacl_rules(data_graph=graph(DATA), shacl_graph=graph(SHAPES), build="graph")
 
 

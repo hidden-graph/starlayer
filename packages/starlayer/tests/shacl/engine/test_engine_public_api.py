@@ -23,7 +23,6 @@ from starlayer.shacl._adapter import (
     translate_validate_options,
 )
 from starlayer.shacl.engine.terms import RDF, SH
-from starlayer.shacl.validation_modes import resolve_mode_options
 
 PFX = "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
 EX = "http://example.org/"
@@ -54,7 +53,6 @@ class TestResultTypes:
         assert result.conforms is False
         assert isinstance(result.report_graph, StarGraph)
         assert isinstance(result.report_text, str) and "Conforms: False" in result.report_text
-        assert result.data_graph is None
         assert result.diagnostics is not None and result.diagnostics.report_triples == len(result.report_graph)
         assert any(True for _ in result.report_graph.subjects(RDF.type, SH.ValidationReport))
 
@@ -114,22 +112,18 @@ class TestResultTypes:
 
 
 class TestTranslation:
-    def test_mode_presets(self):
-        validation = translate_validate_options(resolve_mode_options("validation"))
-        assert validation["rules"] is None and validation["inplace"] is False
-        assert "meta_shacl" not in validation
-        rules = translate_validate_options(resolve_mode_options("rules"))
-        assert rules["rules"] is True and rules["inplace"] is True
-        debug = translate_validate_options(resolve_mode_options("debug"))
-        assert debug["rules"] is None and debug["inplace"] is False
+    def test_no_options_means_the_defaults(self):
+        out = translate_validate_options({})
+        assert out["rules"] is None and "inplace" not in out
+        assert "meta_shacl" not in out
 
     def test_rules_option_passes_through(self):
         for value in (None, True, False):
-            assert translate_validate_options(resolve_mode_options("validation", overrides={"rules": value}))["rules"] is value
+            assert translate_validate_options({"rules": value})["rules"] is value
 
     def test_advanced_false_means_no_rules_and_warns(self):
         with pytest.warns(DeprecationWarning, match="rules=False"):
-            assert translate_validate_options(resolve_mode_options("validation", overrides={"advanced": False}))["rules"] is False
+            assert translate_validate_options({"advanced": False})["rules"] is False
 
     @pytest.mark.parametrize(
         ("allow_warnings", "allow_infos", "expected"),
@@ -137,16 +131,13 @@ class TestTranslation:
     )
     def test_allow_warnings_and_infos_map_to_conformance_disallows(self, allow_warnings, allow_infos, expected):
         assert conformance_disallows_for(allow_warnings, allow_infos) == expected
-        options = resolve_mode_options(None, overrides={"allow_warnings": allow_warnings, "allow_infos": allow_infos})
+        options = {"allow_warnings": allow_warnings, "allow_infos": allow_infos}
         assert translate_validate_options(options)["conformance_disallows"] == expected
 
     def test_direct_options_pass_through(self):
-        options = resolve_mode_options(
-            None, overrides={"abort_on_first": True, "inplace": True, "meta_shacl": True}
-        )
-        out = translate_validate_options(options)
+        out = translate_validate_options({"abort_on_first": True, "meta_shacl": True})
         assert out["abort_on_first"] is True and "max_validation_depth" not in out
-        assert out["inplace"] is True and out["meta_shacl"] is True
+        assert out["meta_shacl"] is True
 
     @pytest.mark.parametrize(
         "name", ["js", "sparql_mode", "do_owl_imports", "focus_nodes", "use_shapes", "serialize_report_graph", "iterate_rules", "decode_report"]
@@ -155,8 +146,10 @@ class TestTranslation:
         with pytest.raises(TypeError, match=name):
             validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), **{name: True})
 
-    def test_the_rules_preset_runs_rules(self):
-        assert translate_validate_options(resolve_mode_options("rules"))["rules"] is True
+    @pytest.mark.parametrize("name", ["mode", "inplace", "abort_on_error", "build"])
+    def test_a_removed_option_is_unknown(self, name):
+        with pytest.raises(TypeError, match=name):
+            validate(data_graph=g(GOOD), shacl_graph=g(SHAPES), **{name: True})
 
     def test_allow_warnings_changes_conformance_natively(self):
         shapes = g(
@@ -167,17 +160,12 @@ class TestTranslation:
         assert validate(data_graph=g(BAD), shacl_graph=shapes, allow_warnings=True).conforms is True
         assert validate(data_graph=g(BAD), shacl_graph=shapes, allow_infos=True).conforms is False
 
-    def test_inplace_adds_inferred_triples_to_the_callers_graph(self):
-        data = g(BAD)
-        result = validate(data_graph=data, shacl_graph=g(RULES), mode="rules")
-        assert result.data_graph is data
-        assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in data
-
-    def test_plain_validation_never_mutates_the_data_graph(self):
+    def test_validation_never_mutates_the_data_graph(self):
         data = g(BAD)
         before = set(data)
-        result = validate(data_graph=data, shacl_graph=g(RULES))
-        assert result.data_graph is None and set(data) == before
+        validate(data_graph=data, shacl_graph=g(RULES))
+        validate(data_graph=data, shacl_graph=g(RULES), rules=True)
+        assert set(data) == before
 
     def test_provenance_options(self):
         result = validate(

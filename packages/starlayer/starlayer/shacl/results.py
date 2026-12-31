@@ -38,7 +38,6 @@ class ExecutionDiagnostics:
     generated_support_triples: int = 0
     encoded_data_triples: int = 0
     report_triples: int = 0
-    inplace_data_triples: int = 0
     recursion_revisits: int = 0
     """How many (shape, node) pairs were already being evaluated further up and were assumed to conform: the number of times a
     recursive shape met a cycle in the data (a (shape, node) pair already being evaluated further up is assumed to conform). 0 for data with no cycle."""
@@ -59,21 +58,17 @@ class ValidationReport:
     ``sh:ValidationReport`` and nothing else. ``provenance`` is ``None`` unless the processor's ``provenance`` setting is on; then it is a ``ProvenanceReport`` (the activity-centric
     record, whose ``report`` is this report).
 
-    ``data_graph`` is only populated when the call used ``inplace=True``
-    (the ``"rules"`` mode's own default) - the caller's own data graph,
-    mutated with any in-place changes decoded back; ``None`` otherwise,
-    not an error. ``diagnostics`` is an ``ExecutionDiagnostics``.
+    ``validate()`` never changes the data graph. ``diagnostics`` is an ``ExecutionDiagnostics``.
 
     ``report_text`` is built on first read (it costs about as much as the validation itself on small data, and most callers only read
     ``conforms`` or the report graph); it may be passed to the constructor as a string or as a function that returns one. A lazily
     built text describes the graphs as they are when it is first read. ``report_graph`` and ``diagnostics`` may likewise be passed as a
-    function; ``validate()`` does, and writes the graph when it is first read (or in the call, with ``build="graph"``), so a caller
+    function; ``validate()`` does, and writes the graph when it is first read, so a caller
     that never reads it never pays for it. The report graph is the same either way and is written once.
     """
 
     conforms: bool
     _report_graph: Any = field(repr=False)
-    data_graph: Any | None = None
     _diagnostics: Any = field(default=None, repr=False)
     _report_text: Any = field(default=None, repr=False, compare=False)
     data_graph_iri: Any = None
@@ -85,7 +80,6 @@ class ValidationReport:
         conforms: bool,
         report_graph: Any,
         report_text: str | Callable[[], str],
-        data_graph: Any | None = None,
         diagnostics: ExecutionDiagnostics | Callable[[], ExecutionDiagnostics] | None = None,
         data_graph_iri: Any = None,
         shapes_graph_iri: Any = None,
@@ -101,7 +95,6 @@ class ValidationReport:
         for name, value in (
             ("conforms", conforms),
             ("_report_graph", report_graph),
-            ("data_graph", data_graph),
             ("_diagnostics", diagnostics),
             ("_report_text", report_text),
             ("data_graph_iri", data_graph_iri),
@@ -112,7 +105,7 @@ class ValidationReport:
 
     def __reduce__(self) -> Any:
         """Pickled by value: the report graph, text and diagnostics are read (written) now; the provenance record, when there is one, refers back to this report."""
-        state = {"conforms": self.conforms, "_report_graph": self.report_graph, "data_graph": self.data_graph, "_diagnostics": self.diagnostics,
+        state = {"conforms": self.conforms, "_report_graph": self.report_graph, "_diagnostics": self.diagnostics,
                  "_report_text": self.report_text, "data_graph_iri": self.data_graph_iri, "shapes_graph_iri": self.shapes_graph_iri, "provenance": self.provenance}
         return (_blank_report, (), state)
 

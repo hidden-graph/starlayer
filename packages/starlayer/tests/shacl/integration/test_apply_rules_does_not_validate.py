@@ -51,7 +51,6 @@ REMOVED = {
     "abort_on_first": True,
     "provenance": True,
     "data_graph_iri": "http://example.org/d",
-    "inplace": True,
 }
 
 

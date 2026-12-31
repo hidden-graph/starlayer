@@ -82,11 +82,11 @@ def test_a_query_a_rule_set_an_entailment_and_a_prefix_set_round_trip():
 def test_a_processor_round_trips_with_its_options_and_validates_the_same_data_the_same_way():
     shapes = graph(SHAPES)
     data = graph(DATA)
-    processor = StarShacl(shapes, abort_on_first=True, entailment=RDFS, follow_imports=False, imports_loader=StarLoader(timeout=4), include_targets=False,
-                          implemented=None, max_triples=None, per="shape")
+    processor = StarShacl(shapes, abort_on_first=True, entailment=RDFS, follow_imports=False, imports_loader=StarLoader(timeout=4),
+                          implemented=None, max_triples=None)
     again = roundtrip(processor)
     assert again is not processor
-    assert again.abort_on_first is True and again.include_targets is False and again.per == "shape" and again.follow_imports is False
+    assert again.abort_on_first is True and again.follow_imports is False
     assert again.max_triples is None and again.implemented is None and again.entailment.regimes == processor.entailment.regimes
     assert again.imports_loader.to_dict() == processor.imports_loader.to_dict()
     assert len(again.source) == len(shapes)

@@ -269,15 +269,15 @@ def test_negation_in_a_chain_that_never_returns_is_evaluated() -> None:
     assert old.conforms is new.conforms
 
 
-# --- inplace --------------------------------------------------------------------------------------------------------
-def test_inplace_adds_entailed_triples_to_the_data_graph() -> None:
+# --- the data graph is never changed -----------------------------------------------------------------------------------
+def test_validate_never_adds_entailed_triples_to_the_data_graph() -> None:
     data = g("ex:T rdfs:subClassOf ex:U . " + GOOD)
-    before = len(data)
-    plain = new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS)
-    assert plain.data_graph is None and len(data) == before
-    out = new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS, inplace=True)
-    assert out.data_graph is data
-    assert (URIRef(EX + "a"), RDF.type, URIRef(EX + "U")) in data
+    before = set(data)
+    new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS)
+    assert set(data) == before
+    assert (URIRef(EX + "a"), RDF.type, URIRef(EX + "U")) not in data
+    with pytest.raises(TypeError):
+        new_validate(data, g(SHAPES), entailment=ENTAILMENT.RDFS, inplace=True)
 
 
 # --- rules= replaces the deprecated advanced= ---------------------------------------------------------------------------------------
@@ -325,10 +325,7 @@ def test_rules_wins_when_advanced_is_also_given() -> None:
         assert _run_rules_case(advanced=False, rules=True) is True
 
 
-def test_a_mode_preset_emits_no_warning() -> None:
-    import warnings
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        for mode in ("validation", "rules", "debug"):
-            _run_rules_case(mode=mode)
+def test_a_removed_option_is_unknown_not_deprecated() -> None:
+    for name in ("mode", "inplace", "abort_on_error", "build"):
+        with pytest.raises(TypeError):
+            _run_rules_case(**{name: True})

@@ -79,15 +79,15 @@ def test_validate_takes_oxigraph_shapes_and_ontology(kind):
     assert result.conforms is False
 
 
-def test_validate_inplace_writes_back_to_the_oxigraph_graph():
+def test_validate_does_not_write_entailed_triples_to_the_oxigraph_graph():
     from starlayer.shacl import validate
 
     data = _ox(StarGraph, DATA.replace("ex:bob a ex:Person", "ex:bob a ex:Student"))
     onto = _ox(StarGraph, "@prefix ex: <http://example.org/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:Student rdfs:subClassOf ex:Person .")
     before = len(data)
-    result = validate(data_graph=data, shacl_graph=_ox(StarGraph, SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto), inplace=True)
-    assert result.data_graph is data
-    assert len(data) > before
+    result = validate(data_graph=data, shacl_graph=_ox(StarGraph, SHAPES), entailment=StarEntailment(ENTAILMENT.RDFS, ont_graph=onto))
+    assert result.conforms is not None
+    assert len(data) == before
 
 
 def test_schema_methods_take_oxigraph_graphs(kind):

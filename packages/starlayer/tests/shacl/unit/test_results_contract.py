@@ -12,13 +12,11 @@ def test_validation_result_shape() -> None:
         conforms=True,
         report_graph={"report": "ok"},
         report_text="ok",
-        data_graph={"data": "g"},
         diagnostics=ExecutionDiagnostics(encoded_triple_terms=2),
     )
 
     assert result.conforms is True
     assert result.report_text == "ok"
-    assert result.data_graph == {"data": "g"}
     assert result.diagnostics is not None
     assert result.diagnostics.encoded_triple_terms == 2
 

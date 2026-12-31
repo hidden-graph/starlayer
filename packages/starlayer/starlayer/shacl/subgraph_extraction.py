@@ -85,11 +85,10 @@ shapes, the extracted subgraph conforms to them too (``tests/shacl/integration/
 test_shape_fragments_paper.py`` is the oracle, including a randomized check).
 Three things follow from that:
 
-- **Target triples are included** (``include_targets=True``, the default): the
+- **Target triples are always included**: the
   ``rdf:type``/``rdfs:subClassOf`` chain of a class target, the triples with the
   predicate of a ``sh:targetSubjectsOf``/``sh:targetObjectsOf``. Without them
   the fragment's nodes are no longer targets and validation passes vacuously.
-  ``include_targets=False`` returns only what the constraints read.
 - **Value-type evidence**: ``sh:class`` keeps the value's ``rdf:type`` path to
   the class, so a fragment still shows why the value qualifies.
 - **``sh:not`` is supported** by returning a superset of the paper's neighborhood
@@ -126,7 +125,6 @@ def extract_subgraph(
     shape: Any | None = None,
     focus_node: Any | None = None,
     entailment: Any | None = None,
-    include_targets: bool = True,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
     rules: bool | None = None,
@@ -169,16 +167,14 @@ def extract_subgraph(
             The data graph's imports are its own (its ``follow_imports`` and ``imports_loader``).
         rules: As for :func:`validate`: whether the rules run first (``None``: when the shapes graph declares ``sh:entailment``). What they infer is read, like an entailed
             triple, and never extracted.
-        include_targets: Also return the triples that make each focus node a target of its shape
-            (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` /
-            ``sh:targetObjectsOf``: the triples with that predicate). The Shape Fragments paper includes them
-            (the shape is conjoined with its target), and without them the fragment no longer says why its
-            nodes were chosen: validating it against the same shapes treats those nodes as no longer targeted
-            and passes vacuously. ``sh:targetNode`` has no such triple. Default ``True``.
 
     Returns:
         A new graph - the union of every conforming ``(shape, focus_node)``
-        pair's own extraction. Empty (never ``None``) if nothing conforms.
+        pair's own extraction, with the triples that make each focus node a target of its shape
+        (``sh:targetClass``: its ``rdf:type`` and ``rdfs:subClassOf`` triples; ``sh:targetSubjectsOf`` /
+        ``sh:targetObjectsOf``: the triples with that predicate; ``sh:targetNode`` has none). The Shape
+        Fragments paper includes them (the shape is conjoined with its target): without them the fragment no
+        longer says why its nodes were chosen, and validating it against the same shapes passes vacuously. Empty (never ``None``) if nothing conforms.
     """
     for argument, value in (("shape", shape), ("focus_node", focus_node)):
         if value is not None and type(value) is str:
@@ -190,7 +186,6 @@ def extract_subgraph(
         shape=shape,
         focus_node=focus_node,
         entailment=entailment,
-        include_targets=include_targets,
         imports_loader=imports_loader,
         follow_imports=follow_imports,
         rules=rules,

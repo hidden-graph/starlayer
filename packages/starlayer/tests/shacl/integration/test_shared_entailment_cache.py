@@ -201,12 +201,12 @@ def test_a_raw_store_write_is_seen_after_touch_only(closures):
     assert violations(validate(data_graph=d, shacl_graph=s, entailment=OWL_RL)) == 3 and len(closures) == 2
 
 
-def test_inplace_write_back_invalidates(closures):
+def test_validate_writes_nothing_to_the_data_so_the_closure_is_kept(closures):
     d, s = data(), shapes()
-    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS, inplace=True)
-    assert (N(EX + "a"), RDF_TYPE, N(EX + "Person")) in d  # written to the data: the write count moved
     validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
-    assert len(closures) == 2
+    assert (N(EX + "a"), RDF_TYPE, N(EX + "Person")) not in d  # the entailed triple stays out of the data
+    validate(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
+    assert len(closures) == 1
 
 
 def test_the_report_graph_does_not_invalidate(closures):
