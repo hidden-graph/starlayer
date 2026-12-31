@@ -141,8 +141,8 @@ nl:05.09-n13-editors a slkg:NotebookExample ;
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "96560f37" ;
-    slkg:cellHash "a26f32b09647c055" ;
-    slkg:reviewedOn "2026-12-29"^^xsd:date ;
+    slkg:cellHash "2efb4b4647c93f3f" ;
+    slkg:reviewedOn "2026-12-30"^^xsd:date ;
     rdfs:comment "Validates against a profile and then calls derive_conforms_to() explicitly to add the conformance statements from the report." ;
     slkg:demonstratesIdentifier "starlayer.shacl.profiling.profiles.derive_conforms_to" .
 
