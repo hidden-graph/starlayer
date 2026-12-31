@@ -165,11 +165,9 @@ def test_starontology_getters_return_oxgraphs():
     assert_ox(starontology.get_conformance_profiles(), max_prefixes=15)
 
 
-def test_declared_conformance_profile_and_expr_validation_getters():
-    from starlayer.shacl.profiling.profiles import declared_conformance_profile
+def test_expr_validation_getters():
     from starlayer.sparql import expr_validation
 
-    assert_ox(declared_conformance_profile(), max_prefixes=15)
     assert_ox(expr_validation.shacl_graph(), max_prefixes=15)
     assert_ox(expr_validation.ontology_graph(), max_prefixes=15)
 

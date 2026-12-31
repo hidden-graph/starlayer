@@ -12,11 +12,10 @@ how other specs and tooling use SHACL, not processor behavior.
 That still leaves two genuinely useful, spec-shaped things an
 implementation *can* do that this module provides:
 
-1. ``declared_conformance_profile()`` - starlayer.shacl's own self-declaration
+1. ``DECLARED_CONFORMANCE_PROFILES`` (``declared_conformance_profiles()`` here) - starlayer.shacl's own self-declaration
    (S3, "Profiles of SHACL") of which named SHACL 1.2 feature profiles it
-   implements, as a small bundled RDF document
-   (the starlayer.shacl resource in starontology's starlayer-profiles.ttl) using the same dx-prof
-   vocabulary the spec itself uses, rather than only the prose gap matrix.
+   implements: the profile IRIs, from the starlayer.shacl resource in starontology's starlayer-profiles.ttl (the dx-prof
+   vocabulary the spec itself uses), which also holds the reasons.
 2. ``derive_conforms_to()`` (internal: ``StarShacl`` calls it for a validation with ``provenance=True``, its ``specification_graph`` and the graph names, so
    the record holds the claims) - S5.7's "conforms to shapes graph" rule
    (``sh:conformsToShapesGraph``) and S5.8's "conforms to standard" rule.
@@ -55,8 +54,8 @@ _PROV_generated = ox.NamedNode("http://www.w3.org/ns/prov#generated")
 _DCTERMS_conformsTo = ox.NamedNode("http://purl.org/dc/terms/conformsTo")
 
 # starlayer.shacl's own resource inside the profiles document
-# (starontology.get_conformance_profiles()); declared_conformance_profile()
-# returns just that resource's triples.
+# (starontology.get_conformance_profiles()); declared_conformance_profiles()
+# returns the profile IRIs it claims.
 _SHACL_SUBJECT = PROCESSOR_IRI
 
 # SHACL 1.2 Profiling S5.7 (rules/conforms-to-sg.sparql in the spec repository): the names are read from the
@@ -100,24 +99,14 @@ WHERE {
 """
 
 
-@documented(see="05.10")
-def declared_conformance_profile() -> Any:
-    """A fresh copy of starlayer.shacl's self-declared SHACL 1.2
-    conformance statement (S3) - the starlayer.shacl resource in the
-    library's one conformance file. Parses the bundled asset fresh on every
-    call rather than caching - matching this project's convention
-    elsewhere (see starontology/__init__.py::_file_graph) of never
-    sharing one mutable graph object across callers.
-
-    Returns:
-        A fresh ``StarGraph`` containing the bundled conformance statement.
-    """
+def declared_conformance_profiles() -> tuple[str, ...]:
+    """The IRIs of the SHACL 1.2 profiles and specifications ``starlayer.shacl`` declares conformance to (``dcterms:conformsTo`` of its own resource in the library's
+    profiles document), sorted. ``starlayer.shacl.DECLARED_CONFORMANCE_PROFILES`` is this, read once. The document also holds the reasons (``rdfs:comment``),
+    which ``starontology.get_conformance_profiles()`` returns."""
     from starlayer import starontology
 
     whole = starontology.get_conformance_profiles()
-    graph = new_graph(whole)
-    graph.extend(list(whole.triples((_SHACL_SUBJECT, None, None))))
-    return graph
+    return tuple(sorted(term.value for term in whole.objects(_SHACL_SUBJECT, _DCTERMS_conformsTo)))
 
 
 def _find_report_node(report_graph: Any) -> Any:
@@ -166,7 +155,7 @@ def derive_conforms_to(
     lists ``shacl_graph`` as a ``role:validation`` resource and to every
     specification or profile that profile ``prof:isProfileOf``, however
     many steps up. This is not the same relationship
-    ``declared_conformance_profile()`` records (that one is *this
+    ``DECLARED_CONFORMANCE_PROFILES`` records (that one is *this
     library's* own conformance to named SHACL 1.2 feature profiles, a
     different resource than ``shacl_graph``) - pass a graph relating
     ``shacl_graph`` itself to whatever it profiles.

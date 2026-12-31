@@ -33,7 +33,6 @@ from starlayer.shacl.node_expression_api import (
     evaluate_expression,
 )
 from starlayer.shacl.paths import path_values
-from starlayer.shacl.profiling import declared_conformance_profile
 from starlayer.shacl.profiling.conformance import CONFORMANCE
 from starlayer.shacl.report_results import (
     ReportDiff,
@@ -88,7 +87,13 @@ from starlayer.shacl.value_validation import ValueValidation
 
 
 def __getattr__(name: str):
-    """``StarShaclSchema``, the old name of ``StarShacl``: the same class, with a DeprecationWarning."""
+    """``DECLARED_CONFORMANCE_PROFILES``, read from the profiles document on first use; ``StarShaclSchema``, the old name of ``StarShacl``: the same class, with a DeprecationWarning."""
+    if name == "DECLARED_CONFORMANCE_PROFILES":
+        from starlayer.shacl.profiling.profiles import declared_conformance_profiles
+
+        value = declared_conformance_profiles()
+        globals()[name] = value
+        return value
     if name == "StarShaclSchema":
         import warnings
 
@@ -108,7 +113,7 @@ def __getattr__(name: str):
 # Node expressions: evaluate_expression, NODE_EXPRESSION_FUNCTIONS, NODE_EXPRESSION_OPERATORS (constants). SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
-# Profiling (SHACL 1.2 Profiling): declared_conformance_profile and the CONFORMANCE namespace (the conformance claims of a validation come from the processor: `provenance=True`, `specification_graph=`); `profiling` is still importable as a
+# Profiling (SHACL 1.2 Profiling): the constant DECLARED_CONFORMANCE_PROFILES (read once, on first use) and the CONFORMANCE namespace (the conformance claims of a validation come from the processor: `provenance=True`, `specification_graph=`); `profiling` is still importable as a
 # submodule. Checking shapes: meta_validate (its MetaReport has the scope).
 #
 # Still reached only through a submodule: `engine` (evaluate_component() and friends, deprecated); `starontology.get_raw_url(name)`.
@@ -127,7 +132,7 @@ __all__ = [
     "meta_validate",
     "MetaReport",
     "MetaScope",
-    "declared_conformance_profile",
+    "DECLARED_CONFORMANCE_PROFILES",
     "CONFORMANCE",
     "ValidationReport",
     "ReportResult",

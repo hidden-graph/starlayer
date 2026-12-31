@@ -19,7 +19,7 @@ rewriter - not about the library as an undifferentiated whole. Flattening
 every claim onto one invented aggregate resource would lose exactly that
 precision, so this module instead returns one graph containing *three*
 real resources side by side: ``starlayer.shacl``'s own, already-existing
-declaration (``declared_conformance_profile()`` reads the same
+declaration (``DECLARED_CONFORMANCE_PROFILES`` reads the same
 resource), plus two new resources for
 ``starlayer.graph`` (the RDF 1.2 Concepts/Schema/Turtle/N-Triples/XML
 documents) and ``starlayer.sparql`` (SPARQL 1.2 Query/Update). No
@@ -144,7 +144,7 @@ def declared_conformance() -> Any:
     read from the profiles document with all its ``dcterms:conformsTo``,
     ``conformance:doesNotConformTo`` and ``rdfs:comment`` triples.
 
-    A fresh graph on every call (matching ``declared_conformance_profile()``'s
+    A fresh graph on every call (matching this library's
     own "never share one mutable graph object across callers" convention -
     see ``starlayer/shacl/profiling/profiles.py``).
     """

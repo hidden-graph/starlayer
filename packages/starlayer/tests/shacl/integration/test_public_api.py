@@ -193,7 +193,6 @@ def test_a_graph_checks_a_query_with_its_own_prefixes():
 def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
     from starlayer.shacl import (
         CONFORMANCE,
-        declared_conformance_profile,
         meta_validate,
         profiling,
     )
@@ -201,7 +200,9 @@ def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
     from starlayer.shacl.profiling import conformance
 
     assert not hasattr(profiling, "derive_conforms_to")
-    assert declared_conformance_profile is profiling.declared_conformance_profile
+    from starlayer.shacl import DECLARED_CONFORMANCE_PROFILES
+
+    assert not hasattr(profiling, "declared_conformance_profile") and isinstance(DECLARED_CONFORMANCE_PROFILES, tuple)
     assert meta_validate is submodule_meta_validate
     import inspect
 

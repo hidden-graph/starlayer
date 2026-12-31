@@ -750,7 +750,7 @@ def get_conformance_profiles(url: str | None = None) -> Any:
 
     A fresh graph on every call, matching this stack's "never share one
     mutable graph object across callers" convention (see
-    ``starlayer.shacl.profiling.declared_conformance_profile()``).
+    ``starlayer.shacl.DECLARED_CONFORMANCE_PROFILES``).
 
     Returns an ``StarGraph`` (pyoxigraph terms, only the prefixes its IRIs use), as ``get_ontology_graph()`` does.
     """

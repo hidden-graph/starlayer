@@ -91,14 +91,14 @@ def test_claims_stay_on_their_own_resource_not_cross_contaminated() -> None:
     assert sparql_claims.isdisjoint(shacl_claims)
 
 
-def test_shacl_resource_matches_declared_conformance_profile() -> None:
-    """declared_conformance_profile() returns exactly the starlayer.shacl
-    resource's triples from the same profiles document."""
-    from starlayer.shacl.profiling import declared_conformance_profile
+def test_shacl_resource_matches_declared_conformance_profiles() -> None:
+    """DECLARED_CONFORMANCE_PROFILES is exactly the dcterms:conformsTo of the starlayer.shacl
+    resource in the same profiles document."""
+    from starlayer.shacl import DECLARED_CONFORMANCE_PROFILES
 
     graph = conformance.declared_conformance()
-    declared = set(declared_conformance_profile())
-    assert declared == set(graph.triples((_SHACL_SUBJECT, None, None)))
+    declared = set(DECLARED_CONFORMANCE_PROFILES)
+    assert declared == {o.value for o in graph.objects(_SHACL_SUBJECT, DCTERMS.conformsTo)}
 
 
 def test_each_resource_has_identity_metadata() -> None:
