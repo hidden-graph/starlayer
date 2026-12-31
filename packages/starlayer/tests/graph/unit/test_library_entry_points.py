@@ -97,7 +97,7 @@ def test_schema_methods_take_oxigraph_graphs(kind):
     assert schema.validate(kind(DATA)).conforms is False
     schema.rules = True
     assert schema.validate(kind(DATA)).conforms is False
-    assert len(schema.apply_shacl_rules(kind(DATA)).inferred_graph) == 0  # no rules in these shapes
+    assert len(schema.apply_shacl_rules(kind(DATA))) == 0  # no rules in these shapes
     assert schema.evaluate(kind(DATA)) is not None
 
 
@@ -118,7 +118,7 @@ def test_apply_rules_takes_oxigraph_graphs(kind):
         sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:kind ; sh:object ex:Human ] .
     """
     result = apply_shacl_rules(data_graph=kind(DATA), shacl_graph=_ox(StarGraph, rules))
-    assert len(result.inferred_graph) >= 2
+    assert len(result) >= 2
 
 
 def test_validate_each_takes_oxigraph_graphs():

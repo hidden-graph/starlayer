@@ -1069,7 +1069,7 @@ class StarRules:
             ``shapes`` is omitted - the unchanged, pre-existing return
             shape. When ``shapes`` is given, a
             a ``starlayer.shacl.results.CheckedInferenceResult`` instead: a
-            ``RulesResult`` (``inferred_graph``) that also has ``validation``,
+            result with ``inferred_graph`` and ``validation``,
             the report of the base data together with the inferred triples
             against ``shapes`` (``apply_srl_rules()`` itself validates nothing).
         """

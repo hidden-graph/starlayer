@@ -72,6 +72,32 @@ def resolve_imports(shapes_graph: Any, imports_loader: Loader | None = None, fol
     return result
 
 
+def resolve_extra_graphs(extras: Any, imports_loader: Loader | None = None, follow_imports: bool = True, *,
+                         collect: ImportProblems | None = None) -> tuple:
+    """``extras`` (graphs, or iterables of triples: the ``meta_shapes_extra`` and the like) with the ``owl:imports`` closure of each added as one more triples list,
+    followed when ``follow_imports`` is true with the processor's ``imports_loader`` (the one pair that reads the imports of every graph the processor holds, as for
+    the shapes graph) and not read, with nothing raised, when it is false. A non-graph extra is read once, so a generator works. ``collect`` as for ``resolve_imports``."""
+    out: list = []
+    for extra in extras:
+        if not hasattr(extra, "triples"):
+            extra = list(extra)
+        out.append(extra)
+        if not follow_imports:
+            continue
+        if hasattr(extra, "triples"):
+            graph = engine_view(extra, "extra graph")
+        else:
+            declared = [t for t in extra if isinstance(t, tuple) and len(t) == 3 and t[1] == OWL.imports]
+            if not declared:
+                continue
+            graph = new_graph(None)
+            graph.extend(declared)
+        imported = _imports_of(graph, imports_loader, collect)
+        if imported:
+            out.append(sorted(imported, key=repr))
+    return tuple(out)
+
+
 def resolve_inputs(
     data_graph: Any, shapes_graph: Any = None, ont_graph: Any = None, *, imports_loader: Loader | None = None,
     follow_imports: bool = True, ontology_loader: Loader | None = None, ontology_follow: bool = True,
@@ -116,4 +142,4 @@ def effective(imports_loader: Loader | None = None, follow_imports: bool | None 
     return ShapesImports(base.follow if follow_imports is None else bool(follow_imports), base.loader if imports_loader is None else imports_loader)
 
 
-__all__ = ["SHACL_VOCABULARY", "ShapesImports", "builtin_import_keys", "declared_imports", "effective", "is_builtin_import", "resolve_imports", "resolve_inputs"]
+__all__ = ["SHACL_VOCABULARY", "ShapesImports", "builtin_import_keys", "declared_imports", "effective", "is_builtin_import", "resolve_extra_graphs", "resolve_imports", "resolve_inputs"]

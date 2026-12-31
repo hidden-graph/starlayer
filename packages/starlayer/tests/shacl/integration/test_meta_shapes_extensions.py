@@ -944,7 +944,7 @@ class TestNodeExpressionWellFormedness:
         processor.rules = True
         processor.meta_shacl = True
         assert processor.validate(data_graph=data).conforms is True
-        derived = list(result.inferred_graph.triples((EX.alice, EX.derivedFn, None)))
+        derived = list(result.triples((EX.alice, EX.derivedFn, None)))
         assert len(derived) == 1
 
 

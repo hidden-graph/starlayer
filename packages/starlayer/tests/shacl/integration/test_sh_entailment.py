@@ -99,7 +99,7 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
     starlayer/shacl/CLAUDE.md's own dated entry for the full design.
 
     The entailed triple itself (ex:alice a ex:Employee) is never returned -
-    result.inferred_graph is strictly the rules' own output (the spec's
+    result is strictly the rules' own output (the spec's
     "inference graph"); entailment only needed to be visible to let the
     rule *fire* in the first place."""
 
@@ -126,8 +126,8 @@ class TestApplyRulesSeesEntailmentBeforeRulesRun:
 
         result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-        assert (EX.alice, RDF.type, EX.Employee) not in result.inferred_graph
-        assert any(result.inferred_graph.triples((EX.alice, EX.flagged, None)))
+        assert (EX.alice, RDF.type, EX.Employee) not in result
+        assert any(result.triples((EX.alice, EX.flagged, None)))
 
 
 class TestGlobalRuleOutputIsChecked:
@@ -165,7 +165,7 @@ class TestGlobalRuleOutputIsChecked:
 
         result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-        assert (EX.bob, RDF.type, EX.HasFriend) in result.inferred_graph
+        assert (EX.bob, RDF.type, EX.HasFriend) in result
         assert StarShacl(source=shapes, meta_shacl=False, rules=True).validate(data_graph=data).conforms is False
         assert StarShacl(source=shapes, meta_shacl=False, rules=False).validate(data_graph=data).conforms is True
 

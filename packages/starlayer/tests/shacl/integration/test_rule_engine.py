@@ -52,19 +52,19 @@ class TestOrderGroups:
         """Both are run-once, so each gets one iteration: B reads the graph as it was before A's triple was added."""
         result = _apply(_two_rules("sh:order 0 ;", "sh:order 0 ;", "sh:runOnce true ;"))
 
-        assert (EX.n, EX.p, EX.x) in result.inferred_graph
-        assert (EX.n, EX.q, EX.x) not in result.inferred_graph
+        assert (EX.n, EX.p, EX.x) in result
+        assert (EX.n, EX.q, EX.x) not in result
 
     def test_a_later_order_sees_what_an_earlier_order_inferred(self) -> None:
         result = _apply(_two_rules("sh:order 0 ;", "sh:order 1 ;", "sh:runOnce true ;"))
 
-        assert (EX.n, EX.q, EX.x) in result.inferred_graph
+        assert (EX.n, EX.q, EX.x) in result
 
     def test_iterating_rules_of_the_same_order_still_reach_the_fixpoint(self) -> None:
         """Not run-once: B misses A in the first iteration and gets it in the second."""
         result = _apply(_two_rules("sh:order 0 ;", "sh:order 0 ;", ""))
 
-        assert (EX.n, EX.q, EX.x) in result.inferred_graph
+        assert (EX.n, EX.q, EX.x) in result
 
     def test_both_rules_are_credited_with_a_triple_they_inferred_in_the_same_iteration(self) -> None:
         shapes = """
@@ -76,7 +76,7 @@ class TestOrderGroups:
         """
         result = _apply(shapes, include_source_rule_provenance=True)
 
-        graph = result.inferred_graph
+        graph = result
         reifiers = {s for s, _, o in graph.triples((None, REIFIES, None)) if o == ox.Triple(to_engine(EX.n), to_engine(EX.p), to_engine(EX.x))}
         sources = {rule for r in reifiers for rule in graph.objects(r, SH.sourceRule)}
         assert sources == {EX.A, EX.B}
@@ -94,7 +94,7 @@ class TestLayers:
         """
         result = _apply(shapes)
 
-        assert (EX.n, EX.b, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.b, lit(True)) in result
 
     def test_a_global_rule_in_a_lower_layer_feeds_a_shape_rule_in_a_higher_layer(self) -> None:
         """The global rule makes ex:n an ex:C; only then does the shape that targets ex:C have a focus node."""
@@ -107,7 +107,7 @@ class TestLayers:
         """
         result = _apply(shapes, data="ex:other ex:marker true .")
 
-        assert (EX.n, EX.done, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.done, lit(True)) in result
 
     def test_a_shape_rule_in_a_lower_layer_feeds_a_global_rule_in_a_higher_layer(self) -> None:
         shapes = """
@@ -119,7 +119,7 @@ class TestLayers:
         """
         result = _apply(shapes)
 
-        assert (EX.n, EX.stage2, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.stage2, lit(True)) in result
 
     def test_a_global_run_once_rule_that_mints_blank_nodes_runs_once(self) -> None:
         shapes = """
@@ -128,7 +128,7 @@ class TestLayers:
         """
         result = _apply(shapes)
 
-        assert len(list(result.inferred_graph.triples((EX.n, EX.has, None)))) == 1
+        assert len(list(result.triples((EX.n, EX.has, None)))) == 1
 
 
 class TestGlobalTripleRule:
@@ -138,21 +138,21 @@ class TestGlobalTripleRule:
 
         result = _apply(shapes)
 
-        assert (EX.a, EX.p, EX.b) in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) in result
 
     def test_a_missing_term_is_the_focus_node_and_a_global_rule_has_none(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:predicate ex:p ; sh:object ex:b ."
 
         result = _apply(shapes)
 
-        assert not list(result.inferred_graph.triples((None, EX.p, None)))
+        assert not list(result.triples((None, EX.p, None)))
 
     def test_a_deactivated_global_triple_rule_is_ignored(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:deactivated true ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ex:b ."
 
         result = _apply(shapes)
 
-        assert (EX.a, EX.p, EX.b) not in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) not in result
 
     def test_a_global_triple_rule_joins_the_layers(self) -> None:
         shapes = """
@@ -162,7 +162,7 @@ class TestGlobalTripleRule:
         """
         result = _apply(shapes)
 
-        assert (EX.n, EX.stage2, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.stage2, lit(True)) in result
 
     def test_a_global_rule_whose_expression_uses_the_focus_node_is_refused(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:p ; sh:object ex:b ."
@@ -227,12 +227,12 @@ class TestGlobalTripleRule:
         """
         result = _apply(shapes, data="ex:a ex:q ex:v .")
 
-        assert {(EX.a, EX.p, EX.v), (EX.a, EX.p, EX.a), (EX.a, EX.p, lit(2))} <= set(result.inferred_graph)
+        assert {(EX.a, EX.p, EX.v), (EX.a, EX.p, EX.a), (EX.a, EX.p, lit(2))} <= set(result)
 
     def test_the_focus_node_in_the_body_of_a_flat_map_is_the_node_it_runs_at(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object [ shnex:flatMap [ shnex:var \"focusNode\" ] ; shnex:nodes ( ex:b ) ] ."
 
-        assert (EX.a, EX.p, EX.b) in _apply(shapes).inferred_graph
+        assert (EX.a, EX.p, EX.b) in _apply(shapes)
 
     def test_a_shape_rule_may_use_the_forms_that_read_the_focus_node(self) -> None:
         shapes = """
@@ -242,21 +242,21 @@ class TestGlobalTripleRule:
         """
         result = _apply(shapes, data="ex:a ex:q ex:v .")
 
-        assert (EX.a, EX.p, EX.v) in result.inferred_graph
+        assert (EX.a, EX.p, EX.v) in result
 
     def test_a_global_rule_with_an_expression_that_needs_no_focus_node_still_runs(self) -> None:
         shapes = "ex:R a sh:TripleRule ; sh:subject ex:a ; sh:predicate ex:p ; sh:object ( ex:b ex:c ) ."
 
         result = _apply(shapes)
 
-        assert {(EX.a, EX.p, EX.b), (EX.a, EX.p, EX.c)} <= set(result.inferred_graph)
+        assert {(EX.a, EX.p, EX.b), (EX.a, EX.p, EX.c)} <= set(result)
 
     def test_a_shape_rule_may_use_the_focus_node(self) -> None:
         shapes = """
             ex:S a sh:NodeShape ; sh:targetNode ex:n ; sh:rule ex:R .
             ex:R a sh:TripleRule ; sh:subject [ shnex:var "focusNode" ] ; sh:predicate ex:p ; sh:object ex:b .
         """
-        assert (EX.n, EX.p, EX.b) in _apply(shapes).inferred_graph
+        assert (EX.n, EX.p, EX.b) in _apply(shapes)
 
     def test_rule_sets_select_global_triple_rules_too(self) -> None:
         shapes = """
@@ -266,8 +266,8 @@ class TestGlobalTripleRule:
         """
         result = _apply(shapes, rule_set=EX.Set)
 
-        assert (EX.a, EX.p, EX.b) in result.inferred_graph
-        assert (EX.a, EX.p, EX.c) not in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) in result
+        assert (EX.a, EX.p, EX.c) not in result
 
 
 class TestDerivedTriplesPerLayer:
@@ -286,7 +286,7 @@ class TestDerivedTriplesPerLayer:
     def test_derived_triples_are_computed_for_each_layer_and_removed_when_it_ends(self) -> None:
         result = _apply(self.SHAPES, data="ex:r a ex:Rectangle .")
 
-        graph = result.inferred_graph
+        graph = result
         assert (EX.r, EX.small0, lit(True)) in graph, "layer 0 saw the derived area"
         assert (EX.r, EX.small2, lit(True)) in graph, "a layer-1 rule that expects the predicate gets it again"
         assert (EX.r, EX.small1, lit(True)) not in graph, "the area was removed when layer 1 ended"
@@ -301,7 +301,7 @@ class TestDerivedTriplesPerLayer:
         """
         result = _apply(shapes, data="ex:r a ex:Rectangle .")
 
-        assert (EX.r, EX.area, lit(1)) in result.inferred_graph
+        assert (EX.r, EX.area, lit(1)) in result
 
 
 class TestRunOnceAcrossShapes:
@@ -314,7 +314,7 @@ class TestRunOnceAcrossShapes:
         """
         result = _apply(shapes)
 
-        assert len(list(result.inferred_graph.triples((EX.n, EX.has, None)))) == 1
+        assert len(list(result.triples((EX.n, EX.has, None)))) == 1
 
 
 def test_a_rule_that_is_neither_a_triple_rule_nor_a_sparql_rule_is_a_failure() -> None:
@@ -336,10 +336,10 @@ def test_provenance_of_rules_run_over_a_graph_with_no_triple_terms_does_not_cred
     plain = apply_shacl_rules(data_graph=data, shacl_graph=rules)
     traced = apply_shacl_rules(data_graph=data, shacl_graph=rules, include_source_rule_provenance=True)
 
-    assert len(plain.inferred_graph) == 3
-    inferred = {t for t in traced.inferred_graph if t[1] == OXRDF.type}
-    assert inferred == set(plain.inferred_graph)
-    assert not [t for t in traced.inferred_graph if text(t[0]).startswith("urn:starlayer:tt:")]
+    assert len(plain) == 3
+    inferred = {t for t in traced if t[1] == OXRDF.type}
+    assert inferred == set(plain)
+    assert not [t for t in traced if text(t[0]).startswith("urn:starlayer:tt:")]
 
 
 class TestTargetsThatDependOnInferredTriples:
@@ -353,14 +353,14 @@ class TestTargetsThatDependOnInferredTriples:
 
         result = _apply(shapes, data="ex:other ex:marker true .")
 
-        assert (EX.n, EX.done, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.done, lit(True)) in result
 
     def test_a_target_where_shape_reaches_the_nodes_a_rule_makes_conform(self) -> None:
         shapes = self.MAKE + " ex:S a sh:NodeShape ; sh:targetWhere [ sh:class ex:C ] ; sh:rule ex:Use . " + self.USE
 
         result = _apply(shapes, data="ex:other ex:marker true .")
 
-        assert (EX.n, EX.done, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.done, lit(True)) in result
 
     def test_nothing_is_resolved_again_when_the_shapes_have_no_such_targets(self) -> None:
         """No extra cost for the ordinary shapes graph: the engine is given no resolver."""
@@ -368,4 +368,4 @@ class TestTargetsThatDependOnInferredTriples:
 
         result = _apply(shapes)
 
-        assert (EX.n, EX.done, lit(True)) in result.inferred_graph
+        assert (EX.n, EX.done, lit(True)) in result

@@ -71,8 +71,8 @@ def test_expected_predicate_materializes_default_value_before_rule_runs() -> Non
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.rect1, EX.area, lit(1)) not in result.inferred_graph
-    assert (EX.rect1, EX.isSmall, lit(True)) in result.inferred_graph
+    assert (EX.rect1, EX.area, lit(1)) not in result
+    assert (EX.rect1, EX.isSmall, lit(True)) in result
 
 
 def test_without_expected_predicate_default_value_is_never_materialized() -> None:
@@ -86,8 +86,8 @@ def test_without_expected_predicate_default_value_is_never_materialized() -> Non
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.rect1, EX.area, lit(1)) not in result.inferred_graph
-    assert (EX.rect1, EX.isSmall, lit(True)) not in result.inferred_graph
+    assert (EX.rect1, EX.area, lit(1)) not in result
+    assert (EX.rect1, EX.isSmall, lit(True)) not in result
 
 
 def test_expected_predicate_does_not_override_an_existing_value() -> None:
@@ -105,11 +105,11 @@ def test_expected_predicate_does_not_override_an_existing_value() -> None:
 
     # The real asserted value is base data, not rule output - untouched
     # (not duplicated, not overridden) in the caller's own graph; apply_rules()
-    # never mutates it. result.inferred_graph (rule output only) correctly has
+    # never mutates it. result (rule output only) correctly has
     # no ex:area triple for rect2 at all - the rule never fired for it.
     area_values = set(data.objects(EX.rect2, EX.area))
     assert area_values == {lit(500)}
-    assert (EX.rect2, EX.isSmall, lit(True)) not in result.inferred_graph
+    assert (EX.rect2, EX.isSmall, lit(True)) not in result
 
 
 def test_shapes_graph_without_expected_predicate_uses_original_pyshacl_loop() -> None:
@@ -141,7 +141,7 @@ def test_shapes_graph_without_expected_predicate_uses_original_pyshacl_loop() ->
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.alice, EX.greeted, lit(True)) in result.inferred_graph
+    assert (EX.alice, EX.greeted, lit(True)) in result
 
 
 def test_expected_predicate_prefers_sh_values_over_default_value() -> None:
@@ -194,6 +194,6 @@ def test_expected_predicate_prefers_sh_values_over_default_value() -> None:
     # The rule saw sh:values' computed 999, not sh:defaultValue's 1 - proves
     # priority, not just "some value was present." Neither the transient
     # sh:values-computed nor sh:defaultValue's own ex:area triple survives.
-    assert (EX.rect1, EX.computedArea, lit(999)) in result.inferred_graph
-    assert (EX.rect1, EX.area, lit(1)) not in result.inferred_graph
-    assert (EX.rect1, EX.area, lit(999)) not in result.inferred_graph
+    assert (EX.rect1, EX.computedArea, lit(999)) in result
+    assert (EX.rect1, EX.area, lit(1)) not in result
+    assert (EX.rect1, EX.area, lit(999)) not in result

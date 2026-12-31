@@ -333,8 +333,8 @@ class TestIsolationFromApplyRules:
             format="turtle",
         )
         rule_result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
-        assert list(rule_result.inferred_graph.objects(EX.alice, EX.echoedCount)) == []
-        assert list(rule_result.inferred_graph.triples((None, EX.friendCount, None))) == []
+        assert list(rule_result.objects(EX.alice, EX.echoedCount)) == []
+        assert list(rule_result.triples((None, EX.friendCount, None))) == []
 
     def test_rule_recomputing_the_same_expression_materializes_a_real_triple(self) -> None:
         data = StarGraph()
@@ -350,7 +350,7 @@ class TestIsolationFromApplyRules:
             format="turtle",
         )
         rule_result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
-        assert [py(v) for v in rule_result.inferred_graph.objects(EX.alice, EX.friendCount)] == [2]
+        assert [py(v) for v in rule_result.objects(EX.alice, EX.friendCount)] == [2]
 
     def test_evaluate_and_apply_rules_compose_without_interference(self) -> None:
         # A shapes graph declaring both an sh:values virtual property and an
@@ -378,8 +378,8 @@ class TestIsolationFromApplyRules:
         assert [py(v) for v in eval_result.objects(EX.alice, EX.friendCount)] == [2]
         assert list(eval_result.objects(EX.alice, EX.greeting)) == []  # evaluate() never runs rules
 
-        assert list(rule_result.inferred_graph.objects(EX.alice, EX.friendCount)) == []  # apply_rules() never sees sh:values
-        assert [py(v) for v in rule_result.inferred_graph.objects(EX.alice, EX.greeting)] == ["hi"]
+        assert list(rule_result.objects(EX.alice, EX.friendCount)) == []  # apply_rules() never sees sh:values
+        assert [py(v) for v in rule_result.objects(EX.alice, EX.greeting)] == ["hi"]
 
 
 class TestDefaultValueFallback:

@@ -65,11 +65,11 @@ def test_call_can_allow_what_constructor_did_not() -> None:
 def test_apply_rules_does_not_apply_the_constructor_defaults() -> None:
     """apply_rules() validates nothing, so the severity defaults stay defaults of validate(): they are neither applied nor accepted."""
     p = proc("sh:Warning", allow_warnings=False)
-    assert len(p.apply_shacl_rules(g(DATA)).inferred_graph) == 0  # runs fine with the constructor value set
+    assert len(p.apply_shacl_rules(g(DATA))) == 0  # runs fine with the constructor value set
     assert not conforms(p)  # validate() still uses it
     assert conforms(proc("sh:Warning", allow_warnings=True))
-    assert len(proc("sh:Info", allow_infos=True).apply_shacl_rules(g(DATA)).inferred_graph) == 0
-    assert len(p.copy(allow_warnings=True).apply_shacl_rules(g(DATA)).inferred_graph) == 0  # an option that only describes a validation is held, and not used here
+    assert len(proc("sh:Info", allow_infos=True).apply_shacl_rules(g(DATA))) == 0
+    assert len(p.copy(allow_warnings=True).apply_shacl_rules(g(DATA))) == 0  # an option that only describes a validation is held, and not used here
 
 
 @pytest.mark.parametrize("mode", ["validation", "rules", "debug"])

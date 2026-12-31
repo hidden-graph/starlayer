@@ -123,7 +123,7 @@ def test_apply_rules_provenance_still_records_only_triples_the_rules_added() -> 
 
     rules = starontology.get_ontology_graph("shacl_shacl_rules")
     data = _graph("ex:S sh:or ( ex:X ) ; sh:node ex:X . ex:X a sh:NodeShape .")
-    result = apply_shacl_rules(data_graph=data, shacl_graph=rules, include_source_rule_provenance=True).inferred_graph
+    result = apply_shacl_rules(data_graph=data, shacl_graph=rules, include_source_rule_provenance=True)
     reified = {o for _s, _p, o in result.triples((None, RDF.reifies, None))}
     assert Triple(EX.X, RDF.type, SH.NodeShape) not in reified  # in the data: not recorded
     assert Triple(EX.X, RDF.type, SH.Shape) in reified

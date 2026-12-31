@@ -77,13 +77,13 @@ class TestDeactivatedShapesInRulesAndEvaluate:
         shapes = """ex:S a sh:NodeShape ; sh:deactivated true ; sh:targetNode ex:a ;
             sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:r ; sh:object 1 ] ."""
         result = apply_shacl_rules(data_graph=g("ex:a ex:q 1 ."), shacl_graph=g(shapes), meta_shacl=False)
-        assert list(result.inferred_graph) == []
+        assert list(result) == []
 
     def test_apply_rules_still_runs_an_active_shape(self) -> None:
         shapes = """ex:S a sh:NodeShape ; sh:targetNode ex:a ;
             sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:r ; sh:object 1 ] ."""
         result = apply_shacl_rules(data_graph=g("ex:a ex:q 1 ."), shacl_graph=g(shapes), meta_shacl=False)
-        assert len(list(result.inferred_graph)) == 1
+        assert len(list(result)) == 1
 
     def test_evaluate_ignores_a_deactivated_node_shape(self) -> None:
         shapes = "ex:S a sh:NodeShape ; sh:deactivated true ; sh:targetNode ex:a ; sh:property [ sh:path ex:v ; sh:values 5 ] ."

@@ -394,7 +394,7 @@ class _Base:
     @documented(group="Run a configuration", see="05.08")
     def apply_shacl_rules(self, shapes: Any) -> Any:
         """Run SHACL rules on this graph: ``shapes`` is a ``StarShacl`` or a shapes graph (the same as ``StarShacl(shapes)`` with its
-        defaults), and nothing else is taken. It is ``processor.apply_shacl_rules(graph)`` and returns what that returns: a ``RulesResult`` holding only the
+        defaults), and nothing else is taken. It is ``processor.apply_shacl_rules(graph)`` and returns what that returns: the graph holding only the
         triples the rules produced."""
         if _lo.enabled():
             _lo.record(self, "apply_shacl_rules", shapes)

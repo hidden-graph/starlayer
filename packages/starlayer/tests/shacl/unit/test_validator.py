@@ -465,7 +465,7 @@ def test_apply_rules_evaluates_shnex_filter_shape_in_a_rule() -> None:
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data)
 
-    derived = {o for _, _, o in result.inferred_graph.triples((EX.alice, EX.derivedAdultFriends, None))}
+    derived = {o for _, _, o in result.triples((EX.alice, EX.derivedAdultFriends, None))}
     assert derived == {EX.bob}
 
 
@@ -523,7 +523,7 @@ class TestBoundDataGraphAndEntailment:
         assert schema.validate(dataset_of([self._data(name_present=True)])).conforms is True
         assert tuple(n for n in schema.target_nodes(shape=EX.PersonShape, data_graph=dataset_of([self._data(name_present=True)]))) == (EX.alice,)
         assert schema.evaluate(dataset_of([self._data(name_present=True)])) is not None
-        assert len(schema.apply_shacl_rules(dataset_of([self._data(name_present=True)])).inferred_graph) == 0  # these shapes hold no rules
+        assert len(schema.apply_shacl_rules(dataset_of([self._data(name_present=True)]))) == 0  # these shapes hold no rules
 
     def test_a_processor_holds_no_data_graph_and_validate_needs_one(self) -> None:
         schema = StarShacl(source=self._shapes())

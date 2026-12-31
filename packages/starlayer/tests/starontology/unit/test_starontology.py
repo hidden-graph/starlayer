@@ -238,7 +238,7 @@ class TestGetConformanceProfiles:
 
 class TestGetResourceIri:
     """get_resource_iri() exists so a caller can give validate()'s own
-    shapes_graph_resource= the exact same identity the conformance-profiles
+    shapes_graph_iri= the exact same identity the conformance-profiles
     mapping document asserts prof:isProfileOf on - otherwise
     derive_conforms_to()'s second (S5.8) rule can never fire (its WHERE clause
     requires the same IRI in both places)."""
@@ -341,7 +341,7 @@ class TestPublishedFiles:
 
     def test_end_to_end_chain_actually_derives_dcterms_conforms_to(self):
         """The real motivating workflow: validate against a starontology
-        shapes graph, using get_resource_iri() for shapes_graph_resource=, then
+        shapes graph, using get_resource_iri() for shapes_graph_iri=, then
         derive_conforms_to() with get_conformance_profiles() as
         specification_graph= - confirms the second rule actually fires,
         not just that the two pieces exist independently. The full,
@@ -367,7 +367,7 @@ class TestPublishedFiles:
             meta_shacl=False,
             provenance=True,
             data_graph_iri="http://example.org/graphs/mydata",
-            shapes_graph_resource=starontology.get_resource_iri("skos_shacl"),
+            shapes_graph_iri=starontology.get_resource_iri("skos_shacl"),
         ).validate(data)
         assert result.conforms is True
 

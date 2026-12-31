@@ -24,7 +24,7 @@ implementation *can* do that this module provides:
    report has no ``sh:ShaclActivity`` linking it back to
    caller-meaningful graph IRIs unless the caller opts in.
    ``StarShacl.validate()``'s own ``data_graph_iri=``/
-   ``shapes_graph_resource=`` keyword arguments (see
+   ``shapes_graph_iri=`` keyword arguments (see
    ``engine/report.py::annotate_provenance``) write that activity when
    supplied, and ``derive_conforms_to()`` reads the names off it, so a
    caller who already validated with those kwargs doesn't have to repeat the
@@ -235,7 +235,7 @@ def derive_conforms_to(
         if shapes_graph is None:
             raise ValueError(
                 "shapes_graph not supplied and the report's sh:ShaclActivity has no sh:usedShapesGraph - "
-                "pass shapes_graph= explicitly, or re-run validate(..., shapes_graph_resource=...)."
+                "pass shapes_graph= explicitly, or re-run validate(..., shapes_graph_iri=...)."
             )
 
     data_graph_iri = _iri(data_graph)

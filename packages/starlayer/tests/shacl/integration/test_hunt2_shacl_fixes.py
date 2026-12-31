@@ -27,7 +27,7 @@ def _graph(ttl):
 
 def _infer(shapes, data):
     result = shacl.apply_shacl_rules(data_graph=_graph(data), shacl_graph=_graph(shapes), meta_shacl=False)
-    return set(result.inferred_graph)
+    return set(result)
 
 
 def test_close_shape_works_on_a_shape_without_a_class():
@@ -87,7 +87,7 @@ def test_rule_set_accepts_an_iterable_of_rule_sets():
         ((EX("RS2"),), {EX("q2")}),
     ]:
         result = shacl.apply_shacl_rules(data_graph=_graph("ex:a ex:z 0 ."), shacl_graph=shapes_graph, rule_set=rule_set, meta_shacl=False)
-        assert {p for _s, p, _o in result.inferred_graph} == predicates
+        assert {p for _s, p, _o in result} == predicates
 
 
 def _conforms(shapes, data=None, setup=None):

@@ -234,12 +234,17 @@ def meta_validate(
     nodes: Iterable[Any] | None = None,
     with_dependents: bool = True,
     full: bool = False,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> MetaResult:
     """Validate ``shapes_graph`` against the SHACL-SHACL meta-shapes with the native engine.
 
     ``extra``: further graphs added to the meta-shapes (``meta_shapes_extra``). ``engine_validate``: replacement for the
     engine's ``validate`` (same signature; tests). Returns a ``MetaResult``; call ``raise_if_invalid()`` for the old
     preflight's raise. ``shapes_graph`` is never modified.
+
+    The ``owl:imports`` of the extra graphs are the processor's, read like the shapes graph's: followed when ``follow_imports`` is true (``None``: true) with
+    ``imports_loader`` (an unresolved one is an ``ExecutionError`` of kind ``"import"``), not read when it is false.
 
     ``allow_warnings`` tolerates Warning results too (default: not; no public path sets it). An Info result never makes the shapes graph invalid.
     ``meta_shapes_extra`` is an alias of ``extra`` and ``meta_shacl`` the validate-option spelling: when ``meta_shacl`` is
@@ -269,6 +274,13 @@ def meta_validate(
     shapes_graph = after_edit(shapes_graph, adds, removes)
 
     extras = tuple(meta_shapes_extra if meta_shapes_extra is not None else extra)
+    if extras:
+        from starlayer.graph.imports import ImportProblems
+        from starlayer.shacl.engine.imports import resolve_extra_graphs
+
+        problems = ImportProblems()
+        extras = resolve_extra_graphs(extras, imports_loader, True if follow_imports is None else bool(follow_imports), collect=problems)
+        problems.raise_if_any()
     parameter_shapes = parameter_value_shapes(shapes_graph)
     reuse = not extras and len(parameter_shapes) == 0 and real_engine
     if reuse:

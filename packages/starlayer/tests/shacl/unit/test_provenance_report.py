@@ -54,7 +54,7 @@ def test_the_default_report_graph_is_byte_identical_across_runs():
 
 def test_the_names_are_attributes_of_the_report_with_and_without_provenance():
     for on in (False, True):
-        r = processor(provenance=on, data_graph_iri="http://e/data", shapes_graph_resource="http://e/shapes").validate(g(GOOD))
+        r = processor(provenance=on, data_graph_iri="http://e/data", shapes_graph_iri="http://e/shapes").validate(g(GOOD))
         assert r.data_graph_iri == D and r.shapes_graph_iri == S and (r.provenance is not None) == on
     unnamed = processor().validate(g(GOOD))
     assert unnamed.data_graph_iri is None and unnamed.shapes_graph_iri is None

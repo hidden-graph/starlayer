@@ -126,7 +126,7 @@ call, which is what every public function below returns. Each entry's
 identity is the GitHub-blob-URL resource IRI ``get_resource_iri()`` mints
 for it, which is also its ``.../<folder>/<filename>`` file, so every
 ``prof:isProfileOf`` triple and every caller's own
-``validate(shapes_graph_resource=...)`` usage keeps working. Four files are
+``validate(shapes_graph_iri=...)`` usage keeps working. Four files are
 generated, not hand-edited: ``shacl/shacl12-shacl.ttl``, ``shacl/shacl12-vocabulary.ttl``, ``shacl/shacl12-shacl-ui.ttl`` and
 ``skos/skos-ontology.ttl`` (from ``skos/skos.rdf``; see ``scripts/build_starontology.py``).
 
@@ -550,7 +550,7 @@ def _named_graph(context_iri: Any) -> Any:
 
 def _load(name: str) -> Any:
     """A fresh ``StarGraph`` of the named entry, its identifier the entry's resource IRI: without it a caller who forgot to pass
-    ``validate(..., shapes_graph_resource=...)`` gets no ``sh:usedShapesGraph`` / ``sh:conformsToShapesGraph`` / ``dcterms:conformsTo`` at all
+    ``validate(..., shapes_graph_iri=...)`` gets no ``sh:usedShapesGraph`` / ``sh:conformsToShapesGraph`` / ``dcterms:conformsTo`` at all
     (``validate()``'s own ``.identifier`` fallback recovers it from the graph). The import of ``StarGraph`` is lazy (inside
     ``_named_graph``) so that importing ``starontology`` first cannot deadlock on the ``starlayer.graph`` package."""
     return _named_graph(_resource_iri(name))
@@ -627,7 +627,7 @@ _SHACL_ENTRIES_WITH_ONTOLOGY_COUNTERPART = (
 # the content itself now lives as a named graph inside one dataset file
 # (below) rather than as that standalone file - so nothing that already
 # depends on this IRI (prof:isProfileOf triples,
-# validate(shapes_graph_resource=...) callers) breaks when the storage
+# validate(shapes_graph_iri=...) callers) breaks when the storage
 # format changes.
 _GITHUB_BLOB_BASE = "https://github.com/hidden-graph/starlayer/blob/main/packages/starlayer/starlayer/starontology/"
 
@@ -672,7 +672,7 @@ def get_resource_iri(name: str) -> Any:
     shapes graphs can give it the *same* identity `derive_conforms_to()`'s
     ``specification_graph=`` chain expects - `derive_conforms_to()`'s
     second rule only fires when the shapes-graph IRI the caller supplied
-    to `validate(..., shapes_graph_resource=...)` is the *exact same* IRI
+    to `validate(..., shapes_graph_iri=...)` is the *exact same* IRI
     the conformance-profiles graph lists as a `prof:hasArtifact` (or
     `prof:isProfileOf` subject), not merely some other identity for "the same" file:
 
@@ -680,7 +680,7 @@ def get_resource_iri(name: str) -> Any:
     >>> result = StarShacl(source=shapes).validate(
     ...     data_graph=my_data,
     ...     data_graph_iri="http://example.org/graphs/mydata",
-    ...     shapes_graph_resource=starontology.get_resource_iri("skos_shacl"),
+    ...     shapes_graph_iri=starontology.get_resource_iri("skos_shacl"),
     ... )
     >>> derive_conforms_to(
     ...     result.report_graph,

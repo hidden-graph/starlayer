@@ -144,11 +144,11 @@ def test_derive_conforms_to_raises_when_no_graph_iri_available() -> None:
 
 def test_derive_conforms_to_reads_graph_iris_from_report_when_omitted() -> None:
     # The realistic path: validate() was called with data_graph_iri=/
-    # shapes_graph_resource=, so sh:usedDataGraph/sh:usedShapesGraph are
+    # shapes_graph_iri=, so sh:usedDataGraph/sh:usedShapesGraph are
     # already on the report - derive_conforms_to() shouldn't need them
     # repeated.
     validator = StarShacl(source=_shapes(), provenance=True)
-    validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
+    validator.shapes_graph_iri = "http://example.org/graphs/shapes1"
     validator.data_graph_iri = "http://example.org/graphs/data1"
     validator.meta_shacl = False
     result = validator.validate(

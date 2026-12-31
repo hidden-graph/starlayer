@@ -94,7 +94,7 @@ def test_unset_imports_behaviour_is_unchanged() -> None:
 def test_constructor_follow_imports() -> None:
     p = importing(follow_imports=False)
     assert p.validate(g(DATA)).conforms
-    assert len(p.apply_shacl_rules(g(DATA)).inferred_graph) == 0  # the constructor's follow_imports applies to the rules' shapes graph too
+    assert len(p.apply_shacl_rules(g(DATA))) == 0  # the constructor's follow_imports applies to the rules' shapes graph too
     p.follow_imports = True  # assigned: read at the next call
     with pytest.raises(ExecutionError, match="owl:imports"):
         p.validate(g(DATA))
@@ -108,7 +108,7 @@ def test_constructor_follow_imports() -> None:
 def test_constructor_loader() -> None:
     p = importing(imports_loader=as_test_loader(loader))
     assert not p.validate(g(DATA)).conforms  # the imported shape applies
-    assert len(p.apply_shacl_rules(g(DATA)).inferred_graph) == 0  # the constructor's loader resolves the imports for the rules too
+    assert len(p.apply_shacl_rules(g(DATA))) == 0  # the constructor's loader resolves the imports for the rules too
     p.entailment = StarEntailment()
     assert not p.validate(g(DATA)).conforms  # an entailment object neither replaces nor removes the processor's loader
     p.imports_loader = as_test_loader(lambda iri: None)  # another loader, which returns nothing: unresolved

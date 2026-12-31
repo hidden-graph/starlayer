@@ -24,7 +24,7 @@ def _counts(where: str) -> list[tuple[str, int]]:
         format="turtle",
     )
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
-    return sorted((s.value.rsplit("/", 1)[-1], int(o.value)) for s, _p, o in result.inferred_graph)
+    return sorted((s.value.rsplit("/", 1)[-1], int(o.value)) for s, _p, o in result)
 
 
 def test_a_sub_select_alone_in_the_where_group_gets_the_focus_node() -> None:

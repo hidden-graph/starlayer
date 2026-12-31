@@ -197,7 +197,7 @@ def _normalise(data: Any, shapes: Any, ont: Any) -> tuple[Any, Any, Any]:
     return normalize_graph_inputs(data, shapes, ont)
 
 
-def _meta_preflight(shapes: Any, meta_shapes_extra: Any) -> None:
+def _meta_preflight(shapes: Any, meta_shapes_extra: Any, imports_loader: Any = None, follow_imports: bool | None = None) -> None:
     """The ``meta_shacl=True`` preflight on the shapes graph. Strict whatever ``allow_warnings`` / ``allow_infos`` say (those
     describe the data validation, and the shapes-about-shapes warnings are not meant to be ignored: the W3C SHACL-for-SHACL says to
     deactivate the shape instead; pySHACL's meta check is strict too). An Info result is a note and never raises. The defects of the embedded SPARQL text are part of the same error."""
@@ -207,6 +207,8 @@ def _meta_preflight(shapes: Any, meta_shapes_extra: Any) -> None:
         shapes,
         meta_shacl=True,
         meta_shapes_extra=meta_shapes_extra,
+        imports_loader=imports_loader,
+        follow_imports=follow_imports,
     )
 
 
@@ -248,12 +250,12 @@ class CheckedShapes:
             self.compile(shapes)
         return self.plan
 
-    def check_meta(self, shapes: Any, meta_shapes_extra: Any) -> None:
-        """``_meta_preflight`` unless this shapes graph (with these extras) already passed it."""
+    def check_meta(self, shapes: Any, meta_shapes_extra: Any, imports_loader: Any = None, follow_imports: bool | None = None) -> None:
+        """``_meta_preflight`` unless this shapes graph (with these extras and imports settings) already passed it."""
         extras = tuple(meta_shapes_extra)
-        key = (self._fingerprint(shapes), tuple((id(x), self._fingerprint(x)) for x in extras))
+        key = (self._fingerprint(shapes), tuple((id(x), self._fingerprint(x)) for x in extras), id(imports_loader), follow_imports)
         if key not in self._meta_ok:
-            _meta_preflight(shapes, extras)
+            _meta_preflight(shapes, extras, imports_loader, follow_imports)
             self._meta_ok.add(key)  # only a pass is kept: a failing graph raises again on the next call
 
 
@@ -331,12 +333,12 @@ def validate(
     meta_shacl = engine_kwargs.pop("meta_shacl", None)
     if checked is not None and shapes is not None:
         if meta_shacl:
-            checked.check_meta(shapes, meta_shapes_extra)
+            checked.check_meta(shapes, meta_shapes_extra, engine_kwargs.get("imports_loader"), engine_kwargs.get("follow_imports"))
         prebuilt_plan = checked.plan_for(shapes)
     else:
         prebuilt_plan = None
         if meta_shacl:
-            _meta_preflight(shapes if shapes is not None else data, meta_shapes_extra)
+            _meta_preflight(shapes if shapes is not None else data, meta_shapes_extra, engine_kwargs.get("imports_loader"), engine_kwargs.get("follow_imports"))
     outcome = api.validate(
         data,
         shapes,
@@ -458,7 +460,7 @@ def reject_options_for_rules(options: dict[str, Any]) -> None:
         raise TypeError(
             f"apply_shacl_rules() does not take {', '.join(refused)}: it only runs the rules and validates nothing, so "
             "the option belongs to validate() (validate(data_graph=data, shacl_graph=shapes, rules=True) runs the rules and then validates, or validate "
-            "the data together with result.inferred_graph against the shapes you choose)"
+            "the data together with the returned graph against the shapes you choose)"
         )
     unknown = sorted(set(options) - RULES_OPTIONS)
     if unknown:
@@ -477,9 +479,8 @@ def apply_shacl_rules(
     rule_set: Any,
     options: dict[str, Any],
 ) -> Any:
-    """``apply_shacl_rules()`` on the engine: a ``RulesResult``."""
+    """``apply_shacl_rules()`` on the engine: the graph of inferred triples."""
     from starlayer.shacl.engine.graphs import new_graph
-    from starlayer.shacl.results import RulesResult
 
     result, data = _run_rules(
         data_graph=data_graph,
@@ -503,7 +504,7 @@ def apply_shacl_rules(
             inferred.add((reifier, _STSH_ORDER, _number_literal(order)))
             inferred.add((reifier, _STSH_PASS, _number_literal(pass_number)))
         inferred.add((reifiers[key], _RDF_REIFIES, ox.Triple(*triple)))
-    return RulesResult(inferred_graph=inferred)
+    return inferred
 
 
 def rules_with_all_sources(*, data_graph: Any, shacl_graph: Any, options: dict[str, Any]) -> Any:
@@ -538,7 +539,7 @@ def _run_rules(
     settings = star_entailment.resolve(options.get("entailment"))
     data, shapes, _ont = _normalise(data_graph, shacl_graph if shacl_graph is not None else data_graph, None)
     if options.get("meta_shacl"):  # the same preflight as validate(), on the shapes graph as given
-        _meta_preflight(shapes, options.get("meta_shapes_extra") or ())
+        _meta_preflight(shapes, options.get("meta_shapes_extra") or (), options.get("imports_loader"), options.get("follow_imports"))
     # the rules of an imported module run too: imports first, as validate() does (the shapes graph's by the call's imports_loader / follow_imports)
     shapes = resolve_run_imports(data, shapes, settings, **shapes_imports_kwargs(options))
     # the rules see the entailed graph (kept as an overlay; entailed triples are not inferred)

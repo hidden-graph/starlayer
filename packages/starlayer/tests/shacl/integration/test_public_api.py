@@ -216,7 +216,7 @@ def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
 
     assert MetaScope.__dataclass_params__.frozen and callable(meta_scope)
     assert {"full", "nodes", "reasons"} <= set(MetaScope.__dataclass_fields__)
-    assert list(inspect.signature(meta_validate).parameters) == ["shapes_graph", "add", "remove", "full", "meta_shapes_extra"]
+    assert list(inspect.signature(meta_validate).parameters) == ["shapes_graph", "add", "remove", "full", "meta_shapes_extra", "imports_loader", "follow_imports"]
     assert list(inspect.signature(meta_scope).parameters) == ["shapes_graph", "add", "remove", "full"]
     assert CONFORMANCE is conformance.CONFORMANCE
 

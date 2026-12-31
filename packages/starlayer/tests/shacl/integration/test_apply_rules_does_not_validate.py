@@ -1,13 +1,13 @@
-"""``apply_rules()`` runs the rules and validates nothing (decision 2026-11-24): ``RulesResult`` has only ``inferred_graph``, the options that
+"""``apply_rules()`` runs the rules and validates nothing (decision 2026-11-24): it returns the graph of inferred triples itself, the options that
 describe a validation are refused, and the check of a rule's outcome is ``validate(rules=True)`` or ``validate()`` over the data together
-with ``result.inferred_graph`` against any shapes."""
+with the returned graph against any shapes."""
 
 from __future__ import annotations
 
 import pytest
 from starlayer.graph import StarGraph
 from starlayer.graph.entailment.star_entailment import StarEntailment
-from starlayer.shacl import RulesResult, StarShacl, apply_shacl_rules, validate
+from starlayer.shacl import StarShacl, apply_shacl_rules, validate
 
 PFX = (
     "@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -38,11 +38,11 @@ def union(*graphs: StarGraph) -> StarGraph:
     return out
 
 
-def test_the_result_has_no_validation() -> None:
+def test_the_result_is_the_inferred_graph_and_has_no_validation() -> None:
     for result in (apply_shacl_rules(data_graph=g(DATA), shacl_graph=g(OWN_SHAPES)), StarShacl(g(OWN_SHAPES)).apply_shacl_rules(g(DATA))):
-        assert isinstance(result, RulesResult)
+        assert isinstance(result, StarGraph)
         assert not hasattr(result, "validation")
-        assert len(result.inferred_graph) == 1
+        assert len(result) == 1
 
 
 REMOVED = {
@@ -88,13 +88,13 @@ def test_the_options_rule_execution_uses_are_accepted() -> None:
         meta_shapes_extra=(),
         max_iterations=10,
     )
-    assert len(result.inferred_graph) == 1
+    assert len(result) == 1
 
 
 def test_a_processor_with_validation_defaults_runs_apply_rules_and_validate_still_uses_them() -> None:
     shapes = "ex:W a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path ex:nick ; sh:minCount 1 ; sh:severity sh:Warning ] ."
     processor = StarShacl(g(RULE + shapes), allow_warnings=False, allow_infos=False)
-    assert len(processor.apply_shacl_rules(g(DATA)).inferred_graph) == 1
+    assert len(processor.apply_shacl_rules(g(DATA))) == 1
     assert processor.validate(g(DATA)).conforms is False  # the Warning blocks
     assert StarShacl(g(RULE + shapes), allow_warnings=True).validate(g(DATA)).conforms is True
 
@@ -112,7 +112,7 @@ def test_validate_with_rules_gives_the_old_combined_verdict() -> None:
     """The replacement of ``apply_rules(...).validation``: the rules, then one validation of data plus inferred triples, same shapes."""
     shapes, data = g(TIGHT_SHAPES), g(DATA)
     result = apply_shacl_rules(data_graph=data, shacl_graph=shapes)
-    combined = validate(data_graph=union(data, result.inferred_graph), shacl_graph=shapes, rules=False)  # what apply_rules(...).validation used to be
+    combined = validate(data_graph=union(data, result), shacl_graph=shapes, rules=False)  # what apply_rules(...).validation used to be
     assert combined.conforms is False  # the inferred level 7 breaks the shape that holds the rule
     by_rules = validate(data_graph=data, shacl_graph=shapes, rules=True)
     assert by_rules.conforms is combined.conforms
@@ -125,8 +125,19 @@ def test_the_union_of_data_and_inferred_triples_is_checked_against_different_sha
     """The motivating case: the shapes that check the outcome need not be the shapes that hold the rules."""
     rules_shapes, other_shapes, data = g(OWN_SHAPES), g(OTHER_SHAPES), g(DATA)
     result = apply_shacl_rules(data_graph=data, shacl_graph=rules_shapes)
-    assert validate(data_graph=union(data, result.inferred_graph), shacl_graph=rules_shapes, rules=False).conforms is True  # the rules' own shapes allow 7
-    report = validate(data_graph=union(data, result.inferred_graph), shacl_graph=other_shapes)
+    assert validate(data_graph=union(data, result), shacl_graph=rules_shapes, rules=False).conforms is True  # the rules' own shapes allow 7
+    report = validate(data_graph=union(data, result), shacl_graph=other_shapes)
     assert report.conforms is False  # the other shapes allow at most 5
     assert [r.focus.value for r in report.results] == ["http://example.org/alice"]
     assert validate(data_graph=data, shacl_graph=other_shapes).conforms is True  # the data alone does not break them: it is the rule's triple
+
+
+def test_shacl_and_srl_rules_return_the_same_kind_of_graph() -> None:
+    """``apply_shacl_rules()`` and ``apply_srl_rules()`` (without ``shapes=``) both return the graph of inferred triples, and only that."""
+    from starlayer.sparql.srl import StarRules
+
+    srl = StarRules("PREFIX ex: <http://example.org/>\nRULE { ?x ex:flag ex:yes } WHERE { ?x a ex:Thing }")
+    shacl_graph = apply_shacl_rules(data_graph=g(DATA), shacl_graph=g(OWN_SHAPES))
+    srl_graph = srl.apply_srl_rules(g(DATA))
+    assert type(shacl_graph) is type(srl_graph) is StarGraph
+    assert not hasattr(shacl_graph, "inferred_graph") and not hasattr(srl_graph, "inferred_graph")

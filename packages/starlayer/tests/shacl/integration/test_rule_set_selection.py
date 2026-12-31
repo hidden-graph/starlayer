@@ -42,8 +42,8 @@ class TestGlobalRulesPath:
         shapes = StarGraph()
         shapes.parse(data=_GLOBAL_RULE_SHAPES, format="turtle")
         result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=_data_with_knows())
-        assert (EX.alice, EX.markedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.markedByB, None) in result.inferred_graph
+        assert (EX.alice, EX.markedByA, None) in result
+        assert (EX.alice, EX.markedByB, None) in result
 
     def test_rule_set_restricts_to_its_own_members(self) -> None:
         shapes = StarGraph()
@@ -51,8 +51,8 @@ class TestGlobalRulesPath:
         result = StarShacl(source=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_shacl_rules(
             data_graph=_data_with_knows()
         )
-        assert (EX.alice, EX.markedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.markedByB, None) not in result.inferred_graph
+        assert (EX.alice, EX.markedByA, None) in result
+        assert (EX.alice, EX.markedByB, None) not in result
 
     def test_different_rule_set_selects_different_rules(self) -> None:
         shapes = StarGraph()
@@ -60,8 +60,8 @@ class TestGlobalRulesPath:
         result = StarShacl(source=shapes, rule_set=EX.RuleSetB, meta_shacl=False).apply_shacl_rules(
             data_graph=_data_with_knows()
         )
-        assert (EX.alice, EX.markedByA, None) not in result.inferred_graph
-        assert (EX.alice, EX.markedByB, None) in result.inferred_graph
+        assert (EX.alice, EX.markedByA, None) not in result
+        assert (EX.alice, EX.markedByB, None) in result
 
     def test_transitive_includes_rule_set_with_cycle(self) -> None:
         # A includes B includes C includes A (cycle) - closure from A must
@@ -89,9 +89,9 @@ class TestGlobalRulesPath:
         result = StarShacl(source=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_shacl_rules(
             data_graph=_data_with_knows()
         )
-        assert (EX.alice, EX.markedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.markedByB, None) in result.inferred_graph
-        assert (EX.alice, EX.markedByC, None) in result.inferred_graph
+        assert (EX.alice, EX.markedByA, None) in result
+        assert (EX.alice, EX.markedByB, None) in result
+        assert (EX.alice, EX.markedByC, None) in result
 
     def test_empty_rule_set_runs_nothing_and_does_not_error(self) -> None:
         shapes = StarGraph()
@@ -108,7 +108,7 @@ class TestGlobalRulesPath:
         result = StarShacl(source=shapes, rule_set=EX.EmptyRuleSet, meta_shacl=False).apply_shacl_rules(
             data_graph=_data_with_knows()
         )
-        assert (EX.alice, EX.markedByA, None) not in result.inferred_graph
+        assert (EX.alice, EX.markedByA, None) not in result
 
 
 class TestShapeAttachedRulesPath:
@@ -137,8 +137,8 @@ class TestShapeAttachedRulesPath:
         shapes = StarGraph()
         shapes.parse(data=self._SHAPES, format="turtle")
         result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=self._data_person())
-        assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.taggedByB, None) in result.inferred_graph
+        assert (EX.alice, EX.taggedByA, None) in result
+        assert (EX.alice, EX.taggedByB, None) in result
 
     def test_rule_set_restricts_shape_attached_rules_too(self) -> None:
         shapes = StarGraph()
@@ -146,8 +146,8 @@ class TestShapeAttachedRulesPath:
         result = StarShacl(source=shapes, rule_set=EX.RuleSetA, meta_shacl=False).apply_shacl_rules(
             data_graph=self._data_person()
         )
-        assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.taggedByB, None) not in result.inferred_graph
+        assert (EX.alice, EX.taggedByA, None) in result
+        assert (EX.alice, EX.taggedByB, None) not in result
 
     def test_rule_set_and_source_rule_provenance_compose(self) -> None:
         # Rule-set selection and sh:sourceRule provenance must compose: one must not silently override the other.
@@ -156,13 +156,13 @@ class TestShapeAttachedRulesPath:
         result = StarShacl(source=shapes, include_source_rule_provenance=True, rule_set=EX.RuleSetA, meta_shacl=False).apply_shacl_rules(
             data_graph=self._data_person(),
         )
-        assert (EX.alice, EX.taggedByA, None) in result.inferred_graph
-        assert (EX.alice, EX.taggedByB, None) not in result.inferred_graph
+        assert (EX.alice, EX.taggedByA, None) in result
+        assert (EX.alice, EX.taggedByB, None) not in result
         # Only RuleA actually ran, so only RuleA should have provenance.
         from tests.support.terms import Namespace as _NS
 
         SH = _NS("http://www.w3.org/ns/shacl#")
-        source_rules = {o for _, _, o in result.inferred_graph.triples((None, SH.sourceRule, None))}
+        source_rules = {o for _, _, o in result.triples((None, SH.sourceRule, None))}
         assert EX.TripleRuleA in source_rules
         assert EX.TripleRuleB not in source_rules
 
@@ -190,4 +190,4 @@ class TestUndeclaredRuleSet:
     def test_a_declared_rule_set_without_rules_runs_nothing_without_error(self) -> None:
         result = self._apply(EX.Empty)
 
-        assert not list(result.inferred_graph)
+        assert not list(result)

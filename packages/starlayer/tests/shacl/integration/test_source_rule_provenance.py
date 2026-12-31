@@ -78,10 +78,10 @@ def test_source_rule_provenance_off_by_default_adds_nothing() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.Alice, EX.isAdult, lit(True)) in result.inferred_graph
-    assert (EX.Alice, EX.hasName, lit(True)) in result.inferred_graph
-    assert next(result.inferred_graph.triples((None, REIFIES, None)), None) is None
-    assert next(result.inferred_graph.triples((None, SH.sourceRule, None)), None) is None
+    assert (EX.Alice, EX.isAdult, lit(True)) in result
+    assert (EX.Alice, EX.hasName, lit(True)) in result
+    assert next(result.triples((None, REIFIES, None)), None) is None
+    assert next(result.triples((None, SH.sourceRule, None)), None) is None
 
 
 def test_source_rule_provenance_attributes_each_triple_to_its_own_rule() -> None:
@@ -95,11 +95,11 @@ def test_source_rule_provenance_attributes_each_triple_to_its_own_rule() -> None
     age_triple = ox.Triple(EX.Alice, EX.isAdult, lit(True))
     name_triple = ox.Triple(EX.Alice, EX.hasName, lit(True))
 
-    assert _source_rule_for(result.inferred_graph, age_triple) == {EX.AgeRule}
-    assert _source_rule_for(result.inferred_graph, name_triple) == {EX.NameRule}
+    assert _source_rule_for(result, age_triple) == {EX.AgeRule}
+    assert _source_rule_for(result, name_triple) == {EX.NameRule}
     # Not swapped/merged - each triple's provenance is exclusively its own rule.
-    assert EX.NameRule not in _source_rule_for(result.inferred_graph, age_triple)
-    assert EX.AgeRule not in _source_rule_for(result.inferred_graph, name_triple)
+    assert EX.NameRule not in _source_rule_for(result, age_triple)
+    assert EX.AgeRule not in _source_rule_for(result, name_triple)
 
 
 def test_source_rule_provenance_covers_global_sparql_rules_too() -> None:
@@ -132,8 +132,8 @@ def test_source_rule_provenance_covers_global_sparql_rules_too() -> None:
     )
 
     inferred = ox.Triple(EX.Caren, EX.friend, EX.Bob)
-    assert (EX.Caren, EX.friend, EX.Bob) in result.inferred_graph
-    assert _source_rule_for(result.inferred_graph, inferred) == {EX.SymmetricPropertyRule}
+    assert (EX.Caren, EX.friend, EX.Bob) in result
+    assert _source_rule_for(result, inferred) == {EX.SymmetricPropertyRule}
 
 
 def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
@@ -182,11 +182,11 @@ def test_source_rule_provenance_not_visible_to_executing_rules() -> None:
         data_graph=data,
     )
 
-    assert (EX.Alice, EX.hasName, lit(True)) in result.inferred_graph
-    assert (EX.Leak, EX.detected, lit(True)) not in result.inferred_graph
+    assert (EX.Alice, EX.hasName, lit(True)) in result
+    assert (EX.Leak, EX.detected, lit(True)) not in result
     # And provenance was still correctly added after execution finished.
     name_triple = ox.Triple(EX.Alice, EX.hasName, lit(True))
-    assert _source_rule_for(result.inferred_graph, name_triple) == {EX.NameRule}
+    assert _source_rule_for(result, name_triple) == {EX.NameRule}
 
 
 STSH = Namespace("https://github.com/hidden-graph/starlayer/ns/shacl#")
@@ -219,7 +219,7 @@ def test_one_reifier_for_a_rule_covers_every_triple_it_added_in_that_pass() -> N
         """,
         "ex:a a ex:Thing . ex:b a ex:Thing . ex:c a ex:Thing .",
     )
-    reifiers = _reifiers(result.inferred_graph)
+    reifiers = _reifiers(result)
     assert len(reifiers) == 1
     (rule, layer, order, pass_number, reified), = reifiers.values()
     assert (rule, layer, order, pass_number) == (EX.R, 2, 3, 1)
@@ -231,7 +231,7 @@ def test_run_once_rule_is_pass_zero() -> None:
         "ex:R a sh:SPARQLRule ; sh:runOnce true ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:x ex:p ex:y } WHERE { }' .",
         "",
     )
-    assert [r[3] for r in _reifiers(result.inferred_graph).values()] == [0]
+    assert [r[3] for r in _reifiers(result).values()] == [0]
 
 
 def test_a_triple_already_in_the_data_gets_no_record() -> None:
@@ -239,7 +239,7 @@ def test_a_triple_already_in_the_data_gets_no_record() -> None:
         "ex:R a sh:SPARQLRule ; sh:construct 'PREFIX ex: <http://example.org/> CONSTRUCT { ex:a ex:flag true } WHERE { ex:a a ex:Thing }' .",
         "ex:a a ex:Thing ; ex:flag true .",
     )
-    assert _reifiers(result.inferred_graph) == {}
+    assert _reifiers(result) == {}
 
 
 def test_a_later_rederivation_adds_no_record() -> None:
@@ -253,7 +253,7 @@ def test_a_later_rederivation_adds_no_record() -> None:
         "ex:n1 ex:next ex:n2 . ex:n2 ex:next ex:n3 . ex:n3 ex:next ex:n4 . ex:n4 ex:next ex:n5 .",
     )
     seen: dict = {}
-    for rule, layer, order, pass_number, reified in _reifiers(result.inferred_graph).values():
+    for rule, layer, order, pass_number, reified in _reifiers(result).values():
         for triple in reified:
             assert triple not in seen, "a triple is recorded once for a rule"
             seen[triple] = pass_number
@@ -269,7 +269,7 @@ def test_two_rules_that_add_the_same_triple_in_one_group_are_both_recorded() -> 
         """,
         "",
     )
-    assert _source_rule_for(result.inferred_graph, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A, EX.B}
+    assert _source_rule_for(result, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A, EX.B}
 
 
 def test_a_later_group_rederiving_an_inferred_triple_is_not_recorded() -> None:
@@ -280,4 +280,4 @@ def test_a_later_group_rederiving_an_inferred_triple_is_not_recorded() -> None:
         """,
         "",
     )
-    assert _source_rule_for(result.inferred_graph, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A}
+    assert _source_rule_for(result, ox.Triple(EX.x, EX.p, EX.y)) == {EX.A}

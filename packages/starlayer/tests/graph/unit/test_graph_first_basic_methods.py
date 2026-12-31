@@ -65,8 +65,8 @@ def test_apply_srl_rules_both_ways(target):
 def test_apply_shacl_rules_both_ways(target):
     processor = StarShacl(shapes(RULE_SHAPES))
     first, second = target().apply_shacl_rules(processor), processor.apply_shacl_rules(target())
-    assert triples(first.inferred_graph) == triples(second.inferred_graph) and len(first.inferred_graph) > 0
-    assert triples(target().apply_shacl_rules(shapes(RULE_SHAPES)).inferred_graph) == triples(first.inferred_graph)  # a shapes graph is StarShacl(shapes)
+    assert triples(first) == triples(second) and len(first) > 0
+    assert triples(target().apply_shacl_rules(shapes(RULE_SHAPES))) == triples(first)  # a shapes graph is StarShacl(shapes)
 
 
 def test_validate_both_ways(target):

@@ -40,8 +40,8 @@ def test_global_rule_runs_once_against_whole_graph() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.Caren, EX.friend, EX.Bob) in result.inferred_graph
-    assert (EX.Debbie, EX.friend, EX.Caren) in result.inferred_graph
+    assert (EX.Caren, EX.friend, EX.Bob) in result
+    assert (EX.Debbie, EX.friend, EX.Caren) in result
 
 
 def test_global_rule_discovered_from_data_graph_itself_when_shacl_graph_is_none() -> None:
@@ -74,8 +74,8 @@ def test_global_rule_discovered_from_data_graph_itself_when_shacl_graph_is_none(
 
     result = StarShacl(meta_shacl=False).apply_shacl_rules(data_graph=data_with_embedded_rule)
 
-    assert (EX.Caren, EX.friend, EX.Bob) in result.inferred_graph
-    assert (EX.Debbie, EX.friend, EX.Caren) in result.inferred_graph
+    assert (EX.Caren, EX.friend, EX.Bob) in result
+    assert (EX.Debbie, EX.friend, EX.Caren) in result
 
 
 def test_global_rule_deactivated_produces_nothing() -> None:
@@ -106,7 +106,7 @@ def test_global_rule_deactivated_produces_nothing() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.Caren, EX.friend, EX.Bob) not in result.inferred_graph
+    assert (EX.Caren, EX.friend, EX.Bob) not in result
 
 
 def test_shape_attached_rule_still_works_alongside_a_global_one() -> None:
@@ -147,6 +147,6 @@ def test_shape_attached_rule_still_works_alongside_a_global_one() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.Bob, EX.reverseFriend, EX.Alice) in result.inferred_graph
+    assert (EX.Bob, EX.reverseFriend, EX.Alice) in result
 
-    assert (EX.Alice, EX.greeted, lit("hi")) in result.inferred_graph
+    assert (EX.Alice, EX.greeted, lit("hi")) in result

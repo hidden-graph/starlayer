@@ -132,5 +132,5 @@ def test_metadata_only_predicates_do_not_interfere_with_rule_application() -> No
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
     assert StarShacl(source=shapes, rules=True).validate(data_graph=data).conforms is True  # rules, then validation
-    derived = list(result.inferred_graph.triples((EX.alice, EX.hasParent, None)))
+    derived = list(result.triples((EX.alice, EX.hasParent, None)))
     assert [tuple(t for t in tr) for tr in derived] == [(EX.alice, EX.hasParent, EX.carol)]

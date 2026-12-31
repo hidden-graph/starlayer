@@ -373,12 +373,12 @@ class TestInferSchemaParameter:
         assert isinstance(result, Graph)
         assert len(result) == 1
 
-    def test_schema_as_bare_shapes_graph_returns_rules_result(self):
-        from starlayer.shacl import RulesResult
+    def test_schema_as_bare_shapes_graph_returns_checked_result(self):
+        from starlayer.shacl.results import CheckedInferenceResult
 
         base, ruleset = self._base_and_ruleset()
         result = ruleset.apply_srl_rules(base, shapes=self._shapes())
-        assert isinstance(result, RulesResult)
+        assert isinstance(result, CheckedInferenceResult)
         assert result.validation.conforms is True
         assert len(result.inferred_graph) == 1
 
@@ -391,7 +391,7 @@ class TestInferSchemaParameter:
         assert result.validation.conforms is True
 
     def test_schema_detects_non_conformance(self):
-        # RulesResult.inferred_graph is strictly the newly-inferred triples
+        # CheckedInferenceResult.inferred_graph is strictly the newly-inferred triples
         # (":alice :exposedTo :vuln1" only, same as _base_and_ruleset()'s
         # own rule) - the shape below targets subjects of :exposedTo
         # (discoverable from that alone) but also requires :severity,

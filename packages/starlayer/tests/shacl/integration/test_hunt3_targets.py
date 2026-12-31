@@ -121,7 +121,7 @@ ex:none a ex:T .
 
 def _derived(cond: str) -> set:
     result = apply_shacl_rules(data_graph=g(COND_DATA), shacl_graph=g(COND_SHAPES.replace("COND", cond)))
-    return {s for s, p, _ in result.inferred_graph if p == EX.derived}
+    return {s for s, p, _ in result if p == EX.derived}
 
 
 class TestRuleConditions:

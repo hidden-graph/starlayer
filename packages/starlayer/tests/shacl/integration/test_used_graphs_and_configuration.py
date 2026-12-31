@@ -90,8 +90,8 @@ def _shapes() -> StarGraph:
     ("kwargs", "data", "shapes"),
     [
         ({"data_graph_iri": "http://example.org/d"}, True, False),
-        ({"shapes_graph_resource": "http://example.org/s"}, False, True),
-        ({"data_graph_iri": "http://example.org/d", "shapes_graph_resource": "http://example.org/s"}, True, True),
+        ({"shapes_graph_iri": "http://example.org/s"}, False, True),
+        ({"data_graph_iri": "http://example.org/d", "shapes_graph_iri": "http://example.org/s"}, True, True),
         ({}, False, False),
     ],
 )
@@ -118,7 +118,7 @@ def test_activity_carries_exactly_the_known_names_and_the_agent(kwargs, data, sh
 
 
 def test_no_provenance_without_the_setting_whatever_is_named() -> None:
-    result = StarShacl(source=_shapes(), meta_shacl=False, data_graph_iri="http://example.org/d", shapes_graph_resource="http://example.org/s").validate(data_graph=_valid_data())
+    result = StarShacl(source=_shapes(), meta_shacl=False, data_graph_iri="http://example.org/d", shapes_graph_iri="http://example.org/s").validate(data_graph=_valid_data())
     g = result.report_graph
     assert result.provenance is None
     assert list(g.triples((None, RDF.type, SH.ShaclActivity))) == []
@@ -138,7 +138,7 @@ def test_activity_report_serialises_with_the_prov_prefix() -> None:
 def test_non_conforming_run_has_the_activity_but_no_conforms_to_shapes_graph() -> None:
     bad = StarGraph()
     bad.add((EX.alice, EX.age, lit("old")))
-    result = StarShacl(source=_shapes(), provenance=True, shapes_graph_resource="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
+    result = StarShacl(source=_shapes(), provenance=True, shapes_graph_iri="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
         data_graph=bad
     )
     assert (_activity(result.provenance.graph), SH.usedDataGraph, NamedNode("http://example.org/d")) in result.provenance.graph
@@ -146,7 +146,7 @@ def test_non_conforming_run_has_the_activity_but_no_conforms_to_shapes_graph() -
 
 
 def test_report_text_provenance_reads_the_activity() -> None:
-    result = StarShacl(source=_shapes(), provenance=True, shapes_graph_resource="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
+    result = StarShacl(source=_shapes(), provenance=True, shapes_graph_iri="http://example.org/s", data_graph_iri="http://example.org/d", meta_shacl=False).validate(
         data_graph=_valid_data()
     )
     text_out = result.report_text
@@ -167,7 +167,7 @@ def test_used_data_graph_and_shapes_graph_absent_by_default() -> None:
 
 def test_used_data_graph_and_shapes_graph_added_when_iris_supplied() -> None:
     validator = StarShacl(source=_shapes(), provenance=True)
-    validator.shapes_graph_resource = "http://example.org/graphs/shapes1"
+    validator.shapes_graph_iri = "http://example.org/graphs/shapes1"
     validator.data_graph_iri = "http://example.org/graphs/data1"
     validator.meta_shacl = False
     result = validator.validate(
@@ -183,7 +183,7 @@ def test_used_data_graph_accepts_a_real_uriref_and_versioned_literal() -> None:
     # The spec explicitly allows "the version IRI of a data/shapes graph"
     # as a value too - a Literal in the general case, not always a NamedNode.
     validator = StarShacl(source=_shapes(), provenance=True)
-    validator.shapes_graph_resource = lit("http://example.org/graphs/shapes1#v2")
+    validator.shapes_graph_iri = lit("http://example.org/graphs/shapes1#v2")
     validator.data_graph_iri = NamedNode("http://example.org/graphs/data1")
     validator.meta_shacl = False
     result = validator.validate(
@@ -285,7 +285,7 @@ class TestUsedGraphsFallBackToGraphIdentifier:
     /shacl_graph.identifier (2026-10-09), when it's a real NamedNode the caller
     explicitly gave the graph at construction - never the default random
     BNode every rdflib Graph otherwise gets. An explicit data_graph_iri=/
-    shapes_graph_resource= is never overridden by this fallback."""
+    shapes_graph_iri= is never overridden by this fallback."""
 
     def test_falls_back_to_identifier_when_a_real_uriref(self) -> None:
         data = StarGraph(identifier=EX.MyDataGraph)
@@ -343,15 +343,15 @@ class TestUsedGraphsFallBackToGraphIdentifier:
 class TestAutomaticConformsToDerivation:
     """validate() automatically derives and merges SHACL 1.2 Profiling
     S5.7's sh:conformsToShapesGraph triple into report_graph (2026-10-09), whenever
-    both data_graph_iri=/shapes_graph_resource= resolve to real values - no
+    both data_graph_iri=/shapes_graph_iri= resolve to real values - no
     separate derive_conforms_to() call needed. Fires on either the IRIs
-    being given explicitly, or via the .identifier fallback/shapes_graph_resource=
+    being given explicitly, or via the .identifier fallback/shapes_graph_iri=
     naming a real module (2026-10-10, see TestValidateShapesGraph in
     test_extract_shapes_graph.py for the full module-vs-tag design) - the
     merge itself doesn't care which path produced them."""
 
     def test_both_iris_given_conforming_report_gets_conforms_to(self) -> None:
-        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
+        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_iri="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
         )
         assert result.conforms is True
@@ -390,7 +390,7 @@ class TestAutomaticConformsToDerivation:
             """,
             format="turtle",
         )
-        result = StarShacl(source=bad_shapes, provenance=True, shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
+        result = StarShacl(source=bad_shapes, provenance=True, shapes_graph_iri="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
         )
         assert result.conforms is False
@@ -475,7 +475,7 @@ class TestValidateSpecificationGraphParameter:
 
         shapes_iri = NamedNode("http://example.org/graphs/shapes1")
         spec_iri = NamedNode("http://example.org/specs/my-spec")
-        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_resource=shapes_iri, data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
+        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_iri=shapes_iri, data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
         )
         assert result.conforms is True
@@ -495,7 +495,7 @@ class TestValidateSpecificationGraphParameter:
     def test_no_specification_graph_only_sh_conforms_to_as_before(self) -> None:
         """validate() alone, with no application-level derive_conforms_to()
         call afterward, never produces dcterms:conformsTo."""
-        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_resource="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
+        result = StarShacl(source=_shapes(), provenance=True, shapes_graph_iri="http://example.org/graphs/shapes1", data_graph_iri="http://example.org/graphs/data1", meta_shacl=False).validate(
             data_graph=_valid_data(),
         )
         assert not any(True for _ in result.provenance.graph.triples((None, self.DCTERMS.conformsTo, None)))

@@ -106,7 +106,7 @@ def test_the_default_depth_limit_is_500_through_public_validate() -> None:
 def test_max_iterations_stays_public_with_default_1000() -> None:
     data = linear_chain(10)  # one hop per iteration
     assert inspect.signature(StarShacl).parameters["max_iterations"].default is None
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes()).inferred_graph) > 0  # built-in 1000, converges
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes())) > 0  # built-in 1000, converges
     with raises_kind("limit", match="fixpoint within 3 iterations: raise max_iterations="):
         apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_iterations=3)
     with raises_kind("limit", match="fixpoint"):
@@ -119,7 +119,7 @@ def test_max_triples_is_public_with_default_5_million() -> None:
     assert engine_rules.DEFAULT_MAX_TRIPLES == 5_000_000
     assert inspect.signature(engine_rules.apply_rules).parameters["max_triples"].default == engine_rules.DEFAULT_MAX_TRIPLES
     assert "max_triples" in inspect.signature(StarShacl).parameters
-    assert len(list(apply_shacl_rules(data_graph=linear_chain(10), shacl_graph=linear_shapes()).inferred_graph)) > 5  # far below the default
+    assert len(list(apply_shacl_rules(data_graph=linear_chain(10), shacl_graph=linear_shapes()))) > 5  # far below the default
 
 
 def test_max_triples_caps_the_public_apply_rules_and_none_removes_the_cap() -> None:
@@ -128,8 +128,8 @@ def test_max_triples_caps_the_public_apply_rules_and_none_removes_the_cap() -> N
         apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=5)
     with raises_kind("limit", match="more than 5 triples inferred"):
         StarShacl(linear_shapes(), max_triples=5).apply_shacl_rules(data)
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=None).inferred_graph) > 5
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=1000).inferred_graph) > 5
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=None)) > 5
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=linear_shapes(), max_triples=1000)) > 5
 
 
 def test_max_triples_processor_default_and_call_override() -> None:
@@ -138,11 +138,11 @@ def test_max_triples_processor_default_and_call_override() -> None:
     with raises_kind("limit", match="more than 5 triples"):
         p.apply_shacl_rules(data)
     p.max_triples = 1000
-    assert len(p.apply_shacl_rules(data).inferred_graph) > 5  # the call beats the constructor
+    assert len(p.apply_shacl_rules(data)) > 5  # the call beats the constructor
     p.max_triples = None
-    assert len(p.apply_shacl_rules(data).inferred_graph) > 5
+    assert len(p.apply_shacl_rules(data)) > 5
     unlimited = StarShacl(linear_shapes(), max_triples=None)  # None at construction is a real value: no cap
-    assert len(unlimited.apply_shacl_rules(data).inferred_graph) > 5
+    assert len(unlimited.apply_shacl_rules(data)) > 5
     with raises_kind("limit", match="more than 5 triples"):
         unlimited.max_triples = 5
         unlimited.apply_shacl_rules(data)
@@ -193,4 +193,4 @@ def test_max_iterations_negative_is_a_value_error_and_zero_is_allowed() -> None:
 
 
 def test_max_iterations_none_in_the_constructor_is_the_default() -> None:
-    assert len(StarShacl(linear_shapes(), max_iterations=None).apply_shacl_rules(linear_chain(10)).inferred_graph) > 0
+    assert len(StarShacl(linear_shapes(), max_iterations=None).apply_shacl_rules(linear_chain(10))) > 0

@@ -104,9 +104,9 @@ def test_apply_rules_on_such_a_shapes_graph_does_not_run_the_rules_twice_over() 
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
 
-    assert (EX.n, EX.p, EX.a) in result.inferred_graph
-    assert (EX.n, EX.q, EX.b) in result.inferred_graph
-    assert len(result.inferred_graph) == 2  # each rule's triple once
+    assert (EX.n, EX.p, EX.a) in result
+    assert (EX.n, EX.q, EX.b) in result
+    assert len(result) == 2  # each rule's triple once
     assert StarShacl(source=shapes).validate(data_graph=data).conforms  # rules, then validation, over the same shapes
 
 

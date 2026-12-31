@@ -23,7 +23,7 @@ SCRIPT = textwrap.dedent(
     d = StarGraph()
     d.parse(data=P + 'ex:a ex:z 0 .', format='turtle')
     r = StarShacl(source=s, meta_shacl=False, rule_set=NamedNode('http://ex/RuleSetA'), include_source_rule_provenance=True).apply_shacl_rules(data_graph=d)
-    preds = sorted(iri_text(p).rsplit('/', 1)[-1] for _s, p, _o in r.inferred_graph)
+    preds = sorted(iri_text(p).rsplit('/', 1)[-1] for _s, p, _o in r)
     print(preds)
     """
 )

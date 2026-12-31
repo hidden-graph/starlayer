@@ -9,6 +9,7 @@ from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.shacl import validate as old_validate
 from starlayer.shacl.engine.api import validate as new_validate
+from starlayer.shacl.engine.api import validate_each as new_validate_each
 from starlayer.shacl.engine.terms import RDF, SH, XSD
 from tests.support.errors import raises_kind
 
@@ -128,12 +129,32 @@ def test_shapes_graph_resource_selects_a_module() -> None:
     assert old2.conforms is new2.conforms is False
 
 
-def test_shapes_graph_resource_not_a_module_is_a_tag() -> None:
-    old = old_validate(data_graph=g(BAD), shacl_graph=g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False, provenance=True)
-    new = new_validate(g(BAD), g(SHAPES), shapes_graph_resource=URIRef(EX + "tag"))
-    assert old.conforms is new.conforms is False
-    for r in (record(old), record(new)):
-        assert set(r.objects(activity_node(r), SH.usedShapesGraph)) == {URIRef(EX + "tag")}
+def test_shapes_graph_resource_not_a_module_is_a_value_error() -> None:
+    with pytest.raises(ValueError, match="not typed `a sh:ShapesGraph`"):
+        old_validate(data_graph=g(BAD), shacl_graph=g(SHAPES), shapes_graph_resource=EX + "tag", meta_shacl=False, follow_imports=False)
+    with pytest.raises(ValueError, match="not typed `a sh:ShapesGraph`"):
+        new_validate(g(BAD), g(SHAPES), shapes_graph_resource=URIRef(EX + "tag"))
+    with pytest.raises(ValueError, match="not typed `a sh:ShapesGraph`") as once:  # validate_each: once, before any data graph
+        new_validate_each([g(BAD), g(BAD)], g(SHAPES), shapes_graph_resource=URIRef(EX + "tag"))
+    assert "tag" in str(once.value)
+
+
+def test_shapes_graph_iri_names_the_graph_and_wins_over_the_module_iri() -> None:
+    data = "ex:a ex:x 1 ."
+    m1, name = URIRef(EX + "M1"), URIRef(EX + "name")
+
+    def used(outcome) -> set:
+        r = record(outcome)
+        return set(r.objects(activity_node(r), SH.usedShapesGraph))
+
+    assert used(new_validate(g(data), g(MODULES), shapes_graph_resource=m1)) == {m1}
+    named = new_validate(g(data), g(MODULES), shapes_graph_resource=m1, shapes_graph_iri=name)
+    assert named.conforms is True and used(named) == {name}
+    assert m1 not in used(new_validate(g(data), g(MODULES)))  # resource None: unchanged
+    each = new_validate_each([g(data), g(data)], g(MODULES), shapes_graph_resource=m1)
+    assert [used(o) for o in each.values()] == [{m1}, {m1}]
+    each = new_validate_each([g(data)], g(MODULES), shapes_graph_resource=m1, shapes_graph_iri=name)
+    assert [used(o) for o in each.values()] == [{name}]
 
 
 def test_shapes_graph_resource_needs_a_shapes_graph() -> None:

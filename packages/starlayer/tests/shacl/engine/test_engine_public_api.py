@@ -11,7 +11,6 @@ from starlayer.graph import StarGraph
 from starlayer.graph.entailment import ENTAILMENT
 from starlayer.graph.entailment.star_entailment import StarEntailment
 from starlayer.shacl import (
-    RulesResult,
     StarShacl,
     ValidationReport,
     apply_shacl_rules,
@@ -65,16 +64,14 @@ class TestResultTypes:
 
     def test_positional_construction(self):
         result = ValidationReport(True, Graph(), "text", None, None)
-        graph = Graph()
-        rules = RulesResult(graph)
-        assert rules.inferred_graph is graph and result.conforms is True
+        assert result.conforms is True
 
-    def test_apply_rules_returns_a_rules_result(self):
+    def test_apply_rules_returns_the_inferred_graph(self):
         result = apply_shacl_rules(data_graph=g(BAD + RULES), shacl_graph=g(RULES))
-        assert isinstance(result, RulesResult)
+        assert isinstance(result, StarGraph)
         assert not hasattr(result, "validation")
-        assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in result.inferred_graph
-        assert len(result.inferred_graph) == 1  # only what the rules produced, not the base triples
+        assert (URIRef(EX + "a"), URIRef(EX + "flag"), URIRef(EX + "yes")) in result
+        assert len(result) == 1  # only what the rules produced, not the base triples
 
     def test_apply_rules_does_not_mutate_the_data_graph(self):
         data = g(BAD)
@@ -92,7 +89,7 @@ class TestResultTypes:
             "sh:construct 'CONSTRUCT { ex:a ex:p2 ex:v } WHERE { }' ."
         )
         result = apply_shacl_rules(data_graph=g(BAD), shacl_graph=shapes, rule_set=URIRef(EX + "Set"))
-        predicates = {p for _, p, _ in result.inferred_graph}
+        predicates = {p for _, p, _ in result}
         assert predicates == {URIRef(EX + "p1")}
 
     def test_evaluate_and_extract_subgraph_return_graphs(self):

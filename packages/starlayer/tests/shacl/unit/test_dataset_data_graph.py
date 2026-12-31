@@ -44,9 +44,9 @@ def test_validate_reads_the_dataset_as_it_says(union, where, seen):
 @pytest.mark.parametrize("union,where,seen", SEEN)
 def test_apply_shacl_rules_reads_the_dataset_as_it_says(union, where, seen):
     d = dataset(union, where)
-    inferred = StarShacl(shapes(RULES)).apply_shacl_rules(d).inferred_graph
+    inferred = StarShacl(shapes(RULES)).apply_shacl_rules(d)
     assert (len(list(inferred.triples((A, None, None)))) > 0) is seen
-    assert (len(list(apply_shacl_rules(data_graph=d, shacl_graph=shapes(RULES)).inferred_graph.triples((A, None, None)))) > 0) is seen
+    assert (len(list(apply_shacl_rules(data_graph=d, shacl_graph=shapes(RULES)).triples((A, None, None)))) > 0) is seen
 
 
 @pytest.mark.parametrize("union,where,seen", SEEN)
@@ -61,7 +61,7 @@ def test_evaluate_reads_the_dataset_as_it_says(union, where, seen):
 def test_the_graph_first_forms_follow_the_same_rule(union, where, seen):
     d = dataset(union, where)
     assert d.validate(StarShacl(shapes())).conforms is (not seen)
-    assert (len(list(d.apply_shacl_rules(StarShacl(shapes(RULES))).inferred_graph.triples((A, None, None)))) > 0) is seen
+    assert (len(list(d.apply_shacl_rules(StarShacl(shapes(RULES))).triples((A, None, None)))) > 0) is seen
 
 
 def test_with_an_entailment_a_dataset_is_still_read_as_it_says():

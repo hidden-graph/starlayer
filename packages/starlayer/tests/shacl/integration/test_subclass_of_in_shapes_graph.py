@@ -217,12 +217,12 @@ RULE_SHAPES = (
 
 def test_apply_rules_honours_the_option_for_class_targets() -> None:
     shapes, data = g(RULE_SHAPES + SUBCLASS), g(TYPE)
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes).inferred_graph) == 0
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True).inferred_graph) == 1
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes)) == 0
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=shapes, subclass_of_in_shapes_graph=True)) == 1
     p = StarShacl(shapes, subclass_of_in_shapes_graph=True)
-    assert len(p.apply_shacl_rules(data).inferred_graph) == 1
+    assert len(p.apply_shacl_rules(data)) == 1
     p.subclass_of_in_shapes_graph = False
-    assert len(p.apply_shacl_rules(data).inferred_graph) == 0
+    assert len(p.apply_shacl_rules(data)) == 0
 
 
 def test_validate_with_rules_uses_the_option_after_the_rules() -> None:

@@ -104,5 +104,5 @@ def test_engine_evaluates_an_expression_on_a_rule_per_focus_node():
         "ex:R a sh:TripleRule ; sh:subject [ shnex:var \"focusNode\" ] ; sh:predicate ex:seen ; sh:object ex:yes ; sh:deactivated " + EXPR + " ."
     )
     result = StarShacl(source=_graph(shapes), meta_shacl=False).apply_shacl_rules(data_graph=_graph(DATA))
-    inferred = {str(subject).strip("<>") for subject in result.inferred_graph.subjects()}
+    inferred = {str(subject).strip("<>") for subject in result.subjects()}
     assert inferred == {"http://example.org/x"}

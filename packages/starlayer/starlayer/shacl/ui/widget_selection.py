@@ -286,6 +286,22 @@ def _registered(name: str) -> Any:
     return _CATALOGS[name]
 
 
+def _resolve_imports(b: Any, imports_loader: StarLoader | None, follow_imports: bool | None) -> tuple[Any, Any, Any]:
+    """The shapes graph and the scoring graph(s) of a call with their ``owl:imports`` merged in, all read with the one ``imports_loader`` / ``follow_imports`` (the
+    processor's: no loader of the graphs themselves stands in), and the ``ImportProblems`` the unresolved ones were gathered in, for the caller to raise once."""
+    from starlayer.graph.imports import ImportProblems
+    from starlayer.shacl.engine.imports import resolve_imports
+
+    follow = True if follow_imports is None else follow_imports
+    problems = ImportProblems()
+    shapes = resolve_imports(b.shapes_graph, imports_loader, follow, collect=problems)
+    if b.scoring_graph is None:
+        return shapes, None, problems
+    group = b.scoring_graph if isinstance(b.scoring_graph, tuple) else (b.scoring_graph,)
+    extra = tuple(shapes if g is b.shapes_graph else resolve_imports(g, imports_loader, follow, collect=problems) for g in group)
+    return shapes, extra, problems
+
+
 def _catalog(layers: Any | None) -> Any:
     """The ONE merged scoring graph a call scores with: the only place the layers are merged (decided 2026-12-16). ``layers`` is a graph, a
     list or tuple of graphs, or ``None``. The W3C widgets and scores (``shacl_ui_widgets``) come first and are ALWAYS there, because an
@@ -1046,7 +1062,7 @@ def select_widgets(
     ``value_node`` and ``data_graph`` are not accepted with ``per="shape"``.
 
     **Imports.** The ``owl:imports`` of the shapes graph and of the scoring graph are followed when ``follow_imports`` is true (the default), with
-    ``imports_loader`` (the shapes graph's own loader: no other stands in for it; the imported triples count as part of each graph), and not read,
+    the one ``imports_loader`` for both (a processor's, so its whole configuration is read with one loader; the graphs' own loaders are not read; the imported triples count as part of each graph), and not read,
     with nothing raised, when it is false. Those of ``data_graph`` are its own (checked when its own ``follow_imports`` is true, with its own
     loader), and those of the ``entailment`` object's ontology graph its own (``StarEntailment.follow_imports`` / ``imports_loader``); an import
     that is not resolved raises ``ExecutionError`` kind ``"import"``.
@@ -1067,21 +1083,10 @@ def select_widgets(
         raise ValueError("per='shape' answers for the shape; pass the node to choice.resolve_all(focus_node, data_graph)")
     b = _Boundary(node_shape, focus_node, shapes_graph, scoring_graph)
     from starlayer.graph.entailment import star_entailment
-    from starlayer.graph.imports import ImportProblems
     from starlayer.graph.followed import followed
-    from starlayer.shacl.engine.imports import resolve_imports
 
     settings = star_entailment.resolve(entailment)
-    problems = ImportProblems()  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
-    shapes = resolve_imports(b.shapes_graph, imports_loader, follow_imports, collect=problems)
-    if b.scoring_graph is None:
-        extra = None
-    else:
-        group = b.scoring_graph if isinstance(b.scoring_graph, tuple) else (b.scoring_graph,)
-        extra = tuple(
-            shapes if g is b.shapes_graph else resolve_imports(g, imports_loader, follow_imports, collect=problems)
-            for g in group
-        )
+    shapes, extra, problems = _resolve_imports(b, imports_loader, follow_imports)  # the shapes graph's, the scoring graph's and the data graph's imports: one error for all
     if data_graph is not None:
         followed(_as_ox_graph(data_graph), collect=problems)  # the graph's own imports, when it follows them: checked here, read by the data view below
     problems.raise_if_any()
@@ -1244,6 +1249,7 @@ def explain_widgets(
     *, property_shape: Any | None = None, node_shape: Any | None = None, path: Any | None = None, shapes_graph: Any,
     scoring_graph: Any | None = None, role: Role, value_node: Any | None = None, data_graph: Any | None = None,
     implemented: Any = EVERY_WIDGET, widget: Any | None = None,
+    imports_loader: StarLoader | None = None, follow_imports: bool = True,
 ) -> WidgetTrace:
     """How :func:`select_widgets` reaches its answer for one field in ``role``: the widgets that matched, in the order selection tries them, with what
     happened to each, for a report or a debugging session. The field is a path of a node shape, named as for :func:`select_widgets`: ``node_shape=``
@@ -1257,7 +1263,8 @@ def explain_widgets(
     ``"matched"``: its accept matcher and the implemented list were never tried. A widget that does not match is not listed. A pin comes first; when
     the shapes of the path pin several widgets, only the first is the pin and the others are ``"dropped"``. ``widget=`` (an IRI) shows only the entries
     for that widget, and, when none matched, one ``"not matched"`` entry with the conditions that failed, to answer "why not this one?". A widget known
-    only as the other role is not a candidate. ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"``, for a shape that is not in the shapes
+    only as the other role is not a candidate. The ``owl:imports`` of the shapes graph and the scoring graph are read as for :func:`select_widgets` (``imports_loader`` and ``follow_imports``; an import that is not
+    resolved is an ``ExecutionError`` kind ``"import"``). ``ValueError`` for a role that is not ``"editor"`` or ``"viewer"``, for a shape that is not in the shapes
     graph, for a ``path`` no property shape of the ``node_shape`` has, for a ``property_shape`` that is not on the ``node_shape`` or whose path is not
     ``path``, for a call without a ``node_shape`` and a ``path`` or ``property_shape``, and for a ``value_node`` with no ``data_graph``."""
     if role not in ("editor", "viewer"):
@@ -1267,7 +1274,9 @@ def explain_widgets(
     if node_shape is None or (property_shape is None and path is None):
         raise ValueError("give a node_shape and a path or property_shape: a field is a path of a node shape")
     b = _Boundary(node_shape, value_node, shapes_graph, scoring_graph)
-    shapes, scoring = b.shapes_graph, _catalog(b.scoring_graph)
+    shapes, extra, problems = _resolve_imports(b, imports_loader, follow_imports)
+    problems.raise_if_any()
+    scoring = _catalog(extra)
     if (b.shape, None, None) not in shapes:
         raise ValueError(f"node_shape {b.shape!r} is not a subject in the shapes graph")
     shape_list = tuple(sorted(_fields_scope(shapes, b.shape, property_shape, path, _as_ox_graph(data_graph) if data_graph is not None else None), key=lambda p: _shape_order(shapes, p)))

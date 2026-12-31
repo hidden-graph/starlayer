@@ -231,7 +231,7 @@ def test_construct_rule_mints_new_triple_term_reification() -> None:
     validator.rules = True
     validator.meta_shacl = False
     assert validator.validate(data_graph=data).conforms is True  # rules, then validation
-    reifies_triples = list(result.inferred_graph.triples((EX.stmt1, RDF_REIFIES, None)))
+    reifies_triples = list(result.triples((EX.stmt1, RDF_REIFIES, None)))
     assert len(reifies_triples) == 1
     _, _, obj = reifies_triples[0]
     assert isinstance(obj, ox.Triple)

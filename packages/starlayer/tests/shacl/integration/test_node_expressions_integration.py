@@ -88,7 +88,7 @@ def test_node_expression_path_carries_triple_term_value() -> None:
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
-    derived = list(result.inferred_graph.triples((EX.alice, EX.derivedSays, None)))
+    derived = list(result.triples((EX.alice, EX.derivedSays, None)))
     assert len(derived) == 1
     assert derived[0][2] == ox.Triple(EX.bob, EX.knows, EX.carol)
 
@@ -107,7 +107,7 @@ def test_node_expression_union_carries_mixed_values() -> None:
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
-    derived = {o for _, _, o in result.inferred_graph.triples((EX.alice, EX.derivedUnion, None))}
+    derived = {o for _, _, o in result.triples((EX.alice, EX.derivedUnion, None))}
     assert derived == {ox.Triple(EX.bob, EX.knows, EX.carol), EX.plain_value}
 
 
@@ -126,14 +126,14 @@ def test_node_expression_intersection_carries_triple_term_value() -> None:
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
-    derived = list(result.inferred_graph.triples((EX.alice, EX.derivedIntersection, None)))
+    derived = list(result.triples((EX.alice, EX.derivedIntersection, None)))
     assert len(derived) == 1
     assert derived[0][2] == ox.Triple(EX.bob, EX.knows, EX.carol)
 
     # No list-scaffolding triples should leak into the returned data graph.
     from tests.support.terms import RDF
 
-    assert not any(p in (RDF.first, RDF.rest) for _, p, _ in result.inferred_graph)
+    assert not any(p in (RDF.first, RDF.rest) for _, p, _ in result)
 
 
 def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
@@ -151,7 +151,7 @@ def test_node_expression_intersection_carries_plain_rdf11_value() -> None:
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
-    derived = {o for _, _, o in result.inferred_graph.triples((EX.alice, EX.derivedIntersection, None))}
+    derived = {o for _, _, o in result.triples((EX.alice, EX.derivedIntersection, None))}
     assert derived == {EX.commonval}
 
 
@@ -168,6 +168,6 @@ def test_node_expression_shacl_function_carries_triple_term_value() -> None:
 
     validator.rules = True
     assert validator.validate(data).conforms is True  # rules, then validation, over the same shapes
-    derived = list(result.inferred_graph.triples((EX.alice, EX.derivedFn, None)))
+    derived = list(result.triples((EX.alice, EX.derivedFn, None)))
     assert len(derived) == 1
     assert derived[0][2] == ox.Triple(EX.bob, EX.knows, EX.carol)

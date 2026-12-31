@@ -3,7 +3,6 @@ import dataclasses
 from starlayer.shacl.results import (
     CheckedInferenceResult,
     ExecutionDiagnostics,
-    RulesResult,
     ValidationReport,
 )
 
@@ -24,15 +23,7 @@ def test_validation_result_shape() -> None:
     assert result.diagnostics.encoded_triple_terms == 2
 
 
-def test_rules_result_shape() -> None:
-    result = RulesResult(inferred_graph={"d": 1})
-
-    assert result.inferred_graph == {"d": 1}
-    assert not hasattr(result, "validation")  # apply_rules() validates nothing
-    assert [f.name for f in dataclasses.fields(RulesResult)] == ["inferred_graph"]
-
-
-def test_checked_inference_result_is_a_rules_result_with_a_validation() -> None:
+def test_checked_inference_result_holds_the_inferred_graph_and_a_validation() -> None:
     """What SRL's ``apply_rules(shapes=...)`` returns: the one result that still carries a validation."""
     validation = ValidationReport(
         conforms=False,
@@ -42,7 +33,7 @@ def test_checked_inference_result_is_a_rules_result_with_a_validation() -> None:
     )
     result = CheckedInferenceResult(inferred_graph={"d": 1}, validation=validation)
 
-    assert isinstance(result, RulesResult)
+    assert [f.name for f in dataclasses.fields(CheckedInferenceResult)] == ["inferred_graph", "validation"]
     assert result.validation.conforms is False
     assert result.validation.report_text == "failed"
     assert result.inferred_graph == {"d": 1}

@@ -217,8 +217,8 @@ def validate(
     (returned as ``Outcome.data_graph``).
 
     Names and provenance: ``data_graph_iri`` / ``shapes_graph_iri`` name the graphs (each falls back to the graph's own ``identifier`` when that is an IRI).
-    ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against (its IRI is then the shapes graph's name), or any
-    other IRI, used only as a tag; it needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
+    ``shapes_graph_resource`` names a ``sh:ShapesGraph`` module of ``shapes_graph`` to validate against; an IRI that is not a module of it is a ``ValueError``,
+    so a typo cannot validate against everything. The module's IRI is the shapes graph's name unless ``shapes_graph_iri`` is given. It needs an explicit ``shapes_graph``. The report graph holds the Core ``sh:ValidationReport`` only. The names, the options of
     the run and its start and end times are on ``Outcome.provenance``, from which ``starlayer.shacl.provenance`` writes the activity-centric results graph of the
     Profiling draft (``specification_graph`` lets its ``dcterms:conformsTo`` rule fire as well).
 
@@ -293,7 +293,8 @@ def validate(
             pass
         else:
             meta_validate(
-                shapes if shapes is not None else data_graph, meta_shacl=meta_shacl, meta_shapes_extra=meta_shapes_extra
+                shapes if shapes is not None else data_graph, meta_shacl=meta_shacl, meta_shapes_extra=meta_shapes_extra,
+                imports_loader=imports_loader, follow_imports=shapes_follow,
             ).raise_if_invalid()
 
     data_graph_iri, shapes_graph_iri = _iri_or_none(data_graph_iri), _iri_or_none(shapes_graph_iri)
@@ -430,7 +431,7 @@ def validate_each(
     if meta_shacl:
         from starlayer.shacl.engine.meta import meta_validate
 
-        meta_validate(shapes, meta_shacl=meta_shacl, meta_shapes_extra=extra).raise_if_invalid()
+        meta_validate(shapes, meta_shacl=meta_shacl, meta_shapes_extra=extra, imports_loader=shapes_loader, follow_imports=shapes_follow).raise_if_invalid()
     if resource is not None:
         from starlayer.shacl.engine.modules import resolve_shapes_resource
 

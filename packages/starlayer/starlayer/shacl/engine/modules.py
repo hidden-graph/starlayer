@@ -85,11 +85,13 @@ def extract_module(shapes: Any, module: Any) -> Any | None:
 
 
 def resolve_shapes_resource(shapes: Any, resource: Any) -> tuple[Any, Any]:
-    """``(graph to validate against, identity for sh:usedShapesGraph)``. A real module is extracted and its IRI is the
-    identity; any other IRI is only a provenance tag and the whole graph is used. Same two meanings as the old validator."""
+    """``(the module as a graph, its IRI)``. A resource that is not a module of ``shapes`` is a ``ValueError``: it would otherwise validate
+    against everything while looking like a selection. The IRI names the shapes graph unless ``shapes_graph_iri`` is given."""
     if shapes is None:
         raise ValueError("shapes_graph_resource= needs a shapes graph to check against")
     shapes = engine_view(shapes, "shapes graph")
     iri = URIRef(resource) if type(resource) is str else to_engine(resource)
     extracted = extract_module(shapes, iri)
-    return (extracted, iri) if extracted is not None else (shapes, iri)
+    if extracted is None:
+        raise ValueError(f"{resource!r} is not typed `a sh:ShapesGraph` in the shapes graph (shapes_graph_resource=). To name the shapes graph in the report, pass shapes_graph_iri=.")
+    return extracted, iri

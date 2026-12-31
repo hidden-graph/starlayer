@@ -207,6 +207,8 @@ def meta_validate(
     remove: Iterable[Any] = (),
     full: bool = False,
     meta_shapes_extra: Iterable[Any] = (),
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> ValidationReport:
     """Validate ``shapes_graph`` against the meta-shapes graph (see ``load_meta_shapes_graph``) with the engine.
 
@@ -217,7 +219,8 @@ def meta_validate(
     processor's ``allow_warnings`` / ``allow_infos`` say (those are for the data validation), because the W3C SHACL-for-SHACL says to deactivate
     a Warning shape if a use case needs the construct, not to ignore it; pySHACL's meta check is strict too. An Info result is a note, not a
     defect (for example, that StarLayer provides no custom rule processor): it never makes the shapes graph invalid and is in the report. The results of every severity are in the
-    error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes. The report graph is
+    error's ``report_graph``, so an editor can still show a warning on its own. ``meta_shapes_extra`` are added to the meta-shapes, and their ``owl:imports`` are followed (``follow_imports``, true when ``None``) with ``imports_loader``, as a
+    processor does for its own settings; an import that is not resolved is an ``ExecutionError`` of kind ``"import"``. The report graph is
     a ``StarGraph``.
 
     ``add`` and ``remove`` (triples) propose an edit that is checked before it is made: the check runs on the graph as it would be
@@ -229,7 +232,8 @@ def meta_validate(
     from starlayer.shacl.engine.meta import meta_validate as engine_meta_validate
     from starlayer.shacl.results import ValidationReport
 
-    result = engine_meta_validate(shapes_graph, extra=meta_shapes_extra, add=add, remove=remove, full=full)
+    result = engine_meta_validate(shapes_graph, extra=meta_shapes_extra, add=add, remove=remove, full=full,
+                                imports_loader=imports_loader, follow_imports=follow_imports)
     result.raise_if_invalid()
     return ValidationReport(True, lambda: result.report_graph, result.report_text, diagnostics=lambda: result.diagnostics)
 

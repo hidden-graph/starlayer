@@ -9,7 +9,7 @@ on (follows blank-node objects recursively, never named-IRI ones).
 from tests.support.loaders import as_test_loader
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import ShapeError, StarShacl, extract_subgraph
+from starlayer.shacl import ShapeError, StarShacl, extract_subgraph, validate, validate_each
 from starlayer.shacl.engine.terms import NS as Namespace
 from tests.support.datasets import dataset_of, name_of
 
@@ -286,6 +286,12 @@ def test_owl_imports_cycle_does_not_hang() -> None:
     assert (EX.CompanyShape, SH.targetClass, EX.Company) in extracted
 
 
+def _company() -> StarGraph:
+    graph = StarGraph()
+    graph.parse(data="@prefix ex: <http://example.org/> . ex:acme a ex:Company .", format="turtle")
+    return graph
+
+
 class TestValidateShapesGraph:
     """StarShacl.validate(shapes_graph_resource=...) - one parameter, two
     possible meanings depending on what's actually true of this
@@ -300,10 +306,8 @@ class TestValidateShapesGraph:
       together), and its own IRI becomes the report's sh:usedShapesGraph
       identity - there's only one fact here, so there's no second,
       separately-overridable value for it.
-    - Otherwise, once a real shacl_graph is bound: shapes_graph is read
-      purely as a report-provenance identity (the old shapes_graph_iri=
-      behavior) and validation proceeds against the whole bound
-      shacl_graph unchanged.
+    - Otherwise (decided 2026-12-30): a ValueError. The IRI that only names
+      the shapes graph is shapes_graph_iri=, which wins over a module's IRI.
     - With no bound shacl_graph at all: raises - there's no evidence
       either way about what shapes_graph should mean, and silently
       falling back to "just a tag" would let the report claim
@@ -336,21 +340,28 @@ class TestValidateShapesGraph:
         result = schema.validate(data_graph=acme)
         assert result.conforms is True
 
-    def test_falls_back_to_tag_only_for_an_iri_not_typed_sh_shapesgraph(self) -> None:
-        """Not a module within the bound shacl_graph - validated against
-        the whole thing instead (empty data, so trivially conforms), with
-        the given IRI used purely as the report's own identity. This used
-        to raise ("not typed a sh:ShapesGraph") before the
-        shapes_graph_iri= unification - a real shacl_graph being bound
-        makes "this must be an external identity" a safe inference now,
-        not a guess."""
-        schema = StarShacl(source=_two_module_graph(), provenance=True)
-        data = StarGraph()
+    def test_an_iri_not_typed_sh_shapesgraph_is_a_value_error(self) -> None:
+        """A typo would otherwise validate against every shape; the IRI that only names the shapes graph is ``shapes_graph_iri``."""
+        schema = StarShacl(source=_two_module_graph(), meta_shacl=False)
         schema.shapes_graph_resource = EX.NotRegistered
-        schema.meta_shacl = False
-        result = schema.validate(data_graph=data)
-        assert result.conforms is True
-        assert (None, SH.usedShapesGraph, EX.NotRegistered) in result.provenance.graph and result.shapes_graph_iri == EX.NotRegistered
+        with pytest.raises(ValueError, match="NotRegistered.*sh:ShapesGraph"):
+            schema.validate(data_graph=StarGraph())
+        with pytest.raises(ValueError, match="NotRegistered"):
+            validate(data_graph=StarGraph(), shacl_graph=_two_module_graph(), shapes_graph_resource=EX.NotRegistered)
+        with pytest.raises(ValueError, match="NotRegistered"):
+            validate_each(dataset=dataset_of([_company()]), shacl_graph=_two_module_graph(), shapes_graph_resource=EX.NotRegistered)
+
+    def test_the_module_iri_names_the_shapes_graph_unless_shapes_graph_iri_is_given(self) -> None:
+        acme = StarGraph()
+        acme.parse(data='@prefix ex: <http://example.org/> . ex:acme a ex:Company ; ex:name "Acme" .', format="turtle")
+        module = StarShacl(source=_two_module_graph(), meta_shacl=False, shapes_graph_resource=EX.ModuleB).validate(data_graph=acme)
+        assert module.shapes_graph_iri == EX.ModuleB
+        both = StarShacl(
+            source=_two_module_graph(), meta_shacl=False, shapes_graph_resource=EX.ModuleB, shapes_graph_iri="http://example.org/named"
+        ).validate(data_graph=acme)
+        assert both.shapes_graph_iri.value == "http://example.org/named"  # the explicit name wins over the module's IRI
+        plain = StarShacl(source=_two_module_graph(), meta_shacl=False).validate(data_graph=acme)
+        assert plain.shapes_graph_iri != EX.ModuleB
 
     def test_raises_without_a_bound_shacl_graph(self) -> None:
         """Unlike the "not a real module" case above, no bound shacl_graph
@@ -455,7 +466,7 @@ class TestShapesGraphOnOtherMethods:
 
         schema.shapes_graph_resource = EX.ModuleB
         result = schema.apply_shacl_rules(data_graph=data)
-        assert len(result.inferred_graph) == 0  # module B holds no rules
+        assert len(result) == 0  # module B holds no rules
 
         ruled = StarGraph()
         ruled.parse(
@@ -474,7 +485,7 @@ class TestShapesGraphOnOtherMethods:
             format="turtle",
         )
         only_b = StarShacl(source=ruled, shapes_graph_resource=EX.ModuleB).apply_shacl_rules(data_graph=data)
-        assert {t[1] for t in only_b.inferred_graph} == {EX.fromB}
+        assert {t[1] for t in only_b} == {EX.fromB}
 
     def test_close_shape_scoped_to_one_module(self) -> None:
         schema = StarShacl(source=_two_module_graph())

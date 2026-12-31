@@ -147,7 +147,7 @@ def _check_infer(entry: ManifestEntry, new_graph, known_failures) -> None:
     validator.meta_shacl = False
     result = validator.apply_shacl_rules(data_graph=data_graph)
 
-    after = set(result.inferred_graph.triples((None, None, None)))
+    after = set(result.triples((None, None, None)))
     added = after - before
 
     assert _same_triples(added, expected), (

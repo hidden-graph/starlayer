@@ -39,7 +39,7 @@ def test_condition_admits_conforming_focus_node_only() -> None:
     """, format="turtle")
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
-    derived = {s for s, _, _ in result.inferred_graph.triples((None, EX.eligibleForVoting, None))}
+    derived = {s for s, _, _ in result.triples((None, EX.eligibleForVoting, None))}
     assert derived == {EX.alice}
 
 
@@ -66,7 +66,7 @@ def test_condition_over_rdf12_triple_term_valued_property() -> None:
     """, format="turtle")
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
-    derived = {s for s, _, _ in result.inferred_graph.triples((None, EX.flagged, None))}
+    derived = {s for s, _, _ in result.triples((None, EX.flagged, None))}
     assert derived == {EX.alice}
 
     # The rule's derived triple itself is plain (unrelated to the condition
@@ -106,7 +106,7 @@ def test_condition_shape_does_not_need_explicit_typing() -> None:
     """, format="turtle")
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
-    derived = {s for s, _, _ in result.inferred_graph.triples((None, EX.eligibleForVoting, None))}
+    derived = {s for s, _, _ in result.triples((None, EX.eligibleForVoting, None))}
     assert derived == {EX.alice}
 
     # Several sh:condition values: the focus node must conform to all of them; both deliberately untyped.
@@ -126,7 +126,7 @@ def test_condition_shape_does_not_need_explicit_typing() -> None:
     """, format="turtle")
 
     result2 = StarShacl(source=list_shapes).apply_shacl_rules(data_graph=data)
-    derived2 = {s for s, _, _ in result2.inferred_graph.triples((None, EX.eligibleForVoting, None))}
+    derived2 = {s for s, _, _ in result2.triples((None, EX.eligibleForVoting, None))}
     assert derived2 == {EX.alice}
 
 
@@ -152,7 +152,7 @@ def test_condition_excludes_all_focus_nodes_when_none_conform() -> None:
     """, format="turtle")
 
     result = StarShacl(source=shapes).apply_shacl_rules(data_graph=data)
-    derived = list(result.inferred_graph.triples((None, EX.eligibleForVoting, None)))
+    derived = list(result.triples((None, EX.eligibleForVoting, None)))
     assert derived == []
 
 

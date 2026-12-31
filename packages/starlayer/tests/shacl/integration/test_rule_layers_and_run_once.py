@@ -65,8 +65,8 @@ def test_cross_shape_layering_orders_by_layer_not_by_shape_order() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.start, EX.stage1, lit(True)) in result.inferred_graph
-    assert (EX.start, EX.stage2, lit(True)) in result.inferred_graph
+    assert (EX.start, EX.stage1, lit(True)) in result
+    assert (EX.start, EX.stage2, lit(True)) in result
 
 
 def test_run_once_rule_fires_exactly_once_despite_minting_fresh_blank_nodes() -> None:
@@ -102,7 +102,7 @@ def test_run_once_rule_fires_exactly_once_despite_minting_fresh_blank_nodes() ->
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    markers = list(result.inferred_graph.subjects(RDF.type, EX.Marker))
+    markers = list(result.subjects(RDF.type, EX.Marker))
     assert len(markers) == 1
 
 
@@ -159,7 +159,7 @@ def test_sh_order_within_a_layer_is_compared_globally_not_per_shape() -> None:
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.start, EX.dependent, lit(True)) in result.inferred_graph
+    assert (EX.start, EX.dependent, lit(True)) in result
 
 
 def test_shapes_graph_without_layer_or_run_once_uses_original_pyshacl_loop() -> None:
@@ -181,6 +181,6 @@ def test_shapes_graph_without_layer_or_run_once_uses_original_pyshacl_loop() -> 
 
     result = StarShacl(source=shapes, meta_shacl=False).apply_shacl_rules(data_graph=data)
 
-    assert (EX.a, EX.reach, EX.c) in result.inferred_graph
-    assert (EX.a, EX.reach, EX.d) in result.inferred_graph
-    assert (EX.b, EX.reach, EX.d) in result.inferred_graph
+    assert (EX.a, EX.reach, EX.c) in result
+    assert (EX.a, EX.reach, EX.d) in result
+    assert (EX.b, EX.reach, EX.d) in result

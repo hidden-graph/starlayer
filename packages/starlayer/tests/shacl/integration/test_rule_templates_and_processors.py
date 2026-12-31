@@ -49,7 +49,7 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:John ex:marriedTo ex:Mary . ex:A ex:overlaps ex:B . ex:X ex:other ex:Y .")
 
-        graph = result.inferred_graph
+        graph = result
         assert (EX.Mary, EX.marriedTo, EX.John) in graph
         assert (EX.B, EX.overlaps, EX.A) in graph
         assert (EX.Y, EX.other, EX.X) not in graph
@@ -65,7 +65,7 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:M1 a ex:Measurement ; ex:meters 3 .")
 
-        assert (EX.M1, EX.feet, lit(6)) in result.inferred_graph
+        assert (EX.M1, EX.feet, lit(6)) in result
 
     def test_a_subclass_of_a_template_has_instances_too(self) -> None:
         shapes = SYMMETRIC + """
@@ -74,7 +74,7 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:a ex:knows ex:b .")
 
-        assert (EX.b, EX.knows, EX.a) in result.inferred_graph
+        assert (EX.b, EX.knows, EX.a) in result
 
     def test_the_template_prefixes_apply_to_its_instances(self) -> None:
         shapes = """
@@ -87,7 +87,7 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:a a ex:Thing ; ex:knows ex:b .")
 
-        assert (EX.b, EX.knows, EX.a) in result.inferred_graph
+        assert (EX.b, EX.knows, EX.a) in result
 
     def test_an_optional_parameter_without_a_value_is_left_unbound(self) -> None:
         shapes = """
@@ -98,7 +98,7 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:a ex:knows ex:b .")
 
-        assert (EX.a, EX.seen, lit(True)) in result.inferred_graph
+        assert (EX.a, EX.seen, lit(True)) in result
 
     def test_a_required_parameter_without_a_value_is_a_failure(self) -> None:
         shapes = SYMMETRIC + "ex:R a ex:SymmetricPropertyRule ."
@@ -126,15 +126,15 @@ class TestTemplates:
         """
         result = _apply(shapes, "ex:a ex:knows ex:b . ex:c ex:likes ex:d .", rule_set=EX.Set)
 
-        assert (EX.b, EX.knows, EX.a) in result.inferred_graph
-        assert (EX.d, EX.likes, EX.c) not in result.inferred_graph
+        assert (EX.b, EX.knows, EX.a) in result
+        assert (EX.d, EX.likes, EX.c) not in result
 
     def test_a_deactivated_instance_is_ignored(self) -> None:
         shapes = SYMMETRIC + "ex:R a ex:SymmetricPropertyRule ; sh:deactivated true ; ex:property ex:knows ."
 
         result = _apply(shapes, "ex:a ex:knows ex:b .")
 
-        assert (EX.b, EX.knows, EX.a) not in result.inferred_graph
+        assert (EX.b, EX.knows, EX.a) not in result
 
     def test_the_shapes_graph_is_left_as_it_was(self) -> None:
         """An attached instance is typed ``sh:SPARQLRule`` only while the rules are gathered."""
@@ -160,7 +160,7 @@ class TestRuleProcessor:
     def test_a_deactivated_rule_is_not_asked(self) -> None:
         result = _apply(self.RULE + " ex:R sh:ruleProcessor ex:Engine ; sh:deactivated true .", "ex:n ex:m true .")
 
-        assert (EX.a, EX.p, EX.b) not in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) not in result
 
     def test_a_rule_that_is_not_selected_is_not_asked(self) -> None:
         shapes = self.RULE + """
@@ -169,7 +169,7 @@ class TestRuleProcessor:
         """
         result = _apply(shapes, "ex:n ex:m true .", rule_set=EX.Set)
 
-        assert (EX.a, EX.p, EX.b) in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) in result
 
     def test_a_selected_rule_set_that_names_a_processor_is_a_failure(self) -> None:
         shapes = self.RULE + " ex:Set a sh:RuleSet ; sh:hasRule ex:R ; sh:ruleProcessor ex:Engine ."
@@ -197,7 +197,7 @@ class TestRuleProcessor:
 
         result = _apply(shapes, "ex:n ex:m true .")
 
-        assert (EX.a, EX.p, EX.b) in result.inferred_graph
+        assert (EX.a, EX.p, EX.b) in result
 
     def test_a_rule_set_that_includes_one_naming_a_processor_is_a_failure_when_its_rule_runs(self) -> None:
         shapes = self.RULE + """

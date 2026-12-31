@@ -99,9 +99,9 @@ def test_apply_rules_inferred_and_report_graphs(cls):
         StarShacl(source=_ox(RULES)).apply_shacl_rules(data_graph=_ox(DATA, cls)),
         apply_shacl_rules(data_graph=_ox(DATA, cls), shacl_graph=_ox(RULES)),
     ):
-        assert_ox(result.inferred_graph)
+        assert_ox(result)
         kind = ox.NamedNode("http://example.org/kind")
-        assert {t[1] for t in result.inferred_graph} >= {kind}
+        assert {t[1] for t in result} >= {kind}
     from starlayer.shacl import validate
 
     assert_ox(validate(data_graph=_ox(DATA, cls), shacl_graph=_ox(RULES), rules=True).report_graph)  # the check of the result is validate()
@@ -222,14 +222,14 @@ def test_srl_tree_and_validate():
 
 
 def test_srl_infer_with_schema_returns_ox_parts():
-    from starlayer.shacl import RulesResult
+    from starlayer.shacl.results import CheckedInferenceResult
     from starlayer.sparql.srl import StarRules
 
     rules = StarRules("PREFIX ex: <http://example.org/>\nRULE { ?x ex:kind ex:Human } WHERE { ?x a ex:Person }")
     inferred = rules.apply_srl_rules(_ox(DATA))
     assert_ox(inferred)
     result = rules.apply_srl_rules(_ox(DATA), shapes=_ox(SHAPES))
-    assert isinstance(result, RulesResult)
+    assert isinstance(result, CheckedInferenceResult)
     assert_ox(result.inferred_graph)
     assert_ox(result.validation.report_graph)
 

@@ -77,7 +77,7 @@ def test_global_sparql_rule_may_use_minus_but_not_service():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         out = apply_shacl_rules(data_graph=data, shacl_graph=rule("MINUS { ?x <urn:ex:q> ?v }"))
-        assert len(out.inferred_graph) == 1  # only ex:a: ex:b is removed by the MINUS
+        assert len(out) == 1  # only ex:a: ex:b is removed by the MINUS
         with pytest.raises(Exception) as ei:
             apply_shacl_rules(data_graph=data, shacl_graph=rule("SERVICE <http://127.0.0.1:9/sparql> { ?x ?y ?z }"))
     assert type(ei.value).__name__ in ("ShapeError", "ExecutionError")

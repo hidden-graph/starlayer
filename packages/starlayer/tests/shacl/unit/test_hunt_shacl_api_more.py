@@ -162,7 +162,7 @@ def test_apply_rules_runs_rules_of_imported_shapes():
     main = g("<http://e/main> a owl:Ontology ; owl:imports <http://e/lib> .")
     d = g("ex:n a ex:C .")
     r = apply_shacl_rules(data_graph=d, shacl_graph=main, imports_loader=as_test_loader(lambda iri: g(_RULE)))
-    assert len(r.inferred_graph) == 1
+    assert len(r) == 1
     # the rules-then-validate path reads the imported rules too: the shape's minCount holds only because the rule ran
     assert validate(data_graph=d, shacl_graph=main, rules=True, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is True
     assert validate(data_graph=d, shacl_graph=main, rules=False, imports_loader=as_test_loader(lambda iri: g(_RULE))).conforms is False
@@ -205,7 +205,7 @@ def test_extract_shapes_graph_copies_target_where_and_rule_condition_shapes():
       sh:rule [ a sh:TripleRule ; sh:subject [ shnex:var 'focusNode' ] ; sh:predicate ex:q ; sh:object 5 ; sh:condition ex:W ] .
       ex:W a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .""")
     ext = StarShacl(shapes).extract_shapes_graph(m, include_referenced=True)
-    assert len(apply_shacl_rules(data_graph=data, shacl_graph=ext).inferred_graph) == len(apply_shacl_rules(data_graph=data, shacl_graph=shapes).inferred_graph) == 1
+    assert len(apply_shacl_rules(data_graph=data, shacl_graph=ext)) == len(apply_shacl_rules(data_graph=data, shacl_graph=shapes)) == 1
 
 
 # --- modules keep the reifier annotation of a sh:property link

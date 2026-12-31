@@ -328,7 +328,7 @@ def test_rules_do_not_write_into_the_cached_copy(closures):
     before = len(entry.copy)
     first = apply_shacl_rules(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
     second = apply_shacl_rules(data_graph=d, shacl_graph=s, entailment=ENTAILMENT.RDFS)
-    assert len(first.inferred_graph) == len(second.inferred_graph) > 0  # the second sees no leakage of the first
+    assert len(first) == len(second) > 0  # the second sees no leakage of the first
     assert len(entry.copy) == before
     assert not any(entry.copy.triples((None, N(EX + "flag"), None)))
     assert len(entries(d)) == 1 and list(entries(d).values())[0].copy is entry.copy  # the entry from before the rules is still the one kept

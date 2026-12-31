@@ -1,4 +1,4 @@
-"""Result types returned by ``validate()`` and ``apply_shacl_rules()``."""
+"""Result types returned by ``validate()`` and ``apply_srl_rules(shapes=...)``."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ class ValidationReport:
     ``sh:ValidationResult`` node in ``report_graph``, not an instance of this class.
 
     ``data_graph_iri`` and ``shapes_graph_iri`` are the names of the graphs this validation used (an IRI, or ``None`` when unknown): from the ``data_graph_iri`` /
-    ``shapes_graph_iri`` / ``shapes_graph_resource`` settings, else the graph's own identifier. They are attributes only: the report graph holds the Core
+    ``shapes_graph_iri`` setting, else the IRI of the ``shapes_graph_resource`` module, else the graph's own identifier. They are attributes only: the report graph holds the Core
     ``sh:ValidationReport`` and nothing else. ``provenance`` is ``None`` unless the processor's ``provenance`` setting is on; then it is a ``ProvenanceReport`` (the activity-centric
     record, whose ``report`` is this report).
 
@@ -218,30 +218,14 @@ class ValidationReport:
         return deduplicate(self.results)
 
 
-@has_help
-@has_help
-@dataclass(frozen=True)
-class RulesResult:
-    """Result of ``apply_shacl_rules()``: what the rules produced, and nothing else (nothing is validated).
-
-    The rules run on an overlay over the caller's data, which is neither copied nor changed.
-
-    ``inferred_graph`` is strictly the SHACL 1.2 Inference Rules spec's own "inference graph": only the triples rule execution
-    produced (shape-attached ``sh:rule``, global ``sh:SPARQLRule`` / ``sh:RuleSet``, and ``sh:sourceRule`` provenance reifiers when
-    asked for). It holds neither the base triples nor anything an entailment regime (``sh:entailment`` or ``entailment=``) added:
-    entailment only lets the rules match correctly and is never persisted into the result.
-    """
-
-    inferred_graph: Any
-
-
 @showable
 @dataclass(frozen=True)
-class CheckedInferenceResult(RulesResult):
-    """A ``RulesResult`` that also carries a validation: what an SRL ``StarRules.apply_srl_rules(schema=...)`` returns. ``apply_shacl_rules()`` never
-    returns one, because it validates nothing; SRL's ``shapes=`` keyword validates the base data together with the inferred triples
-    against the shapes it was given, and ``validation`` is that report."""
+class CheckedInferenceResult:
+    """What SRL ``StarRules.apply_srl_rules(shapes=...)`` returns: ``inferred_graph`` holds only the triples the rules produced (no base triples, nothing an
+    entailment regime added), and ``validation`` is the report of the base data together with those triples against the shapes it was given.
+    Without ``shapes=``, and always for ``apply_shacl_rules()``, which validates nothing, the inferred graph is returned on its own."""
 
+    inferred_graph: Any
     validation: ValidationReport
 
     def _show(self, terms: Any) -> dict[str, Any]:

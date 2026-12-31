@@ -97,7 +97,7 @@ def test_global_sparql_rule_resolves_its_own_sh_prefixes_not_the_data_graphs_bin
         + '<http://ex/R> a sh:SPARQLRule ; sh:prefixes <http://ex/> ; sh:construct "CONSTRUCT { ex:g ex:made ex:c } WHERE { }" .'
     )
     result = apply_shacl_rules(data_graph=_graph(_NO_BINDING_DATA), shacl_graph=shapes)
-    assert (NamedNode("http://ex/g"), NamedNode("http://ex/made"), NamedNode("http://ex/c")) in result.inferred_graph
+    assert (NamedNode("http://ex/g"), NamedNode("http://ex/made"), NamedNode("http://ex/c")) in result
 
 
 @pytest.mark.parametrize(

@@ -63,7 +63,7 @@ def test_rule_iteration_converges_with_cyclic_triple_term_identity() -> None:
 
     # Full transitive closure of a 4-node cycle is all 16 ordered pairs
     # (including self-loops), each reified exactly once - no duplicates.
-    witnesses = list(result.inferred_graph.triples((None, EX.reachWitness, None)))
+    witnesses = list(result.triples((None, EX.reachWitness, None)))
     assert len(witnesses) == 16
     distinct = {o for _, _, o in witnesses}
     assert len(distinct) == 16

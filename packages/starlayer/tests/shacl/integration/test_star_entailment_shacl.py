@@ -148,7 +148,7 @@ def test_sh_entailment_overrides_for_the_run_only_and_the_users_object_is_untouc
     assert violations(StarShacl(declared, entailment=mine).validate(d)) == 2
     assert mine.to_dict() == before and mine.regimes == frozenset()
     result = apply_shacl_rules(data_graph=d, shacl_graph=declared, entailment=mine)
-    assert result.inferred_graph is not None and mine.regimes == frozenset()
+    assert result is not None and mine.regimes == frozenset()
     # validate(), the processor and apply_rules() on the same object and shapes graph found the one copy the override made
     assert len(builds) == 1
 
@@ -256,7 +256,7 @@ def subjects_of(graph) -> set:
 
 
 def shacl_rules(ent, shapes=FEATURE_RULE, data_graph=None):
-    return StarShacl(source=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat()).inferred_graph
+    return StarShacl(source=g2(shapes), entailment=ent).apply_shacl_rules(data_graph=data_graph if data_graph is not None else cat())
 
 
 def test_a_shacl_rule_reads_the_ont_graph_and_the_result_leaves_it_out():
