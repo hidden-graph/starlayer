@@ -198,14 +198,13 @@ def test_profiling_and_meta_validation_are_importable_from_starlayer_shacl():
     from starlayer.shacl import (
         CONFORMANCE,
         declared_conformance_profile,
-        derive_conforms_to,
         meta_validate,
         profiling,
     )
     from starlayer.shacl.meta_shapes import meta_validate as submodule_meta_validate
     from starlayer.shacl.profiling import conformance
 
-    assert derive_conforms_to is profiling.derive_conforms_to
+    assert not hasattr(profiling, "derive_conforms_to")
     assert declared_conformance_profile is profiling.declared_conformance_profile
     assert meta_validate is submodule_meta_validate
     import inspect

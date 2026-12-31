@@ -471,7 +471,7 @@ class TestValidateSpecificationGraphParameter:
             processor.validate(_valid_data(), specification_graph=StarGraph())  # a call takes none
 
     def test_explicit_derive_conforms_to_after_validate_derives_dcterms_conforms_to(self) -> None:
-        from starlayer.shacl.profiling import derive_conforms_to
+        from starlayer.shacl.profiling.profiles import derive_conforms_to
 
         shapes_iri = NamedNode("http://example.org/graphs/shapes1")
         spec_iri = NamedNode("http://example.org/specs/my-spec")

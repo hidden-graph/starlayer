@@ -348,7 +348,7 @@ class TestPublishedFiles:
         unfiltered mapping graph works fine here - derive_conforms_to()'s
         own WHERE clause already filters by the exact shapes-graph IRI."""
         from starlayer.shacl import StarShacl
-        from starlayer.shacl.profiling import derive_conforms_to
+        from starlayer.shacl.profiling.profiles import derive_conforms_to
         from tests.support.terms import DCTERMS, NamedNode
 
         data = StarGraph()

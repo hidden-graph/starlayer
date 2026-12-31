@@ -13,10 +13,8 @@ from __future__ import annotations
 
 from starlayer.shacl.profiling.profiles import (
     declared_conformance_profile,
-    derive_conforms_to,
 )
 
 __all__ = [
     "declared_conformance_profile",
-    "derive_conforms_to",
 ]

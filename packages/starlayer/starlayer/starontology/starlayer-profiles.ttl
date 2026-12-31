@@ -7,7 +7,7 @@
 #    and shapes files as resources. A shapes graph checks conformance to the
 #    StarLayer profile that lists it; the link from that profile to the public
 #    specification is what makes the conformance claim reach the public layer
-#    (see starlayer.shacl.derive_conforms_to()).
+#    (see the specification_graph setting of starlayer.shacl.StarShacl).
 # 3. StarLayer's own modules (pkg:): the self-declared conformance of
 #    starlayer.graph, starlayer.sparql and starlayer.shacl, written out in full.
 #    dcterms:conformsTo is the claim; conformance:doesNotConformTo is this

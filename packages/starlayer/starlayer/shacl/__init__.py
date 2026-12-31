@@ -33,7 +33,7 @@ from starlayer.shacl.node_expression_api import (
     node_expression_operators,
 )
 from starlayer.shacl.paths import is_inverse, path_values
-from starlayer.shacl.profiling import declared_conformance_profile, derive_conforms_to
+from starlayer.shacl.profiling import declared_conformance_profile
 from starlayer.shacl.profiling.conformance import CONFORMANCE
 from starlayer.shacl.report_results import (
     ReportDiff,
@@ -109,7 +109,7 @@ def __getattr__(name: str):
 # Node expressions: evaluate_expression, node_expression_functions, node_expression_operators. SHACL UI: select_widgets.
 # Deriving a shape from data (a StarLayer feature, not SHACL): derive_shape.
 #
-# Profiling (SHACL 1.2 Profiling): derive_conforms_to, declared_conformance_profile and the CONFORMANCE namespace; `profiling` is still importable as a
+# Profiling (SHACL 1.2 Profiling): declared_conformance_profile and the CONFORMANCE namespace (the conformance claims of a validation come from the processor: `provenance=True`, `specification_graph=`); `profiling` is still importable as a
 # submodule. Checking shapes: meta_validate, meta_scope.
 #
 # Still reached only through a submodule: `engine` (evaluate_component() and friends, deprecated); `starontology.get_raw_url(name)`.
@@ -128,7 +128,6 @@ __all__ = [
     "meta_validate",
     "meta_scope",
     "MetaScope",
-    "derive_conforms_to",
     "declared_conformance_profile",
     "CONFORMANCE",
     "ValidationReport",

@@ -140,8 +140,7 @@ not claim to be a profile of the public specification itself: data that
 conforms to it conforms to the StarLayer profile that lists it, and that
 profile's ``prof:isProfileOf`` link carries the claim to the public layer.
 This plugs directly into
-``starlayer.shacl.profiling.derive_conforms_to()``'s own
-``specification_graph=`` parameter - see ``get_conformance_profiles()``'s
+``StarShacl``'s ``specification_graph`` setting - see ``get_conformance_profiles()``'s
 own docstring for the full design and a worked example. There is
 deliberately no per-entry filter function - a caller who only wants one
 pair's own triples can query/extract that slice from the full graph
@@ -669,23 +668,21 @@ def get_resource_iri(name: str) -> Any:
     already uses as the ``prof:hasArtifact`` of ``slp:Shacl``.
 
     Exists so a caller validating against one of this registry's own
-    shapes graphs can give it the *same* identity `derive_conforms_to()`'s
-    ``specification_graph=`` chain expects - `derive_conforms_to()`'s
-    second rule only fires when the shapes-graph IRI the caller supplied
+    shapes graphs can give it the *same* identity the processor's
+    ``specification_graph`` chain expects - the second rule only fires when the shapes-graph IRI the caller supplied
     to `validate(..., shapes_graph_iri=...)` is the *exact same* IRI
     the conformance-profiles graph lists as a `prof:hasArtifact` (or
     `prof:isProfileOf` subject), not merely some other identity for "the same" file:
 
     >>> shapes = starontology.get_ontology_graph("skos_shacl")
-    >>> result = StarShacl(source=shapes).validate(
-    ...     data_graph=my_data,
+    >>> processor = StarShacl(
+    ...     shapes,
+    ...     provenance=True,
     ...     data_graph_iri="http://example.org/graphs/mydata",
     ...     shapes_graph_iri=starontology.get_resource_iri("skos_shacl"),
-    ... )
-    >>> derive_conforms_to(
-    ...     result.report_graph,
     ...     specification_graph=starontology.get_conformance_profiles(),
-    ... )  # doctest: +SKIP
+    ... )
+    >>> processor.validate(my_data).provenance.graph  # doctest: +SKIP
     """
     if name not in _FILENAME_BY_NAME:
         return None
@@ -731,7 +728,7 @@ def get_conformance_profiles(url: str | None = None) -> Any:
     graph is checked against by validating data, and that data then
     conforms to the StarLayer profile that lists the shapes graph - and,
     through that profile's ``prof:isProfileOf`` chain, to the public
-    specification (see ``starlayer.shacl.derive_conforms_to()``).
+    specification (see ``StarShacl``'s ``specification_graph``).
 
     Loads the bundled copy by default. Pass ``url=`` to load a different
     local path or ``http(s)://`` location instead - ``StarGraph.parse()``
@@ -747,8 +744,8 @@ def get_conformance_profiles(url: str | None = None) -> Any:
     that slice themselves (e.g. via ``graph.triples((get_resource_iri(name),
     PROF.hasResource, None))``, or a full subgraph walk if the
     ``prof:hasResource``/``prof:ResourceDescriptor`` detail is wanted too) -
-    the full graph works equally well as ``derive_conforms_to()``'s own
-    ``specification_graph=`` argument either way, since its WHERE clause
+    the full graph works equally well as ``StarShacl``'s own
+    ``specification_graph`` either way, since its WHERE clause
     already filters by the exact shapes-graph IRI.
 
     A fresh graph on every call, matching this stack's "never share one

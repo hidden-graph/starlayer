@@ -17,7 +17,9 @@ def declared_conformance_profile():
 
 def derive_conforms_to(*args, **kwargs):
     """The derived triples in rdflib terms, for asserting with rdflib vocabulary."""
-    return profiling.derive_conforms_to(*args, **kwargs)
+    from starlayer.shacl.profiling.profiles import derive_conforms_to as _derive
+
+    return _derive(*args, **kwargs)
 
 
 _LIBRARY_IRI = NamedNode("https://github.com/hidden-graph/starlayer/tree/main/packages/starlayer/starlayer/shacl")

@@ -141,10 +141,10 @@ nl:05.09-n13-editors a slkg:NotebookExample ;
 nl:05.10-96560f37 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
     slkg:cellId "96560f37" ;
-    slkg:cellHash "2efb4b4647c93f3f" ;
-    slkg:reviewedOn "2026-12-30"^^xsd:date ;
-    rdfs:comment "Validates against a profile and then calls derive_conforms_to() explicitly to add the conformance statements from the report." ;
-    slkg:demonstratesIdentifier "starlayer.shacl.profiling.profiles.derive_conforms_to" .
+    slkg:cellHash "4eb96b7f61840f76" ;
+    slkg:reviewedOn "2026-12-31"^^xsd:date ;
+    rdfs:comment "Validates expenses with provenance=True and shows that the record holds sh:conformsToShapesGraph for conforming data and nothing for a non-conforming one." ;
+    slkg:demonstratesIdentifier "starlayer.shacl.validator.StarShacl.validate" .
 
 nl:05.10-c2a7c429 a slkg:NotebookExample ;
     slkg:notebookPath "docs/guides/05.10-shacl-profiling.ipynb" ;
