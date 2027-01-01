@@ -1504,11 +1504,12 @@ class StarShacl:
 
     @documented(group="Build forms and widgets", see="05.12")
     def evaluate_expression(self, expression: Any, focus: Any = None, *, data_graph: Any, scope: Mapping[Any, Any] | None = None) -> list:
-        """The nodes ``expression`` of the bound shapes graph gives for ``focus`` over ``data_graph``, in order; see :func:`evaluate_expression`. The data graph is read as given: no
-        entailment or rules are applied."""
+        """The nodes ``expression`` of the bound shapes graph gives for ``focus`` over ``data_graph``, in order; see :func:`evaluate_expression`. The data graph is read as :meth:`validate` reads it: the
+        processor's ``entailment``, ``rules`` and imports settings apply, and so does the shapes graph's ``sh:entailment``."""
         from starlayer.shacl.node_expression_api import evaluate_expression as _evaluate
 
-        return _evaluate(expression, focus, shacl_graph=self.source, data_graph=data_graph, scope=scope)
+        return _evaluate(expression, focus, shacl_graph=self.source, data_graph=data_graph, scope=scope, entailment=self._entailment, rules=self._rules_setting(),
+                         imports_loader=self._imports_loader, follow_imports=self._follow_imports)
 
     @documented(group="Build forms and widgets", see="05.09")
     def node_labels(self, nodes: Any, *, data_graph: Any | None = None) -> dict[Any, Any]:

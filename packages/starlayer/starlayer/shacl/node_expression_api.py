@@ -26,8 +26,14 @@ def evaluate_expression(
     shacl_graph: Any,
     data_graph: Any,
     scope: Mapping[Any, Any] | None = None,
+    entailment: Any = None,
+    rules: bool | None = None,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> list:
-    """The nodes ``expression`` gives for ``focus`` over ``data_graph``, in order.
+    """The nodes ``expression`` gives for ``focus`` over ``data_graph``, in order. The data graph is read as ``validate()`` reads it: under ``entailment`` and the shapes graph's ``sh:entailment``, with what the
+    shapes' rules infer when ``rules`` says so and the ``owl:imports`` resolved (``imports_loader``, ``follow_imports``); with none of them it is read as it stands. The method of the same name of ``StarShacl``
+    uses the processor's own settings.
 
     ``shacl_graph`` holds the expression and what it refers to (shapes, declared functions). ``scope`` binds variables
     (``shnex:var "name"``) by name to a term or a list of terms, and the arguments of a function call by position (``0``, ``1``,
@@ -44,8 +50,11 @@ def evaluate_expression(
         to_engine,
     )
 
-    plan = Plan(shacl_graph=engine_view(shacl_graph, "shapes graph"))
-    ctx = Context(data=engine_view(data_graph, "data graph", data=True), plan=plan)
+    from starlayer.shacl.engine.entailment import read_data
+
+    data, shapes = read_data(data_graph, engine_view(shacl_graph, "shapes graph"), entailment=entailment, rules=rules, imports_loader=imports_loader, follow_imports=follow_imports)
+    plan = Plan(shacl_graph=shapes)
+    ctx = Context(data=data, plan=plan)
 
     def bound(value: Any) -> Any:
         return [to_engine(v) for v in value] if isinstance(value, (list, tuple)) else to_engine(value)
