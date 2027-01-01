@@ -1095,12 +1095,6 @@ def node_labels(
     return out
 
 
-@documented(see="05.09")
-def node_label(node: Any, *, shacl_graph: Any, data_graph: Any | None = None, **options: Any) -> Any:
-    """The label of one node: ``node_labels([node], shacl_graph=..., data_graph=..., **options)[node]``. Many nodes are cheaper through ``node_labels``."""
-    return node_labels([node], shacl_graph=shacl_graph, data_graph=data_graph, **options)[node]
-
-
 def _as_term(value: Any, *graphs: Any) -> Any:
     """A node as an engine term. An IRI given as text becomes a ``NamedNode``: ``"http://example.com/ns#ada"``, ``"<http://example.com/ns#ada>"`` or a prefixed name
     such as ``ex:ada``, which the prefixes of ``graphs`` (the shapes graph, then the data graph) expand; any other value goes through ``to_engine``."""

@@ -33,7 +33,6 @@ def test_meta_methods_match_the_functions():
 
 def test_label_and_expression_methods_match_the_functions():
     graph, sh = processor()
-    assert sh.node_label(ADA, data_graph=graph) == shacl.node_label(ADA, shacl_graph=graph, data_graph=graph)
     assert sh.node_labels([ADA]) == shacl.node_labels([ADA], shacl_graph=graph)
     assert sh.evaluate_expression(ox.Literal("x"), data_graph=graph) == shacl.evaluate_expression(ox.Literal("x"), shacl_graph=graph, data_graph=graph)
 
@@ -61,12 +60,12 @@ def test_evaluate_expression_method_reads_the_data_under_the_processor_entailmen
     assert shacl.evaluate_expression(expression, a, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS) == [b]
 
 
-def test_node_label_method_reads_the_data_under_the_processor_entailment():
+def test_node_labels_method_reads_the_data_under_the_processor_entailment():
     from starlayer.graph.entailment import ENTAILMENT
 
     data = StarGraph().parse(data='@prefix ex: <http://e/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . ex:a ex:nm "Ada" . ex:nm rdfs:subPropertyOf rdfs:label .', format="turtle")
     shapes = StarGraph().parse(data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape .", format="turtle")
     a = ox.NamedNode("http://e/a")
-    assert str(StarShacl(shapes).node_label(a, data_graph=data).value) == "a"
-    assert str(StarShacl(shapes, entailment=ENTAILMENT.RDFS).node_label(a, data_graph=data).value) == "Ada"
-    assert str(shacl.node_label(a, shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS).value) == "Ada"
+    assert str(StarShacl(shapes).node_labels([a], data_graph=data)[a].value) == "a"
+    assert str(StarShacl(shapes, entailment=ENTAILMENT.RDFS).node_labels([a], data_graph=data)[a].value) == "Ada"
+    assert str(shacl.node_labels([a], shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)[a].value) == "Ada"

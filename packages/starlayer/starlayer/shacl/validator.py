@@ -1521,11 +1521,6 @@ class StarShacl:
                             subclass_of_in_shapes_graph=bool(o["subclass_of_in_shapes_graph"]), entailment=self._entailment, rules=self._rules_setting(),
                             imports_loader=self._imports_loader, follow_imports=self._follow_imports)
 
-    @documented(group="Build forms and widgets", see="05.09")
-    def node_label(self, node: Any, *, data_graph: Any | None = None) -> Any:
-        """The label of one node; see :func:`node_label` and :meth:`node_labels`."""
-        return self.node_labels([node], data_graph=data_graph)[node]
-
 
 def _install_option_properties() -> None:
     """One property per option: the getter reads it, the setter runs ``_check_option`` (the check the constructor runs), a value is read at the next call."""
