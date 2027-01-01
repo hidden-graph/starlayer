@@ -108,11 +108,12 @@ def rule_dependencies(starting_points: Any, *, shacl_graph: Any) -> set[Any]:
 
 @documented(see="05.11")
 def close_shape(shape: Any, *, shacl_graph: Any, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
-    """A copy of the whole ``shacl_graph`` in which ``shape`` and the shapes it reaches as a value node's complete description
+    """``shape`` and what it needs to run on its own, as a new graph in which ``shape`` and the shapes it reaches as a value node's complete description
     (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are ``sh:closed true``: the strict form
-    an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as they are; nothing is removed. The method of the
+    an ``extract_subgraph`` fragment is checked against. What it needs is the shapes it reaches (``referenced_shapes``) and what their rules and queries need (``rule_dependencies``); the other shapes of
+    ``shacl_graph`` are not in the result, so validating a fragment against it runs this shape alone. The method of the
     same name of ``StarShacl`` does this on its bound shapes graph. The shapes graph's ``owl:imports`` are followed first when ``follow_imports`` is true
-    (``None``: true), with ``imports_loader`` (no other loader stands in for it), so the copy holds the imported shapes too; an import that is not
+    (``None``: true), with ``imports_loader`` (no other loader stands in for it), so the result can hold imported shapes; an import that is not
     resolved raises ``ExecutionError`` kind ``"import"``, and with ``follow_imports=False`` none is read and nothing is raised. A shapes graph is read as it
     is, so no regime applies and there is no ``entailment`` argument."""
     from starlayer.shacl import _adapter

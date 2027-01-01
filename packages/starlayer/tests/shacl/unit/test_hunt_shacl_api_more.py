@@ -279,14 +279,32 @@ def test_the_record_holds_the_entailment_regime():
     assert [o for _, _, o in r.provenance.graph.triples((None, option, None))] == [ENTAILMENT.RDFS]
 
 
-def test_close_shape_returns_a_closed_copy_of_the_whole_shapes_graph():
+def test_close_shape_returns_the_closed_shape_and_what_it_needs_and_not_the_other_shapes():
     from starlayer.shacl import StarShacl
 
-    s = g("ex:A a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] . ex:Other a sh:NodeShape ; sh:nodeKind sh:IRI .")
+    s = g(
+        "ex:A a sh:NodeShape ; sh:node ex:B ; sh:property [ sh:path ex:p ; sh:minCount 1 ] . ex:B a sh:NodeShape ; sh:property [ sh:path ex:q ; sh:minCount 1 ] . "
+        "ex:Other a sh:NodeShape ; sh:nodeKind sh:IRI . ex:Unrelated a sh:NodeShape ; sh:property [ sh:path ex:z ; sh:minCount 1 ] ."
+    )
     closed = StarShacl(s).close_shape(ox.NamedNode("http://e/A"))
-    assert list(closed.triples((ox.NamedNode("http://e/Other"), None, None)))  # the documented behaviour: a copy, not a reduction
-    assert list(closed.triples((ox.NamedNode("http://e/A"), ox.NamedNode("http://www.w3.org/ns/shacl#closed"), None)))
-    assert "reduced" not in (StarShacl.close_shape.__doc__ or "")
+    subjects = {t[0] for t in closed.triples((None, None, None))}
+    assert ox.NamedNode("http://e/A") in subjects and ox.NamedNode("http://e/B") in subjects  # the shape and the shape it reaches
+    assert ox.NamedNode("http://e/Other") not in subjects and ox.NamedNode("http://e/Unrelated") not in subjects  # the other shapes are not in the result
+    sh_closed = ox.NamedNode("http://www.w3.org/ns/shacl#closed")
+    assert list(closed.triples((ox.NamedNode("http://e/A"), sh_closed, None))) and list(closed.triples((ox.NamedNode("http://e/B"), sh_closed, None)))
+    assert len(s) > len(closed)  # the input is not changed and is larger than the slice
+
+
+def test_close_shape_keeps_the_prefix_declarations_a_query_of_the_shape_needs():
+    from starlayer.shacl import StarShacl
+
+    s = g(
+        "ex:Prefixes a owl:Ontology ; sh:declare [ sh:prefix \"ex\" ; sh:namespace \"http://e/\"^^xsd:anyURI ] . "
+        "ex:A a sh:NodeShape ; sh:sparql [ sh:select \"SELECT $this WHERE { $this ex:p ?o }\" ; sh:prefixes ex:Prefixes ] . ex:Other a sh:NodeShape ; sh:nodeKind sh:IRI ."
+    )
+    closed = StarShacl(s).close_shape(ox.NamedNode("http://e/A"))
+    subjects = {t[0] for t in closed.triples((None, None, None))}
+    assert ox.NamedNode("http://e/Prefixes") in subjects and ox.NamedNode("http://e/Other") not in subjects
 
 
 def test_widget_only_a_matcher_mentions_still_gets_the_default_score():

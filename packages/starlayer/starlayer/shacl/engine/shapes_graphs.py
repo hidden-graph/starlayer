@@ -8,7 +8,7 @@ module node and every member; references to named shapes are left dangling unles
 TODO in the draft). Unlike ``modules.extract_module`` (used by ``validate(shapes_graph_resource=)``) it does not strip
 ``sh:property`` links to non-member named shapes, and an unresolvable ``owl:imports`` raises ``ShapeError``.
 
-``close_shape(shapes, shape)``: a *copy* of the shapes graph in which ``shape`` and every shape it reaches in a way that
+``close_shape(shapes, shape)``: ``shape`` and what it needs to run on its own (``referenced_shapes`` and ``rule_dependencies``), as a new graph in which ``shape`` and every shape it reaches in a way that
 describes a value node's complete property set (``sh:node``, ``sh:qualifiedValueShape``, members of ``sh:and`` /
 ``sh:or`` / ``sh:xone``) is ``sh:closed true`` with its ``sh:ignoredProperties`` removed, except that ``rdf:type``
 (class targets, ``sh:class``) and the predicates of ``sh:targetSubjectsOf`` stay allowed, because ``extract_subgraph``
@@ -273,13 +273,14 @@ def _property_shape_predicates(graph: Any, prop: Any) -> set:
 
 
 def close_shape(shacl_graph: Any, shape: Any, *, imports_loader: StarLoader | None = None, follow_imports: bool | None = None) -> Any:
-    """A copy of ``shacl_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and
-    not read with false; the copy then holds the imported shapes too) in which ``shape`` and the shapes it reaches through ``sh:node``,
-    ``sh:qualifiedValueShape`` and the members of ``sh:and`` / ``sh:or`` / ``sh:xone`` are ``sh:closed true`` with no
+    """``shape`` and what it needs to run on its own (the shapes it reaches, and what their rules and queries need: ``referenced_shapes`` and ``rule_dependencies``) as a new graph, read from
+    ``shacl_graph`` (with its ``owl:imports`` resolved with ``imports_loader`` when ``follow_imports`` is true, ``None`` meaning true, and not read with false), in which ``shape`` and the
+    shapes it reaches through ``sh:node``, ``sh:qualifiedValueShape`` and the members of ``sh:and`` / ``sh:or`` / ``sh:xone`` are ``sh:closed true`` with no
     ``sh:ignoredProperties`` of their own, except what ``extract_subgraph`` adds: ``rdf:type`` where a class target,
     ``sh:class`` or class-typed shape is involved, and the predicates of ``sh:targetSubjectsOf``. Shapes reached only
     through ``sh:property`` are walked but not closed (they do not describe their value nodes' complete property set).
     Within an ``sh:and`` / ``sh:or`` / ``sh:xone`` group the members' property paths are let through the siblings. The
+    other shapes of ``shacl_graph`` are not in the result, so validating a fragment against it runs this shape alone. The
     input is never changed. ``ValueError`` when ``shacl_graph`` is ``None``."""
     if shacl_graph is None:
         raise ValueError("close_shape() needs a bound shapes graph")
@@ -350,7 +351,12 @@ def close_shape(shacl_graph: Any, shape: Any, *, imports_loader: StarLoader | No
         node_allowed = allowed | (set().union(*group_of[node]) - own)
         if node_allowed:
             result.add((node, SH.ignoredProperties, add_list(result, sorted(node_allowed, key=n3))))
-    return result
+    wanted = {shape} | rule_dependencies(result, {shape})  # what the shape needs to run on its own: the shapes it reaches, and what their rules and queries need (prefix declarations, rule templates)
+    slice_ = new_graph(result)
+    seen_nodes: set = set()
+    for node in sorted(wanted, key=n3):
+        copy_cbd(result, slice_, node, seen_nodes)
+    return slice_
 
 
 __all__ = ["close_shape", "extract_shapes_graph", "module_nodes", "referenced_shapes", "shapes_graph_members"]

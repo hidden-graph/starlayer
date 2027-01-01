@@ -1436,10 +1436,9 @@ class StarShacl:
 
     @documented(group="Find and extract")
     def close_shape(self, shape: Any) -> Any:
-        """A copy of the whole bound shapes graph (or its ``shapes_graph_resource``) in which ``shape`` and the shapes it reaches as a value node's complete
+        """``shape`` of the bound shapes graph (or its ``shapes_graph_resource``) and what it needs to run on its own, as a new graph in which ``shape`` and the shapes it reaches as a value node's complete
         description (``sh:node``, ``sh:qualifiedValueShape``, the members of ``sh:and`` / ``sh:or`` / ``sh:xone``) are
-        ``sh:closed true``: the strict form an ``extract_subgraph`` fragment is checked against. Shapes that are not reached stay as
-        they are; nothing is removed. See ``shacl.engine.shapes_graphs.close_shape`` for the exact rules. The shapes graph's ``owl:imports`` are
+        ``sh:closed true``: the strict form an ``extract_subgraph`` fragment is checked against. The other shapes are not in the result. See ``shacl.engine.shapes_graphs.close_shape`` for the exact rules. The shapes graph's ``owl:imports`` are
         resolved first, by the processor's ``imports_loader`` / ``follow_imports``; no regime is applied, since
         the shapes graph is read as it is, so there is no ``entailment`` involved."""
         shacl_graph_input = self._resolve_shacl_graph()
