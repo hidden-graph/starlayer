@@ -6,11 +6,11 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 
 - **Signed Off:** the maintainer has approved it. Only the maintainer moves a guide here.
 - **Good:** reviewed and runs clean, with nothing that needs fixing before sign-off (small notes, if any, are in its narrative). A guide is called Good before it is signed off.
-- **Not yet Good:** 20 guides, in the table below.
+- **Not yet Good:** 19 guides, in the table below.
 
 **Signed Off (20 of 48):** 01.01, 01.02, 01.03, 02.01, 02.02, 02.03, 02.04, 02.05, 02.06, 02.07, 02.08, 03.01, 03.02, 03.03, 03.04, 04.01, 04.02, 04.03, Appendix F, Appendix H.
 
-**Good (8 of 48):** 05.02, 05.03, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
+**Good (9 of 48):** 05.02, 05.03, 05.04, 05.05, 05.07, 06.02, 07.01, Appendix B, Appendix G.
 
 *Changed after sign-off, 2026-12-21: 02.05.5, 02.06.6.1, 03.04.1 and 03.04.3 (all reviewed and approved by the maintainer the same day) follow the single-loader model of #226. 03.04 says that the ontology's imports follow the entailment's own `follow_imports` and `imports_loader`, independent of a data graph's own. 02.06.6.1 also says that an `ont_graph` can import with the entailment's own settings, that the data graph and the entailment never change each other's settings, and that imports are fetched once and kept. 02.05.5 also says that a graph keeps the documents it fetched (`refresh_imports()` loads them again), that a `StarLoader` can be called on its own, and that five objects follow imports independently. The imports examples build a folder and use `StarLoader(base=...)` instead of a loader function, and `StarGraph.resolve_imports()` uses the graph's own loader and needs `follow_imports=True` (a graph with an import to resolve raises otherwise). Appendix G.4 and G.7 say the same (five owners, a graph's `resolve_imports()` needing `follow_imports=True`, kept documents, `refresh_imports()` on `StarEntailment`, `StarShaclProcessor` and `StarRuleSet`), reviewed and approved in its review copy. Appendix F, the user guide to `StarLoader`, was renamed "owl:imports and StarLoader" and signed off the same day.*
 
@@ -23,7 +23,6 @@ Every guide is **Signed Off**, **Good**, or in the table below with a summary of
 | Guide | Importance | Summary of problems |
 |---|---|---|
 | 05.01 Validating with SHACL 1.2 | High | Long opening before the first example; a markdown cell repeats output; unused `SH`; names rebound; `abort_on_first`, validating a Store and `result.to_json()` not shown. |
-| 05.04 The StarLayer SHACL engine | High | Unused imports; the fidelity warning suppressed in cell 11 is unexplained; the "Discussed in" references were not re-checked. |
 | 05.06 SHACL 1.2 node expressions | High | 75 cells with `####` headings; "in 2026 Alice is 36" depends on `sparql:now()`; unexplained fidelity warning (cell 42); no function summary table; 05.06.5.3 awaits review; one saved report output has older message wording. |
 | 05.08 SHACL inference rules | Medium | Unnumbered heading; plain-text guide references; a live timestamp (cell 57); the `rdf:reifies` the prose mentions is not visible in the output. |
 | 05.09 SHACL UI | Medium | The baseline catalog appears only in a comment; cells describe a scoring graph the code does not use; cell 21 contradicts the trace in cell 20; some reprs are typed, not run. |
@@ -91,9 +90,9 @@ Cross-cutting:
 - Setup cells repeat the `SH` / `DEFAULT_PREFIX_SET.set_prefixes` boilerplate. That fills a process-wide set in 05.13 and Appendix C without saying so.
 - Cells in several guides depend on variables from earlier cells (02.03, Appendix H, 05.01, 05.10, 06.02, 06.03, B1), so running one section alone fails.
 - Timings and years in prose depend on the machine or the run date: 03.04, 05.06 (ages), 05.08 (a timestamp), 06.04 (network), Appendix B2.
-- Unused imports and variables: 05.01 (`SH`), 05.03 (`report_results`), 05.04 (`target_nodes`, `validate`).
+- Unused imports and variables: 05.01 (`SH`), 05.03 (`report_results`).
 - `docs/working/notes-on-guides.md`: item 8 (complete the profiling section) is done and can be dropped; item 7 (introduce `StarLayerSchema` when SHACL starts) is not done and the term appears nowhere in the library or the guides; item 9 (inference on a backend) is open; item 11 (registry URLs) is open.
-- Statements found in the review that are not checked against the library or the spec: 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.04 (`sh:maxCount` "recomputed" against "never stricter"); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
+- Statements found in the review that are not checked against the library or the spec: 05.02 ("only one `sh:datatype` value" next to a list of datatypes); 05.08 (the `max_triples` arithmetic and "21 passes"); 05.12 (`sh:Graph` where `sh:ShapesGraph` is likely meant); Appendix A (the `shacl_shacl` entry).
 - Spelling and wording were last proofread across all notebooks, the README and the STYLE_GUIDE on 2026-12-11.
 
 ## Guides and review dates
@@ -122,7 +121,7 @@ Cross-cutting:
 | 05.01 Validating with SHACL 1.2 | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.02 SHACL 1.2 constraints | 2026-12-11 | 2026-12-11 | yes | Good |
 | 05.03 SHACL 1.2 targets, severity and values | 2026-12-11 | 2026-12-11 | yes | Good |
-| 05.04 The StarLayer SHACL engine | 2026-12-12 | 2026-12-12 | yes | Minor issues |
+| 05.04 The StarLayer SHACL engine | 2027-01-01 | 2027-01-01 | yes | Good |
 | 05.05 SHACL shapes as classes | 2026-12-11 | 2026-12-11 | yes | Good |
 | 05.06 SHACL 1.2 node expressions | 2026-12-13 | 2026-12-11 | yes |Minor issues |
 | 05.07 SHACL and SPARQL | 2026-12-12 | 2026-12-12 | yes | Good |
@@ -204,7 +203,7 @@ Cross-cutting:
 
 **05.03 SHACL 1.2 targets, severity and values** (Medium, good). Clear sections on `targetWhere`, `sh:shape`, severities, annotation overrides, `conformanceDisallows`, `defaultValue` and `values`. `report_results` is imported and unused; cell 17 says each student is shown as conforming or failing but only failures print; `show()` has a different signature from other guides; `allow_warnings` is referenced before it is explained.
 
-**05.04 The StarLayer SHACL engine** (High, minor issues). The engine index: function and method table (now with `StarForm`, the baseline scoring catalog and the 05.12.3 pointer for `evaluate_expression()`), processor settings, imports, `derive_shape`, `meta_validate`, error kinds and descriptive properties, with outputs that match. `target_nodes` and `validate` are imported and unused; the fidelity warning suppressed in cell 11 is not explained; the other "Discussed in" section references were not re-checked.
+**05.04 The StarLayer SHACL engine** (High, good). Reviewed 2026-12-31 to 2027-01-01 against the library and the SHACL 1.2 drafts, with a review copy (function and method tables, the settings table, imports, a new section on `check()`). It defines the shacl graph (what a processor holds) and the shapes graph (what validation runs against); every default in the settings table was read back from a processor. The errors section is now a pointer to Appendix D.
 
 **05.05 SHACL shapes as classes** (Medium, good). Three focused sections with runnable examples whose output matches. The "closed shape that is not a class must target via `sh:targetClass`" rule in cell 8 has no example.
 
