@@ -1,4 +1,4 @@
-"""``node_label`` / ``node_labels``: the label of a node with no form open, by the rules the forms use for a value; and the path text of a field, which names a namespace
+"""``node_labels``: the label of a node with no form open, as the forms label a value; and the path text of a field, which names a namespace
 the shapes graph has no prefix for with the data graph's prefix."""
 
 import pytest

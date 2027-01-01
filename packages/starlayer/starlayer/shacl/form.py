@@ -1036,7 +1036,7 @@ def node_labels(
     imports_loader: Any = None,
     follow_imports: bool | None = None,
 ) -> dict[Any, Any]:
-    """The label of each of ``nodes`` (one node, or an iterable of them) as ``{node: Literal}``, by the SHACL UI Value Node Label rules the forms use for the value of a field: a literal is itself;
+    """The label of each of ``nodes`` (one node, or an iterable of them) as ``{node: Literal}``, by the SHACL UI Value Node Label procedure, the one the forms use for the value of a field: a literal is itself;
     else the values of the path of a ``shui:LabelRole`` property shape of a node shape that targets the node (a computed ``sh:values`` too); else the label properties
     (``rdfs:label``, or ``shui:labelPreference``) of the node in ``data_graph``, then in ``shacl_graph``; else the local name of an IRI; a blank node is its contents as
     Turtle writes them. ONE literal each, in the language chosen as ``build_form`` chooses it (``languages=`` and ``label_preference=`` mean what they mean there, and
