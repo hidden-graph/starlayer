@@ -12,9 +12,9 @@ from starlayer.shacl import (
     ShapeError,
     diff_reports,
     meta_validate,
-    report_results,
     validate,
 )
+from starlayer.shacl.report_results import report_results
 from starlayer.shacl.engine.terms import to_engine
 from tests.support.terms import RDF, Namespace, lit
 

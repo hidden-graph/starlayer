@@ -186,3 +186,12 @@ def test_a_new_node_shape_in_2000_shapes_is_fast_by_default_and_full_true_takes_
     assert narrow < 0.200, narrow
     assert full > 10 * narrow, (narrow, full)
     assert len(g) == before and not list(g.triples((iri("New"), None, None)))
+
+
+def test_a_failed_meta_check_gives_its_results_as_records():
+    from starlayer.shacl import ShapeError
+    from starlayer.shacl.report_results import ReportResult
+
+    error = refused(graph(DEFECT))
+    assert error.results and all(isinstance(result, ReportResult) for result in error.results)
+    assert ShapeError("plain", kind="compile").results == ()

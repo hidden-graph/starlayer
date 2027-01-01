@@ -102,7 +102,7 @@ class ShapeError(StarLayerError):
 
     For kind ``"meta"`` (the meta check found the shapes graph invalid; the message says which shape and property each problem is
     about) ``problems`` has one line per result, ``report_text`` is the full validation report of the check and ``report_graph`` the
-    same report as a graph, for a caller that shows each result next to its focus node. ``scope`` is the ``MetaScope`` the failed
+    same report as a graph, for a caller that shows each result next to its focus node, and ``results`` the same results as ``ReportResult`` records. ``scope`` is the ``MetaScope`` the failed
     check used (``None`` for an error raised elsewhere), so a caller can tell a narrow check from a full one. For kind ``"compile"``
     these keep their defaults (``()``, ``""``, ``None``, ``None``).
 
@@ -115,7 +115,7 @@ class ShapeError(StarLayerError):
     }
 
     def __init__(self, message: str = "", *, kind: str, context: str | None = None, problems: tuple[str, ...] = (),
-                 report_text: str = "", report_graph: Any = None, scope: Any = None) -> None:
+                 report_text: str = "", report_graph: Any = None, scope: Any = None, results: Any = None) -> None:
         if kind not in self.KINDS:
             raise ValueError(f"unknown ShapeError kind {kind!r}; one of {', '.join(self.KINDS)}")
         super().__init__(message)
@@ -125,16 +125,23 @@ class ShapeError(StarLayerError):
         self.report_text = report_text
         self.report_graph = report_graph
         self.scope = scope
+        self._results = results
+
+    @property
+    def results(self) -> Any:
+        """For kind ``"meta"``: the results of the failed check as ``ReportResult`` records (a ``ValidationResults``, most severe first), the same a ``ValidationReport`` gives in ``results``; empty for an error that holds no report."""
+        held = self._results
+        return held() if callable(held) else (held if held is not None else ())
 
     def __reduce__(self) -> Any:  # the keyword-only fields must survive pickle and copy
         return (_rebuild_shape_error, (self.args[0] if self.args else "", self.kind, self.context, self.problems, self.report_text,
-                                       self.report_graph, self.scope))
+                                       self.report_graph, self.scope, self.results))
 
 
 def _rebuild_shape_error(message: str, kind: str, context: str | None, problems: tuple[str, ...], report_text: str,
-                         report_graph: Any, scope: Any) -> ShapeError:
+                         report_graph: Any, scope: Any, results: Any = None) -> ShapeError:
     return ShapeError(message, kind=kind, context=context, problems=problems, report_text=report_text, report_graph=report_graph,
-                      scope=scope)
+                      scope=scope, results=results)
 
 
 class ExecutionError(StarLayerError):

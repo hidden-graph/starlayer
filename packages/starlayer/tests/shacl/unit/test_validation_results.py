@@ -31,7 +31,7 @@ def test_results_is_a_tuple_and_the_others_return_the_type():
     assert r == tuple(r) and isinstance(r[:1], tuple) and not isinstance(r[:1], ValidationResults)
     for found in (BAD.for_node(A), BAD.node_level(A), BAD.for_field(A, ox.NamedNode("http://e/p")), BAD.deduplicated()):
         assert isinstance(found, ValidationResults)
-    from starlayer.shacl import report_results
+    from starlayer.shacl.report_results import report_results
 
     assert isinstance(report_results(BAD.report_graph), ValidationResults)
 

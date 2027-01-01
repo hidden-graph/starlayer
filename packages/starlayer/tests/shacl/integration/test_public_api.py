@@ -21,10 +21,10 @@ from starlayer.shacl import (
     NODE_EXPRESSION_FUNCTIONS,
     NODE_EXPRESSION_OPERATORS,
     path_values,
-    report_results,
     select_widgets,
     shapes_graph_members,
 )
+from starlayer.shacl.report_results import report_results
 from starlayer.shacl.engine.terms import to_engine
 from starlayer.sparql import check_query
 from tests.support.terms import RDF, Namespace, lit

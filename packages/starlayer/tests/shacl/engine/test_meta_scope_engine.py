@@ -78,7 +78,7 @@ def mixed() -> Graph:
 
 def identities(report) -> set:
     """What a result is, independent of the blank nodes' labels: focus, path, component, source shape, severity, value."""
-    from starlayer.shacl import report_results
+    from starlayer.shacl.report_results import report_results
 
     out = set()
     for r in report_results(report):

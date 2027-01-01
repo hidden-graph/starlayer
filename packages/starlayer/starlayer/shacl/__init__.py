@@ -41,7 +41,6 @@ from starlayer.shacl.report_results import (
     TargetShapes,
     ValidationResults,
     diff_reports,
-    report_results,
 )
 from starlayer.shacl.provenance import ProvenanceReport
 from starlayer.shacl.results import ValidationReport
@@ -141,7 +140,6 @@ __all__ = [
     "TargetShapes",
     "ProvenanceReport",
     "ReportDiff",
-    "report_results",
     "diff_reports",
     "target_nodes",
     "target_shapes",

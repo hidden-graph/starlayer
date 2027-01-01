@@ -90,8 +90,11 @@ class MetaResult:
         if not self.conforms:
             n = len(self.problems)
             lines = "\n".join("- " + line for line in self.problems)
+            from starlayer.shacl.report_results import report_results
+
+            graph = self.report_graph
             raise ShapeError(f"{META_ERROR_PREFIX} {n} problem{'' if n == 1 else 's'}:\n{lines}", kind="meta", problems=self.problems,
-                             report_text=self.report_text, report_graph=self.report_graph, scope=self.scope)
+                             report_text=self.report_text, report_graph=graph, scope=self.scope, results=lambda: report_results(graph))
 
 
 def _bound(graph: Any) -> dict[str, str]:
