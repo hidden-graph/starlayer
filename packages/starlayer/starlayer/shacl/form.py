@@ -1031,6 +1031,10 @@ def node_labels(
     languages: Any = None,
     label_preference: Any = None,
     subclass_of_in_shapes_graph: bool = False,
+    entailment: Any = None,
+    rules: bool | None = None,
+    imports_loader: Any = None,
+    follow_imports: bool | None = None,
 ) -> dict[Any, Any]:
     """The label of each of ``nodes`` as ``{node: Literal}``, by the SHACL UI Value Node Label rules the forms use for the value of a field: a literal is itself;
     else the values of the path of a ``shui:LabelRole`` property shape of a node shape that targets the node (a computed ``sh:values`` too); else the label properties
@@ -1038,13 +1042,18 @@ def node_labels(
     Turtle writes them. ONE literal each, in the language chosen as ``build_form`` chooses it (``languages=`` and ``label_preference=`` mean what they mean there, and
     the ``shui:Configuration`` of the shapes graph is read the same way). It is for the nodes a list, a tree or a picker names with no form open for them;
     the node a form is about and the values of its fields are labelled by the form (``StarFormData.label``, ``FormValue.label``). A node may be given as an
-    engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind). Nothing is validated and nothing is written."""
+    engine term or as text (a full IRI, ``<iri>`` or a prefixed name the graphs bind). Nothing is validated and nothing is written. The data graph is read as ``validate()`` reads it: under ``entailment`` and the
+    shapes graph's ``sh:entailment``, with what the shapes' rules infer when ``rules`` says so and the ``owl:imports`` resolved (``imports_loader``, ``follow_imports``); with none of them it is read as it stands."""
     from starlayer.graph import StarGraph
     from starlayer.shacl import _adapter
 
     _data, shapes_g, _ont = _adapter._normalise(data_graph if data_graph is not None else shacl_graph, shacl_graph, None)
     shapes_g = engine_view(shapes_g, "shapes graph")
     data = engine_view(_data, "data graph", data=True) if data_graph is not None else None
+    if data is not None:
+        from starlayer.shacl.engine.entailment import read_data
+
+        data, shapes_g = read_data(data, shapes_g, entailment=entailment, rules=rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, imports_loader=imports_loader, follow_imports=follow_imports)
     labels = Labels(shapes_g, data, languages, label_preference)
     lazy: dict[str, Any] = {}
 
