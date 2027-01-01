@@ -3,7 +3,13 @@ the shapes graph has no prefix for with the data graph's prefix."""
 
 import pytest
 from starlayer.graph import StarGraph
-from starlayer.shacl import SH, build_form, node_label, node_labels, select_widgets
+from starlayer.shacl import SH, build_form, node_labels, select_widgets
+
+
+def node_label(node, **options):
+    """The label of one node: ``node_labels`` takes one node."""
+    return node_labels(node, **options)[node]
+
 
 PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix skos: <http://www.w3.org/2004/02/skos/core#> ."""
