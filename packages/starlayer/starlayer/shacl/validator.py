@@ -1512,7 +1512,7 @@ class StarShacl:
 
     @documented(group="Build forms and widgets", see="05.09")
     def node_labels(self, nodes: Any, *, data_graph: Any | None = None) -> dict[Any, Any]:
-        """The label of each of ``nodes`` as the forms label a value; see :func:`node_labels`. The processor's ``languages``, ``label_preference`` and
+        """The label of each of ``nodes`` (one node, or an iterable of them) as the forms label a value; see :func:`node_labels`. The processor's ``languages``, ``label_preference`` and
         ``subclass_of_in_shapes_graph`` are used, and the data graph is read as :meth:`validate` reads it (the processor's ``entailment``, ``rules`` and imports settings)."""
         from starlayer.shacl.form import node_labels as _node_labels
 

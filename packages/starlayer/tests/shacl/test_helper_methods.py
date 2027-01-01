@@ -69,3 +69,10 @@ def test_node_labels_method_reads_the_data_under_the_processor_entailment():
     assert str(StarShacl(shapes).node_labels([a], data_graph=data)[a].value) == "a"
     assert str(StarShacl(shapes, entailment=ENTAILMENT.RDFS).node_labels([a], data_graph=data)[a].value) == "Ada"
     assert str(shacl.node_labels([a], shacl_graph=shapes, data_graph=data, entailment=ENTAILMENT.RDFS)[a].value) == "Ada"
+
+
+def test_node_labels_takes_one_node_or_an_iterable_of_nodes():
+    graph, sh = processor()
+    assert sh.node_labels(ADA) == sh.node_labels([ADA]) == {ADA: sh.node_labels([ADA])[ADA]}
+    assert shacl.node_labels(ADA, shacl_graph=graph) == shacl.node_labels([ADA], shacl_graph=graph)
+    assert list(sh.node_labels("http://e/ada")) == ["http://e/ada"]  # a node given as text is one node, keyed as given
