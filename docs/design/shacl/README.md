@@ -7,6 +7,7 @@
 - (archived 2026-10-17) the presentation content and `shacl12-presentation-shapes.ttl` now live in the repo-root `docs/working/archive/shacl-presentation/` - see its README.md
 - `../../upstream-issues/pyshacl-upstream-issues.md`: bugs found in pySHACL (third-party dependency) to report to its maintainers
 - w3c-shacl12-test-suite-issues.md: issues found in the W3C SHACL 1.2 test suite itself (fixtures whose own expected result doesn't follow from the spec) to report to `w3c/data-shapes`
+- public-api-rationale.md: why each public function of `starlayer.shacl` exists (drafts, StarLayer features, editor support) and who uses it; written for the guide 05.04 review
 - compatibility.md: graph contract, semantic versioning policy, compatibility statements
 - benchmark-baselines.md: adapter encode/decode benchmark results over time
 - releasing.md, release-notes-template.md: release process and release-notes template
