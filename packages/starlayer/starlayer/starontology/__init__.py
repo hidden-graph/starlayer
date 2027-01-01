@@ -749,8 +749,7 @@ def get_conformance_profiles(url: str | None = None) -> Any:
     already filters by the exact shapes-graph IRI.
 
     A fresh graph on every call, matching this stack's "never share one
-    mutable graph object across callers" convention (see
-    ``starlayer.shacl.DECLARED_CONFORMANCE_PROFILES``).
+    mutable graph object across callers" convention .
 
     Returns an ``StarGraph`` (pyoxigraph terms, only the prefixes its IRIs use), as ``get_ontology_graph()`` does.
     """

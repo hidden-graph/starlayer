@@ -60,18 +60,22 @@ def _conformant_report(*, conforms: bool = True) -> Graph:
     return graph
 
 
-def test_declared_conformance_profiles_assert_the_five_implemented_profiles() -> None:
-    from starlayer.shacl import DECLARED_CONFORMANCE_PROFILES
+def _declared() -> set[str]:
+    """The profile IRIs starlayer.shacl claims: the dcterms:conformsTo of its resource in the profiles document."""
+    from starlayer import starontology
+    from starlayer.shacl.engine.report import PROCESSOR_IRI
 
+    return {o.value for o in starontology.get_conformance_profiles().objects(PROCESSOR_IRI, NamedNode("http://purl.org/dc/terms/conformsTo"))}
+
+
+def test_declared_conformance_profiles_assert_the_five_implemented_profiles() -> None:
     for profile_iri in _DECLARED_PROFILES:
-        assert profile_iri.value in DECLARED_CONFORMANCE_PROFILES
+        assert profile_iri.value in _declared()
 
 
 def test_declared_conformance_profiles_do_not_claim_the_ui_profile() -> None:
-    from starlayer.shacl import DECLARED_CONFORMANCE_PROFILES
-
     for profile_iri in _UNDECLARED_PROFILES:
-        assert profile_iri.value not in DECLARED_CONFORMANCE_PROFILES
+        assert profile_iri.value not in _declared()
 
 
 def test_the_profiles_document_says_why_the_ui_profile_is_not_claimed() -> None:
@@ -86,12 +90,6 @@ def test_the_profiles_document_says_why_the_ui_profile_is_not_claimed() -> None:
     assert (_LIBRARY_IRI, conformance.DOES_NOT_CONFORM_TO, ui) not in graph
     comments = " ".join(str(c) for c in graph.objects(_LIBRARY_IRI, RDFS.comment))
     assert "Not claimed: the UI Profile" in comments
-
-
-def test_declared_conformance_profiles_are_an_immutable_sorted_tuple() -> None:
-    from starlayer.shacl import DECLARED_CONFORMANCE_PROFILES
-
-    assert isinstance(DECLARED_CONFORMANCE_PROFILES, tuple) and list(DECLARED_CONFORMANCE_PROFILES) == sorted(DECLARED_CONFORMANCE_PROFILES)
 
 
 def test_derive_conforms_to_from_conformant_report_produces_the_triple() -> None:

@@ -1,19 +1,10 @@
-"""The public namespace for SHACL 1.2 Profiling - `from starlayer.shacl
-import profiling` then `profiling.DECLARED_CONFORMANCE_PROFILES` (the constant is `starlayer.shacl.DECLARED_CONFORMANCE_PROFILES`).
+"""The SHACL 1.2 Profiling submodule (https://www.w3.org/TR/shacl12-profiling/).
 
-A thin re-export of `profiling.py`'s own two functions - the real SHACL 1.2
-Profiling spec (https://www.w3.org/TR/shacl12-profiling/) implementation.
-The constant and the `CONFORMANCE` namespace are importable from `starlayer.shacl` itself, so an
-application imports everything from one place; `profiling` stays as the dedicated submodule for this spec document, as
-`starlayer.sparql.srl`/`sqe` are for theirs.
+It has no public names of its own: StarLayer's declared conformance is the graph from `starontology.get_conformance_profiles()` (its
+`dcterms:conformsTo` triples), the `CONFORMANCE` namespace is importable from `starlayer.shacl`, and the conformance claims of a validation
+are made by `StarShacl` with `provenance=True`.
 """
 
 from __future__ import annotations
 
-from starlayer.shacl.profiling.profiles import (
-    declared_conformance_profiles,
-)
-
-__all__ = [
-    "declared_conformance_profiles",
-]
+__all__: list[str] = []
