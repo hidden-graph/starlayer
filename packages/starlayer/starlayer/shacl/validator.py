@@ -1023,14 +1023,12 @@ class StarShacl:
         self._checked = checked
 
     @documented(group="Validate and infer", example=_examples.CHECK)
-    def check(self, data_graph: Any = None) -> Check:
+    def check(self) -> Check:
         """Says whether the shapes graph holds together, without validating any data, as ``StarQuery.check()`` does for a query: it reads the shapes graph, resolves its
         ``owl:imports`` and those of the scoring graph (as ``follow_imports`` and ``imports_loader`` say), runs the meta-SHACL check when ``meta_shacl`` is set and compiles the shapes, and RETURNS what
         it finds instead of raising ``ShapeError`` or ``ExecutionError``. A processor already refused a malformed shapes graph at construction, so this finds what
         happened since (the shapes graph edited in place, an import that cannot be loaded) and what construction leaves for the first ``validate()`` (an
         unresolved ``owl:imports`` with no loader).
-
-        ``data_graph`` is accepted only so that ``check()`` has the same signature on ``StarQuery``, ``StarRules`` and ``StarShacl``; it is not used.
 
         Returns:
             A ``Check`` (the result class of the other two checks; ``form`` is ``"SHAPES"``). Each ``Problem`` has a

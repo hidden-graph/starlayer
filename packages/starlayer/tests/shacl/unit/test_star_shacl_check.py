@@ -97,10 +97,14 @@ def test_check_agrees_with_whether_validate_raises():
         assert StarShacl(shapes, **options).check().ok is (not raises_for_shapes(shapes, **options))
 
 
-def test_check_never_validates_data_and_takes_an_optional_data_graph():
+def test_check_never_validates_data_and_takes_no_data_graph():
     processor = StarShacl(graph(GOOD))
-    data = graph(P + "ex:a a ex:C .")  # a node that violates ex:S; check() does not look
-    assert processor.check(data).ok and processor.check(data_graph=data).problems == ()
+    data = graph(P + "ex:a a ex:C .")  # a node that violates ex:S; check() cannot be given it
+    assert processor.check().ok
+    with pytest.raises(TypeError):
+        processor.check(data)
+    with pytest.raises(TypeError, match="data_graph"):
+        processor.check(data_graph=data)
 
 
 def test_check_changes_nothing_on_the_processor():
