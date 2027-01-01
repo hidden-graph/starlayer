@@ -45,7 +45,7 @@ def evaluate(
     entailment: Any = None,
     focus_nodes: Iterable[Any] | None = None,
     properties: Iterable[Any] | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     validate: bool = False,
     plan: Plan | None = None,
     imports_loader: StarLoader | None = None,

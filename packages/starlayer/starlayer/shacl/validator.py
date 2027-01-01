@@ -71,7 +71,7 @@ def validate(
         provenance: ``True`` also records what this validation did, apart from the report: ``report.provenance`` is then a ``ProvenanceReport`` (the graphs it used, the agent, the
             options in effect, the start and end times, and the activity-centric results graph of the Profiling draft). The report graph is the Core ``sh:ValidationReport`` either way.
         **kwargs: Option overrides (a ``StarShacl``'s ``allow_warnings`` / ``allow_infos`` can also be bound at construction and
-            are overridden by the same keyword here): ``entailment``, ``meta_shacl``, ``rules`` (None: run rules when the shapes
+            are overridden by the same keyword here): ``entailment``, ``meta_shacl``, ``rules`` (``"auto"``: run rules when the shapes
             declare ``sh:entailment``; True: always; False: never; ``advanced`` is deprecated for it), ``allow_warnings``, ``allow_infos``,
             ``abort_on_first`` and ``subclass_of_in_shapes_graph`` (default ``False``: SHACL 1.2 Core's
             optional parameter; ``True`` reads ``rdfs:subClassOf`` for ``sh:class``, ``sh:targetClass``, implicit class targets,
@@ -170,7 +170,7 @@ def evaluate(
     entailment: Any | None = None,
     focus_nodes: Any | None = None,
     properties: Any | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     validate: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -189,7 +189,7 @@ def evaluate(
             settings), or a regime IRI or an iterable of them. Applied together with the shapes graph's own ``sh:entailment`` before evaluating.
         focus_nodes: Restrict evaluation to these focus nodes (``None``: every node the shapes target).
         properties: Restrict evaluation to property shapes with one of these ``sh:path`` IRIs (``None``: all).
-        rules: As for :func:`validate`: whether the rules run first (``None``: when the shapes graph declares ``sh:entailment``).
+        rules: As for :func:`validate`: whether the rules run first (``"auto"``, the default: when the shapes graph declares ``sh:entailment``).
         validate: Make the evaluation conformance-gated, like ``extract_subgraph()``: the values for a focus node are computed only
             when the node conforms to the shape that targets it, checked as ``validate()`` does (computed ``sh:values`` values
             included; a deactivated shape is skipped). A node that does not conform contributes nothing; a node several shapes
@@ -274,7 +274,7 @@ def target_nodes(
     shacl_graph: Any | None = None,
     shape: Any,
     entailment: Any | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -308,7 +308,7 @@ def target_shapes(
     shacl_graph: Any | None = None,
     node: Any,
     entailment: Any | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -337,7 +337,7 @@ def candidate_values(
     data_graph: Any,
     focus: Any | None = None,
     entailment: Any | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -373,7 +373,7 @@ def validate_value(
     shacl_graph: Any,
     data_graph: Any,
     entailment: Any | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -420,7 +420,7 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any | None = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> StarForm:
@@ -543,7 +543,7 @@ def _find_genuine_report_node(report_graph: Any) -> Any | None:
 #: every option of a processor that is not one of its graphs, its entailment or its shapes graph's imports: name -> the value it reads back when not given (the
 #: effective default; ``None`` where ``None`` is the value, such as ``rules``, and for ``max_triples`` the explicit ``None``: no cap). Each is a constructor argument, a property and a change of ``copy()``.
 _OPTION_DEFAULTS: dict[str, Any] = {
-    "rules": None, "abort_on_first": None,
+    "rules": "auto", "abort_on_first": None,
     "allow_warnings": False, "allow_infos": False, "meta_shacl": None, "meta_shapes_extra": None, "subclass_of_in_shapes_graph": None,
     "data_graph_iri": None, "shapes_graph_iri": None, "shapes_graph_resource": None, "specification_graph": None,
     "provenance": False,
@@ -551,7 +551,7 @@ _OPTION_DEFAULTS: dict[str, Any] = {
     "suggestions": False, "languages": None, "read_only_graphs": None, "label_preference": None,
     "default_order": None, "default_namespace": None, "time_zone": None, "max_candidates": 10000, "write_graph": None,
 }
-_FLAGS = frozenset({"rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
+_FLAGS = frozenset({"abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
                     "provenance", "include_source_rule_provenance", "suggestions"})
 #: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_shacl_rules()`` does
 _VALIDATE_OVERRIDES = ("rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph", "max_iterations", "max_triples")
@@ -560,6 +560,10 @@ _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_ex
 
 def _check_option(name: str, value: Any) -> Any:
     """The option ``name`` checked and returned in its stored form: the one function the constructor and an assignment both run."""
+    if name == "rules":
+        from starlayer.shacl.engine.entailment import check_rules
+
+        return check_rules(value)
     if name in _FLAGS:
         if value is not None and not isinstance(value, bool):
             raise TypeError(f"{name} must be True, False or None, not {type(value).__name__}: {value!r}")
@@ -658,7 +662,7 @@ class StarShacl:
 
     The options (the defaults are in the signature of ``__init__``, and each option reads back its effective value: ``allow_warnings`` and ``allow_infos`` ``False``, ``max_iterations`` 1000, ``max_triples`` 5,000,000; ``None`` is a value only where it is said to be one: ``rules`` and ``max_triples``, where it means no cap):
 
-    - validation, ``validate()`` and ``validate_each()``: ``rules`` (``None``: run rules when the shapes declare ``sh:entailment``; ``True``: always; ``False``: never), ``abort_on_first``,
+    - validation, ``validate()`` and ``validate_each()``: ``rules`` (``"auto"``, the default: run rules when the shapes declare ``sh:entailment``; ``True``: always; ``False``: never), ``abort_on_first``,
       ``allow_warnings``, ``allow_infos``, ``meta_shacl``, ``meta_shapes_extra``, ``subclass_of_in_shapes_graph``,
       ``data_graph_iri``, ``shapes_graph_iri``, ``shapes_graph_resource`` (a named ``sh:ShapesGraph`` module of the shapes graph, also read by the
       other calls that read the shapes), ``specification_graph``, ``provenance``.
@@ -688,7 +692,7 @@ class StarShacl:
         entailment: Any | None = None,
         imports_loader: StarLoader | None = None,
         follow_imports: bool = True,
-        rules: bool | None = None,
+        rules: bool | str = "auto",
         abort_on_first: bool | None = None,
         allow_warnings: bool = False,
         allow_infos: bool = False,
@@ -1073,7 +1077,7 @@ class StarShacl:
         values = {name: self._options[name] for name in names}
         return {name: value for name, value in values.items() if value is not None or name == "max_triples"}
 
-    def _rules_setting(self) -> bool | None:
+    def _rules_setting(self) -> bool | str:
         """The ``rules`` option, which every method that reads a data graph passes on, so they all see the same data."""
         return self._options["rules"]
 

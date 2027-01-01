@@ -1083,7 +1083,7 @@ def select_widgets(
     role: Role,
     implemented: Any = EVERY_WIDGET,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool = True,
 ) -> WidgetSelection:
@@ -1327,7 +1327,7 @@ class WidgetTrace:
 def explain_widgets(
     *, property_shape: Any | None = None, node_shape: Any | None = None, path: Any | None = None, shacl_graph: Any,
     scoring_graph: Any | None = None, role: Role, value_node: Any | None = None, data_graph: Any | None = None,
-    implemented: Any = EVERY_WIDGET, widget: Any | None = None, entailment: Any = None, rules: bool | None = None,
+    implemented: Any = EVERY_WIDGET, widget: Any | None = None, entailment: Any = None, rules: bool | str = "auto",
     imports_loader: StarLoader | None = None, follow_imports: bool = True,
 ) -> WidgetTrace:
     """How :func:`select_widgets` reaches its answer for one field in ``role``: the widgets that matched, in the order selection tries them, with what

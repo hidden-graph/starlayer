@@ -960,7 +960,7 @@ def build_form(
     max_candidates: int = 10000,
     write_graph: Any = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> StarForm:
@@ -1032,7 +1032,7 @@ def node_labels(
     label_preference: Any = None,
     subclass_of_in_shapes_graph: bool = False,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: Any = None,
     follow_imports: bool | None = None,
 ) -> dict[Any, Any]:

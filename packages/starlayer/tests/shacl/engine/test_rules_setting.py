@@ -1,4 +1,4 @@
-"""``rules`` means the same in every method that reads a data graph: ``None`` runs the shapes graph's rules first only when it declares
+"""``rules`` means the same in every method that reads a data graph: ``"auto"`` runs the shapes graph's rules first only when it declares
 ``sh:entailment``, ``True`` always, ``False`` never; ``apply_shacl_rules()`` ignores it. The result of the rules is kept (like the entailed copy)."""
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property [ sh:path
 DECLARED = "ex:G sh:entailment sh:RulesEntailment . "
 BARE = 'ex:bob a ex:Emp ; ex:tag "s" .'
 NAMED = 'ex:bob a ex:Emp ; ex:tag "s" ; ex:name "Bob" .'
-SETTINGS = [(True, False, True), (False, False, False), (None, False, False), (True, True, True), (False, True, False), (None, True, True)]
+SETTINGS = [(True, False, True), (False, False, False), ("auto", False, False), (True, True, True), (False, True, False), ("auto", True, True)]
 
 
 def g(turtle: str) -> StarGraph:
@@ -100,7 +100,7 @@ def test_apply_shacl_rules_ignores_rules_in_the_function_and_the_method():
     shapes, data = g(SHAPES), g(BARE)
     reference = set(apply_shacl_rules(data_graph=data, shacl_graph=shapes).triples((None, None, None)))
     assert reference
-    for value in (True, False, None):
+    for value in (True, False, "auto"):
         assert set(apply_shacl_rules(data_graph=data, shacl_graph=shapes, rules=value).triples((None, None, None))) == reference
         assert set(StarShacl(shapes, rules=value).apply_shacl_rules(data).triples((None, None, None))) == reference
 
@@ -153,7 +153,7 @@ def test_a_changed_shapes_graph_runs_the_rules_again(runs):
 
 
 def test_no_rule_runs_when_the_setting_is_off(runs):
-    for rules, declared in ((False, True), (None, False)):
+    for rules, declared in ((False, True), ("auto", False)):
         p = processor(rules, declared)
         for method in METHODS:
             sees(method, p)
@@ -177,3 +177,20 @@ def test_validate_applies_max_iterations_and_max_triples_to_the_rules_it_runs():
     assert StarShacl(shapes, rules=True, max_iterations=1000).validate(data).conforms
     with pytest.raises(ExecutionError):
         validate(data_graph=StarGraph().parse(data="@prefix ex: <http://e/> . ex:a ex:y 1 .", format="turtle"), shacl_graph=shapes, rules=True, max_triples=0)
+
+
+def test_rules_is_true_false_or_auto_and_none_is_refused():
+    import pytest
+
+    from starlayer.shacl import StarShacl
+
+    p = processor("auto", False)
+    assert p.rules == "auto"
+    for bad in (None, "yes", 1):
+        with pytest.raises(TypeError, match="auto"):
+            StarShacl(p.source, rules=bad)
+        with pytest.raises(TypeError, match="auto"):
+            p.rules = bad
+    p.rules = True
+    p.rules = "auto"
+    assert p.rules == "auto"

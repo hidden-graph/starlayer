@@ -1075,16 +1075,19 @@ def apply_rules(
     )
 
 
-def validate_with_rules(data_graph: Any, shacl_graph: Any = None, *, rules: bool | None = None, **options: Any) -> Any:
-    """``validate()`` on the evaluation graph (data plus inferred triples). ``rules=None``: run rules when the shapes graph
+def validate_with_rules(data_graph: Any, shacl_graph: Any = None, *, rules: bool | str = "auto", **options: Any) -> Any:
+    """``validate()`` on the evaluation graph (data plus inferred triples). ``rules="auto"``: run rules when the shapes graph
     declares ``sh:entailment`` (``sh:RulesEntailment`` or rule-set IRIs); ``True`` runs the default rule set; ``False``
     skips. Returns ``(outcome, rule_result_or_None)``; the data graph is not modified."""
     from starlayer.shacl.engine.api import validate
 
     shapes = shacl_graph if shacl_graph is not None else data_graph
     sets: list[Term] | None = None
-    active = bool(rules)
-    if rules is None:
+    from starlayer.shacl.engine.entailment import check_rules
+
+    rules = check_rules(rules)
+    active = rules is True
+    if rules == "auto":
         active, sets = entailment_selection(shapes)
         sets = sets or None
     if not active:

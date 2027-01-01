@@ -145,11 +145,18 @@ _rules_lock = threading.RLock()
 _rules_holders: weakref.WeakSet = weakref.WeakSet()  # the store versions that hold results, for ``clear_rules_cache``
 
 
+def check_rules(rules: Any) -> Any:
+    """``rules`` if it is ``True``, ``False`` or ``"auto"`` (the shapes graph decides: the rules run only when it declares ``sh:entailment``), else a ``TypeError``."""
+    if isinstance(rules, bool) or (isinstance(rules, str) and rules == "auto"):
+        return rules
+    raise TypeError(f"rules must be True, False or \"auto\", not {rules!r}")
+
+
 def rules_step(
-    data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_in_shapes_graph: bool = False, rule_limits: dict[str, Any] | None = None
+    data_view: Any, shapes: Any, rules: bool | str, *, subclass_of_in_shapes_graph: bool = False, rule_limits: dict[str, Any] | None = None
 ) -> Any:
     """The ``RuleResult`` of the rules of ``shapes`` over ``data_view`` (its ``view`` is the data view plus what the rules inferred), or ``None``
-    when they do not run: ``rules=False`` never runs them, ``None`` runs them only when the shapes graph declares ``sh:entailment``
+    when they do not run: ``rules=False`` never runs them, ``"auto"`` runs them only when the shapes graph declares ``sh:entailment``
     (``rules.entailment_selection``), ``True`` always. ``data_view`` is what ``resolve_data_view`` returned: the rules read the entailed data.
 
     The result is kept with the store of ``data_view`` and returned again while neither it nor the shapes graph's store has been written to
@@ -159,11 +166,12 @@ def rules_step(
     ``rule_limits`` holds ``max_iterations`` and ``max_triples`` when the caller sets them (else the engine's defaults); exceeding one is an
     ``ExecutionError`` of kind ``"limit"``, as in ``apply_shacl_rules()``."""
     limits = dict(rule_limits or {})
+    rules = check_rules(rules)
     if rules is False:
         return None
     from starlayer.shacl.engine import rules as engine_rules
 
-    active, sets = engine_rules.entailment_selection(shapes) if rules is None else (True, None)
+    active, sets = engine_rules.entailment_selection(shapes) if rules == "auto" else (True, None)
     if not active:
         return None
     sets = tuple(sets or ())
@@ -232,7 +240,7 @@ def resolve_data_view(data_graph: Any, shacl_graph: Any = None, *, entailment: A
 
 
 def read_data(
-    data_graph: Any, shacl_graph: Any, *, entailment: Any = None, rules: bool | None = None, subclass_of_in_shapes_graph: bool = False,
+    data_graph: Any, shacl_graph: Any, *, entailment: Any = None, rules: bool | str = "auto", subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None, follow_imports: bool | None = None,
 ) -> tuple[Any, Any]:
     """``(data, shapes)``: the data graph as ``validate`` reads it (imports resolved, closed under the regimes, plus what the rules infer) and the

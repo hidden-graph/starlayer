@@ -269,10 +269,10 @@ def test_the_defaults_read_back_as_the_effective_values():
     from starlayer.shacl.engine.rules import DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES
 
     p = StarShacl(StarGraph())
-    assert (p.allow_warnings, p.allow_infos, p.rules, p.max_iterations, p.max_triples) == (False, False, None, DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES)
+    assert (p.allow_warnings, p.allow_infos, p.rules, p.max_iterations, p.max_triples) == (False, False, "auto", DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES)
     assert (DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_TRIPLES) == (1000, 5_000_000)
     shown = p.to_dict()
-    assert (shown["allow_warnings"], shown["allow_infos"], shown["rules"], shown["max_iterations"], shown["max_triples"]) == (False, False, None, 1000, 5_000_000)
+    assert (shown["allow_warnings"], shown["allow_infos"], shown["rules"], shown["max_iterations"], shown["max_triples"]) == (False, False, "auto", 1000, 5_000_000)
 
 
 def test_the_effective_defaults_round_trip_and_copy():

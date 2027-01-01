@@ -35,7 +35,7 @@ def _number_literal(value: float) -> ox.Literal:
     return ox.Literal(str(value), datatype=ox.NamedNode("http://www.w3.org/2001/XMLSchema#decimal"))
 
 
-# The keywords ``validate()`` takes besides its named parameters. ``rules`` is the engine's own switch (``None``: run rules only when the shapes
+# The keywords ``validate()`` takes besides its named parameters. ``rules`` is the engine's own switch (``"auto"``: run rules only when the shapes
 # declare ``sh:entailment``; ``True``: always; ``False``: never). ``advanced`` is deprecated (``advanced=False`` meant ``rules=False``,
 # ``advanced=True`` nothing); ``debug`` is accepted and ignored.
 VALIDATE_OPTIONS = frozenset(
@@ -90,7 +90,7 @@ def conformance_disallows_for(allow_warnings: Any, allow_infos: Any) -> Any:
 
 def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
     """Map the resolved option dict (the processor's options plus the call's overrides) to ``shacl.engine.validate`` keywords. ``rules`` passes through
-    (``None``: run rules only when the shapes graph declares ``sh:entailment``, the draft's default; ``True``: always; ``False``: never). The deprecated ``advanced`` warns; ``advanced=False`` means ``rules=False`` unless
+    (``"auto"``: run rules only when the shapes graph declares ``sh:entailment``, the draft's default; ``True``: always; ``False``: never). The deprecated ``advanced`` warns; ``advanced=False`` means ``rules=False`` unless
     ``rules`` is also given, which then wins."""
     out: dict[str, Any] = {}
     out["conformance_disallows"] = conformance_disallows_for(options.get("allow_warnings"), options.get("allow_infos"))
@@ -101,10 +101,10 @@ def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
     meta = options.get("meta_shacl")
     if meta:
         out["meta_shacl"] = meta
-    rules = options.get("rules")
+    rules = options.get("rules", "auto")
     if "advanced" in options:
         _warn_advanced_deprecated()
-        if options["advanced"] is False and rules is None:
+        if options["advanced"] is False and rules == "auto":
             rules = False
     out["rules"] = rules
     limits = {name: options[name] for name in ("max_iterations", "max_triples") if name in options}
@@ -564,7 +564,7 @@ def evaluate(
     entailment: Any,
     focus_nodes: Any,
     properties: Any,
-    rules: bool | None,
+    rules: bool | str,
     validate: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -595,7 +595,7 @@ def extract_subgraph(
     entailment: Any,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
 ) -> Any:
     """``extract_subgraph()`` on the engine (an ``StarGraph``)."""
     from starlayer.shacl.engine.subgraph import extract_subgraph as engine_extract
@@ -624,7 +624,7 @@ def target_nodes(
     shacl_graph: Any,
     shape: Any,
     entailment: Any,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -642,7 +642,7 @@ def target_shapes(
     shacl_graph: Any,
     node: Any,
     entailment: Any,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     subclass_of_in_shapes_graph: bool = False,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
@@ -664,7 +664,7 @@ def candidate_values(
     subclass_of_in_shapes_graph: bool,
     conformance_disallows: Any = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
     as_given: bool = False,
@@ -708,7 +708,7 @@ def validate_value(
     subclass_of_in_shapes_graph: bool = False,
     conformance_disallows: Any = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
     as_given: bool = False,

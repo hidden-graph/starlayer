@@ -484,7 +484,7 @@ def extract_subgraph(
     entailment: Any | None = None,
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
 ) -> Any:
     """The subgraph covered by one ``(shape, focus_node)`` pair, or by every entry point the shapes graph declares.
 

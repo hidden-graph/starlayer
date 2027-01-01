@@ -28,7 +28,7 @@ def path_values(
     data_graph: Any,
     shacl_graph: Any | None = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: StarLoader | None = None,
     follow_imports: bool | None = None,
 ) -> frozenset[Any]:

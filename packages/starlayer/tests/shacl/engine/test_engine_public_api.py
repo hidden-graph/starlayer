@@ -114,11 +114,11 @@ class TestResultTypes:
 class TestTranslation:
     def test_no_options_means_the_defaults(self):
         out = translate_validate_options({})
-        assert out["rules"] is None and "inplace" not in out
+        assert out["rules"] == "auto" and "inplace" not in out
         assert "meta_shacl" not in out
 
     def test_rules_option_passes_through(self):
-        for value in (None, True, False):
+        for value in ("auto", True, False):
             assert translate_validate_options({"rules": value})["rules"] is value
 
     def test_advanced_false_means_no_rules_and_warns(self):

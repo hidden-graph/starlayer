@@ -36,7 +36,7 @@ DECLARED = "ex:G sh:entailment sh:RulesEntailment . "
 RULES_DATA = "ex:bob a ex:Emp . ex:alice a ex:Person ."
 RDFS_SHAPES = "ex:Form a sh:NodeShape ; sh:property ex:PetP . ex:PetP sh:path ex:pet ; sh:class ex:Animal . [] a shui:WidgetScore ; shui:widget shui:RichTextEditor ; shui:score 99 ; shui:dataGraphShape [ sh:class ex:Animal ] ."
 RDFS_DATA = "ex:Dog rdfs:subClassOf ex:Animal . ex:barks rdfs:domain ex:Dog . ex:rex ex:barks true . ex:owner a ex:Person ."
-SETTINGS = [(True, False, True), (False, False, False), (None, False, False), (True, True, True), (False, True, False), (None, True, True)]
+SETTINGS = [(True, False, True), (False, False, False), ("auto", False, False), (True, True, True), (False, True, False), ("auto", True, True)]
 
 
 def g(turtle: str) -> StarGraph:

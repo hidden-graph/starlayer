@@ -27,7 +27,7 @@ def evaluate_expression(
     data_graph: Any,
     scope: Mapping[Any, Any] | None = None,
     entailment: Any = None,
-    rules: bool | None = None,
+    rules: bool | str = "auto",
     imports_loader: Any = None,
     follow_imports: bool | None = None,
 ) -> list:
