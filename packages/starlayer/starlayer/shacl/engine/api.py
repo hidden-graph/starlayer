@@ -186,6 +186,7 @@ def validate(
     plan_cache: dict | None = None,
     prebuilt_plan: Plan | None = None,
     subclass_of_in_shapes_graph: bool = False,
+    rule_limits: dict[str, Any] | None = None,
     configuration_extra: dict[str, Any] | None = None,
     focus_filter: Any = None,
     build: str | None = None,
@@ -238,6 +239,8 @@ def validate(
     instance of a class (``sh:class``, ``sh:targetClass``, implicit class targets, ``sh:rootClass``, ``shnex:instancesOf``, and the
     rules' targets), ``rdfs:subClassOf`` is read from the shapes graph as well as the data graph; ``rdf:type`` only from the data
     graph. No graph is built or changed: ``Context.superclasses_of`` / ``subclasses_of`` ask both.
+
+    ``rule_limits``: ``max_iterations`` and ``max_triples`` for the rules this run executes (see ``apply_rules``); absent, the engine's defaults.
 
     ``focus_filter``: a set of nodes; only results whose shape was reached at one of them are produced (the scoped meta check;
     see ``run``). Targets are resolved over the whole graph first.
@@ -302,7 +305,7 @@ def validate(
         shapes = data_graph
     conformance_disallows = to_engine(conformance_disallows)
     data_graph = resolve_data_view(data_graph, shapes, entailment=settings)
-    rule_result = rules_step(data_graph, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    rule_result = rules_step(data_graph, shapes, rules, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, rule_limits=rule_limits)
     if rule_result is not None:
         data_graph = rule_result.view
     stats: dict = {}

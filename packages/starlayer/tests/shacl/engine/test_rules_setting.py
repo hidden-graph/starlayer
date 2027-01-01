@@ -158,3 +158,22 @@ def test_no_rule_runs_when_the_setting_is_off(runs):
         for method in METHODS:
             sees(method, p)
     assert runs == []
+
+
+def test_validate_applies_max_iterations_and_max_triples_to_the_rules_it_runs():
+    import pytest
+
+    from starlayer.errors import ExecutionError
+    from starlayer.graph import StarGraph
+    from starlayer.shacl import StarShacl, validate
+
+    shapes = StarGraph().parse(
+        data="@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://e/> . ex:S a sh:NodeShape ; sh:targetNode ex:a ; "
+        "sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:b ; sh:object 1 ] .", format="turtle")
+    data = StarGraph().parse(data="@prefix ex: <http://e/> . ex:a ex:z 1 .", format="turtle")
+    with pytest.raises(ExecutionError) as caught:
+        StarShacl(shapes, rules=True, max_iterations=1).validate(data)
+    assert caught.value.kind == "limit"
+    assert StarShacl(shapes, rules=True, max_iterations=1000).validate(data).conforms
+    with pytest.raises(ExecutionError):
+        validate(data_graph=StarGraph().parse(data="@prefix ex: <http://e/> . ex:a ex:y 1 .", format="turtle"), shacl_graph=shapes, rules=True, max_triples=0)

@@ -145,14 +145,20 @@ _rules_lock = threading.RLock()
 _rules_holders: weakref.WeakSet = weakref.WeakSet()  # the store versions that hold results, for ``clear_rules_cache``
 
 
-def rules_step(data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_in_shapes_graph: bool = False) -> Any:
+def rules_step(
+    data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_in_shapes_graph: bool = False, rule_limits: dict[str, Any] | None = None
+) -> Any:
     """The ``RuleResult`` of the rules of ``shapes`` over ``data_view`` (its ``view`` is the data view plus what the rules inferred), or ``None``
     when they do not run: ``rules=False`` never runs them, ``None`` runs them only when the shapes graph declares ``sh:entailment``
     (``rules.entailment_selection``), ``True`` always. ``data_view`` is what ``resolve_data_view`` returned: the rules read the entailed data.
 
     The result is kept with the store of ``data_view`` and returned again while neither it nor the shapes graph's store has been written to
     through this package (the stamp ``StarEntailment.view`` uses), for the same rule sets and ``subclass_of_in_shapes_graph``, so a second call
-    on unchanged data does not run the rules again. A view that has no store is not kept. A failed run raises and is not kept."""
+    on unchanged data does not run the rules again. A view that has no store is not kept. A failed run raises and is not kept.
+
+    ``rule_limits`` holds ``max_iterations`` and ``max_triples`` when the caller sets them (else the engine's defaults); exceeding one is an
+    ``ExecutionError`` of kind ``"limit"``, as in ``apply_shacl_rules()``."""
+    limits = dict(rule_limits or {})
     if rules is False:
         return None
     from starlayer.shacl.engine import rules as engine_rules
@@ -163,7 +169,7 @@ def rules_step(data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_i
     sets = tuple(sets or ())
     data_store, shapes_store = getattr(data_view, "store", None), getattr(shapes, "store", None)
     if data_store is None or shapes_store is None:
-        return engine_rules.apply_rules(data_view, shapes, rule_sets=sets or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+        return engine_rules.apply_rules(data_view, shapes, rule_sets=sets or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, **limits)
     from starlayer.graph.execution import union
 
     data_version, shapes_version = union.version_of(data_store), union.version_of(shapes_store)
@@ -178,7 +184,7 @@ def rules_step(data_view: Any, shapes: Any, rules: bool | None, *, subclass_of_i
         if hit is not None and hit[0] == stamps and hit[1]() is shapes_version:
             entries.move_to_end(key)
             return hit[2]
-    result = engine_rules.apply_rules(data_view, shapes, rule_sets=list(sets) or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph)
+    result = engine_rules.apply_rules(data_view, shapes, rule_sets=list(sets) or None, subclass_of_in_shapes_graph=subclass_of_in_shapes_graph, **limits)
     with _rules_lock:
         if data_version.rules is None:
             data_version.rules = OrderedDict()

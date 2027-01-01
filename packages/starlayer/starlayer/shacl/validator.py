@@ -554,7 +554,7 @@ _OPTION_DEFAULTS: dict[str, Any] = {
 _FLAGS = frozenset({"rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph",
                     "provenance", "include_source_rule_provenance", "suggestions"})
 #: the options ``validate()`` hands the engine as overrides when they are set, and those ``apply_shacl_rules()`` does
-_VALIDATE_OVERRIDES = ("rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph")
+_VALIDATE_OVERRIDES = ("rules", "abort_on_first", "allow_warnings", "allow_infos", "meta_shacl", "subclass_of_in_shapes_graph", "max_iterations", "max_triples")
 _RULES_OVERRIDES = ("meta_shacl", "subclass_of_in_shapes_graph", "meta_shapes_extra", "max_iterations", "max_triples")
 
 
@@ -664,7 +664,7 @@ class StarShacl:
       other calls that read the shapes), ``specification_graph``, ``provenance``.
       ``subclass_of_in_shapes_graph=True`` (built-in: ``False``) is the SHACL 1.2 Core parameter of that name: ``rdfs:subClassOf`` triples for
       ``sh:class``, ``sh:targetClass``, implicit class targets and ``sh:rootClass`` are read from the shapes graph as well as the data graph.
-    - rules, ``apply_shacl_rules()``: ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
+    - rules, ``apply_shacl_rules()`` and the rules ``validate()`` runs (``max_iterations``, ``max_triples``): ``include_source_rule_provenance``, ``rule_set`` (only the rules of this ``sh:RuleSet``), ``max_iterations`` (built-in:
       1000; an ``int``, not negative, zero allowed; ``None`` is the default), ``max_triples`` (built-in: 5,000,000 inferred triples; ``None`` removes
       the cap), and ``meta_shacl``, ``meta_shapes_extra`` and ``subclass_of_in_shapes_graph`` as above. ``allow_warnings`` and the other
       options that only describe a validation do not apply to it.

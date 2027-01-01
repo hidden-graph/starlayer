@@ -165,11 +165,10 @@ def test_max_triples_rejects_a_negative_value() -> None:
         StarShacl(linear_shapes(), max_triples=-1)
 
 
-def test_max_triples_is_not_a_validate_option() -> None:
+def test_max_triples_is_a_validate_option_of_the_function_not_of_a_processor_call() -> None:
+    validate(data_graph=g(DATA), shacl_graph=g(SHAPES), max_triples=5)  # the cap on the rules validate() runs
     with pytest.raises(TypeError, match="max_triples"):
-        validate(data_graph=g(DATA), shacl_graph=g(SHAPES), max_triples=5)
-    with pytest.raises(TypeError, match="max_triples"):
-        StarShacl(g(SHAPES)).validate(g(DATA), max_triples=5)  # a call takes no option; max_triples is the processor's, for apply_rules()
+        StarShacl(g(SHAPES)).validate(g(DATA), max_triples=5)  # a call takes no option; max_triples is the processor's
 
 
 @pytest.mark.parametrize("bad", ["3", 2.5, True, None])

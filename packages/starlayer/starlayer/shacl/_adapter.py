@@ -49,6 +49,8 @@ VALIDATE_OPTIONS = frozenset(
         "abort_on_first",
         "entailment",
         "subclass_of_in_shapes_graph",
+        "max_iterations",
+        "max_triples",
         "imports_loader",
         "follow_imports",
     }
@@ -105,6 +107,13 @@ def translate_validate_options(options: dict[str, Any]) -> dict[str, Any]:
         if options["advanced"] is False and rules is None:
             rules = False
     out["rules"] = rules
+    limits = {name: options[name] for name in ("max_iterations", "max_triples") if name in options}
+    if "max_iterations" in limits:
+        check_max_iterations(limits["max_iterations"])
+    if "max_triples" in limits:
+        check_max_triples(limits["max_triples"])
+    if limits:
+        out["rule_limits"] = limits
     return out
 
 
